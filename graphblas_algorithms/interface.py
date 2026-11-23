@@ -22,6 +22,31 @@ def _has_numeric_edge_values(graph, attr):
     )
 
 
+def _materialize_virtual_adjacency(graph):
+    """Snapshot a graph that reports a different adjacency from the one it stores.
+
+    `gb.io.from_networkx` reads `_adj`. NetworkX's `_AntiGraph` stores a graph there and
+    reports its complement through an overridden `adjacency`; every stock graph class
+    inherits `adjacency`, so an ordinary graph is returned unchanged.
+    """
+    from collections.abc import Mapping
+
+    import networkx as nx
+
+    if getattr(type(graph), "adjacency", None) is nx.Graph.adjacency:
+        return graph
+    H = nx.DiGraph() if graph.is_directed() else nx.Graph()
+    H.graph.update(graph.graph)
+    H.add_nodes_from(graph.nodes(data=True))  # keeps the node order and the isolated nodes
+    for u, nbrs in graph.adjacency():
+        # A virtual adjacency may report a bare set of neighbors; `_AntiGraph`'s does.
+        if isinstance(nbrs, Mapping):
+            H.add_edges_from((u, v, datadict) for v, datadict in nbrs.items())
+        else:
+            H.add_edges_from((u, v) for v in nbrs)
+    return H
+
+
 class Dispatcher:
     # Begin auto-generated code: dispatch
     mod = nxapi.boundary
@@ -209,6 +234,7 @@ class Dispatcher:
                 "graphblas-algorithms does not support multigraphs: a GraphBLAS matrix "
                 "holds one value per node pair, so parallel edges would be combined"
             )
+        graph = _materialize_virtual_adjacency(graph)
 
         weight = None
         if preserve_edge_attrs:

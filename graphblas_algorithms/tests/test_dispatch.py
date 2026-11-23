@@ -8,7 +8,23 @@ import numpy as np
 import pytest
 
 from graphblas_algorithms.classes import DiGraph, Graph
-from graphblas_algorithms.interface import Dispatcher
+from graphblas_algorithms.interface import Dispatcher, _materialize_virtual_adjacency
+
+
+class VirtualAdjacency(nx.Graph):
+    """A graph that reports a different adjacency from the one it stores.
+
+    The shape of NetworkX's own `_AntiGraph` (the k-components approximation fixture):
+    `_adj` holds one graph and the public accessors report its complement. Written out
+    here rather than imported so the test states the shape it is about.
+    """
+
+    def __getitem__(self, n):
+        return {v: {} for v in self._adj if v != n and v not in self._adj[n]}
+
+    def adjacency(self):
+        for n in self._adj:
+            yield (n, set(self._adj) - set(self._adj[n]) - {n})
 
 
 def test_multigraph_conversion_is_refused_rather_than_collapsed():
@@ -85,3 +101,30 @@ def test_convert_to_nx_returns_anything_that_is_not_a_backend_graph_unchanged():
     assert isinstance(
         Dispatcher.convert_to_nx(Dispatcher.convert_from_nx(nx.path_graph(3))), nx.Graph
     )
+
+
+def test_virtual_adjacency_is_read_through_the_public_adjacency():
+    G = VirtualAdjacency([(0, 1), (1, 2), (2, 3), (3, 4)])  # `_adj`; the public view complements it
+    public = {frozenset((n, v)) for n in G for v in G[n]}
+    stored = {frozenset(e) for e in G.edges}
+    assert public != stored  # otherwise the test cannot tell the two apart
+    converted = {
+        frozenset(e) for e in Dispatcher.convert_to_nx(Dispatcher.convert_from_nx(G)).edges
+    }
+    assert converted == public
+
+
+def test_an_ordinary_graph_is_not_snapshotted():
+    """Identity, since a snapshot of a path graph has the same edges."""
+    G = nx.path_graph(4)
+    assert _materialize_virtual_adjacency(G) is G
+
+
+def test_antigraph_is_the_live_virtual_adjacency_case():
+    """NetworkX's own fixture, the reason the snapshot exists."""
+    anti = pytest.importorskip("networkx.algorithms.approximation.kcomponents")
+    G = anti._AntiGraph(nx.complement(nx.gnp_random_graph(20, 0.8, seed=42)))
+    public = {frozenset((u, v)) for u in G for v in G[u]}
+    assert {frozenset(e) for e in G.edges} != public  # `edges` iterates the stored `_adj`
+    converted = Dispatcher.convert_to_nx(Dispatcher.convert_from_nx(G))
+    assert {frozenset(e) for e in converted.edges} == public
