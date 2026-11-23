@@ -125,3 +125,18 @@ def split_evenly(k, L):
             start = stop
     if stop != N:
         yield L[stop:]
+
+
+def can_run(hook):
+    """Give the decorated wrapper `hook` as its rule in `Dispatcher.can_run`.
+
+    `hook(bound)` gets the call's arguments by NetworkX's parameter names, defaults applied,
+    before anything is converted, so a graph may be a NetworkX graph or one of this
+    backend's. It returns the reason to decline the call, or None to serve it.
+    """
+
+    def decorator(func):
+        func._can_run = hook
+        return func
+
+    return decorator

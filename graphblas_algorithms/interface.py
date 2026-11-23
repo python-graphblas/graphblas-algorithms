@@ -1,9 +1,70 @@
+import functools
+from collections import namedtuple
+
 from . import nxapi
 
 #######
 # NOTE: Remember to run `python scripts/maketree.py` when adding or removing algorithms
 #       to automatically add it to README.md. You must still add algorithms below.
 #######
+
+
+_Declared = namedtuple("_Declared", ["signature", "attribute_parameters"])
+
+
+@functools.cache
+def _declared(name):
+    """What the running NetworkX declares for `name`, read once from its dispatch registry.
+
+    - `signature`: of the function NetworkX dispatches, to read a call's arguments by name.
+    - `attribute_parameters`: the parameters that name an edge attribute to read.
+
+    The registry has every dispatchable name; the top-level namespace lacks some
+    (`inter_community_edges`, `score_sequence`).
+    """
+    import inspect
+
+    from networkx.utils.backends import _registered_algorithms
+
+    func = _registered_algorithms.get(name)
+    if func is None:
+        return _Declared(None, ())
+    preserve = func.preserve_edge_attrs
+    edge_attrs = func.edge_attrs
+    if isinstance(edge_attrs, str):
+        edge_attrs = {edge_attrs: 1}
+    # A parameter that also turns on preserving takes a bool on purpose (`edge_boundary`'s `data`).
+    attribute_parameters = tuple(param for param in edge_attrs or () if param != preserve)
+    return _Declared(inspect.signature(func.orig_func), attribute_parameters)
+
+
+def _bound_args(name, args, kwargs):
+    """The arguments of a `can_run` call by parameter name, with NetworkX's defaults applied.
+
+    NetworkX passes them as the caller wrote them, so one given positionally is not in
+    `kwargs`. None when they do not bind, so that no rule acts on a guess.
+    """
+    signature = _declared(name).signature
+    if signature is None:
+        return None
+    # A keyword NetworkX does not declare is this backend's own, such as `chunksize`.
+    kwargs = {key: val for key, val in kwargs.items() if key in signature.parameters}
+    try:
+        bound = signature.bind_partial(*args, **kwargs)
+    except TypeError:
+        return None
+    bound.apply_defaults()
+    return bound.arguments
+
+
+def _is_graph(obj):
+    """True for an object that can answer the questions a backend asks of a graph.
+
+    A graph class (`create_using=nx.MultiGraph`) has the same attributes as unbound methods.
+    """
+    return (
+        not isinstance(obj, type) and hasattr(obj, "is_directed") and hasattr(obj, "is_multigraph")
+    )
 
 
 def _has_numeric_edge_values(graph, attr):
@@ -281,7 +342,48 @@ class Dispatcher:
         return obj
 
     @staticmethod
+    def can_run(name, args, kwargs):
+        """True if this backend serves `name` with these arguments, else the reason it does not.
+
+        NetworkX asks before it converts the graph, so a decline here falls back to NetworkX
+        where a refusal after the conversion would reach the caller as an error. A wrapper's
+        own rule is its `_can_run` attribute, set with `nxapi._utils.can_run`.
+        """
+        if args and not _is_graph(args[0]):
+            # Every dispatched name takes its graph first; the converter would refuse this.
+            return f"{name} takes a graph as its first argument, not {type(args[0]).__name__}"
+        # Every graph argument: the two-graph operators take a second one.
+        graphs = [arg for arg in (*args, *kwargs.values()) if _is_graph(arg)]
+        if any(graph.is_multigraph() for graph in graphs):
+            return "graphblas-algorithms does not support multigraphs"
+        if not graphs:
+            return True
+
+        declared = _declared(name)
+        bound = _bound_args(name, args, kwargs)
+        if bound is None:
+            return True
+        for parameter in declared.attribute_parameters:
+            value = bound.get(parameter)
+            # A matrix holds numbers read from one attribute, and NetworkX reads a bool as
+            # an attribute name.
+            if callable(value) or isinstance(value, bool):
+                return (
+                    f"{name} reads `{parameter}` into a numeric matrix and can express "
+                    "neither a weight function nor a non-string attribute name; networkx "
+                    "serves it"
+                )
+        hook = getattr(getattr(Dispatcher, name, None), "_can_run", None)
+        if hook is not None and (reason := hook(bound)) is not None:
+            return reason
+        return True
+
+    @staticmethod
     def on_start_tests(items):
+        """Mark the tests in NetworkX's suite that this backend cannot pass yet.
+
+        Each entry says what NetworkX does that this backend does not, and whether to fix it.
+        """
         try:
             import pytest
         except ImportError:  # pragma: no cover (import)
@@ -295,35 +397,16 @@ class Dispatcher:
                 return (testname, frozenset({classname, filename}))
             return (testname, frozenset({filename}))
 
-        # Reasons to skip tests
-        # multi_attributed = "unable to handle multi-attributed graphs"
-        multidigraph = "unable to handle MultiDiGraph"
-        multigraph = "unable to handle MultiGraph"
-
-        # Which tests to skip
-        skip = {
-            # key("test_mst.py:TestBoruvka.test_attributes"): multi_attributed,
-            # key("test_mst.py:TestBoruvka.test_weight_attribute"): multi_attributed,
-            key("test_dense.py:TestFloyd.test_zero_weight"): multidigraph,
-            key("test_dense_numpy.py:test_zero_weight"): multidigraph,
-            key("test_weighted.py:TestBellmanFordAndGoldbergRadzik.test_multigraph"): multigraph,
-            # key("test_binary.py:test_compose_multigraph"): multigraph,
-            # key("test_binary.py:test_difference_multigraph_attributes"): multigraph,
-            # key("test_binary.py:test_disjoint_union_multigraph"): multigraph,
-            # key("test_binary.py:test_full_join_multigraph"): multigraph,
-            # key("test_binary.py:test_intersection_multigraph_attributes"): multigraph,
-            # key(
-            #     "test_binary.py:test_intersection_multigraph_attributes_node_set_different"
-            # ): multigraph,
-            # key("test_binary.py:test_symmetric_difference_multigraph"): multigraph,
-            # key("test_binary.py:test_union_attributes"): multi_attributed,
-            # TODO: move failing assertion from `test_union_and_compose`
-            # key("test_binary.py:test_union_and_compose"): multi_attributed,
-            # key("test_binary.py:test_union_multigraph"): multigraph,
-            # key("test_vf2pp.py:test_custom_multigraph4_different_labels"): multigraph,
+        xfail = {
+            key("test_dense_numpy.py:test_zero_weight"): (
+                "floyd_warshall_numpy returns a GraphBLAS Matrix where NetworkX returns a "
+                "numpy array; to be fixed"
+            ),
         }
         for item in items:
             kset = set(item.keywords)
-            for (test_name, keywords), reason in skip.items():
-                if item.name == test_name and keywords.issubset(kset):
+            # `test_foo[bar]` is marked by an entry naming `test_foo`.
+            base_name = item.name.split("[")[0]
+            for (test_name, keywords), reason in xfail.items():
+                if base_name == test_name and keywords.issubset(kset):
                     item.add_marker(pytest.mark.xfail(reason=reason))

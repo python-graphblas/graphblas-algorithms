@@ -6,9 +6,10 @@ from fractions import Fraction
 import networkx as nx
 import numpy as np
 import pytest
+from networkx.utils.backends import _registered_algorithms
 
 from graphblas_algorithms.classes import DiGraph, Graph
-from graphblas_algorithms.interface import Dispatcher, _materialize_virtual_adjacency
+from graphblas_algorithms.interface import Dispatcher, _declared, _materialize_virtual_adjacency
 
 
 class VirtualAdjacency(nx.Graph):
@@ -74,9 +75,11 @@ def test_a_value_a_matrix_cannot_hold_is_refused(value):
         Dispatcher.convert_from_nx(G, preserve_edge_attrs=True)
 
 
-def test_a_non_graph_argument_is_refused():
+def test_a_non_graph_first_argument_is_declined_and_refused():
+    nodes = nx.path_graph(3).nodes()
+    assert isinstance(Dispatcher.can_run("is_simple_path", (nodes, [0, 1]), {}), str)
     with pytest.raises(NotImplementedError, match="not a graph"):
-        Dispatcher.convert_from_nx(nx.path_graph(3).nodes())
+        Dispatcher.convert_from_nx(nodes)
 
 
 def test_planar_embedding_converts_the_way_it_answers_is_directed():
@@ -128,3 +131,125 @@ def test_antigraph_is_the_live_virtual_adjacency_case():
     assert {frozenset(e) for e in G.edges} != public  # `edges` iterates the stored `_adj`
     converted = Dispatcher.convert_to_nx(Dispatcher.convert_from_nx(G))
     assert {frozenset(e) for e in converted.edges} == public
+
+
+def test_multigraph_declined_in_any_graph_argument():
+    """`compose(G, H)` with a multigraph second: the first argument alone is not enough."""
+    G = nx.Graph([(0, 1)])
+    H = nx.MultiGraph([(1, 2)])
+    assert isinstance(Dispatcher.can_run("compose", (G, H), {}), str)
+    assert isinstance(Dispatcher.can_run("compose", (H, G), {}), str)
+    assert isinstance(Dispatcher.can_run("compose", (G,), {"H": H}), str)
+    assert Dispatcher.can_run("compose", (G, nx.Graph([(1, 2)])), {}) is True
+
+
+def test_a_graph_class_argument_is_not_asked_whether_it_is_a_multigraph():
+    """`create_using=nx.MultiGraph` passes the class; its methods are unbound."""
+    assert Dispatcher.can_run("compose", (nx.Graph(), nx.MultiGraph), {}) is True
+
+
+def a_weight_function(u, v, data):
+    return 1.0
+
+
+def test_a_callable_weight_is_declined_when_passed_positionally():
+    """`weight` is `args[1]` here, which `can_run` reads by binding to the signature."""
+    G = nx.complete_graph(3)
+    name = "floyd_warshall_predecessor_and_distance"
+    assert isinstance(Dispatcher.can_run(name, (G, a_weight_function), {}), str)
+    assert isinstance(Dispatcher.can_run(name, (G,), {"weight": a_weight_function}), str)
+    assert Dispatcher.can_run(name, (G, "cost"), {}) is True
+
+
+def _weight_call(name, value):
+    [parameter] = _declared(name).attribute_parameters
+    return Dispatcher.can_run(name, (nx.path_graph(3),), {parameter: value})
+
+
+@pytest.mark.parametrize(
+    "value", [a_weight_function, True, False], ids=["callable", "True", "False"]
+)
+@pytest.mark.parametrize(
+    "name",
+    [
+        "adjacency_matrix",
+        "bellman_ford_path_length",
+        "clustering",
+        "cut_size",
+        "eigenvector_centrality",
+        "floyd_warshall",
+        "katz_centrality",
+        "pagerank",
+    ],
+)
+def test_a_callable_or_a_bool_is_declined_for_every_name_that_names_an_attribute(name, value):
+    """A matrix holds numbers read from one attribute.
+
+    NetworkX applies a callable, and looks for an attribute named `True` when given a bool.
+    """
+    assert isinstance(_weight_call(name, value), str)
+
+
+@pytest.mark.parametrize("value", ["weight", None], ids=["a string", "None"])
+@pytest.mark.parametrize(
+    "name", ["bellman_ford_path_length", "eigenvector_centrality", "katz_centrality", "pagerank"]
+)
+def test_an_attribute_name_or_none_is_served(name, value):
+    assert _weight_call(name, value) is True
+
+
+def test_the_two_names_whose_parameter_is_not_an_attribute_are_not_declined():
+    """`descendants_at_distance` counts hops, and `edge_boundary`'s `data` is a real bool."""
+    G = nx.path_graph(3)
+    assert Dispatcher.can_run("descendants_at_distance", (G, 0), {"distance": 2}) is True
+    for data in (True, False):
+        assert Dispatcher.can_run("edge_boundary", (G, [0]), {"data": data}) is True
+
+
+@pytest.mark.parametrize("value", [a_weight_function, True], ids=["callable", "True"])
+def test_networkx_answers_a_declined_weight_on_the_automatic_path(value, backend_priority):
+    G = nx.path_graph(4)
+    for u, v in G.edges:
+        G[u][v]["weight"] = float(u + 1)
+    katz = _registered_algorithms["katz_centrality"]
+    expected = katz(G, alpha=0.1, weight=value, backend="networkx")
+    with backend_priority("algos"):
+        got = dict(katz(G, alpha=0.1, weight=value))
+    assert got == pytest.approx(expected)
+
+
+def test_a_hook_gets_the_arguments_by_name_with_defaults(monkeypatch):
+    seen = []
+
+    def hook(bound):
+        seen.append(dict(bound))
+        return "declined by the hook"
+
+    monkeypatch.setattr(Dispatcher.triangles, "_can_run", hook, raising=False)
+    G = nx.path_graph(3)
+    assert Dispatcher.can_run("triangles", (G, [0]), {}) == "declined by the hook"
+    assert Dispatcher.can_run("triangles", (G,), {}) == "declined by the hook"
+    # A keyword NetworkX does not declare, this backend's `chunksize`, is left out of the binding.
+    assert Dispatcher.can_run("triangles", (G,), {"chunksize": "1 MiB"}) == "declined by the hook"
+    assert seen == [{"G": G, "nodes": [0]}, {"G": G, "nodes": None}, {"G": G, "nodes": None}]
+
+
+def test_reciprocity_declines_an_undirected_graph_networkx_serves():
+    for name in ("overall_reciprocity", "reciprocity"):
+        assert isinstance(Dispatcher.can_run(name, (nx.path_graph(3),), {}), str)
+        directed = nx.path_graph(3, create_using=nx.DiGraph)
+        assert Dispatcher.can_run(name, (directed,), {}) is True
+
+
+def test_square_clustering_declines_a_directed_graph():
+    directed = nx.path_graph(4, create_using=nx.DiGraph)
+    assert isinstance(Dispatcher.can_run("square_clustering", (directed,), {}), str)
+    assert Dispatcher.can_run("square_clustering", (nx.path_graph(4),), {}) is True
+
+
+def test_bethe_hessian_matrix_declines_a_weighted_graph():
+    """NetworkX reads `weight` but declares no edge attribute, so the weights never arrive."""
+    weighted = nx.Graph()
+    weighted.add_weighted_edges_from([(0, 1, 5.0), (1, 2, 5.0)])
+    assert isinstance(Dispatcher.can_run("bethe_hessian_matrix", (weighted,), {}), str)
+    assert Dispatcher.can_run("bethe_hessian_matrix", (nx.path_graph(3),), {}) is True
