@@ -216,6 +216,72 @@ def test_full_join_of_weighted_graphs_is_declined():
     }
 
 
+def test_a_graph_of_two_kinds_of_edge_is_declined_at_conversion():
+    """`preserve_edge_attrs` is NetworkX asking us to carry the edge data through."""
+    mixed = nx.Graph([(0, 1, {"weight": 5}), (1, 2, {})])
+    with pytest.raises(NotImplementedError, match="some carry nothing"):
+        convert(mixed, preserve_edge_attrs=True)
+    two = nx.Graph([(0, 1, {"weight": 5, "color": "red"})])
+    with pytest.raises(NotImplementedError, match="one value per node pair"):
+        convert(two, preserve_edge_attrs=True)
+
+
+def test_a_scalar_returning_name_is_not_declined_for_carrying_attributes():
+    """The refusal is for a result that would carry the data; a count per node carries none."""
+    mixed = nx.Graph([(0, 1, {"weight": 5}), (1, 2, {})])
+    # A count per node, not merely something: `is not None` would hold for a Vector too.
+    assert dict(Dispatcher.triangles(convert(mixed))) == nx.triangles(mixed)
+    assert convert(mixed)._weight is None
+
+
+def node_attributed(edges):
+    G = nx.Graph(edges)
+    for n in G:
+        G.nodes[n]["colour"] = f"c{n}"
+    return G
+
+
+@pytest.mark.parametrize(
+    ("name", "make"),
+    [
+        ("reverse", lambda: weighted([(0, 1, 2.0), (1, 2, 3.0)]).to_directed()),
+        ("complement", lambda: node_attributed([(0, 1), (1, 2), (0, 2), (2, 3)])),
+        ("ego_graph", lambda: weighted([(0, 1, 2.0), (1, 2, 3.0)])),
+        ("k_truss", lambda: node_attributed([(0, 1), (1, 2), (0, 2), (2, 3)])),
+    ],
+)
+def test_a_graph_returning_call_agrees_with_networkx(name, make, graphblas_generators):
+    """Agreement with NetworkX, whether this backend serves the call or declines it."""
+    args = extra_args(name)
+    # `backend="networkx"` for the expectation: the fixture has put this backend in the
+    # priority, so a bare call would compare our answer with itself.
+    expected = getattr(nx, name)(make(), *args, backend="networkx")
+    result = Dispatcher.convert_to_nx(getattr(nx, name)(make(), *args))
+    assert sorted(result.edges(data=True)) == sorted(expected.edges(data=True))
+    assert result.graph == expected.graph
+
+
+@pytest.mark.parametrize("name", ["reverse", "union", "compose", "ego_graph", "k_truss"])
+def test_a_graph_returning_call_refuses_data_it_cannot_rebuild(name):
+    """The converter refuses for a name whose result keeps its input's data.
+
+    Whatever preserve flag it is passed: here none.
+    """
+    two_attrs = nx.Graph([(0, 1, {"weight": 1.0, "colour": "red"})])
+    with pytest.raises(NotImplementedError, match="cannot carry the edge attributes"):
+        convert(two_attrs, name=name)
+    with pytest.raises(NotImplementedError, match="node attributes"):
+        convert(node_attributed([(0, 1), (1, 2)]), name=name)
+    # A name whose result is not a graph is not refused for the same input. `is not None`
+    # would hold for any object, so check that the structure came through and the node
+    # attributes did not.
+    attributed = node_attributed([(0, 1), (1, 2)])
+    kept = Dispatcher.convert_to_nx(convert(attributed, name="triangles"))
+    assert set(kept) == set(attributed)
+    assert sorted(kept.edges) == sorted(attributed.edges)
+    assert all(not data for _n, data in kept.nodes(data=True))
+
+
 def test_the_iso_value_cache_entry_is_written_not_read():
     """`iso_value` after `is_iso` on one graph, as two calls served one cached conversion ask."""
     G = weighted([(0, 1, 2.0), (1, 2, 3.0), (0, 2, 1.0)])
@@ -244,3 +310,12 @@ def test_our_own_output_converts_back(value, attr):
     for _u, _v, data in twice.edges(data=True):
         for got in data.values():
             assert not isinstance(got, np.number | np.bool_), f"{got!r} is {type(got).__name__}"
+
+
+def test_a_backend_graph_survives_a_second_dispatched_call(graphblas_generators):
+    """`nx.reverse(nx.reverse(G))` through the backend, the shape a cached conversion takes."""
+    G = weighted([(0, 1, 2.0), (1, 2, 3.0)]).to_directed()
+    expected = nx.reverse(nx.reverse(G, backend="networkx"), backend="networkx")
+    once = nx.reverse(G)  # a backend graph, which the second call takes as its input
+    twice = Dispatcher.convert_to_nx(nx.reverse(once))
+    assert sorted(twice.edges(data=True)) == sorted(expected.edges(data=True))

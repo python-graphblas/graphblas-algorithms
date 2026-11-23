@@ -9,7 +9,9 @@ from . import nxapi
 #######
 
 
-_Declared = namedtuple("_Declared", ["signature", "attribute_parameters"])
+_Declared = namedtuple(
+    "_Declared", ["signature", "attribute_parameters", "rebuilds_input", "preserves_edge_attrs"]
+)
 
 
 @functools.cache
@@ -18,6 +20,8 @@ def _declared(name):
 
     - `signature`: of the function NetworkX dispatches, to read a call's arguments by name.
     - `attribute_parameters`: the parameters that name an edge attribute to read.
+    - `rebuilds_input`: the result is a graph that keeps its input's data.
+    - `preserves_edge_attrs`: NetworkX asks the conversion to carry the input's edge data.
 
     The registry has every dispatchable name; the top-level namespace lacks some
     (`inter_community_edges`, `score_sequence`).
@@ -28,14 +32,18 @@ def _declared(name):
 
     func = _registered_algorithms.get(name)
     if func is None:
-        return _Declared(None, ())
+        return _Declared(None, (), False, False)
     preserve = func.preserve_edge_attrs
     edge_attrs = func.edge_attrs
     if isinstance(edge_attrs, str):
         edge_attrs = {edge_attrs: 1}
     # A parameter that also turns on preserving takes a bool on purpose (`edge_boundary`'s `data`).
     attribute_parameters = tuple(param for param in edge_attrs or () if param != preserve)
-    return _Declared(inspect.signature(func.orig_func), attribute_parameters)
+    # NetworkX before 3.7 declares no preserve flags for `reverse`, whose result keeps its data.
+    rebuilds_input = func._returns_graph and (bool(preserve) or name == "reverse")
+    return _Declared(
+        inspect.signature(func.orig_func), attribute_parameters, rebuilds_input, bool(preserve)
+    )
 
 
 def _bound_args(name, args, kwargs):
@@ -81,6 +89,64 @@ def _has_numeric_edge_values(graph, attr):
         for _u, _v, datadict in graph.edges(data=True)
         if attr in datadict
     )
+
+
+def _unrebuildable(graph, weight, preserve_edge_attrs):
+    """Why a graph rebuilt from `graph` would not carry what NetworkX's own result does.
+
+    Returns the attribute the rebuild would hold and the reason it cannot, or the attribute
+    and None. A matrix holds one value per node pair: one numeric attribute that every edge
+    carries, and no node data.
+    """
+    attrs = set()
+    has_bare_edge = False
+    for nbrs in graph._adj.values():
+        for datadict in nbrs.values():
+            if datadict:
+                attrs.update(datadict)
+            else:
+                has_bare_edge = True
+    if preserve_edge_attrs and len(attrs) == 1 and weight is None:
+        [weight] = attrs  # NetworkX asked for whatever is there, and there is one of it
+    unheld = attrs - ({weight} if weight is not None else set())
+    if unheld:
+        return weight, (
+            "A GraphBLAS matrix holds one value per node pair, so a graph it "
+            f"rebuilds cannot carry the edge attributes {sorted(unheld)}"
+        )
+    if weight is not None and has_bare_edge:
+        return weight, (
+            f"Some edges carry {weight!r} and some carry nothing; a GraphBLAS "
+            "matrix has no value that means 'no attribute here'"
+        )
+    if weight is not None and not _has_numeric_edge_values(graph, weight):
+        return weight, (
+            f"Edge attribute {weight!r} is not numeric, so it cannot be held in a "
+            "GraphBLAS matrix"
+        )
+    if any(datadict for _node, datadict in graph.nodes(data=True)):
+        return weight, (
+            "A GraphBLAS matrix holds no node data, so a graph it rebuilds cannot "
+            "carry the input's node attributes"
+        )
+    return weight, None
+
+
+def _rebuild_refusal(graph, preserve_edge_attrs):
+    """`_unrebuildable`'s reason for `graph`, remembered in the graph's `__networkx_cache__`.
+
+    The memo follows NetworkX's own cached conversions: NetworkX empties that cache whenever the
+    graph is mutated, and with `cache_converted_graphs` off, or no cache, it scans each time.
+    """
+    import networkx as nx
+
+    cache = getattr(graph, "__networkx_cache__", None) if nx.config.cache_converted_graphs else None
+    memo = {} if cache is None else cache.setdefault("graphblas_rebuild", {})
+    key = bool(preserve_edge_attrs)
+    if key not in memo:
+        graph = _materialize_virtual_adjacency(graph)
+        memo[key] = _unrebuildable(graph, None, preserve_edge_attrs)[1]
+    return memo[key]
 
 
 def _materialize_virtual_adjacency(graph):
@@ -297,27 +363,10 @@ class Dispatcher:
             )
         graph = _materialize_virtual_adjacency(graph)
 
-        weight = None
-        if preserve_edge_attrs:
-            attrs = set().union(
-                *(datadict for nbrs in graph._adj.values() for datadict in nbrs.values())
-            )
-            if len(attrs) == 1:
-                [attr] = attrs
-                if not _has_numeric_edge_values(graph, attr):
-                    raise NotImplementedError(
-                        f"Edge attribute {attr!r} is not numeric, so it cannot be held in "
-                        "a GraphBLAS matrix"
-                    )
-                edge_attrs = {attr: None}
-            elif attrs:
-                raise NotImplementedError("`preserve_edge_attrs=True` is not fully implemented")
         if node_attrs:
             raise NotImplementedError("non-None `node_attrs` is not yet implemented")
-        if preserve_node_attrs:
-            attrs = set().union(*(datadict for node, datadict in graph.nodes(data=True)))
-            if attrs:
-                raise NotImplementedError("`preserve_node_attrs=True` is not implemented")
+
+        weight = None
         if edge_attrs:
             if len(edge_attrs) > 1:
                 raise NotImplementedError(
@@ -327,9 +376,17 @@ class Dispatcher:
             if default is not None and default != 1:
                 raise NotImplementedError(f"edge default != 1 is not implemented; got {default}")
 
+        declared = _declared(name)
+        if preserve_edge_attrs or declared.rebuilds_input:
+            # `can_run` asks the same before a dispatched call; a direct caller is asked here.
+            weight, reason = _unrebuildable(graph, weight, preserve_edge_attrs)
+            if reason is not None:
+                raise NotImplementedError(reason)
         # Ask the graph, not its class: `PlanarEmbedding` subclasses `DiGraph` but is undirected.
         G = (DiGraph if graph.is_directed() else Graph).from_networkx(graph, weight=weight)
-        if preserve_graph_attrs:
+        # A rebuilt graph keeps the graph attributes too, which NetworkX before 3.7 does not
+        # ask for on `reverse` when its conversion cache is off.
+        if preserve_graph_attrs or declared.rebuilds_input:
             G.graph.update(graph.graph)
         return G
 
@@ -360,6 +417,15 @@ class Dispatcher:
             return True
 
         declared = _declared(name)
+        if declared.rebuilds_input:
+            # Here and not only in the converter, which a cached conversion skips.
+            for graph in graphs:
+                if not hasattr(graph, "_adj"):
+                    continue  # a backend graph already holds its data in a matrix
+                reason = _rebuild_refusal(graph, declared.preserves_edge_attrs)
+                if reason is not None:
+                    return f"{reason}; networkx serves it"
+
         bound = _bound_args(name, args, kwargs)
         if bound is None:
             return True

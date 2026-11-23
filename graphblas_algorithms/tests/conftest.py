@@ -29,3 +29,10 @@ def backend_priority():
     graphs; with `fallback_to_nx` off, one on this backend's graphs raises.
     """
     return _first
+
+
+@pytest.fixture
+def graphblas_generators(backend_priority):
+    """`backend_priority("generators")` for the length of one test."""
+    with backend_priority("generators"):
+        yield
