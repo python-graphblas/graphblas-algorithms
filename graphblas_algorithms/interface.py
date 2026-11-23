@@ -6,6 +6,22 @@ from . import nxapi
 #######
 
 
+def _has_numeric_edge_values(graph, attr):
+    """True when every edge carrying `attr` carries a Python or numpy number or bool.
+
+    Anything else reaches scipy as an object or string dtype and raises ValueError, which
+    NetworkX does not fall back on.
+    """
+    import numpy as np
+
+    holdable = (int, float, complex, np.number, np.bool_)  # bool subclasses int
+    return all(
+        isinstance(datadict[attr], holdable)
+        for _u, _v, datadict in graph.edges(data=True)
+        if attr in datadict
+    )
+
+
 class Dispatcher:
     # Begin auto-generated code: dispatch
     mod = nxapi.boundary
@@ -180,29 +196,32 @@ class Dispatcher:
         preserve_graph_attrs=False,
         name=None,
         graph_name=None,
-        *,
-        weight=None,  # For nx.__version__ <= 3.1
     ):
-        import networkx as nx
+        from .classes import DiGraph, Graph
 
-        from .classes import DiGraph, Graph, MultiDiGraph, MultiGraph
+        # Each refusal is a NotImplementedError, the one exception NetworkX falls back on here.
+        if not hasattr(graph, "is_directed") or not hasattr(graph, "adj"):
+            raise NotImplementedError(
+                f"Cannot build a GraphBLAS matrix from {type(graph).__name__}: not a graph"
+            )
+        if graph.is_multigraph():
+            raise NotImplementedError(
+                "graphblas-algorithms does not support multigraphs: a GraphBLAS matrix "
+                "holds one value per node pair, so parallel edges would be combined"
+            )
 
+        weight = None
         if preserve_edge_attrs:
-            if graph.is_multigraph():
-                attrs = set().union(
-                    *(
-                        datadict
-                        for nbrs in graph._adj.values()
-                        for keydict in nbrs.values()
-                        for datadict in keydict.values()
-                    )
-                )
-            else:
-                attrs = set().union(
-                    *(datadict for nbrs in graph._adj.values() for datadict in nbrs.values())
-                )
+            attrs = set().union(
+                *(datadict for nbrs in graph._adj.values() for datadict in nbrs.values())
+            )
             if len(attrs) == 1:
                 [attr] = attrs
+                if not _has_numeric_edge_values(graph, attr):
+                    raise NotImplementedError(
+                        f"Edge attribute {attr!r} is not numeric, so it cannot be held in "
+                        "a GraphBLAS matrix"
+                    )
                 edge_attrs = {attr: None}
             elif attrs:
                 raise NotImplementedError("`preserve_edge_attrs=True` is not fully implemented")
@@ -217,52 +236,22 @@ class Dispatcher:
                 raise NotImplementedError(
                     "Multiple edge attributes is not implemented (bad value for edge_attrs)"
                 )
-            if weight is not None:
-                raise TypeError("edge_attrs and weight both given")
             [[weight, default]] = edge_attrs.items()
             if default is not None and default != 1:
                 raise NotImplementedError(f"edge default != 1 is not implemented; got {default}")
 
-        if isinstance(graph, nx.MultiDiGraph):
-            G = MultiDiGraph.from_networkx(graph, weight=weight)
-        elif isinstance(graph, nx.MultiGraph):
-            G = MultiGraph.from_networkx(graph, weight=weight)
-        elif isinstance(graph, nx.DiGraph):
-            G = DiGraph.from_networkx(graph, weight=weight)
-        elif isinstance(graph, nx.Graph):
-            G = Graph.from_networkx(graph, weight=weight)
-        else:
-            raise TypeError(f"Unsupported type of graph: {type(graph)}")
+        # Ask the graph, not its class: `PlanarEmbedding` subclasses `DiGraph` but is undirected.
+        G = (DiGraph if graph.is_directed() else Graph).from_networkx(graph, weight=weight)
         if preserve_graph_attrs:
             G.graph.update(graph.graph)
         return G
 
     @staticmethod
     def convert_to_nx(obj, *, name=None):
-        from graphblas import Matrix, io
-
         from .classes import Graph
 
         if isinstance(obj, Graph):
             obj = obj.to_networkx()
-        elif isinstance(obj, Matrix):
-            if name in {
-                "adjacency_matrix",
-                "bethe_hessian_matrix",
-                "laplacian_matrix",
-                "normalized_laplacian_matrix",
-                "tournament_matrix",
-            }:
-                obj = io.to_scipy_sparse(obj)
-            elif name in {
-                "directed_modularity_matrix",
-                "floyd_warshall_numpy",
-                "google_matrix",
-                "modularity_matrix",
-            }:
-                obj = obj.to_dense(fill_value=False)
-            else:  # pragma: no cover
-                raise RuntimeError(f"Should {name} return a numpy or scipy.sparse array?")
         return obj
 
     @staticmethod
