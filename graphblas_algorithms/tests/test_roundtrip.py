@@ -18,6 +18,11 @@ def roundtrip(G, **kwargs):
     return Dispatcher.convert_to_nx(convert(G, **kwargs))
 
 
+def extra_args(name, otherwise=()):
+    """The extra positional arguments `name` needs, or `otherwise` for one that needs none."""
+    return {"ego_graph": (1,), "k_truss": (3,)}.get(name, otherwise)
+
+
 def weighted(edges, attr="weight", **graph_attrs):
     G = nx.Graph()
     G.add_edges_from((u, v, {attr: w}) for u, v, w in edges)
@@ -88,6 +93,21 @@ def test_graph_attributes_survive_the_round_trip():
     assert roundtrip(G, preserve_graph_attrs=True).graph == G.graph
 
 
+@pytest.mark.parametrize(
+    "name",
+    ["complement", "compose", "disjoint_union", "ego_graph", "intersection", "k_truss", "reverse"],
+)
+def test_no_numpy_scalar_escapes(name):
+    """NetworkX's test harness rejects a numpy scalar anywhere in a result."""
+    G = weighted([(0, 1, 2), (1, 2, 3), (0, 2, 4), (2, 3, 5), (0, 3, 6), (1, 3, 7)])
+    args = extra_args(name)
+    if name in {"compose", "disjoint_union", "intersection"}:
+        args = (convert(G.copy(), preserve_edge_attrs=True),)
+    graph = G.to_directed() if name == "reverse" else G
+    result = getattr(Dispatcher, name)(convert(graph, preserve_edge_attrs=True), *args)
+    assert numpy_scalars(Dispatcher.convert_to_nx(result)) == []
+
+
 def test_edge_boundary_yields_no_numpy_scalars():
     G = weighted([(0, 1, 2), (1, 2, 3), (2, 3, 4)])
     result = list(
@@ -95,6 +115,56 @@ def test_edge_boundary_yields_no_numpy_scalars():
     )
     assert result
     assert numpy_scalars(result) == []
+
+
+@pytest.mark.parametrize(
+    ("name", "second"),
+    [
+        ("union", "disjoint"),
+        ("disjoint_union", "disjoint"),
+        ("compose", "same"),
+        ("intersection", "same"),
+        ("difference", "same"),
+        ("symmetric_difference", "same"),
+        ("complement", None),
+        ("ego_graph", None),
+        ("k_truss", None),
+    ],
+)
+def test_edge_data_matches_networkx(name, second):
+    """Whether a result keeps its inputs' edge data is NetworkX's decision, not ours."""
+    A = weighted([(0, 1, 2.0), (1, 2, 3.0), (0, 2, 4.0), (2, 3, 5.0), (0, 3, 6.0), (1, 3, 7.0)])
+    B = {
+        "disjoint": weighted([(10, 11, 8.0), (11, 12, 9.0)]),
+        # The same node set: difference and symmetric_difference need one.
+        "same": weighted([(0, 1, 8.0), (1, 2, 9.0), (2, 3, 10.0), (0, 3, 11.0)]),
+        None: None,
+    }[second]
+    extra_nx = extra_args(name, () if B is None else (B,))
+    extra_gb = (convert(B, preserve_edge_attrs=True),) if B is not None else extra_args(name)
+    expected = sorted(getattr(nx, name)(A, *extra_nx).edges(data=True))
+    got = sorted(
+        Dispatcher.convert_to_nx(
+            getattr(Dispatcher, name)(convert(A, preserve_edge_attrs=True), *extra_gb)
+        ).edges(data=True)
+    )
+    assert got == expected
+
+
+@pytest.mark.parametrize("name", ["union", "disjoint_union", "compose", "ego_graph", "k_truss"])
+def test_graph_attributes_match_networkx(name):
+    A = weighted(
+        [(0, 1, 2.0), (1, 2, 3.0), (0, 2, 4.0), (2, 3, 5.0), (0, 3, 6.0), (1, 3, 7.0)],
+        name="A",
+        only_a=1,
+        shared="A",
+    )
+    B = weighted([(10, 11, 8.0), (11, 12, 9.0)], name="B", only_b=2, shared="B")
+    extra_nx = extra_args(name, (B,))
+    extra_gb = extra_args(name, (convert(B, preserve_edge_attrs=True, preserve_graph_attrs=True),))
+    a = convert(A, preserve_edge_attrs=True, preserve_graph_attrs=True)
+    expected = getattr(nx, name)(A, *extra_nx).graph
+    assert Dispatcher.convert_to_nx(getattr(Dispatcher, name)(a, *extra_gb)).graph == expected
 
 
 def test_reverse_keeps_the_weight_and_materializes_the_transpose():
@@ -116,6 +186,34 @@ def test_to_undirected_keeps_the_weight():
     assert sorted(Dispatcher.convert_to_nx(rv).edges(data=True)) == sorted(
         G.to_undirected().edges(data=True)
     )
+
+
+@pytest.mark.parametrize("name", ["union", "disjoint_union", "compose"])
+def test_inputs_that_disagree_about_the_weight_are_declined(name):
+    """One matrix value per node pair cannot be both a weight and no weight at all."""
+    A = convert(weighted([(0, 1, 2.0)]), preserve_edge_attrs=True)
+    bare = convert(nx.Graph([(10, 11)]), preserve_edge_attrs=True)
+    other_name = convert(weighted([(10, 11, 3.0)], attr="cost"), preserve_edge_attrs=True)
+    for B in (bare, other_name):
+        with pytest.raises(NotImplementedError, match="two kinds of edge"):
+            getattr(Dispatcher, name)(A, B)
+
+
+def test_full_join_of_weighted_graphs_is_declined():
+    """NetworkX gives the edges it adds no data, so the result has two kinds of edge."""
+    A = weighted([(0, 1, 2.0)])
+    B = weighted([(10, 11, 3.0)])
+    assert any(not d for _u, _v, d in nx.full_join(A, B).edges(data=True))
+    with pytest.raises(NotImplementedError, match="carry no weight"):
+        Dispatcher.full_join(
+            convert(A, preserve_edge_attrs=True), convert(B, preserve_edge_attrs=True)
+        )
+    # Unweighted inputs still join.
+    plain = Dispatcher.full_join(convert(nx.Graph([(0, 1)])), convert(nx.Graph([(10, 11)])))
+    # frozensets: the two list an undirected edge's endpoints in different orders.
+    assert {frozenset(e) for e in Dispatcher.convert_to_nx(plain).edges} == {
+        frozenset(e) for e in nx.full_join(nx.Graph([(0, 1)]), nx.Graph([(10, 11)])).edges
+    }
 
 
 def test_the_iso_value_cache_entry_is_written_not_read():

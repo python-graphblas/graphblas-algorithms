@@ -8,7 +8,7 @@ __all__ = ["k_truss"]
 def k_truss(G: Graph, k) -> Graph:
     # TODO: should we have an option to keep the output matrix the same size?
     # Ignore self-edges
-    S = G.get_property("offdiag")
+    A = S = G.get_property("offdiag")
 
     if k < 3:
         # Most implementations consider k < 3 invalid,
@@ -30,8 +30,11 @@ def k_truss(G: Graph, k) -> Graph:
 
     # Remove isolate nodes
     indices, _ = C.reduce_rowwise(monoid.any).to_coo(values=False)
-    Ktruss = C[indices, indices].new()
+    # Values from the input, a subgraph's: for k >= 3 the loop leaves triangle counts in C.
+    Ktruss = A[indices, indices].new(mask=C[indices, indices].new().S, name="k_truss")
 
     # Convert back to networkx graph with correct node ids
     key_to_id = G.renumber_key_to_id(indices.tolist())
-    return Graph(Ktruss, key_to_id=key_to_id)
+    rv = Graph(Ktruss, key_to_id=key_to_id, weight=G._weight)
+    rv.graph.update(G.graph)  # NetworkX's k_truss is a copy of G with edges removed
+    return rv
