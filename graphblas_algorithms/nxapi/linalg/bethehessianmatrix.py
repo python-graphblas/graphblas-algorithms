@@ -1,5 +1,5 @@
 from graphblas_algorithms import linalg
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.graph import Graph, to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
 from .._utils import can_run
@@ -8,13 +8,18 @@ __all__ = ["bethe_hessian_matrix"]
 
 
 def _unweighted_only(bound):
-    """Decline a graph whose edges carry `weight`.
+    """Decline a weighted graph.
 
-    NetworkX builds this matrix from `weight` but has no parameter naming it, so it asks the
-    conversion for no edge data and the weights never reach this backend.
+    NetworkX reads `weight` here without declaring it, so a NetworkX graph's weights never
+    reach this backend; a backend graph's values may be another attribute's, so it is
+    declined whenever it has any.
     """
-    edges = getattr(bound["G"], "edges", None)  # a backend graph has no edge dicts to read
-    if edges is not None and any("weight" in data for _u, _v, data in edges(data=True)):
+    G = bound["G"]
+    if isinstance(G, Graph):
+        weighted = G._weight is not None
+    else:
+        weighted = any("weight" in data for _u, _v, data in G.edges(data=True))
+    if weighted:
         return "bethe_hessian_matrix is unweighted here; networkx serves a weighted graph"
     return None
 

@@ -253,3 +253,11 @@ def test_bethe_hessian_matrix_declines_a_weighted_graph():
     weighted.add_weighted_edges_from([(0, 1, 5.0), (1, 2, 5.0)])
     assert isinstance(Dispatcher.can_run("bethe_hessian_matrix", (weighted,), {}), str)
     assert Dispatcher.can_run("bethe_hessian_matrix", (nx.path_graph(3),), {}) is True
+
+
+def test_bethe_hessian_matrix_declines_a_backend_graph_with_values():
+    G = nx.Graph([(0, 1), (1, 2)])
+    weighted = nx.Graph([(0, 1, {"cost": 2.0}), (1, 2, {"cost": 3.0})])
+    assert Dispatcher.can_run("bethe_hessian_matrix", (Graph.from_networkx(G),), {}) is True
+    backend = Graph.from_networkx(weighted, weight="cost")
+    assert isinstance(Dispatcher.can_run("bethe_hessian_matrix", (backend,), {}), str)
