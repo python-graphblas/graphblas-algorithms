@@ -39,6 +39,9 @@ def _declared(name):
         edge_attrs = {edge_attrs: 1}
     # A parameter that also turns on preserving takes a bool on purpose (`edge_boundary`'s `data`).
     attribute_parameters = tuple(param for param in edge_attrs or () if param != preserve)
+    if name == "ego_graph":
+        # It keeps every edge attribute, so it declares none, yet `distance` names one.
+        attribute_parameters = ("distance",)
     # NetworkX before 3.7 declares no preserve flags for `reverse`, whose result keeps its data.
     rebuilds_input = func._returns_graph and (bool(preserve) or name == "reverse")
     return _Declared(

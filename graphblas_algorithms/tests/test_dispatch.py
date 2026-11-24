@@ -178,6 +178,7 @@ def _weight_call(name, value):
         "bellman_ford_path_length",
         "clustering",
         "cut_size",
+        "ego_graph",
         "eigenvector_centrality",
         "floyd_warshall",
         "katz_centrality",
@@ -194,10 +195,48 @@ def test_a_callable_or_a_bool_is_declined_for_every_name_that_names_an_attribute
 
 @pytest.mark.parametrize("value", ["weight", None], ids=["a string", "None"])
 @pytest.mark.parametrize(
-    "name", ["bellman_ford_path_length", "eigenvector_centrality", "katz_centrality", "pagerank"]
+    "name",
+    [
+        "bellman_ford_path_length",
+        "ego_graph",
+        "eigenvector_centrality",
+        "katz_centrality",
+        "pagerank",
+    ],
 )
 def test_an_attribute_name_or_none_is_served(name, value):
     assert _weight_call(name, value) is True
+
+
+def _attribute_parameters_by_signature():
+    """Each dispatched name's parameter that could name an edge attribute, by its spelling."""
+    import inspect
+
+    found = {}
+    for name in dispatcher_functions():
+        parameters = inspect.signature(_registered_algorithms[name].orig_func).parameters
+        for candidate in ("weight", "distance", "data"):
+            if candidate in parameters:
+                found[name] = (candidate,)
+                break
+    return found
+
+
+def test_the_attribute_parameters_are_the_ones_the_signatures_name():
+    """NetworkX's `edge_attrs`, as `_declared` reads them, against its signatures.
+
+    Two parameters are spelled like one and are not: `descendants_at_distance` counts hops, and
+    `edge_boundary`'s `data` is a real bool. `ego_graph`'s `distance` is one NetworkX does not
+    declare.
+    """
+    expected = _attribute_parameters_by_signature()
+    del expected["descendants_at_distance"], expected["edge_boundary"]
+    derived = {
+        name: _declared(name).attribute_parameters
+        for name in dispatcher_functions()
+        if _declared(name).attribute_parameters
+    }
+    assert derived == expected
 
 
 def test_the_two_names_whose_parameter_is_not_an_attribute_are_not_declined():
