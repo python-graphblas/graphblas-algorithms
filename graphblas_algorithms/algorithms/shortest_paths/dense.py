@@ -1,7 +1,7 @@
-from graphblas import Matrix, Vector, binary, indexunary, replace, select
+from graphblas import Matrix, Vector, binary, indexunary, monoid, replace, select
 from graphblas.semiring import any_plus, any_second
 
-from ..exceptions import GraphBlasAlgorithmException
+from ..exceptions import GraphBlasAlgorithmException, Unbounded
 
 __all__ = ["floyd_warshall", "floyd_warshall_predecessor_and_distance"]
 
@@ -18,23 +18,30 @@ def floyd_warshall_predecessor_and_distance(
     # Typically, Floyd-Warshall algorithms sets the diagonal of D to 0 at the beginning.
     # This is unnecessary with sparse matrices, and we set the diagonal to 0 at the end.
     # We also don't iterate over index `i` if either row i or column i are empty.
-    if is_directed := G.is_directed():
+    # An undirected graph's distances are symmetric, so its upper triangle is enough; its
+    # predecessors are not (the node before v on the way from u is not the node before u on
+    # the way from v), so they need the full matrix.
+    is_directed = G.is_directed()
+    triangular = not is_directed and not compute_predecessors
+    if triangular:
+        A, nonempty_nodes = G.get_properties("U- degrees-")
+    else:
         A, row_degrees, column_degrees = G.get_properties("offdiag row_degrees- column_degrees-")
         nonempty_nodes = binary.pair(row_degrees & column_degrees).new(name="nonempty_nodes")
-    else:
-        A, nonempty_nodes = G.get_properties("U- degrees-")
     if permutation is not None:
         if len(permutation) != nonempty_nodes.size:
             raise GraphBlasAlgorithmException(
                 "permutation must contain every node in G with no repeats."
             )
         A = A[permutation, permutation].new()
-        if not is_directed:
+        if triangular:
             # The loop below reads the strict upper triangle, which a permutation scrambles.
             A << select.triu(binary.any(A | A.T), 1)
         nonempty_nodes = nonempty_nodes[permutation].new(name="nonempty_nodes")
 
-    if A.dtype == bool or not is_weighted:
+    if A.dtype == bool or not is_weighted or A.nvals == 0:
+        # Integer distances, and NetworkX's integer zero on the diagonal, when no edge
+        # value says otherwise.
         dtype = int
     else:
         dtype = A.dtype
@@ -46,10 +53,10 @@ def floyd_warshall_predecessor_and_distance(
         D(A.S) << 1  # Like `D << unary.one[int](A)`
     del A
     Row = Matrix(dtype, nrows=1, ncols=n, name="Row")
-    if is_directed:
-        Col = Matrix(dtype, nrows=n, ncols=1, name="Col")
-    else:
+    if triangular:
         Col = None
+    else:
+        Col = Matrix(dtype, nrows=n, ncols=1, name="Col")
     Outer = Matrix(dtype, nrows=n, ncols=n, name="Outer")
     if compute_predecessors:
         Mask = Matrix(bool, nrows=n, ncols=n, name="Mask")
@@ -63,26 +70,26 @@ def floyd_warshall_predecessor_and_distance(
 
     for i in nonempty_nodes:
         Row << D[[i], :]
-        if is_directed:
-            Col << D[:, [i]]
-        else:
+        if triangular:
             Row(binary.any) << D.T[[i], :]
             Col = Row.T
+        else:
+            Col << D[:, [i]]
         Outer << any_plus(Col @ Row)  # Like `col.outer(row, binary.plus)`
 
         if not compute_predecessors:
             # It is faster (approx 10%-30%) to use a mask as is done below when computing
             # predecessors, but we choose to use less memory here by not using a mask.
-            if is_directed:
-                D(binary.min) << select.offdiag(Outer)
-            else:
+            if triangular:
                 D(binary.min) << select.triu(Outer, 1)
+            else:
+                D(binary.min) << select.offdiag(Outer)
         else:
             # Update Outer to only include off-diagonal values that will update D and P.
-            if is_directed:
-                Mask << indexunary.offdiag(Outer)
-            else:
+            if triangular:
                 Mask << indexunary.triu(Outer, 1)
+            else:
+                Mask << indexunary.offdiag(Outer)
             Mask(binary.second) << binary.lt(Outer & D)
             Outer(Mask.V, replace) << Outer
 
@@ -90,19 +97,17 @@ def floyd_warshall_predecessor_and_distance(
             D(Outer.S) << Outer
 
             # Broadcast predecessors in P_row to updated values
+            # Predecessors are only ever computed on the full matrix, so `Col` already
+            # holds column i of D and supplies the structure this broadcast needs.
             P_row << P[[i], :]
-            if not is_directed:
-                P_row(binary.any) << P.T[[i], :]
-                Col = P_row.T
             P(Outer.S) << any_second(Col @ P_row)
     del Outer, Mask, Col, Row, P_row
 
-    if not is_directed:
-        # Symmetrize the results.
-        # It may be nice to be able to return these as upper-triangular.
+    if triangular:
+        # Only distances came out of the triangle, and they are symmetric.
         D(binary.any) << D.T
-        if compute_predecessors:
-            P(binary.any) << P.T
+
+    _reject_negative_cycle(G, D, is_weighted)
 
     # Set diagonal values to 0 (this way seems fast).
     # The missing values are implied to be infinity, so we set diagonals explicitly to 0.
@@ -110,5 +115,29 @@ def floyd_warshall_predecessor_and_distance(
     diag_mask << True
     Diag_mask = diag_mask.diag(name="Diag_mask")
     D(Diag_mask.S) << 0
+    if compute_predecessors:
+        # NetworkX records a node with a self-loop as its own predecessor.
+        loops = G.get_property("diag")
+        if loops.nvals:
+            P(binary.any) << indexunary.index(loops).new(P.dtype).diag()
 
     return P, D
+
+
+def _reject_negative_cycle(G, D, is_weighted):
+    """Raise Unbounded if the graph has a negative cycle, as NetworkX does from 3.7 on.
+
+    NetworkX before 3.7 returns distances for such a graph instead; they mean nothing.
+
+    NetworkX tests `dist[u][u] < 0`; `D` holds no diagonal, so the question is asked in two
+    pieces. A cycle through two or more nodes makes some `D[u][v] + D[v][u]` negative (the
+    diagonal of `min_plus(D @ D)`, without the product); a one-node cycle is a negative
+    self-loop, read from the graph. A zero-weight cycle is not negative.
+    """
+    if is_weighted:
+        diag = G.get_property("diag")
+        if diag.nvals > 0 and diag.reduce(monoid.min).get(0) < 0:
+            raise Unbounded("Negative cycle detected.")
+    closed = binary.plus(D & D.T).new(name="closed_walks")
+    if closed.nvals > 0 and closed.reduce_scalar(monoid.min).get(0) < 0:
+        raise Unbounded("Negative cycle detected.")
