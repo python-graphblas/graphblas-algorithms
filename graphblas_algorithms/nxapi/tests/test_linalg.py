@@ -272,6 +272,28 @@ def test_laplacian_matrix_directed_unweighted(name):
     assert np.allclose(dense(want), dense(got))
 
 
+def _weighted(cls, edges):
+    return cls([(u, v, {"weight": w}) for u, v, w in edges])
+
+
+@pytest.mark.parametrize(
+    "G",
+    [
+        _weighted(nx.DiGraph, [(0, 1, 1.0), (1, 2, 0.0), (2, 0, 1.0)]),
+        _weighted(nx.Graph, [(0, 1, 0.0), (1, 2, 1.0), (2, 3, 2.0), (3, 1, 1.0)]),
+        _weighted(nx.DiGraph, [(0, 1, 1), (1, 2, 0), (2, 0, 1)]),
+        _weighted(nx.DiGraph, [(0, 1, 1.0), (0, 2, -1.0), (1, 2, 1.0), (2, 0, 1.0)]),
+        _weighted(nx.Graph, [(0, 1, 1.0), (0, 2, -1.5), (1, 2, 1.0), (2, 3, 1.0), (0, 0, 0.5)]),
+    ],
+    ids=["zero-edge-directed", "zero-edge", "zero-edge-int", "sum-to-zero-directed", "sum-to-zero"],
+)
+@pytest.mark.parametrize("order", ["default", "reversed"])
+def test_normalized_laplacian_matrix_zero_degree(G, order):
+    """A node whose weights sum to zero has a zero row and column, as in NetworkX."""
+    want, got = call("normalized_laplacian_matrix", G, **_kwargs(G, "weight", order))
+    assert_matches("normalized_laplacian_matrix", order, want, got)
+
+
 def test_bethe_hessian_matrix_self_loop():
     """`r` comes from `G.degree()`, which counts a self-loop at both of its ends."""
     G = nx.Graph([(0, 0), (0, 1)])

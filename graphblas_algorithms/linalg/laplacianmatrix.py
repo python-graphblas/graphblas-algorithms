@@ -35,11 +35,10 @@ def normalized_laplacian_matrix(
     G, nodelist=None, is_weighted=False, *, name="normalized_laplacian_matrix"
 ):
     d, A = _laplacian_helper(G, nodelist, is_weighted)
-    d_invsqrt = unary.sqrt(d).new(name="d_invsqrt")
+    # A node whose weights sum to zero is left out of the scaling, which zeroes its row and
+    # column; NetworkX takes its 1 / sqrt(0) as 0.
+    d_invsqrt = unary.sqrt(d.select("!=", 0).new()).new(name="d_invsqrt")
     d_invsqrt << unary.minv(d_invsqrt)
-
-    # XXX: what if `d` is 0 and `d_invsqrt` is infinity? (not tested)
-    # d_invsqrt(unary.isinf(d_invsqrt)) << 0
 
     # Calculate: A_weighted = D_invsqrt @ A @ D_invsqrt
     A_weighted = d_invsqrt.outer(d_invsqrt).new(mask=A.S, name=name)
