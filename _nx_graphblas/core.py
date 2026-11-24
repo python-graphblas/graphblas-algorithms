@@ -10,6 +10,11 @@ from pathlib import Path
 # Backend protocol hooks on the Dispatcher; not algorithms.
 _BACKEND_METHODS = {"convert_from_nx", "convert_to_nx", "on_start_tests", "can_run", "should_run"}
 
+# NetworkX parameters newer than its oldest supported release. Absent from that release's
+# signatures, they would count as extra there and not elsewhere, so the generated file would
+# depend on which NetworkX ran the generator.
+_NOT_EXTRA = {("adjacency_matrix", "format")}
+
 # Docs for parameters beyond NetworkX's signature, keyed by ("function", "parameter") or by
 # "parameter" alone; the specific key wins. The generator appends the live default.
 _PARAM_DOCS = {
@@ -63,6 +68,8 @@ def get_extra_parameters(functions=None):
         our_sig = inspect.signature(func)
         params = {}
         for pname in sorted(set(our_sig.parameters) - nx_params):
+            if (name, pname) in _NOT_EXTRA:
+                continue
             param = our_sig.parameters[pname]
             if param.kind in (param.VAR_KEYWORD, param.VAR_POSITIONAL):
                 continue

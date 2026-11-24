@@ -29,6 +29,9 @@ def floyd_warshall_predecessor_and_distance(
                 "permutation must contain every node in G with no repeats."
             )
         A = A[permutation, permutation].new()
+        if not is_directed:
+            # The loop below reads the strict upper triangle, which a permutation scrambles.
+            A << select.triu(binary.any(A | A.T), 1)
         nonempty_nodes = nonempty_nodes[permutation].new(name="nonempty_nodes")
 
     if A.dtype == bool or not is_weighted:

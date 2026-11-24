@@ -19,7 +19,8 @@ def _laplacian_helper(G, nodelist=None, is_weighted=False):
     elif is_weighted:
         d = G.get_property("plus_rowwise+")
     else:
-        d = G.get_property("degrees+")
+        # NetworkX's D is the row sums: on a DiGraph the out-degrees ("degrees+" is undirected).
+        d = G.get_property("row_degrees+" if G.is_directed() else "degrees+")
         A = unary.one(A).new()
     return d, A
 
