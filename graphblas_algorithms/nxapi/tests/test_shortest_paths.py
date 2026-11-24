@@ -1,8 +1,9 @@
-"""Negative cycles and unreachable pairs in the floyd_warshall family, against NetworkX."""
+"""Negative cycles and unreachable nodes in the floyd_warshall and bellman_ford names."""
 
 import networkx as nx
 import numpy as np
 import pytest
+from graphblas import Matrix
 
 from graphblas_algorithms import DiGraph, Graph, nxapi
 from graphblas_algorithms.nxapi.exception import NetworkXUnbounded
@@ -187,3 +188,166 @@ def test_reconstruct_path_from_our_predecessors(case):
         for v in G:
             if u != v:
                 assert walk(ours, u, v) == walk(theirs, u, v)
+
+
+def answer(call):
+    """What a call returns, scalar types included, or the exception it raises with its message."""
+    try:
+        result = call()
+    except nx.NetworkXException as exc:
+        return type(exc).__name__, str(exc)
+    if isinstance(result, list):
+        return result
+    if hasattr(result, "items"):
+        return {k: (v, type(v)) for k, v in dict(result).items()}
+    return result, type(result)
+
+
+def two_pieces():
+    G = nx.Graph([(0, 1, {"weight": 2.0}), (2, 3, {"weight": 3.0})])
+    G.add_node(9)
+    return G
+
+
+BELLMAN_FORD = {
+    "path, unreachable": lambda G, **kw: nx.bellman_ford_path(G, 0, 3, **kw),
+    "path, absent target": lambda G, **kw: nx.bellman_ford_path(G, 0, "x", **kw),
+    "path, absent source": lambda G, **kw: nx.bellman_ford_path(G, "x", 0, **kw),
+    "path, to itself": lambda G, **kw: nx.bellman_ford_path(G, 0, 0, **kw),
+    "path, absent to itself": lambda G, **kw: nx.bellman_ford_path(G, "x", "x", **kw),
+    "length, unreachable": lambda G, **kw: nx.bellman_ford_path_length(G, 0, 3, **kw),
+    "length, absent target": lambda G, **kw: nx.bellman_ford_path_length(G, 0, "x", **kw),
+    "length, absent source": lambda G, **kw: nx.bellman_ford_path_length(G, "x", 0, **kw),
+    "length, to itself": lambda G, **kw: nx.bellman_ford_path_length(G, 0, 0, **kw),
+    "length, absent to itself": lambda G, **kw: nx.bellman_ford_path_length(G, "x", "x", **kw),
+    "single source, absent": lambda G, **kw: nx.single_source_bellman_ford_path_length(
+        G, "x", **kw
+    ),
+}
+
+
+@pytest.mark.parametrize("call", sorted(BELLMAN_FORD))
+@pytest.mark.parametrize("weight", ["weight", None])
+def test_bellman_ford_absent_and_unreachable_nodes(call, weight):
+    """NetworkX's answer, exception and message: with `weight=None` the walk is breadth-first."""
+    want = answer(lambda: BELLMAN_FORD[call](two_pieces(), weight=weight))
+    got = answer(lambda: BELLMAN_FORD[call](two_pieces(), weight=weight, backend="graphblas"))
+    assert got == want
+
+
+def iso(directed, value, edges, n):
+    """A backend graph stored with one value, so it takes the iso route; and NetworkX's twin."""
+    rows, cols = (list(x) for x in zip(*edges, strict=True))
+    if not directed:
+        rows, cols = rows + cols, cols + rows
+    A = Matrix.from_coo(rows, cols, value, nrows=n, ncols=n)
+    assert A.ss.is_iso
+    H = nx.DiGraph() if directed else nx.Graph()
+    H.add_nodes_from(range(n))
+    H.add_weighted_edges_from((u, v, value) for u, v in edges)
+    return (DiGraph if directed else Graph)(A, weight="weight"), H
+
+
+@pytest.mark.parametrize("value", [2.0, 2], ids=["float", "int"])
+def test_bellman_ford_path_length_with_one_weight_is_a_number(value):
+    G, H = iso(False, value, [(0, 1), (1, 2), (2, 3)], 4)
+    want = nx.bellman_ford_path_length(H, 0, 3)
+    got = nx.bellman_ford_path_length(G, 0, 3)
+    assert (got, type(got)) == (want, type(want))
+
+
+def test_bellman_ford_path_with_one_negative_weight_and_no_cycle():
+    G, H = iso(True, -1.0, [(0, 1), (1, 2), (0, 3)], 4)
+    for target in (2, 3):
+        assert nx.bellman_ford_path(G, 0, target) == nx.bellman_ford_path(H, 0, target)
+    assert answer(lambda: nx.bellman_ford_path(G, 2, 0)) == answer(
+        lambda: nx.bellman_ford_path(H, 2, 0)
+    )
+
+
+def test_bellman_ford_path_from_away_from_negative_undirected_edges():
+    """Every edge negative, but none at the source: no path, and no cycle on the way."""
+    G, H = iso(False, -1.0, [(1, 2), (2, 3)], 4)
+    assert answer(lambda: nx.bellman_ford_path(G, 0, 2)) == answer(
+        lambda: nx.bellman_ford_path(H, 0, 2)
+    )
+
+
+def off_the_way():
+    """Negative cycles the walk from 0 reaches, though not on its way to 1."""
+    return {
+        "cycle": nx.DiGraph(
+            [
+                (0, 1, {"weight": 1}),
+                (0, 2, {"weight": 1}),
+                (2, 3, {"weight": -5}),
+                (3, 2, {"weight": 1}),
+            ]
+        ),
+        # Two levels past the target, so a walk cut at the target's length never sees it.
+        "self-loop": nx.DiGraph(
+            [
+                (0, 1, {"weight": 1}),
+                (0, 2, {"weight": 5}),
+                (2, 3, {"weight": 1}),
+                (3, 3, {"weight": -1}),
+            ]
+        ),
+    }
+
+
+@pytest.mark.parametrize("name", ["bellman_ford_path", "bellman_ford_path_length"])
+@pytest.mark.parametrize(
+    ("graph", "target"),
+    [
+        ("directed cycle", 3),
+        ("self-loop", 1),
+        ("off the way: cycle", 1),
+        ("off the way: self-loop", 1),
+        ("directed cycle", "absent"),
+        ("off the way: self-loop", "absent"),
+    ],
+)
+def test_bellman_ford_raises_for_any_negative_cycle_the_walk_reaches(name, graph, target):
+    """NetworkX raises, and so does this backend.
+
+    Whether or not the cycle is on the way to the target, and whether or not the target exists.
+    """
+    graphs = negative() | {f"off the way: {k}": v for k, v in off_the_way().items()}
+    G = graphs[graph]
+    with pytest.raises(nx.NetworkXUnbounded):
+        getattr(nx, name)(G, 0, target)
+    with pytest.raises(nx.NetworkXUnbounded):
+        getattr(nx, name)(G, 0, target, backend="graphblas")
+
+
+EDGELESS = {
+    "edgeless": lambda: nx.empty_graph(3),
+    "edgeless, weighted self-loop": lambda: nx.Graph([(0, 0, {"weight": 2.0})]),
+}
+LENGTHS = {
+    "single source": lambda G, **kw: nx.single_source_bellman_ford_path_length(G, 0, **kw),
+    "all pairs": lambda G, **kw: dict(nx.all_pairs_bellman_ford_path_length(G, **kw)),
+}
+
+
+@pytest.mark.parametrize("graph", sorted(EDGELESS))
+@pytest.mark.parametrize("name", sorted(LENGTHS))
+def test_an_edgeless_graph_has_integer_lengths(graph, name):
+    """With no edge between two nodes every length is NetworkX's integer 0."""
+
+    def lengths(**kw):
+        result = LENGTHS[name](EDGELESS[graph](), **kw)
+        if name == "all pairs":
+            result = {k: answer(lambda v=v: v) for k, v in result.items()}
+        return answer(lambda: result)
+
+    assert lengths(backend="graphblas") == lengths()
+
+
+@pytest.mark.parametrize("name", ["bellman_ford_path", "bellman_ford_path_length"])
+def test_bellman_ford_from_a_node_to_itself_answers_before_any_walk(name):
+    """NetworkX returns `[source]` and 0 there, negative cycle or not."""
+    G = negative()["directed cycle"]
+    got = answer(lambda: getattr(nx, name)(G, 0, 0, backend="graphblas"))
+    assert got == answer(lambda: getattr(nx, name)(G, 0, 0))

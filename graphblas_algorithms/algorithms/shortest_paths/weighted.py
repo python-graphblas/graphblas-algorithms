@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, indexunary, monoid, replace, select, unary
 from graphblas.semiring import any_pair, min_plus
 
-from .._bfs import _bfs_level, _bfs_levels, _bfs_parent, _bfs_plain
+from .._bfs import _bfs_level, _bfs_levels, _bfs_parent
 from ..exceptions import NoPath, Unbounded
 
 __all__ = [
@@ -12,6 +12,14 @@ __all__ = [
     "negative_edge_cycle",
     "single_source_bellman_ford_path_length",
 ]
+
+
+def _length_dtype(A, dtype):
+    """The lengths' dtype over `A`, the graph without self-loops, whose values are `dtype`.
+
+    A graph with no edge between two nodes has only zero lengths, NetworkX's integer 0.
+    """
+    return int if dtype == bool or A.nvals == 0 else dtype
 
 
 def _bellman_ford_path_length(G, source, target=None, *, cutoff=None, name):
@@ -28,13 +36,14 @@ def _bellman_ford_path_length(G, source, target=None, *, cutoff=None, name):
         if not is_negative:
             if cutoff is not None:
                 cutoff = int(cutoff // iso_value.get())
-            d = _bfs_level(G, source, target, cutoff=cutoff, dtype=iso_value.dtype)
+            dtype = _length_dtype(G.get_property("offdiag"), iso_value.dtype)
+            d = _bfs_level(G, source, target, cutoff=cutoff, dtype=dtype)
+            if iso_value != 1:
+                d *= iso_value
             if dst_id is not None:
                 d = d.get(dst_id)
                 if d is None:
                     raise NoPath(f"node {target} not reachable from {source}")
-            if iso_value != 1:
-                d *= iso_value
             return d
         # It's difficult to detect negative cycles with BFS
         if G._A[src_id, src_id].get() is not None:
@@ -52,11 +61,7 @@ def _bellman_ford_path_length(G, source, target=None, *, cutoff=None, name):
         A, is_negative, has_negative_diagonal = G.get_properties(
             "offdiag has_negative_edges- has_negative_diagonal"
         )
-    if A.dtype == bool:
-        # Should we upcast e.g. INT8 to INT64 as well?
-        dtype = int
-    else:
-        dtype = A.dtype
+    dtype = _length_dtype(A, A.dtype)
     n = A.nrows
     d = Vector(dtype, n, name="single_source_bellman_ford_path_length")
     d[src_id] = 0
@@ -81,8 +86,9 @@ def _bellman_ford_path_length(G, source, target=None, *, cutoff=None, name):
             break
         # Update `d` with values that improved
         d(cur.S) << cur
-        if dst_id is not None and not is_negative:
-            # Limit exploration if we have a target
+        if dst_id is not None and not is_negative and not has_negative_diagonal:
+            # Limit exploration if we have a target; with negative values, NetworkX raises for
+            # any negative cycle the walk reaches, so the walk goes everywhere.
             cutoff = cur.get(dst_id, cutoff)
     else:
         # Check for negative cycle when for loop completes without breaking
@@ -90,7 +96,7 @@ def _bellman_ford_path_length(G, source, target=None, *, cutoff=None, name):
         if cutoff is not None:
             cur << select.valuele(cur, cutoff)
         mask << binary.lt(cur & d)
-        if dst_id is None and mask.reduce(monoid.lor) or dst_id is not None and mask.get(dst_id):
+        if mask.reduce(monoid.lor).get(False):
             raise Unbounded("Negative cycle detected.")
     if has_negative_diagonal:
         # We removed diagonal entries above, so check if we visited one with a negative weight
@@ -129,7 +135,9 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False):
     if G.get_property("is_iso"):
         is_negative, iso_value = G.get_properties("has_negative_edges+ iso_value")
         if not is_negative:
-            D = _bfs_levels(G, nodes, dtype=iso_value.dtype)
+            D = _bfs_levels(
+                G, nodes, dtype=_length_dtype(G.get_property("offdiag"), iso_value.dtype)
+            )
             if iso_value != 1:
                 D *= iso_value
             if nodes is not None and expand_output and D.ncols != D.nrows:
@@ -148,10 +156,7 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False):
                 raise Unbounded("Negative cycle detected.")
 
     A, has_negative_diagonal = G.get_properties("offdiag has_negative_diagonal")
-    if A.dtype == bool:
-        dtype = int
-    else:
-        dtype = A.dtype
+    dtype = _length_dtype(A, A.dtype)
     n = A.nrows
     if nodes is None:
         # TODO: `D = Vector.from_scalar(0, n, dtype).diag()`
@@ -197,11 +202,11 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False):
     return D
 
 
-def _reconstruct_path_from_parents(G, parents, src, dst):
+def _reconstruct_path_from_parents(G, parents, src, dst, target):
     indices, values = parents.to_coo(sort=False)
     d = dict(zip(indices.tolist(), values.tolist(), strict=True))
     if dst not in d:
-        return []
+        raise NoPath(f"Target {target} cannot be reached from given sources")
     cur = dst
     path = [cur]
     while cur != src:
@@ -218,8 +223,10 @@ def bellman_ford_path(G, source, target):
         is_negative = G.get_property("has_negative_edges+")
         if not is_negative:
             p = _bfs_parent(G, source, target)
-            return _reconstruct_path_from_parents(G, p, src_id, dst_id)
-        raise Unbounded("Negative cycle detected.")
+            return _reconstruct_path_from_parents(G, p, src_id, dst_id, target)
+        if not G.is_directed() and G._A[src_id, :].nvals > 0:
+            # Every edge is negative, and an undirected one at the source is a cycle.
+            raise Unbounded("Negative cycle detected.")
     A, is_negative, has_negative_diagonal = G.get_properties(
         "offdiag has_negative_edges- has_negative_diagonal"
     )
@@ -261,8 +268,8 @@ def bellman_ford_path(G, source, target):
             break
         # Update `d` with values that improved
         d(cur.S) << cur
-        if not is_negative:
-            # Limit exploration if we have a target
+        if not is_negative and not has_negative_diagonal:
+            # Limit exploration if we have a target; as in `_bellman_ford_path_length`
             cutoff = cur.get(dst_id, cutoff)
 
         # Now try to find the parents!
@@ -288,24 +295,14 @@ def bellman_ford_path(G, source, target):
         if cutoff is not None:
             cur << select.valuele(cur, cutoff)
         mask << binary.lt(cur & d)
-        if mask.get(dst_id):
+        if mask.reduce(monoid.lor).get(False):
             raise Unbounded("Negative cycle detected.")
-    path = _reconstruct_path_from_parents(G, p, src_id, dst_id)
-    if has_negative_diagonal and path:
-        mask.clear()
-        mask[G.list_to_ids(path)] = True
-        diag = G.get_property("diag", mask=mask.S)
-        if diag.nvals > 0:
+    if has_negative_diagonal:
+        # A negative self-loop on any node the walk reached, as in `_bellman_ford_path_length`
+        cur << select.valuelt(G.get_property("diag"), 0)
+        if any_pair(d @ cur):
             raise Unbounded("Negative cycle detected.")
-        mask << binary.first(mask & cur)  # mask(cur.S, replace) << mask
-        if mask.nvals > 0:
-            # Is there a path from any visited node with negative self-loop to target?
-            # We could actually stop as soon as any from `path` is visited
-            indices, _ = mask.to_coo(values=False)[0]
-            q = _bfs_plain(G, target=target, index=indices, cutoff=_i)
-            if dst_id in q:
-                raise Unbounded("Negative cycle detected.")
-    return path
+    return _reconstruct_path_from_parents(G, p, src_id, dst_id, target)
 
 
 def negative_edge_cycle(G):
