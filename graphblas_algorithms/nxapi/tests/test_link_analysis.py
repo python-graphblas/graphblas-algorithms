@@ -112,3 +112,46 @@ def test_pagerank_without_edges_can_fail_to_converge(cls):
     G = nx.empty_graph(3, create_using=cls)
     with pytest.raises(nx.PowerIterationFailedConvergence):
         nx.pagerank(G, max_iter=1, personalization={0: 1}, backend="graphblas")
+
+
+def _dangling_directed():
+    G = nx.DiGraph([(1, 2), (1, 3), (2, 3), (3, 1)])
+    G.add_node(4)  # no out-edges
+    return G
+
+
+def _isolated_undirected():
+    G = nx.Graph([(1, 2), (2, 3)])
+    G.add_node(4)
+    return G
+
+
+def _chain_directed():
+    return nx.DiGraph([(1, 2), (2, 3), (3, 4)])  # 4 is the dangling end
+
+
+def _weighted_dangling():
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(1, 2, 2.0), (1, 3, 0.5), (2, 3, 1.0), (3, 1, 3.0)])
+    G.add_node(4)
+    return G
+
+
+@pytest.mark.parametrize(
+    "make",
+    [_dangling_directed, _isolated_undirected, _chain_directed, _weighted_dangling],
+    ids=["dangling", "isolated", "chain", "weighted"],
+)
+@pytest.mark.parametrize(
+    ("kwarg", "value"),
+    [
+        ("personalization", {1: 1.0, 2: 3.0}),
+        ("personalization", {1: 1.0, 2: 3.0, 3: 1.0}),
+        ("nstart", {1: 0.9, 2: 0.05, 3: 0.05}),
+    ],
+    ids=["personalization-omits-two", "personalization-omits-one", "nstart-omits-one"],
+)
+def test_pagerank_reads_a_node_left_out_of_a_dict_as_zero(make, kwarg, value):
+    """A dict that leaves nodes out, on a graph with a dangling node."""
+    got = nx.pagerank(make(), backend="graphblas", **{kwarg: value})
+    assert got == pytest.approx(nx.pagerank(make(), **{kwarg: value}))

@@ -34,6 +34,9 @@ def pagerank(
         if denom == 0:
             raise ZeroDivisionError("nstart sums to 0")
         x << nstart / denom
+        # A node left out weighs zero, as in NetworkX. It has to be a stored zero: a gap at
+        # every dangling node would make the dangling sum below an empty Scalar.
+        x(mask=~x.S) << 0.0
 
     # Personalization vector or scalar
     if personalization is None:
@@ -43,6 +46,7 @@ def pagerank(
         if denom == 0:
             raise ZeroDivisionError("personalization sums to 0")
         p = (personalization / denom).new(name="p")
+        p(mask=~p.S) << 0.0  # as for `nstart`
 
     # Inverse of row_degrees
     # Fold alpha constant into S
