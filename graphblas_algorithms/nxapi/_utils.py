@@ -38,6 +38,9 @@ BYTES_UNITS = {
 def normalize_chunksize(chunksize, itemsize=1, N=None):
     if chunksize is None:
         return None
+    if not itemsize or N == 0:
+        # Nothing to split: callers pass `len(G) * itemsize`, zero for a graph with no nodes.
+        return None
     if isinstance(chunksize, Number):
         rv = int(chunksize)
         if rv <= 0 or N is not None and rv >= N:
