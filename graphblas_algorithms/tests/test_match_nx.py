@@ -309,7 +309,7 @@ def test_plugin_info_matches_dispatcher():
     Unlike the freshness test, this also runs on an installed package, which has no `scripts/`.
     """
     from _nx_graphblas import get_info
-    from _nx_graphblas.core import get_extra_parameters
+    from _nx_graphblas.core import get_additional_docs, get_extra_parameters
 
     functions = dispatcher_functions()
     assert functions, "no dispatched functions to check"
@@ -320,10 +320,14 @@ def test_plugin_info_matches_dispatcher():
         f"only in Dispatcher: {sorted(set(functions) - set(advertised))}"
     )
     fresh, _undocumented, _unregistered = get_extra_parameters(functions)
-    expected = {
-        name: {"extra_parameters": fresh[name]} if name in fresh else {} for name in functions
-    }
-    assert advertised == expected, "Extra parameters are out of sync (run `make plugin-info`)"
+    docs, undispatched = get_additional_docs(functions)
+    assert not undispatched, f"additional docs for names not dispatched: {undispatched}"
+    expected = {name: {} for name in functions}
+    for name, params in fresh.items():
+        expected[name]["extra_parameters"] = params
+    for name, doc in docs.items():
+        expected[name]["additional_docs"] = doc
+    assert advertised == expected, "Plugin info is out of sync (run `make plugin-info`)"
 
 
 def test_every_dispatched_name_resolves_to_a_wrapper():

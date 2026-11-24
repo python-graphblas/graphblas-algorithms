@@ -1,6 +1,7 @@
 from graphblas import Matrix, Vector, binary, indexunary, monoid, replace, select
 from graphblas.semiring import any_plus, any_second
 
+from .._helpers import checked_sum_type
 from ..exceptions import GraphBlasAlgorithmException, Unbounded
 
 __all__ = ["floyd_warshall", "floyd_warshall_predecessor_and_distance"]
@@ -11,8 +12,13 @@ def floyd_warshall(G, is_weighted=False):
 
 
 def floyd_warshall_predecessor_and_distance(
-    G, is_weighted=False, *, compute_predecessors=True, permutation=None
+    G, is_weighted=False, *, compute_predecessors=True, permutation=None, dtype=None
 ):
+    """The predecessors, or None, and the distances between every pair of nodes.
+
+    `dtype` is the distances' dtype: by default the values' own, or INT64 for integers, which
+    raises OverflowError where a distance could reach 2**63.
+    """
     # By using `offdiag` instead of `G._A`, we ensure that D will not become dense.
     # Dense D may be better at times, but not including the diagonal will result in less work.
     # Typically, Floyd-Warshall algorithms sets the diagonal of D to 0 at the beginning.
@@ -39,12 +45,10 @@ def floyd_warshall_predecessor_and_distance(
             A << select.triu(binary.any(A | A.T), 1)
         nonempty_nodes = nonempty_nodes[permutation].new(name="nonempty_nodes")
 
-    if A.dtype == bool or not is_weighted or A.nvals == 0:
+    if dtype is None:
         # Integer distances, and NetworkX's integer zero on the diagonal, when no edge
         # value says otherwise.
-        dtype = int
-    else:
-        dtype = A.dtype
+        dtype = int if not is_weighted or A.nvals == 0 else checked_sum_type(G, "path")
     n = A.nrows
     D = Matrix(dtype, nrows=n, ncols=n, name="floyd_warshall_dist")
     if is_weighted:
@@ -68,6 +72,17 @@ def floyd_warshall_predecessor_and_distance(
     else:
         Mask = P = P_row = None
 
+    if is_weighted:
+        _reject_negative_self_loop(G)
+    # A negative cycle through two or more nodes shows first as a negative closed walk through the
+    # node `i` being processed, `D[j][i] + D[i][j]`, the diagonal `Outer` would have; the loop
+    # stops there. Until then every entry of `D` is a simple path's length, at most
+    # `(n - 1) * max|w|`, which keeps every sum below within `checked_sum_type`'s bound; past a
+    # negative cycle the entries would double at each node, past any bound.
+    if is_weighted and G.get_property("has_negative_edges-"):
+        Closed = Matrix(dtype, nrows=1, ncols=n, name="Closed")
+    else:
+        Closed = None
     for i in nonempty_nodes:
         Row << D[[i], :]
         if triangular:
@@ -75,6 +90,10 @@ def floyd_warshall_predecessor_and_distance(
             Col = Row.T
         else:
             Col << D[:, [i]]
+        if Closed is not None:
+            Closed << binary.plus(Col.T & Row)
+            if Closed.reduce_scalar(monoid.min).get(0) < 0:
+                raise Unbounded("Negative cycle detected.")
         Outer << any_plus(Col @ Row)  # Like `col.outer(row, binary.plus)`
 
         if not compute_predecessors:
@@ -101,13 +120,11 @@ def floyd_warshall_predecessor_and_distance(
             # holds column i of D and supplies the structure this broadcast needs.
             P_row << P[[i], :]
             P(Outer.S) << any_second(Col @ P_row)
-    del Outer, Mask, Col, Row, P_row
+    del Outer, Mask, Col, Row, P_row, Closed
 
     if triangular:
         # Only distances came out of the triangle, and they are symmetric.
         D(binary.any) << D.T
-
-    _reject_negative_cycle(G, D, is_weighted)
 
     # Set diagonal values to 0 (this way seems fast).
     # The missing values are implied to be infinity, so we set diagonals explicitly to 0.
@@ -124,20 +141,15 @@ def floyd_warshall_predecessor_and_distance(
     return P, D
 
 
-def _reject_negative_cycle(G, D, is_weighted):
-    """Raise Unbounded if the graph has a negative cycle, as NetworkX does from 3.7 on.
+def _reject_negative_self_loop(G):
+    """Raise Unbounded for a negative self-loop, as NetworkX does for any negative cycle from 3.7.
 
     NetworkX before 3.7 returns distances for such a graph instead; they mean nothing.
 
-    NetworkX tests `dist[u][u] < 0`; `D` holds no diagonal, so the question is asked in two
-    pieces. A cycle through two or more nodes makes some `D[u][v] + D[v][u]` negative (the
-    diagonal of `min_plus(D @ D)`, without the product); a one-node cycle is a negative
-    self-loop, read from the graph. A zero-weight cycle is not negative.
+    NetworkX tests `dist[u][u] < 0`; `D` holds no diagonal, so a one-node cycle is read from the
+    graph here, and a cycle through two or more nodes is found in the loop. A zero-weight cycle
+    is not negative.
     """
-    if is_weighted:
-        diag = G.get_property("diag")
-        if diag.nvals > 0 and diag.reduce(monoid.min).get(0) < 0:
-            raise Unbounded("Negative cycle detected.")
-    closed = binary.plus(D & D.T).new(name="closed_walks")
-    if closed.nvals > 0 and closed.reduce_scalar(monoid.min).get(0) < 0:
+    diag = G.get_property("diag")
+    if diag.nvals > 0 and diag.reduce(monoid.min).get(0) < 0:
         raise Unbounded("Negative cycle detected.")
