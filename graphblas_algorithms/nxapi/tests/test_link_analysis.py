@@ -1,4 +1,4 @@
-"""hits against NetworkX, and where it answers on purpose when NetworkX does not."""
+"""hits and pagerank against NetworkX, and where hits answers on purpose when NetworkX does not."""
 
 import inspect
 
@@ -81,3 +81,34 @@ def test_hits_answers_a_graph_without_edges(n, cls):
     assert dict(a) == dict.fromkeys(G, 0.0)
     assert all(type(v) is float for v in [*h.values(), *a.values()])
     assert get_info()["functions"]["hits"].get("additional_docs")
+
+
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+@pytest.mark.parametrize(
+    ("kwargs", "expected"),
+    [
+        ({}, [1 / 3, 1 / 3, 1 / 3]),
+        ({"personalization": {0: 1, 1: 3}}, [0.25, 0.75, 0.0]),
+        ({"dangling": {0: 1}}, [0.9, 0.05, 0.05]),
+        ({"personalization": {0: 1}, "dangling": {1: 1}}, [0.15, 0.85, 0.0]),
+        ({"nstart": {0: 1, 1: 2, 2: 3}}, [1 / 3, 1 / 3, 1 / 3]),
+    ],
+    ids=["default", "personalization", "dangling", "both", "nstart"],
+)
+def test_pagerank_without_edges_is_the_restart_distribution(cls, kwargs, expected):
+    """Every node is dangling, so the answer is `alpha * d + (1 - alpha) * p`.
+
+    `p` is the normalized personalization (uniform by default) and `d` the normalized dangling
+    weights (`p` by default); `alpha` is 0.85.
+    """
+    G = nx.empty_graph(3, create_using=cls)
+    got = nx.pagerank(G, backend="graphblas", **kwargs)
+    assert got == pytest.approx(dict(enumerate(expected)))
+
+
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+def test_pagerank_without_edges_can_fail_to_converge(cls):
+    """The first round moves a uniform start to the personalization, so one round is too few."""
+    G = nx.empty_graph(3, create_using=cls)
+    with pytest.raises(nx.PowerIterationFailedConvergence):
+        nx.pagerank(G, max_iter=1, personalization={0: 1}, backend="graphblas")
