@@ -21,6 +21,17 @@ __all__ = [
 ]
 
 
+def _scaled(G, *matrices):
+    """Each of `matrices` divided by the heaviest edge, self-loops included, and cube-rooted.
+
+    NetworkX divides by that maximum. A graph with no edges has none, and nothing is scaled.
+    """
+    maxval = G.get_property("max_element+")
+    if maxval.is_empty:
+        return matrices
+    return tuple(unary.cbrt(matrix / maxval) for matrix in matrices)
+
+
 def single_triangle(G, node, *, weighted=False):
     index = G._key_to_id[node]
     r = G._A[index, :].new()
@@ -29,9 +40,7 @@ def single_triangle(G, node, *, weighted=False):
     if G.get_property("has_self_edges"):
         del r[index]  # Ignore self-edges
     if weighted:
-        maxval = G.get_property("max_element-")
-        L = unary.cbrt(L / maxval)
-        r = unary.cbrt(r / maxval)
+        L, r = _scaled(G, L, r)
         semiring = plus_times
     else:
         semiring = plus_pair
@@ -46,9 +55,7 @@ def triangles(G, *, weighted=False, mask=None):
     # Can we apply the mask earlier in the computation?
     L, U = G.get_properties("L- U-")
     if weighted:
-        maxval = G.get_property("max_element-")
-        L = unary.cbrt(L / maxval)
-        U = unary.cbrt(U / maxval)
+        L, U = _scaled(G, L, U)
         semiring = plus_times
     else:
         semiring = plus_pair
@@ -102,8 +109,7 @@ def clustering_directed(G, *, weighted=False, mask=None):
     # Can we apply the mask earlier in the computation?
     A = G.get_property("offdiag")  # and `A.T`: the cached `AT` keeps the self-loops
     if weighted:
-        maxval = G.get_property("max_element-")
-        A = unary.cbrt(A / maxval)
+        [A] = _scaled(G, A)
         semiring = plus_times
     else:
         semiring = plus_pair
@@ -150,8 +156,7 @@ def single_clustering_directed(G, node, *, weighted=False):
     A = G.get_property("offdiag")
     index = G._key_to_id[node]
     if weighted:
-        maxval = G.get_property("max_element-")
-        A = unary.cbrt(A / maxval)
+        [A] = _scaled(G, A)
         semiring = plus_times
     else:
         semiring = plus_pair
