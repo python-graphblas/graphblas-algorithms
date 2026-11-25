@@ -157,6 +157,67 @@ def test_pagerank_reads_a_node_left_out_of_a_dict_as_zero(make, kwarg, value):
     assert got == pytest.approx(nx.pagerank(make(), **{kwarg: value}))
 
 
+def _zero_weight_edge(dtype=float):
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, dtype(1)), (1, 2, dtype(0)), (2, 0, dtype(1))])
+    return G
+
+
+def _zero_weight_leaf():
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, 0.0), (1, 2, 1.0), (2, 3, 2.0), (3, 1, 1.0)])
+    return G
+
+
+def _out_weights_sum_to_zero():
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, 1.0), (0, 2, -1.0), (1, 2, 1.0), (2, 0, 1.0)])
+    return G
+
+
+ZERO_OUT_WEIGHT_GRAPHS = pytest.mark.parametrize(
+    "make",
+    [
+        _zero_weight_edge,
+        lambda: _zero_weight_edge(int),
+        _zero_weight_leaf,
+        _out_weights_sum_to_zero,
+    ],
+    ids=["zero-edge", "zero-edge-int", "zero-leaf", "sum-to-zero"],
+)
+PERSONALIZATION = {0: 1.0, 1: 2.0, 2: 3.0}
+DANGLING = {0: 1.0, 1: 1.0, 2: 2.0}
+
+
+@ZERO_OUT_WEIGHT_GRAPHS
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {},
+        {"personalization": PERSONALIZATION},
+        {"dangling": DANGLING},
+        {"personalization": PERSONALIZATION, "dangling": DANGLING},
+    ],
+    ids=["plain", "personalization", "dangling", "both"],
+)
+def test_pagerank_treats_zero_out_weights_as_dangling(make, kwargs):
+    """A node whose out-weights sum to zero is dangling, as if it had no out-edges."""
+    got = nx.pagerank(make(), backend="graphblas", **kwargs)
+    assert got == pytest.approx(nx.pagerank(make(), **kwargs))
+
+
+@ZERO_OUT_WEIGHT_GRAPHS
+@pytest.mark.parametrize(
+    "kwargs",
+    [{}, {"personalization": PERSONALIZATION}, {"dangling": DANGLING}],
+    ids=["plain", "personalization", "dangling"],
+)
+def test_google_matrix_treats_zero_out_weights_as_dangling(make, kwargs):
+    """The dangling row replaces the whole row, entries summing to zero included."""
+    got = nx.google_matrix(make(), backend="graphblas", **kwargs)
+    np.testing.assert_allclose(got, nx.google_matrix(make(), **kwargs))
+
+
 @pytest.mark.parametrize("value", [2**62, 2**40], ids=["2**62", "2**40"])
 def test_pagerank_adds_integer_out_weights_in_floats(value):
     """Two out-edges of 2**62 sum past 2**63; an int64 sum wraps where NetworkX's does not."""

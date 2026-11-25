@@ -9,6 +9,16 @@ from ..exceptions import ConvergenceFailure
 __all__ = ["google_matrix", "pagerank"]
 
 
+def nonzero_out_weight_sums(A):
+    """Each node's out-weights summed in floats; a node whose sum is zero has no entry.
+
+    NetworkX treats such a node as dangling, as it does a node with no out-edges.
+    """
+    # In floats: an integer sum can pass 2**63, and the out-weights are only divided.
+    sums = A.reduce_rowwise(monoid.plus[float]).new()
+    return sums.select("!=", 0).new(name="out_weight_sums")
+
+
 def pagerank(
     G: Graph,
     alpha=0.85,
@@ -51,8 +61,7 @@ def pagerank(
     # Inverse of row_degrees
     # Fold alpha constant into S
     if row_degrees is None:
-        # In floats: an integer sum can pass 2**63, and the out-weights are only divided.
-        row_degrees = A.reduce_rowwise(monoid.plus[float]).new()  # XXX: What about self-edges?
+        row_degrees = nonzero_out_weight_sums(A)
     S = (alpha / row_degrees).new(name="S")
 
     if (iso_value := G.get_property("iso_value")) is not None:
@@ -135,14 +144,12 @@ def google_matrix(
             raise ZeroDivisionError("personalization sums to 0")
         p = (personalization / denom).new(mask=personalization.V, name="p")
 
-    if ids is None:
-        nonempty_rows = G.get_property("any_rowwise+")  # XXX: What about self-edges?
-    else:
-        nonempty_rows = A.reduce_rowwise(monoid.any).new(name="nonempty_rows")
-
-    is_dangling = nonempty_rows.nvals < N
+    row_sums = nonzero_out_weight_sums(A)
+    is_dangling = row_sums.nvals < N
     if is_dangling:
-        empty_rows = (~nonempty_rows.S).new(name="empty_rows")
+        empty_rows = (~row_sums.S).new(name="empty_rows")
+        # A row whose weights sum to zero has entries; the dangling row replaces all of them.
+        A << binary.second(row_sums & A)
         if dangling is not None:
             if ids is not None:
                 dangling = dangling[ids].new(name="dangling")
