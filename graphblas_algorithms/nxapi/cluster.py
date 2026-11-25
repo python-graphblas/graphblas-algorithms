@@ -1,4 +1,4 @@
-from graphblas import monoid
+from graphblas import Vector, monoid
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
@@ -93,7 +93,7 @@ def _square_clustering_split(G, node_ids=None, *, chunksize):
 
 
 def _undirected_only(bound):
-    # The kernel reads the undirected `degrees+` property; NetworkX answers a directed graph.
+    # The kernel reads the undirected `degrees-` property; NetworkX answers a directed graph.
     if bound["G"].is_directed():
         return "square_clustering is undirected-only here; networkx serves directed graphs"
     return None
@@ -126,7 +126,9 @@ def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
         result = algorithms.square_clustering(G, ids)
     else:
         result = _square_clustering_split(G, ids, chunksize=chunksize)
-    return G.vector_to_nodemap(result)
+    # The kernel has no entry for a node without squares; NetworkX answers 0 for it.
+    requested = Vector.from_coo(ids, True, size=len(G), name="requested")
+    return G.vector_to_nodemap(result, mask=requested.S, fill_value=0)
 
 
 @not_implemented_for("directed")

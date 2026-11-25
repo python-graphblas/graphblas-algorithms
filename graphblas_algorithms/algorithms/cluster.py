@@ -1,6 +1,6 @@
 import numpy as np
 from graphblas import Matrix, Vector, binary, replace, unary
-from graphblas.semiring import plus_first, plus_pair, plus_times
+from graphblas.semiring import plus_first, plus_pair, plus_second, plus_times
 
 __all__ = [
     "average_clustering",
@@ -194,7 +194,7 @@ def average_clustering_directed(G, *, count_zeros=True, weighted=False, mask=Non
 
 
 def single_square_clustering(G, idx):
-    A, degrees = G.get_properties("A degrees+")  # TODO" how to handle self-edges?
+    A, degrees = G.get_properties("offdiag degrees-")  # a square has four distinct nodes
     deg = degrees.get(idx, 0)
     if deg <= 1:
         return 0
@@ -217,7 +217,7 @@ def single_square_clustering(G, idx):
     denom -= deg * (deg - 1)
     # (3) The main contribution to the denominator: degrees[u] + degrees[w] for each u-w combo.
     # This is the only positive term.
-    denom += plus_times(v @ degrees).value * (deg - 1)
+    denom += plus_second(v @ degrees).value * (deg - 1)  # edges, not their values
     # (4) Subtract the number of squares
     denom -= squares
     # And we're done!
@@ -236,7 +236,7 @@ def square_clustering(G, node_ids=None):
     #   uw_degrees = plus_times(A @ degrees) * (degrees - 1)
     #   square_clustering = squares / (uw_degrees - uw_count - tri - squares)
     #
-    A, degrees = G.get_properties("A degrees+")  # TODO" how to handle self-edges?
+    A, degrees = G.get_properties("offdiag degrees-")  # a square has four distinct nodes
     # P2 from https://arxiv.org/pdf/2007.11111.pdf; we'll also use it as scratch
     if node_ids is not None:
         v = Vector.from_coo(node_ids, True, size=degrees.size)
@@ -273,7 +273,7 @@ def square_clustering(G, node_ids=None):
     # (3) The main contribution to the denominator: degrees[u] + degrees[w] for each u-w combo.
     #   uw_degrees = plus_times(A @ degrees) * (degrees - 1)
     # denom(binary.times) << plus_times(A @ degrees)
-    denom(binary.times, denom.S) << plus_times(Asubset @ degrees)
+    denom(binary.times, denom.S) << plus_second(Asubset @ degrees)  # edges, not their values
 
     # (4) Subtract the number of squares
     denom(binary.minus) << binary.plus(neg_denom & squares)
