@@ -82,7 +82,7 @@ def transitivity(G):
 
 def transitivity_directed(G):
     # XXX" is transitivity supposed to work on directed graphs like this?
-    A, AT = G.get_properties("offdiag AT")
+    A = G.get_property("offdiag")
     numerator = plus_pair(A @ A.T).new(mask=A.S).reduce_scalar().get(0)
     if numerator == 0:
         return 0
@@ -100,17 +100,16 @@ def clustering(G, *, weighted=False, mask=None):
 
 def clustering_directed(G, *, weighted=False, mask=None):
     # Can we apply the mask earlier in the computation?
-    A, AT = G.get_properties("offdiag AT")
+    A = G.get_property("offdiag")  # and `A.T`: the cached `AT` keeps the self-loops
     if weighted:
         maxval = G.get_property("max_element-")
         A = unary.cbrt(A / maxval)
-        AT = unary.cbrt(AT / maxval)
         semiring = plus_times
     else:
         semiring = plus_pair
     C = semiring(A @ A.T).new(mask=A.S)
-    D = semiring(AT @ A.T).new(mask=A.S)
-    E = semiring(AT @ AT.T).new(mask=A.S)
+    D = semiring(A.T @ A.T).new(mask=A.S)
+    E = semiring(A.T @ A).new(mask=A.S)
     if weighted:
         C *= A
         D *= A
