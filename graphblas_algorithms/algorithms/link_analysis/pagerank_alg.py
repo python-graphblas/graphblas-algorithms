@@ -51,7 +51,8 @@ def pagerank(
     # Inverse of row_degrees
     # Fold alpha constant into S
     if row_degrees is None:
-        row_degrees = G.get_property("plus_rowwise+")  # XXX: What about self-edges?
+        # In floats: an integer sum can pass 2**63, and the out-weights are only divided.
+        row_degrees = A.reduce_rowwise(monoid.plus[float]).new()  # XXX: What about self-edges?
     S = (alpha / row_degrees).new(name="S")
 
     if (iso_value := G.get_property("iso_value")) is not None:

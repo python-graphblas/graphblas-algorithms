@@ -155,3 +155,12 @@ def test_pagerank_reads_a_node_left_out_of_a_dict_as_zero(make, kwarg, value):
     """A dict that leaves nodes out, on a graph with a dangling node."""
     got = nx.pagerank(make(), backend="graphblas", **{kwarg: value})
     assert got == pytest.approx(nx.pagerank(make(), **{kwarg: value}))
+
+
+@pytest.mark.parametrize("value", [2**62, 2**40], ids=["2**62", "2**40"])
+def test_pagerank_adds_integer_out_weights_in_floats(value):
+    """Two out-edges of 2**62 sum past 2**63; an int64 sum wraps where NetworkX's does not."""
+    G = nx.DiGraph([(0, 1, {"weight": value}), (0, 2, {"weight": value}), (1, 0, {"weight": 1})])
+    G.add_edge(2, 0, weight=1)
+    got = nx.pagerank(G, backend="graphblas")
+    assert dict(got) == pytest.approx(nx.pagerank(G), rel=1e-6)
