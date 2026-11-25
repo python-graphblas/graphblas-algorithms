@@ -3,6 +3,7 @@ from graphblas import Vector, monoid
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.nodemap import VectorMap
 from graphblas_algorithms.utils import not_implemented_for
 
 from ._utils import can_run, normalize_chunksize, partition
@@ -137,8 +138,11 @@ def generalized_degree(G, nodes=None):
     if len(G) == 0:
         return {}
     if nodes in G:
-        result = algorithms.single_generalized_degree(G, nodes)
-        return G.vector_to_nodemap(result)
-    mask = G.list_to_mask(nodes)
-    result = algorithms.generalized_degree(G, mask=mask)
-    return G.matrix_to_vectornodemap(result)
+        return VectorMap(algorithms.single_generalized_degree(G, nodes))  # keyed by count, not node
+    keys = None if nodes is None else list(nodes)
+    result = algorithms.generalized_degree(G, mask=G.list_to_mask(keys))
+    rows = G.matrix_to_vectornodemap(result)
+    # A node with no neighbours has no row in `rows`; NetworkX gives it an empty count.
+    empty = Vector(result.dtype, size=result.ncols, name="empty")
+    keys = G if keys is None else keys
+    return {key: rows[key] if key in rows else VectorMap(empty.dup()) for key in keys}
