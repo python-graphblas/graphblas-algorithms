@@ -83,3 +83,15 @@ def _abs_sum(A):
     if approx >= 1.5 * 2**63:
         return int(approx)
     return U.reduce_scalar(monoid.plus).get(0)
+
+
+def undirected_degrees(G):
+    """Each node's degree in an undirected graph, a self-loop counted at both of its ends.
+
+    A node with no edges has no entry.
+    """
+    degrees = G.get_property("degrees+")
+    if G.get_property("has_self_edges"):
+        # the matrix holds one diagonal entry per self-loop
+        degrees = (degrees + unary.one[int](G.get_property("diag"))).new()
+    return degrees
