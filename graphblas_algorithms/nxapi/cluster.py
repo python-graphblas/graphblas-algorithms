@@ -6,7 +6,7 @@ from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.classes.nodemap import VectorMap
 from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import can_run, normalize_chunksize, partition
+from ._utils import can_run, nbunch_keys, normalize_chunksize, partition
 
 __all__ = [
     "average_clustering",
@@ -21,11 +21,12 @@ __all__ = [
 @not_implemented_for("directed")
 def triangles(G, nodes=None):
     G = to_undirected_graph(G, dtype=bool)
-    if len(G) == 0:
-        return {}
     if nodes in G:
         return algorithms.single_triangle(G, nodes)
-    mask = G.list_to_mask(nodes)
+    keys = nbunch_keys(G, nodes)
+    if len(G) == 0:
+        return {}
+    mask = G.list_to_mask(keys)
     result = algorithms.triangles(G, mask=mask)
     return G.vector_to_nodemap(result, mask=mask, fill_value=0)
 
@@ -43,14 +44,15 @@ def transitivity(G):
 
 def clustering(G, nodes=None, weight=None):
     G = to_graph(G, weight=weight)  # to directed or undirected
-    if len(G) == 0:
-        return {}
     weighted = weight is not None
     if nodes in G:
         if G.is_directed():
             return algorithms.single_clustering_directed(G, nodes, weighted=weighted)
         return algorithms.single_clustering(G, nodes, weighted=weighted)
-    mask = G.list_to_mask(nodes)
+    keys = nbunch_keys(G, nodes)
+    if len(G) == 0:
+        return {}
+    mask = G.list_to_mask(keys)
     if G.is_directed():
         result = algorithms.clustering_directed(G, weighted=weighted, mask=mask)
     else:
@@ -60,10 +62,11 @@ def clustering(G, nodes=None, weight=None):
 
 def average_clustering(G, nodes=None, weight=None, count_zeros=True):
     G = to_graph(G, weight=weight)  # to directed or undirected
+    keys = nbunch_keys(G, nodes)
     if len(G) == 0:
-        raise ZeroDivisionError
+        raise ZeroDivisionError("division by zero")
     weighted = weight is not None
-    mask = G.list_to_mask(nodes)
+    mask = G.list_to_mask(keys)
     if G.is_directed():
         func = algorithms.average_clustering_directed
     else:
@@ -83,13 +86,9 @@ def average_clustering(G, nodes=None, weight=None, count_zeros=True):
 def _square_clustering_split(G, node_ids=None, *, chunksize):
     if node_ids is None:
         node_ids, _ = G._A.reduce_rowwise(monoid.any).to_coo(values=False)
-    result = None
+    result = Vector(float, len(G), name="square_clustering")
     for chunk_ids in partition(chunksize, node_ids):
-        res = algorithms.square_clustering(G, chunk_ids)
-        if result is None:
-            result = res
-        else:
-            result << monoid.any(result | res)
+        result << monoid.any(result | algorithms.square_clustering(G, chunk_ids))
     return result
 
 
@@ -107,6 +106,9 @@ def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
     # The default `chunksize` is to choose the number so that `Asubset @ A`
     # will be about 256 MB if dense.
     G = to_undirected_graph(G)
+    if nodes in G:
+        return algorithms.single_square_clustering(G, G._key_to_id[nodes])
+    keys = nbunch_keys(G, nodes, unique=True)  # no chunk computes a repeat
     if len(G) == 0:
         return {}
 
@@ -119,10 +121,7 @@ def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
         else:
             result = _square_clustering_split(G, chunksize=chunksize)
         return G.vector_to_nodemap(result, fill_value=0)
-    if nodes in G:
-        idx = G._key_to_id[nodes]
-        return algorithms.single_square_clustering(G, idx)
-    ids = G.list_to_ids(nodes)
+    ids = G.list_to_ids(keys)
     if chunksize is None:
         result = algorithms.square_clustering(G, ids)
     else:
@@ -135,11 +134,11 @@ def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
 @not_implemented_for("directed")
 def generalized_degree(G, nodes=None):
     G = to_undirected_graph(G)
-    if len(G) == 0:
-        return {}
     if nodes in G:
         return VectorMap(algorithms.single_generalized_degree(G, nodes))  # keyed by count, not node
-    keys = None if nodes is None else list(nodes)
+    keys = nbunch_keys(G, nodes)
+    if len(G) == 0:
+        return {}
     result = algorithms.generalized_degree(G, mask=G.list_to_mask(keys))
     rows = G.matrix_to_vectornodemap(result)
     # A node with no neighbours has no row in `rows`; NetworkX gives it an empty count.
