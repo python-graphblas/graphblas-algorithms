@@ -5,6 +5,9 @@ except ImportError:
     class NetworkXError(Exception):
         pass
 
+    class NetworkXException(Exception):
+        pass
+
     class NetworkXNotImplemented(Exception):
         pass
 
@@ -26,6 +29,7 @@ except ImportError:
 else:
     from networkx import (
         NetworkXError,
+        NetworkXException,
         NetworkXNoPath,
         NetworkXNotImplemented,
         NetworkXPointlessConcept,
