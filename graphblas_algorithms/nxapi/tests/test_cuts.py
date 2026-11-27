@@ -186,3 +186,32 @@ def test_node_expansion_raises_for_an_absent_member(make, nodes):
     expected = _outcome(nx.node_expansion, make(), nodes)
     got = _outcome(nx.node_expansion, make(), nodes, backend="graphblas")
     assert got == expected
+
+
+DIRECTED = {
+    "path": lambda: nx.path_graph(4, create_using=nx.DiGraph),
+    "cycle": lambda: nx.cycle_graph(3, create_using=nx.DiGraph),
+    "a self-loop": lambda: nx.DiGraph([(0, 0), (0, 1), (1, 2), (2, 0)]),
+    "one node": lambda: nx.empty_graph(1, create_using=nx.DiGraph),
+    "weighted": lambda: _weighted([(0, 1, 1.0), (1, 2, 2.0), (2, 0, 3.0)], nx.DiGraph),
+    "undirected": lambda: nx.path_graph(4),
+}
+
+
+@pytest.mark.parametrize("name", ["edge_expansion", "conductance", "normalized_cut_size"])
+@pytest.mark.parametrize("make", DIRECTED.values(), ids=DIRECTED)
+def test_an_omitted_second_set_follows_networkx(make, name):
+    """NetworkX fills an omitted T with the nodes not in S."""
+    func = getattr(nx, name)
+    kwargs = {"weight": "weight"} if make is DIRECTED["weighted"] else {}
+    expected = _outcome(func, make(), [0], **kwargs)
+    assert _outcome(func, make(), [0], backend="graphblas", **kwargs) == pytest.approx(expected)
+
+
+def test_edge_expansion_with_an_omitted_second_set_on_a_digraph():
+    assert nx.edge_expansion(DIRECTED["path"](), [0], backend="graphblas") == 1.0
+    assert nx.edge_expansion(DIRECTED["cycle"](), [0], backend="graphblas") == 2.0
+    G = DIRECTED["weighted"]()
+    assert nx.edge_expansion(G, [0], weight="weight", backend="graphblas") == 4.0
+    with pytest.raises(ZeroDivisionError):
+        nx.edge_expansion(DIRECTED["one node"](), [0], backend="graphblas")

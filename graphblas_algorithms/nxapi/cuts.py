@@ -64,8 +64,14 @@ def edge_expansion(G, S, T=None, weight=None):
     s_size = len(S)
     G = to_graph(G, weight=weight)
     S = G.set_to_vector(S, ignore_extra=True)
-    t_size = S.size - S.nvals if T is None else len(T)
-    T = G.set_to_vector(T, ignore_extra=True)
+    if T is None:
+        # filled here: a directed cut also counts edges out of T, and edge_boundary fills only
+        # a second set
+        T = (~S.S).new()
+        t_size = T.nvals
+    else:
+        t_size = len(T)
+        T = G.set_to_vector(T, ignore_extra=True)
     return algorithms.edge_expansion(
         G, S, T, is_weighted=is_multigraph or weight is not None, s_size=s_size, t_size=t_size
     )
