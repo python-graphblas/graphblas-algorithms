@@ -52,10 +52,16 @@ def conductance(G, S, T=None, weight=None):
 
 def edge_expansion(G, S, T=None, weight=None):
     is_multigraph = G.is_multigraph()
+    # NetworkX divides by the sizes of the sets as given, and fills an omitted T with the
+    # nodes of G not in S
+    s_size = len(S)
     G = to_graph(G, weight=weight)
     S = G.set_to_vector(S, ignore_extra=True)
+    t_size = S.size - S.nvals if T is None else len(T)
     T = G.set_to_vector(T, ignore_extra=True)
-    return algorithms.edge_expansion(G, S, T, is_weighted=is_multigraph or weight is not None)
+    return algorithms.edge_expansion(
+        G, S, T, is_weighted=is_multigraph or weight is not None, s_size=s_size, t_size=t_size
+    )
 
 
 def mixing_expansion(G, S, T=None, weight=None):
@@ -67,12 +73,14 @@ def mixing_expansion(G, S, T=None, weight=None):
 
 
 def node_expansion(G, S):
+    s_size = len(S)  # as given, as in `edge_expansion`
     G = to_graph(G)
     S = G.list_to_vector(S)
-    return algorithms.node_expansion(G, S)
+    return algorithms.node_expansion(G, S, s_size=s_size)
 
 
 def boundary_expansion(G, S):
+    s_size = len(S)  # as given, as in `edge_expansion`
     G = to_graph(G)
     S = G.set_to_vector(S, ignore_extra=True)
-    return algorithms.boundary_expansion(G, S)
+    return algorithms.boundary_expansion(G, S, s_size=s_size)

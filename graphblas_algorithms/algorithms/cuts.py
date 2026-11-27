@@ -76,13 +76,18 @@ def conductance(G, S, T=None, *, is_weighted=False):
     return num_cut_edges / min(volume_S, volume_T)
 
 
-def edge_expansion(G, S, T=None, *, is_weighted=False):
+def edge_expansion(G, S, T=None, *, is_weighted=False, s_size=None, t_size=None):
+    """Cut size over the smaller set size.
+
+    `s_size` and `t_size` default to the vectors' sizes; a caller's set may name nodes the
+    graph does not have or name one twice, and NetworkX counts those.
+    """
     num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=float_type(G._A))
-    if T is None:
-        Tnvals = S.size - S.nvals
-    else:
-        Tnvals = T.nvals
-    return num_cut_edges / min(S.nvals, Tnvals)
+    if s_size is None:
+        s_size = S.nvals
+    if t_size is None:
+        t_size = S.size - S.nvals if T is None else T.nvals
+    return num_cut_edges / min(s_size, t_size)
 
 
 def mixing_expansion(G, S, T=None, *, is_weighted=False):
@@ -90,11 +95,13 @@ def mixing_expansion(G, S, T=None, *, is_weighted=False):
     return num_cut_edges / (2 * _number_of_edges(G))  # a count even when weighted, as in NetworkX
 
 
-def node_expansion(G, S):
+def node_expansion(G, S, *, s_size=None):
+    """Neighborhood size over the set size; see `edge_expansion` on `s_size`."""
     neighborhood = any_pair(S @ G._A)
-    return neighborhood.nvals / S.nvals
+    return neighborhood.nvals / (S.nvals if s_size is None else s_size)
 
 
-def boundary_expansion(G, S):
+def boundary_expansion(G, S, *, s_size=None):
+    """Node boundary size over the set size; see `edge_expansion` on `s_size`."""
     result = node_boundary(G, S)
-    return result.nvals / S.nvals
+    return result.nvals / (S.nvals if s_size is None else s_size)

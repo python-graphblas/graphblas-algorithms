@@ -81,3 +81,32 @@ def test_float_cut_measures_add_integer_weights_in_floats(make, name):
     args = ({0}, set(make()) - {0})
     expected = func(make(), *args, weight="weight")
     assert func(make(), *args, weight="weight", backend="graphblas") == pytest.approx(expected)
+
+
+def _square_with_a_chord():
+    return nx.Graph([(0, 1), (1, 2), (2, 3), (3, 0), (0, 2)])
+
+
+@pytest.mark.parametrize(
+    ("name", "args"),
+    [
+        ("edge_expansion", ({0, 1, "absent"}, {2, 3, "gone"})),
+        ("edge_expansion", ({0, "absent"},)),
+        ("edge_expansion", ([0, 0],)),
+        ("boundary_expansion", ({0, 1, "absent"},)),
+        ("boundary_expansion", ([0, 0, 1],)),
+        ("node_expansion", ([0, 0, 1],)),
+    ],
+    ids=[
+        "edge, absent members",
+        "edge, an absent member and T omitted",
+        "edge, a repeat",
+        "boundary, an absent member",
+        "boundary, a repeat",
+        "node, a repeat",
+    ],
+)
+def test_expansions_divide_by_the_set_sizes_as_given(name, args):
+    func = getattr(nx, name)
+    expected = func(_square_with_a_chord(), *args)
+    assert func(_square_with_a_chord(), *args, backend="graphblas") == pytest.approx(expected)
