@@ -20,11 +20,13 @@ def test_cut_measures_count_edges_as_networkx_does(make, name):
 
 
 def _outcome(func, *args, **kwargs):
-    """The answer, or the type of the exception it raised."""
+    """The answer, or the exception's type and message."""
     try:
         return func(*args, **kwargs)
+    except ZeroDivisionError:
+        return ZeroDivisionError  # its message differs for int and float before Python 3.14
     except Exception as exc:
-        return type(exc)
+        return type(exc), str(exc)
 
 
 def _weighted(edges, create_using=nx.Graph):
@@ -110,3 +112,77 @@ def test_expansions_divide_by_the_set_sizes_as_given(name, args):
     func = getattr(nx, name)
     expected = func(_square_with_a_chord(), *args)
     assert func(_square_with_a_chord(), *args, backend="graphblas") == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    "nodes",
+    [
+        lambda: [0, "absent"],
+        lambda: ["absent"],
+        list,
+        lambda: "absent",
+        lambda: [0, 0],
+        lambda: [0, 2, 0, 3, 3],
+        lambda: iter([0, "absent", 3]),
+        lambda: 99,
+        lambda: [[1]],
+    ],
+    ids=[
+        "one present one absent",
+        "only an absent node",
+        "empty",
+        "a string, a sequence of characters",
+        "a repeat",
+        "two repeats",
+        "an iterator",
+        "a non-iterable absent node",
+        "an unhashable member",
+    ],
+)
+@pytest.mark.parametrize("weight", [None, "weight"])
+@pytest.mark.parametrize(
+    "make",
+    [_square_with_a_chord, WEIGHTED["weighted directed, a self-loop"]],
+    ids=["undirected", "directed"],
+)
+def test_volume_nbunch_follows_networkx(make, weight, nodes):
+    """A degree view over the nbunch skips an absent member and counts a repeat each time."""
+    expected = _outcome(nx.volume, make(), nodes(), weight=weight)
+    got = _outcome(nx.volume, make(), nodes(), weight=weight, backend="graphblas")
+    assert got == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [([0, 0],), ([0, 0, 1], [2, 3]), ([0, 1], [2, 2, 3]), ([0, "absent", 0], [3, 3])],
+    ids=["S repeated, T omitted", "S repeated", "T repeated", "both, an absent member"],
+)
+@pytest.mark.parametrize("weight", [None, "weight"])
+@pytest.mark.parametrize("name", ["normalized_cut_size", "conductance"])
+@pytest.mark.parametrize(
+    "make",
+    [lambda: nx.path_graph(4), WEIGHTED["weighted directed, a self-loop"]],
+    ids=["path", "directed"],
+)
+def test_volume_of_each_set_counts_its_repeats(make, name, weight, args):
+    """These divide by the volumes of S and T as given, a repeated member each time."""
+    func = getattr(nx, name)
+    expected = _outcome(func, make(), *args, weight=weight)
+    assert _outcome(func, make(), *args, weight=weight, backend="graphblas") == pytest.approx(
+        expected
+    )
+
+
+@pytest.mark.parametrize(
+    "nodes", [[0, "absent"], ["absent", 0], [[1]]], ids=["absent", "absent first", "unhashable"]
+)
+@pytest.mark.parametrize(
+    "make",
+    [_square_with_a_chord, lambda: nx.cycle_graph(3, create_using=nx.DiGraph)],
+    ids=["undirected", "directed"],
+)
+def test_node_expansion_raises_for_an_absent_member(make, nodes):
+    """It reads each member's neighbors, so it raises where the cut measures skip."""
+    expected = _outcome(nx.node_expansion, make(), nodes)
+    got = _outcome(nx.node_expansion, make(), nodes, backend="graphblas")
+    assert got == expected

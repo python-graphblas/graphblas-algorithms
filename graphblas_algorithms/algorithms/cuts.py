@@ -1,5 +1,5 @@
-from graphblas import monoid, unary
-from graphblas.semiring import any_pair, plus_first
+from graphblas import binary, monoid, unary
+from graphblas.semiring import any_pair
 
 from ._helpers import float_type
 from .boundary import edge_boundary, node_boundary
@@ -44,19 +44,22 @@ def _number_of_edges(G):
 
 
 def volume(G, S, *, weighted=False, dtype=None):
-    """The degrees (out-degrees when directed) of S's nodes; see `cut_size` on `dtype`."""
+    """The degrees (out-degrees when directed) of S's nodes, each counted S's value times.
+
+    See `cut_size` on `dtype`.
+    """
     plus = monoid.plus if dtype is None else monoid.plus[dtype]
-    if weighted:
-        # out-degrees, as NetworkX sums them on a directed graph
-        degrees = (plus_first if dtype is None else plus_first[dtype])(G._A.T @ S)
+    times = binary.times if dtype is None else binary.times[dtype]
+    if weighted and dtype is not None:
+        degrees = G._A.reduce_rowwise(plus).new()
     else:
-        degrees = G.get_property("row_degrees+", mask=S.S)
-    total = degrees.reduce(plus).get(0)
+        degrees = G.get_property("plus_rowwise+" if weighted else "row_degrees+")
+    total = degrees.ewise_mult(S, times).reduce(plus).get(0)
     if not G.is_directed() and G.get_property("has_self_edges"):
         # an undirected self-loop counts at both ends of its node, and is stored once
         diag = G.get_property("diag")
-        loops = diag.dup(mask=S.S) if weighted else unary.one[int](diag).new(mask=S.S)
-        total += loops.reduce(plus).get(0)
+        loops = diag if weighted else unary.one[int](diag)
+        total += loops.ewise_mult(S, times).reduce(plus).get(0)
     return total
 
 
