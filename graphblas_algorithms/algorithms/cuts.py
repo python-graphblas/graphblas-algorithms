@@ -1,7 +1,7 @@
 from graphblas import binary, monoid, unary
 from graphblas.semiring import any_pair
 
-from ._helpers import float_type
+from ._helpers import checked_sum_type, float_type
 from .boundary import edge_boundary, node_boundary
 
 __all__ = [
@@ -19,8 +19,11 @@ __all__ = [
 def cut_size(G, S, T=None, *, is_weighted=False, dtype=None):
     """The weight of the edges between S and T (both ways when directed), or their number.
 
-    Weights are added in `dtype`, the matrix's own when None.
+    Weights are added in `dtype`, or by default as `checked_sum_type` says: integers in INT64,
+    raising OverflowError where their sum could reach 2**63.
     """
+    if is_weighted and dtype is None:
+        dtype = checked_sum_type(G, "sum")
     plus = monoid.plus if dtype is None else monoid.plus[dtype]
     edges = edge_boundary(G, S, T, is_weighted=is_weighted)
     if is_weighted:
@@ -46,11 +49,13 @@ def _number_of_edges(G):
 def volume(G, S, *, weighted=False, dtype=None):
     """The degrees (out-degrees when directed) of S's nodes, each counted S's value times.
 
-    See `cut_size` on `dtype`.
+    See `cut_size` on `dtype`; the bound counts each weight S's greatest value times.
     """
+    if weighted and dtype is None:
+        dtype = checked_sum_type(G, "sum", count=int(S.reduce(monoid.max).get(1)))
     plus = monoid.plus if dtype is None else monoid.plus[dtype]
     times = binary.times if dtype is None else binary.times[dtype]
-    if weighted and dtype is not None:
+    if weighted and dtype != G._A.dtype:
         degrees = G._A.reduce_rowwise(plus).new()
     else:
         degrees = G.get_property("plus_rowwise+" if weighted else "row_degrees+")
