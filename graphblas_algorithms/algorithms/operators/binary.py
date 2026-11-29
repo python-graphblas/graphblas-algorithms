@@ -13,6 +13,19 @@ __all__ = [
 ]
 
 
+def _renamed(G, prefix):
+    """`G` with every node key prefixed, keeping its weight and its graph attributes."""
+    if prefix is None:
+        return G
+    rv = type(G)(
+        G._A,
+        key_to_id={f"{prefix}{key}": val for key, val in G._key_to_id.items()},
+        weight=G._weight,
+    )
+    rv.graph.update(G.graph)
+    return rv
+
+
 def _merge_graph_attrs(rv, G, H):
     """Give `rv` both inputs' graph attributes, the second winning a clash, as NetworkX does."""
     rv.graph.update(G.graph)
@@ -47,25 +60,17 @@ def union(G, H, rename=(), *, name="union"):
         raise NotImplementedError("Not yet implemented for multigraphs")
     weight = _shared_weight(G, H, "union")
     if rename:
-        prefix = rename[0]
-        if prefix is not None:
-            G = type(G)(
-                G._A,
-                key_to_id={f"{prefix}{key}": val for key, val in G._key_to_id.items()},
-                weight=G._weight,
-            )
+        G = _renamed(G, rename[0])
         if len(rename) > 1:
-            prefix = rename[1]
-            if prefix is not None:
-                H = type(H)(
-                    H._A,
-                    key_to_id={f"{prefix}{key}": val for key, val in H._key_to_id.items()},
-                    weight=H._weight,
-                )
+            H = _renamed(H, rename[1])
     A = G._A
     B = H._A
     if not G._key_to_id.keys().isdisjoint(H._key_to_id.keys()):
-        raise GraphBlasAlgorithmException("The node sets of the graphs are not disjoint.")
+        raise GraphBlasAlgorithmException(
+            "The node sets of the graphs are not disjoint.\n"
+            "Use `rename` to specify prefixes for the graphs or use\n"
+            "disjoint_union(G1, G2, ..., GN)."
+        )
     C = Matrix(dtypes.unify(A.dtype, B.dtype), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
     C[: A.nrows, : A.ncols] = A
     C[A.nrows :, A.ncols :] = B

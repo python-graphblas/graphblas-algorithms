@@ -122,3 +122,26 @@ def test_a_declined_full_join_of_backend_graphs_raises(backend_priority):
     G, H = (convert(g, "full_join") for g in _weighted_pair("weight", "weight"))
     with backend_priority("full_join"), pytest.raises(NotImplementedError):
         nx.full_join(G, H)
+
+
+@pytest.mark.parametrize(
+    ("name", "weight"),
+    [("union", None), ("union", "weight"), ("full_join", None)],
+    ids=["union", "weighted union", "full_join"],
+)
+def test_a_renamed_operand_keeps_its_graph_attributes(name, weight):
+    """A renamed operand is rebuilt with prefixed keys, and the rebuild keeps its attributes."""
+    G, H = operands("partial overlap", False, weight)
+    expected = getattr(nx, name)(G, H, rename=("a", "b"), backend="networkx")
+    result = getattr(Dispatcher, name)(convert(G, name), convert(H, name), rename=("a", "b"))
+    assert summarize(Dispatcher.convert_to_nx(result)) == summarize(expected)
+
+
+@pytest.mark.parametrize("name", ["union", "full_join"])
+def test_the_not_disjoint_message_says_what_to_do_instead(name):
+    G, H = operands("partial overlap", False, None)
+    with pytest.raises(nx.NetworkXError) as theirs:
+        getattr(nx, name)(G, H, backend="networkx")
+    with pytest.raises(nx.NetworkXError) as ours:
+        getattr(Dispatcher, name)(convert(G, name), convert(H, name))
+    assert str(ours.value) == str(theirs.value)
