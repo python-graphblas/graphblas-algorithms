@@ -283,6 +283,83 @@ def test_a_graph_returning_call_refuses_data_it_cannot_rebuild(name):
     assert all(not data for _n, data in kept.nodes(data=True))
 
 
+_REBUILT = {
+    "compose": lambda G: (G, nx.relabel_nodes(G, {0: 0, 1: 11, 2: 12})),
+    "disjoint_union": lambda G: (G, G),
+    "ego_graph": lambda G: (G, 1),
+    "k_truss": lambda G: (G, 2),
+    "reverse": lambda G: (G.to_directed(),),
+    "union": lambda G: (G, nx.relabel_nodes(G, {0: 10, 1: 11, 2: 12})),
+}
+
+
+@pytest.mark.parametrize("name", sorted(_REBUILT))
+def test_mixed_int_and_float_weights_come_back_as_floats(name):
+    """The rebuilt graph's matrix holds one type, as these names' `additional_docs` say."""
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, 1), (1, 2, 2.5), (0, 2, 3)])
+    expected = getattr(nx, name)(*_REBUILT[name](G))
+    args = [
+        convert(a, preserve_edge_attrs=True) if isinstance(a, nx.Graph) else a
+        for a in _REBUILT[name](G)
+    ]
+    got = Dispatcher.convert_to_nx(getattr(Dispatcher, name)(*args))
+    assert sorted(got.edges(data="weight")) == sorted(expected.edges(data="weight"))
+    assert {type(w) for _u, _v, w in got.edges(data="weight")} == {float}
+    assert {type(w) for _u, _v, w in expected.edges(data="weight")} == {int, float}
+
+
+@pytest.mark.parametrize(
+    ("weights", "expected"),
+    [
+        ([1, 2], [1, 2]),
+        ([1.0, 2.5], [1.0, 2.5]),
+        ([True, False], [True, False]),
+        ([1, 2.5], [1.0, 2.5]),
+        ([2**62 + 1, 1.5], [float(2**62 + 1), 1.5]),
+        ([True, 2], [1, 2]),
+        ([True, 2.5], [1.0, 2.5]),
+        ([np.int32(1), 2], [1, 2]),
+        ([np.float32(1.5), np.float32(2.5)], [1.5, 2.5]),
+    ],
+    ids=[
+        "int",
+        "float",
+        "bool",
+        "int and float",
+        "a big int and a float",
+        "bool and int",
+        "bool and float",
+        "numpy int",
+        "numpy float",
+    ],
+)
+def test_a_rebuilt_graph_s_weights_take_one_type(weights, expected):
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, weights[0]), (1, 2, weights[1])])
+    got = Dispatcher.convert_to_nx(Dispatcher.reverse(convert(G, preserve_edge_attrs=True)))
+    got = [w for _v, _u, w in sorted(got.edges(data="weight"))]
+    assert got == expected
+    assert [type(w) for w in got] == [type(w) for w in expected]
+
+
+def test_every_graph_returning_name_that_serves_weights_documents_their_type():
+    from _nx_graphblas import get_info
+    from _nx_graphblas.core import _ONE_WEIGHT_TYPE
+    from graphblas_algorithms.interface import _declared
+
+    functions = get_info()["functions"]
+    # full_join leaves a weighted graph to NetworkX (test_full_join_of_weighted_graphs_is_declined).
+    names = {name for name in functions if _declared(name).rebuilds_input} - {"full_join"}
+    assert set(_REBUILT) <= names
+    undocumented = [
+        name
+        for name in sorted(names)
+        if _ONE_WEIGHT_TYPE not in functions[name].get("additional_docs", "")
+    ]
+    assert not undocumented
+
+
 def test_the_iso_value_cache_entry_is_written_not_read():
     """`iso_value` after `is_iso` on one graph, as two calls served one cached conversion ask."""
     G = weighted([(0, 1, 2.0), (1, 2, 3.0), (0, 2, 1.0)])
