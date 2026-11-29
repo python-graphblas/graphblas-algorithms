@@ -26,8 +26,10 @@ def _shared_weight(G, H, name):
     NetworkX copies both inputs' edge data, so inputs that disagree make a result with two
     kinds of edge, which one matrix cannot hold.
     """
-    if G._weight == H._weight:
-        return G._weight
+    # a graph with no edges has no weight to disagree about
+    weights = {graph._weight for graph in (G, H) if graph._A.nvals}
+    if len(weights) < 2:
+        return weights.pop() if weights else None
 
     def describe(weight):
         return "an unweighted graph" if weight is None else f"a graph weighted by {weight!r}"
@@ -151,34 +153,17 @@ def compose(G, H, *, name="compose"):
     weight = _shared_weight(G, H, "compose")
     A = G._A
     B = H._A
-    if G._key_to_id.keys() == H._key_to_id.keys():
-        if G._key_to_id != H._key_to_id:
-            # Need to perform a permutation
-            keys = sorted(G._key_to_id, key=G._key_to_id.__getitem__)
-            ids = H.list_to_ids(keys)
-            B = B[ids, ids].new()
-        C = binary.second(A | B).new(name=name)
-        key_to_id = G._key_to_id
-    else:
-        keys = sorted(G._key_to_id.keys() & H._key_to_id.keys(), key=G._key_to_id.__getitem__)
-        B = H._A
-        C = Matrix(
-            dtypes.unify(A.dtype, B.dtype),
-            A.nrows + B.nrows - len(keys),
-            A.ncols + B.ncols - len(keys),
-            name=name,
-        )
-        C[: A.nrows, : A.ncols] = A
-        ids1 = G.list_to_ids(keys)
-        ids2 = H.list_to_ids(keys)
-        C[ids1, ids1] = B[ids2, ids2]
-        newkeys = sorted(H._key_to_id.keys() - G._key_to_id.keys(), key=H._key_to_id.__getitem__)
-        ids = H.list_to_ids(newkeys)
-        C[A.nrows :, A.ncols :] = B[ids, ids]
-        # Now make new `key_to_id`
-        ids += A.nrows
-        key_to_id = dict(zip(newkeys, ids.tolist(), strict=True))
-        key_to_id.update(G._key_to_id)
+    # one index space: G's nodes keep their ids, and H's other nodes follow in H's order
+    newkeys = sorted(H._key_to_id.keys() - G._key_to_id.keys(), key=H._key_to_id.__getitem__)
+    key_to_id = dict(G._key_to_id)
+    key_to_id.update({key: A.nrows + i for i, key in enumerate(newkeys)})
+    n = len(key_to_id)
+    C = Matrix(dtypes.unify(A.dtype, B.dtype), n, n, name=name)
+    C[: A.nrows, : A.ncols] = A
+    if H._key_to_id:  # an empty id list has no dtype, and there is nothing to write
+        h_ids = [key_to_id[key] for key in sorted(H._key_to_id, key=H._key_to_id.__getitem__)]
+        # an edge in both graphs takes H's value, as in NetworkX
+        C[h_ids, h_ids](accum=binary.second) << B
     return _merge_graph_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
 
 

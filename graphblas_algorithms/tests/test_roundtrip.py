@@ -122,7 +122,7 @@ def test_edge_boundary_yields_no_numpy_scalars():
     [
         ("union", "disjoint"),
         ("disjoint_union", "disjoint"),
-        ("compose", "same"),
+        ("compose", "overlapping"),
         ("intersection", "same"),
         ("difference", "same"),
         ("symmetric_difference", "same"),
@@ -138,6 +138,7 @@ def test_edge_data_matches_networkx(name, second):
         "disjoint": weighted([(10, 11, 8.0), (11, 12, 9.0)]),
         # The same node set: difference and symmetric_difference need one.
         "same": weighted([(0, 1, 8.0), (1, 2, 9.0), (2, 3, 10.0), (0, 3, 11.0)]),
+        "overlapping": weighted([(0, 1, 8.0), (3, 4, 9.0), (4, 5, 10.0)]),
         None: None,
     }[second]
     extra_nx = extra_args(name, () if B is None else (B,))
