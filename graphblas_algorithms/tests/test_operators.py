@@ -76,3 +76,49 @@ def test_two_graph_operator_matches_networkx(name, shape, directed, weight):
     expected = outcome(lambda: getattr(nx, name)(G, H, backend="networkx"))
     got = outcome(lambda: getattr(Dispatcher, name)(convert(G, name), convert(H, name)))
     assert got == expected
+
+
+@pytest.mark.parametrize("shape", SHAPES)
+@pytest.mark.parametrize("directed", [False, True], ids=["undirected", "directed"])
+def test_full_join_matches_networkx(shape, directed):
+    """Graphs without edge data join on the matrix path; overlapping node sets raise."""
+    G, H = operands(shape, directed, None)
+    expected = outcome(lambda: nx.full_join(G, H, backend="networkx"))
+    got = outcome(lambda: Dispatcher.full_join(convert(G, "full_join"), convert(H, "full_join")))
+    assert got == expected
+
+
+def _weighted_pair(g_weight, h_weight):
+    return operands("disjoint", False, g_weight)[0], operands("disjoint", False, h_weight)[1]
+
+
+@pytest.mark.parametrize(
+    ("g_weight", "h_weight"),
+    [("weight", "weight"), ("weight", None), (None, "weight")],
+    ids=["both weighted", "G weighted", "H weighted"],
+)
+def test_a_full_join_with_edge_data_is_declined(g_weight, h_weight):
+    """NetworkX gives the edges the join adds no data; one matrix cannot hold both kinds."""
+    G, H = _weighted_pair(g_weight, h_weight)
+    assert isinstance(Dispatcher.can_run("full_join", (G, H), {}), str)
+    backend_graphs = (convert(G, "full_join"), convert(H, "full_join"))
+    assert isinstance(Dispatcher.can_run("full_join", backend_graphs, {}), str)
+    plain = operands("disjoint", False, None)
+    assert Dispatcher.can_run("full_join", plain, {}) is True
+    plain_backend = tuple(convert(g, "full_join") for g in plain)
+    assert Dispatcher.can_run("full_join", plain_backend, {}) is True
+
+
+def test_networkx_answers_a_declined_full_join(backend_priority):
+    """Offered the call first, this backend declines it and NetworkX builds the result."""
+    G, H = _weighted_pair("weight", "weight")
+    expected = summarize(nx.full_join(G, H))  # outside the block: nested calls dispatch too
+    with backend_priority("full_join"):
+        assert summarize(nx.full_join(G, H)) == expected
+
+
+def test_a_declined_full_join_of_backend_graphs_raises(backend_priority):
+    """`fallback_to_nx` off, so a declined call on this backend's graphs raises."""
+    G, H = (convert(g, "full_join") for g in _weighted_pair("weight", "weight"))
+    with backend_priority("full_join"), pytest.raises(NotImplementedError):
+        nx.full_join(G, H)

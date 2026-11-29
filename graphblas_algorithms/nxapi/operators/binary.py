@@ -1,6 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
+from .._utils import can_run
 from ..exception import NetworkXError
 
 __all__ = [
@@ -68,7 +69,21 @@ def compose(G, H):
         raise NetworkXError(*e.args) from e
 
 
-def full_join(G, H, rename=()):
+def _without_edge_data(bound):
+    # NetworkX gives the edges a join adds no data, so with edge data in either graph the
+    # result has two kinds of edge, which one matrix cannot hold
+    for graph in (bound["G"], bound["H"]):
+        if hasattr(graph, "_adj"):
+            has_data = any(data for nbrs in graph._adj.values() for data in nbrs.values())
+        else:
+            has_data = graph._weight is not None and graph._A.nvals > 0
+        if has_data:
+            return "full_join with edge data mixes bare and weighted edges; networkx serves it"
+    return None
+
+
+@can_run(_without_edge_data)
+def full_join(G, H, rename=(None, None)):
     G = to_graph(G)
     H = to_graph(H)
     try:
