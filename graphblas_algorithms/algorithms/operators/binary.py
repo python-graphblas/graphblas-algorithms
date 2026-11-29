@@ -13,6 +13,20 @@ __all__ = [
 ]
 
 
+def _check_kinds(G, H):
+    """Refuse a directed graph with an undirected one, then a multigraph with a graph.
+
+    NetworkX's operators check in this order, except that its `difference` and
+    `symmetric_difference` accept the first pair; the dispatcher declines it for those two.
+    """
+    if G.is_directed() != H.is_directed():
+        raise GraphBlasAlgorithmException("All graphs must be directed or undirected.")
+    if G.is_multigraph() != H.is_multigraph():
+        raise GraphBlasAlgorithmException("All graphs must be graphs or multigraphs.")
+    if G.is_multigraph():
+        raise NotImplementedError("Not yet implemented for multigraphs")
+
+
 def _renamed(G, prefix):
     """`G` with every node key prefixed, keeping its weight and its graph attributes."""
     if prefix is None:
@@ -54,10 +68,7 @@ def _shared_weight(G, H, name):
 
 
 def union(G, H, rename=(), *, name="union"):
-    if G.is_multigraph() != H.is_multigraph():
-        raise GraphBlasAlgorithmException("All graphs must be graphs or multigraphs.")
-    if G.is_multigraph():
-        raise NotImplementedError("Not yet implemented for multigraphs")
+    _check_kinds(G, H)
     weight = _shared_weight(G, H, "union")
     if rename:
         G = _renamed(G, rename[0])
@@ -81,10 +92,7 @@ def union(G, H, rename=(), *, name="union"):
 
 
 def disjoint_union(G, H, *, name="disjoint_union"):
-    if G.is_multigraph() != H.is_multigraph():
-        raise GraphBlasAlgorithmException("All graphs must be graphs or multigraphs.")
-    if G.is_multigraph():
-        raise NotImplementedError("Not yet implemented for multigraphs")
+    _check_kinds(G, H)
     weight = _shared_weight(G, H, "disjoint_union")
     A = G._A
     B = H._A
@@ -95,10 +103,7 @@ def disjoint_union(G, H, *, name="disjoint_union"):
 
 
 def intersection(G, H, *, name="intersection"):
-    if G.is_multigraph() != H.is_multigraph():
-        raise GraphBlasAlgorithmException("All graphs must be graphs or multigraphs.")
-    if G.is_multigraph():
-        raise NotImplementedError("Not yet implemented for multigraphs")
+    _check_kinds(G, H)
     keys = sorted(G._key_to_id.keys() & H._key_to_id.keys(), key=G._key_to_id.__getitem__)
     ids = G.list_to_ids(keys)
     A = G._A[ids, ids].new()
@@ -110,10 +115,7 @@ def intersection(G, H, *, name="intersection"):
 
 
 def difference(G, H, *, name="difference"):
-    if G.is_multigraph() != H.is_multigraph():
-        raise GraphBlasAlgorithmException("All graphs must be graphs or multigraphs.")
-    if G.is_multigraph():
-        raise NotImplementedError("Not yet implemented for multigraphs")
+    _check_kinds(G, H)
     if G._key_to_id.keys() != H._key_to_id.keys():
         raise GraphBlasAlgorithmException("Node sets of graphs not equal")
     A = G._A
@@ -130,10 +132,7 @@ def difference(G, H, *, name="difference"):
 
 
 def symmetric_difference(G, H, *, name="symmetric_difference"):
-    if G.is_multigraph() != H.is_multigraph():
-        raise GraphBlasAlgorithmException("All graphs must be graphs or multigraphs.")
-    if G.is_multigraph():
-        raise NotImplementedError("Not yet implemented for multigraphs")
+    _check_kinds(G, H)
     if G._key_to_id.keys() != H._key_to_id.keys():
         raise GraphBlasAlgorithmException("Node sets of graphs not equal")
     A = G._A
@@ -151,10 +150,7 @@ def symmetric_difference(G, H, *, name="symmetric_difference"):
 
 
 def compose(G, H, *, name="compose"):
-    if G.is_multigraph() != H.is_multigraph():
-        raise GraphBlasAlgorithmException("All graphs must be graphs or multigraphs.")
-    if G.is_multigraph():
-        raise NotImplementedError("Not yet implemented for multigraphs")
+    _check_kinds(G, H)
     weight = _shared_weight(G, H, "compose")
     A = G._A
     B = H._A
@@ -173,6 +169,7 @@ def compose(G, H, *, name="compose"):
 
 
 def full_join(G, H, rename=(), *, name="full_join"):
+    _check_kinds(G, H)  # before the edge data: NetworkX refuses a mixed pair whatever it holds
     if _shared_weight(G, H, "full_join") is not None:
         # NetworkX gives the edges the join adds no data, so the result mixes two kinds of edge.
         raise NotImplementedError(

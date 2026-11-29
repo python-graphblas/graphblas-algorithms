@@ -145,3 +145,62 @@ def test_the_not_disjoint_message_says_what_to_do_instead(name):
     with pytest.raises(nx.NetworkXError) as ours:
         getattr(Dispatcher, name)(convert(G, name), convert(H, name))
     assert str(ours.value) == str(theirs.value)
+
+
+MIXED_ORDERS = ["Graph, DiGraph", "DiGraph, Graph"]
+# Edge data of (the Graph, the DiGraph): "one weighted" is refused for its edges by the
+# operators that keep them, so it shows which refusal comes first.
+MIXED_WEIGHTS = {
+    "plain": (None, None),
+    "weighted": ("weight", "weight"),
+    "one weighted": ("weight", None),
+}
+
+
+def mixed_pair(order, weights):
+    """A Graph and a DiGraph on the same nodes, in `order`."""
+    g_edges, _, h_edges, _ = SHAPES["same nodes"]
+    G = build(g_edges, (), False, weights[0])
+    H = build(h_edges, (), True, weights[1])
+    return (G, H) if order == "Graph, DiGraph" else (H, G)
+
+
+@pytest.mark.parametrize("order", MIXED_ORDERS)
+@pytest.mark.parametrize("weights", MIXED_WEIGHTS)
+@pytest.mark.parametrize("graphs", ["backend graphs", "networkx graphs"])
+@pytest.mark.parametrize(
+    "name", ["compose", "union", "disjoint_union", "intersection", "full_join"]
+)
+def test_a_directed_and_an_undirected_graph_raise_as_in_networkx(name, graphs, weights, order):
+    """NetworkX refuses the pair whatever its nodes and edges hold; so does this backend."""
+    G, H = mixed_pair(order, MIXED_WEIGHTS[weights])
+    with pytest.raises(nx.NetworkXError) as theirs:
+        getattr(nx, name)(G, H, backend="networkx")
+    if graphs == "backend graphs":
+        G, H = convert(G, name), convert(H, name)
+    with pytest.raises(nx.NetworkXError) as ours:
+        getattr(nx, name)(G, H, backend="graphblas")
+    assert str(ours.value) == str(theirs.value)
+
+
+@pytest.mark.parametrize("order", MIXED_ORDERS)
+@pytest.mark.parametrize("graphs", ["backend graphs", "networkx graphs"])
+@pytest.mark.parametrize("name", ["difference", "symmetric_difference"])
+def test_a_difference_of_a_directed_and_an_undirected_graph_is_declined(name, graphs, order):
+    """NetworkX answers the pair by the order in which the Graph reports its edges."""
+    G, H = mixed_pair(order, MIXED_WEIGHTS["plain"])
+    if graphs == "backend graphs":
+        G, H = convert(G, name), convert(H, name)
+    assert isinstance(Dispatcher.can_run(name, (G, H), {}), str)
+    with pytest.raises(NotImplementedError):
+        getattr(nx, name)(G, H, backend="graphblas")
+
+
+@pytest.mark.parametrize("order", MIXED_ORDERS)
+@pytest.mark.parametrize("name", ["difference", "symmetric_difference"])
+def test_networkx_answers_a_declined_difference(name, order, backend_priority):
+    """Offered the call first, this backend declines it and NetworkX's answer comes back."""
+    G, H = mixed_pair(order, MIXED_WEIGHTS["plain"])
+    expected = summarize(getattr(nx, name)(G, H))  # outside the block: nested calls dispatch too
+    with backend_priority(name):
+        assert summarize(getattr(nx, name)(G, H)) == expected
