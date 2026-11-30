@@ -13,7 +13,11 @@ _BACKEND_METHODS = {"convert_from_nx", "convert_to_nx", "on_start_tests", "can_r
 # NetworkX parameters newer than its oldest supported release. Absent from that release's
 # signatures, they would count as extra there and not elsewhere, so the generated file would
 # depend on which NetworkX ran the generator.
-_NOT_EXTRA = {("adjacency_matrix", "format"), ("hits", "method")}
+_NOT_EXTRA = {
+    ("adjacency_matrix", "format"),
+    ("closeness_centrality", "sp"),
+    ("hits", "method"),
+}
 
 # Docs for parameters beyond NetworkX's signature, keyed by ("function", "parameter") or by
 # "parameter" alone; the specific key wins. The generator appends the live default.
@@ -44,6 +48,7 @@ _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
+    "closeness_centrality": _NEGATIVE_EDGES,
     "cut_size": _SUM_OVERFLOW + ".",
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"

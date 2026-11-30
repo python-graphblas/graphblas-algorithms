@@ -188,6 +188,7 @@ class Dispatcher:
 
     mod = nxapi.centrality
     # ====================
+    closeness_centrality = mod.closeness.closeness_centrality
     degree_centrality = mod.degree_alg.degree_centrality
     in_degree_centrality = mod.degree_alg.in_degree_centrality
     out_degree_centrality = mod.degree_alg.out_degree_centrality

@@ -128,6 +128,8 @@ graphblas_algorithms.nxapi
 │   ├── edge_boundary
 │   └── node_boundary
 ├── centrality
+│   ├── closeness
+│   │   └── closeness_centrality
 │   ├── degree_alg
 │   │   ├── degree_centrality
 │   │   ├── in_degree_centrality

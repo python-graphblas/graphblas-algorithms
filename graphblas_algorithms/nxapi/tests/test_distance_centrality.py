@@ -5,6 +5,8 @@ orientations give different answers: on a graph where they agree, a sum taken th
 round would pass.
 """
 
+import inspect
+
 import networkx as nx
 import numpy as np
 import pytest
@@ -13,7 +15,10 @@ from graphblas_algorithms.interface import Dispatcher
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
-NAMES = {"harmonic_centrality": nx.harmonic_centrality}
+NAMES = {
+    "closeness_centrality": nx.closeness_centrality,
+    "harmonic_centrality": nx.harmonic_centrality,
+}
 
 
 def assert_matches(got, truth, rtol=1e-12):
@@ -275,3 +280,128 @@ def test_harmonic_skips_only_a_length_of_zero(cost):
     got = nx.harmonic_centrality(G, distance="cost", backend="graphblas")
     assert_matches(got, nx.harmonic_centrality(G, distance="cost"))
     assert (got[1] == 0) is (cost == 0)
+
+
+# closeness_centrality's own parameters: `u`, `wf_improved` and `sp`.
+WF = pytest.mark.parametrize("wf_improved", [True, False])
+
+
+@pytest.mark.parametrize("shape", ["disconnected and isolated", "karate", "path"])
+@DISTANCES
+def test_closeness_without_wf_improved_matches_networkx(shape, distance):
+    G = UNDIRECTED[shape]()
+    G = G if distance is None else weighted(G)
+    kwargs = {"wf_improved": False, "distance": distance}
+    got = nx.closeness_centrality(G, **kwargs, backend="graphblas")
+    assert_matches(got, nx.closeness_centrality(G, **kwargs))
+
+
+@pytest.mark.parametrize(
+    ("shape", "changes"), [("path", False), ("disconnected and isolated", True)]
+)
+def test_closeness_wf_improved_scales_only_a_graph_in_pieces(shape, changes):
+    G = UNDIRECTED[shape]()
+    scaled = nx.closeness_centrality(G, wf_improved=True, backend="graphblas")
+    plain = nx.closeness_centrality(G.copy(), wf_improved=False, backend="graphblas")
+    assert (maxdiff(scaled, plain) > 1e-3) is changes
+
+
+@pytest.mark.parametrize(
+    "make",
+    [asymmetric, nx.karate_club_graph, DIRECTED["disconnected and isolated"]],
+    ids=["asymmetric", "karate", "directed, disconnected and isolated"],
+)
+@WF
+@DISTANCES
+def test_closeness_of_one_node_agrees_with_the_sweep(make, wf_improved, distance):
+    """`u` walks from `u` against the edges; the sweep walks from every node along them."""
+    G = make()
+    G = G if distance is None else weighted(G)
+    kwargs = {"wf_improved": wf_improved, "distance": distance}
+    whole = nx.closeness_centrality(G, **kwargs, backend="graphblas")
+    for u in G:
+        one = nx.closeness_centrality(G, u, **kwargs, backend="graphblas")
+        assert type(one) is float
+        assert one == pytest.approx(whole[u], rel=1e-12)
+        assert one == pytest.approx(nx.closeness_centrality(G, u, **kwargs), rel=1e-12)
+
+
+def test_closeness_of_one_node_is_one_traversal(monkeypatch):
+    from graphblas_algorithms.algorithms.shortest_paths import _distance_batches
+
+    rows = []
+    real = _distance_batches.bellman_ford_path_lengths
+
+    def spy(G, nodes=None, **kwargs):
+        rows.append(len(G) if nodes is None else len(nodes))
+        return real(G, nodes, **kwargs)
+
+    monkeypatch.setattr(_distance_batches, "bellman_ford_path_lengths", spy)
+    G = asymmetric()
+    nx.closeness_centrality(G, "a", backend="graphblas")
+    assert rows == [1]
+
+
+@DISTANCES
+@pytest.mark.parametrize("u", ["absent", [0]], ids=["absent", "unhashable"])
+def test_closeness_of_an_absent_node_raises_what_networkx_raises(distance, u):
+    """An unhashable `u` is not in G without `distance`, and a TypeError for Dijkstra with it."""
+    G = weighted(nx.path_graph(4))
+    error = nx.NodeNotFound if distance is None or u == "absent" else TypeError
+    with pytest.raises(error) as theirs:
+        nx.closeness_centrality(G, u, distance=distance)
+    with pytest.raises(error) as ours:
+        nx.closeness_centrality(G, u, distance=distance, backend="graphblas")
+    if error is TypeError:  # Python's wording, which differs between a set and a hash
+        assert "unhashable" in str(ours.value)
+    else:
+        assert str(ours.value) == str(theirs.value)
+
+
+@pytest.mark.parametrize("u", [None, 0, 50], ids=["every node", "an end", "the middle"])
+def test_closeness_adds_integer_lengths_in_floats(u):
+    """The lengths into a node of a long path of weights 2**52 sum past 2**63."""
+    G = nx.path_graph(100)
+    nx.set_edge_attributes(G, 2**52, "cost")
+    got = nx.closeness_centrality(G, u, distance="cost", backend="graphblas")
+    want = nx.closeness_centrality(G, u, distance="cost")
+    assert got == pytest.approx(want, rel=1e-12, abs=0)  # the scores are near 1e-17
+
+
+@pytest.mark.parametrize("u", [0, 2, 4])
+def test_closeness_of_one_node_adds_integer_lengths_in_floats(u):
+    """Lengths that could pass 2**63 (4 x 2**62 is 2**64), on the walk from one node."""
+
+    def G():
+        return weighted(nx.path_graph(5), weights=(2**62, 2**61 + 1))
+
+    got = nx.closeness_centrality(G(), u, distance="cost", backend="graphblas")
+    want = nx.closeness_centrality(G(), u, distance="cost")
+    assert got == pytest.approx(want, rel=1e-12, abs=0)
+
+
+def test_closeness_scores_a_negative_total_zero():
+    """NetworkX divides only where the lengths sum above 0; node 2 is the control."""
+    G = nx.DiGraph([(0, 1, {"cost": -1.0}), (1, 2, {"cost": 2.0})])
+    got = nx.closeness_centrality(G, distance="cost", wf_improved=False, backend="graphblas")
+    assert got[1] == 0.0
+    assert got[2] == pytest.approx(2 / 3)
+    assert_matches(got, nx.closeness_centrality(G, distance="cost", wf_improved=False))
+
+
+@pytest.mark.skipif(
+    "sp" not in inspect.signature(nx.closeness_centrality).parameters,
+    reason="NetworkX before 3.7 has no `sp`",
+)
+def test_closeness_declines_a_precomputed_sp():
+    G = nx.path_graph(4)
+    sp = dict(nx.all_pairs_shortest_path_length(G))
+    assert Dispatcher.can_run("closeness_centrality", (G,), {"sp": None}) is True
+    assert isinstance(Dispatcher.can_run("closeness_centrality", (G,), {"sp": sp}), str)
+
+
+def test_closeness_called_directly_refuses_sp():
+    from graphblas_algorithms import nxapi
+
+    with pytest.raises(NotImplementedError, match="sp"):
+        nxapi.closeness_centrality(nx.path_graph(4), sp={})

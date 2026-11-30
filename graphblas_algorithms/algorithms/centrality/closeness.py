@@ -1,0 +1,34 @@
+from graphblas import Vector, agg, monoid, select
+
+from ..shortest_paths._distance_batches import distance_batches, reverse
+
+__all__ = ["closeness_centrality"]
+
+
+def closeness_centrality(G, nodes=None, *, wf_improved=True):
+    """`(r - 1) / s` for each node `u`, `s` the sum of the lengths into `u` from the `r` nodes.
+
+    The `r` nodes are those that reach `u`, `u` included. `nodes` is a list of distinct node
+    keys to score, or None for every node. With `wf_improved`, each score is scaled by
+    `(r - 1) / (n - 1)`, the Wasserman and Faust correction for a graph in several pieces. A
+    node whose lengths do not sum to a positive number has no entry.
+    """
+    n = len(G)
+    totals = Vector(float, n, name="totals")
+    reached = Vector(float, n, name="reached")
+    # Lengths in floats, as the score is: integer lengths, and their totals, can pass 2**63.
+    if nodes is None:
+        for _ids, D in distance_batches(G, dtype=float):
+            # By column: the lengths into a node.
+            totals(monoid.plus) << D.reduce_columnwise(monoid.plus)
+            reached(monoid.plus) << D.reduce_columnwise(agg.count)
+    else:
+        # One walk from each node against the edges, rather than one from every node.
+        for ids, D in distance_batches(reverse(G), nodes, dtype=float):
+            totals[ids] << D.reduce_rowwise(monoid.plus)
+            reached[ids] << D.reduce_rowwise(agg.count)
+    # NetworkX's `totsp > 0`: nothing reaches the node, or negative weights brought it below 0.
+    result = ((reached - 1) / select.valuegt(totals, 0)).new(name="closeness_centrality")
+    if wf_improved:
+        result << result * ((reached - 1) / (n - 1))
+    return result
