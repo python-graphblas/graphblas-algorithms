@@ -179,7 +179,12 @@ def vector_to_dict(self, v, *, mask=None, fill_value=None):
     elif fill_value is not None and v.nvals < v.size:
         v(mask=~v.S) << fill_value
     id_to_key = self.id_to_key
-    return {id_to_key[index]: value for index, value in zip(*v.to_coo(sort=False), strict=True)}
+    # Python scalars, as `vector_to_list` gives: NetworkX rejects a numpy scalar in a result.
+    indices, values = v.to_coo(sort=False)
+    return {
+        id_to_key[index]: value
+        for index, value in zip(indices.tolist(), values.tolist(), strict=True)
+    }
 
 
 def vector_to_list(self, v, *, values_are_keys=False):
