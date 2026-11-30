@@ -22,6 +22,13 @@ _NOT_EXTRA = {
 # Docs for parameters beyond NetworkX's signature, keyed by ("function", "parameter") or by
 # "parameter" alone; the specific key wins. The generator appends the live default.
 _PARAM_DOCS = {
+    ("betweenness_centrality", "chunksize"): (
+        "chunksize : int or str, optional",
+        (
+            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 64 '
+            "bytes a node per source); a wider batch is faster and holds more memory."
+        ),
+    ),
     "chunksize": (
         "chunksize : int or str, optional",
         "Split the computation into chunks; may specify size as string or number of rows.",
@@ -48,6 +55,9 @@ _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
+    "betweenness_centrality": (
+        "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX."
+    ),
     "closeness_centrality": _NEGATIVE_EDGES,
     "cut_size": _SUM_OVERFLOW + ".",
     "ego_graph": (

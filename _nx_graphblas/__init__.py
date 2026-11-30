@@ -37,6 +37,7 @@ _functions = (
     "bellman_ford_path",
     "bellman_ford_path_length",
     "bethe_hessian_matrix",
+    "betweenness_centrality",
     "bfs_layers",
     "boundary_expansion",
     "closeness_centrality",
@@ -123,6 +124,9 @@ _extra_parameters = {
     "all_pairs_shortest_path_length": {
         "chunksize : int or str, optional": 'Split the computation into chunks; may specify size as string or number of rows. Default "10 MiB"',
     },
+    "betweenness_centrality": {
+        "chunksize : int or str, optional": 'Sources walked together, as a count or a memory budget such as "1 GiB" (about 64 bytes a node per source); a wider batch is faster and holds more memory. Default "256 MiB"',
+    },
     "square_clustering": {
         "chunksize : int or str, optional": 'Split the computation into chunks; may specify size as string or number of rows. Default "256 MiB"',
     },
@@ -134,6 +138,7 @@ _additional_docs = {
     "all_pairs_bellman_ford_path_length": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
     "bellman_ford_path": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
     "bellman_ford_path_length": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
+    "betweenness_centrality": "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX.",
     "closeness_centrality": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found".',
     "compose": "Edge weights come back in the one type their matrix holds: mixed ints and floats as\nfloats (1 as 1.0, and an int past 2**53 rounded), bools mixed with numbers as numbers\n(True as 1 or 1.0), and NumPy scalars as Python numbers.",
     "cut_size": "Raises OverflowError rather than add integer weights whose absolute values sum to 2**63\nor more.",
