@@ -15,7 +15,7 @@ def bfs_layers(G, sources):
         for layer in algorithms.bfs_layers(G, sources):
             yield G.vector_to_list(layer)
     except KeyError as e:
-        raise NetworkXError(*e.args) from e
+        raise NetworkXError(f"The node {e.args[0]} is not in the graph.") from e
 
 
 def descendants_at_distance(G, source, distance):
@@ -23,5 +23,5 @@ def descendants_at_distance(G, source, distance):
     try:
         v = algorithms.descendants_at_distance(G, source, distance)
     except KeyError as e:
-        raise NetworkXError(*e.args) from e
+        raise NetworkXError(f"The node {e.args[0]} is not in the graph.") from e
     return G.vector_to_nodeset(v)

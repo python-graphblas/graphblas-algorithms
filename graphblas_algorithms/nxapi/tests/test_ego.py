@@ -59,3 +59,13 @@ def test_a_direct_call_with_a_converted_graph_keeps_the_data(cls):
     G = cls.from_networkx(cost_path(cls is DiGraph), weight="cost")
     expected = nx.ego_graph(cost_path(cls is DiGraph), 0, radius=2, distance="cost")
     assert edges(nxapi.ego_graph(G, 0, radius=2, distance="cost")) == edges(expected)
+
+
+@pytest.mark.parametrize("distance", [None, "cost"], ids=["no distance", "distance"])
+def test_an_absent_source_raises_node_not_found(distance):
+    """NetworkX's message comes from its shortest-path helper, which `distance` chooses."""
+    with pytest.raises(nx.NodeNotFound) as theirs:
+        nx.ego_graph(cost_path(), "absent", distance=distance)
+    with pytest.raises(nx.NodeNotFound) as ours:
+        nx.ego_graph(cost_path(), "absent", distance=distance, backend="graphblas")
+    assert str(ours.value) == str(theirs.value)
