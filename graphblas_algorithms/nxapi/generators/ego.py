@@ -1,4 +1,4 @@
-from graphblas_algorithms import generators
+from graphblas_algorithms import algorithms, generators
 from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 
@@ -16,11 +16,15 @@ def ego_graph(G, n, radius=1, center=True, undirected=False, distance=None):
         if distance is None:
             raise NodeNotFound(f"Source {n} is not in G")
         raise NodeNotFound(f"Node {n} not found in graph")
-    return generators.ego_graph(
-        G,
-        n,
-        radius=radius,
-        center=center,
-        undirected=undirected,
-        is_weighted=distance is not None and G._weight == distance,
-    )
+    try:
+        return generators.ego_graph(
+            G,
+            n,
+            radius=radius,
+            center=center,
+            undirected=undirected,
+            is_weighted=distance is not None and G._weight == distance,
+        )
+    except algorithms.exceptions.Unbounded as e:
+        # What NetworkX's Dijkstra raises on a negative cycle.
+        raise ValueError("Contradictory paths found:", "negative weights?") from e
