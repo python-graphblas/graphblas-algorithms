@@ -100,6 +100,7 @@ CALLS = {
     "full_join": ("plain", (SECOND_DISJOINT,)),
     "generalized_degree": ("undirected", ()),
     "google_matrix": ("undirected", ()),
+    "harmonic_centrality": ("undirected", ()),
     "has_path": ("undirected", (0, 2)),
     "hits": ("directed", ()),
     "in_degree_centrality": ("directed", ()),

@@ -134,6 +134,8 @@ graphblas_algorithms.nxapi
 │   │   └── out_degree_centrality
 │   ├── eigenvector
 │   │   └── eigenvector_centrality
+│   ├── harmonic
+│   │   └── harmonic_centrality
 │   └── katz
 │       └── katz_centrality
 ├── cluster

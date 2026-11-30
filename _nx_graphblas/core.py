@@ -33,6 +33,10 @@ _SUM_OVERFLOW = (
     "Raises OverflowError rather than add integer weights whose absolute values sum to 2**63\n"
     "or more"
 )
+_NEGATIVE_EDGES = (
+    "Lengths are Bellman-Ford's, so a negative edge without a negative cycle is answered where\n"
+    'NetworkX\'s Dijkstra raises "Contradictory paths found".'
+)
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
@@ -49,6 +53,7 @@ _ADDITIONAL_DOCS = {
     ),
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
+    "harmonic_centrality": _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'

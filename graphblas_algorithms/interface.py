@@ -192,6 +192,7 @@ class Dispatcher:
     in_degree_centrality = mod.degree_alg.in_degree_centrality
     out_degree_centrality = mod.degree_alg.out_degree_centrality
     eigenvector_centrality = mod.eigenvector.eigenvector_centrality
+    harmonic_centrality = mod.harmonic.harmonic_centrality
     katz_centrality = mod.katz.katz_centrality
 
     mod = nxapi.cluster
