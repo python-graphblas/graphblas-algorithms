@@ -29,6 +29,32 @@ def test_vector_to_dict_keys_are_the_graph_s_own_node_objects():
     assert {type(k) for k in as_dict} == {str}
 
 
+@pytest.mark.parametrize("by_index", [(False, False), (True, False), (False, True), (True, True)])
+@pytest.mark.parametrize("shape", [(0, 0), (3, 3)], ids=["null", "no entries"])
+def test_matrix_to_dicts_of_a_matrix_with_no_entries(shape, by_index):
+    GB = to_graph(nx.empty_graph(shape[0]))
+    use_row_index, use_column_index = by_index
+    A = Matrix(float, *shape)
+    got = GB.matrix_to_dicts(A, use_row_index=use_row_index, use_column_index=use_column_index)
+    assert got == {}
+    assert GB.matrix_to_dicts(A.T) == {}
+
+
+@pytest.mark.parametrize("weighted", [False, True], ids=["iso", "valued"])
+def test_matrix_to_dicts_keys_rows_and_columns_by_node(weighted):
+    """An unweighted graph's matrix is stored with one value for all its entries."""
+    G = nx.Graph([("a", "b", {"w": 2}), ("b", "c", {"w": 3})])
+    G.add_node("d")
+    GB = to_graph(G, weight="w" if weighted else None)
+    assert GB._A.ss.is_iso is not weighted
+    want = {
+        u: {v: data["w"] if weighted else 1 for v, data in nbrs.items()}
+        for u, nbrs in G.adj.items()
+    }
+    assert GB.matrix_to_dicts(GB._A) == {u: nbrs for u, nbrs in want.items() if nbrs}
+    assert GB.matrix_to_dicts(GB._A.T) == GB.matrix_to_dicts(GB._A)
+
+
 def a_node_map(fill_value=None):
     """Keys 0, 1, 2 with entries at 0 and 2, so key 1 has no stored value."""
     return NodeMap(

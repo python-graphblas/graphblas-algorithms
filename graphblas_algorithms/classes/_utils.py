@@ -262,15 +262,19 @@ def matrix_to_dicts(self, A, *, use_row_index=False, use_column_index=False, val
         rows = d["rows"].tolist()
         col_indices = d["col_indices"].tolist()
     indptr = d["indptr"]
-    values = d["values"].tolist()
+    values = d["values"]
+    if d["is_iso"]:
+        values = np.broadcast_to(values, len(col_indices))  # an iso export holds one value
+    values = values.tolist()
     id_to_key = self.id_to_key
     if values_are_keys:
         values = [id_to_key[val] for val in values]
-    it = zip(rows, np.lib.stride_tricks.sliding_window_view(indptr, 2).tolist(), strict=True)
+    # Not a sliding window over `indptr`: a matrix with no entries has a one-element `indptr`.
+    it = zip(rows, indptr[:-1].tolist(), indptr[1:].tolist(), strict=True)
     if use_row_index and use_column_index:
         return {
             row: dict(zip(col_indices[start:stop], values[start:stop], strict=True))
-            for row, (start, stop) in it
+            for row, start, stop in it
         }
     if use_row_index:
         return {
@@ -278,19 +282,19 @@ def matrix_to_dicts(self, A, *, use_row_index=False, use_column_index=False, val
                 id_to_key[col]: val
                 for col, val in zip(col_indices[start:stop], values[start:stop], strict=True)
             }
-            for row, (start, stop) in it
+            for row, start, stop in it
         }
     if use_column_index:
         return {
             id_to_key[row]: dict(zip(col_indices[start:stop], values[start:stop], strict=True))
-            for row, (start, stop) in it
+            for row, start, stop in it
         }
     return {
         id_to_key[row]: {
             id_to_key[col]: val
             for col, val in zip(col_indices[start:stop], values[start:stop], strict=True)
         }
-        for row, (start, stop) in it
+        for row, start, stop in it
     }
 
 
