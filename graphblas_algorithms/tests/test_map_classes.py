@@ -4,11 +4,16 @@ Scalar types are asserted with `type()`: a numpy scalar compares equal to its Py
 counterpart, so an equality assertion would pass on the defect.
 """
 
+import ast
+from collections.abc import Mapping
+
+import numpy as np
 import pytest
 from graphblas import Matrix, Vector
 
 from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.classes.nodemap import NodeMap, NodeNodeMap, VectorNodeMap
+from graphblas_algorithms.classes.nodemap import NodeMap, NodeNodeMap, VectorMap, VectorNodeMap
+from graphblas_algorithms.classes.nodeset import NodeSet
 
 nx = pytest.importorskip("networkx")
 
@@ -199,3 +204,63 @@ def test_floyd_warshall_s_answer_deletes_like_networkx_s():
     del ours[0]
     del theirs[0]
     assert {u: dict(row) for u, row in ours.items()} == {u: dict(row) for u, row in theirs.items()}
+
+
+def as_dicts(m):
+    return {key: dict(val) if isinstance(val, Mapping) else val for key, val in m.items()}
+
+
+@pytest.mark.parametrize("name", sorted(_maps()))
+def test_a_map_prints_as_its_dict(name):
+    m = _maps()[name]
+    assert repr(m) == repr(as_dicts(m))
+    assert str(m) == repr(m)
+
+
+def test_a_vector_map_and_a_node_set_print_as_a_dict_and_a_set():
+    v = Vector.from_coo([0, 2], [1, 5], size=3)
+    assert repr(VectorMap(v)) == "{0: 1, 2: 5}"
+    nodes = NodeSet(v, key_to_id={"a": 0, "b": 1, "c": 2})
+    assert repr(nodes) == "{'a', 'c'}"
+    assert ast.literal_eval(repr(nodes)) == set(nodes)
+    nodes.clear()
+    assert repr(nodes) == "set()"
+
+
+def test_a_result_over_every_node_of_a_large_graph_prints_its_first_entries():
+    """Past 1000 entries in all, the first three at each level, then "...", as numpy does."""
+    m = NodeMap(Vector.from_dense(np.arange(1000)))
+    assert repr(m) == repr(dict(m))
+    m = NodeMap(Vector.from_dense(np.arange(1001)))
+    assert repr(m) == "{0: 0, 1: 1, 2: 2, ...}"
+    nodes = NodeSet(Vector.from_dense(np.ones(1001, bool)))
+    assert repr(nodes) == "{0, 1, 2, ...}"
+    # 40 rows of 40: each row is short, but the whole is not.
+    ours = nx.floyd_warshall(nx.path_graph(40), backend="graphblas")
+    assert repr(ours) == (
+        "{0: {0: 0, 1: 1, 2: 2, ...}, 1: {0: 1, 1: 0, 2: 1, ...}, 2: {0: 2, 1: 1, 2: 0, ...}, ...}"
+    )
+    ours = nx.floyd_warshall(nx.path_graph(30), backend="graphblas")
+    assert repr(ours) == repr(as_dicts(ours))
+
+
+@pytest.mark.parametrize("cls", [VectorNodeMap, NodeNodeMap])
+def test_a_map_of_short_rows_counts_every_entry_toward_the_threshold(cls):
+    """40 rows of 40 hold 1600 entries in all, so the map is summarized though it has 40 keys."""
+    m = cls(Matrix.from_dense(np.ones((40, 40), int)), key_to_id={i: i for i in range(40)})
+    assert len(m) == 40
+    assert repr(m) == (
+        "{0: {0: 1, 1: 1, 2: 1, ...}, 1: {0: 1, 1: 1, 2: 1, ...}, 2: {0: 1, 1: 1, 2: 1, ...}, ...}"
+    )
+
+
+def test_a_fill_value_counts_toward_the_threshold():
+    """With a fill value each row prints every node, though the matrix stores only the diagonal."""
+    ours = nx.floyd_warshall(nx.empty_graph(40), backend="graphblas")
+    assert ours.matrix.nvals == 40
+    assert repr(ours) == (
+        "{0: {0: 0, 1: inf, 2: inf, ...}, 1: {0: inf, 1: 0, 2: inf, ...}, "
+        "2: {0: inf, 1: inf, 2: 0, ...}, ...}"
+    )
+    ours = nx.floyd_warshall(nx.empty_graph(30), backend="graphblas")
+    assert repr(ours) == repr(as_dicts(ours))

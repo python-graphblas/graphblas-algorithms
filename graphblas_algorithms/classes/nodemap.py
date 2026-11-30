@@ -82,6 +82,9 @@ class NodeMap(MutableMapping):
         if self._deleted is not None:
             self._deleted.discard(key)  # storing a deleted key brings it back
 
+    def __repr__(self):
+        return _utils.dict_repr(self, len(self))
+
     # Override other MutableMapping methods
     def __contains__(self, key):
         if (idx := self._key_to_id.get(key)) is None:
@@ -164,6 +167,9 @@ class VectorMap(MutableMapping):
 
     def __setitem__(self, key, val):
         self.vector[key] = val
+
+    def __repr__(self):
+        return _utils.dict_repr(self, len(self))
 
     # Override other MutableMapping methods
     def __contains__(self, key):
@@ -284,6 +290,9 @@ class VectorNodeMap(MutableMapping):
             self.matrix[idx, :] = val
             if self._rows is not None:
                 self._rows[idx] = 1
+
+    def __repr__(self):
+        return _utils.dict_repr(self, self.matrix.nvals)
 
     # Override other MutableMapping methods
     def __contains__(self, key):
@@ -422,6 +431,14 @@ class NodeNodeMap(MutableMapping):
                 self._rows[idx] = 1
         if self._deleted is not None:
             self._deleted.discard(key)  # storing a deleted key brings it back
+
+    def __repr__(self):
+        # With a fill value every row holds every key.
+        if self._fill_value is None:
+            entries = self.matrix.nvals
+        else:
+            entries = len(self) * len(self._key_to_id)
+        return _utils.dict_repr(self, entries)
 
     # Override other MutableMapping methods
     def __contains__(self, key):

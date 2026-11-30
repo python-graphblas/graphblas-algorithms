@@ -1,3 +1,6 @@
+from collections.abc import Mapping
+from itertools import islice
+
 import graphblas as gb
 import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, unary
@@ -343,3 +346,38 @@ def renumber_key_to_id(self, indices):
     # Alternative (about the same performance)
     # keys = self.list_to_keys(indices)
     # return dict(zip(keys, range(len(indices)), strict=True))
+
+
+#########
+# Reprs #
+#########
+
+# A map prints as the dict NetworkX would return, and a NodeSet in set notation, unless it holds
+# more than this many entries, as a result over every node of a large graph does; then it prints
+# the first few entries at each level and "...", as numpy summarizes an array past 1000 elements.
+_REPR_THRESHOLD = 1000
+_REPR_EDGEITEMS = 3
+
+
+def dict_repr(m, entries, summarize=None):
+    """`m` as its dict would print; `entries` counts the entries of nested maps too."""
+    if summarize is None:
+        summarize = entries > _REPR_THRESHOLD
+    items, more = m.items(), ""
+    if summarize and len(m) > _REPR_EDGEITEMS:
+        items, more = islice(items, _REPR_EDGEITEMS), ", ..."
+    parts = [
+        f"{key!r}: {dict_repr(val, len(val), summarize) if isinstance(val, Mapping) else repr(val)}"
+        for key, val in items
+    ]
+    return "{" + ", ".join(parts) + more + "}"
+
+
+def set_repr(s):
+    """`s` in set notation, in node order."""
+    if not s:
+        return "set()"
+    keys, more = iter(s), ""
+    if len(s) > _REPR_THRESHOLD:
+        keys, more = islice(keys, _REPR_EDGEITEMS), ", ..."
+    return "{" + ", ".join(map(repr, keys)) + more + "}"
