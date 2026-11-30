@@ -99,6 +99,14 @@ def test_exactly_networkxs_value_where_its_bipartite_test_compares_with_equals(g
     assert dict(got) == nx.betweenness_centrality(G, normalized=False)
 
 
+def test_a_sink_scores_exactly_zero():
+    """`49 * (1 / 49)` rounds below 1, so a sink reached by 49 paths would show a residue."""
+    G = nx.DiGraph([("s", i) for i in range(49)] + [(i, "t") for i in range(49)])
+    got = nx.betweenness_centrality(G, normalized=False, backend="graphblas")
+    assert got["t"] == 0.0
+    assert dict(got) == nx.betweenness_centrality(G, normalized=False)
+
+
 @pytest.mark.parametrize(
     ("args", "kwargs"),
     [((), {"weight": "weight"}), ((None, True, "weight"), {}), ((), {"k": 3}), ((3,), {})],

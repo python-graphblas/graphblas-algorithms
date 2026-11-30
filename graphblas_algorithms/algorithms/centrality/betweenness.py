@@ -36,7 +36,7 @@ def betweenness_centrality(G, sources=None, *, endpoints=False, chunksize=None):
     for start in range(0, len(ids), size):
         batch = ids[start : start + size]
         sigma, levels = _forward(A, batch)
-        _add_dependencies(result, levels, AT)
+        _add_dependencies(result, sigma, levels, AT)
         if endpoints:
             # A reached node is the endpoint of the paths to it...
             reached = unary.one[float](sigma).new()
@@ -54,6 +54,9 @@ def _forward(A, batch):
     # Floats, as NetworkX counts: on a 40 x 40 grid the counts pass 2**63.
     level = Matrix.from_coo(rows, batch, 1.0, float, nrows=len(batch), ncols=A.ncols)
     sigma = level.dup(name="sigma")
+    # Sparse while few pairs are reached, so memory follows the reach; a bitmap from a hundredth
+    # of the batch on, so adding a level in and masking the next multiply cost the level, not sigma.
+    sigma.ss.config["bitmap_switch"] = 0.01
     levels = []
     while True:
         level = plus_first[float](level @ A).new(mask=~sigma.S)
@@ -63,20 +66,21 @@ def _forward(A, batch):
         sigma(binary.plus) << level
 
 
-def _add_dependencies(result, levels, AT):
+def _add_dependencies(result, sigma, levels, AT):
     """Add each node's dependencies, `delta[s, v]`, summed over the batch's sources `s`.
 
-    `delta[s, v]` is the sum, over the successors `w` of `v` on the level below, of
-    `sigma[s, v] / sigma[s, w] * (1 + delta[s, w])`. A node is on one level per source, so its
-    dependency is computed once, from the level below, and added once.
+    `delta[s, v]` is `sigma[s, v]` times the sum, over the successors `w` of `v` on the level
+    below, of `(1 + delta[s, w]) / sigma[s, w]`. So `Q = delta / sigma` is, at `v`, the sum over
+    those `w` of `1 / sigma[s, w] + Q[s, w]`: each level back up is one multiply, and `sigma` is
+    multiplied back in once, at the end. A node is on one level per source, so its `Q` is found
+    once, from the level below.
     """
-    if not levels:
-        return
-    delta = Matrix(float, *levels[0].shape)  # the deepest level has no successors
+    # Zero on every reached pair, so `inverse & Q` covers a whole level and a sink's `delta` is
+    # exactly 0.
+    Q = binary.second(sigma, 0.0).new()
+    inverse = unary.minv(sigma).new()
     for d in range(len(levels) - 1, 0, -1):
-        W = unary.one[float](levels[d]).new()
-        W(binary.plus) << delta
-        W << binary.truediv(W & levels[d])
-        W = plus_first[float](W @ AT).new(mask=levels[d - 1].S)
-        delta = binary.times(W & levels[d - 1]).new()
-        result(binary.plus) << delta.reduce_columnwise(monoid.plus)
+        W = binary.plus(inverse & Q).new(mask=levels[d].S)  # `(1 + delta) / sigma` on level d
+        Q(binary.plus) << plus_first[float](W @ AT).new(mask=levels[d - 1].S)
+    Q(binary.times) << sigma
+    result(binary.plus) << Q.reduce_columnwise(monoid.plus)
