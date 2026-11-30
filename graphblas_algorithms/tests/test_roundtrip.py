@@ -397,3 +397,54 @@ def test_a_backend_graph_survives_a_second_dispatched_call(graphblas_generators)
     once = nx.reverse(G)  # a backend graph, which the second call takes as its input
     twice = Dispatcher.convert_to_nx(nx.reverse(once))
     assert sorted(twice.edges(data=True)) == sorted(expected.edges(data=True))
+
+
+def _cost_weighted(directed=False):
+    G = nx.DiGraph() if directed else nx.Graph()
+    G.add_weighted_edges_from([(0, 1, 2.5), (1, 2, 3.5), (0, 2, 4.5), (2, 3, 1.5)], weight="cost")
+    return G
+
+
+_DIRECT_CALLS = {
+    "k_truss": (_cost_weighted, (3,)),
+    "reverse": (lambda: _cost_weighted(directed=True), ()),
+    "ego_graph": (_cost_weighted, (0,)),
+    "compose": (_cost_weighted, (_cost_weighted(),)),
+}
+
+
+@pytest.mark.parametrize("name", sorted(_DIRECT_CALLS))
+def test_a_direct_call_carries_the_data_the_dispatched_one_does(name):
+    """A wrapper reached without the dispatcher converts the graph itself, values and all."""
+    from graphblas_algorithms import nxapi
+
+    build, args = _DIRECT_CALLS[name]
+    expected = getattr(nx, name)(build(), *args, backend="networkx")
+    direct = Dispatcher.convert_to_nx(getattr(nxapi, name)(build(), *args))
+    assert sorted(direct.edges(data=True)) == sorted(expected.edges(data=True))
+
+
+def test_a_conversion_for_an_attribute_no_edge_carries_is_unweighted():
+    """NetworkX reads a missing attribute as 1; a graph rebuilt from it must not gain one."""
+    converted = convert(nx.path_graph(3), edge_attrs={"weight": 1})
+    assert converted._weight is None
+    assert all(not data for _u, _v, data in Dispatcher.convert_to_nx(converted).edges(data=True))
+
+
+@pytest.mark.parametrize(
+    ("name", "args", "make"),
+    [
+        ("reverse", (), lambda: nx.DiGraph([(0, 1, {"weight": 1.0, "cost": 2.0})])),
+        ("k_truss", (3,), lambda: nx.Graph([(0, 1, {"weight": 1.0}), (1, 2), (0, 2)])),
+    ],
+    ids=["two attributes", "an attribute on some edges"],
+)
+def test_a_direct_call_refuses_the_graphs_the_dispatcher_refuses(name, args, make):
+    """One matrix value per edge cannot carry these, and the dispatcher says so first."""
+    from graphblas_algorithms import nxapi
+
+    declined = Dispatcher.can_run(name, (make(), *args), {})
+    assert isinstance(declined, str)
+    with pytest.raises(NotImplementedError) as refused:
+        getattr(nxapi, name)(make(), *args)
+    assert declined.startswith(str(refused.value))

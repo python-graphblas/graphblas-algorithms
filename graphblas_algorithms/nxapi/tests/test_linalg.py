@@ -227,6 +227,15 @@ def test_weighted_tournament_matrix():
     assert np.array_equal(dense(want), dense(got))
 
 
+@pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+def test_google_matrix_reads_the_structure_when_weight_is_none():
+    """A weighted call leaves its conversion on the graph; `weight=None` must not read it."""
+    G = nx.DiGraph([(0, 1, {"weight": 3.0}), (0, 2, {"weight": 1.0}), (1, 2, {"weight": 1.0})])
+    nx.google_matrix(G, backend="graphblas")  # leaves the weighted conversion on `G`
+    got = nx.google_matrix(G, weight=None, backend="graphblas")
+    assert np.allclose(dense(got), dense(nx.google_matrix(G, weight=None)))
+
+
 @pytest.mark.parametrize("name", ["directed_modularity_matrix", "modularity_matrix"])
 @pytest.mark.parametrize(
     ("edges", "nodelist"),

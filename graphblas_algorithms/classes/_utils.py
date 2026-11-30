@@ -1,7 +1,61 @@
 import graphblas as gb
 import numpy as np
-from graphblas import Matrix, Vector, binary
+from graphblas import Matrix, Vector, binary, dtypes, unary
 from graphblas.core.matrix import TransposedMatrix
+
+
+class _Preserve:
+    """The value of `weight` that means "whatever values this graph already carries"."""
+
+    __slots__ = ()
+
+    def __repr__(self):
+        return "PRESERVE"
+
+
+PRESERVE = _Preserve()
+
+
+def _structure_of(G):
+    """`G` with its values replaced by integer ones, and a cache of its own.
+
+    The matrix is the one a conversion with no weight builds, dtype included. The fresh cache
+    matters as much: a weighted graph's cached properties (and answers a wrapper cached with
+    `_cacheit`) were computed from its values.
+    """
+    A = G._A.apply(unary.one).new(dtype=dtypes.INT64, name="structure")
+    rv = type(G)(A, key_to_id=G._key_to_id)
+    rv.graph.update(G.graph)
+    return rv
+
+
+def _has_no_values_to_drop(G):
+    """Whether `G` has no entries, or holds integer ones as a conversion with no weight builds."""
+    A = G._A
+    if not A.nvals:
+        return True
+    if A.dtype != dtypes.INT64:
+        return False
+    value = G.get_property("iso_value")
+    return value is not None and value.value == 1
+
+
+def drop_unrequested_values(G, weight):
+    """`G` as a call that asked for `weight` may see it: its values only if `weight` names them.
+
+    A graph holds one set of values and the name of the attribute they came from (`G._weight`,
+    None when nothing named them, as for a graph built from a Matrix without `weight=`). A call
+    reads them only when its `weight` is that name; every other call gets weights of 1, as
+    NetworkX reads a missing attribute. NetworkX's conversion cache is one way a graph with
+    other values arrives: it serves a conversion to a later call that asks for less. `PRESERVE`
+    is for the wrappers that rebuild their input and so want whatever values it holds.
+    """
+    if weight is PRESERVE or (weight is not None and weight == G._weight):
+        return G
+    if _has_no_values_to_drop(G):
+        return G  # the usual unweighted conversion is not copied
+    return G._cacheit("structure", _structure_of, G)
+
 
 ################
 # Classmethods #
@@ -9,6 +63,14 @@ from graphblas.core.matrix import TransposedMatrix
 
 
 def from_networkx(cls, G, weight=None, dtype=None):
+    if weight is PRESERVE:
+        # Reached only by a direct call: through the dispatcher the graph is already converted.
+        # So the graph is read, and refused, as the dispatcher reads one it is asked to preserve.
+        from ..interface import _unrebuildable
+
+        weight, reason = _unrebuildable(G, None, preserve_edge_attrs=True)
+        if reason is not None:
+            raise NotImplementedError(reason)
     rv = cls()
     rv._key_to_id = {k: i for i, k in enumerate(G)}
     if rv._key_to_id:
