@@ -15,6 +15,9 @@ class NodeMap(MutableMapping):
         self._id_to_key = None
         self._fill_value = fill_value
         self._values_are_keys = values_are_keys
+        # Keys deleted since the map was built: with a fill value every key reads as present,
+        # so a hole has to be recorded. None until the first deletion.
+        self._deleted = None
 
     id_to_key = property(_utils.id_to_key)
     # get_property = _utils.get_property
@@ -36,10 +39,17 @@ class NodeMap(MutableMapping):
 
     # Requirements for MutableMapping
     def __delitem__(self, key):
-        idx = self._key_to_id[key]
-        del self.vector[idx]
+        if key not in self:
+            raise KeyError(key)
+        del self.vector[self._key_to_id[key]]
+        if self._fill_value is not None:
+            if self._deleted is None:
+                self._deleted = set()
+            self._deleted.add(key)
 
     def __getitem__(self, key):
+        if self._deleted is not None and key in self._deleted:
+            raise KeyError(key)
         idx = self._key_to_id[key]
         if (rv := self.vector.get(idx)) is not None:
             if self._values_are_keys:
@@ -51,6 +61,8 @@ class NodeMap(MutableMapping):
 
     def __iter__(self):
         if self._fill_value is not None:
+            if self._deleted:
+                return (key for key in self._key_to_id if key not in self._deleted)
             return iter(self._key_to_id)
         # Slow if we iterate over one; fast if we iterate over all
         return map(
@@ -59,7 +71,7 @@ class NodeMap(MutableMapping):
 
     def __len__(self):
         if self._fill_value is not None:
-            return len(self._key_to_id)
+            return len(self._key_to_id) - (len(self._deleted) if self._deleted else 0)
         return self.vector.nvals
 
     def __setitem__(self, key, val):
@@ -67,10 +79,15 @@ class NodeMap(MutableMapping):
         if self._values_are_keys:
             val = self._key_to_id[val]
         self.vector[idx] = val
+        if self._deleted is not None:
+            self._deleted.discard(key)  # storing a deleted key brings it back
 
     # Override other MutableMapping methods
     def __contains__(self, key):
-        idx = self._key_to_id[key]
+        if (idx := self._key_to_id.get(key)) is None:
+            return False
+        if self._deleted is not None and key in self._deleted:
+            return False
         return self._fill_value is not None or idx in self.vector
 
     def __eq__(self, other):
@@ -86,10 +103,12 @@ class NodeMap(MutableMapping):
     def clear(self):
         self.vector.clear()
         self._fill_value = None
+        self._deleted = None
 
     def get(self, key, default=None):
-        idx = self._key_to_id[key]
-        rv = self.vector.get(idx)
+        if key not in self:
+            return default
+        rv = self.vector.get(self._key_to_id[key])
         if rv is None:
             if self._fill_value is not None:
                 return self._fill_value
@@ -114,15 +133,11 @@ class NodeMap(MutableMapping):
         return self.id_to_key[idx], value
 
     def setdefault(self, key, default=None):
-        idx = self._key_to_id[key]
-        if (value := self.vector.get(idx)) is not None:
-            if self._values_are_keys:
-                return self.id_to_key[value]
-            return value
-        if self._fill_value is not None:
-            return self._fill_value
-        if default is not None:
-            self.vector[idx] = default
+        if key in self:
+            return self[key]
+        # Store what is returned, as `dict` does; a vector of numbers cannot hold None, so a
+        # None default raises what `m[key] = None` raises.
+        self[key] = default
         return default
 
     # update
@@ -230,6 +245,8 @@ class VectorNodeMap(MutableMapping):
 
     # Requirements for MutableMapping
     def __delitem__(self, key):
+        if key not in self:
+            raise KeyError(key)
         idx = self._key_to_id[key]
         del self.matrix[idx, :]
         if self._rows is not None:
@@ -270,7 +287,8 @@ class VectorNodeMap(MutableMapping):
 
     # Override other MutableMapping methods
     def __contains__(self, key):
-        idx = self._key_to_id[key]
+        if (idx := self._key_to_id.get(key)) is None:
+            return False
         return idx in self._get_rows()
 
     def __eq__(self, other):
@@ -283,10 +301,9 @@ class VectorNodeMap(MutableMapping):
         self._rows = None
 
     def get(self, key, default=None):
-        idx = self._key_to_id[key]
-        if self._get_rows().get(idx) is None:
+        if key not in self:
             return default
-        return VectorMap(self.matrix[idx, :].new())
+        return VectorMap(self.matrix[self._key_to_id[key], :].new())
 
     # items
     # keys
@@ -319,6 +336,7 @@ class NodeNodeMap(MutableMapping):
         self._rows = None
         self._fill_value = fill_value
         self._values_are_keys = values_are_keys
+        self._deleted = None  # as in NodeMap
 
     def _get_rows(self):
         if self._rows is None:
@@ -346,12 +364,20 @@ class NodeNodeMap(MutableMapping):
 
     # Requirements for MutableMapping
     def __delitem__(self, key):
+        if key not in self:
+            raise KeyError(key)
         idx = self._key_to_id[key]
         del self.matrix[idx, :]
         if self._rows is not None:
             del self._rows[idx]
+        if self._fill_value is not None:
+            if self._deleted is None:
+                self._deleted = set()
+            self._deleted.add(key)
 
     def __getitem__(self, key):
+        if self._deleted is not None and key in self._deleted:
+            raise KeyError(key)
         idx = self._key_to_id[key]
         if self._fill_value is None and self._get_rows().get(idx) is None:
             raise KeyError(key)
@@ -363,6 +389,8 @@ class NodeNodeMap(MutableMapping):
 
     def __iter__(self):
         if self._fill_value is not None:
+            if self._deleted:
+                return (key for key in self._key_to_id if key not in self._deleted)
             return iter(self._key_to_id)
         # Slow if we iterate over one; fast if we iterate over all
         return map(
@@ -372,7 +400,7 @@ class NodeNodeMap(MutableMapping):
 
     def __len__(self):
         if self._fill_value is not None:
-            return len(self._key_to_id)
+            return len(self._key_to_id) - (len(self._deleted) if self._deleted else 0)
         return self._get_rows().nvals
 
     def __setitem__(self, key, val):
@@ -392,10 +420,15 @@ class NodeNodeMap(MutableMapping):
             self.matrix[idx, :] = val
             if self._rows is not None:
                 self._rows[idx] = 1
+        if self._deleted is not None:
+            self._deleted.discard(key)  # storing a deleted key brings it back
 
     # Override other MutableMapping methods
     def __contains__(self, key):
-        idx = self._key_to_id[key]
+        if (idx := self._key_to_id.get(key)) is None:
+            return False
+        if self._deleted is not None and key in self._deleted:
+            return False
         return self._fill_value is not None or idx in self._get_rows()
 
     def __eq__(self, other):
@@ -412,13 +445,13 @@ class NodeNodeMap(MutableMapping):
         self.matrix.clear()
         self._rows = None
         self._fill_value = None
+        self._deleted = None
 
     def get(self, key, default=None):
-        idx = self._key_to_id[key]
-        if self._fill_value is None and self._get_rows().get(idx) is None:
+        if key not in self:
             return default
-        self.vector_to_nodemap(
-            self.matrix[idx, :].new(),
+        return self.vector_to_nodemap(
+            self.matrix[self._key_to_id[key], :].new(),
             fill_value=self._fill_value,
             values_are_keys=self._values_are_keys,
         )

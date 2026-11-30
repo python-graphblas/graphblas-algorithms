@@ -5,8 +5,10 @@ counterpart, so an equality assertion would pass on the defect.
 """
 
 import pytest
+from graphblas import Matrix, Vector
 
 from graphblas_algorithms.classes.digraph import to_graph
+from graphblas_algorithms.classes.nodemap import NodeMap, NodeNodeMap, VectorNodeMap
 
 nx = pytest.importorskip("networkx")
 
@@ -25,3 +27,149 @@ def test_vector_to_dict_keys_are_the_graph_s_own_node_objects():
     as_dict = GB.vector_to_dict(GB.get_property("degrees+"))
     assert set(as_dict) == set(G)
     assert {type(k) for k in as_dict} == {str}
+
+
+def a_node_map(fill_value=None):
+    """Keys 0, 1, 2 with entries at 0 and 2, so key 1 has no stored value."""
+    return NodeMap(
+        Vector.from_coo([0, 2], [10.0, 30.0], size=3, name="m"),
+        fill_value=fill_value,
+        key_to_id={0: 0, 1: 1, 2: 2},
+    )
+
+
+@pytest.mark.parametrize("fill_value", [None, 0.0])
+def test_deleting_a_key_removes_it(fill_value):
+    """With a fill value every key reads as present, so deleting one has to record the hole."""
+    m = a_node_map(fill_value=fill_value)
+    size = len(m)
+    del m[0]
+    assert 0 not in m
+    assert m.get(0) is None
+    with pytest.raises(KeyError):
+        m[0]
+    assert 0 not in list(m)
+    assert len(m) == size - 1
+
+
+def test_deleting_a_key_with_no_stored_value_raises():
+    m = a_node_map()
+    assert 1 not in m
+    with pytest.raises(KeyError):
+        del m[1]
+
+
+@pytest.mark.parametrize("fill_value", [None, 0.0])
+def test_deleting_a_key_twice_or_one_the_graph_lacks_raises(fill_value):
+    m = a_node_map(fill_value=fill_value)
+    del m[2]
+    with pytest.raises(KeyError):
+        del m[2]
+    with pytest.raises(KeyError):
+        del m[9]
+
+
+def test_setdefault_stores_what_it_returns():
+    m = a_node_map()
+    assert m.setdefault(1, 5.0) == 5.0
+    assert m[1] == 5.0
+    assert m.setdefault(0, 99.0) == 10.0  # an existing key is left alone, as dict does
+    assert m[0] == 10.0
+
+
+def test_setdefault_with_a_none_default_raises_as_storing_none_does():
+    """A vector of numbers cannot hold None; returning it unstored would be the worse answer."""
+    m = a_node_map()
+    with pytest.raises(TypeError):
+        m[1] = None
+    with pytest.raises(TypeError):
+        m.setdefault(1, None)
+    assert 1 not in m
+
+
+def test_setting_a_key_the_graph_does_not_have_raises():
+    """Inherent: the vector is sized to the graph's nodes."""
+    with pytest.raises(KeyError):
+        a_node_map()["absent"] = 1.0
+
+
+@pytest.mark.parametrize("fill_value", [None, 0.0])
+@pytest.mark.parametrize(
+    "store",
+    [
+        lambda m: m.__setitem__(0, 7.0),
+        lambda m: m.setdefault(0, 7.0),
+        lambda m: m.update({0: 7.0}),
+    ],
+    ids=["assignment", "setdefault", "update"],
+)
+def test_storing_a_deleted_key_brings_it_back(fill_value, store):
+    m = a_node_map(fill_value=fill_value)
+    del m[0]
+    store(m)
+    assert 0 in m
+    assert m[0] == 7.0
+    assert m.get(0) == 7.0
+    assert 0 in list(m)
+
+
+def _maps():
+    """One map of each node-keyed class over keys 0, 1, 2."""
+    A = Matrix.from_coo([0, 0, 2], [1, 2, 0], [1.0, 2.0, 3.0], nrows=3, ncols=3)
+    key_to_id = {0: 0, 1: 1, 2: 2}
+    return {
+        "NodeMap": a_node_map(),
+        "NodeMap with a fill value": a_node_map(fill_value=0.0),
+        "VectorNodeMap": VectorNodeMap(A.dup(), key_to_id=key_to_id),
+        "NodeNodeMap": NodeNodeMap(A.dup(), key_to_id=key_to_id),
+        "NodeNodeMap with a fill value": NodeNodeMap(A.dup(), fill_value=0, key_to_id=key_to_id),
+    }
+
+
+@pytest.mark.parametrize("name", sorted(_maps()))
+def test_a_key_the_graph_does_not_have_is_not_in_the_map(name):
+    m = _maps()[name]
+    assert "absent" not in m
+    assert m.get("absent") is None
+    assert m.get("absent", 5) == 5
+    with pytest.raises(KeyError):
+        m["absent"]
+
+
+@pytest.mark.parametrize("name", ["NodeNodeMap", "NodeNodeMap with a fill value"])
+def test_node_node_map_get_returns_the_row(name):
+    m = _maps()[name]
+    assert dict(m.get(0)) == dict(m[0])
+
+
+@pytest.mark.parametrize("name", ["VectorNodeMap", "NodeNodeMap", "NodeNodeMap with a fill value"])
+def test_deleting_a_row_removes_it(name):
+    m = _maps()[name]
+    size = len(m)
+    del m[0]
+    assert 0 not in m
+    assert m.get(0) is None
+    with pytest.raises(KeyError):
+        m[0]
+    assert 0 not in list(m)
+    assert len(m) == size - 1
+    with pytest.raises(KeyError):
+        del m[0]
+
+
+def test_storing_a_deleted_row_brings_it_back():
+    m = _maps()["NodeNodeMap with a fill value"]
+    del m[0]
+    m[0] = {1: 5.0}
+    assert 0 in m
+    assert m[0][1] == 5.0
+
+
+def test_floyd_warshall_s_answer_deletes_like_networkx_s():
+    """Its map has a fill value (inf), so every row reads as present until one is deleted."""
+    G = nx.path_graph(3)
+    ours = nx.floyd_warshall(G, backend="graphblas")
+    theirs = nx.floyd_warshall(G)
+    del ours[0]
+    del theirs[0]
+    assert {u: dict(row) for u, row in ours.items()} == {u: dict(row) for u, row in theirs.items()}
