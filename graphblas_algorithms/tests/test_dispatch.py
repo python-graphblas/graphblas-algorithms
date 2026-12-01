@@ -55,6 +55,8 @@ def test_multigraph_conversion_is_refused_rather_than_collapsed():
         0,
         0.0,
         False,
+        2**63 - 1,
+        -(2**63),
     ],
 )
 def test_every_value_a_matrix_can_hold_still_converts(value):
@@ -75,6 +77,32 @@ def test_a_value_a_matrix_cannot_hold_is_refused(value):
     G = nx.Graph([(0, 1, {"cost": value})])
     with pytest.raises(NotImplementedError, match="not numeric"):
         Dispatcher.convert_from_nx(G, preserve_edge_attrs=True)
+
+
+def weighted_triangle(value):
+    return nx.Graph([(0, 1, {"weight": value}), (1, 2, {"weight": 1}), (0, 2, {"weight": 2})])
+
+
+@pytest.mark.parametrize("value", [2**63, -(2**63) - 1, 2**64])
+def test_an_int_outside_int64_is_refused_and_declined_for_a_rebuild(value):
+    """Scipy raises ValueError for some of them and turns 2**63 into a float."""
+    G = weighted_triangle(value)
+    with pytest.raises(NotImplementedError, match="outside int64"):
+        Dispatcher.convert_from_nx(G, preserve_edge_attrs=True, name="k_truss")
+    assert isinstance(Dispatcher.can_run("k_truss", (G, 2), {}), str)
+
+
+@pytest.mark.parametrize("value", [2**63, -(2**63) - 1, 2**64])
+@pytest.mark.parametrize("name", ["k_truss", "union"])
+def test_networkx_answers_a_rebuild_of_an_int_outside_int64(name, value, backend_priority):
+    args = (weighted_triangle(value), 2) if name == "k_truss" else (weighted_triangle(value),)
+    if name == "union":
+        args += (nx.Graph([(5, 6, {"weight": 3})]),)
+    expected = _registered_algorithms[name](*args, backend="networkx")
+    with backend_priority("generators"):
+        got = Dispatcher.convert_to_nx(_registered_algorithms[name](*args))
+    # repr, since float(2**63) == 2**63
+    assert sorted(map(repr, got.edges(data=True))) == sorted(map(repr, expected.edges(data=True)))
 
 
 def test_a_non_graph_first_argument_is_declined_and_refused():

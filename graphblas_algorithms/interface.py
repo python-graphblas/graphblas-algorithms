@@ -79,19 +79,30 @@ def _is_graph(obj):
 
 
 def _has_numeric_edge_values(graph, attr):
-    """True when every edge carrying `attr` carries a Python or numpy number or bool.
+    """True when every edge carrying `attr` carries a value a matrix can hold.
 
-    Anything else reaches scipy as an object or string dtype and raises ValueError, which
-    NetworkX does not fall back on.
+    A Python or numpy number or bool, with a Python int inside int64's range. Anything else
+    reaches scipy as an object or string dtype and raises ValueError, which NetworkX does not
+    fall back on; an int from 2**63 up to 2**64 converts, but to a float beside a smaller
+    int, so it is refused too. Each value is checked on its own: a matrix holds them all in
+    one dtype, so a graph rebuilt from values of mixed kinds still hands back changed ones
+    (1.0 for 1 beside a float, 1 for True beside an int, 9007199254740992.0 for 2**53 + 1
+    beside a float).
     """
     import numpy as np
 
-    holdable = (int, float, complex, np.number, np.bool_)  # bool subclasses int
-    return all(
-        isinstance(datadict[attr], holdable)
-        for _u, _v, datadict in graph.edges(data=True)
-        if attr in datadict
-    )
+    lo, hi = -(2**63), 2**63 - 1
+    holdable = (float, complex, np.number, np.bool_)
+    for _u, _v, datadict in graph.edges(data=True):
+        if attr not in datadict:
+            continue
+        value = datadict[attr]
+        if isinstance(value, int):  # bool subclasses int
+            if not lo <= value <= hi:
+                return False
+        elif not isinstance(value, holdable):
+            return False
+    return True
 
 
 def _unrebuildable(graph, weight, preserve_edge_attrs):
@@ -126,8 +137,8 @@ def _unrebuildable(graph, weight, preserve_edge_attrs):
         )
     if weight is not None and not _has_numeric_edge_values(graph, weight):
         return weight, (
-            f"Edge attribute {weight!r} is not numeric, so it cannot be held in a "
-            "GraphBLAS matrix"
+            f"Edge attribute {weight!r} is not numeric, or is an int outside int64, so it "
+            "cannot be held in a GraphBLAS matrix"
         )
     if any(datadict for _node, datadict in graph.nodes(data=True)):
         return weight, (
