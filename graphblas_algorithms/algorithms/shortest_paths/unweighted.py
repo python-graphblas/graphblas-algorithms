@@ -1,7 +1,7 @@
 from graphblas import Matrix, Vector, replace
 from graphblas.semiring import any_pair
 
-from .._bfs import _adjacency, _bfs_level, _bfs_levels
+from .._bfs import _adjacency, _bfs_level, _bfs_levels, _visited
 from ..exceptions import NoPath
 
 __all__ = [
@@ -42,10 +42,10 @@ def bidirectional_shortest_path_length(G, source, target):
     AT = _adjacency(G, transpose=True)
     q_src = Vector(bool, size=A.nrows, name="q_src")
     q_src[src] = True
-    seen_src = q_src.dup(name="seen_src")
+    seen_src = _visited(q_src.dup(name="seen_src"))
     q_dst = Vector(bool, size=A.nrows, name="q_dst")
     q_dst[dst] = True
-    seen_dst = q_dst.dup(name="seen_dst", clear=True)
+    seen_dst = _visited(q_dst.dup(name="seen_dst", clear=True))
     any_pair_bool = any_pair[bool]
     for i in range(1, A.nrows + 1, 2):
         q_src(~seen_src.S, replace) << any_pair_bool(q_src @ A)

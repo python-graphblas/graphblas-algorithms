@@ -4,7 +4,7 @@ import numpy as np
 from graphblas import Vector, replace
 from graphblas.semiring import any_pair
 
-from .._bfs import _bfs_parent_levels
+from .._bfs import _bfs_parent_levels, _visited
 
 __all__ = [
     "bfs_edges",
@@ -55,7 +55,7 @@ def bfs_layers(G, sources):
         return
     A = G.get_property("offdiag")
     n = A.nrows
-    v = Vector(bool, size=n, name="bfs_layers")
+    v = _visited(Vector(bool, size=n, name="bfs_layers"))
     q = Vector.from_coo(ids, True, size=n, name="q")
     any_pair_bool = any_pair[bool]
     yield q.dup(name="bfs_layer_0")
@@ -75,7 +75,7 @@ def descendants_at_distance(G, source, distance):
     q[index] = True
     if distance == 0:
         return q
-    v = Vector(bool, size=n, name="bfs_seen")
+    v = _visited(Vector(bool, size=n, name="bfs_seen"))
     any_pair_bool = any_pair[bool]
     for _i in range(1, distance + 1):
         v(q.S) << True

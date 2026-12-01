@@ -20,6 +20,18 @@ def _adjacency(G, transpose=False):
     return G.get_property("offdiag")
 
 
+def _visited(x):
+    """Set `x`, where a walk records what it reaches, to become a bitmap once a thousandth is.
+
+    A bitmap costs memory for every node of the graph, not only those reached. The switch bounds
+    that: it happens only once a thousandth of the entries are set.
+    """
+    # Sparse while little is reached, so a short walk holds little. Past that, marking a level and
+    # masking the next step with it cost the level, not a merge with everything reached so far.
+    x.ss.config["bitmap_switch"] = 0.001
+    return x
+
+
 # Push-pull optimization is possible, but annoying to implement
 def _bfs_plain(
     G, source=None, target=None, *, index=None, cutoff=None, transpose=False, name="bfs_plain"
@@ -36,7 +48,7 @@ def _bfs_plain(
         dst_id = None
     A = _adjacency(G, transpose)
     n = A.nrows
-    v = Vector(bool, n, name=name)
+    v = _visited(Vector(bool, n, name=name))
     q = Vector(bool, n, name="q")
     v[index] = True
     q[index] = True
@@ -64,7 +76,7 @@ def _bfs_level(G, source, target=None, *, cutoff=None, transpose=False, dtype=in
         dst_id = None
     A = _adjacency(G, transpose)
     n = A.nrows
-    v = Vector(dtype, n, name="bfs_level")
+    v = _visited(Vector(dtype, n, name="bfs_level"))
     q = Vector(bool, n, name="q")
     v[index] = 0
     q[index] = True
@@ -101,6 +113,7 @@ def _bfs_levels(G, nodes, *, cutoff=None, dtype=int):
             ncols=n,
             name="bfs_levels",
         )
+    _visited(D)
     Q = unary.one[bool](D).new(name="Q")
     any_pair_bool = any_pair[bool]
     cutoff = _get_cutoff(n, cutoff)
@@ -122,7 +135,7 @@ def _bfs_parent(G, source, target=None, *, cutoff=None, transpose=False, dtype=i
         dst_id = None
     A = _adjacency(G, transpose)
     n = A.nrows
-    v = Vector(dtype, n, name="bfs_parent")
+    v = _visited(Vector(dtype, n, name="bfs_parent"))
     q = Vector(dtype, n, name="q")
     v[index] = index
     q[index] = index
@@ -150,7 +163,7 @@ def _bfs_parent_levels(G, source, *, cutoff=None, transpose=False):
     index = G._key_to_id[source]
     A = _adjacency(G, transpose)
     n = A.nrows
-    seen = Vector(bool, n, name="seen")
+    seen = _visited(Vector(bool, n, name="seen"))
     q = Vector(int, n, name="q")
     seen[index] = True
     q[index] = index
@@ -172,7 +185,7 @@ def _bfs_plain_bidirectional(G, source):
     A = G.get_property("offdiag")
     AT = _adjacency(G, transpose=True)
     n = A.nrows
-    v = Vector(bool, n, name="bfs_plain")
+    v = _visited(Vector(bool, n, name="bfs_plain"))
     q_out = Vector(bool, n, name="q_out")
     q_in = Vector(bool, n, name="q_in")
     v[index] = True
