@@ -429,7 +429,17 @@ class Dispatcher:
             # the attribute would write it into every edge of a graph rebuilt from this one.
             weight = None
         # Ask the graph, not its class: `PlanarEmbedding` subclasses `DiGraph` but is undirected.
-        G = (DiGraph if graph.is_directed() else Graph).from_networkx(graph, weight=weight)
+        cls = DiGraph if graph.is_directed() else Graph
+        try:
+            G = cls.from_networkx(graph, weight=weight)
+        except ValueError as exc:
+            # scipy refuses the values' dtype: a string, None, an int beyond int64 and uint64.
+            # A rebuild was scanned for these above; a call that only reads the values is not.
+            if weight is None:
+                raise
+            raise NotImplementedError(
+                f"Edge attribute {weight!r} has values a GraphBLAS matrix cannot hold: {exc}"
+            ) from exc
         # A rebuilt graph keeps the graph attributes too, which NetworkX before 3.7 does not
         # ask for on `reverse` when its conversion cache is off.
         if preserve_graph_attrs or declared.rebuilds_input:

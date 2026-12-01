@@ -105,6 +105,22 @@ def test_networkx_answers_a_rebuild_of_an_int_outside_int64(name, value, backend
     assert sorted(map(repr, got.edges(data=True))) == sorted(map(repr, expected.edges(data=True)))
 
 
+@pytest.mark.parametrize("value", [-(2**63) - 1, 2**64, "red", None])
+def test_a_weight_the_conversion_cannot_hold_is_refused_for_any_name(value):
+    """Not only for a rebuild: scipy's ValueError is not one NetworkX falls back on."""
+    G = nx.DiGraph([(0, 1, {"weight": value}), (1, 2, {"weight": 1})])
+    with pytest.raises(NotImplementedError, match="cannot hold"):
+        Dispatcher.convert_from_nx(G, edge_attrs={"weight": 1}, name="pagerank")
+
+
+@pytest.mark.parametrize("value", [-(2**63) - 1, 2**64])
+def test_networkx_answers_a_weight_the_conversion_cannot_hold(value, backend_priority):
+    G = nx.DiGraph([(0, 1, {"weight": value}), (1, 2, {"weight": 1}), (2, 0, {"weight": 1})])
+    expected = nx.volume(G, [0, 1], weight="weight", backend="networkx")
+    with backend_priority("algos"):
+        assert nx.volume(G, [0, 1], weight="weight") == expected
+
+
 def test_a_non_graph_first_argument_is_declined_and_refused():
     nodes = nx.path_graph(3).nodes()
     assert isinstance(Dispatcher.can_run("is_simple_path", (nodes, [0, 1]), {}), str)
