@@ -140,6 +140,7 @@ _ADDITIONAL_DOCS = {
     ),
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
+    "group_closeness_centrality": "Unweighted: a call with `weight` is left to NetworkX.",
     "harmonic_centrality": _NEGATIVE_EDGES,
     "harmonic_diameter": "A precomputed `sp` is left to NetworkX.\n" + _NEGATIVE_EDGES,
     "hits": (

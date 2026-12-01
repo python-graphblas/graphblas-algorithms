@@ -249,6 +249,10 @@ class Dispatcher:
     in_degree_centrality = mod.degree_alg.in_degree_centrality
     out_degree_centrality = mod.degree_alg.out_degree_centrality
     eigenvector_centrality = mod.eigenvector.eigenvector_centrality
+    group_closeness_centrality = mod.group.group_closeness_centrality
+    group_degree_centrality = mod.group.group_degree_centrality
+    group_in_degree_centrality = mod.group.group_in_degree_centrality
+    group_out_degree_centrality = mod.group.group_out_degree_centrality
     harmonic_centrality = mod.harmonic.harmonic_centrality
     katz_centrality = mod.katz.katz_centrality
 
