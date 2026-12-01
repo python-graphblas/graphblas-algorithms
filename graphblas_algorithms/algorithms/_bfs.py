@@ -11,6 +11,15 @@ def _get_cutoff(n, cutoff):
     return cutoff + 1  # Inclusive
 
 
+def _adjacency(G, transpose=False):
+    """The matrix a walk multiplies its frontier by: out-edges, or in-edges if `transpose`."""
+    if transpose and G.is_directed():
+        # The cached transpose, so a step costs the frontier's in-edges, not a pass over all of
+        # `A`. Its self-loops do no harm: a walk never steps onto a node it has visited.
+        return G.get_property("AT")
+    return G.get_property("offdiag")
+
+
 # Push-pull optimization is possible, but annoying to implement
 def _bfs_plain(
     G, source=None, target=None, *, index=None, cutoff=None, transpose=False, name="bfs_plain"
@@ -25,9 +34,7 @@ def _bfs_plain(
         dst_id = G._key_to_id[target]
     else:
         dst_id = None
-    A = G.get_property("offdiag")
-    if transpose and G.is_directed():
-        A = A.T  # TODO: should we use "AT" instead?
+    A = _adjacency(G, transpose)
     n = A.nrows
     v = Vector(bool, n, name=name)
     q = Vector(bool, n, name="q")
@@ -55,9 +62,7 @@ def _bfs_level(G, source, target=None, *, cutoff=None, transpose=False, dtype=in
         dst_id = G._key_to_id[target]
     else:
         dst_id = None
-    A = G.get_property("offdiag")
-    if transpose and G.is_directed():
-        A = A.T  # TODO: should we use "AT" instead?
+    A = _adjacency(G, transpose)
     n = A.nrows
     v = Vector(dtype, n, name="bfs_level")
     q = Vector(bool, n, name="q")
@@ -115,9 +120,7 @@ def _bfs_parent(G, source, target=None, *, cutoff=None, transpose=False, dtype=i
         dst_id = G._key_to_id[target]
     else:
         dst_id = None
-    A = G.get_property("offdiag")
-    if transpose and G.is_directed():
-        A = A.T  # TODO: should we use "AT" instead?
+    A = _adjacency(G, transpose)
     n = A.nrows
     v = Vector(dtype, n, name="bfs_parent")
     q = Vector(dtype, n, name="q")
@@ -145,9 +148,7 @@ def _bfs_parent_levels(G, source, *, cutoff=None, transpose=False):
     order. The children come sorted.
     """
     index = G._key_to_id[source]
-    A = G.get_property("offdiag")
-    if transpose and G.is_directed():
-        A = A.T
+    A = _adjacency(G, transpose)
     n = A.nrows
     seen = Vector(bool, n, name="seen")
     q = Vector(int, n, name="q")
@@ -169,7 +170,7 @@ def _bfs_plain_bidirectional(G, source):
     # Bi-directional BFS w/o symmetrizing the adjacency matrix
     index = G._key_to_id[source]
     A = G.get_property("offdiag")
-    # XXX: should we use `AT` if available?
+    AT = _adjacency(G, transpose=True)
     n = A.nrows
     v = Vector(bool, n, name="bfs_plain")
     q_out = Vector(bool, n, name="q_out")
@@ -193,39 +194,13 @@ def _bfs_plain_bidirectional(G, source):
             break
         # Traverse in-edges from the most recent `q_in` and `q_out`
         if is_in_empty:
-            q_in(~v.S) << any_pair_bool(A @ q_out)
+            q_in(~v.S) << any_pair_bool(q_out @ AT)
         else:
             q_in << binary.any(q_out | q_in)
-            q_in(~v.S, replace) << any_pair_bool(A @ q_in)
+            q_in(~v.S, replace) << any_pair_bool(q_in @ AT)
         is_in_empty = q_in.nvals == 0
         if not is_in_empty:
             v(q_in.S) << True
         elif is_out_empty:
             break
     return v
-
-
-"""
-def _bfs_plain_bidirectional(G, source):
-    # Bi-directional BFS w/o symmetrizing the adjacency matrix
-    index = G._key_to_id[source]
-    A = G.get_property("offdiag")
-    n = A.nrows
-    v = Vector(bool, n, name="bfs_plain")
-    q = Vector(bool, n, name="q")
-    q2 = Vector(bool, n, name="q_2")
-    v[index] = True
-    q[index] = True
-    any_pair_bool = any_pair[bool]
-    for _i in range(1, n):
-        q2(~v.S, replace) << any_pair_bool(q @ A)
-        v(q2.S) << True
-        q(~v.S, replace) << any_pair_bool(A @ q)
-        if q.nvals == 0:
-            if q2.nvals == 0:
-                break
-            q, q2 = q2, q
-        elif q2.nvals != 0:
-            q << binary.any(q | q2)
-    return v
-"""
