@@ -177,6 +177,12 @@ graphblas_algorithms.nxapi
 ├── dag
 │   ├── ancestors
 │   └── descendants
+├── distance_measures
+│   ├── center
+│   ├── diameter
+│   ├── eccentricity
+│   ├── periphery
+│   └── radius
 ├── dominating
 │   └── is_dominating_set
 ├── efficiency_measures

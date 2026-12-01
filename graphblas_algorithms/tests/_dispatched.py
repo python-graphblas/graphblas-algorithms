@@ -77,6 +77,9 @@ CALLS = {
     "bfs_layers": ("undirected", ([0],)),
     "bfs_successors": ("undirected", (0,)),
     "boundary_expansion": ("undirected", ([0, 1],)),
+    # The tournament is the kind without an isolated node: eccentricity, and the names read
+    # off it, raise on a graph in pieces.
+    "center": ("tournament", ()),
     "closeness_centrality": ("undirected", ()),
     "clustering": ("undirected", ()),
     # Unweighted: the complement's new edges would have no weight to carry.
@@ -88,9 +91,11 @@ CALLS = {
     "degree_centrality": ("undirected", ()),
     "descendants": ("dag", (0,)),
     "descendants_at_distance": ("dag", (0, 1)),
+    "diameter": ("tournament", ()),
     "difference": ("plain", (SECOND,)),
     "directed_modularity_matrix": ("directed", ()),
     "disjoint_union": ("undirected", (SECOND_DISJOINT,)),
+    "eccentricity": ("tournament", ()),
     "edge_boundary": ("undirected", ([0, 1], [2, 3], True)),
     "edge_expansion": ("undirected", ([0, 1], [2, 3])),
     "efficiency": ("undirected", (0, 2)),
@@ -141,6 +146,8 @@ CALLS = {
     "out_degree_centrality": ("directed", ()),
     "overall_reciprocity": ("directed", ()),
     "pagerank": ("undirected", ()),
+    "periphery": ("tournament", ()),
+    "radius": ("tournament", ()),
     "reciprocity": ("directed", ()),
     # Unweighted: NetworkX 3.6.1 does not ask for `reverse`'s edge data, so a weighted graph
     # is declined there and answered on 3.7; the version is not what these tests are about.

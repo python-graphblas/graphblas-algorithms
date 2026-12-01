@@ -241,6 +241,14 @@ class Dispatcher:
     ancestors = mod.ancestors
     descendants = mod.descendants
 
+    mod = nxapi.distance_measures
+    # ===========================
+    center = mod.center
+    diameter = mod.diameter
+    eccentricity = mod.eccentricity
+    periphery = mod.periphery
+    radius = mod.radius
+
     mod = nxapi.dominating
     # ====================
     is_dominating_set = mod.is_dominating_set
