@@ -51,13 +51,7 @@ def betweenness_centrality(
     result = algorithms.betweenness_centrality(
         G, endpoints=endpoints, chunksize=n if chunksize is None else chunksize
     )
-    # NetworkX's rescale when every node is a source; `N` is the targets a path through a node
-    # can have.
-    N = n if endpoints else n - 1
-    if N >= 2 and (normalized or not G.is_directed()):
-        # An undirected graph counts each pair from both ends.
-        result << result * (1 / (N * (N - 1)) if normalized else 0.5)
-    return G.vector_to_nodemap(result, fill_value=0.0)
+    return G.vector_to_nodemap(_rescale(G, result, normalized, endpoints), fill_value=0.0)
 
 
 @can_run(_edge_rule)
@@ -73,15 +67,16 @@ def edge_betweenness_centrality(
     result = algorithms.edge_betweenness_centrality(
         G, chunksize=n if chunksize is None else chunksize
     )
-    return _edge_dict(G, _rescale_edges(G, result, normalized))
+    return _edge_dict(G, _rescale(G, result, normalized))
 
 
-def _rescale_edges(G, result, normalized):
-    """NetworkX's rescale of edge betweenness, which counts a path's endpoints."""
-    n = len(G)
-    if n >= 2 and (normalized or not G.is_directed()):
+def _rescale(G, result, normalized, endpoints=True):
+    """NetworkX's rescale when every node is a source; edges count a path's endpoints."""
+    # `N` is the targets a path through a node can have.
+    N = len(G) if endpoints else len(G) - 1
+    if N >= 2 and (normalized or not G.is_directed()):
         # An undirected graph counts each pair from both ends.
-        result << result * (1 / (n * (n - 1)) if normalized else 0.5)
+        result << result * (1 / (N * (N - 1)) if normalized else 0.5)
     return result
 
 

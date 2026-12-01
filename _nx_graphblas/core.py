@@ -37,10 +37,24 @@ _PARAM_DOCS = {
             "bytes a node per source); a wider batch is faster and holds more memory."
         ),
     ),
+    ("betweenness_centrality_subset", "chunksize"): (
+        "chunksize : int or str, optional",
+        (
+            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 64 '
+            "bytes a node per source); a wider batch is faster and holds more memory."
+        ),
+    ),
     ("edge_betweenness_centrality", "chunksize"): (
         "chunksize : int or str, optional",
         (
             'Sources walked together, as a count or a memory budget such as "1 GiB" (about 128 '
+            "bytes a node per source); a wider batch is faster and holds more memory."
+        ),
+    ),
+    ("edge_betweenness_centrality_subset", "chunksize"): (
+        "chunksize : int or str, optional",
+        (
+            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 160 '
             "bytes a node per source); a wider batch is faster and holds more memory."
         ),
     ),
@@ -87,6 +101,7 @@ _ADDITIONAL_DOCS = {
     "betweenness_centrality": (
         "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX."
     ),
+    "betweenness_centrality_subset": "Unweighted: a call with `weight` is left to NetworkX.",
     "bfs_edges": (
         "A breadth-first tree that may differ from NetworkX's, as may the order: a node's parent\n"
         "is its neighbor on the level above first in node order, and each level comes by parent,\n"
@@ -111,6 +126,11 @@ _ADDITIONAL_DOCS = {
         "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX.\n"
         "The edges come by their first ends in node order, then by their second ends in node\n"
         "order, which may differ from the order of `G.edges()`."
+    ),
+    "edge_betweenness_centrality_subset": (
+        "Unweighted: a call with `weight` is left to NetworkX. The edges come by their first ends\n"
+        "in node order, then by their second ends in node order, which may differ from the order\n"
+        "of `G.edges()`."
     ),
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"

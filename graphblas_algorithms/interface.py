@@ -242,6 +242,8 @@ class Dispatcher:
     # ====================
     betweenness_centrality = mod.betweenness.betweenness_centrality
     edge_betweenness_centrality = mod.betweenness.edge_betweenness_centrality
+    betweenness_centrality_subset = mod.betweenness_subset.betweenness_centrality_subset
+    edge_betweenness_centrality_subset = mod.betweenness_subset.edge_betweenness_centrality_subset
     closeness_centrality = mod.closeness.closeness_centrality
     degree_centrality = mod.degree_alg.degree_centrality
     in_degree_centrality = mod.degree_alg.in_degree_centrality

@@ -104,22 +104,29 @@ def _sources(batch, n):
     return Matrix.from_coo(rows, batch, 1.0, float, nrows=len(batch), ncols=n)
 
 
-def _backward(sigma, levels, AT, *, edges=False):
+def _backward(sigma, levels, AT, *, targets=None, edges=False):
     """`Q = delta / sigma` on every pair the batch reaches and, with `edges`, `W` by level.
 
     `delta[s, v]` is `sigma[s, v]` times the sum, over the successors `w` of `v` on the level
-    below, of `(1 + delta[s, w]) / sigma[s, w]`. So `Q = delta / sigma` is, at `v`, the sum over
-    those `w` of `W[s, w] = 1 / sigma[s, w] + Q[s, w]`: each level back up is one multiply. A
-    node is on one level per source, so its `Q` is found once, from the level below. With
-    `edges`, `W` is kept for every level, the first below the sources first.
+    below, of `(t(w) + delta[s, w]) / sigma[s, w]`, where `t(w)` is 1 if `w` is a target and 0
+    if not; every node is a target when `targets`, a Vector, is None. So `Q = delta / sigma` is,
+    at `v`, the sum over those `w` of `W[s, w] = t(w) / sigma[s, w] + Q[s, w]`: each level back
+    up is one multiply. A node is on one level per source, so its `Q` is found once, from the
+    level below. With `edges`, `W` is kept for every level, the first below the sources first.
     """
-    # Zero on every reached pair, so `inverse & Q` covers a whole level and a sink's `delta` is
+    # Zero on every reached pair, so `inverse | Q` covers a whole level and a sink's `delta` is
     # exactly 0.
     Q = binary.second(sigma, 0.0).new()
     inverse = unary.minv(sigma).new()
+    if targets is not None:
+        inverse << plus_first(inverse @ targets.diag())  # at the targets only
     W = []
     for d in range(len(levels) - 1, -1 if edges else 0, -1):
-        Wd = binary.plus(inverse & Q).new(mask=levels[d].S)
+        if targets is None:
+            # `inverse` has `Q`'s pattern, so the intersection is the union, and cheaper.
+            Wd = binary.plus(inverse & Q).new(mask=levels[d].S)
+        else:
+            Wd = binary.plus(inverse | Q).new(mask=levels[d].S)
         if edges:
             W.append(Wd)
         if d > 0:

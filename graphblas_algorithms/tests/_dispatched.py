@@ -82,6 +82,7 @@ CALLS = {
     # Unweighted: the backend declines a weighted graph here (see its `can_run` hook).
     "bethe_hessian_matrix": ("plain", ()),
     "betweenness_centrality": ("undirected", ()),
+    "betweenness_centrality_subset": ("undirected", ([0, 1], [2, 3])),
     "bfs_edges": ("undirected", (0,)),
     "bfs_layers": ("undirected", ([0],)),
     "bfs_successors": ("undirected", (0,)),
@@ -107,6 +108,7 @@ CALLS = {
     "disjoint_union": ("undirected", (SECOND_DISJOINT,)),
     "eccentricity": ("tournament", ()),
     "edge_betweenness_centrality": ("undirected", ()),
+    "edge_betweenness_centrality_subset": ("undirected", ([0, 1], [2, 3])),
     "edge_boundary": ("undirected", ([0, 1], [2, 3], True)),
     "edge_expansion": ("undirected", ([0, 1], [2, 3])),
     "efficiency": ("undirected", (0, 2)),
