@@ -13,6 +13,7 @@ from .efficiency_measures import *
 from .isolate import *
 from .isomorphism import *
 from .link_analysis import *
+from .link_prediction import *
 from .lowest_common_ancestors import *
 from .operators import *
 from .reciprocity import *

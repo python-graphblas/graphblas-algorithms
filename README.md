@@ -222,6 +222,12 @@ graphblas_algorithms.nxapi
 │   └── pagerank_alg
 │       ├── google_matrix
 │       └── pagerank
+├── link_prediction
+│   ├── adamic_adar_index
+│   ├── common_neighbor_centrality
+│   ├── jaccard_coefficient
+│   ├── preferential_attachment
+│   └── resource_allocation_index
 ├── lowest_common_ancestors
 │   └── lowest_common_ancestor
 ├── operators

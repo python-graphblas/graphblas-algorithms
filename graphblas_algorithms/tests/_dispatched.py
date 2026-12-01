@@ -69,6 +69,7 @@ def call_args(kind, args):
 # How to call each dispatched name once: (graph kind, arguments after the graph). The graphs
 # are small and the arguments dull: what the tests read is the kind of object that comes back.
 CALLS = {
+    "adamic_adar_index": ("undirected", ([(0, 1), (0, 4)],)),
     "adjacency_matrix": ("undirected", ()),
     "all_pairs_bellman_ford_path_length": ("undirected", ()),
     "all_pairs_shortest_path_length": ("undirected", ()),
@@ -90,6 +91,7 @@ CALLS = {
     "center": ("tournament", ()),
     "closeness_centrality": ("undirected", ()),
     "clustering": ("undirected", ()),
+    "common_neighbor_centrality": ("undirected", ([(0, 1), (0, 4)],)),
     # Unweighted: the complement's new edges would have no weight to carry.
     "complement": ("plain", ()),
     "compose": ("undirected", (SECOND,)),
@@ -138,6 +140,7 @@ CALLS = {
     "is_triad": ("tournament", ()),
     "is_weakly_connected": ("directed", ()),
     "isolates": ("undirected", ()),
+    "jaccard_coefficient": ("undirected", ([(0, 1), (0, 4)],)),
     "k_truss": ("undirected", (3,)),
     "katz_centrality": ("undirected", ()),
     "laplacian_matrix": ("undirected", ()),
@@ -161,8 +164,10 @@ CALLS = {
     "pagerank": ("undirected", ()),
     "partition_quality": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "periphery": ("tournament", ()),
+    "preferential_attachment": ("undirected", ([(0, 1), (0, 4)],)),
     "radius": ("tournament", ()),
     "reciprocity": ("directed", ()),
+    "resource_allocation_index": ("undirected", ([(0, 1), (0, 4)],)),
     # Unweighted: NetworkX 3.6.1 does not ask for `reverse`'s edge data, so a weighted graph
     # is declined there and answered on 3.7; the version is not what these tests are about.
     "reverse": ("plain directed", ()),
