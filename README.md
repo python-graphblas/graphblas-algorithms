@@ -160,7 +160,9 @@ graphblas_algorithms.nxapi
 │   │   ├── node_connected_component
 │   │   └── number_connected_components
 │   └── weakly_connected
-│       └── is_weakly_connected
+│       ├── is_weakly_connected
+│       ├── number_weakly_connected_components
+│       └── weakly_connected_components
 ├── core
 │   └── k_truss
 ├── cuts

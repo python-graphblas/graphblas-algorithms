@@ -100,6 +100,7 @@ _functions = (
     "normalized_laplacian_matrix",
     "number_connected_components",
     "number_of_isolates",
+    "number_weakly_connected_components",
     "out_degree_centrality",
     "overall_reciprocity",
     "pagerank",
@@ -117,6 +118,7 @@ _functions = (
     "triangles",
     "union",
     "volume",
+    "weakly_connected_components",
     # END: functions
 )
 

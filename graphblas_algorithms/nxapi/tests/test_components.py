@@ -11,7 +11,8 @@ from graphblas_algorithms.algorithms.components import _labels
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
-NAMES = ["connected_components", "number_connected_components"]
+UNDIRECTED = ["connected_components", "number_connected_components"]
+DIRECTED = ["weakly_connected_components", "number_weakly_connected_components"]
 
 
 def drain(rv):
@@ -20,6 +21,10 @@ def drain(rv):
 
 def answer(name, G, **kwargs):
     return drain(getattr(nx, name)(G, **kwargs))
+
+
+def backend(G, **kwargs):
+    return (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G, **kwargs)
 
 
 def shuffled(G, seed):
@@ -61,56 +66,90 @@ def _graphs():
     }
 
 
+def _digraphs():
+    tail = nx.DiGraph([(0, 1), (1, 2), (2, 0), (5, 2), (7, 7), (8, 9)])
+    # 3 and 4 reach the rest only along edges that point at them.
+    in_star = nx.DiGraph([(3, 1), (4, 1), (1, 2)])
+    in_star.add_node(0)
+    weighted = nx.DiGraph()
+    weighted.add_weighted_edges_from([(1, 0, 0.0), (2, 1, -1.5), (3, 4, 2.0)])
+    return {
+        "empty": nx.DiGraph(),
+        "one node": nx.empty_graph(1, create_using=nx.DiGraph),
+        "a self-loop alone": nx.DiGraph([(3, 3)]),
+        "edges toward earlier nodes": nx.DiGraph([(i + 1, i) for i in range(60)]),
+        "a cycle with a tail, a self-loop and a pair": tail,
+        "an in-star and an isolated node": in_star,
+        "zero and negative weights": weighted,
+        "string keys": nx.DiGraph([("b", "a"), ("c", "a"), ("d", "e")]),
+        "a one-way path, shuffled": shuffled(nx.path_graph(300, create_using=nx.DiGraph), 4),
+        "gnp, shuffled": shuffled(nx.gnp_random_graph(300, 0.004, seed=5, directed=True), 5),
+    }
+
+
 GRAPHS = _graphs()
+DIGRAPHS = _digraphs()
+CASES = [(name, graph) for name in UNDIRECTED for graph in GRAPHS] + [
+    (name, graph) for name in DIRECTED for graph in DIGRAPHS
+]
 
 
-@pytest.mark.parametrize("graph", GRAPHS)
-@pytest.mark.parametrize("name", NAMES)
+def graph_for(name, graph):
+    return (DIGRAPHS if name in DIRECTED else GRAPHS)[graph]
+
+
+@pytest.mark.parametrize(("name", "graph"), CASES)
 def test_matches_networkx_on_a_networkx_graph(name, graph):
-    G = GRAPHS[graph]
+    G = graph_for(name, graph)
     assert answer(name, G, backend="graphblas") == answer(name, G)
 
 
-@pytest.mark.parametrize("graph", GRAPHS)
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize(("name", "graph"), CASES)
 def test_matches_networkx_on_a_backend_graph(name, graph):
-    G = GRAPHS[graph]
-    assert answer(name, ga.Graph.from_networkx(G)) == answer(name, G)
+    G = graph_for(name, graph)
+    assert answer(name, backend(G)) == answer(name, G)
 
 
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("name", UNDIRECTED + DIRECTED)
 def test_the_weights_of_a_weighted_backend_graph_are_not_read(name):
-    G = GRAPHS["zero and negative weights"]
-    assert answer(name, ga.Graph.from_networkx(G, weight="weight")) == answer(name, G)
+    G = graph_for(name, "zero and negative weights")
+    assert answer(name, backend(G, weight="weight")) == answer(name, G)
 
 
+@pytest.mark.parametrize("directed", [False, True])
 @pytest.mark.parametrize("seed", range(40))
-def test_random_graphs_with_shuffled_ids(seed):
+def test_random_graphs_with_shuffled_ids(seed, directed):
     rng = np.random.default_rng(seed)
     n = int(rng.integers(1, 41))
-    G = shuffled(nx.gnm_random_graph(n, int(rng.integers(0, 2 * n + 1)), seed=seed), seed)
+    G = nx.gnm_random_graph(n, int(rng.integers(0, 2 * n + 1)), seed=seed, directed=directed)
+    G = shuffled(G, seed)
     if seed % 3 == 0:
         node = next(iter(G))
         G.add_edge(node, node)
-    for name in NAMES:
+    for name in DIRECTED if directed else UNDIRECTED:
         assert answer(name, G, backend="graphblas") == answer(name, G)
 
 
-def test_the_order_follows_the_nodes_when_the_ids_do_not():
+@pytest.mark.parametrize(
+    ("cls", "name"),
+    [(nx.Graph, "connected_components"), (nx.DiGraph, "weakly_connected_components")],
+)
+def test_the_order_follows_the_nodes_when_the_ids_do_not(cls, name):
     # Iteration order c, a, d, b; components {a, b} (ids 0, 1) and {c, d} (ids 2, 3).
     A = Matrix.from_coo([0, 1, 2, 3], [1, 0, 3, 2], True, nrows=4, ncols=4)
-    G = ga.Graph(A, key_to_id={"c": 2, "a": 0, "d": 3, "b": 1})
-    assert list(nx.connected_components(G)) == [{"c", "d"}, {"a", "b"}]
+    if cls is nx.DiGraph:
+        A = A.select("triu").new()
+    kind = ga.DiGraph if cls is nx.DiGraph else ga.Graph
+    G = kind(A, key_to_id={"c": 2, "a": 0, "d": 3, "b": 1})
+    assert answer(name, G) == [{"c", "d"}, {"a", "b"}]
     # `union` lists the second graph's nodes first and numbers them last.
-    U = nx.union(
-        ga.Graph.from_networkx(nx.Graph([(0, 1), (2, 3)])),
-        ga.Graph.from_networkx(nx.Graph([("x", "y"), ("z", "z")])),
-    )
+    U = nx.union(backend(cls([(0, 1), (2, 3)])), backend(cls([("x", "y"), ("z", "z")])))
     assert list(U._key_to_id.values()) != sorted(U._key_to_id.values())
-    assert list(nx.connected_components(U)) == list(nx.connected_components(U.to_networkx()))
+    assert answer(name, U) == answer(name, U.to_networkx())
 
 
-def test_few_rounds_on_a_long_path_with_shuffled_ids(monkeypatch):
+@pytest.mark.parametrize("directed", [False, True])
+def test_few_rounds_on_a_long_path_with_shuffled_ids(monkeypatch, directed):
     """Hooking whole trees takes about log2(n) rounds; moving nodes one hop at a time, about n/4."""
     rounds = 0
 
@@ -122,14 +161,15 @@ def test_few_rounds_on_a_long_path_with_shuffled_ids(monkeypatch):
             return Matrix.from_csc(*args, **kwargs)
 
     monkeypatch.setattr(_labels, "Matrix", Counting)
-    G = ga.Graph.from_networkx(shuffled(nx.path_graph(2000), 3))
-    labels = _labels.component_labels(G._A)
+    path = nx.path_graph(2000, create_using=nx.DiGraph if directed else nx.Graph)
+    G = backend(shuffled(path, 3))
+    labels = _labels.component_labels(G._A, directed=directed)
     assert (labels == 0).all()
     assert rounds <= 2 * np.log2(2000)
 
 
-@pytest.mark.parametrize("name", NAMES)
-def test_a_directed_graph_is_refused(name):
-    G = ga.DiGraph.from_networkx(nx.DiGraph([(0, 1)]))
+@pytest.mark.parametrize("name", UNDIRECTED + DIRECTED)
+def test_the_other_kind_of_graph_is_refused(name):
+    G = backend((nx.Graph if name in DIRECTED else nx.DiGraph)([(0, 1)]))
     with pytest.raises(nx.NetworkXNotImplemented):
         drain(getattr(nxapi, name)(G))

@@ -5,18 +5,20 @@ from graphblas import Matrix, Vector, binary
 from graphblas.semiring import min_second
 
 
-def component_labels(A):
+def component_labels(A, *, directed=False):
     """Each node's smallest node id in its component, as an int64 array.
 
     FastSV (Zhang, Azad and Hu, 2020) as LAGraph runs it: hook trees together and shortcut
     until the grandparents stop changing. There is no round limit, since stopping early leaves
-    a wrong partition. `A` must hold each edge in both directions; its values and self-loops
-    are ignored.
+    a wrong partition. `A` must hold each edge in both directions unless `directed`, which reads
+    it both ways (the weak components). Its values and self-loops are ignored.
     """
     n = A.nrows
     parent = Vector.from_dense(np.arange(n, dtype=np.int64))
     # Each node starts at the smallest id among itself and its neighbors.
     parent(binary.min) << min_second(A @ parent)
+    if directed:
+        parent(binary.min) << min_second(A.T @ parent)
     px = parent.to_dense()
     gp = parent.dup()
     mngp = parent.dup()
@@ -24,6 +26,8 @@ def component_labels(A):
     while True:
         # mngp(i): the smallest grandparent among i's neighbors, kept from round to round.
         mngp(binary.min) << min_second(A @ gp)
+        if directed:
+            mngp(binary.min) << min_second(A.T @ gp)
         # Hook each tree's root: a parent takes the smallest mngp among its children, gathered
         # by C, which holds one entry per column j, at row px[j].
         C = Matrix.from_csc(colptr, px, True, nrows=n)

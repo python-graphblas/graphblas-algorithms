@@ -218,6 +218,8 @@ class Dispatcher:
     node_connected_component = mod.connected.node_connected_component
     number_connected_components = mod.connected.number_connected_components
     is_weakly_connected = mod.weakly_connected.is_weakly_connected
+    number_weakly_connected_components = mod.weakly_connected.number_weakly_connected_components
+    weakly_connected_components = mod.weakly_connected.weakly_connected_components
 
     mod = nxapi.core
     # ==============

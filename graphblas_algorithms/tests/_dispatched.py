@@ -137,6 +137,7 @@ CALLS = {
     "normalized_laplacian_matrix": ("undirected", ()),
     "number_connected_components": ("undirected", ()),
     "number_of_isolates": ("undirected", ()),
+    "number_weakly_connected_components": ("directed", ()),
     "out_degree_centrality": ("directed", ()),
     "overall_reciprocity": ("directed", ()),
     "pagerank": ("undirected", ()),
@@ -156,4 +157,5 @@ CALLS = {
     "triangles": ("undirected", ()),
     "union": ("undirected", (SECOND_DISJOINT,)),
     "volume": ("undirected", ([0, 1],)),
+    "weakly_connected_components": ("directed", ()),
 }
