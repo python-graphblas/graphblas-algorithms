@@ -329,7 +329,7 @@ def test_mixed_int_and_float_weights_come_back_as_floats(name):
         ([1.0, 2.5], [1.0, 2.5]),
         ([True, False], [True, False]),
         ([1, 2.5], [1.0, 2.5]),
-        ([2**62 + 1, 1.5], [float(2**62 + 1), 1.5]),
+        ([2**62 + 1, 2], [2**62 + 1, 2]),
         ([True, 2], [1, 2]),
         ([True, 2.5], [1.0, 2.5]),
         ([np.int32(1), 2], [1, 2]),
@@ -340,7 +340,7 @@ def test_mixed_int_and_float_weights_come_back_as_floats(name):
         "float",
         "bool",
         "int and float",
-        "a big int and a float",
+        "a big int and an int",
         "bool and int",
         "bool and float",
         "numpy int",
@@ -354,6 +354,14 @@ def test_a_rebuilt_graph_s_weights_take_one_type(weights, expected):
     got = [w for _v, _u, w in sorted(got.edges(data="weight"))]
     assert got == expected
     assert [type(w) for w in got] == [type(w) for w in expected]
+
+
+def test_a_big_int_beside_a_float_is_left_to_networkx():
+    """One type for both would be a float, which cannot hold 2**62 + 1, as the note says."""
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, 2**62 + 1), (1, 2, 1.5)])
+    with pytest.raises(NotImplementedError, match="would change those ints"):
+        convert(G, preserve_edge_attrs=True, name="reverse")
 
 
 def test_every_graph_returning_name_that_serves_weights_documents_their_type():

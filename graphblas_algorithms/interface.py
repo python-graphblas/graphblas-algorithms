@@ -90,31 +90,61 @@ def _is_graph(obj):
     )
 
 
-def _has_numeric_edge_values(graph, attr):
-    """True when every edge carrying `attr` carries a value a matrix can hold.
+def _edge_value_problem(graph, attr):
+    """Why the values of `attr` would not come back from a matrix as they were given, or None.
 
-    A Python or numpy number or bool, with a Python int inside int64's range. Anything else
-    reaches scipy as an object or string dtype and raises ValueError, which NetworkX does not
-    fall back on; an int from 2**63 up to 2**64 converts, but to a float beside a smaller
-    int, so it is refused too. Each value is checked on its own: a matrix holds them all in
-    one dtype, so a graph rebuilt from values of mixed kinds still hands back changed ones
-    (1.0 for 1 beside a float, 1 for True beside an int, 9007199254740992.0 for 2**53 + 1
-    beside a float).
+    A matrix holds a Python or numpy number or bool, with a Python int inside int64's range.
+    Anything else reaches scipy as an object or string dtype and raises ValueError, which
+    NetworkX does not fall back on; an int from 2**63 up to 2**64 converts, but to a float
+    beside a smaller int, so it is refused too. The matrix holds every value in the one dtype
+    numpy infers for them all, so where that is a float or complex, an int past 2**53 can
+    come back as another number (2**53 + 1 beside a float as 9007199254740992.0, a large
+    `np.uint64` beside a negative int the same way): refused as well. A change of type alone
+    is not refused: 1.0 for 1 beside a float, 1 for True beside an int. A numpy time and a
+    long double are refused whatever they sit beside: GraphBLAS has neither type, and
+    `int()` of a `timedelta64`, which subclasses `np.integer`, raises TypeError.
     """
     import numpy as np
 
     lo, hi = -(2**63), 2**63 - 1
     holdable = (float, complex, np.number, np.bool_)
+    # numpy gives a long double its own type even where it is a double; guard against an alias
+    long_doubles = tuple(
+        t for t in (np.longdouble, np.clongdouble) if t not in (np.float64, np.complex128)
+    )
+    foreign = (np.timedelta64, np.datetime64, *long_doubles)
+    unholdable = (
+        "is not numeric, or is an int outside int64 or a long double, so it cannot be held in "
+        "a GraphBLAS matrix"
+    )
+    big_int = False  # an int that a float64 might not hold exactly
     for _u, _v, datadict in graph.edges(data=True):
         if attr not in datadict:
             continue
         value = datadict[attr]
         if isinstance(value, int):  # bool subclasses int
             if not lo <= value <= hi:
-                return False
+                return unholdable
+            big_int = big_int or abs(value) > 2**53
+        elif isinstance(value, foreign):
+            return unholdable
+        elif isinstance(value, np.integer):
+            big_int = big_int or abs(int(value)) > 2**53
         elif not isinstance(value, holdable):
-            return False
-    return True
+            return unholdable
+    if not big_int:
+        return None
+    values = [datadict[attr] for _u, _v, datadict in graph.edges(data=True) if attr in datadict]
+    held = np.array(values)  # the dtype the conversion gives the matrix
+    if held.dtype.kind in "fc":
+        for given, back in zip(values, held.tolist(), strict=True):
+            # Python compares an int with a float or complex exactly.
+            if isinstance(given, int | np.integer) and int(given) != back:
+                return (
+                    f"mixes ints past 2**53 with values that make its matrix {held.dtype}, "
+                    "which would change those ints"
+                )
+    return None
 
 
 def _unrebuildable(graph, weight, preserve_edge_attrs, *, keeps_node_data=True):
@@ -149,11 +179,8 @@ def _unrebuildable(graph, weight, preserve_edge_attrs, *, keeps_node_data=True):
             f"Some edges carry {weight!r} and some carry nothing; a GraphBLAS "
             "matrix has no value that means 'no attribute here'"
         )
-    if weight is not None and not _has_numeric_edge_values(graph, weight):
-        return weight, (
-            f"Edge attribute {weight!r} is not numeric, or is an int outside int64, so it "
-            "cannot be held in a GraphBLAS matrix"
-        )
+    if weight is not None and (problem := _edge_value_problem(graph, weight)) is not None:
+        return weight, f"Edge attribute {weight!r} {problem}"
     if keeps_node_data and any(datadict for _node, datadict in graph.nodes(data=True)):
         return weight, (
             "A GraphBLAS matrix holds no node data, so a graph it rebuilds cannot "

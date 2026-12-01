@@ -105,6 +105,98 @@ def test_networkx_answers_a_rebuild_of_an_int_outside_int64(name, value, backend
     assert sorted(map(repr, got.edges(data=True))) == sorted(map(repr, expected.edges(data=True)))
 
 
+# Pairs of weights whose one matrix dtype (what numpy infers for them all) is a float or
+# complex that cannot hold one of the ints exactly.
+CHANGES_VALUE = {
+    "int past 2**53 beside a float": (2**53 + 1, 1.5),
+    "negative int past 2**53 beside a float": (-(2**53) - 1, 1.5),
+    "int past 2**53 beside a complex": (2**53 + 1, 1j),
+    "np.int64 past 2**53 beside np.float64": (np.int64(2**53 + 1), np.float64(1.5)),
+    "np.int64 past 2**53 beside np.float32": (np.int64(2**53 + 1), np.float32(1.5)),
+    "np.uint64 past 2**63 beside an int": (np.uint64(2**63 + 1), 2),
+    "np.uint64 beside a negative np.int64": (np.uint64(2**53 + 1), np.int64(-1)),
+    "int past 2**53 beside np.uint64": (2**62 + 1, np.uint64(5)),
+    "int past 2**53 beside nan": (2**53 + 1, float("nan")),
+}
+# Pairs whose values come back equal, if not of the same type.
+CHANGES_TYPE_ONLY = {
+    "int beside a float": (1, 1.5),
+    "True beside an int": (True, 2),
+    "2**53 beside a float": (2**53, 1.5),
+    "int past 2**53 beside an int": (2**53 + 1, 2),
+    "np.uint64 at 2**63 beside an int": (np.uint64(2**63), 2),
+    "np.uint64 beside np.uint64": (np.uint64(2**64 - 1), np.uint64(5)),
+}
+
+
+def weighted_triangle_of(pair):
+    return nx.Graph(
+        [(0, 1, {"weight": pair[0]}), (1, 2, {"weight": pair[1]}), (0, 2, {"weight": pair[1]})]
+    )
+
+
+@pytest.mark.parametrize("pair", CHANGES_VALUE.values(), ids=CHANGES_VALUE)
+def test_a_rebuild_whose_one_dtype_would_change_a_value_is_declined(pair):
+    G = weighted_triangle_of(pair)
+    with pytest.raises(NotImplementedError, match="would change those ints"):
+        Dispatcher.convert_from_nx(G, preserve_edge_attrs=True, name="k_truss")
+    assert "would change those ints" in Dispatcher.can_run("k_truss", (G, 2), {})
+
+
+@pytest.mark.parametrize("pair", CHANGES_VALUE.values(), ids=CHANGES_VALUE)
+def test_networkx_answers_a_rebuild_whose_one_dtype_would_change_a_value(pair, backend_priority):
+    G = weighted_triangle_of(pair)
+    expected = nx.k_truss(G, 2, backend="networkx")
+    with backend_priority("generators"):
+        got = Dispatcher.convert_to_nx(nx.k_truss(G, 2))
+    assert sorted(map(repr, got.edges(data=True))) == sorted(map(repr, expected.edges(data=True)))
+
+
+@pytest.mark.parametrize("pair", CHANGES_TYPE_ONLY.values(), ids=CHANGES_TYPE_ONLY)
+def test_a_rebuild_that_changes_only_a_value_s_type_is_served(pair):
+    G = weighted_triangle_of(pair)
+    assert Dispatcher.can_run("k_truss", (G, 2), {}) is True
+    got = Dispatcher.convert_to_nx(nx.k_truss(G, 2, backend="graphblas"))
+    expected = nx.k_truss(G, 2, backend="networkx")
+    assert got.number_of_edges() == expected.number_of_edges() == 3
+    for u, v, value in expected.edges(data="weight"):
+        given = value.item() if isinstance(value, np.generic) else value
+        assert got[u][v]["weight"] == given  # Python compares an int and a float exactly
+
+
+# GraphBLAS has no type for these; a long double that is a double on this platform is not one.
+FOREIGN = {"timedelta64": np.timedelta64(5, "s"), "datetime64": np.datetime64("2020-01-01")}
+FOREIGN.update(
+    (t.__name__, t(1.5))
+    for t in (np.longdouble, np.clongdouble)
+    if t not in (np.float64, np.complex128)
+)
+FOREIGN_PAIRS = {f"{name} alone": (v, v) for name, v in FOREIGN.items()}
+FOREIGN_PAIRS.update(
+    (f"int past 2**53 beside {name}", (2**53 + 1, v)) for name, v in FOREIGN.items()
+)
+
+
+@pytest.mark.parametrize("pair", FOREIGN_PAIRS.values(), ids=FOREIGN_PAIRS)
+def test_a_numpy_time_or_a_long_double_is_declined_for_a_rebuild(pair, backend_priority):
+    """`int()` of a `timedelta64`, which subclasses `np.integer`, raises TypeError."""
+    G = weighted_triangle_of(pair)
+    assert "not numeric" in Dispatcher.can_run("k_truss", (G, 2), {})
+    expected = nx.k_truss(G, 2, backend="networkx")
+    with backend_priority("generators"):
+        got = Dispatcher.convert_to_nx(nx.k_truss(G, 2))
+    assert sorted(map(repr, got.edges(data=True))) == sorted(map(repr, expected.edges(data=True)))
+
+
+def test_a_float16_weight_falls_back_through_the_conversion(backend_priority):
+    """The converter has no float16, and its ValueError becomes NotImplementedError."""
+    G = weighted_triangle_of((np.float16(1.5), np.float16(2.5)))
+    expected = nx.k_truss(G, 2, backend="networkx")
+    with backend_priority("generators"):
+        got = Dispatcher.convert_to_nx(nx.k_truss(G, 2))
+    assert sorted(map(repr, got.edges(data=True))) == sorted(map(repr, expected.edges(data=True)))
+
+
 @pytest.mark.parametrize("value", [-(2**63) - 1, 2**64, "red", None])
 def test_a_weight_the_conversion_cannot_hold_is_refused_for_any_name(value):
     """Not only for a rebuild: scipy's ValueError is not one NetworkX falls back on."""
