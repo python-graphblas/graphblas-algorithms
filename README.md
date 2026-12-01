@@ -151,11 +151,13 @@ graphblas_algorithms.nxapi
 │   └── triangles
 ├── community
 │   ├── community_utils
+│   │   ├── is_cover
 │   │   └── is_partition
 │   └── quality
 │       ├── inter_community_edges
 │       ├── intra_community_edges
 │       ├── modularity
+│       ├── overlapping_modularity
 │       └── partition_quality
 ├── components
 │   ├── connected

@@ -2,10 +2,16 @@
 
 
 def dispatcher_functions():
-    """The algorithms the `Dispatcher` offers NetworkX, without the protocol hooks."""
+    """The algorithms the `Dispatcher` offers the running NetworkX, without the protocol hooks.
+
+    A name this NetworkX predates (`_ADDED_IN`) is left out, since it has nothing to compare
+    with; `_nx_graphblas.core.get_functions` has every name.
+    """
+    from networkx.utils.backends import _registered_algorithms
+
     from _nx_graphblas.core import get_functions
 
-    return get_functions()
+    return {key: val for key, val in get_functions().items() if key in _registered_algorithms}
 
 
 # The graphs the calls below are made on. Each carries graph attributes, and each but the
@@ -121,6 +127,7 @@ CALLS = {
     "intersection": ("plain", (SECOND,)),
     "intra_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "is_connected": ("undirected", ()),
+    "is_cover": ("undirected", ([{0, 1, 2}, {2, 3, 4}],)),
     "is_dominating_set": ("undirected", ([0, 1],)),
     "is_isolate": ("undirected", (4,)),
     "is_k_regular": ("undirected", (3,)),
@@ -150,6 +157,7 @@ CALLS = {
     "number_weakly_connected_components": ("directed", ()),
     "out_degree_centrality": ("directed", ()),
     "overall_reciprocity": ("directed", ()),
+    "overlapping_modularity": ("undirected", ([{0, 1, 2}, {2, 3, 4}],)),
     "pagerank": ("undirected", ()),
     "partition_quality": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "periphery": ("tournament", ()),

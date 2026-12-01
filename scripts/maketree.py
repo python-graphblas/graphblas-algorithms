@@ -50,30 +50,31 @@ def get_names():
 
     Scanning `nxapi`, not the `Dispatcher`, keeps the generated table from being its own input.
     A public `nxapi` name NetworkX does not dispatch raises, rather than being left out of the
-    generated code while it stays importable. On the older supported NetworkX this also stops on a
-    wrapper for a name only the newer one dispatches.
+    generated code while it stays importable. A name in `_ADDED_IN` is a NetworkX name on every
+    supported version: where the running NetworkX predates it, its place is read from `nxapi`,
+    which mirrors NetworkX's modules.
     """
     from networkx.utils.backends import _registered_algorithms
 
+    from _nx_graphblas.core import _ADDED_IN
     from graphblas_algorithms import nxapi  # noqa: F401  (populates sys.modules)
 
-    implemented = set()
+    known = _registered_algorithms.keys() | _ADDED_IN.keys()
+    implemented = {}
     unregistered = {}
     for modname, module in sys.modules.items():
         if not modname.startswith("graphblas_algorithms.nxapi") or "tests" in modname:
             continue
         if any(part.startswith("_") for part in modname.split(".")[1:]):
             continue
-        missing = [
-            name for name in public_names(modname, module) if name not in _registered_algorithms
-        ]
+        missing = [name for name in public_names(modname, module) if name not in known]
         if missing:
             unregistered[modname] = sorted(missing)
         for key, val in vars(module).items():
-            if key.startswith("_") or key not in _registered_algorithms or not callable(val):
+            if key.startswith("_") or key not in known or not callable(val):
                 continue
             if getattr(val, "__module__", "").startswith("graphblas_algorithms.nxapi."):
-                implemented.add(key)
+                implemented[key] = val
     if unregistered:
         import networkx
 
@@ -84,7 +85,14 @@ def get_names():
             f"networkx {networkx.__version__} does not dispatch these public nxapi names, "
             f"so the generated code would leave them out: {found}"
         )
-    return sorted(trim(nx_fullname(name, _registered_algorithms[name])) for name in implemented)
+    return sorted(
+        (
+            trim(nx_fullname(name, _registered_algorithms[name]))
+            if name in _registered_algorithms
+            else nx_fullname(name, func).removeprefix("graphblas_algorithms.nxapi.")
+        )
+        for name, func in implemented.items()
+    )
 
 
 README_BEGIN = '[//]: # "Begin auto-generated code"'

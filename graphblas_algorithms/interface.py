@@ -208,10 +208,12 @@ class Dispatcher:
 
     mod = nxapi.community
     # ===================
+    is_cover = mod.community_utils.is_cover
     is_partition = mod.community_utils.is_partition
     inter_community_edges = mod.quality.inter_community_edges
     intra_community_edges = mod.quality.intra_community_edges
     modularity = mod.quality.modularity
+    overlapping_modularity = mod.quality.overlapping_modularity
     partition_quality = mod.quality.partition_quality
 
     mod = nxapi.components

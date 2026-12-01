@@ -1,5 +1,5 @@
 from graphblas import Vector, binary, monoid, unary
-from graphblas.semiring import plus_pair, plus_second, plus_times
+from graphblas.semiring import any_first, plus_pair, plus_second, plus_times
 
 from .._helpers import float_type
 
@@ -7,6 +7,7 @@ __all__ = [
     "inter_community_edges",
     "intra_community_edges",
     "modularity",
+    "overlapping_modularity",
     "partition_quality",
 ]
 
@@ -99,6 +100,20 @@ def modularity(G, S, *, resolution=1, weighted=True):
     K_in = plus_times(S.T @ k_in).new()
     sum_K2 = K_out.ewise_mult(K_in, binary.times[float_type(K_out)]).reduce().get(0)
     return _inside(A, S, weighted) / m - resolution * sum_K2 / m**2
+
+
+def overlapping_modularity(G, S, *, resolution=1, weighted=True):
+    """Shen et al.'s modularity of the cover `S` of an undirected graph.
+
+    `S` is node by community and counts how many times a community names a node; a node named
+    `O` times holds a share of 1/O in each of its communities. Edges count by their values if
+    `weighted`, else once each. A graph whose degrees add up to 0 has modularity 0.0.
+    """
+    shares = unary.minv(S.reduce_rowwise(monoid.plus[float]).new()).new()
+    two_m, inside, sum_K2 = _undirected_terms(G, any_first(shares.diag() @ S).new(), weighted)
+    if two_m == 0:
+        return 0.0
+    return inside / two_m - resolution * sum_K2 / two_m**2
 
 
 def partition_quality(G, S):

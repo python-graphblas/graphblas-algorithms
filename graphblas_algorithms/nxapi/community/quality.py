@@ -1,12 +1,13 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
+from graphblas_algorithms.utils import not_implemented_for
 
 from ..exception import NetworkXError, NetworkXException
 
-# is_partition is found here too, as in NetworkX
-from .community_utils import _is_partition, _memberships, is_partition  # noqa: F401
+# is_cover and is_partition are found here too, as in NetworkX
+from .community_utils import _is_partition, _memberships, is_cover, is_partition  # noqa: F401
 
-__all__ = ["modularity", "partition_quality"]
+__all__ = ["modularity", "overlapping_modularity", "partition_quality"]
 
 
 def intra_community_edges(G, partition):
@@ -45,6 +46,19 @@ def modularity(G, communities, weight="weight", resolution=1):
     if not _is_partition(G, communities, S):
         raise _not_a_partition(G, communities)
     return algorithms.modularity(G, S, resolution=resolution, weighted=weight is not None)
+
+
+@not_implemented_for("directed")
+def overlapping_modularity(G, communities, *, weight="weight", resolution=1):
+    G = to_graph(G, weight=weight)
+    if not isinstance(communities, list):
+        communities = list(communities)
+    S = _memberships(G, communities)
+    if not algorithms.is_cover(G, S):
+        raise NetworkXError("`communities` is not a valid cover of the nodes of G")
+    return algorithms.overlapping_modularity(
+        G, S, resolution=resolution, weighted=weight is not None
+    )
 
 
 def partition_quality(G, partition):

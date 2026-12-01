@@ -306,8 +306,46 @@ def test_a_module_without_all_is_read_by_the_functions_it_defines(monkeypatch):
 
 def test_todays_public_surface_passes_the_generator():
     """Every public `nxapi` name is dispatched today, and the generator finds each one."""
+    from _nx_graphblas.core import get_functions
+
     maketree = _maketree_or_skip()
-    assert len(maketree.get_names()) == len(dispatcher_functions())
+    assert len(maketree.get_names()) == len(get_functions())
+
+
+def _version(text):
+    return tuple(int(part) for part in re.match(r"\d+(\.\d+)*", text).group().split("."))
+
+
+def test_the_names_this_networkx_lacks_are_the_ones_added_since():
+    """`_ADDED_IN` says which dispatched names the running NetworkX has, and no other is missing."""
+    from networkx.utils.backends import _registered_algorithms
+
+    from _nx_graphblas.core import _ADDED_IN, get_functions
+
+    assert _ADDED_IN.keys() <= get_functions().keys()
+    lacking = get_functions().keys() - _registered_algorithms.keys()
+    newer = {
+        name for name, added in _ADDED_IN.items() if _version(nx.__version__) < _version(added)
+    }
+    assert lacking == newer
+
+
+def test_a_name_networkx_adds_later_is_generated_where_nxapi_has_it(monkeypatch):
+    """On a NetworkX that predates it, its place comes from `nxapi`, mirroring NetworkX's."""
+    import _nx_graphblas.core
+
+    maketree = _maketree_or_skip()
+
+    def later_name():  # pragma: no cover (never called)
+        pass
+
+    later_name.__module__ = "graphblas_algorithms.nxapi.invented"
+    module = _FakeModule(
+        "graphblas_algorithms.nxapi.invented", __all__=["later_name"], later_name=later_name
+    )
+    monkeypatch.setitem(sys.modules, "graphblas_algorithms.nxapi.invented", module)
+    monkeypatch.setitem(_nx_graphblas.core._ADDED_IN, "later_name", "99.0")
+    assert "invented.later_name" in maketree.get_names()
 
 
 def test_plugin_info_matches_dispatcher():
@@ -316,9 +354,9 @@ def test_plugin_info_matches_dispatcher():
     Unlike the freshness test, this also runs on an installed package, which has no `scripts/`.
     """
     from _nx_graphblas import get_info
-    from _nx_graphblas.core import get_additional_docs, get_extra_parameters
+    from _nx_graphblas.core import get_additional_docs, get_extra_parameters, get_functions
 
-    functions = dispatcher_functions()
+    functions = get_functions()
     assert functions, "no dispatched functions to check"
     advertised = get_info()["functions"]
     assert set(advertised) == set(functions), (
@@ -339,8 +377,10 @@ def test_plugin_info_matches_dispatcher():
 
 def test_every_dispatched_name_resolves_to_a_wrapper():
     """Every dispatch table entry is an `nxapi` wrapper, never the kernel of the same name."""
+    from _nx_graphblas.core import get_functions
+
     wrong = {}
-    for name, func in sorted(dispatcher_functions().items()):
+    for name, func in sorted(get_functions().items()):
         module = getattr(func, "__module__", None)
         if module is None or not module.startswith("graphblas_algorithms.nxapi"):
             wrong[name] = module
@@ -361,7 +401,9 @@ def test_nxapi_linalg_keeps_its_own_submodules():
 
 def test_every_dispatched_name_is_called_somewhere():
     """The tests below are only as wide as `CALLS`, so it has to cover the dispatcher exactly."""
-    names = set(dispatcher_functions())
+    from _nx_graphblas.core import get_functions
+
+    names = set(get_functions())
     assert set(CALLS) - names == set(), "calls for names that are not dispatched"
     assert names - set(CALLS) == set(), "dispatched names with no call in `CALLS`"
 
@@ -453,7 +495,7 @@ def _as_networkx(value):
     return Dispatcher.convert_to_nx(value)
 
 
-@pytest.mark.parametrize("name", sorted(CALLS))
+@pytest.mark.parametrize("name", sorted(dispatcher_functions()))
 def test_no_graphblas_object_or_numpy_scalar_escapes(name):
     """NetworkX hands the backend's answer to the caller as it is, converting only graphs."""
     result = _call(name, "graphblas")
@@ -463,7 +505,7 @@ def test_no_graphblas_object_or_numpy_scalar_escapes(name):
     assert not found, f"{name} returned objects NetworkX would not: {found}"
 
 
-@pytest.mark.parametrize("name", sorted(CALLS))
+@pytest.mark.parametrize("name", sorted(dispatcher_functions()))
 def test_results_are_the_kind_networkx_returns(name):
     expected = _call(name, "networkx")
     result = _call(name, "graphblas")

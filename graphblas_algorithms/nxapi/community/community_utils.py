@@ -6,7 +6,7 @@ from graphblas import Matrix, binary
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-__all__ = ["is_partition"]
+__all__ = ["is_cover", "is_partition"]
 
 
 def _memberships(G, communities):
@@ -37,6 +37,13 @@ def _memberships(G, communities):
 def _is_partition(G, communities, S):
     # `S` leaves out the members that are not nodes, which the sizes still count
     return algorithms.is_partition(G, S) and sum(len(c) for c in communities) == len(G)
+
+
+def is_cover(G, communities):
+    G = to_graph(G)
+    if not isinstance(communities, list):
+        communities = list(communities)
+    return algorithms.is_cover(G, _memberships(G, communities))
 
 
 def is_partition(G, communities):

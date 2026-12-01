@@ -19,6 +19,14 @@ _NOT_EXTRA = {
     ("hits", "method"),
 }
 
+# Dispatched names newer than the oldest supported NetworkX, with the release that added each.
+# The generated files list them on every version, so they do not depend on which NetworkX ran
+# the generators; an older NetworkX never asks this backend for a name it does not have.
+_ADDED_IN = {
+    "is_cover": "3.7",
+    "overlapping_modularity": "3.7",
+}
+
 # Docs for parameters beyond NetworkX's signature, keyed by ("function", "parameter") or by
 # "parameter" alone; the specific key wins. The generator appends the live default.
 _PARAM_DOCS = {

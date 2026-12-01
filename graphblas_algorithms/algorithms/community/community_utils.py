@@ -1,6 +1,11 @@
 from graphblas import monoid
 
-__all__ = ["is_partition"]
+__all__ = ["is_cover", "is_partition"]
+
+
+def is_cover(G, S):
+    """True if `S`, a node-by-community matrix, names every node of `G`."""
+    return S.reduce_rowwise(monoid.any).new().nvals == len(G)
 
 
 def is_partition(G, S):
