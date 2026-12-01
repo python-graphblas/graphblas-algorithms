@@ -105,12 +105,14 @@ def _has_numeric_edge_values(graph, attr):
     return True
 
 
-def _unrebuildable(graph, weight, preserve_edge_attrs):
+def _unrebuildable(graph, weight, preserve_edge_attrs, *, keeps_node_data=True):
     """Why a graph rebuilt from `graph` would not carry what NetworkX's own result does.
 
     Returns the attribute the rebuild would hold and the reason it cannot, or the attribute
     and None. A matrix holds one value per node pair: one numeric attribute that every edge
-    carries, and no node data.
+    carries, and no node data. A call that asks for the edge data but returns no graph
+    (`edge_boundary(data=True)`) passes `keeps_node_data=False`: its answer has no nodes'
+    data to lose.
     """
     attrs = set()
     has_bare_edge = False
@@ -140,7 +142,7 @@ def _unrebuildable(graph, weight, preserve_edge_attrs):
             f"Edge attribute {weight!r} is not numeric, or is an int outside int64, so it "
             "cannot be held in a GraphBLAS matrix"
         )
-    if any(datadict for _node, datadict in graph.nodes(data=True)):
+    if keeps_node_data and any(datadict for _node, datadict in graph.nodes(data=True)):
         return weight, (
             "A GraphBLAS matrix holds no node data, so a graph it rebuilds cannot "
             "carry the input's node attributes"
@@ -419,7 +421,9 @@ class Dispatcher:
         declared = _declared(name)
         if preserve_edge_attrs or declared.rebuilds_input:
             # `can_run` asks the same before a dispatched call; a direct caller is asked here.
-            weight, reason = _unrebuildable(graph, weight, preserve_edge_attrs)
+            weight, reason = _unrebuildable(
+                graph, weight, preserve_edge_attrs, keeps_node_data=declared.rebuilds_input
+            )
             if reason is not None:
                 raise NotImplementedError(reason)
         elif weight is not None and not any(

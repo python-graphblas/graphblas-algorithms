@@ -360,6 +360,21 @@ def test_every_graph_returning_name_that_serves_weights_documents_their_type():
     assert not undocumented
 
 
+@pytest.mark.parametrize("data", [True, "cost"])
+def test_node_attributes_are_refused_only_for_a_result_that_would_keep_them(data):
+    """`edge_boundary(data=...)` asks for the edge data too, but returns edges, not a graph."""
+    G = weighted([(0, 1, 3.0), (1, 2, 4.0)], attr="cost")
+    G.nodes[0]["colour"] = "red"
+    assert convert(G, preserve_edge_attrs=True, name="edge_boundary")._weight == "cost"
+    expected = sorted(nx.edge_boundary(G, [0], data=data, backend="networkx"))
+    assert Dispatcher.can_run("edge_boundary", (G, [0]), {"data": data}) is True
+    assert sorted(nx.edge_boundary(G, [0], data=data, backend="graphblas")) == expected
+    # The other side: a result that is a graph keeps them in NetworkX, so it is refused.
+    with pytest.raises(NotImplementedError, match="node attributes"):
+        convert(G, preserve_edge_attrs=True, preserve_node_attrs=True, name="k_truss")
+    assert isinstance(Dispatcher.can_run("k_truss", (G, 2), {}), str)
+
+
 def test_the_iso_value_cache_entry_is_written_not_read():
     """`iso_value` after `is_iso` on one graph, as two calls served one cached conversion ask."""
     G = weighted([(0, 1, 2.0), (1, 2, 3.0), (0, 2, 1.0)])
