@@ -4,7 +4,7 @@ from graphblas_algorithms.classes.digraph import to_graph
 from ._utils import can_run, nbunch_keys
 from .exception import NetworkXError
 
-__all__ = ["center", "diameter", "eccentricity", "periphery", "radius"]
+__all__ = ["center", "diameter", "eccentricity", "harmonic_diameter", "periphery", "radius"]
 
 
 def _with_nodes(bound):
@@ -20,6 +20,13 @@ def _with_nodes_without_sp(bound):
     if bound.get("sp") is not None:
         return "eccentricity does not read a precomputed `sp`; networkx serves it"
     return _with_nodes(bound)
+
+
+def _without_sp(bound):
+    # As for eccentricity's `sp`.
+    if bound.get("sp") is not None:
+        return "harmonic_diameter does not read a precomputed `sp`; networkx serves it"
+    return None
 
 
 def _answer(G, kernel, *args, **kwargs):
@@ -100,3 +107,11 @@ def center(G, e=None, usebounds=False, weight=None):
         return _extreme_nodes(e, min)
     G = to_graph(G, weight=weight)
     return _in_node_order(G, _answer(G, algorithms.center, usebounds=usebounds is True))
+
+
+@can_run(_without_sp)
+def harmonic_diameter(G, sp=None, *, weight=None):
+    if (reason := _without_sp({"sp": sp})) is not None:
+        raise NotImplementedError(reason)
+    G = to_graph(G, weight=weight)
+    return _answer(G, algorithms.harmonic_diameter)

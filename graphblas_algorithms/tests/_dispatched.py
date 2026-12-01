@@ -68,6 +68,8 @@ CALLS = {
     "all_pairs_shortest_path_length": ("undirected", ()),
     "ancestors": ("dag", (3,)),
     "average_clustering": ("undirected", ()),
+    # Raises on a graph in pieces, as `center` and its kin below do.
+    "average_shortest_path_length": ("tournament", ()),
     "bellman_ford_path": ("undirected", (0, 2)),
     "bellman_ford_path_length": ("undirected", (0, 2)),
     # Unweighted: the backend declines a weighted graph here (see its `can_run` hook).
@@ -111,6 +113,7 @@ CALLS = {
     "generalized_degree": ("undirected", ()),
     "google_matrix": ("undirected", ()),
     "harmonic_centrality": ("undirected", ()),
+    "harmonic_diameter": ("undirected", ()),
     "has_path": ("undirected", (0, 2)),
     "hits": ("directed", ()),
     "in_degree_centrality": ("directed", ()),

@@ -246,6 +246,7 @@ class Dispatcher:
     center = mod.center
     diameter = mod.diameter
     eccentricity = mod.eccentricity
+    harmonic_diameter = mod.harmonic_diameter
     periphery = mod.periphery
     radius = mod.radius
 
@@ -318,6 +319,7 @@ class Dispatcher:
     floyd_warshall = mod.dense.floyd_warshall
     floyd_warshall_numpy = mod.dense.floyd_warshall_numpy
     floyd_warshall_predecessor_and_distance = mod.dense.floyd_warshall_predecessor_and_distance
+    average_shortest_path_length = mod.generic.average_shortest_path_length
     has_path = mod.generic.has_path
     all_pairs_shortest_path_length = mod.unweighted.all_pairs_shortest_path_length
     single_source_shortest_path_length = mod.unweighted.single_source_shortest_path_length

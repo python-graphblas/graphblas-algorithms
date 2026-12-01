@@ -181,6 +181,7 @@ graphblas_algorithms.nxapi
 │   ├── center
 │   ├── diameter
 │   ├── eccentricity
+│   ├── harmonic_diameter
 │   ├── periphery
 │   └── radius
 ├── dominating
@@ -241,6 +242,7 @@ graphblas_algorithms.nxapi
 │   │   ├── floyd_warshall_numpy
 │   │   └── floyd_warshall_predecessor_and_distance
 │   ├── generic
+│   │   ├── average_shortest_path_length
 │   │   └── has_path
 │   ├── unweighted
 │   │   ├── all_pairs_shortest_path_length

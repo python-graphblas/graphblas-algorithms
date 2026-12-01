@@ -1,10 +1,20 @@
+import math
+
 import numpy as np
 from graphblas import Vector, monoid, select
 
+from .centrality.harmonic import harmonic_centrality
 from .exceptions import NoPath, PointlessConcept, Unbounded
 from .shortest_paths._distance_batches import _batch_size, distance_batches
 
-__all__ = ["center", "diameter", "eccentricity", "periphery", "radius"]
+__all__ = [
+    "center",
+    "diameter",
+    "eccentricity",
+    "harmonic_diameter",
+    "periphery",
+    "radius",
+]
 
 
 def eccentricity(G, nodes=None, *, first=None):
@@ -133,3 +143,14 @@ def center(G, *, usebounds=False):
     """
     ecc = _eccentricities(G, usebounds, greatest=False, ties=True)
     return select.valueeq(ecc, ecc.reduce(monoid.min).get()).new(name="center")
+
+
+def harmonic_diameter(G):
+    """`n (n - 1)` over the sum of `1 / d` for the lengths `d` between nodes, except a `d` of 0.
+
+    Infinite when there is no such length, NaN for a graph of fewer than two nodes.
+    """
+    n = len(G)
+    if (total := harmonic_centrality(G).reduce(monoid.plus).get(0)) != 0:
+        return n * (n - 1) / total
+    return math.inf if n > 1 else math.nan

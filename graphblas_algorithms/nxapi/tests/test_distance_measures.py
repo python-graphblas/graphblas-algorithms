@@ -1,4 +1,6 @@
-"""Eccentricity and the names read off it, against NetworkX: the same values, types and order."""
+"""The distance measures against NetworkX: the same values, types and order."""
+
+import math
 
 import networkx as nx
 import numpy as np
@@ -394,3 +396,191 @@ def test_a_weight_that_is_not_an_attribute_name_is_declined(name):
     G = weighted(nx.path_graph(4))
     assert isinstance(Dispatcher.can_run(name, (G,), {"weight": lambda u, v, d: 2}), str)
     assert Dispatcher.can_run(name, (G,), {"weight": "cost"}) is True
+
+
+# harmonic_diameter and average_shortest_path_length sum lengths, in another order than
+# NetworkX's when they are floats.
+def assert_close(got, expected, rtol=1e-12):
+    assert type(got) is type(expected)
+    if isinstance(expected, float) and math.isnan(expected):
+        assert math.isnan(got)
+    else:
+        assert got == pytest.approx(expected, rel=rtol)
+
+
+HARMONIC_GRAPHS = {
+    **GRAPHS,
+    **{f"in pieces: {shape}": make for shape, make in DISCONNECTED.items()},
+    "null": nx.Graph,
+    "directed null": nx.DiGraph,
+    "nodes without edges": lambda: nx.empty_graph(3),
+}
+
+
+@pytest.mark.parametrize("shape", sorted(HARMONIC_GRAPHS))
+@WEIGHTS
+def test_harmonic_diameter_matches_networkx(shape, weight):
+    G = HARMONIC_GRAPHS[shape]()
+    G = G if weight is None else weighted(G)
+    expected = nx.harmonic_diameter(G, weight=weight)
+    assert_close(nx.harmonic_diameter(G, weight=weight, backend="graphblas"), expected)
+
+
+@pytest.mark.parametrize("cost", [-1.0, 0.0], ids=["negative", "zero"])
+def test_harmonic_diameter_skips_only_a_length_of_zero(cost):
+    G = nx.DiGraph([(0, 1, {"cost": cost}), (1, 2, {"cost": 2.0}), (2, 0, {"cost": 1.0})])
+    expected = nx.harmonic_diameter(G, weight="cost")
+    assert_close(nx.harmonic_diameter(G, weight="cost", backend="graphblas"), expected)
+
+
+@pytest.mark.parametrize("shape", sorted(NEGATIVE_CYCLES))
+def test_harmonic_diameter_on_a_negative_cycle_raises_what_networkx_raises(shape):
+    cls, edges = NEGATIVE_CYCLES[shape]
+    G = cls()
+    G.add_weighted_edges_from(edges, weight="cost")
+    expected = raised("harmonic_diameter", G, weight="cost")
+    assert raised("harmonic_diameter", G, weight="cost", backend="graphblas") == expected
+
+
+def test_harmonic_diameter_declines_a_precomputed_sp():
+    G = nx.path_graph(4)
+    sp = dict(nx.shortest_path_length(G))
+    reason = Dispatcher.can_run("harmonic_diameter", (G,), {"sp": sp})
+    assert isinstance(reason, str)
+    assert isinstance(Dispatcher.can_run("harmonic_diameter", (G, sp), {}), str)
+    assert Dispatcher.can_run("harmonic_diameter", (G,), {"sp": None}) is True
+    with pytest.raises(NotImplementedError) as info:
+        nxapi.harmonic_diameter(G, sp=sp)
+    assert str(info.value) == reason
+
+
+# average_shortest_path_length: `method` picks NetworkX's walk, and `weight` is read unless the
+# method is "unweighted".
+METHODS = pytest.mark.parametrize(
+    ("weight", "method"),
+    [
+        (None, None),
+        (None, "dijkstra"),
+        (None, "bellman-ford"),
+        ("cost", None),
+        ("cost", "dijkstra"),
+        ("cost", "bellman-ford"),
+        ("cost", "unweighted"),
+    ],
+)
+
+
+@pytest.mark.parametrize("shape", sorted(GRAPHS))
+@METHODS
+def test_average_matches_networkx(shape, weight, method):
+    G = weighted(GRAPHS[shape]())
+    expected = nx.average_shortest_path_length(G, weight=weight, method=method)
+    got = nx.average_shortest_path_length(G, weight=weight, method=method, backend="graphblas")
+    assert_close(got, expected)
+
+
+def test_average_with_unweighted_method_ignores_the_weight():
+    G = weighted(nx.karate_club_graph())
+    kwargs = {"weight": "cost", "method": "unweighted"}
+    got = nx.average_shortest_path_length(G, **kwargs, backend="graphblas")
+    assert got == nx.average_shortest_path_length(G)
+    assert got != nx.average_shortest_path_length(G, weight="cost")
+
+
+def test_average_of_a_negative_edge_without_a_negative_cycle():
+    G = nx.DiGraph([(0, 1, {"cost": -1.0}), (1, 2, {"cost": 3.0}), (2, 0, {"cost": 1.0})])
+    for method in ["dijkstra", "bellman-ford"]:
+        expected = nx.average_shortest_path_length(G, weight="cost", method=method)
+        got = nx.average_shortest_path_length(G, weight="cost", method=method, backend="graphblas")
+        assert_close(got, expected)
+
+
+@pytest.mark.parametrize("shape", sorted(NEGATIVE_CYCLES))
+@pytest.mark.parametrize("method", [None, "dijkstra", "bellman-ford"])
+def test_average_on_a_negative_cycle_raises_what_networkx_raises(shape, method):
+    cls, edges = NEGATIVE_CYCLES[shape]
+    G = cls()
+    G.add_weighted_edges_from(edges, weight="cost")
+    kwargs = {"weight": "cost", "method": method}
+    expected = raised("average_shortest_path_length", G, **kwargs)
+    assert raised("average_shortest_path_length", G, backend="graphblas", **kwargs) == expected
+
+
+@pytest.mark.parametrize("shape", [*sorted(DISCONNECTED), "negative cycle and an isolated node"])
+def test_average_in_pieces_raises_what_networkx_raises(shape):
+    if shape in DISCONNECTED:
+        G = DISCONNECTED[shape]()
+    else:
+        # NetworkX checks that every node reaches every node before it finds a length.
+        cls, edges = NEGATIVE_CYCLES["directed cycle"]
+        G = cls()
+        G.add_weighted_edges_from(edges, weight="cost")
+        G.add_node(9)
+    expected = raised("average_shortest_path_length", G, weight="cost")
+    assert expected[0] is nx.NetworkXError
+    assert raised("average_shortest_path_length", G, weight="cost", backend="graphblas") == expected
+
+
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+def test_average_of_the_null_graph_and_of_one_node(cls):
+    G = cls()
+    expected = raised("average_shortest_path_length", G)
+    assert expected[0] is nx.NetworkXPointlessConcept
+    assert raised("average_shortest_path_length", G, backend="graphblas") == expected
+    for G in [nx.empty_graph(1, create_using=cls), cls([(0, 0)])]:
+        assert typed(nx.average_shortest_path_length(G, backend="graphblas")) == ("int", 0)
+
+
+@pytest.mark.parametrize("mixed", [False, True], ids=["one weight", "two weights"])
+def test_average_adds_integer_lengths_in_floats(mixed):
+    """A 100-node path of weights near 2**50 has lengths that fit and a total that does not."""
+    G = nx.path_graph(100)
+    for u, v in G.edges:
+        G[u][v]["weight"] = 2**50 + (mixed and u % 2)
+    got = nx.average_shortest_path_length(G, weight="weight", backend="graphblas")
+    assert got == pytest.approx(nx.average_shortest_path_length(G, weight="weight"), rel=1e-12)
+
+
+@pytest.mark.parametrize("name", ["average_shortest_path_length", "harmonic_diameter"])
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+def test_integer_lengths_that_could_pass_2_63_are_added_in_floats(name, cls):
+    """The answers are floats, so they are found in floats rather than raise: 4 x 2**62 is 2**64.
+
+    The directed path is closed into a cycle, so that every node reaches every node.
+    """
+
+    def G():
+        H = nx.path_graph(5, create_using=cls)
+        if cls is nx.DiGraph:
+            H.add_edge(4, 0)
+        for i, (u, v) in enumerate(H.edges):
+            H[u][v]["weight"] = (2**62, 2**61 + 1)[i % 2]
+        return H
+
+    func = getattr(nx, name)
+    got = func(G(), weight="weight", backend="graphblas")
+    assert got == pytest.approx(func(G(), weight="weight"), rel=1e-12)
+
+
+@pytest.mark.parametrize("method", ["floyd-warshall", "floyd-warshall-numpy", "SPAM"])
+def test_average_leaves_other_methods_to_networkx(method):
+    G = weighted(nx.path_graph(4))
+    reason = Dispatcher.can_run("average_shortest_path_length", (G,), {"method": method})
+    assert isinstance(reason, str)
+    assert reason == Dispatcher.can_run("average_shortest_path_length", (G, "cost", method), {})
+    with pytest.raises(NotImplementedError) as info:
+        nxapi.average_shortest_path_length(G, "cost", method)
+    assert str(info.value) == reason
+    for served in [None, "unweighted", "dijkstra", "bellman-ford"]:
+        assert Dispatcher.can_run("average_shortest_path_length", (G,), {"method": served}) is True
+
+
+@pytest.mark.parametrize("name", ["average_shortest_path_length", "harmonic_diameter"])
+@WEIGHTS
+def test_sums_in_batches_of_one_source_give_the_same_answer(name, weight, monkeypatch):
+    from graphblas_algorithms.algorithms.shortest_paths import _distance_batches
+
+    G = weighted(nx.karate_club_graph())
+    whole = answer(name, G, weight=weight, backend="graphblas")
+    monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", 1)
+    assert_close(answer(name, G.copy(), weight=weight, backend="graphblas"), whole)

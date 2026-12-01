@@ -61,6 +61,12 @@ _ECCENTRICITY_BOUNDS = (
 # describe.
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
+    "average_shortest_path_length": (
+        'A `method` other than None, "unweighted", "dijkstra" and "bellman-ford" is left to\n'
+        'NetworkX. Lengths are Bellman-Ford\'s, with `method="dijkstra"` too, so a negative edge\n'
+        "without a negative cycle is answered where NetworkX's Dijkstra raises\n"
+        '"Contradictory paths found".'
+    ),
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
     "betweenness_centrality": (
@@ -92,6 +98,7 @@ _ADDITIONAL_DOCS = {
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
     "harmonic_centrality": _NEGATIVE_EDGES,
+    "harmonic_diameter": "A precomputed `sp` is left to NetworkX.\n" + _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'
