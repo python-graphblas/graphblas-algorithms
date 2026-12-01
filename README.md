@@ -150,9 +150,13 @@ graphblas_algorithms.nxapi
 │   ├── transitivity
 │   └── triangles
 ├── community
+│   ├── community_utils
+│   │   └── is_partition
 │   └── quality
 │       ├── inter_community_edges
-│       └── intra_community_edges
+│       ├── intra_community_edges
+│       ├── modularity
+│       └── partition_quality
 ├── components
 │   ├── connected
 │   │   ├── connected_components

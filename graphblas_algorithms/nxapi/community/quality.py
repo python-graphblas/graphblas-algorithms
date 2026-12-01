@@ -1,9 +1,12 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from ..exception import NetworkXException
+from ..exception import NetworkXError, NetworkXException
 
-__all__ = []
+# is_partition is found here too, as in NetworkX
+from .community_utils import _is_partition, _memberships, is_partition  # noqa: F401
+
+__all__ = ["modularity", "partition_quality"]
 
 
 def intra_community_edges(G, partition):
@@ -24,3 +27,31 @@ def inter_community_edges(G, partition):
         raise NetworkXException("each node must be in exactly one part of `partition`")
     partition = [G.set_to_vector(block) for block in partition]
     return algorithms.inter_community_edges(G, partition)
+
+
+def _not_a_partition(G, communities):
+    try:
+        from networkx.algorithms.community.quality import NotAPartition
+    except ImportError:  # pragma: no cover (import)
+        return NetworkXError(f"{communities} is not a valid partition of the graph {G}")
+    return NotAPartition(G, communities)
+
+
+def modularity(G, communities, weight="weight", resolution=1):
+    G = to_graph(G, weight=weight)
+    if not isinstance(communities, list):
+        communities = list(communities)
+    S = _memberships(G, communities)
+    if not _is_partition(G, communities, S):
+        raise _not_a_partition(G, communities)
+    return algorithms.modularity(G, S, resolution=resolution, weighted=weight is not None)
+
+
+def partition_quality(G, partition):
+    G = to_graph(G)
+    if not isinstance(partition, list):
+        partition = list(partition)
+    S = _memberships(G, partition)
+    if not _is_partition(G, partition, S):
+        raise NetworkXError("`partition` is not a valid partition of the nodes of G")
+    return algorithms.partition_quality(G, S)
