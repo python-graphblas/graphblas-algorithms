@@ -129,7 +129,8 @@ graphblas_algorithms.nxapi
 │   └── node_boundary
 ├── centrality
 │   ├── betweenness
-│   │   └── betweenness_centrality
+│   │   ├── betweenness_centrality
+│   │   └── edge_betweenness_centrality
 │   ├── closeness
 │   │   └── closeness_centrality
 │   ├── degree_alg

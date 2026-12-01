@@ -37,6 +37,13 @@ _PARAM_DOCS = {
             "bytes a node per source); a wider batch is faster and holds more memory."
         ),
     ),
+    ("edge_betweenness_centrality", "chunksize"): (
+        "chunksize : int or str, optional",
+        (
+            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 128 '
+            "bytes a node per source); a wider batch is faster and holds more memory."
+        ),
+    ),
     "chunksize": (
         "chunksize : int or str, optional",
         "Split the computation into chunks; may specify size as string or number of rows.",
@@ -100,6 +107,11 @@ _ADDITIONAL_DOCS = {
     + _NEGATIVE_EDGES
     + "\n"
     + _PATH_OVERFLOW,
+    "edge_betweenness_centrality": (
+        "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX.\n"
+        "The edges come by their first ends in node order, then by their second ends in node\n"
+        "order, which may differ from the order of `G.edges()`."
+    ),
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
         'cycle is answered where NetworkX\'s Dijkstra raises "Contradictory paths found", and the\n'

@@ -241,6 +241,7 @@ class Dispatcher:
     mod = nxapi.centrality
     # ====================
     betweenness_centrality = mod.betweenness.betweenness_centrality
+    edge_betweenness_centrality = mod.betweenness.edge_betweenness_centrality
     closeness_centrality = mod.closeness.closeness_centrality
     degree_centrality = mod.degree_alg.degree_centrality
     in_degree_centrality = mod.degree_alg.in_degree_centrality

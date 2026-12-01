@@ -106,6 +106,7 @@ CALLS = {
     "directed_modularity_matrix": ("directed", ()),
     "disjoint_union": ("undirected", (SECOND_DISJOINT,)),
     "eccentricity": ("tournament", ()),
+    "edge_betweenness_centrality": ("undirected", ()),
     "edge_boundary": ("undirected", ([0, 1], [2, 3], True)),
     "edge_expansion": ("undirected", ([0, 1], [2, 3])),
     "efficiency": ("undirected", (0, 2)),
