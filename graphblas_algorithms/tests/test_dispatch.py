@@ -461,6 +461,39 @@ def test_a_name_that_keeps_no_data_answers_any_graph_cold_and_warm(name):
             assert nx.utils.graphs_equal(got, expected)
 
 
+class SubGraph(nx.Graph):
+    pass
+
+
+class SubDiGraph(nx.DiGraph):
+    pass
+
+
+def unweighted_with_a_triangle():
+    return nx.Graph([(0, 1), (1, 2), (0, 2), (2, 3)])
+
+
+@pytest.mark.parametrize("name", GRAPH_RETURNING)
+def test_a_subclass_gets_its_own_class_back_from_a_graph_returning_name(name, backend_priority):
+    """NetworkX builds these results with the first graph's class; this backend cannot."""
+    G, *rest = operands(name, unweighted_with_a_triangle)
+    args = ((SubDiGraph if G.is_directed() else SubGraph)(G), *rest)
+    assert isinstance(Dispatcher.can_run(name, args, {}), str)
+    expected = _registered_algorithms[name](*args, backend="networkx")
+    with backend_priority("generators"):
+        got = _registered_algorithms[name](*args)
+    assert type(got) is type(expected)
+    assert nx.utils.graphs_equal(got, expected)
+
+
+@pytest.mark.parametrize("name", GRAPH_RETURNING)
+def test_a_subclass_after_the_first_graph_is_served(name):
+    """NetworkX's result takes the first graph's class, which is the one this backend builds."""
+    G, *rest = operands(name, unweighted_with_a_triangle)
+    rest = [SubGraph(arg) if isinstance(arg, nx.Graph) else arg for arg in rest]
+    assert Dispatcher.can_run(name, (G, *rest), {}) is True
+
+
 def test_a_weighted_reverse_is_declined_where_networkx_does_not_ask_for_its_data():
     """NetworkX before 3.7 converts for `reverse` without the edge data its result keeps."""
     if _registered_algorithms["reverse"].preserve_edge_attrs:

@@ -10,7 +10,14 @@ from . import nxapi
 
 
 _Declared = namedtuple(
-    "_Declared", ["signature", "attribute_parameters", "rebuilds_input", "preserves_edge_attrs"]
+    "_Declared",
+    [
+        "signature",
+        "attribute_parameters",
+        "rebuilds_input",
+        "preserves_edge_attrs",
+        "returns_graph",
+    ],
 )
 
 
@@ -22,6 +29,7 @@ def _declared(name):
     - `attribute_parameters`: the parameters that name an edge attribute to read.
     - `rebuilds_input`: the result is a graph that keeps its input's data.
     - `preserves_edge_attrs`: NetworkX asks the conversion to carry the input's edge data.
+    - `returns_graph`: the result is a graph.
 
     The registry has every dispatchable name; the top-level namespace lacks some
     (`inter_community_edges`, `score_sequence`).
@@ -32,7 +40,7 @@ def _declared(name):
 
     func = _registered_algorithms.get(name)
     if func is None:
-        return _Declared(None, (), False, False)
+        return _Declared(None, (), False, False, False)
     preserve = func.preserve_edge_attrs
     edge_attrs = func.edge_attrs
     if isinstance(edge_attrs, str):
@@ -45,7 +53,11 @@ def _declared(name):
     # NetworkX before 3.7 declares no preserve flags for `reverse`, whose result keeps its data.
     rebuilds_input = func._returns_graph and (bool(preserve) or name == "reverse")
     return _Declared(
-        inspect.signature(func.orig_func), attribute_parameters, rebuilds_input, bool(preserve)
+        inspect.signature(func.orig_func),
+        attribute_parameters,
+        rebuilds_input,
+        bool(preserve),
+        func._returns_graph,
     )
 
 
@@ -477,6 +489,17 @@ class Dispatcher:
             return True
 
         declared = _declared(name)
+        if declared.returns_graph:
+            import networkx as nx
+
+            # NetworkX builds a graph result with its first graph's class (`G.__class__()`);
+            # this backend's converts back to a plain Graph or DiGraph.
+            G = args[0] if args else kwargs.get(next(iter(declared.signature.parameters)))
+            if isinstance(G, nx.Graph) and type(G) not in {nx.Graph, nx.DiGraph}:
+                return (
+                    f"NetworkX returns {name} of a {type(G).__name__} as a {type(G).__name__}, "
+                    "and this backend returns a plain graph; networkx serves it"
+                )
         if declared.rebuilds_input:
             # Here and not only in the converter, which a cached conversion skips.
             for graph in graphs:
