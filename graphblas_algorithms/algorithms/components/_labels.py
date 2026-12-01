@@ -2,7 +2,13 @@
 
 import numpy as np
 from graphblas import Matrix, Vector, binary
+from graphblas.dtypes import INT64
 from graphblas.semiring import min_second
+
+# Typed by the labels. Left to python-graphblas, the type unifies `A`'s with the labels', so a
+# float `A` gives min_second[FP64], and SuiteSparse runs FP64 products against INT64 labels in
+# its generic kernel. SECOND never reads `A`'s values, so any `A` takes this one.
+_min_second = min_second[INT64]
 
 
 def component_labels(A, *, directed=False):
@@ -16,22 +22,22 @@ def component_labels(A, *, directed=False):
     n = A.nrows
     parent = Vector.from_dense(np.arange(n, dtype=np.int64))
     # Each node starts at the smallest id among itself and its neighbors.
-    parent(binary.min) << min_second(A @ parent)
+    parent(binary.min) << _min_second(A @ parent)
     if directed:
-        parent(binary.min) << min_second(A.T @ parent)
+        parent(binary.min) << _min_second(A.T @ parent)
     px = parent.to_dense()
     gp = parent.dup()
     mngp = parent.dup()
     colptr = np.arange(n + 1, dtype=np.uint64)
     while True:
         # mngp(i): the smallest grandparent among i's neighbors, kept from round to round.
-        mngp(binary.min) << min_second(A @ gp)
+        mngp(binary.min) << _min_second(A @ gp)
         if directed:
-            mngp(binary.min) << min_second(A.T @ gp)
+            mngp(binary.min) << _min_second(A.T @ gp)
         # Hook each tree's root: a parent takes the smallest mngp among its children, gathered
         # by C, which holds one entry per column j, at row px[j].
         C = Matrix.from_csc(colptr, px, True, nrows=n)
-        parent(binary.min) << min_second(C @ mngp)
+        parent(binary.min) << _min_second(C @ mngp)
         parent(binary.min) << binary.min(mngp | gp)
         px = parent.to_dense()
         gp_next = Vector.from_dense(px[px])

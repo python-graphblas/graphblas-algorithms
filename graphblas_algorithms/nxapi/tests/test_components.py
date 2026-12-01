@@ -1,9 +1,10 @@
 """The components names against NetworkX: the same sets, in the same order."""
 
+import graphblas as gb
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Matrix
+from graphblas import Matrix, binary
 
 import graphblas_algorithms as ga
 from graphblas_algorithms import nxapi
@@ -166,6 +167,26 @@ def test_few_rounds_on_a_long_path_with_shuffled_ids(monkeypatch, directed):
     labels = _labels.component_labels(G._A, directed=directed)
     assert (labels == 0).all()
     assert rounds <= 2 * np.log2(2000)
+
+
+@pytest.mark.skipif(gb.backend != "suitesparse", reason="reads SuiteSparse's burble")
+@pytest.mark.parametrize("directed", [False, True])
+def test_float_values_keep_the_products_off_the_generic_kernel(capfd, directed):
+    """The burble names the kernel each operation ran; a float `A` took the generic one."""
+    A = Matrix.from_coo([0, 1, 2], [1, 2, 0], [0.5, 1.5, 2.5], nrows=4, ncols=4)
+    if not directed:
+        A = binary.first(A | A.T).new()
+    capfd.readouterr()
+    prev = gb.ss.config["burble"]
+    gb.ss.config["burble"] = True
+    try:
+        labels = _labels.component_labels(A, directed=directed)
+    finally:
+        gb.ss.config["burble"] = prev
+    out = capfd.readouterr().out
+    assert "GrB_mxv" in out
+    assert "generic" not in out
+    assert labels.tolist() == [0, 0, 0, 3]
 
 
 @pytest.mark.parametrize("name", UNDIRECTED + DIRECTED)
