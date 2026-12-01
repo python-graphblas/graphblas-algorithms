@@ -81,6 +81,19 @@ def test_a_graph_built_from_a_matrix_is_structural_unless_named(cls):
     assert all(data == {"cost": 2.5} for *_e, data in named.edges(data=True))
 
 
+@pytest.mark.parametrize("cls", ["Graph", "DiGraph"])
+def test_to_networkx_writes_bare_edges_when_asked_for_no_attribute(cls):
+    """`edge_attribute=None` has meant bare edges since the method was added."""
+    import graphblas_algorithms as ga
+
+    G = weighted([(0, 1, 2.5)])
+    g = getattr(ga, cls).from_networkx(G.to_directed() if cls == "DiGraph" else G, weight="weight")
+    assert all(not data for *_e, data in g.to_networkx(edge_attribute=None).edges(data=True))
+    assert all(not data for *_e, data in g.to_networkx(None).edges(data=True))
+    assert all(data == {"weight": 2.5} for *_e, data in g.to_networkx().edges(data=True))
+    assert all(data == {"w": 2.5} for *_e, data in g.to_networkx("w").edges(data=True))
+
+
 def test_the_round_trip_yields_no_numpy_scalars():
     """`to_coo` hands back numpy arrays, and NetworkX rejects a numpy scalar in a result."""
     G = weighted([(0, 1, 2), (1, 2, 3)])

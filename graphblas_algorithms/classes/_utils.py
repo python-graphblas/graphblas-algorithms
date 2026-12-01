@@ -8,7 +8,10 @@ from graphblas.core.matrix import TransposedMatrix
 
 
 class _Preserve:
-    """The value of `weight` that means "whatever values this graph already carries"."""
+    """The value of `weight` that means "whatever values this graph already carries".
+
+    Also `to_networkx`'s default `edge_attribute`: the name those values were read from.
+    """
 
     __slots__ = ()
 
@@ -301,15 +304,15 @@ def matrix_to_dicts(self, A, *, use_row_index=False, use_column_index=False, val
     }
 
 
-def to_networkx(self, edge_attribute=None):
+def to_networkx(self, edge_attribute=PRESERVE):
     """Materialize as a NetworkX graph.
 
     The values are written under `edge_attribute`, by default the attribute they were read
-    from; an unweighted graph's edges carry no data.
+    from. With None, or by default for an unweighted graph, the edges carry no data.
     """
     import networkx as nx
 
-    if edge_attribute is None:
+    if edge_attribute is PRESERVE:
         edge_attribute = self._weight
     if self.is_directed():
         G = nx.DiGraph()
