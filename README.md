@@ -177,6 +177,13 @@ graphblas_algorithms.nxapi
 ├── dag
 │   ├── ancestors
 │   └── descendants
+├── distance_measures
+│   ├── center
+│   ├── diameter
+│   ├── eccentricity
+│   ├── harmonic_diameter
+│   ├── periphery
+│   └── radius
 ├── dominating
 │   └── is_dominating_set
 ├── efficiency_measures
@@ -235,6 +242,7 @@ graphblas_algorithms.nxapi
 │   │   ├── floyd_warshall_numpy
 │   │   └── floyd_warshall_predecessor_and_distance
 │   ├── generic
+│   │   ├── average_shortest_path_length
 │   │   └── has_path
 │   ├── unweighted
 │   │   ├── all_pairs_shortest_path_length
