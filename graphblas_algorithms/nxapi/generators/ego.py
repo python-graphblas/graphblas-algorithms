@@ -11,6 +11,10 @@ def ego_graph(G, n, radius=1, center=True, undirected=False, distance=None):
     # A subgraph keeps the input's edge data whatever `distance` names. NetworkX reads a
     # `distance` the edges do not carry as 1, so the radius is then a hop count.
     G = to_graph(G, weight=PRESERVE)
+    is_weighted = distance is not None and G._weight == distance
+    if is_weighted:
+        # The lengths are read, and complex ones refused, as for a call that names them.
+        G = to_graph(G, weight=distance)
     if n not in G:
         # NetworkX's shortest-path helpers raise these, by whether `distance` is given.
         if distance is None:
@@ -23,7 +27,7 @@ def ego_graph(G, n, radius=1, center=True, undirected=False, distance=None):
             radius=radius,
             center=center,
             undirected=undirected,
-            is_weighted=distance is not None and G._weight == distance,
+            is_weighted=is_weighted,
         )
     except algorithms.exceptions.Unbounded as e:
         # What NetworkX's Dijkstra raises on a negative cycle.

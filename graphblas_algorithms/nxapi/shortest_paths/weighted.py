@@ -14,11 +14,17 @@ __all__ = [
 
 
 def all_pairs_bellman_ford_path_length(G, weight="weight", *, chunksize="10 MiB"):
+    G = to_graph(G, weight=weight)
+    # Read on the call, so that a refusal (complex weights) reaches NetworkX's dispatcher,
+    # which can still answer instead, rather than the caller reading the generator.
+    return _all_pairs_bellman_ford_path_length(G, chunksize)
+
+
+def _all_pairs_bellman_ford_path_length(G, chunksize):
     # Larger chunksize offers more parallelism, but uses more memory.
     # Chunksize indicates for how many source nodes to compute at one time.
     # The default is to choose the number of rows so the result, if dense,
     # will be about 10MB.
-    G = to_graph(G, weight=weight)
     chunksize = normalize_chunksize(chunksize, len(G) * G._A.dtype.np_type.itemsize, len(G))
     if chunksize is None:
         # All at once
