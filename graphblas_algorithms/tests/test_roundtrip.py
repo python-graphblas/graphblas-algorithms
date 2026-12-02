@@ -81,6 +81,19 @@ def test_a_graph_built_from_a_matrix_is_structural_unless_named(cls):
     assert all(data == {"cost": 2.5} for *_e, data in named.edges(data=True))
 
 
+@pytest.mark.parametrize("cls", ["Graph", "DiGraph"])
+def test_to_networkx_writes_bare_edges_when_asked_for_no_attribute(cls):
+    """`edge_attribute=None` has meant bare edges since the method was added."""
+    import graphblas_algorithms as ga
+
+    G = weighted([(0, 1, 2.5)])
+    g = getattr(ga, cls).from_networkx(G.to_directed() if cls == "DiGraph" else G, weight="weight")
+    assert all(not data for *_e, data in g.to_networkx(edge_attribute=None).edges(data=True))
+    assert all(not data for *_e, data in g.to_networkx(None).edges(data=True))
+    assert all(data == {"weight": 2.5} for *_e, data in g.to_networkx().edges(data=True))
+    assert all(data == {"w": 2.5} for *_e, data in g.to_networkx("w").edges(data=True))
+
+
 def test_the_round_trip_yields_no_numpy_scalars():
     """`to_coo` hands back numpy arrays, and NetworkX rejects a numpy scalar in a result."""
     G = weighted([(0, 1, 2), (1, 2, 3)])
@@ -316,7 +329,7 @@ def test_mixed_int_and_float_weights_come_back_as_floats(name):
         ([1.0, 2.5], [1.0, 2.5]),
         ([True, False], [True, False]),
         ([1, 2.5], [1.0, 2.5]),
-        ([2**62 + 1, 1.5], [float(2**62 + 1), 1.5]),
+        ([2**62 + 1, 2], [2**62 + 1, 2]),
         ([True, 2], [1, 2]),
         ([True, 2.5], [1.0, 2.5]),
         ([np.int32(1), 2], [1, 2]),
@@ -327,7 +340,7 @@ def test_mixed_int_and_float_weights_come_back_as_floats(name):
         "float",
         "bool",
         "int and float",
-        "a big int and a float",
+        "a big int and an int",
         "bool and int",
         "bool and float",
         "numpy int",
@@ -341,6 +354,14 @@ def test_a_rebuilt_graph_s_weights_take_one_type(weights, expected):
     got = [w for _v, _u, w in sorted(got.edges(data="weight"))]
     assert got == expected
     assert [type(w) for w in got] == [type(w) for w in expected]
+
+
+def test_a_big_int_beside_a_float_is_left_to_networkx():
+    """One type for both would be a float, which cannot hold 2**62 + 1, as the note says."""
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, 2**62 + 1), (1, 2, 1.5)])
+    with pytest.raises(NotImplementedError, match="would change those ints"):
+        convert(G, preserve_edge_attrs=True, name="reverse")
 
 
 def test_every_graph_returning_name_that_serves_weights_documents_their_type():
@@ -358,6 +379,21 @@ def test_every_graph_returning_name_that_serves_weights_documents_their_type():
         if _ONE_WEIGHT_TYPE not in functions[name].get("additional_docs", "")
     ]
     assert not undocumented
+
+
+@pytest.mark.parametrize("data", [True, "cost"])
+def test_node_attributes_are_refused_only_for_a_result_that_would_keep_them(data):
+    """`edge_boundary(data=...)` asks for the edge data too, but returns edges, not a graph."""
+    G = weighted([(0, 1, 3.0), (1, 2, 4.0)], attr="cost")
+    G.nodes[0]["colour"] = "red"
+    assert convert(G, preserve_edge_attrs=True, name="edge_boundary")._weight == "cost"
+    expected = sorted(nx.edge_boundary(G, [0], data=data, backend="networkx"))
+    assert Dispatcher.can_run("edge_boundary", (G, [0]), {"data": data}) is True
+    assert sorted(nx.edge_boundary(G, [0], data=data, backend="graphblas")) == expected
+    # The other side: a result that is a graph keeps them in NetworkX, so it is refused.
+    with pytest.raises(NotImplementedError, match="node attributes"):
+        convert(G, preserve_edge_attrs=True, preserve_node_attrs=True, name="k_truss")
+    assert isinstance(Dispatcher.can_run("k_truss", (G, 2), {}), str)
 
 
 def test_the_iso_value_cache_entry_is_written_not_read():

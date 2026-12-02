@@ -10,7 +10,14 @@ from . import nxapi
 
 
 _Declared = namedtuple(
-    "_Declared", ["signature", "attribute_parameters", "rebuilds_input", "preserves_edge_attrs"]
+    "_Declared",
+    [
+        "signature",
+        "attribute_parameters",
+        "rebuilds_input",
+        "preserves_edge_attrs",
+        "returns_graph",
+    ],
 )
 
 
@@ -22,6 +29,7 @@ def _declared(name):
     - `attribute_parameters`: the parameters that name an edge attribute to read.
     - `rebuilds_input`: the result is a graph that keeps its input's data.
     - `preserves_edge_attrs`: NetworkX asks the conversion to carry the input's edge data.
+    - `returns_graph`: the result is a graph.
 
     The registry has every dispatchable name; the top-level namespace lacks some
     (`inter_community_edges`, `score_sequence`).
@@ -32,7 +40,7 @@ def _declared(name):
 
     func = _registered_algorithms.get(name)
     if func is None:
-        return _Declared(None, (), False, False)
+        return _Declared(None, (), False, False, False)
     preserve = func.preserve_edge_attrs
     edge_attrs = func.edge_attrs
     if isinstance(edge_attrs, str):
@@ -45,7 +53,11 @@ def _declared(name):
     # NetworkX before 3.7 declares no preserve flags for `reverse`, whose result keeps its data.
     rebuilds_input = func._returns_graph and (bool(preserve) or name == "reverse")
     return _Declared(
-        inspect.signature(func.orig_func), attribute_parameters, rebuilds_input, bool(preserve)
+        inspect.signature(func.orig_func),
+        attribute_parameters,
+        rebuilds_input,
+        bool(preserve),
+        func._returns_graph,
     )
 
 
@@ -78,28 +90,71 @@ def _is_graph(obj):
     )
 
 
-def _has_numeric_edge_values(graph, attr):
-    """True when every edge carrying `attr` carries a Python or numpy number or bool.
+def _edge_value_problem(graph, attr):
+    """Why the values of `attr` would not come back from a matrix as they were given, or None.
 
+    A matrix holds a Python or numpy number or bool, with a Python int inside int64's range.
     Anything else reaches scipy as an object or string dtype and raises ValueError, which
-    NetworkX does not fall back on.
+    NetworkX does not fall back on; an int from 2**63 up to 2**64 converts, but to a float
+    beside a smaller int, so it is refused too. The matrix holds every value in the one dtype
+    numpy infers for them all, so where that is a float or complex, an int past 2**53 can
+    come back as another number (2**53 + 1 beside a float as 9007199254740992.0, a large
+    `np.uint64` beside a negative int the same way): refused as well. A change of type alone
+    is not refused: 1.0 for 1 beside a float, 1 for True beside an int. A numpy time and a
+    long double are refused whatever they sit beside: GraphBLAS has neither type, and
+    `int()` of a `timedelta64`, which subclasses `np.integer`, raises TypeError.
     """
     import numpy as np
 
-    holdable = (int, float, complex, np.number, np.bool_)  # bool subclasses int
-    return all(
-        isinstance(datadict[attr], holdable)
-        for _u, _v, datadict in graph.edges(data=True)
-        if attr in datadict
+    lo, hi = -(2**63), 2**63 - 1
+    holdable = (float, complex, np.number, np.bool_)
+    # numpy gives a long double its own type even where it is a double; guard against an alias
+    long_doubles = tuple(
+        t for t in (np.longdouble, np.clongdouble) if t not in (np.float64, np.complex128)
     )
+    foreign = (np.timedelta64, np.datetime64, *long_doubles)
+    unholdable = (
+        "is not numeric, or is an int outside int64 or a long double, so it cannot be held in "
+        "a GraphBLAS matrix"
+    )
+    big_int = False  # an int that a float64 might not hold exactly
+    for _u, _v, datadict in graph.edges(data=True):
+        if attr not in datadict:
+            continue
+        value = datadict[attr]
+        if isinstance(value, int):  # bool subclasses int
+            if not lo <= value <= hi:
+                return unholdable
+            big_int = big_int or abs(value) > 2**53
+        elif isinstance(value, foreign):
+            return unholdable
+        elif isinstance(value, np.integer):
+            big_int = big_int or abs(int(value)) > 2**53
+        elif not isinstance(value, holdable):
+            return unholdable
+    if not big_int:
+        return None
+    values = [datadict[attr] for _u, _v, datadict in graph.edges(data=True) if attr in datadict]
+    held = np.array(values)  # the dtype the conversion gives the matrix
+    if held.dtype.kind in "fc":
+        for given, back in zip(values, held.tolist(), strict=True):
+            # Python compares an int with a float or complex exactly.
+            if isinstance(given, int | np.integer) and int(given) != back:
+                return (
+                    f"mixes ints past 2**53 with values that make its matrix {held.dtype}, "
+                    "which would change those ints"
+                )
+    return None
 
 
-def _unrebuildable(graph, weight, preserve_edge_attrs):
+def _unrebuildable(graph, weight, preserve_edge_attrs, *, keeps_node_data=True):
     """Why a graph rebuilt from `graph` would not carry what NetworkX's own result does.
 
     Returns the attribute the rebuild would hold and the reason it cannot, or the attribute
     and None. A matrix holds one value per node pair: one numeric attribute that every edge
-    carries, and no node data.
+    carries, and no node data. A call that asks for the edge data but returns no graph
+    (`edge_boundary(data=True)`) passes `keeps_node_data=False`: its answer has no nodes'
+    data to lose.
     """
     attrs = set()
     has_bare_edge = False
@@ -124,12 +179,9 @@ def _unrebuildable(graph, weight, preserve_edge_attrs):
             f"Some edges carry {weight!r} and some carry nothing; a GraphBLAS "
             "matrix has no value that means 'no attribute here'"
         )
-    if weight is not None and not _has_numeric_edge_values(graph, weight):
-        return weight, (
-            f"Edge attribute {weight!r} is not numeric, so it cannot be held in a "
-            "GraphBLAS matrix"
-        )
-    if any(datadict for _node, datadict in graph.nodes(data=True)):
+    if weight is not None and (problem := _edge_value_problem(graph, weight)) is not None:
+        return weight, f"Edge attribute {weight!r} {problem}"
+    if keeps_node_data and any(datadict for _node, datadict in graph.nodes(data=True)):
         return weight, (
             "A GraphBLAS matrix holds no node data, so a graph it rebuilds cannot "
             "carry the input's node attributes"
@@ -408,7 +460,9 @@ class Dispatcher:
         declared = _declared(name)
         if preserve_edge_attrs or declared.rebuilds_input:
             # `can_run` asks the same before a dispatched call; a direct caller is asked here.
-            weight, reason = _unrebuildable(graph, weight, preserve_edge_attrs)
+            weight, reason = _unrebuildable(
+                graph, weight, preserve_edge_attrs, keeps_node_data=declared.rebuilds_input
+            )
             if reason is not None:
                 raise NotImplementedError(reason)
         elif weight is not None and not any(
@@ -418,7 +472,17 @@ class Dispatcher:
             # the attribute would write it into every edge of a graph rebuilt from this one.
             weight = None
         # Ask the graph, not its class: `PlanarEmbedding` subclasses `DiGraph` but is undirected.
-        G = (DiGraph if graph.is_directed() else Graph).from_networkx(graph, weight=weight)
+        cls = DiGraph if graph.is_directed() else Graph
+        try:
+            G = cls.from_networkx(graph, weight=weight)
+        except ValueError as exc:
+            # scipy refuses the values' dtype: a string, None, an int beyond int64 and uint64.
+            # A rebuild was scanned for these above; a call that only reads the values is not.
+            if weight is None:
+                raise
+            raise NotImplementedError(
+                f"Edge attribute {weight!r} has values a GraphBLAS matrix cannot hold: {exc}"
+            ) from exc
         # A rebuilt graph keeps the graph attributes too, which NetworkX before 3.7 does not
         # ask for on `reverse` when its conversion cache is off.
         if preserve_graph_attrs or declared.rebuilds_input:
@@ -452,6 +516,17 @@ class Dispatcher:
             return True
 
         declared = _declared(name)
+        if declared.returns_graph:
+            import networkx as nx
+
+            # NetworkX builds a graph result with its first graph's class (`G.__class__()`);
+            # this backend's converts back to a plain Graph or DiGraph.
+            G = args[0] if args else kwargs.get(next(iter(declared.signature.parameters)))
+            if isinstance(G, nx.Graph) and type(G) not in {nx.Graph, nx.DiGraph}:
+                return (
+                    f"NetworkX returns {name} of a {type(G).__name__} as a {type(G).__name__}, "
+                    "and this backend returns a plain graph; networkx serves it"
+                )
         if declared.rebuilds_input:
             # Here and not only in the converter, which a cached conversion skips.
             for graph in graphs:

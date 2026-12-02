@@ -121,9 +121,10 @@ _ADDITIONAL_DOCS = {
 # A graph these names return is rebuilt from one matrix, which holds its values in one type.
 # full_join rebuilds its inputs too, but leaves a weighted graph to NetworkX.
 _ONE_WEIGHT_TYPE = (
-    "Edge weights come back in the one type their matrix holds: mixed ints and floats as\n"
-    "floats (1 as 1.0, and an int past 2**53 rounded), bools mixed with numbers as numbers\n"
-    "(True as 1 or 1.0), and NumPy scalars as Python numbers."
+    "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n"
+    "`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\n"
+    "numbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\n"
+    "change a value, such as an int past 2**53 beside a float, is left to NetworkX."
 )
 for _name in ("compose", "disjoint_union", "ego_graph", "k_truss", "reverse", "union"):
     _doc = _ADDITIONAL_DOCS.get(_name)
