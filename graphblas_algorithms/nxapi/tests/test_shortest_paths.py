@@ -1,9 +1,11 @@
 """Negative cycles and unreachable nodes in the floyd_warshall and bellman_ford names."""
 
+import math
+
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Matrix
+from graphblas import Matrix, select
 
 from graphblas_algorithms import DiGraph, Graph, nxapi
 from graphblas_algorithms.nxapi.exception import NetworkXUnbounded
@@ -414,3 +416,87 @@ def test_floyd_warshall_without_a_negative_cycle_processes_every_node(name, oute
     got = getattr(nxapi, name)(convert(G))
     assert distances(got) == pytest.approx(distances(want))
     assert len(outer_products) == 98
+
+
+# Each answers with lengths, of a graph whose edges all weigh the same, so that a backend
+# graph walks breadth-first and multiplies a walk's edge count by the weight. NetworkX adds
+# the weights one edge at a time, which for floats can differ in the last bits.
+EQUAL_WEIGHTS = {
+    "single_source_bellman_ford_path_length": lambda G, **kw: dict(
+        nx.single_source_bellman_ford_path_length(G, 0, **kw)
+    ),
+    "bellman_ford_path_length": lambda G, **kw: {13: nx.bellman_ford_path_length(G, 0, 13, **kw)},
+    "all_pairs_bellman_ford_path_length": lambda G, **kw: {
+        (u, v): x
+        for u, lengths in nx.all_pairs_bellman_ford_path_length(G, **kw)
+        for v, x in lengths.items()
+    },
+    "eccentricity": lambda G, **kw: nx.eccentricity(G, weight="weight", **kw),
+}
+
+
+def near(value, want):
+    """`want` exactly for integers, else within float64's or float32's rounding."""
+    if isinstance(value, int):
+        return want
+    return pytest.approx(want, rel=1e-5 if isinstance(value, np.float32) else 1e-12)
+
+
+@pytest.mark.parametrize("name", sorted(EQUAL_WEIGHTS))
+@pytest.mark.parametrize("value", [0.1, 0.7, 1 / 3, 3, 1e-17, np.float32(0.1), np.float32(1 / 3)])
+@pytest.mark.parametrize("directed", [False, True])
+def test_equal_weights_give_networkx_lengths(name, value, directed):
+    """The same nodes as NetworkX's; float lengths within rounding, integer ones exact."""
+    # A directed cycle, so that every node reaches every other, as eccentricity asks.
+    G, H = iso(directed, value, [(i, (i + 1) % 14) for i in range(13 + directed)], 14)
+    want = EQUAL_WEIGHTS[name](H)
+    assert EQUAL_WEIGHTS[name](G) == near(value, want)
+    assert EQUAL_WEIGHTS[name](H, backend="graphblas") == near(value, want)
+
+
+# No cutoff here is within rounding of a length, where NetworkX's sums and the backend's
+# products could fall on either side of it.
+@pytest.mark.parametrize("value", [0.1, 1 / 3, 0.0, 2, 0, np.float32(0.1)])
+@pytest.mark.parametrize("cutoff", [-1, 0, 0.35, 2.55, 7.05, 101, math.inf, None])
+@pytest.mark.parametrize("n", [14, 200])
+def test_equal_weights_end_a_walk_at_the_cutoff(value, cutoff, n):
+    """A node is reached when its length is within `cutoff`; the source always is."""
+    from graphblas_algorithms import algorithms
+
+    G, H = iso(False, value, [(i, i + 1) for i in range(n - 1)], n)
+    got = algorithms.single_source_bellman_ford_path_length(G, 0, cutoff=cutoff)
+    want = nx.single_source_dijkstra_path_length(H, 0, cutoff=cutoff)
+    assert G.vector_to_nodemap(got) == near(value, want)
+
+
+@pytest.mark.parametrize(
+    ("value", "cutoff"),
+    # Each cutoff is the weight times an edge count, and floor division of the cutoff by the
+    # weight gives one edge fewer.
+    [(0.3, 49 * 0.3), (0.7, 131 * 0.7), (0.001, 222 * 0.001), (0.1, 481 * 0.1)],
+)
+def test_a_length_equal_to_the_cutoff_is_kept(value, cutoff):
+    """The cutoff keeps exactly the lengths within it, as the backend computes them."""
+    from graphblas_algorithms import algorithms
+
+    G, _ = iso(True, value, [(i, i + 1) for i in range(499)], 500)
+    every = algorithms.single_source_bellman_ford_path_length(G, 0)
+    got = algorithms.single_source_bellman_ford_path_length(G, 0, cutoff=cutoff)
+    assert cutoff in every.to_coo()[1]
+    assert got.isequal(select.valuele(every, cutoff).new())
+
+
+@pytest.mark.parametrize("weight", [math.nan, math.inf])
+@pytest.mark.parametrize("cutoff", [-1, 0, 0.5, 100, math.inf, math.nan, None])
+def test_a_nan_or_inf_weight_keeps_the_source_at_zero(weight, cutoff):
+    """NetworkX drops a length past `cutoff`, and NaN is past nothing."""
+    from graphblas_algorithms import algorithms
+
+    G, H = iso(False, weight, [(i, i + 1) for i in range(4)], 5)
+    got = dict(
+        G.vector_to_nodemap(algorithms.single_source_bellman_ford_path_length(G, 0, cutoff=cutoff))
+    )
+    want = nx.single_source_dijkstra_path_length(H, 0, cutoff=cutoff)
+    assert got.keys() == want.keys()
+    assert got[0] == want[0] == 0
+    assert all(got[k] == want[k] or math.isnan(got[k]) and math.isnan(want[k]) for k in want)

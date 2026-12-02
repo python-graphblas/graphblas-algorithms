@@ -27,6 +27,32 @@ def _length_dtype(G, A, dtype=None):
     return int if A.nvals == 0 else checked_sum_type(G, "path")
 
 
+def _level_cutoff(weight, count, cutoff):
+    """The most edges weighing `weight` a walk within `cutoff` has, or None for no bound.
+
+    NetworkX drops a length `x` where `x > cutoff`, so a NaN weight or cutoff drops nothing,
+    and the source is always reached. A walk of `count - 1` edges is the longest there is.
+    """
+    if cutoff is None or not (count - 1) * weight > cutoff:
+        return None
+    if cutoff < weight:
+        return 0  # the source alone, as for a zero weight and a negative cutoff
+    edges = int(cutoff // weight)
+    # `//` floors the exact quotient; the lengths are products rounded to nearest
+    return edges + 1 if (edges + 1) * weight <= cutoff else edges
+
+
+def _levels_to_lengths(levels, weight):
+    """`levels`, a Vector or Matrix of walks' edge counts, as lengths of edges weighing `weight`.
+
+    A source keeps its length 0 when `weight` is NaN or inf, as it does in NetworkX.
+    """
+    if weight != 1:
+        # A Python number: a UINT64 Scalar would multiply in FP64
+        levels(levels.V) << levels.apply(binary.times, right=weight)
+    return levels
+
+
 def _bellman_ford_path_length(G, source, target=None, *, cutoff=None, name):
     # No need for `is_weighted=` keyword, b/c this is assumed to be weighted (I think)
     src_id = G._key_to_id[source]
@@ -39,12 +65,10 @@ def _bellman_ford_path_length(G, source, target=None, *, cutoff=None, name):
         # If the edges are iso-valued (and positive), then we can simply do level BFS
         is_negative, iso_value = G.get_properties("has_negative_edges+ iso_value")
         if not is_negative:
-            if cutoff is not None:
-                cutoff = int(cutoff // iso_value.get())
             dtype = _length_dtype(G, G.get_property("offdiag"))
+            cutoff = _level_cutoff(iso_value.get(), G._A.nrows, cutoff)
             d = _bfs_level(G, source, target, cutoff=cutoff, dtype=dtype)
-            if iso_value != 1:
-                d *= iso_value.get()  # a Python number: a UINT64 Scalar would multiply in FP64
+            d = _levels_to_lengths(d, iso_value.get())
             if dst_id is not None:
                 d = d.get(dst_id)
                 if d is None:
@@ -144,9 +168,8 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None)
     if G.get_property("is_iso"):
         is_negative, iso_value = G.get_properties("has_negative_edges+ iso_value")
         if not is_negative:
-            D = _bfs_levels(G, nodes, dtype=_length_dtype(G, G.get_property("offdiag"), dtype))
-            if iso_value != 1:
-                D *= iso_value.get()  # as in `_bellman_ford_path_length`
+            dtype = _length_dtype(G, G.get_property("offdiag"), dtype)
+            D = _levels_to_lengths(_bfs_levels(G, nodes, dtype=dtype), iso_value.get())
             if nodes is not None and expand_output and D.ncols != D.nrows:
                 ids = G.list_to_ids(nodes)
                 rv = Matrix(D.dtype, D.ncols, D.ncols, name=D.name)
