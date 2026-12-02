@@ -1,5 +1,6 @@
 """Tests for the NetworkX backend protocol methods in `graphblas_algorithms.interface`."""
 
+import re
 import warnings
 from decimal import Decimal
 from fractions import Fraction
@@ -105,9 +106,10 @@ def test_networkx_answers_a_rebuild_of_an_int_outside_int64(name, value, backend
     assert sorted(map(repr, got.edges(data=True))) == sorted(map(repr, expected.edges(data=True)))
 
 
-# Pairs of weights whose one matrix dtype (what numpy infers for them all) is a float or
-# complex that cannot hold one of the ints exactly.
-CHANGES_VALUE = {
+# Pairs of weights whose one matrix dtype (what numpy infers for them all) is a float or complex
+# that would hold ints NetworkX keeps exact: an int past 2**53 beside a float, some coming back
+# as other numbers and some equal but as floats, or values that are all ints.
+HELD_AS_FLOATS = {
     "int past 2**53 beside a float": (2**53 + 1, 1.5),
     "negative int past 2**53 beside a float": (-(2**53) - 1, 1.5),
     "int past 2**53 beside a complex": (2**53 + 1, 1j),
@@ -117,14 +119,18 @@ CHANGES_VALUE = {
     "np.uint64 beside a negative np.int64": (np.uint64(2**53 + 1), np.int64(-1)),
     "int past 2**53 beside np.uint64": (2**62 + 1, np.uint64(5)),
     "int past 2**53 beside nan": (2**53 + 1, float("nan")),
+    "np.uint64 at 2**63 beside an int": (np.uint64(2**63), 2),
+    "int past 2**53, exact as a float, beside a float": (2**62, 0.5),
+    "small np.uint64 beside an int": (np.uint64(5), -2),
 }
+# Both refusals: an int past 2**53 beside a float, and values that are all ints.
+AS_FLOATS = r"would hold (those ints )?as floats"
 # Pairs whose values come back equal, if not of the same type.
 CHANGES_TYPE_ONLY = {
     "int beside a float": (1, 1.5),
     "True beside an int": (True, 2),
     "2**53 beside a float": (2**53, 1.5),
     "int past 2**53 beside an int": (2**53 + 1, 2),
-    "np.uint64 at 2**63 beside an int": (np.uint64(2**63), 2),
     "np.uint64 beside np.uint64": (np.uint64(2**64 - 1), np.uint64(5)),
 }
 
@@ -135,16 +141,16 @@ def weighted_triangle_of(pair):
     )
 
 
-@pytest.mark.parametrize("pair", CHANGES_VALUE.values(), ids=CHANGES_VALUE)
-def test_a_rebuild_whose_one_dtype_would_change_a_value_is_declined(pair):
+@pytest.mark.parametrize("pair", HELD_AS_FLOATS.values(), ids=HELD_AS_FLOATS)
+def test_a_rebuild_that_would_hold_ints_as_floats_is_declined(pair):
     G = weighted_triangle_of(pair)
-    with pytest.raises(NotImplementedError, match="would change those ints"):
+    with pytest.raises(NotImplementedError, match=AS_FLOATS):
         Dispatcher.convert_from_nx(G, preserve_edge_attrs=True, name="k_truss")
-    assert "would change those ints" in Dispatcher.can_run("k_truss", (G, 2), {})
+    assert re.search(AS_FLOATS, Dispatcher.can_run("k_truss", (G, 2), {}))
 
 
-@pytest.mark.parametrize("pair", CHANGES_VALUE.values(), ids=CHANGES_VALUE)
-def test_networkx_answers_a_rebuild_whose_one_dtype_would_change_a_value(pair, backend_priority):
+@pytest.mark.parametrize("pair", HELD_AS_FLOATS.values(), ids=HELD_AS_FLOATS)
+def test_networkx_answers_a_rebuild_that_would_hold_ints_as_floats(pair, backend_priority):
     G = weighted_triangle_of(pair)
     expected = nx.k_truss(G, 2, backend="networkx")
     with backend_priority("generators"):
@@ -162,6 +168,71 @@ def test_a_rebuild_that_changes_only_a_value_s_type_is_served(pair):
     for u, v, value in expected.edges(data="weight"):
         given = value.item() if isinstance(value, np.generic) else value
         assert got[u][v]["weight"] == given  # Python compares an int and a float exactly
+
+
+# A call that only reads the weights: NetworkX adds and compares ints as Python ints, exactly,
+# where a float matrix rounds. Each reader below answers a + b for the pair (a, b).
+READ_AS_FLOATS = {
+    "uint64-range int beside a negative int": (2**63 + 1, -1),
+    "2**63 beside 1": (2**63, 1),
+    "int past 2**53 beside a float": (2**53 + 1, 0.5),
+    "np.uint64 at 2**63 beside an int": (np.uint64(2**63), 2),
+    "int below 2**53 beside an np.uint64": (2**53 - 1, np.uint64(4)),
+}
+READ_SERVED = {
+    "int beside a float": (1, 1.5),
+    "2**53 beside a float": (2**53, 1.5),
+    "True beside an int": (True, 2),
+    "int past 2**53 beside an int": (2**53 + 1, 2),
+}
+READERS = {
+    "cut_size": lambda f, G, **kw: f(G, [0], [1, 3], weight="weight", **kw),
+    "volume": lambda f, G, **kw: f(G, [0], weight="weight", **kw),
+    "bellman_ford_path_length": lambda f, G, **kw: f(G, 0, 2, weight="weight", **kw),
+}
+
+
+# pagerank's float answers may differ from NetworkX's in the last bits when served, so it is
+# checked only where NetworkX answers.
+REFUSED_READERS = {**READERS, "pagerank": lambda f, G, **kw: f(G, weight="weight", **kw)}
+
+
+def read_graph_of(pair):
+    a, b = pair
+    return nx.DiGraph([(0, 1, {"weight": a}), (1, 2, {"weight": b}), (0, 3, {"weight": b})])
+
+
+@pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+@pytest.mark.parametrize("pair", READ_AS_FLOATS.values(), ids=READ_AS_FLOATS)
+@pytest.mark.parametrize("name", sorted(REFUSED_READERS))
+def test_a_read_that_would_hold_ints_as_floats_is_left_to_networkx(name, pair, backend_priority):
+    """Refused at conversion, before the call reads an argument, for every name."""
+    with pytest.raises(NotImplementedError, match=AS_FLOATS):
+        Dispatcher.convert_from_nx(read_graph_of(pair), edge_attrs={"weight": 1}, name=name)
+    func = getattr(nx, name)
+    want = REFUSED_READERS[name](func, read_graph_of(pair), backend="networkx")
+    G = read_graph_of(pair)
+    with backend_priority("algos"):
+        assert repr(REFUSED_READERS[name](func, G)) == repr(want)  # NetworkX's, exact
+        # A second call finds the refusal in NetworkX's cache, and NetworkX answers again.
+        assert repr(REFUSED_READERS[name](func, G)) == repr(want)
+
+
+@pytest.mark.parametrize("pair", [(2**53 + 1, 1j), (np.int64(2**53 + 1), np.complex64(1j))])
+def test_a_read_that_would_hold_an_int_past_2_53_as_a_complex_is_refused(pair):
+    with pytest.raises(NotImplementedError, match=AS_FLOATS):
+        Dispatcher.convert_from_nx(read_graph_of(pair), edge_attrs={"weight": 1}, name="volume")
+
+
+@pytest.mark.parametrize("pair", READ_SERVED.values(), ids=READ_SERVED)
+@pytest.mark.parametrize("name", sorted(READERS))
+def test_a_read_whose_ints_stay_exact_is_served(name, pair):
+    """Ints that fit 53 bits are exact as floats; ints beside ints stay ints."""
+    func = getattr(nx, name)
+    want = READERS[name](func, read_graph_of(pair), backend="networkx")
+    got = READERS[name](func, read_graph_of(pair), backend="graphblas")
+    assert type(got) is type(want)
+    assert got == want
 
 
 # GraphBLAS has no type for these; a long double that is a double on this platform is not one.
