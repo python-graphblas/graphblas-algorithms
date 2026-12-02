@@ -10,6 +10,11 @@ from pathlib import Path
 # Backend protocol hooks on the Dispatcher; not algorithms.
 _BACKEND_METHODS = {"convert_from_nx", "convert_to_nx", "on_start_tests", "can_run", "should_run"}
 
+# NetworkX parameters newer than its oldest supported release. Absent from that release's
+# signatures, they would count as extra there and not elsewhere, so the generated file would
+# depend on which NetworkX ran the generator.
+_NOT_EXTRA = {("adjacency_matrix", "format")}
+
 # Docs for parameters beyond NetworkX's signature, keyed by ("function", "parameter") or by
 # "parameter" alone; the specific key wins. The generator appends the live default.
 _PARAM_DOCS = {
@@ -17,6 +22,29 @@ _PARAM_DOCS = {
         "chunksize : int or str, optional",
         "Split the computation into chunks; may specify size as string or number of rows.",
     ),
+}
+
+# NetworkX adds integer weights as Python integers; here they are 64-bit (`checked_sum_type`).
+_PATH_OVERFLOW = (
+    "Raises OverflowError rather than add integer weights where the number of nodes times the\n"
+    "heaviest absolute weight reaches 2**62, as a length could then pass 2**63."
+)
+
+# Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
+# describe.
+_ADDITIONAL_DOCS = {
+    "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
+    "bellman_ford_path": _PATH_OVERFLOW,
+    "bellman_ford_path_length": _PATH_OVERFLOW,
+    "ego_graph": (
+        "With `distance`, raises OverflowError rather than add integer weights where the number\n"
+        "of nodes times the heaviest absolute weight reaches 2**62, as a length could then pass\n"
+        "2**63."
+    ),
+    "floyd_warshall": _PATH_OVERFLOW,
+    "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
+    "negative_edge_cycle": _PATH_OVERFLOW,
+    "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
 }
 
 
@@ -63,6 +91,8 @@ def get_extra_parameters(functions=None):
         our_sig = inspect.signature(func)
         params = {}
         for pname in sorted(set(our_sig.parameters) - nx_params):
+            if (name, pname) in _NOT_EXTRA:
+                continue
             param = our_sig.parameters[pname]
             if param.kind in (param.VAR_KEYWORD, param.VAR_POSITIONAL):
                 continue
@@ -79,6 +109,14 @@ def get_extra_parameters(functions=None):
         if params:
             rv[name] = params
     return rv, undocumented, unregistered
+
+
+def get_additional_docs(functions=None):
+    """The `_ADDITIONAL_DOCS` entries for dispatched names, and the keys that are not one."""
+    if functions is None:
+        functions = get_functions()
+    rv = {name: doc for name, doc in _ADDITIONAL_DOCS.items() if name in functions}
+    return rv, sorted(_ADDITIONAL_DOCS.keys() - functions.keys())
 
 
 def update_text(text, lines_to_add, target, indent=" " * 4):
@@ -112,6 +150,12 @@ def main(filepath=None):
         lines.append("},")
     text = update_text(text, lines, "extra_parameters")
 
+    additional_docs, undispatched = get_additional_docs(functions)
+    lines = [f"{dq_repr(name)}: {dq_repr(doc)}," for name, doc in sorted(additional_docs.items())]
+    text = update_text(text, lines, "additional_docs")
+
+    if undispatched:
+        print("In _ADDITIONAL_DOCS but not dispatched: " + ", ".join(undispatched))
     if undocumented:
         print("No description in _PARAM_DOCS for: " + ", ".join(sorted(undocumented)))
     if unregistered:

@@ -2,11 +2,14 @@ from graphblas import binary, replace
 from graphblas.semiring import any_pair
 
 from ._bfs import _bfs_plain
+from .exceptions import PointlessConcept
 
 __all__ = ["lowest_common_ancestor"]
 
 
 def lowest_common_ancestor(G, node1, node2, default=None):
+    if len(G) == 0:
+        raise PointlessConcept("LCA meaningless on null graphs.")
     common_ancestors = _bfs_plain(G, node1, name="common_ancestors", transpose=True)
     other_ancestors = _bfs_plain(G, node2, name="other_ancestors", transpose=True)
     common_ancestors << binary.pair(common_ancestors & other_ancestors)

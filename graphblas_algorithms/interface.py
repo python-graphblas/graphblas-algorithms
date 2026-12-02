@@ -466,12 +466,7 @@ class Dispatcher:
                 return (testname, frozenset({classname, filename}))
             return (testname, frozenset({filename}))
 
-        xfail = {
-            key("test_dense_numpy.py:test_zero_weight"): (
-                "floyd_warshall_numpy returns a GraphBLAS Matrix where NetworkX returns a "
-                "numpy array; to be fixed"
-            ),
-        }
+        xfail = {}
         for item in items:
             kset = set(item.keywords)
             # `test_foo[bar]` is marked by an entry naming `test_foo`.
