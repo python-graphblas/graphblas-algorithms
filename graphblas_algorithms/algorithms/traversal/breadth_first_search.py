@@ -5,6 +5,7 @@ from graphblas import Vector, replace
 from graphblas.semiring import any_pair
 
 from .._bfs import _bfs_parent_levels, _visited
+from ..components._labels import _keys_by_id
 
 __all__ = [
     "bfs_edges",
@@ -14,23 +15,27 @@ __all__ = [
 ]
 
 
+def _keys(G):
+    # By id: a gather from an array, where a dict costs far more for ids that are not sorted.
+    return G._cacheit("keys_by_id", _keys_by_id, G)[0]
+
+
 def bfs_edges(G, source, *, reverse=False, depth_limit=None):
     """Yield the edges of a breadth-first tree from `source`, level by level.
 
     A node's parent is its neighbor on the level above that is first in node order; a level's
     edges are sorted by parent and then by child, in node order.
     """
-    id_to_key = G.id_to_key
     if depth_limit is not None and depth_limit < len(G):
         depth_limit = ceil(depth_limit)  # NetworkX walks on while `depth < depth_limit`
+    keys = _keys(G)
     for child_ids, parent_ids in _bfs_parent_levels(
         G, source, cutoff=depth_limit, transpose=reverse
     ):
         order = np.lexsort((child_ids, parent_ids))
-        for parent_id, child_id in zip(
-            parent_ids[order].tolist(), child_ids[order].tolist(), strict=True
-        ):
-            yield id_to_key[parent_id], id_to_key[child_id]
+        yield from zip(
+            keys[parent_ids[order]].tolist(), keys[child_ids[order]].tolist(), strict=True
+        )
 
 
 def bfs_successors(G, source, *, depth_limit=None):
@@ -48,23 +53,32 @@ def bfs_successors(G, source, *, depth_limit=None):
 
 
 def bfs_layers(G, sources):
+    """Yield the layers of a walk from `sources` as lists of nodes.
+
+    The first layer is `list(set(sources))`, as NetworkX takes it, or `[sources]` for a node;
+    a source not in `G` raises KeyError, the first in that order. A later layer comes in node
+    order, which may differ from the order NetworkX reaches it in.
+    """
     if sources in G:
         sources = [sources]
-    ids = G.list_to_ids(sources)
-    if ids is None or len(ids) == 0:
+    layer = list(set(sources))
+    key_to_id = G._key_to_id
+    ids = [key_to_id[source] for source in layer]
+    if not layer:
         return
+    yield layer
     A = G.get_property("offdiag")
     n = A.nrows
     v = _visited(Vector(bool, size=n, name="bfs_layers"))
     q = Vector.from_coo(ids, True, size=n, name="q")
     any_pair_bool = any_pair[bool]
-    yield q.dup(name="bfs_layer_0")
-    for i in range(1, n):
+    keys = _keys(G)
+    for _i in range(1, n):
         v(q.S) << True
         q(~v.S, replace) << any_pair_bool(q @ A)
         if q.nvals == 0:
             return
-        yield q.dup(name=f"bfs_layer_{i}")
+        yield keys[q.to_coo(values=False)[0]].tolist()
 
 
 def descendants_at_distance(G, source, distance):
