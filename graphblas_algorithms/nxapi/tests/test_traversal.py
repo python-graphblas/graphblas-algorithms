@@ -1,8 +1,15 @@
-"""The bfs names against NetworkX."""
+"""The bfs names against NetworkX.
+
+A graph can have several breadth-first trees, and a layer has no one order. NetworkX's tree and
+order follow the order each node's edges were added, which a matrix does not keep. So the tests
+check that a tree is a breadth-first tree at NetworkX's depths, and that the layers are
+NetworkX's as sets; the exact sequence is checked only for this backend's own documented rule.
+"""
 
 import math
 
 import networkx as nx
+import numpy as np
 import pytest
 
 from graphblas_algorithms import nxapi
@@ -22,25 +29,54 @@ CALLS = {
 @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
 def test_an_absent_source_raises_networkx_s_error(name, cls):
     G = cls([(0, 1), (1, 2)])
-    with pytest.raises(nx.NetworkXError) as theirs:
+    with pytest.raises(nx.NetworkXError) as theirs_:
         CALLS[name](G)
-    with pytest.raises(nx.NetworkXError) as ours:
+    with pytest.raises(nx.NetworkXError) as ours_:
         CALLS[name](G, backend="graphblas")
-    assert str(ours.value) == str(theirs.value)
+    assert str(ours_.value) == str(theirs_.value)
 
 
-# bfs_edges and bfs_successors build a breadth-first tree, and a graph can have several.
-# NetworkX's follows the order each node's edges were added, which a matrix does not keep;
-# this backend gives a node the parent on the level above that is first in node order, and
-# yields a level by parent and then by child. `rule_edges` derives that tree from NetworkX's
-# depths and the node order alone, an oracle that shares no code with the kernel.
+def ours(name, G, *args, **kwargs):
+    return list(getattr(nx, name)(G, *args, **kwargs, backend="graphblas"))
 
 
-def ours(name, G, source, **kwargs):
-    return list(getattr(nx, name)(G, source, **kwargs, backend="graphblas"))
+def theirs(name, G, *args, **kwargs):
+    return list(getattr(nx, name)(G, *args, **kwargs, backend="networkx"))
+
+
+def assert_breadth_first_tree(G, source, edges, *, reverse=False, depth_limit=None):
+    """Each node reached once, at NetworkX's depth, under an edge from the level above.
+
+    The edges come level by level, as a breadth-first walk yields them.
+    """
+    H = G.reverse(copy=False) if reverse and G.is_directed() else G
+    depth = {}
+    for d, layer in enumerate(theirs("bfs_layers", H, source)):
+        if depth_limit is not None and d > depth_limit:
+            break
+        depth.update(dict.fromkeys(layer, d))
+    children = [child for _parent, child in edges]
+    assert len(children) == len(set(children))
+    assert set(children) == set(depth) - {source}
+    levels = [depth[child] for child in children]
+    assert levels == sorted(levels)
+    for parent, child in edges:
+        assert H.has_edge(parent, child)
+        assert depth[parent] == depth[child] - 1
+
+
+def assert_same_layers(got, want):
+    """NetworkX's layers, each as a set."""
+    assert [set(layer) for layer in got] == [set(layer) for layer in want]
+    assert all(len(layer) == len(set(layer)) for layer in got)
 
 
 def rule_edges(G, source, *, reverse=False, depth_limit=None):
+    """The tree this backend documents, from NetworkX's depths and the node order alone.
+
+    A node's parent is its neighbor on the level above first in node order; a level's edges
+    come by parent, then child, in node order. An oracle that shares no code with the kernel.
+    """
     H = G.reverse(copy=False) if reverse and G.is_directed() else G
     order = {node: i for i, node in enumerate(G)}
     depth = nx.single_source_shortest_path_length(H, source, cutoff=depth_limit)
@@ -53,21 +89,13 @@ def rule_edges(G, source, *, reverse=False, depth_limit=None):
     return [(parent, node) for *_, parent, node in sorted(edges)]
 
 
-def rule_successors(G, source, **kwargs):
-    groups = {source: []}
-    for parent, child in rule_edges(G, source, **kwargs):
-        groups.setdefault(parent, []).append(child)
-    return [(parent, children) for parent, children in groups.items() if children] or [(source, [])]
-
-
-def assert_breadth_first_tree(G, source, edges, *, depth_limit=None):
-    """Each node once, at its depth, under a neighbor one level up: NetworkX's depths."""
-    depth = nx.single_source_shortest_path_length(G, source, cutoff=depth_limit)
-    children = [child for _parent, child in edges]
-    assert sorted(children, key=repr) == sorted((v for v in depth if v != source), key=repr)
-    for parent, child in edges:
-        assert G.has_edge(parent, child)
-        assert depth[parent] == depth[child] - 1
+def shuffled(G, seed):
+    """`G` with the same nodes in the same order, its edges added in a shuffled order."""
+    edges = list(G.edges)
+    H = G.__class__()
+    H.add_nodes_from(G)
+    H.add_edges_from(edges[i] for i in np.random.default_rng(seed).permutation(len(edges)))
+    return H
 
 
 def node_order_differs():
@@ -76,7 +104,7 @@ def node_order_differs():
 
 
 def nodes_then_edges():
-    """Every adjacency already in node order; NetworkX still gives 5 the parent 4, we 3."""
+    """Every row in node order; NetworkX reaches 4 before 3, so its parent of 5 is 4, ours 3."""
     G = nx.Graph()
     G.add_nodes_from(range(6))
     G.add_edges_from([(0, 1), (0, 2), (1, 4), (2, 3), (3, 5), (4, 5)])
@@ -90,8 +118,26 @@ def branched_path():
     return G
 
 
-# (graph, source). NetworkX's sequence equals ours on the first group, which the tests assert.
-SAME_AS_NETWORKX = {
+def two_components():
+    G = nx.Graph()
+    G.add_nodes_from(range(8))
+    G.add_edges_from([(0, 5), (0, 6), (1, 7), (2, 3), (3, 4), (5, 7)])
+    return G
+
+
+class _Plain(nx.Graph):
+    pass
+
+
+class _OwnIteration(nx.Graph):
+    """Its nodes iterate backward; it reads its edges as NetworkX's Graph does."""
+
+    def __iter__(self):
+        return reversed(list(self._node))
+
+
+# (graph, source). Every one is served, whatever order its edges were added in.
+GRAPHS = {
     "path": (lambda: nx.path_graph(6), 0),
     "mid-path source": (lambda: nx.path_graph(7), 3),
     "star": (lambda: nx.star_graph(6), 0),
@@ -99,64 +145,68 @@ SAME_AS_NETWORKX = {
     "balanced tree": (lambda: nx.balanced_tree(2, 3), 0),
     "two parents": (lambda: nx.Graph([(0, 1), (1, 2), (1, 3), (2, 4), (3, 4)]), 0),
     "directed": (lambda: nx.DiGraph([(0, 1), (1, 2), (1, 3), (2, 4), (3, 4)]), 0),
-    "disconnected": (lambda: nx.Graph([(0, 1), (2, 3)]), 0),
+    "two components": (two_components, 0),
     "self-loops": (lambda: nx.Graph([(0, 0), (0, 1), (1, 1), (1, 2)]), 0),
     "directed self-loops": (lambda: nx.DiGraph([(0, 0), (0, 1), (1, 2), (2, 2)]), 0),
     "isolated source": (lambda: nx.Graph({0: [], 1: [2]}), 0),
     "single node": (lambda: nx.Graph({"only": []}), "only"),
     "sink source": (lambda: nx.DiGraph([(1, 0), (2, 0), (1, 2)]), 0),
-}
-OTHER_TREE = {
     "node order differs": (node_order_differs, "s"),
-    "adjacency in node order": (nodes_then_edges, 0),
+    "rows in node order": (nodes_then_edges, 0),
+    "branched path": (branched_path, 3),
     "grid": (lambda: nx.grid_2d_graph(4, 4), (0, 0)),
+    "shuffled grid": (lambda: shuffled(nx.grid_2d_graph(5, 5), 1), (0, 0)),
+    "shuffled path": (lambda: shuffled(nx.path_graph(9), 2), 0),
     "random": (lambda: nx.gnm_random_graph(120, 400, seed=0), 0),
     "random directed": (lambda: nx.gnm_random_graph(120, 400, seed=0, directed=True), 0),
+    "a class that defines nothing of its own": (lambda: _Plain(nx.path_graph(5)), 1),
+    "a class whose nodes iterate in its own order": (lambda: _OwnIteration(nx.path_graph(5)), 1),
 }
-# The same tree in another order: NetworkX walks a level's parents in the order it reached them.
-OTHER_ORDER = {"branched path": (branched_path, 3)}
-GRAPHS = SAME_AS_NETWORKX | OTHER_TREE | OTHER_ORDER
 DEPTH_LIMITS = pytest.mark.parametrize("depth_limit", [None, 0, 1, 2])
 BFS_NAMES = pytest.mark.parametrize("name", ["bfs_edges", "bfs_successors"])
+ALL_NAMES = pytest.mark.parametrize("name", ["bfs_edges", "bfs_layers", "bfs_successors"])
+
+
+@ALL_NAMES
+@pytest.mark.parametrize("graph", sorted(GRAPHS))
+def test_every_graph_is_served(name, graph):
+    make, source = GRAPHS[graph]
+    assert Dispatcher.can_run(name, (make(), source), {}) is True
 
 
 @pytest.mark.parametrize("graph", sorted(GRAPHS))
 @DEPTH_LIMITS
-def test_bfs_edges_is_the_documented_tree(graph, depth_limit):
+def test_bfs_edges_is_a_breadth_first_tree(graph, depth_limit):
     make, source = GRAPHS[graph]
     G = make()
     got = ours("bfs_edges", G, source, depth_limit=depth_limit)
-    assert got == rule_edges(G, source, depth_limit=depth_limit)
     assert_breadth_first_tree(G, source, got, depth_limit=depth_limit)
+    assert got == rule_edges(G, source, depth_limit=depth_limit)  # the documented tree
 
 
 @pytest.mark.parametrize("graph", sorted(GRAPHS))
 @DEPTH_LIMITS
-def test_bfs_successors_groups_the_tree_by_parent(graph, depth_limit):
+def test_bfs_successors_groups_bfs_edges_by_parent(graph, depth_limit):
     make, source = GRAPHS[graph]
     G = make()
     got = ours("bfs_successors", G, source, depth_limit=depth_limit)
-    assert got == rule_successors(G, source, depth_limit=depth_limit)
+    edges = ours("bfs_edges", G, source, depth_limit=depth_limit)
+    parents = [parent for parent, _children in got]
+    assert len(parents) == len(set(parents))
+    assert [(p, c) for p, children in got for c in children] == edges
+    if not edges:
+        assert got == [(source, [])]  # as NetworkX gives it
+    else:
+        assert all(children for _parent, children in got)
 
 
-@BFS_NAMES
-@pytest.mark.parametrize("graph", sorted(SAME_AS_NETWORKX))
-@DEPTH_LIMITS
-def test_the_same_sequence_as_networkx_where_the_trees_agree(name, graph, depth_limit):
-    make, source = SAME_AS_NETWORKX[graph]
+@pytest.mark.parametrize("graph", sorted(GRAPHS))
+def test_bfs_layers_are_networkx_s_as_sets(graph):
+    make, source = GRAPHS[graph]
     G = make()
-    want = list(getattr(nx, name)(G, source, depth_limit=depth_limit))
-    assert ours(name, G, source, depth_limit=depth_limit) == want
-
-
-@pytest.mark.parametrize("graph", sorted(OTHER_TREE | OTHER_ORDER))
-def test_another_tree_or_order_with_networkx_s_depths(graph):
-    make, source = (OTHER_TREE | OTHER_ORDER)[graph]
-    G = make()
-    got, theirs = ours("bfs_edges", G, source), list(nx.bfs_edges(G, source))
-    assert (set(got) == set(theirs)) is (graph in OTHER_ORDER)
-    assert got != theirs
-    assert_breadth_first_tree(G, source, got)
+    everything = list(G)
+    for sources in [source, [source], everything, everything[::-3]]:
+        assert_same_layers(ours("bfs_layers", G, sources), theirs("bfs_layers", G, sources))
 
 
 def test_the_documented_tree_written_out():
@@ -164,16 +214,69 @@ def test_the_documented_tree_written_out():
     assert list(G) == ["q", "z", "s", "p", "x"]
     assert ours("bfs_edges", G, "s") == [("s", "q"), ("s", "p"), ("q", "z"), ("q", "x")]
     assert ours("bfs_successors", G, "s") == [("s", ["q", "p"]), ("q", ["z", "x"])]
+    assert ours("bfs_layers", G, "s") == [["s"], ["q", "p"], ["z", "x"]]
+    # NetworkX's tree differs: it reaches "p" first, from the order "s" holds them.
+    assert theirs("bfs_edges", G, "s") == [("s", "p"), ("s", "q"), ("p", "x"), ("q", "z")]
+
+
+@pytest.mark.parametrize(
+    "sources",
+    [[], [5], [5, 5], [0, 7, 3], [3, 0, 3, 7, 0], range(8), "absent", ["absent"]],
+    ids=["none", "one", "twice", "several", "repeated", "every node", "a node", "absent"],
+)
+def test_sources_are_taken_as_networkx_takes_them(sources):
+    G = two_components()
+    G.add_node("absent")  # a string node, so that "absent" names one
+    for H in [G, G.to_directed()]:
+        assert_same_layers(ours("bfs_layers", H, sources), theirs("bfs_layers", H, sources))
+
+
+def test_sources_given_once_as_an_iterator():
+    G = nx.path_graph(10)
+    assert_same_layers(ours("bfs_layers", G, iter([1, 8])), theirs("bfs_layers", G, [1, 8]))
+
+
+def test_a_node_that_is_also_a_collection_is_one_source():
+    G = nx.Graph()
+    G.add_nodes_from([(0, 1), 0, 1])
+    G.add_edges_from([((0, 1), 0), (0, 1)])
+    assert ours("bfs_layers", G, (0, 1)) == theirs("bfs_layers", G, (0, 1)) == [[(0, 1)], [0], [1]]
+
+
+def test_the_first_absent_source_is_named():
+    G = nx.path_graph(3)
+    sources = ["x", 0, "y", "z"]
+    with pytest.raises(nx.NetworkXError) as want:
+        theirs("bfs_layers", G, sources)
+    with pytest.raises(nx.NetworkXError) as got:
+        ours("bfs_layers", G, sources)
+    assert str(got.value) == str(want.value)
 
 
 @pytest.mark.parametrize("depth_limit", [None, 0, 1, 2, 3])
 def test_bfs_edges_reverse_walks_against_the_edges(depth_limit):
-    D = nx.DiGraph([(0, 1), (1, 2), (1, 3), (2, 4), (3, 4)])
+    D = nx.DiGraph([(0, 1), (1, 3), (2, 4), (3, 4), (0, 2)])
     got = ours("bfs_edges", D, 4, reverse=True, depth_limit=depth_limit)
+    assert_breadth_first_tree(D, 4, got, reverse=True, depth_limit=depth_limit)
     assert got == rule_edges(D, 4, reverse=True, depth_limit=depth_limit)
-    assert got == list(nx.bfs_edges(D, 4, reverse=True, depth_limit=depth_limit))
     G = nx.path_graph(5)
     assert ours("bfs_edges", G, 2, reverse=True) == ours("bfs_edges", G, 2)
+
+
+def test_a_wrong_tree_is_told_from_a_right_one():
+    """The checks above fail an answer that is not one."""
+    G = nodes_then_edges()
+    assert_breadth_first_tree(G, 0, [(0, 1), (0, 2), (1, 4), (2, 3), (3, 5)])
+    for wrong in [
+        [(0, 1), (0, 2), (1, 4), (2, 3)],  # 5 missing
+        [(0, 1), (0, 2), (1, 4), (2, 3), (3, 5), (4, 5)],  # 5 twice
+        [(0, 1), (0, 2), (1, 4), (1, 3), (3, 5)],  # no edge 1-3
+        [(0, 1), (0, 2), (1, 4), (4, 5), (2, 3)],  # 5 before a node of the level above
+    ]:
+        with pytest.raises(AssertionError):
+            assert_breadth_first_tree(G, 0, wrong)
+    with pytest.raises(AssertionError):
+        assert_same_layers([[0], [1, 2], [3, 5], [4]], [[0], [1, 2], [3, 4], [5]])
 
 
 @BFS_NAMES
@@ -181,7 +284,7 @@ def test_bfs_edges_reverse_walks_against_the_edges(depth_limit):
 def test_a_fractional_depth_limit_rounds_up_as_networkx_s_does(name, depth_limit, same_as):
     G = nx.path_graph(6)
     want = list(getattr(nx, name)(G, 0, depth_limit=depth_limit))
-    assert ours(name, G, 0, depth_limit=depth_limit) == want
+    assert ours(name, G, 0, depth_limit=depth_limit) == want  # a path has one tree
     assert want == ours(name, G, 0, depth_limit=same_as)
 
 
@@ -218,8 +321,73 @@ def test_sort_neighbors_is_declined(name, args, kwargs):
     assert str(direct.value) == reason
 
 
-@BFS_NAMES
-def test_the_tree_s_difference_is_in_networkx_s_docs(name):
+@ALL_NAMES
+def test_the_difference_is_in_networkx_s_docs(name):
     from _nx_graphblas import get_info
 
-    assert get_info()["functions"][name].get("additional_docs")
+    assert "differ from NetworkX's" in get_info()["functions"][name]["additional_docs"]
+
+
+# How each name is called on a graph with node 0, and what NetworkX reads its edges through.
+ARGS = {
+    "bfs_edges": (0,),
+    "bfs_layers": (0,),
+    "bfs_successors": (0,),
+    "descendants_at_distance": (0, 1),
+}
+OWN_READERS = [(nx.Graph, attr) for attr in ("neighbors", "adjacency", "__getitem__")] + [
+    (nx.DiGraph, attr)
+    for attr in ("neighbors", "successors", "predecessors", "in_degree", "adjacency", "__getitem__")
+]
+
+
+def _own(base, attr):
+    """A class of `base` that defines `attr` itself, doing what NetworkX's does."""
+    method = getattr(base, attr)
+    if attr == "in_degree":
+        own = property(method.func)
+    else:
+
+        def own(self, *args, **kwargs):
+            return method(self, *args, **kwargs)
+
+    return type(f"_Own{attr.strip('_').title()}", (base,), {attr: own})
+
+
+@pytest.mark.parametrize(("base", "attr"), OWN_READERS)
+@pytest.mark.parametrize("name", sorted(ARGS))
+def test_a_class_that_reads_its_edges_its_own_way_is_declined(name, base, attr):
+    G = _own(base, attr)(nx.path_graph(4))
+    reason = Dispatcher.can_run(name, (G, *ARGS[name]), {})
+    assert isinstance(reason, str)
+    assert attr in reason
+
+
+class _HidesAnEdge(nx.Graph):
+    """Its neighbors and its rows leave out the edge 0 - 1, so NetworkX walks a graph without it."""
+
+    def neighbors(self, n):
+        return (v for v in self._adj[n] if {n, v} != {0, 1})
+
+    def __getitem__(self, n):
+        return {v: d for v, d in self._adj[n].items() if {n, v} != {0, 1}}
+
+
+def _result(rv):
+    return rv if isinstance(rv, set) else list(rv)
+
+
+@pytest.mark.parametrize("name", sorted(ARGS))
+def test_networkx_answers_a_class_whose_edges_hide_one(name):
+    """NetworkX reaches nothing from 0; the stored edges, which a conversion reads, reach 3."""
+    G = _HidesAnEdge(nx.path_graph(4))
+    expected = _result(getattr(nx, name)(G, *ARGS[name], backend="networkx"))
+    stored = _result(getattr(nxapi, name)(G, *ARGS[name]))
+    assert stored != expected
+    config = nx.config.backend_priority
+    before, fallback = list(config.algos), nx.config.fallback_to_nx
+    config.algos, nx.config.fallback_to_nx = ["graphblas"], False
+    try:
+        assert _result(getattr(nx, name)(G, *ARGS[name])) == expected
+    finally:
+        config.algos, nx.config.fallback_to_nx = before, fallback

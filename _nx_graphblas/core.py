@@ -120,11 +120,15 @@ _ADDITIONAL_DOCS = {
     "bfs_edges": (
         "A breadth-first tree that may differ from NetworkX's, as may the order: a node's parent\n"
         "is its neighbor on the level above first in node order, and each level comes by parent,\n"
-        "then child, in node order. `sort_neighbors` is left to NetworkX."
+        "then child, in node order. `sort_neighbors` is left to NetworkX.\n" + _OWN_EDGE_READERS
+    ),
+    "bfs_layers": (
+        "The layers are NetworkX's; the order of the nodes within a layer after the first may\n"
+        "differ from NetworkX's: they come in node order.\n" + _OWN_EDGE_READERS
     ),
     "bfs_successors": (
         "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
-        "`sort_neighbors` is left to NetworkX."
+        "`sort_neighbors` is left to NetworkX.\n" + _OWN_EDGE_READERS
     ),
     "center": _ECCENTRICITY_BOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
@@ -133,6 +137,7 @@ _ADDITIONAL_DOCS = {
     ),
     "cut_size": _SUM_OVERFLOW + ".",
     "dag_longest_path_length": _OWN_EDGE_READERS,
+    "descendants_at_distance": _OWN_EDGE_READERS,
     "diameter": _ECCENTRICITY_BOUNDS,
     "eccentricity": "A precomputed `sp`, and the null graph, are left to NetworkX.\n"
     + _NEGATIVE_EDGES
