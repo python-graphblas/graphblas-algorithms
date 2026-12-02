@@ -586,6 +586,11 @@ _RETURNS_GRAPH = [
 ]
 
 
+# Its result is a NetworkX DiGraph that holds none of the input's data, with the components
+# numbered in this backend's order; test_strongly_connected checks it against NetworkX's.
+_RETURNS_A_NETWORKX_GRAPH = ["condensation"]
+
+
 def test_the_graph_returning_names_are_the_ones_networkx_says():
     from networkx.utils.backends import _registered_algorithms
 
@@ -594,7 +599,7 @@ def test_the_graph_returning_names_are_the_ones_networkx_says():
         for name in dispatcher_functions()
         if getattr(_registered_algorithms.get(name), "_returns_graph", False)
     }
-    assert returns_graph == set(_RETURNS_GRAPH)
+    assert returns_graph == set(_RETURNS_GRAPH) | set(_RETURNS_A_NETWORKX_GRAPH)
 
 
 def _edges(G):

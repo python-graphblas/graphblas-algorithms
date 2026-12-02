@@ -72,6 +72,24 @@ def node_sets(G, labels):
         yield set(keyed[start:stop])
 
 
+def component_numbers(G, labels):
+    """Each id's component number, the components numbered as `node_sets` yields them.
+
+    An int64 array by id, and the number of components. `labels` must label each component by
+    its smallest id.
+    """
+    n = len(labels)
+    roots = np.flatnonzero(labels == np.arange(n))
+    _keys, places = G._cacheit("keys_by_id", _keys_by_id, G)
+    if places is not None:
+        first = np.full(n, n, np.int64)
+        np.minimum.at(first, labels, places)
+        roots = roots[np.argsort(first[roots], kind="stable")]
+    number = np.empty(n, np.int64)
+    number[roots] = np.arange(len(roots))
+    return number[labels], len(roots)
+
+
 def _keys_by_id(G):
     """`G`'s keys indexed by id, and each id's place in `G`'s node order (None: the id itself).
 

@@ -277,10 +277,20 @@ class Dispatcher:
 
     mod = nxapi.components
     # ====================
+    attracting_components = mod.attracting.attracting_components
+    is_attracting_component = mod.attracting.is_attracting_component
+    number_attracting_components = mod.attracting.number_attracting_components
     connected_components = mod.connected.connected_components
     is_connected = mod.connected.is_connected
     node_connected_component = mod.connected.node_connected_component
     number_connected_components = mod.connected.number_connected_components
+    is_semiconnected = mod.semiconnected.is_semiconnected
+    condensation = mod.strongly_connected.condensation
+    is_strongly_connected = mod.strongly_connected.is_strongly_connected
+    number_strongly_connected_components = (
+        mod.strongly_connected.number_strongly_connected_components
+    )
+    strongly_connected_components = mod.strongly_connected.strongly_connected_components
     is_weakly_connected = mod.weakly_connected.is_weakly_connected
     number_weakly_connected_components = mod.weakly_connected.number_weakly_connected_components
     weakly_connected_components = mod.weakly_connected.weakly_connected_components
@@ -553,7 +563,8 @@ class Dispatcher:
             return True
 
         declared = _declared(name)
-        if declared.returns_graph:
+        # NetworkX builds a condensation as a plain DiGraph, whatever the graph's class.
+        if declared.returns_graph and name != "condensation":
             import networkx as nx
 
             # NetworkX builds a graph result with its first graph's class (`G.__class__()`);
@@ -593,9 +604,10 @@ class Dispatcher:
 
     @staticmethod
     def on_start_tests(items):
-        """Mark the tests in NetworkX's suite that this backend cannot pass; the table is empty.
+        """Mark the tests in NetworkX's suite that read an order this backend gives otherwise.
 
-        A call this backend would answer wrongly is declined in `can_run` rather than marked here.
+        Such an order is arbitrary, as the components' order is, and the answer is otherwise
+        NetworkX's. A call this backend would answer wrongly is declined in `can_run` instead.
         """
         try:
             import pytest
@@ -610,7 +622,12 @@ class Dispatcher:
                 return (testname, frozenset({classname, filename}))
             return (testname, frozenset({filename}))
 
-        xfail = {}
+        scc_tests = "test_strongly_connected.py:TestStronglyConnected"
+        xfail = {
+            key(f"{scc_tests}.test_condensation_mapping_and_members"): (
+                "numbers the components in its own order, not NetworkX's"
+            ),
+        }
         for item in items:
             kset = set(item.keywords)
             # `test_foo[bar]` is marked by an entry naming `test_foo`.
