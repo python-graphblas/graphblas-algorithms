@@ -17,7 +17,7 @@ from ..components._labels import _keys_by_id, component_labels
 from ..cuts import _number_of_edges
 from ..exceptions import AmbiguousSolution, NotBipartite, PointlessConcept
 
-__all__ = ["density", "is_bipartite", "is_bipartite_node_set", "sets"]
+__all__ = ["color", "density", "is_bipartite", "is_bipartite_node_set", "sets"]
 
 
 def _cover_labels(G):
@@ -54,6 +54,27 @@ def is_bipartite(G):
         return False
     _, two_colorable, _ = _sides(G)
     return bool(two_colorable.all())
+
+
+def color(G):
+    """A two-coloring of `G` as 0 or 1 per node by id, or NotBipartite if there is none.
+
+    In each component the nodes with the color of its smallest id get 1, the others 0, and a
+    node without edges gets 0, as NetworkX colors those.
+    """
+    if G.get_property("has_self_edges"):
+        raise NotBipartite("Graph is not bipartite.")
+    _, two_colorable, side = _sides(G)
+    if not two_colorable.all():
+        raise NotBipartite("Graph is not bipartite.")
+    rv = side.astype(np.int64)
+    has_edges = G.get_property("row_degrees+").to_coo(values=False)[0]
+    if G.is_directed():
+        has_edges = np.union1d(has_edges, G.get_property("column_degrees+").to_coo(values=False)[0])
+    isolated = np.ones(len(G), bool)
+    isolated[has_edges] = False
+    rv[isolated] = 0
+    return rv
 
 
 def is_bipartite_node_set(G, nodes):

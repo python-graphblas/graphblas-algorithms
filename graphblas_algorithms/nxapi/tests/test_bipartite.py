@@ -1,4 +1,9 @@
-"""The bipartite predicates and sets against NetworkX's own answers."""
+"""The bipartite predicates and sets against NetworkX's own answers.
+
+A two-coloring is not unique, and neither is which of the two sets comes first, so `color` is
+checked for what makes a coloring and `sets` for the two sets in either order. Exceptions are
+NetworkX's.
+"""
 
 import networkx as nx
 import numpy as np
@@ -27,6 +32,36 @@ def same_as_networkx(name, G, *args, **kwargs):
     if got[0] == "value":
         assert type(got[1]) is type(want[1])
     return got
+
+
+def same_sides(G, *args, **kwargs):
+    """`sets`: NetworkX's two sets, in either order (with `top_nodes`, theirs first)."""
+    got = call("sets", G, "graphblas", *args, **kwargs)
+    want = call("sets", G, "networkx", *args, **kwargs)
+    if "raised" in (got[0], want[0]) or args or kwargs.get("top_nodes") is not None:
+        assert got == want
+    else:
+        assert type(got[1]) is tuple
+        assert all(type(side) is set for side in got[1])
+        assert {frozenset(got[1][0]), frozenset(got[1][1])} == {*map(frozenset, want[1])}
+    return got
+
+
+def assert_coloring(got, want, H):
+    """`got` colors `H` properly where NetworkX could, 0 or 1 for each node, isolates 0."""
+    if want[0] == "raised" or got[0] == "raised":
+        assert got == want
+        return
+    colors = got[1]
+    assert type(colors) is dict
+    assert list(colors) == list(H)
+    assert all(type(c) is int and c in (0, 1) for c in colors.values())
+    assert all(colors[u] != colors[v] for u, v in H.edges)
+    assert all(colors[v] == 0 for v in nx.isolates(H))
+
+
+def check_color(G):
+    assert_coloring(call("color", G, "graphblas"), call("color", G, "networkx"), G)
 
 
 def automatic(name, G, *args, **kwargs):
@@ -125,10 +160,15 @@ def test_is_bipartite(graph):
 @pytest.mark.parametrize("graph", list(GRAPHS))
 def test_sets(graph):
     G = GRAPHS[graph]()
-    same_as_networkx("sets", G)
+    same_sides(G)
     # With `top_nodes` NetworkX does not read the graph.
     same_as_networkx("sets", G, top_nodes=list(G)[:2])
     same_as_networkx("sets", G, top_nodes=[])
+
+
+@pytest.mark.parametrize("graph", list(GRAPHS))
+def test_color(graph):
+    check_color(GRAPHS[graph]())
 
 
 def _node_sets(G):
@@ -235,7 +275,12 @@ def test_ids_not_in_node_order(graph):
     for seed in range(4):
         G = permuted(H, seed)
         assert direct(nxapi.is_bipartite, G) == direct(nx.is_bipartite, H)
-        assert direct(nxapi.bipartite.sets, G) == direct(nx.bipartite.sets, H)
+        got, want = direct(nxapi.bipartite.sets, G), direct(nx.bipartite.sets, H)
+        if want[0] == "value":
+            assert {*map(frozenset, got[1])} == {*map(frozenset, want[1])}
+        else:
+            assert got == want
+        assert_coloring(direct(nxapi.bipartite.color, G), direct(nx.bipartite.color, H), H)
         if H.is_directed():
             continue
         for nodes in _node_sets(H):
@@ -260,8 +305,9 @@ def test_density_reads_only_the_size_of_nodes():
 
 def test_multigraphs_are_left_to_networkx():
     G = nx.MultiGraph([(0, 1), (0, 1)])
-    assert isinstance(Dispatcher.can_run("is_bipartite", (G,), {}), str)
-    assert automatic("is_bipartite", G) == ("value", True)
+    for name in ["is_bipartite", "color"]:
+        assert isinstance(Dispatcher.can_run(name, (G,), {}), str)
+        assert automatic(name, G) == call(name, G, "networkx")
 
 
 @pytest.mark.parametrize("directed", [False, True])
@@ -286,7 +332,8 @@ def test_random_graphs(directed):
         else:
             G = nx.gnm_random_graph(n, int(rng.integers(0, n + 2)), seed=trial, directed=directed)
         same_as_networkx("is_bipartite", G)
-        same_as_networkx("sets", G)
+        same_sides(G)
+        check_color(G)
         if not directed:
             for nodes in _node_sets(G):
                 same_as_networkx("is_bipartite_node_set", G, nodes)

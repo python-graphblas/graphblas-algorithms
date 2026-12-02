@@ -1,6 +1,12 @@
-"""The Eulerian predicates against NetworkX's own answers."""
+"""The Eulerian predicates against NetworkX's own answers, and the walks checked as walks.
+
+An Eulerian circuit or path is not unique, so the walks are checked for what makes one: each
+edge taken once, each edge starting where the last ended, from `source` when one is given.
+Exceptions, and when they are raised, are NetworkX's.
+"""
 
 import itertools
+from collections import Counter
 
 import networkx as nx
 import numpy as np
@@ -134,6 +140,75 @@ def test_matches_networkx(name, graph):
     same_as_networkx(name, GRAPHS[graph]())
 
 
+WALKS = ["eulerian_circuit", "eulerian_path"]
+
+
+def walk(func, *args, **kwargs):
+    """A walk's edges, or what reading them raised; the call itself must not raise."""
+    edges = func(*args, **kwargs)
+    try:
+        return "value", list(edges)
+    except NotImplementedError:
+        raise
+    except Exception as exc:
+        return "raised", type(exc), str(exc)
+
+
+def assert_walk(name, got, want, H, source=None):
+    """`got` is an Eulerian circuit or path of `H` (from `source`) where NetworkX found one."""
+    if want[0] == "raised" or got[0] == "raised":
+        assert got == want
+        return
+    edges = got[1]
+    assert all(type(edge) is tuple and len(edge) == 2 for edge in edges)
+    if H.is_directed():
+        assert Counter(edges) == Counter(list(H.edges))
+    else:
+        assert Counter(map(frozenset, edges)) == Counter(map(frozenset, H.edges))
+    assert all(v == u for (_, v), (u, _) in itertools.pairwise(edges))
+    assert len(edges) == len(want[1])
+    if edges and source is not None:
+        assert edges[0][0] == source
+    if edges and name == "eulerian_circuit":
+        assert edges[-1][1] == edges[0][0]
+    if edges and name == "eulerian_path" and want[1][0][0] != want[1][-1][1]:
+        # A path that does not close has the ends every such path has.
+        assert {edges[0][0], edges[-1][1]} == {want[1][0][0], want[1][-1][1]}
+        if H.is_directed():
+            assert edges[0][0] == want[1][0][0]
+
+
+def check_walk(name, G, source=None):
+    kwargs = {} if source is None else {"source": source}
+    want = walk(getattr(nx, name), G, backend="networkx", **kwargs)
+    got = walk(getattr(nx, name), G, backend="graphblas", **kwargs)
+    assert_walk(name, got, want, G, source)
+    return got
+
+
+@pytest.mark.parametrize("graph", list(GRAPHS))
+@pytest.mark.parametrize("name", WALKS)
+def test_walks(name, graph):
+    G = GRAPHS[graph]()
+    check_walk(name, G)
+    for source in G:
+        check_walk(name, G, source)
+    # `keys` is for multigraphs, as there.
+    assert walk(getattr(nx, name), G, keys=True, backend="graphblas")[0] == check_walk(name, G)[0]
+
+
+@pytest.mark.parametrize("name", WALKS)
+def test_walks_raise_as_they_start(name):
+    # Generators, as NetworkX's: nothing is raised until the first edge is asked for.
+    for graph in ["null", "path and isolated", "two directed cycles", "four odd"]:
+        G = GRAPHS[graph]()
+        edges = getattr(nx, name)(G, backend="graphblas")
+        want = walk(getattr(nx, name), G, backend="networkx")
+        assert want[0] == "raised"
+        with pytest.raises(want[1], match=want[2]):
+            next(edges)
+
+
 @pytest.mark.parametrize("graph", list(GRAPHS))
 def test_has_eulerian_path_from_each_source(graph):
     G = GRAPHS[graph]()
@@ -151,28 +226,52 @@ def test_ids_not_in_node_order(graph):
         for source in H:
             want = direct(nx.has_eulerian_path, H, source=source)
             assert direct(nxapi.has_eulerian_path, G, source=source) == want
+        for name in WALKS:
+            for source in [None, *H]:
+                want = walk(getattr(nx, name), H, source=source)
+                assert_walk(name, walk(getattr(nxapi, name), G, source=source), want, H, source)
 
 
 @pytest.mark.parametrize("source", [99, "nope", (0, 1), [0]], ids=repr)
 @pytest.mark.parametrize("graph", ["path", "cycle", "directed path", "docstring", "two nodes"])
-def test_a_source_not_in_the_graph_is_left_to_networkx(graph, source):
+@pytest.mark.parametrize("name", ["has_eulerian_path", *WALKS])
+def test_a_source_not_in_the_graph_is_left_to_networkx(name, graph, source):
     # NetworkX answers True for an Eulerian graph and raises otherwise (KeyError, or TypeError
-    # for an unhashable source), so the call is declined before conversion.
+    # for an unhashable source), so the call is declined before conversion; the walks raise
+    # NetworkXError or TypeError as they start.
     G = GRAPHS[graph]()
-    reason = Dispatcher.can_run("has_eulerian_path", (G,), {"source": source})
+    reason = Dispatcher.can_run(name, (G,), {"source": source})
     assert isinstance(reason, str)
     with pytest.raises(NotImplementedError) as direct:
-        nxapi.has_eulerian_path(G, source=source)
+        getattr(nxapi, name)(G, source=source)
     assert str(direct.value) == reason
-    want = outcome("has_eulerian_path", G, "networkx", source=source)
-    assert automatic("has_eulerian_path", G, source=source) == want
-    assert Dispatcher.can_run("has_eulerian_path", (G,), {"source": None}) is True
+    if name == "has_eulerian_path":
+        want = outcome(name, G, "networkx", source=source)
+        assert automatic(name, G, source=source) == want
+    else:
+        want = walk(getattr(nx, name), G, source=source, backend="networkx")
+        assert automatic_walk(name, G, source=source) == want
+    assert Dispatcher.can_run(name, (G,), {"source": None}) is True
+
+
+def automatic_walk(name, G, **kwargs):
+    config = nx.config.backend_priority
+    before = list(config.algos)
+    config.algos = ["graphblas"]
+    try:
+        return walk(getattr(nx, name), G, **kwargs)
+    finally:
+        config.algos = before
 
 
 def test_multigraphs_are_left_to_networkx():
     G = nx.MultiGraph([(0, 1), (0, 1)])
     assert isinstance(Dispatcher.can_run("is_eulerian", (G,), {}), str)
     assert automatic("is_eulerian", G) == ("value", True)
+    for name in WALKS:
+        assert isinstance(Dispatcher.can_run(name, (G,), {"keys": True}), str)
+        want = walk(getattr(nx, name), G, keys=True, backend="networkx")
+        assert automatic_walk(name, G, keys=True) == want
 
 
 def _random_eulerian(rng, n, cycles, directed):
@@ -209,3 +308,6 @@ def test_random_graphs(directed):
             same_as_networkx(name, G)
         for source in G:
             same_as_networkx("has_eulerian_path", G, source=source)
+        for name in WALKS:
+            for source in [None, *G]:
+                check_walk(name, G, source)

@@ -7,7 +7,7 @@ from .._utils import can_run
 from ..components import connected_components  # noqa: F401  (NetworkX's module has it too)
 from ..exception import AmbiguousSolution, NetworkXError, NetworkXPointlessConcept
 
-__all__ = ["density", "is_bipartite", "is_bipartite_node_set", "sets"]
+__all__ = ["color", "density", "is_bipartite", "is_bipartite_node_set", "sets"]
 
 
 def _networkx_errors(kernel, *args):
@@ -19,6 +19,13 @@ def _networkx_errors(kernel, *args):
         raise AmbiguousSolution(*e.args) from e
     except exceptions.PointlessConcept as e:
         raise NetworkXPointlessConcept(*e.args) from e
+
+
+def color(G):
+    """A two-coloring of `G`, which need not be the one NetworkX finds; isolates get 0."""
+    G = to_graph(G)
+    colors = _networkx_errors(algorithms.bipartite.color, G).tolist()
+    return {key: colors[i] for key, i in G._key_to_id.items()}
 
 
 def is_bipartite(G):

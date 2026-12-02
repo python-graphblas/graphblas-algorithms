@@ -235,6 +235,7 @@ class Dispatcher:
     # Begin auto-generated code: dispatch
     mod = nxapi.bipartite
     # ===================
+    color = mod.basic.color
     density = mod.basic.density
     is_bipartite = mod.basic.is_bipartite
     is_bipartite_node_set = mod.basic.is_bipartite_node_set
@@ -339,6 +340,8 @@ class Dispatcher:
 
     mod = nxapi.euler
     # ===============
+    eulerian_circuit = mod.eulerian_circuit
+    eulerian_path = mod.eulerian_path
     has_eulerian_path = mod.has_eulerian_path
     is_eulerian = mod.is_eulerian
     is_semieulerian = mod.is_semieulerian

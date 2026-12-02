@@ -126,6 +126,7 @@ dispatch pattern shown above.
 graphblas_algorithms.nxapi
 ├── bipartite
 │   └── basic
+│       ├── color
 │       ├── density
 │       ├── is_bipartite
 │       ├── is_bipartite_node_set
@@ -218,6 +219,8 @@ graphblas_algorithms.nxapi
 │   ├── global_efficiency
 │   └── local_efficiency
 ├── euler
+│   ├── eulerian_circuit
+│   ├── eulerian_path
 │   ├── has_eulerian_path
 │   ├── is_eulerian
 │   └── is_semieulerian

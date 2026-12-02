@@ -124,6 +124,11 @@ _ADDITIONAL_DOCS = {
     ),
     "center": _ECCENTRICITY_BOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
+    "color": (
+        "A two-coloring that may differ from NetworkX's, as any can: in each component, the\n"
+        "nodes that share a color with the component's smallest node id get 1. Nodes without\n"
+        "edges get 0, as there. The keys come in node order."
+    ),
     "common_neighbor_centrality": (
         "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
     ),
@@ -148,6 +153,16 @@ _ADDITIONAL_DOCS = {
         'cycle is answered where NetworkX\'s Dijkstra raises "Contradictory paths found", and the\n'
         "call raises OverflowError rather than add integer weights where the number of nodes\n"
         "times the heaviest absolute weight reaches 2**62, as a length could then pass 2**63."
+    ),
+    "eulerian_circuit": (
+        "One Eulerian circuit from `source`, which may differ from NetworkX's, as any can: it\n"
+        "takes each edge once and ends where it starts. A `source` the graph lacks is left to\n"
+        "NetworkX."
+    ),
+    "eulerian_path": (
+        "One Eulerian path, which may differ from NetworkX's, as any can: it takes each edge\n"
+        "once, from `source` if given, else from the end a path must start at (any node of an\n"
+        "Eulerian graph). A `source` the graph lacks is left to NetworkX."
     ),
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
@@ -178,7 +193,8 @@ _ADDITIONAL_DOCS = {
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
     "sets": (
-        "Each set holds the nodes NetworkX's holds; the order a set iterates them in may differ."
+        "The two sets hold the nodes NetworkX's hold; which comes first, and the order each\n"
+        "iterates its nodes in, may differ."
     ),
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
