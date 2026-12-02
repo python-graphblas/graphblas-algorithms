@@ -155,10 +155,14 @@ graphblas_algorithms.nxapi
 │       └── intra_community_edges
 ├── components
 │   ├── connected
+│   │   ├── connected_components
 │   │   ├── is_connected
-│   │   └── node_connected_component
+│   │   ├── node_connected_component
+│   │   └── number_connected_components
 │   └── weakly_connected
-│       └── is_weakly_connected
+│       ├── is_weakly_connected
+│       ├── number_weakly_connected_components
+│       └── weakly_connected_components
 ├── core
 │   └── k_truss
 ├── cuts
