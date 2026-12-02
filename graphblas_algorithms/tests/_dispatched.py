@@ -74,6 +74,7 @@ CALLS = {
     "all_pairs_bellman_ford_path_length": ("undirected", ()),
     "all_pairs_shortest_path_length": ("undirected", ()),
     "ancestors": ("dag", (3,)),
+    "attracting_components": ("dag", ()),
     "average_clustering": ("undirected", ()),
     # Raises on a graph in pieces, as `center` and its kin below do.
     "average_shortest_path_length": ("tournament", ()),
@@ -96,6 +97,7 @@ CALLS = {
     # Unweighted: the complement's new edges would have no weight to carry.
     "complement": ("plain", ()),
     "compose": ("undirected", (SECOND,)),
+    "condensation": ("dag", ()),
     "conductance": ("undirected", ([0, 1], [2, 3])),
     "connected_components": ("undirected", ()),
     "core_number": ("undirected", ()),
@@ -205,6 +207,7 @@ CALLS = {
     "single_source_shortest_path_length": ("undirected", (0,)),
     "single_target_shortest_path_length": ("undirected", (0,)),
     "square_clustering": ("undirected", ()),
+    "strongly_connected_components": ("dag", ()),
     "symmetric_difference": ("plain", (SECOND,)),
     "tournament_matrix": ("tournament", ()),
     "transitivity": ("undirected", ()),

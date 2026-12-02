@@ -467,19 +467,114 @@ def test_an_undirected_graph_is_refused(name):
         getattr(nxapi, name)(ga.Graph.from_networkx(nx.path_graph(3)))
 
 
-@pytest.mark.parametrize(
-    "name", ["strongly_connected_components", "attracting_components", "condensation"]
-)
-def test_the_names_that_follow_networkx_order_are_left_to_it(name):
-    """NetworkX's components come in the order its walk takes each node's edges, as added.
+# These yield components, or number them, in an order that may differ from NetworkX's: it walks
+# each node's edges in the order they were added, which a matrix does not keep. So they are
+# compared as partitions, and the condensation once renumbered.
+COMPONENT_NAMES = ["attracting_components", "strongly_connected_components"]
 
-    Two graphs with one matrix give two orders, so a matrix cannot tell which NetworkX gives.
-    """
-    first = nx.DiGraph([(0, 1), (0, 2)])
-    second = nx.DiGraph([(0, 2), (0, 1)])
-    assert nx.to_numpy_array(first).tolist() == nx.to_numpy_array(second).tolist()
-    assert list(nx.strongly_connected_components(first)) == [{1}, {2}, {0}]
-    assert list(nx.strongly_connected_components(second)) == [{2}, {1}, {0}]
-    assert not hasattr(Dispatcher, name)
-    with pytest.raises(NotImplementedError, match="not implemented by"):
-        getattr(nx, name)(first, backend="graphblas")
+
+def as_partition(components):
+    """The components as a set of frozensets, each checked to be a set and to come once."""
+    components = list(components)
+    assert all(type(component) is set for component in components)
+    parts = {frozenset(component) for component in components}
+    assert len(parts) == len(components)
+    return parts
+
+
+@pytest.mark.parametrize("name", COMPONENT_NAMES)
+@pytest.mark.parametrize("graph", DIGRAPHS)
+def test_the_components_are_networkx_s(name, graph):
+    G = DIGRAPHS[graph]
+    expected = as_partition(getattr(nx, name)(G))
+    assert Dispatcher.can_run(name, (G,), {}) is True
+    assert as_partition(getattr(nx, name)(G, backend="graphblas")) == expected
+    assert as_partition(getattr(nxapi, name)(backend(G))) == expected
+
+
+def assert_condenses(C, G):
+    """`C` is NetworkX's condensation of `G` with the components numbered in some order."""
+    expected = nx.condensation(G, backend="networkx")
+    assert type(C) is nx.DiGraph
+    assert list(C) == list(range(len(expected)))
+    assert set(C.graph) == {"mapping"}
+    assert all(set(data) == {"members"} for _node, data in C.nodes(data=True))
+    assert all(type(data["members"]) is set for _node, data in C.nodes(data=True))
+    assert not any(data for _u, _v, data in C.edges(data=True))
+    ours_ = {i: frozenset(data["members"]) for i, data in C.nodes(data=True)}
+    theirs_ = {i: frozenset(data["members"]) for i, data in expected.nodes(data=True)}
+    assert set(ours_.values()) == set(theirs_.values())
+    assert C.graph["mapping"] == {node: i for i, members in ours_.items() for node in members}
+    edges = {(ours_[u], ours_[v]) for u, v in C.edges}
+    assert len(edges) == C.number_of_edges()
+    assert edges == {(theirs_[u], theirs_[v]) for u, v in expected.edges}
+
+
+@pytest.mark.parametrize("graph", DIGRAPHS)
+def test_the_condensation_is_networkx_s_renumbered(graph):
+    G = DIGRAPHS[graph]
+    assert Dispatcher.can_run("condensation", (G,), {}) is True
+    assert_condenses(nx.condensation(G, backend="graphblas"), G)
+    assert_condenses(nxapi.condensation(backend(G)), G)
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_random_digraphs_are_partitioned_and_condensed(seed):
+    rng = np.random.default_rng(seed)
+    n = int(rng.integers(1, 41))
+    G = shuffled(
+        nx.gnm_random_graph(n, int(rng.integers(0, 3 * n + 1)), seed=seed, directed=True), seed
+    )
+    for name in COMPONENT_NAMES:
+        assert as_partition(getattr(nx, name)(G, backend="graphblas")) == as_partition(
+            getattr(nx, name)(G)
+        )
+    assert_condenses(nx.condensation(G, backend="graphblas"), G)
+
+
+def test_the_components_come_by_their_first_node():
+    """The order this backend gives, when the ids do not follow the nodes too."""
+    A = Matrix.from_coo([0, 1, 2, 3, 2], [1, 0, 3, 2, 1], True, nrows=4, ncols=4)
+    G = ga.DiGraph(A, key_to_id={"c": 2, "a": 0, "d": 3, "b": 1})
+    assert list(nxapi.strongly_connected_components(G)) == [{"c", "d"}, {"a", "b"}]
+    assert list(nxapi.attracting_components(G)) == [{"a", "b"}]
+    C = nxapi.condensation(G)
+    assert [C.nodes[i]["members"] for i in C] == [{"c", "d"}, {"a", "b"}]
+    assert list(C.edges) == [(0, 1)]
+
+
+@pytest.mark.parametrize("name", [*COMPONENT_NAMES, "condensation"])
+def test_an_undirected_graph_is_refused_by_the_components_too(name):
+    """Refused at the call, before a generator is read."""
+    G = ga.Graph.from_networkx(nx.path_graph(3))
+    with pytest.raises(nx.NetworkXNotImplemented):
+        getattr(nxapi, name)(G)
+
+
+def test_a_given_scc_is_left_to_networkx():
+    G = nx.DiGraph([(0, 1), (1, 0), (1, 2)])
+    scc = [{2}, {0, 1}]
+    reason = Dispatcher.can_run("condensation", (G,), {"scc": scc})
+    assert "scc" in reason
+    with pytest.raises(NotImplementedError):
+        nx.condensation(G, scc, backend="graphblas")
+    with pytest.raises(NotImplementedError, match="scc"):
+        nxapi.condensation(G, scc)
+
+
+def test_a_wrong_answer_is_told_from_a_right_one():
+    """The checks above fail an answer that is not one."""
+    G = nx.DiGraph([(0, 1), (1, 0), (1, 2)])
+    with pytest.raises(AssertionError):
+        as_partition([{0, 1}, {0, 1}])
+    with pytest.raises(AssertionError):
+        as_partition([frozenset({0, 1}), {2}])
+    C = nx.DiGraph()
+    C.graph["mapping"] = {0: 1, 1: 1, 2: 0}
+    C.add_nodes_from([(0, {"members": {2}}), (1, {"members": {0, 1}})])
+    C.add_edge(1, 0)
+    assert_condenses(C, G)
+    C.remove_edge(1, 0)
+    C.add_edge(0, 1)
+    with pytest.raises(AssertionError):
+        assert_condenses(C, G)

@@ -21,8 +21,10 @@ from ..exceptions import PointlessConcept
 from . import _labels
 
 __all__ = [
+    "condensation",
     "is_strongly_connected",
     "number_strongly_connected_components",
+    "strongly_connected_components",
 ]
 
 
@@ -55,6 +57,28 @@ def is_strongly_connected(G):
 
 def number_strongly_connected_components(G):
     return _labels.count_roots(component_labels(G))
+
+
+def strongly_connected_components(G):
+    """Yield the strongly connected components as sets of node keys, by first node in `G`."""
+    return _labels.node_sets(G, component_labels(G))
+
+
+def condensation(G):
+    """The components, each id's component number, and the edges between components.
+
+    The components are numbered as `strongly_connected_components` yields them. The edges are
+    an int64 array of distinct `(from, to)` component numbers, one row each, none from a
+    component to itself.
+    """
+    labels = component_labels(G)
+    number, count = _labels.component_numbers(G, labels)
+    rows, cols, _values = _adjacency(G).to_coo(values=False)
+    tails, heads = number[rows], number[cols]
+    between = tails != heads
+    codes = np.unique(tails[between] * count + heads[between])
+    edges = np.stack([codes // count, codes % count], axis=1)
+    return list(_labels.node_sets(G, labels)), number, edges
 
 
 def component_labels(G, *, stop=None):

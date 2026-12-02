@@ -470,7 +470,7 @@ def weighted_digraph():
 def operands(name, build):
     """`name`'s arguments with `build()` as the graph, plus what else the name needs."""
     G = build()
-    if name == "reverse":
+    if name in {"condensation", "reverse"}:
         return (G.to_directed(),)
     if name in {"disjoint_union", "full_join", "union"}:
         return (G, nx.relabel_nodes(build(), lambda node: f"b{node}"))
@@ -492,14 +492,34 @@ REBUILDS_ITS_INPUT = tuple(name for name in GRAPH_RETURNING if _declared(name).r
 KEEPS_NO_DATA = tuple(name for name in GRAPH_RETURNING if not _declared(name).rebuilds_input)
 
 
+# Data a result makes of its own rather than keeps from its input: (node, graph) attributes.
+_OWN_DATA = {"condensation": ({"members"}, {"mapping"})}
+
+
+def _renumbered(name, C):
+    """A condensation with each component's number replaced by its members, else `C`.
+
+    The numbers follow the order the components are found in, which may differ from NetworkX's.
+    """
+    if name != "condensation":
+        return C
+    members = {i: frozenset(data["members"]) for i, data in C.nodes(data=True)}
+    H = nx.DiGraph()
+    H.graph["mapping"] = {node: members[i] for node, i in C.graph["mapping"].items()}
+    H.add_nodes_from(members.values())
+    H.add_edges_from((members[u], members[v], data) for u, v, data in C.edges(data=True))
+    return H
+
+
 @pytest.mark.parametrize("name", GRAPH_RETURNING)
 def test_a_name_rebuilds_its_input_exactly_when_networkx_keeps_its_data(name):
     """The split the rebuild refusal rests on, put to NetworkX for every graph-returning name."""
     result = _registered_algorithms[name](*operands(name, every_kind_of_data), backend="networkx")
+    own_node_data, own_graph_data = _OWN_DATA.get(name, (set(), set()))
     keeps = (
         any(data for *_edge, data in result.edges(data=True))
-        or any(data for _node, data in result.nodes(data=True))
-        or bool(result.graph)
+        or any(data.keys() - own_node_data for _node, data in result.nodes(data=True))
+        or bool(result.graph.keys() - own_graph_data)
     )
     assert _declared(name).rebuilds_input == keeps
 
@@ -550,7 +570,7 @@ def test_a_name_that_keeps_no_data_answers_any_graph_cold_and_warm(name):
                 for graph in args:
                     nx.pagerank(graph, backend="graphblas")
             got = Dispatcher.convert_to_nx(_registered_algorithms[name](*args, backend="graphblas"))
-            assert nx.utils.graphs_equal(got, expected)
+            assert nx.utils.graphs_equal(_renumbered(name, got), _renumbered(name, expected))
 
 
 class SubGraph(nx.Graph):
@@ -565,7 +585,7 @@ def unweighted_with_a_triangle():
     return nx.Graph([(0, 1), (1, 2), (0, 2), (2, 3)])
 
 
-@pytest.mark.parametrize("name", GRAPH_RETURNING)
+@pytest.mark.parametrize("name", [name for name in GRAPH_RETURNING if name != "condensation"])
 def test_a_subclass_gets_its_own_class_back_from_a_graph_returning_name(name, backend_priority):
     """NetworkX builds these results with the first graph's class; this backend cannot."""
     G, *rest = operands(name, unweighted_with_a_triangle)
@@ -576,6 +596,17 @@ def test_a_subclass_gets_its_own_class_back_from_a_graph_returning_name(name, ba
         got = _registered_algorithms[name](*args)
     assert type(got) is type(expected)
     assert nx.utils.graphs_equal(got, expected)
+
+
+def test_the_condensation_of_a_subclass_is_served_as_the_plain_digraph_networkx_gives():
+    G = SubDiGraph([(0, 1), (1, 0), (1, 2), (3, 3)])
+    assert Dispatcher.can_run("condensation", (G,), {}) is True
+    expected = nx.condensation(G, backend="networkx")
+    got = nx.condensation(G, backend="graphblas")
+    assert type(got) is type(expected) is nx.DiGraph
+    assert nx.utils.graphs_equal(
+        _renumbered("condensation", got), _renumbered("condensation", expected)
+    )
 
 
 @pytest.mark.parametrize("name", GRAPH_RETURNING)

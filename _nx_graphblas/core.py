@@ -99,8 +99,14 @@ _CORE_SUBGRAPH = (
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
+_COMPONENT_ORDER = (
+    "The components come by their first node, an order that may differ from NetworkX's."
+)
+
+
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
+    "attracting_components": _COMPONENT_ORDER,
     "average_shortest_path_length": (
         'A `method` other than None, "unweighted", "dijkstra" and "bellman-ford" is left to\n'
         'NetworkX. Lengths are Bellman-Ford\'s, with `method="dijkstra"` too, so a negative edge\n'
@@ -126,6 +132,10 @@ _ADDITIONAL_DOCS = {
     "closeness_centrality": _NEGATIVE_EDGES,
     "common_neighbor_centrality": (
         "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
+    ),
+    "condensation": (
+        "The components are numbered by their first node, which may differ from NetworkX's\n"
+        "numbering; `members` and `mapping` follow it. A given `scc` is left to NetworkX."
     ),
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _ECCENTRICITY_BOUNDS,
@@ -176,6 +186,7 @@ _ADDITIONAL_DOCS = {
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
+    "strongly_connected_components": _COMPONENT_ORDER,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES + "\n" + _LENGTH_SUM_OVERFLOW,
 }

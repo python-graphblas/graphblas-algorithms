@@ -170,6 +170,7 @@ graphblas_algorithms.nxapi
 │       └── partition_quality
 ├── components
 │   ├── attracting
+│   │   ├── attracting_components
 │   │   ├── is_attracting_component
 │   │   └── number_attracting_components
 │   ├── connected
@@ -180,8 +181,10 @@ graphblas_algorithms.nxapi
 │   ├── semiconnected
 │   │   └── is_semiconnected
 │   ├── strongly_connected
+│   │   ├── condensation
 │   │   ├── is_strongly_connected
-│   │   └── number_strongly_connected_components
+│   │   ├── number_strongly_connected_components
+│   │   └── strongly_connected_components
 │   └── weakly_connected
 │       ├── is_weakly_connected
 │       ├── number_weakly_connected_components
