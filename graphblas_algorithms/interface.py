@@ -467,7 +467,7 @@ class Dispatcher:
         name=None,
         graph_name=None,
     ):
-        from .classes import DiGraph, Graph
+        from .classes import DiGraph, Graph, _utils
 
         # Each refusal is a NotImplementedError, the one exception NetworkX falls back on here.
         if not hasattr(graph, "is_directed") or not hasattr(graph, "adj"):
@@ -479,6 +479,7 @@ class Dispatcher:
                 "graphblas-algorithms does not support multigraphs: a GraphBLAS matrix "
                 "holds one value per node pair, so parallel edges would be combined"
             )
+        source = graph
         graph = _materialize_virtual_adjacency(graph)
 
         if node_attrs:
@@ -524,6 +525,8 @@ class Dispatcher:
         # ask for on `reverse` when its conversion cache is off.
         if preserve_graph_attrs or declared.rebuilds_input:
             G.graph.update(graph.graph)
+        if source is not graph:
+            _utils.remember_source(G, source)  # the graph NetworkX was handed, not the snapshot
         return G
 
     @staticmethod
