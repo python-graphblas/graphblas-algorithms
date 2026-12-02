@@ -5,6 +5,7 @@ from graphblas import Matrix, binary, dtypes, monoid, unary
 from graphblas.semiring import plus_pair, plus_second
 
 from .._helpers import _ADVICE, undirected_degrees
+from ..exceptions import IntegerOverflowError
 
 __all__ = [
     "check_int_sums",
@@ -36,7 +37,7 @@ _SAFE_BOUND = 2.0**63 * (1 - 2.0**-10)
 
 
 def check_int_sums(G, bounds, what):
-    """Raise OverflowError unless an integer sum of `G`'s values stays inside INT64.
+    """Raise IntegerOverflowError unless an integer sum of `G`'s values stays inside INT64.
 
     `bounds` is a callable giving, from the absolute values of `G`'s matrix in FP64, a Vector
     whose entry for each node bounds the absolute value of each partial sum of that node's
@@ -53,7 +54,7 @@ def check_int_sums(G, bounds, what):
         return
     largest = bound(unary.abs[dtypes.FP64](A).new()).reduce(monoid.max).get(0.0)
     if largest >= _SAFE_BOUND:
-        raise OverflowError(
+        raise IntegerOverflowError(
             f"integer edge weights give a node {what} of up to {largest:.4g} in absolute "
             f"value, so a sum of them could reach 2**63, {_ADVICE}"
         )

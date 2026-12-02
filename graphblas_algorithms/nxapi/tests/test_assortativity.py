@@ -10,6 +10,8 @@ import pytest
 from graphblas_algorithms import nxapi
 from graphblas_algorithms.interface import Dispatcher
 
+from ._overflow import declined
+
 pytestmark = [
     pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs"),
     pytest.mark.filterwarnings("ignore::RuntimeWarning"),  # numpy's nan from 0 / 0, as there
@@ -145,6 +147,19 @@ def automatic(name, G, **kwargs):
         return getattr(nx, name)(G, **kwargs)
     finally:
         config.algos = before
+
+
+def left_to_networkx(name, G, **kwargs):
+    """A call whose 64-bit sums could wrap: NetworkX answers it under the priority.
+
+    With `backend="graphblas"` NetworkX raises from this backend's IntegerOverflowError.
+    """
+    func = getattr(nx, name)
+    want = outcome(func, G, kwargs, "networkx")
+    assert want[0] == "value"
+    assert_same(outcome(func, G, kwargs, "automatic"), want)
+    with declined("2\\*\\*63"):
+        func(G, backend="graphblas", **kwargs)
 
 
 def same_as_networkx(name, G, rel=0.0, **kwargs):
@@ -419,11 +434,10 @@ def test_big_integer_weights():
         ("degree_assortativity_coefficient", {}),
     ]:
         same_as_networkx(name, G, weight="weight", **kwargs)
-    # Rather than let a 64-bit sum wrap.
+    # Left to NetworkX rather than let a 64-bit sum wrap.
     G = weighted(nx.path_graph(5), [2**62])
     for name in ["average_neighbor_degree", "degree_mixing_matrix"]:
-        with pytest.raises(OverflowError, match="2\\*\\*63"):
-            getattr(nx, name)(G, weight="weight", backend="graphblas")
+        left_to_networkx(name, G, weight="weight")
 
 
 def _every_name(G, **kwargs):
@@ -465,16 +479,15 @@ def test_integer_weights_are_bounded_node_by_node(directed):
         (weighted(nx.star_graph(4), [2**61 - 1]), ["average_degree_connectivity"]),
     ],
 )
-def test_a_sum_that_could_reach_2_63_raises(graph, names):
+def test_a_sum_that_could_reach_2_63_is_left_to_networkx(graph, names):
     for name in names:
-        with pytest.raises(OverflowError, match="2\\*\\*63"):
-            getattr(nx, name)(graph, weight="weight", backend="graphblas")
+        left_to_networkx(name, graph, weight="weight")
     # On a directed graph a self-loop is one out-edge: 2**62 + 1.
     if graph.number_of_edges() == 2:
         D = weighted(nx.DiGraph([(0, 0), (0, 1)]), [2**62, 1])
         same_as_networkx("average_neighbor_degree", D, weight="weight", target="in")
-        with pytest.raises(OverflowError, match="2\\*\\*63"):  # 2**62 times out-degree 2
-            nx.average_neighbor_degree(D, weight="weight", backend="graphblas")
+        # 2**62 times out-degree 2
+        left_to_networkx("average_neighbor_degree", D, weight="weight")
 
 
 def test_in_and_out_neighbors_are_bounded_together():
@@ -484,10 +497,7 @@ def test_in_and_out_neighbors_are_bounded_together():
     D.add_edge(2, 0, weight=2**60)
     D.add_edge(0, 1, weight=2**60)
     D.add_weighted_edges_from([(1, leaf, 1) for leaf in "abcd"] + [(2, leaf, 1) for leaf in "xyz"])
-    with pytest.raises(OverflowError, match="2\\*\\*63"):
-        nx.average_neighbor_degree(
-            D, source="in+out", target="out", weight="weight", backend="graphblas"
-        )
+    left_to_networkx("average_neighbor_degree", D, source="in+out", target="out", weight="weight")
     same_as_networkx("average_neighbor_degree", D, source="out", target="out", weight="weight")
 
 

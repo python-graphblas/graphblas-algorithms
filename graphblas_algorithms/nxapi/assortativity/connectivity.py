@@ -3,7 +3,7 @@ import numpy as np
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import nbunch_keys
+from .._utils import can_run, iterators_read_before_sums, nbunch_keys
 from ..exception import NetworkXError
 from .mixing import weighted
 
@@ -40,6 +40,7 @@ def _group_sums(values, groups, size):
     return rv
 
 
+@can_run(iterators_read_before_sums("average_degree_connectivity", "nodes"))
 def average_degree_connectivity(G, source="in+out", target="in+out", nodes=None, weight=None):
     if G.is_directed():
         if source not in _KINDS:

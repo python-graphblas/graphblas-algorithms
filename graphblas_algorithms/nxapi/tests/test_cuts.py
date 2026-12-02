@@ -1,5 +1,11 @@
+from collections.abc import Iterator
+
 import networkx as nx
 import pytest
+
+from graphblas_algorithms.interface import Dispatcher
+
+from ._overflow import graphblas_first
 
 SHAPES = {
     "a self-loop": lambda: nx.Graph([(0, 0), (0, 1), (1, 2), (2, 3)]),
@@ -148,7 +154,15 @@ def test_expansions_divide_by_the_set_sizes_as_given(name, args):
 def test_volume_nbunch_follows_networkx(make, weight, nodes):
     """A degree view over the nbunch skips an absent member and counts a repeat each time."""
     expected = _outcome(nx.volume, make(), nodes(), weight=weight)
-    got = _outcome(nx.volume, make(), nodes(), weight=weight, backend="graphblas")
+    if weight is not None and isinstance(nodes(), Iterator):
+        # Read before the sums are bounded, so left to NetworkX (see test_overflow.py).
+        assert "an iterator `S`" in Dispatcher.can_run(
+            "volume", (make(), nodes()), {"weight": weight}
+        )
+        with graphblas_first():
+            got = _outcome(nx.volume, make(), nodes(), weight=weight)
+    else:
+        got = _outcome(nx.volume, make(), nodes(), weight=weight, backend="graphblas")
     assert got == pytest.approx(expected)
 
 

@@ -3,7 +3,7 @@ from graphblas import Vector, binary
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from ._utils import nbunch_keys
+from ._utils import can_run, iterators_read_before_sums, nbunch_keys
 from .exception import NetworkXError
 
 __all__ = [
@@ -18,6 +18,7 @@ __all__ = [
 ]
 
 
+@can_run(iterators_read_before_sums("cut_size", "S", "T"))
 def cut_size(G, S, T=None, weight=None):
     is_multigraph = G.is_multigraph()
     G = to_graph(G, weight=weight)
@@ -35,6 +36,7 @@ def _counts(G, nbunch):
     return Vector.from_coo(ids, [1] * len(ids), dtype=int, size=len(G), dup_op=binary.plus)
 
 
+@can_run(iterators_read_before_sums("volume", "S"))
 def volume(G, S, weight=None):
     is_multigraph = G.is_multigraph()
     G = to_graph(G, weight=weight)
