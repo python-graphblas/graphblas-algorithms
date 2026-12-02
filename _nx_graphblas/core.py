@@ -149,6 +149,9 @@ _ADDITIONAL_DOCS = {
         "call raises OverflowError rather than add integer weights where the number of nodes\n"
         "times the heaviest absolute weight reaches 2**62, as a length could then pass 2**63."
     ),
+    "fast_could_be_isomorphic": (
+        "A directed graph is left to NetworkX, which raises NetworkXNotImplemented."
+    ),
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
     "group_closeness_centrality": "Unweighted: a call with `weight` is left to NetworkX.",
