@@ -1,10 +1,50 @@
+from math import ceil
+
+import numpy as np
 from graphblas import Vector, replace
 from graphblas.semiring import any_pair
 
+from .._bfs import _bfs_parent_levels
+
 __all__ = [
+    "bfs_edges",
     "bfs_layers",
+    "bfs_successors",
     "descendants_at_distance",
 ]
+
+
+def bfs_edges(G, source, *, reverse=False, depth_limit=None):
+    """Yield the edges of a breadth-first tree from `source`, level by level.
+
+    A node's parent is its neighbor on the level above that is first in node order; a level's
+    edges are sorted by parent and then by child, in node order.
+    """
+    id_to_key = G.id_to_key
+    if depth_limit is not None and depth_limit < len(G):
+        depth_limit = ceil(depth_limit)  # NetworkX walks on while `depth < depth_limit`
+    for child_ids, parent_ids in _bfs_parent_levels(
+        G, source, cutoff=depth_limit, transpose=reverse
+    ):
+        order = np.lexsort((child_ids, parent_ids))
+        for parent_id, child_id in zip(
+            parent_ids[order].tolist(), child_ids[order].tolist(), strict=True
+        ):
+            yield id_to_key[parent_id], id_to_key[child_id]
+
+
+def bfs_successors(G, source, *, depth_limit=None):
+    """Yield `(node, children)` for each node of `bfs_edges`'s tree that has children.
+
+    `(source, [])` when the source has none, as NetworkX does.
+    """
+    parent, children = source, []
+    for p, c in bfs_edges(G, source, depth_limit=depth_limit):
+        if p != parent:
+            yield parent, children
+            parent, children = p, []
+        children.append(c)
+    yield parent, children
 
 
 def bfs_layers(G, sources):

@@ -254,7 +254,9 @@ graphblas_algorithms.nxapi
 │   └── tournament_matrix
 ├── traversal
 │   └── breadth_first_search
+│       ├── bfs_edges
 │       ├── bfs_layers
+│       ├── bfs_successors
 │       └── descendants_at_distance
 └── triads
     └── is_triad

@@ -137,6 +137,33 @@ def _bfs_parent(G, source, target=None, *, cutoff=None, transpose=False, dtype=i
     return v
 
 
+def _bfs_parent_levels(G, source, *, cutoff=None, transpose=False):
+    """Yield `(child_ids, parent_ids)` for each level below `source`, nearest first.
+
+    `_bfs_parent`'s walk a level at a time: `min_first` over a frontier holding each node's own
+    index gives each newly reached node its neighbor on the level above that is first in node
+    order. The children come sorted.
+    """
+    index = G._key_to_id[source]
+    A = G.get_property("offdiag")
+    if transpose and G.is_directed():
+        A = A.T
+    n = A.nrows
+    seen = Vector(bool, n, name="seen")
+    q = Vector(int, n, name="q")
+    seen[index] = True
+    q[index] = index
+    min_first = semiring.min_first[int]
+    own_index = indexunary.index[int]
+    for _i in range(1, _get_cutoff(n, cutoff)):
+        q(~seen.S, replace) << min_first(q @ A)
+        if q.nvals == 0:
+            return
+        seen(q.S) << True
+        yield q.to_coo()
+        q << own_index(q)
+
+
 # TODO: benchmark this and the version commented out below
 def _bfs_plain_bidirectional(G, source):
     # Bi-directional BFS w/o symmetrizing the adjacency matrix
