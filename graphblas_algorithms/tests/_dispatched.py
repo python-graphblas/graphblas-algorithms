@@ -72,6 +72,7 @@ CALLS = {
     "adamic_adar_index": ("undirected", ([(0, 1), (0, 4)],)),
     "adjacency_matrix": ("undirected", ()),
     "all_pairs_bellman_ford_path_length": ("undirected", ()),
+    "all_pairs_dijkstra_path_length": ("undirected", ()),
     "all_pairs_shortest_path_length": ("undirected", ()),
     "ancestors": ("dag", (3,)),
     "average_clustering": ("undirected", ()),

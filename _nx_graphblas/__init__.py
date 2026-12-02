@@ -32,6 +32,7 @@ _functions = (
     "adamic_adar_index",
     "adjacency_matrix",
     "all_pairs_bellman_ford_path_length",
+    "all_pairs_dijkstra_path_length",
     "all_pairs_shortest_path_length",
     "ancestors",
     "average_clustering",
