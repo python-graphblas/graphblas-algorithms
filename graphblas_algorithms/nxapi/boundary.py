@@ -1,6 +1,9 @@
 import itertools
 
+from graphblas import binary, dtypes, unary
+
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.classes import _utils
 from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 
@@ -17,7 +20,15 @@ def edge_boundary(G, nbunch1, nbunch2=None, data=False, keys=False, default=None
         requested = None
     else:
         requested = data
+    source = G
     G = to_graph(G, weight=requested)
+    if data and G._weight is not None:
+        if hasattr(source, "_adj"):
+            # Called with a NetworkX graph, not through the dispatcher, which notes this itself.
+            _utils.note_values(G, source, G._weight)
+        # The values are yielded as they are, so they must come back from the matrix as given.
+        if (reason := _utils.unexact(G, G._weight)) is not None:
+            raise NotImplementedError(f"Edge attribute {G._weight!r} {reason}; networkx serves it")
     attribute = G._weight if data is True else requested
     # A graph with no values has none to yield: `data=True` gives an empty mapping per edge
     # and a named attribute the caller's default, as in NetworkX.
@@ -37,8 +48,14 @@ def edge_boundary(G, nbunch1, nbunch2=None, data=False, keys=False, default=None
         held = [{} for _ in us] if attribute is None else [{attribute: val} for val in values]
         it = zip(us, vs, held, strict=True)
     else:
-        # A named attribute yields the value itself, not a mapping.
+        # A named attribute yields the value itself, not a mapping, and `default` for an edge
+        # without it, as in NetworkX.
         held = [default] * len(us) if values is None else values
+        if values is not None and (missing := _utils.missing(G, data)) is not None:
+            present = unary.one[dtypes.BOOL](result).new()
+            present(binary.pair(result & missing).new().S) << False
+            flags = present.to_coo(rows=False, columns=False)[2].tolist()
+            held = [value if has else default for value, has in zip(values, flags, strict=True)]
         it = zip(us, vs, held, strict=True)
     if is_multigraph:
         # Edge weights indicate number of times to repeat edges

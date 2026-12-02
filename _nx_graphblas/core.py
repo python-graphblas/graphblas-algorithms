@@ -143,6 +143,15 @@ _ADDITIONAL_DOCS = {
         "in node order, then by their second ends in node order, which may differ from the order\n"
         "of `G.edges()`."
     ),
+    "edge_boundary": (
+        "With `data` naming an attribute, an edge without it gives `default`, as in NetworkX.\n"
+        "Values a matrix might not give back as they are, an int past 2**53 among floats or an\n"
+        "int outside int64, are left to NetworkX, and so is a conversion NetworkX cached for\n"
+        "another name that adds the values, which did not check them. The values held are of\n"
+        "one type, so an int among floats comes back as an equal float, and True as 1 or 1.0.\n"
+        "`data=True` is served where every edge carries the same one numeric attribute, or none;\n"
+        "other graphs, and an attribute that is not a number, are left to NetworkX."
+    ),
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
         'cycle is answered where NetworkX\'s Dijkstra raises "Contradictory paths found", and the\n'

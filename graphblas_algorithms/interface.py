@@ -147,6 +147,11 @@ def _edge_value_problem(graph, attr):
     return None
 
 
+# Names that yield each edge's attribute value rather than add it: `edge_boundary(data=...)`.
+# The matrix holds 1 for an edge without the attribute; these give that edge the call's default.
+_YIELDS_VALUES = {"edge_boundary"}
+
+
 def _unrebuildable(graph, weight, preserve_edge_attrs, *, keeps_node_data=True):
     """Why a graph rebuilt from `graph` would not carry what NetworkX's own result does.
 
@@ -467,7 +472,7 @@ class Dispatcher:
         name=None,
         graph_name=None,
     ):
-        from .classes import DiGraph, Graph
+        from .classes import DiGraph, Graph, _utils
 
         # Each refusal is a NotImplementedError, the one exception NetworkX falls back on here.
         if not hasattr(graph, "is_directed") or not hasattr(graph, "adj"):
@@ -491,11 +496,14 @@ class Dispatcher:
                     "Multiple edge attributes is not implemented (bad value for edge_attrs)"
                 )
             [[weight, default]] = edge_attrs.items()
-            if default is not None and default != 1:
+            # A name that yields the values themselves gives an edge without the attribute its
+            # `default`, whatever it is; the others add weights, and read a missing one as 1.
+            if name not in _YIELDS_VALUES and default is not None and default != 1:
                 raise NotImplementedError(f"edge default != 1 is not implemented; got {default}")
 
         declared = _declared(name)
-        if preserve_edge_attrs or declared.rebuilds_input:
+        rebuilt = preserve_edge_attrs or declared.rebuilds_input
+        if rebuilt:
             # `can_run` asks the same before a dispatched call; a direct caller is asked here.
             weight, reason = _unrebuildable(
                 graph, weight, preserve_edge_attrs, keeps_node_data=declared.rebuilds_input
@@ -520,6 +528,14 @@ class Dispatcher:
             raise NotImplementedError(
                 f"Edge attribute {weight!r} has values a GraphBLAS matrix cannot hold: {exc}"
             ) from exc
+        if weight is not None and name in _YIELDS_VALUES:
+            _utils.note_values(G, graph, weight)
+        elif weight is not None and name is not None and not rebuilt:
+            # NetworkX may serve this conversion to a name that yields the values, which then
+            # leaves the call to NetworkX: nothing here noted the edges without them or checked
+            # them. A rebuild's conversion was checked above, and every edge carries them. One
+            # made for no name is the caller's to hold, and is read as it is.
+            _utils.note_unchecked(G, weight, name)
         # A rebuilt graph keeps the graph attributes too, which NetworkX before 3.7 does not
         # ask for on `reverse` when its conversion cache is off.
         if preserve_graph_attrs or declared.rebuilds_input:

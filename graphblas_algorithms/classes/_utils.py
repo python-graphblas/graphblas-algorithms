@@ -87,6 +87,88 @@ def from_networkx(cls, G, weight=None, dtype=None):
     return rv
 
 
+def note_values(G, graph, weight):
+    """Note in `G`'s cache what a name that yields `weight`'s values needs from `graph`.
+
+    For `G` converted from the NetworkX `graph`, one pass over its edges notes two things.
+    Which edges lack `weight` (`missing`): the conversion gives them 1, as NetworkX reads a
+    missing weight, where such a name gives them its default. And why a value present would
+    not come back from `G`'s matrix as it was given (`unexact`), if one would not.
+    """
+    key_to_id = G._key_to_id
+    rows = []
+    cols = []
+    values = []
+    for u, nbrs in graph._adj.items():
+        for v, datadict in nbrs.items():
+            if weight in datadict:
+                values.append(datadict[weight])
+            else:
+                rows.append(key_to_id[u])
+                cols.append(key_to_id[v])
+    if rows:
+        n = len(key_to_id)
+        G._cache["missing", weight] = Matrix.from_coo(
+            rows, cols, True, nrows=n, ncols=n, dtype=dtypes.BOOL
+        )
+    if (reason := _changed_values(values, G._A.dtype)) is not None:
+        G._cache["unexact", weight] = reason
+
+
+def note_unchecked(G, weight, name):
+    """Note that `G`, converted for `name`, has neither of `note_values`' notes for `weight`."""
+    G._cache["unexact", weight] = f"was converted for {name}, which did not check its values"
+
+
+def missing(G, weight):
+    """The edges of `G` whose `weight` was missing (from `note_values`), or None."""
+    return G._cache.get(("missing", weight))
+
+
+def unexact(G, weight):
+    """Why `G`'s values of `weight` may not be those it was given, or None if they are.
+
+    From `note_values` or `note_unchecked`. A graph built otherwise, as by a caller who holds
+    its values already, is read as it is.
+    """
+    return G._cache.get(("unexact", weight))
+
+
+def _changed_values(values, dtype):
+    """Why a matrix of `dtype` built from `values` would not give each back as it is, or None.
+
+    It may change an int: one past 2**53 in a float or complex matrix (2**53 + 1 beside a float
+    comes back as 9007199254740992.0), and one outside int64 (2**63 comes back as a float, or
+    as a uint64). Either is refused, whether or not it rounds. A value of a type GraphBLAS has
+    no type for (a numpy time, a long double, or anything not a number) is refused too.
+    A change of type alone is not: 3 beside a float comes back as 3.0, and True as 1 or 1.0.
+    """
+    # numpy gives a long double its own type even where it is a double
+    foreign = (
+        np.timedelta64,
+        np.datetime64,
+        *({np.longdouble, np.clongdouble} - {np.float64, np.complex128}),
+    )
+    int_kinds = []
+    for kind in set(map(type, values)):
+        if issubclass(kind, foreign):
+            return f"has a value of type {kind.__name__}, which GraphBLAS has no type for"
+        if issubclass(kind, int | np.integer):  # bool subclasses int
+            int_kinds.append(kind)
+        elif not issubclass(kind, float | complex | np.number | np.bool_):
+            return f"has a value of type {kind.__name__}, which a GraphBLAS matrix does not hold"
+    if not int_kinds:
+        return None
+    ints = [int(value) for value in values if isinstance(value, tuple(int_kinds))]
+    lo = min(ints)
+    hi = max(ints)
+    if lo < -(2**63) or hi >= 2**63:
+        return f"has an int outside int64, which its {dtype.name} matrix may not give back as it is"
+    if dtype.np_type.kind in "fc" and max(-lo, hi) > 2**53:
+        return f"has an int past 2**53, which its {dtype.name} matrix may not give back as it is"
+    return None
+
+
 ##############
 # Properties #
 ##############
