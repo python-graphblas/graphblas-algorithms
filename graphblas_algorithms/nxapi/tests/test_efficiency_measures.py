@@ -58,6 +58,16 @@ def test_local_efficiency_matches_networkx(graph):
     assert_same(nx.local_efficiency(G, backend="graphblas"), nx.local_efficiency(G))
 
 
+def test_local_efficiency_is_the_mean_of_networkx_s_subgraph_efficiencies():
+    """Within 1e-12 of the correctly rounded mean of NetworkX's per-node efficiencies."""
+    G = nx.gnm_random_graph(300, 3000, seed=5)
+    terms = [nx.global_efficiency(G.subgraph(G[v])) for v in G]
+    exact = math.fsum(terms) / len(G)
+    got = nx.local_efficiency(G, backend="graphblas")
+    assert type(got) is float
+    assert math.isclose(got, exact, rel_tol=1e-12)
+
+
 def test_local_efficiency_in_chunks_of_one_node(monkeypatch):
     from graphblas_algorithms.algorithms import efficiency_measures
 

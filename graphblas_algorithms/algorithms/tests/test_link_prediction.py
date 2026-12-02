@@ -74,6 +74,27 @@ def test_a_common_neighbor_of_degree_one_is_inf_for_adamic_adar():
     assert np.isfinite(rv[1:]).all()
 
 
+def test_adamic_adar_weights_are_one_over_the_log_of_the_degree():
+    """Within 1e-12 of NetworkX's `1 / math.log(degree)`; inf at degree 1, with no warning."""
+    import math
+    import warnings
+
+    G = nx.star_graph(5)  # degrees 5 and 1
+    G.add_edges_from((i, j) for i in range(6, 40) for j in range(i + 1, i + 1 + i % 7))
+    G = Graph.from_networkx(G)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        weights = link_prediction._neighbor_weights(G, "adamic_adar")
+    ids, values = weights.to_coo()
+    degrees = link_prediction._degrees(G)[ids]
+    assert set(degrees.tolist()) >= {1, 2, 5}
+    for degree, value in zip(degrees.tolist(), values.tolist(), strict=True):
+        if degree == 1:
+            assert value == np.inf
+        else:
+            assert value == pytest.approx(1 / math.log(degree), rel=1e-12)
+
+
 def test_common_neighbor_centrality_distances():
     G = _graph()
     n = len(G)

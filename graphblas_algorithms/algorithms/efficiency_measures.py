@@ -46,9 +46,9 @@ def local_efficiency(G):
     for lo, hi in _chunks(sizes[owners]):
         _add_inverse_lengths(totals, owners[lo:hi], starts[lo:hi], A, G.get_property("offdiag"))
     pairs = sizes * (sizes - 1)
-    # Summed in node order, as NetworkX sums the subgraphs' efficiencies.
     efficiencies = np.divide(totals, pairs, out=np.zeros(n), where=pairs > 0)
-    return sum(efficiencies.tolist()) / n
+    # A Python float, so that the null graph divides by zero, as NetworkX's mean does.
+    return float(efficiencies.sum()) / n
 
 
 def _chunks(costs):

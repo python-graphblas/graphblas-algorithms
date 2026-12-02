@@ -125,7 +125,10 @@ _ADDITIONAL_DOCS = {
     "center": _ECCENTRICITY_BOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
     "common_neighbor_centrality": (
-        "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
+        "A numpy float64 `alpha`, and a numpy float32 from 0 to 1, are served as a Python float:\n"
+        "the scores are Python floats where NetworkX's are numpy scalars, and with a float32\n"
+        "they are within a relative 1e-6 of NetworkX's float32 ones. Any other `alpha` that is\n"
+        "not a Python int or float, unless it equals 1, is left to NetworkX."
     ),
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _ECCENTRICITY_BOUNDS,
