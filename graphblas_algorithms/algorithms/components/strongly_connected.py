@@ -219,7 +219,8 @@ def _reach(index, M, avoid, budget):
     """The nodes `index` reaches along `M` without stepping onto a node of `avoid`."""
     n = M.nrows
     seen = _visited(avoid.dup(name="seen"))
-    reached = _visited(Vector(bool, n, name="reached"))
+    # With nothing to avoid, what the walk has seen is what it has reached.
+    reached = _visited(Vector(bool, n, name="reached")) if avoid.nvals else seen
     q = Vector(bool, n, name="q")
     seen[index] = True
     reached[index] = True
@@ -232,7 +233,8 @@ def _reach(index, M, avoid, budget):
         if not budget.spend(_WALK_ROUND, q.nvals):
             raise _Wasteful
         seen(q.S) << True
-        reached(q.S) << True
+        if reached is not seen:
+            reached(q.S) << True
 
 
 def _coloring(A, budget):
