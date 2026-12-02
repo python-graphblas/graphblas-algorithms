@@ -1,5 +1,7 @@
 """Negative cycles and unreachable nodes in the floyd_warshall and bellman_ford names."""
 
+from contextlib import contextmanager
+
 import networkx as nx
 import numpy as np
 import pytest
@@ -414,3 +416,87 @@ def test_floyd_warshall_without_a_negative_cycle_processes_every_node(name, oute
     got = getattr(nxapi, name)(convert(G))
     assert distances(got) == pytest.approx(distances(want))
     assert len(outer_products) == 98
+
+
+# negative_edge_cycle on a frozen graph or view. NetworkX joins a new node to every node for
+# the while it walks, which a frozen graph refuses with NetworkXError.
+FROZEN_FORMS = {
+    "nx.freeze": lambda G: nx.freeze(G.copy()),
+    "subgraph view": lambda G: G.subgraph(list(G)),
+    "edge_subgraph view": lambda G: G.edge_subgraph(list(G.edges)),
+    "restricted_view": lambda G: nx.restricted_view(G, [], []),
+    "to_directed view": lambda G: G.to_directed(as_view=True),
+    "reverse view": lambda G: nx.reverse_view(G) if G.is_directed() else None,
+}
+CYCLE_GRAPHS = {
+    "directed, a negative cycle": nx.DiGraph(
+        [
+            (0, 1, {"weight": 1}),
+            (1, 2, {"weight": -3}),
+            (2, 0, {"weight": 1}),
+            (2, 3, {"weight": 2}),
+        ]
+    ),
+    "directed, no negative cycle": nx.DiGraph(
+        [(0, 1, {"weight": 1}), (1, 2, {"weight": 3}), (2, 0, {"weight": 1}), (2, 3, {"weight": 2})]
+    ),
+    "undirected, a negative edge": nx.Graph([(0, 1, {"weight": 1}), (1, 2, {"weight": -1})]),
+    "undirected, no negative edge": nx.Graph([(0, 1, {"weight": 1}), (1, 2, {"weight": 2.5})]),
+    "directed, only a negative self-loop": nx.DiGraph([(0, 0, {"weight": -1})]),
+    "undirected, only a negative self-loop": nx.Graph([(0, 0, {"weight": -1})]),
+}
+
+
+def negative_cycle_outcome(H, **kwargs):
+    try:
+        return "value", nx.negative_edge_cycle(H, **kwargs)
+    except NotImplementedError:
+        return "declined", None
+    except nx.NetworkXError as exc:
+        return "raised", str(exc)
+
+
+@contextmanager
+def algos_first():
+    """Put graphblas first for "algos", `fallback_to_nx` off: a declined call goes to NetworkX."""
+    config = nx.config.backend_priority
+    before, fallback = list(config.algos), nx.config.fallback_to_nx
+    config.algos, nx.config.fallback_to_nx = ["graphblas"], False
+    try:
+        yield
+    finally:
+        config.algos, nx.config.fallback_to_nx = before, fallback
+
+
+@pytest.mark.parametrize("graph", sorted(CYCLE_GRAPHS))
+@pytest.mark.parametrize("form", sorted(FROZEN_FORMS))
+def test_negative_edge_cycle_on_a_frozen_graph_raises_as_networkx_does(form, graph):
+    G = CYCLE_GRAPHS[graph]
+    if FROZEN_FORMS[form](G) is None:
+        pytest.skip("a reverse view needs a directed graph")
+    want = negative_cycle_outcome(FROZEN_FORMS[form](G), backend="networkx")
+    assert want == ("raised", "Frozen graph can't be modified")
+    assert negative_cycle_outcome(FROZEN_FORMS[form](G), backend="graphblas") == ("declined", None)
+    with algos_first():
+        assert negative_cycle_outcome(FROZEN_FORMS[form](G)) == want
+
+
+@pytest.mark.parametrize("form", ["nx.freeze", "subgraph view", "restricted_view"])
+def test_negative_edge_cycle_on_a_frozen_graph_without_edges_is_false(form):
+    """NetworkX answers an edgeless graph before it would add the node."""
+    G = nx.DiGraph()
+    G.add_nodes_from(range(4))
+    want = negative_cycle_outcome(FROZEN_FORMS[form](G), backend="networkx")
+    assert want == ("value", False)
+    assert negative_cycle_outcome(FROZEN_FORMS[form](G), backend="graphblas") == want
+
+
+@pytest.mark.parametrize("graph", sorted(CYCLE_GRAPHS))
+def test_negative_edge_cycle_on_a_graph_that_can_change_is_served(graph):
+    G = CYCLE_GRAPHS[graph]
+    want = negative_cycle_outcome(G.copy(), backend="networkx")
+    assert want[0] == "value"
+    assert want[1] is ("negative" in graph and "no negative" not in graph)
+    assert negative_cycle_outcome(G.copy(), backend="graphblas") == want
+    with algos_first():
+        assert negative_cycle_outcome(G.copy()) == want

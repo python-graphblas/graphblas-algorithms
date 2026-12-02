@@ -170,7 +170,10 @@ _ADDITIONAL_DOCS = {
         "neighbors induce long paths (the hub of a wheel) is no faster than in NetworkX; the\n"
         "memory stays bounded."
     ),
-    "negative_edge_cycle": _PATH_OVERFLOW,
+    "negative_edge_cycle": (
+        "A frozen graph or view with an edge is left to NetworkX, which raises NetworkXError\n"
+        "there, as it adds a node to the graph for a while.\n" + _PATH_OVERFLOW
+    ),
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
