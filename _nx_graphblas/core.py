@@ -65,6 +65,10 @@ _PARAM_DOCS = {
 }
 
 # NetworkX adds integer weights as Python integers; here they are 64-bit (`checked_sum_type`).
+_OWN_EDGE_READERS = (
+    "A graph whose class has its own `neighbors`, `successors`, `predecessors`, `in_degree`,\n"
+    "`adjacency` or `__getitem__` is left to NetworkX, which reads its edges through them."
+)
 _PATH_OVERFLOW = (
     "Raises OverflowError rather than add integer weights where the number of nodes times the\n"
     "heaviest absolute weight reaches 2**62, as a length could then pass 2**63."
@@ -128,6 +132,7 @@ _ADDITIONAL_DOCS = {
         "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
     ),
     "cut_size": _SUM_OVERFLOW + ".",
+    "dag_longest_path_length": _OWN_EDGE_READERS,
     "diameter": _ECCENTRICITY_BOUNDS,
     "eccentricity": "A precomputed `sp`, and the null graph, are left to NetworkX.\n"
     + _NEGATIVE_EDGES
@@ -155,11 +160,13 @@ _ADDITIONAL_DOCS = {
     "gutman_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
     "harmonic_centrality": _NEGATIVE_EDGES,
+    "has_cycle": _OWN_EDGE_READERS,
     "harmonic_diameter": "A precomputed `sp` is left to NetworkX.\n" + _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
+    "is_directed_acyclic_graph": _OWN_EDGE_READERS,
     "hyper_wiener_index": _LENGTH_SUM_OVERFLOW,
     "k_core": _CORE_SUBGRAPH,
     "k_corona": _CORE_SUBGRAPH,
@@ -176,6 +183,15 @@ _ADDITIONAL_DOCS = {
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
+    "topological_generations": (
+        "The generations are NetworkX's; the order of the nodes within each may differ from\n"
+        "NetworkX's. A graph changed while the generator is read is met as NetworkX meets it.\n"
+        + _OWN_EDGE_READERS
+    ),
+    "topological_sort": (
+        "A topological order that may differ from NetworkX's: the nodes come generation by\n"
+        "generation, as `topological_generations` gives them.\n" + _OWN_EDGE_READERS
+    ),
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES + "\n" + _LENGTH_SUM_OVERFLOW,
 }
