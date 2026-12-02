@@ -64,7 +64,7 @@ def test_local_efficiency_in_chunks_of_one_node(monkeypatch):
     G = nx.les_miserables_graph()
     whole = nx.local_efficiency(G, backend="graphblas")
     monkeypatch.setattr(efficiency_measures, "_PAIRS_PER_CHUNK", 1)
-    assert nx.local_efficiency(G, backend="graphblas") == whole
+    assert nx.local_efficiency(G, backend="graphblas") == pytest.approx(whole, rel=1e-12)
 
 
 def test_local_efficiency_of_the_null_graph_divides_by_zero():

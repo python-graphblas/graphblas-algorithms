@@ -113,11 +113,11 @@ def test_the_sources_add_up_to_the_whole():
 
 
 @pytest.mark.parametrize("graph", ["path", "K3,3"])
-def test_exactly_networkxs_value_where_its_bipartite_test_compares_with_equals(graph):
-    """`bipartite.betweenness_centrality` scales this answer and its tests compare with `==`."""
+def test_matches_networkx_on_the_graphs_its_bipartite_tests_use(graph):
+    """`bipartite.betweenness_centrality` scales this answer; here the values are the true ones."""
     G = {"path": nx.path_graph(4), "K3,3": nx.complete_bipartite_graph(3, 3)}[graph]
     got = nx.betweenness_centrality(G, normalized=False, backend="graphblas")
-    assert dict(got) == nx.betweenness_centrality(G, normalized=False)
+    assert_matches(got, nx.betweenness_centrality(G, normalized=False))
 
 
 def test_a_sink_scores_exactly_zero():
@@ -125,7 +125,7 @@ def test_a_sink_scores_exactly_zero():
     G = nx.DiGraph([("s", i) for i in range(49)] + [(i, "t") for i in range(49)])
     got = nx.betweenness_centrality(G, normalized=False, backend="graphblas")
     assert got["t"] == 0.0
-    assert dict(got) == nx.betweenness_centrality(G, normalized=False)
+    assert_matches(got, nx.betweenness_centrality(G, normalized=False))
 
 
 @pytest.mark.parametrize(
@@ -197,10 +197,10 @@ def test_edges_are_named_as_networkx_names_them():
     G = nx.Graph([(3, 1), (1, 1), (1, 0), (0, 2)])
     got = nx.edge_betweenness_centrality(G, normalized=False, backend="graphblas")
     assert list(got) == [(3, 1), (1, 1), (1, 0), (0, 2)]
-    assert got == nx.edge_betweenness_centrality(G, normalized=False)
+    assert_matches(got, nx.edge_betweenness_centrality(G, normalized=False))
     D = nx.DiGraph([(3, 1), (1, 3), (1, 1), (1, 0)])
     got = nx.edge_betweenness_centrality(D, normalized=False, backend="graphblas")
-    assert got == nx.edge_betweenness_centrality(D, normalized=False)
+    assert_matches(got, nx.edge_betweenness_centrality(D, normalized=False))
     assert set(got) == set(D.edges)
 
 

@@ -10,7 +10,7 @@ from graphblas_algorithms.nxapi.exception import NetworkXNotImplemented
 
 
 def norm(result):
-    return {k: round(v, 9) if isinstance(v, float) else v for k, v in dict(result).items()}
+    return dict(result)
 
 
 def _plus_isolated(G, node):
@@ -33,7 +33,9 @@ CASES = {
 @pytest.mark.parametrize("case", sorted(CASES))
 def test_square_clustering_matches_networkx(case):
     G = CASES[case]()
-    assert norm(nxapi.square_clustering(Graph.from_networkx(G))) == norm(nx.square_clustering(G))
+    assert norm(nxapi.square_clustering(Graph.from_networkx(G))) == pytest.approx(
+        norm(nx.square_clustering(G)), rel=1e-12
+    )
 
 
 @pytest.mark.parametrize("case", sorted(CASES))
@@ -42,7 +44,7 @@ def test_square_clustering_subset_matches_networkx(case):
     G = CASES[case]()
     for node in G:
         got = nxapi.square_clustering(Graph.from_networkx(G), [node])
-        assert norm(got) == norm(nx.square_clustering(G, [node]))
+        assert norm(got) == pytest.approx(norm(nx.square_clustering(G, [node])), rel=1e-12)
         assert set(dict(got)) == {node}
 
 
@@ -59,8 +61,12 @@ def test_square_clustering_reads_no_edge_values():
     G = nx.Graph()
     G.add_weighted_edges_from([(0, 1, 1), (1, 2, 2), (0, 2, 3), (2, 3, 1), (1, 3, 9), (3, 4, 0.5)])
     GB = Graph.from_networkx(G, weight="weight")
-    assert norm(nxapi.square_clustering(GB)) == norm(nx.square_clustering(G))
-    assert norm(nxapi.square_clustering(GB, [0, 1])) == norm(nx.square_clustering(G, [0, 1]))
+    assert norm(nxapi.square_clustering(GB)) == pytest.approx(
+        norm(nx.square_clustering(G)), rel=1e-12
+    )
+    assert norm(nxapi.square_clustering(GB, [0, 1])) == pytest.approx(
+        norm(nx.square_clustering(G, [0, 1])), rel=1e-12
+    )
     assert nxapi.square_clustering(GB, 1) == pytest.approx(nx.square_clustering(G, 1))
 
 
