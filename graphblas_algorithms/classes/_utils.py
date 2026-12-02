@@ -81,10 +81,28 @@ def from_networkx(cls, G, weight=None, dtype=None):
     rv._key_to_id = {k: i for i, k in enumerate(G)}
     if rv._key_to_id:
         rv._A = gb.io.from_networkx(G, nodelist=rv._key_to_id, weight=weight, dtype=dtype)
+        if weight is not None and not G.is_directed():
+            _put_self_loop_weights(rv._A, G, rv._key_to_id, weight)
     else:
         rv._A = Matrix(dtype if dtype is not None else float)
     rv._weight = weight
     return rv
+
+
+def _put_self_loop_weights(A, G, key_to_id, weight):
+    """Store each self-loop's own weight in `A`, the matrix of the undirected graph `G`.
+
+    NetworkX's `to_scipy_sparse_array` adds each edge in both directions and then each
+    self-loop's weight negated, so a self-loop's entry is `w + w - w`: NaN for inf or -inf,
+    and inf where `w + w` overflows.
+    """
+    import networkx as nx
+
+    loops = [(key_to_id[u], w) for u, _, w in nx.selfloop_edges(G, data=weight, default=1)]
+    if loops:
+        ids, weights = zip(*loops, strict=True)
+        D = Matrix.from_coo(ids, ids, weights, dtype=A.dtype, nrows=A.nrows, ncols=A.ncols)
+        A(D.S) << D
 
 
 ##############
