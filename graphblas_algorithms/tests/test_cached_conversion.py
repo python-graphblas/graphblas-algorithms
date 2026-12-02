@@ -63,7 +63,8 @@ def _probes():
     on unweighted graphs are called so here too, so this differential says nothing about them.
     """
     out = []
-    for name, (kind, args) in sorted(CALLS.items()):
+    for name in sorted(dispatcher_functions()):
+        kind, args = CALLS[name]
         out.append((name, "as declared", kind, args, {}))
         variant = _asks_for_no_edge_data(name)
         if variant is not None:
