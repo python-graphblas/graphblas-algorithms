@@ -54,6 +54,9 @@ class NodeSet(MutableSet):
         idx = self._key_to_id[value]
         del self.vector[idx]
 
+    def __repr__(self):
+        return _utils.set_repr(self)
+
     # Override other MutableSet methods
     def __eq__(self, other):
         if isinstance(other, NodeSet):

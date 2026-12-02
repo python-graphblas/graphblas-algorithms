@@ -1,7 +1,64 @@
+from collections.abc import Mapping
+from itertools import islice
+
 import graphblas as gb
 import numpy as np
-from graphblas import Matrix, Vector, binary
+from graphblas import Matrix, Vector, binary, dtypes, unary
 from graphblas.core.matrix import TransposedMatrix
+
+
+class _Preserve:
+    """The value of `weight` that means "whatever values this graph already carries"."""
+
+    __slots__ = ()
+
+    def __repr__(self):
+        return "PRESERVE"
+
+
+PRESERVE = _Preserve()
+
+
+def _structure_of(G):
+    """`G` with its values replaced by integer ones, and a cache of its own.
+
+    The matrix is the one a conversion with no weight builds, dtype included. The fresh cache
+    matters as much: a weighted graph's cached properties (and answers a wrapper cached with
+    `_cacheit`) were computed from its values.
+    """
+    A = G._A.apply(unary.one).new(dtype=dtypes.INT64, name="structure")
+    rv = type(G)(A, key_to_id=G._key_to_id)
+    rv.graph.update(G.graph)
+    return rv
+
+
+def _has_no_values_to_drop(G):
+    """Whether `G` has no entries, or holds integer ones as a conversion with no weight builds."""
+    A = G._A
+    if not A.nvals:
+        return True
+    if A.dtype != dtypes.INT64:
+        return False
+    value = G.get_property("iso_value")
+    return value is not None and value.value == 1
+
+
+def drop_unrequested_values(G, weight):
+    """`G` as a call that asked for `weight` may see it: its values only if `weight` names them.
+
+    A graph holds one set of values and the name of the attribute they came from (`G._weight`,
+    None when nothing named them, as for a graph built from a Matrix without `weight=`). A call
+    reads them only when its `weight` is that name; every other call gets weights of 1, as
+    NetworkX reads a missing attribute. NetworkX's conversion cache is one way a graph with
+    other values arrives: it serves a conversion to a later call that asks for less. `PRESERVE`
+    is for the wrappers that rebuild their input and so want whatever values it holds.
+    """
+    if weight is PRESERVE or (weight is not None and weight == G._weight):
+        return G
+    if _has_no_values_to_drop(G):
+        return G  # the usual unweighted conversion is not copied
+    return G._cacheit("structure", _structure_of, G)
+
 
 ################
 # Classmethods #
@@ -9,6 +66,14 @@ from graphblas.core.matrix import TransposedMatrix
 
 
 def from_networkx(cls, G, weight=None, dtype=None):
+    if weight is PRESERVE:
+        # Reached only by a direct call: through the dispatcher the graph is already converted.
+        # So the graph is read, and refused, as the dispatcher reads one it is asked to preserve.
+        from ..interface import _unrebuildable
+
+        weight, reason = _unrebuildable(G, None, preserve_edge_attrs=True)
+        if reason is not None:
+            raise NotImplementedError(reason)
     rv = cls()
     rv._key_to_id = {k: i for i, k in enumerate(G)}
     if rv._key_to_id:
@@ -117,7 +182,12 @@ def vector_to_dict(self, v, *, mask=None, fill_value=None):
     elif fill_value is not None and v.nvals < v.size:
         v(mask=~v.S) << fill_value
     id_to_key = self.id_to_key
-    return {id_to_key[index]: value for index, value in zip(*v.to_coo(sort=False), strict=True)}
+    # Python scalars, as `vector_to_list` gives: NetworkX rejects a numpy scalar in a result.
+    indices, values = v.to_coo(sort=False)
+    return {
+        id_to_key[index]: value
+        for index, value in zip(indices.tolist(), values.tolist(), strict=True)
+    }
 
 
 def vector_to_list(self, v, *, values_are_keys=False):
@@ -195,15 +265,19 @@ def matrix_to_dicts(self, A, *, use_row_index=False, use_column_index=False, val
         rows = d["rows"].tolist()
         col_indices = d["col_indices"].tolist()
     indptr = d["indptr"]
-    values = d["values"].tolist()
+    values = d["values"]
+    if d["is_iso"]:
+        values = np.broadcast_to(values, len(col_indices))  # an iso export holds one value
+    values = values.tolist()
     id_to_key = self.id_to_key
     if values_are_keys:
         values = [id_to_key[val] for val in values]
-    it = zip(rows, np.lib.stride_tricks.sliding_window_view(indptr, 2).tolist(), strict=True)
+    # Not a sliding window over `indptr`: a matrix with no entries has a one-element `indptr`.
+    it = zip(rows, indptr[:-1].tolist(), indptr[1:].tolist(), strict=True)
     if use_row_index and use_column_index:
         return {
             row: dict(zip(col_indices[start:stop], values[start:stop], strict=True))
-            for row, (start, stop) in it
+            for row, start, stop in it
         }
     if use_row_index:
         return {
@@ -211,19 +285,19 @@ def matrix_to_dicts(self, A, *, use_row_index=False, use_column_index=False, val
                 id_to_key[col]: val
                 for col, val in zip(col_indices[start:stop], values[start:stop], strict=True)
             }
-            for row, (start, stop) in it
+            for row, start, stop in it
         }
     if use_column_index:
         return {
             id_to_key[row]: dict(zip(col_indices[start:stop], values[start:stop], strict=True))
-            for row, (start, stop) in it
+            for row, start, stop in it
         }
     return {
         id_to_key[row]: {
             id_to_key[col]: val
             for col, val in zip(col_indices[start:stop], values[start:stop], strict=True)
         }
-        for row, (start, stop) in it
+        for row, start, stop in it
     }
 
 
@@ -272,3 +346,38 @@ def renumber_key_to_id(self, indices):
     # Alternative (about the same performance)
     # keys = self.list_to_keys(indices)
     # return dict(zip(keys, range(len(indices)), strict=True))
+
+
+#########
+# Reprs #
+#########
+
+# A map prints as the dict NetworkX would return, and a NodeSet in set notation, unless it holds
+# more than this many entries, as a result over every node of a large graph does; then it prints
+# the first few entries at each level and "...", as numpy summarizes an array past 1000 elements.
+_REPR_THRESHOLD = 1000
+_REPR_EDGEITEMS = 3
+
+
+def dict_repr(m, entries, summarize=None):
+    """`m` as its dict would print; `entries` counts the entries of nested maps too."""
+    if summarize is None:
+        summarize = entries > _REPR_THRESHOLD
+    items, more = m.items(), ""
+    if summarize and len(m) > _REPR_EDGEITEMS:
+        items, more = islice(items, _REPR_EDGEITEMS), ", ..."
+    parts = [
+        f"{key!r}: {dict_repr(val, len(val), summarize) if isinstance(val, Mapping) else repr(val)}"
+        for key, val in items
+    ]
+    return "{" + ", ".join(parts) + more + "}"
+
+
+def set_repr(s):
+    """`s` in set notation, in node order."""
+    if not s:
+        return "set()"
+    keys, more = iter(s), ""
+    if len(s) > _REPR_THRESHOLD:
+        keys, more = islice(keys, _REPR_EDGEITEMS), ", ..."
+    return "{" + ", ".join(map(repr, keys)) + more + "}"

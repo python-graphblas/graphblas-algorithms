@@ -225,3 +225,41 @@ def test_pagerank_adds_integer_out_weights_in_floats(value):
     G.add_edge(2, 0, weight=1)
     got = nx.pagerank(G, backend="graphblas")
     assert dict(got) == pytest.approx(nx.pagerank(G), rel=1e-6)
+
+
+def _weighted_directed():
+    return nx.DiGraph(
+        [
+            (1, 2, {"weight": 1.0}),
+            (1, 3, {"weight": 9.0}),
+            (2, 3, {"weight": 1.0}),
+            (3, 1, {"weight": 1.0}),
+        ]
+    )
+
+
+def _weighted_undirected():
+    return nx.Graph([(1, 2, {"weight": 1.0}), (2, 3, {"weight": 9.0}), (3, 1, {"weight": 1.0})])
+
+
+def _weighted_with_a_dangling_node():
+    G = _weighted_directed()
+    G.add_node(4)  # no out-edges, so it takes the restart branch
+    return G
+
+
+@pytest.mark.parametrize(
+    "make",
+    [_weighted_directed, _weighted_undirected, _weighted_with_a_dangling_node],
+    ids=["directed", "undirected", "dangling"],
+)
+@pytest.mark.parametrize("weight", ["weight", None], ids=["weighted", "unweighted"])
+@pytest.mark.parametrize("warm", [False, True], ids=["cold", "warm"])
+@pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+def test_pagerank_reads_the_weights_this_call_asked_for(make, weight, warm):
+    """`weight=None` is unweighted even after a weighted call left its conversion on the graph."""
+    G = make()
+    if warm:
+        nx.pagerank(G, weight="weight", backend="graphblas")
+    got = nx.pagerank(G, weight=weight, backend="graphblas")
+    assert got == pytest.approx(nx.pagerank(make(), weight=weight))
