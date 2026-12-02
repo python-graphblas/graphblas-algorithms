@@ -97,6 +97,25 @@ _CORE_SUBGRAPH = (
     "A precomputed `core_number`, or a `k` that is not a real number, is left to NetworkX."
 )
 
+# The degree assortativity names add weights into weighted degrees.
+_DEGREE_OVERFLOW = (
+    "Raises OverflowError rather than add integer weights where a weighted degree could reach\n"
+    "2**63: where the absolute values one node adds (a self-loop's twice) sum to that."
+)
+_NEIGHBOR_DEGREE_WEIGHTS = (
+    "Complex weights are left to NetworkX. Float weights are added in another order than\n"
+    "NetworkX's, so a value may differ from NetworkX's in its last bits. Raises OverflowError\n"
+    "rather than add integer weights where a node's weighted degree, or its sum of each\n"
+    "weight times the neighbor's degree, could reach 2**63 (by the sum of the absolute values\n"
+    "it adds)."
+)
+_DEGREES_AS_KEYS = (
+    'On a directed graph, an `x` or `y` other than "in" or "out" is left to NetworkX, as are\n'
+    "complex weights and float weights whose sums FP64 could round: the weights must all be\n"
+    "multiples of one power of two whose sums stay below 2**52 of it, so that each weighted\n"
+    "degree is NetworkX's, bit for bit.\n" + _DEGREE_OVERFLOW
+)
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
@@ -107,6 +126,9 @@ _ADDITIONAL_DOCS = {
         "without a negative cycle is answered where NetworkX's Dijkstra raises\n"
         '"Contradictory paths found".'
     ),
+    "average_degree_connectivity": _NEIGHBOR_DEGREE_WEIGHTS,
+    "average_neighbor_degree": "`nodes` one node, which raises in NetworkX, is left to it.\n"
+    + _NEIGHBOR_DEGREE_WEIGHTS,
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
     "betweenness_centrality": (
@@ -128,6 +150,23 @@ _ADDITIONAL_DOCS = {
         "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
     ),
     "cut_size": _SUM_OVERFLOW + ".",
+    "degree_assortativity_coefficient": (
+        "`nodes` one node, or an iterator, which NetworkX reads twice, is left to NetworkX.\n"
+        + _DEGREES_AS_KEYS
+        + "\nPast 2048 distinct degrees the coefficient is taken from the counts of degree pairs,\n"
+        "not from NetworkX's dense matrix, so it may differ in its last bits."
+    ),
+    "degree_mixing_matrix": (
+        "Without `mapping`, NetworkX numbers the degrees in the order a Python set of them\n"
+        "iterates, which can depend on the order it met them along each node's adjacency;\n"
+        'where it can, the call is left to NetworkX (called with `backend="graphblas"`, it\n'
+        "raises NotImplementedError).\n" + _DEGREES_AS_KEYS
+    ),
+    "degree_pearson_correlation_coefficient": (
+        "SciPy's `pearsonr` of the same pairs in another order, so the value may differ from\n"
+        "NetworkX's in its last bits; past 2**24 stored edges it is taken from the counts of\n"
+        "degree pairs.\n" + _DEGREES_AS_KEYS
+    ),
     "diameter": _ECCENTRICITY_BOUNDS,
     "eccentricity": "A precomputed `sp`, and the null graph, are left to NetworkX.\n"
     + _NEGATIVE_EDGES

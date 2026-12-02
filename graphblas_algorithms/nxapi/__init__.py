@@ -1,3 +1,4 @@
+from .assortativity import *
 from .boundary import *
 from .centrality import *
 from .cluster import *
@@ -29,6 +30,7 @@ from .triads import *
 from .tournament import is_tournament
 from .wiener import *
 
+from . import assortativity
 from . import centrality
 from . import cluster
 from . import community
