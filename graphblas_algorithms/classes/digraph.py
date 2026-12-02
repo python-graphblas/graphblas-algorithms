@@ -513,7 +513,8 @@ class DiGraph(Graph):
     }
     graph_attr_dict_factory = dict
 
-    def __init__(self, incoming_graph_data=None, *, key_to_id=None, **attr):
+    def __init__(self, incoming_graph_data=None, *, key_to_id=None, weight=None, **attr):
+        """`weight`: the edge attribute the values came from, or None for structural values."""
         if incoming_graph_data is not None:
             # Does not copy if A is a Matrix!
             A = gb.core.utils.ensure_type(incoming_graph_data, Matrix)
@@ -527,6 +528,7 @@ class DiGraph(Graph):
 
         # Graphblas-specific properties
         self._A = A
+        self._weight = weight
         if key_to_id is None:
             key_to_id = {i: i for i in range(A.nrows)}
         self._key_to_id = key_to_id
@@ -602,20 +604,22 @@ class DiGraph(Graph):
 
     def to_undirected(self, reciprocal=False, as_view=False, *, name=None):
         if as_view:
-            raise NotImplementedError("`as_vew=True` is not implemented in `G.to_undirected`")
+            raise NotImplementedError("`as_view=True` is not implemented in `G.to_undirected`")
         A = self._A
         if reciprocal:
             B = binary.any(A & A.T).new(name=name)
         else:
             B = binary.any(A | A.T).new(name=name)
-        return Graph(B, key_to_id=self._key_to_id)
+        # NetworkX keeps the edge data and the graph attributes here.
+        rv = Graph(B, key_to_id=self._key_to_id, weight=self._weight)
+        rv.graph.update(deepcopy(self.graph))
+        return rv
 
     def reverse(self, copy=True):
-        # We could even reuse many of the cached values
-        A = self._A.T  # This probably mostly works, but does not yet support assignment
-        if copy:
-            A = A.new()
-        rv = type(self)(A, key_to_id=self._key_to_id)
+        # `__init__` refuses a TransposedMatrix, so `copy=False` gets a copy too; a backend
+        # graph has no way to mutate its edges, so a caller cannot tell the two apart.
+        A = self._A.T.new()
+        rv = type(self)(A, key_to_id=self._key_to_id, weight=self._weight)
         rv.graph.update(deepcopy(self.graph))
         return rv
 
