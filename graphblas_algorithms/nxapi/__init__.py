@@ -1,3 +1,4 @@
+from .bipartite import is_bipartite
 from .boundary import *
 from .centrality import *
 from .cluster import *
@@ -9,6 +10,7 @@ from .dag import *
 from .distance_measures import *
 from .dominating import *
 from .efficiency_measures import *
+from .euler import *
 from .generators import *
 from .isolate import *
 from .isomorphism import fast_could_be_isomorphic, faster_could_be_isomorphic
@@ -29,6 +31,7 @@ from .triads import *
 from .tournament import is_tournament
 from .wiener import *
 
+from . import bipartite
 from . import centrality
 from . import cluster
 from . import community

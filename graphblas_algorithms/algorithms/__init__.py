@@ -1,4 +1,5 @@
-from . import exceptions
+from . import bipartite, exceptions
+from .bipartite import is_bipartite
 from .boundary import *
 from .centrality import *
 from .cluster import *
@@ -10,6 +11,7 @@ from .dag import *
 from .distance_measures import *
 from .dominating import *
 from .efficiency_measures import *
+from .euler import *
 from .isolate import *
 from .isomorphism import *
 from .link_analysis import *

@@ -155,12 +155,14 @@ _ADDITIONAL_DOCS = {
     "gutman_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
     "harmonic_centrality": _NEGATIVE_EDGES,
+    "has_eulerian_path": "A `source` the graph lacks is left to NetworkX.",
     "harmonic_diameter": "A precomputed `sp` is left to NetworkX.\n" + _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
     "hyper_wiener_index": _LENGTH_SUM_OVERFLOW,
+    "is_bipartite_node_set": "A directed graph, which NetworkX refuses, is left to it.",
     "k_core": _CORE_SUBGRAPH,
     "k_corona": _CORE_SUBGRAPH,
     "k_crust": _CORE_SUBGRAPH,
@@ -175,6 +177,9 @@ _ADDITIONAL_DOCS = {
     "radius": _ECCENTRICITY_BOUNDS,
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
+    "sets": (
+        "Each set holds the nodes NetworkX's holds; the order a set iterates them in may differ."
+    ),
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES + "\n" + _LENGTH_SUM_OVERFLOW,

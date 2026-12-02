@@ -124,6 +124,12 @@ dispatch pattern shown above.
 
 ```
 graphblas_algorithms.nxapi
+├── bipartite
+│   └── basic
+│       ├── density
+│       ├── is_bipartite
+│       ├── is_bipartite_node_set
+│       └── sets
 ├── boundary
 │   ├── edge_boundary
 │   └── node_boundary
@@ -211,6 +217,10 @@ graphblas_algorithms.nxapi
 │   ├── efficiency
 │   ├── global_efficiency
 │   └── local_efficiency
+├── euler
+│   ├── has_eulerian_path
+│   ├── is_eulerian
+│   └── is_semieulerian
 ├── generators
 │   └── ego
 │       └── ego_graph
