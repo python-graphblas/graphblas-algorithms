@@ -29,45 +29,62 @@ def test_an_absent_source_raises_networkx_s_error(name, cls):
     assert str(ours.value) == str(theirs.value)
 
 
-# bfs_edges and bfs_successors build a breadth-first tree, and a graph can have several.
-# NetworkX's follows the order each node's edges were added, which a matrix does not keep;
-# this backend gives a node the parent on the level above that is first in node order, and
-# yields a level by parent and then by child. `rule_edges` derives that tree from NetworkX's
-# depths and the node order alone, an oracle that shares no code with the kernel.
+# bfs_edges and bfs_successors build a breadth-first tree, and a graph can have several, each
+# yielded in more than one order. NetworkX's follows the order each node's edges were added, which
+# a matrix does not keep, so these tests check that what is yielded is a breadth-first tree with
+# NetworkX's nodes and depths, in level order, and not which one.
 
 
 def ours(name, G, source, **kwargs):
     return list(getattr(nx, name)(G, source, **kwargs, backend="graphblas"))
 
 
-def rule_edges(G, source, *, reverse=False, depth_limit=None):
-    H = G.reverse(copy=False) if reverse and G.is_directed() else G
-    order = {node: i for i, node in enumerate(G)}
-    depth = nx.single_source_shortest_path_length(H, source, cutoff=depth_limit)
-    preds = H.predecessors if H.is_directed() else H.neighbors
-    edges = []
-    for node, d in depth.items():
-        if d > 0:
-            parent = min((p for p in preds(node) if depth.get(p) == d - 1), key=order.get)
-            edges.append((d, order[parent], order[node], parent, node))
-    return [(parent, node) for *_, parent, node in sorted(edges)]
+def networkx_depths(G, source, *, reverse=False, depth_limit=None):
+    """Each node's depth in NetworkX's own tree, the source's 0."""
+    depth = {source: 0}
+    for parent, child in nx.bfs_edges(
+        G, source, reverse=reverse, depth_limit=depth_limit, backend="networkx"
+    ):
+        depth[child] = depth[parent] + 1
+    return depth
 
 
-def rule_successors(G, source, **kwargs):
-    groups = {source: []}
-    for parent, child in rule_edges(G, source, **kwargs):
-        groups.setdefault(parent, []).append(child)
-    return [(parent, children) for parent, children in groups.items() if children] or [(source, [])]
+def assert_breadth_first_tree(G, source, edges, *, reverse=False, depth_limit=None):
+    """`edges` is a breadth-first tree from `source` with NetworkX's nodes and depths.
 
-
-def assert_breadth_first_tree(G, source, edges, *, depth_limit=None):
-    """Each node once, at its depth, under a neighbor one level up: NetworkX's depths."""
-    depth = nx.single_source_shortest_path_length(G, source, cutoff=depth_limit)
-    children = [child for _parent, child in edges]
-    assert sorted(children, key=repr) == sorted((v for v in depth if v != source), key=repr)
+    Each node NetworkX reaches within `depth_limit` but the source is a child exactly once, under
+    a parent already reached, one level up and joined to it by an edge in the walk's direction;
+    the levels come in order.
+    """
+    want = networkx_depths(G, source, reverse=reverse, depth_limit=depth_limit)
+    depth = {source: 0}
     for parent, child in edges:
-        assert G.has_edge(parent, child)
-        assert depth[parent] == depth[child] - 1
+        assert parent in depth, (parent, child)  # reached before its children
+        assert child not in depth, (parent, child)  # once
+        assert (
+            G.has_edge(child, parent) if reverse and G.is_directed() else G.has_edge(parent, child)
+        )
+        depth[child] = depth[parent] + 1
+    assert depth == want
+    levels = [depth[child] for _parent, child in edges]
+    assert levels == sorted(levels)
+
+
+def assert_grouped_by_parent(G, source, groups, *, depth_limit=None):
+    """`bfs_successors`: a breadth-first tree, each parent once with all its children.
+
+    `[(source, [])]` when the source has no children, as NetworkX gives.
+    """
+    if networkx_depths(G, source, depth_limit=depth_limit) == {source: 0}:
+        assert groups == [(source, [])]
+        return
+    parents = [parent for parent, _children in groups]
+    assert len(set(parents)) == len(parents)
+    assert all(children for _parent, children in groups)
+    edges = [(parent, child) for parent, children in groups for child in children]
+    assert_breadth_first_tree(G, source, edges, depth_limit=depth_limit)
+    depth = networkx_depths(G, source, depth_limit=depth_limit)
+    assert [depth[p] for p in parents] == sorted(depth[p] for p in parents)
 
 
 def node_order_differs():
@@ -90,8 +107,16 @@ def branched_path():
     return G
 
 
-# (graph, source). NetworkX's sequence equals ours on the first group, which the tests assert.
-SAME_AS_NETWORKX = {
+def interleaved():
+    """Node 0's children are 1 and 2; 1's are 3 and 5, and 2's is 4, which comes between."""
+    G = nx.Graph()
+    G.add_nodes_from(range(6))
+    G.add_edges_from([(0, 1), (0, 2), (1, 3), (1, 5), (2, 4)])
+    return G
+
+
+# (graph, source)
+GRAPHS = {
     "path": (lambda: nx.path_graph(6), 0),
     "mid-path source": (lambda: nx.path_graph(7), 3),
     "star": (lambda: nx.star_graph(6), 0),
@@ -105,28 +130,24 @@ SAME_AS_NETWORKX = {
     "isolated source": (lambda: nx.Graph({0: [], 1: [2]}), 0),
     "single node": (lambda: nx.Graph({"only": []}), "only"),
     "sink source": (lambda: nx.DiGraph([(1, 0), (2, 0), (1, 2)]), 0),
-}
-OTHER_TREE = {
     "node order differs": (node_order_differs, "s"),
     "adjacency in node order": (nodes_then_edges, 0),
+    "interleaved children": (interleaved, 0),
     "grid": (lambda: nx.grid_2d_graph(4, 4), (0, 0)),
     "random": (lambda: nx.gnm_random_graph(120, 400, seed=0), 0),
     "random directed": (lambda: nx.gnm_random_graph(120, 400, seed=0, directed=True), 0),
+    "branched path": (branched_path, 3),
 }
-# The same tree in another order: NetworkX walks a level's parents in the order it reached them.
-OTHER_ORDER = {"branched path": (branched_path, 3)}
-GRAPHS = SAME_AS_NETWORKX | OTHER_TREE | OTHER_ORDER
 DEPTH_LIMITS = pytest.mark.parametrize("depth_limit", [None, 0, 1, 2])
 BFS_NAMES = pytest.mark.parametrize("name", ["bfs_edges", "bfs_successors"])
 
 
 @pytest.mark.parametrize("graph", sorted(GRAPHS))
 @DEPTH_LIMITS
-def test_bfs_edges_is_the_documented_tree(graph, depth_limit):
+def test_bfs_edges_is_a_breadth_first_tree(graph, depth_limit):
     make, source = GRAPHS[graph]
     G = make()
     got = ours("bfs_edges", G, source, depth_limit=depth_limit)
-    assert got == rule_edges(G, source, depth_limit=depth_limit)
     assert_breadth_first_tree(G, source, got, depth_limit=depth_limit)
 
 
@@ -136,27 +157,20 @@ def test_bfs_successors_groups_the_tree_by_parent(graph, depth_limit):
     make, source = GRAPHS[graph]
     G = make()
     got = ours("bfs_successors", G, source, depth_limit=depth_limit)
-    assert got == rule_successors(G, source, depth_limit=depth_limit)
+    assert_grouped_by_parent(G, source, got, depth_limit=depth_limit)
+    edges = ours("bfs_edges", G, source, depth_limit=depth_limit)
+    assert {(p, c) for p, children in got for c in children} == set(edges)
 
 
-@BFS_NAMES
-@pytest.mark.parametrize("graph", sorted(SAME_AS_NETWORKX))
-@DEPTH_LIMITS
-def test_the_same_sequence_as_networkx_where_the_trees_agree(name, graph, depth_limit):
-    make, source = SAME_AS_NETWORKX[graph]
-    G = make()
-    want = list(getattr(nx, name)(G, source, depth_limit=depth_limit))
-    assert ours(name, G, source, depth_limit=depth_limit) == want
-
-
-@pytest.mark.parametrize("graph", sorted(OTHER_TREE | OTHER_ORDER))
+@pytest.mark.parametrize("graph", sorted(GRAPHS))
 def test_another_tree_or_order_with_networkx_s_depths(graph):
-    make, source = (OTHER_TREE | OTHER_ORDER)[graph]
+    """NetworkX's own sequences pass the same checks, so they ask for no more than a BFS."""
+    make, source = GRAPHS[graph]
     G = make()
-    got, theirs = ours("bfs_edges", G, source), list(nx.bfs_edges(G, source))
-    assert (set(got) == set(theirs)) is (graph in OTHER_ORDER)
-    assert got != theirs
-    assert_breadth_first_tree(G, source, got)
+    assert_breadth_first_tree(G, source, ours("bfs_edges", G, source))
+    assert_breadth_first_tree(G, source, list(nx.bfs_edges(G, source, backend="networkx")))
+    want = list(nx.bfs_successors(G, source, backend="networkx"))
+    assert_grouped_by_parent(G, source, want)
 
 
 def test_the_documented_tree_written_out():
@@ -164,14 +178,29 @@ def test_the_documented_tree_written_out():
     assert list(G) == ["q", "z", "s", "p", "x"]
     assert ours("bfs_edges", G, "s") == [("s", "q"), ("s", "p"), ("q", "z"), ("q", "x")]
     assert ours("bfs_successors", G, "s") == [("s", ["q", "p"]), ("q", ["z", "x"])]
+    # A level comes by child; a parent's children need not come together, as in NetworkX.
+    G = interleaved()
+    assert ours("bfs_edges", G, 0) == [(0, 1), (0, 2), (1, 3), (2, 4), (1, 5)]
+    assert list(nx.bfs_edges(G, 0, backend="networkx")) == [(0, 1), (0, 2), (1, 3), (1, 5), (2, 4)]
+    assert ours("bfs_successors", G, 0) == [(0, [1, 2]), (1, [3, 5]), (2, [4])]
+
+
+def test_bfs_successors_yields_the_source_as_given():
+    G = nx.Graph([(1, 2), (2, 3)])
+    want = list(nx.bfs_successors(G, 1.0, backend="networkx"))
+    got = ours("bfs_successors", G, 1.0)
+    assert got == want
+    assert [type(parent) for parent, _ in got] == [type(parent) for parent, _ in want]
+    assert ours("bfs_successors", G, 1.0, depth_limit=0) == [(1.0, [])]
+    assert type(ours("bfs_successors", G, 1.0, depth_limit=0)[0][0]) is float
 
 
 @pytest.mark.parametrize("depth_limit", [None, 0, 1, 2, 3])
 def test_bfs_edges_reverse_walks_against_the_edges(depth_limit):
-    D = nx.DiGraph([(0, 1), (1, 2), (1, 3), (2, 4), (3, 4)])
+    D = nx.DiGraph([(0, 1), (1, 2), (1, 3), (2, 4), (3, 4), (5, 2)])
     got = ours("bfs_edges", D, 4, reverse=True, depth_limit=depth_limit)
-    assert got == rule_edges(D, 4, reverse=True, depth_limit=depth_limit)
-    assert got == list(nx.bfs_edges(D, 4, reverse=True, depth_limit=depth_limit))
+    assert_breadth_first_tree(D, 4, got, reverse=True, depth_limit=depth_limit)
+    assert_breadth_first_tree(D.reverse(), 4, got, depth_limit=depth_limit)
     G = nx.path_graph(5)
     assert ours("bfs_edges", G, 2, reverse=True) == ours("bfs_edges", G, 2)
 
