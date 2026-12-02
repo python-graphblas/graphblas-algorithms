@@ -124,8 +124,8 @@ def get_reduce_to_scalar(key, opname):
                     and G.get_property("has_self_edges")
                 ):
                     return op_(
-                        cache["L-"].reduce(op_)._as_vector() | cache["U-"].reduce(op_)._as_vector()
-                    )[0].new(name=key)
+                        cache["L-"].reduce_scalar(op_).new() | cache["U-"].reduce_scalar(op_).new()
+                    ).new(name=key)
                 elif not G.get_property("has_self_edges"):
                     cache[key] = G.get_property(f"{keybase}+")
                 else:

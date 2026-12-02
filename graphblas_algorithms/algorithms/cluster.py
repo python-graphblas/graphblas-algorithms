@@ -1,6 +1,6 @@
 import numpy as np
 from graphblas import Matrix, Vector, binary, replace, unary
-from graphblas.semiring import plus_first, plus_pair, plus_times
+from graphblas.semiring import plus_first, plus_pair, plus_second, plus_times
 
 __all__ = [
     "average_clustering",
@@ -21,6 +21,17 @@ __all__ = [
 ]
 
 
+def _scaled(G, *matrices):
+    """Each of `matrices` divided by the heaviest edge, self-loops included, and cube-rooted.
+
+    NetworkX divides by that maximum. A graph with no edges has none, and nothing is scaled.
+    """
+    maxval = G.get_property("max_element+")
+    if maxval.is_empty:
+        return matrices
+    return tuple(unary.cbrt(matrix / maxval) for matrix in matrices)
+
+
 def single_triangle(G, node, *, weighted=False):
     index = G._key_to_id[node]
     r = G._A[index, :].new()
@@ -29,9 +40,7 @@ def single_triangle(G, node, *, weighted=False):
     if G.get_property("has_self_edges"):
         del r[index]  # Ignore self-edges
     if weighted:
-        maxval = G.get_property("max_element-")
-        L = unary.cbrt(L / maxval)
-        r = unary.cbrt(r / maxval)
+        L, r = _scaled(G, L, r)
         semiring = plus_times
     else:
         semiring = plus_pair
@@ -46,9 +55,7 @@ def triangles(G, *, weighted=False, mask=None):
     # Can we apply the mask earlier in the computation?
     L, U = G.get_properties("L- U-")
     if weighted:
-        maxval = G.get_property("max_element-")
-        L = unary.cbrt(L / maxval)
-        U = unary.cbrt(U / maxval)
+        L, U = _scaled(G, L, U)
         semiring = plus_times
     else:
         semiring = plus_pair
@@ -82,7 +89,7 @@ def transitivity(G):
 
 def transitivity_directed(G):
     # XXX" is transitivity supposed to work on directed graphs like this?
-    A, AT = G.get_properties("offdiag AT")
+    A = G.get_property("offdiag")
     numerator = plus_pair(A @ A.T).new(mask=A.S).reduce_scalar().get(0)
     if numerator == 0:
         return 0
@@ -100,17 +107,15 @@ def clustering(G, *, weighted=False, mask=None):
 
 def clustering_directed(G, *, weighted=False, mask=None):
     # Can we apply the mask earlier in the computation?
-    A, AT = G.get_properties("offdiag AT")
+    A = G.get_property("offdiag")  # and `A.T`: the cached `AT` keeps the self-loops
     if weighted:
-        maxval = G.get_property("max_element-")
-        A = unary.cbrt(A / maxval)
-        AT = unary.cbrt(AT / maxval)
+        [A] = _scaled(G, A)
         semiring = plus_times
     else:
         semiring = plus_pair
     C = semiring(A @ A.T).new(mask=A.S)
-    D = semiring(AT @ A.T).new(mask=A.S)
-    E = semiring(AT @ AT.T).new(mask=A.S)
+    D = semiring(A.T @ A.T).new(mask=A.S)
+    E = semiring(A.T @ A).new(mask=A.S)
     if weighted:
         C *= A
         D *= A
@@ -151,8 +156,7 @@ def single_clustering_directed(G, node, *, weighted=False):
     A = G.get_property("offdiag")
     index = G._key_to_id[node]
     if weighted:
-        maxval = G.get_property("max_element-")
-        A = unary.cbrt(A / maxval)
+        [A] = _scaled(G, A)
         semiring = plus_times
     else:
         semiring = plus_pair
@@ -194,7 +198,7 @@ def average_clustering_directed(G, *, count_zeros=True, weighted=False, mask=Non
 
 
 def single_square_clustering(G, idx):
-    A, degrees = G.get_properties("A degrees+")  # TODO" how to handle self-edges?
+    A, degrees = G.get_properties("offdiag degrees-")  # a square has four distinct nodes
     deg = degrees.get(idx, 0)
     if deg <= 1:
         return 0
@@ -217,7 +221,7 @@ def single_square_clustering(G, idx):
     denom -= deg * (deg - 1)
     # (3) The main contribution to the denominator: degrees[u] + degrees[w] for each u-w combo.
     # This is the only positive term.
-    denom += plus_times(v @ degrees).value * (deg - 1)
+    denom += plus_second(v @ degrees).value * (deg - 1)  # edges, not their values
     # (4) Subtract the number of squares
     denom -= squares
     # And we're done!
@@ -236,7 +240,7 @@ def square_clustering(G, node_ids=None):
     #   uw_degrees = plus_times(A @ degrees) * (degrees - 1)
     #   square_clustering = squares / (uw_degrees - uw_count - tri - squares)
     #
-    A, degrees = G.get_properties("A degrees+")  # TODO" how to handle self-edges?
+    A, degrees = G.get_properties("offdiag degrees-")  # a square has four distinct nodes
     # P2 from https://arxiv.org/pdf/2007.11111.pdf; we'll also use it as scratch
     if node_ids is not None:
         v = Vector.from_coo(node_ids, True, size=degrees.size)
@@ -273,7 +277,7 @@ def square_clustering(G, node_ids=None):
     # (3) The main contribution to the denominator: degrees[u] + degrees[w] for each u-w combo.
     #   uw_degrees = plus_times(A @ degrees) * (degrees - 1)
     # denom(binary.times) << plus_times(A @ degrees)
-    denom(binary.times, denom.S) << plus_times(Asubset @ degrees)
+    denom(binary.times, denom.S) << plus_second(Asubset @ degrees)  # edges, not their values
 
     # (4) Subtract the number of squares
     denom(binary.minus) << binary.plus(neg_denom & squares)
