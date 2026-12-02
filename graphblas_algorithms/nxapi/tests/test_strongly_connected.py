@@ -96,6 +96,7 @@ def _digraphs():
         "a chain of cycles": chain_of_cycles(30, 10),
         "a chain of cycles, backwards": chain_of_cycles(30, 10, back=True),
         "a chain of cycles, shuffled": shuffled(chain_of_cycles(30, 10), 6),
+        "a wide chain of two-cycles": nx.disjoint_union_all([chain_of_cycles(50, 2)] * 40),
         "a path out of a random digraph": lollipop(200, 400),
         "a path into a random digraph": lollipop(200, 400, upstream=True),
         "gnp, shuffled": shuffled(nx.gnp_random_graph(300, 0.006, seed=7, directed=True), 7),
@@ -183,23 +184,31 @@ def test_random_digraphs(seed):
 
 # The kernel's paths: the budget decides how far trimming, the forward-backward walks and the
 # coloring go before Tarjan's walk takes the rest. Letting it allow a fixed number of rounds,
-# from none to every one, runs each path and each hand-over between them.
-ROUNDS = [0, 1, 2, 5, 20, float("inf")]
+# from none to every one, runs each path and each hand-over between them; 50 and 100 stop the
+# wide chain's coloring after rounds that found components.
+ROUNDS = [0, 1, 2, 5, 20, 50, 100, float("inf")]
 
 
 def allow_rounds(monkeypatch, rounds):
-    def spend(self, touched):
+    """Let each budget allow `rounds` rounds and passes, whatever they cost."""
+
+    def spend(self, *_args):
         self.spent = getattr(self, "spent", 0) + 1
         return self.spent <= rounds
 
     monkeypatch.setattr(strongly_connected._Budget, "spend", spend)
+    monkeypatch.setattr(strongly_connected._Budget, "pay", spend)
 
 
 @pytest.mark.parametrize("rounds", ROUNDS)
 @pytest.mark.parametrize("graph", DIGRAPHS)
 def test_each_path_alone(monkeypatch, rounds, graph):
     allow_rounds(monkeypatch, rounds)
-    labels_match(DIGRAPHS[graph])
+    H = DIGRAPHS[graph]
+    labels_match(H)
+    G = backend(H)
+    for name in NAMES:
+        assert answer(name, G) == answer(name, H), name
 
 
 @pytest.mark.parametrize("rounds", ROUNDS)
@@ -283,6 +292,91 @@ def test_dropping_edges_between_colors_takes_fewer_rounds(monkeypatch):
     assert got == {frozenset(c) for c in nx.strongly_connected_components(H)}
     assert smallest
     assert calls["_same_key_edges"] <= 9
+
+
+def test_the_walk_takes_over_from_a_coloring_round_that_found_components(monkeypatch):
+    """The nodes a round leaves are renumbered; the walk's labels for them must be mapped back."""
+    calls = count_calls(monkeypatch, "_tarjan", "_same_key_edges")
+
+    class OneRound(strongly_connected._Budget):
+        def spend(self, price, touched):
+            return True
+
+        def pay(self, steps):
+            self.left -= 1
+            return self.left >= 0
+
+    H = shuffled(nx.disjoint_union_all([chain_of_cycles(8, 3)] * 5), 14)
+    G = backend(H)
+    labels = strongly_connected._coloring(G.get_property("offdiag").dup(bool), OneRound(1))
+    got, smallest = partition(G, labels)
+    assert got == {frozenset(c) for c in nx.strongly_connected_components(H)}
+    assert smallest
+    assert calls == {"_tarjan": 1, "_same_key_edges": 1}
+
+
+def test_a_coloring_round_costs_what_is_left(monkeypatch):
+    """A round drops the nodes it leaves without edges, so the next passes over the rest only."""
+    allow_rounds(monkeypatch, float("inf"))
+    sizes = []
+    color_and_root = strongly_connected._color_and_root
+
+    def spy(A, budget):
+        sizes.append(A.nrows)
+        return color_and_root(A, budget)
+
+    monkeypatch.setattr(strongly_connected, "_color_and_root", spy)
+    H = nx.disjoint_union_all([nx.cycle_graph(2, nx.DiGraph)] * 500 + [chain_of_cycles(6, 3)])
+    labels_match(shuffled(H, 15))
+    assert sizes[0] >= 1000
+    assert len(sizes) > 1
+    assert max(sizes[1:]) <= 18
+
+
+def test_what_was_trimmed_does_not_pay_for_coloring_what_is_left(monkeypatch):
+    budgets = []
+    coloring = strongly_connected._coloring
+
+    def spy(A, budget):
+        budgets.append((budget.left, A.nrows + A.nvals))
+        return coloring(A, budget)
+
+    monkeypatch.setattr(strongly_connected, "_coloring", spy)
+    H = nx.disjoint_union_all([chain_of_cycles(50, 2)] * 8)
+    H.add_nodes_from(range(len(H), len(H) + 20000))
+    labels_match(H)
+    [(left, size)] = budgets
+    assert left <= size
+
+
+def test_a_thin_start_to_the_walks_leaves_the_giant_component_to_coloring(monkeypatch):
+    """The busiest node at the end of a long two-way tail, off a random digraph.
+
+    The walks from it go thin along the tail and stop; what is left is mostly one giant
+    component, which coloring finds, not Tarjan's walk.
+    """
+    rng = np.random.default_rng(18)
+    n = 20000
+    hub = n + 39
+    path = np.r_[0, n : n + 40]
+    leaves = np.arange(n + 40, n + 340)
+    rows = np.r_[rng.integers(0, n, 4 * n), path[:-1], path[1:], np.full(300, hub), leaves]
+    cols = np.r_[rng.integers(0, n, 4 * n), path[1:], path[:-1], leaves, np.full(300, hub)]
+    G = ga.DiGraph(Matrix.from_coo(rows, cols, True, nrows=n + 340, ncols=n + 340))
+    expected, _ = partition(G, strongly_connected._tarjan(G.get_property("offdiag")))
+    calls = count_calls(monkeypatch, "_coloring", "_tarjan")
+    got, smallest = partition(G, strongly_connected.component_labels(G))
+    assert got == expected
+    assert smallest
+    assert calls == {"_coloring": 1, "_tarjan": 0}
+
+
+def test_a_round_of_trimming_is_priced_as_what_it_costs(monkeypatch):
+    """Sixteen paths: trimming takes 32 nodes a round, which costs more than the walk would."""
+    calls = count_calls(monkeypatch, "plus_pair", "_tarjan")
+    labels_match(nx.disjoint_union_all([nx.path_graph(300, nx.DiGraph)] * 16))
+    assert calls["_tarjan"] == 1
+    assert calls["plus_pair"] <= 40
 
 
 def test_tarjan_alone():

@@ -7,13 +7,14 @@ component of the node most likely to be in a giant one. The coloring, as LAGraph
 components a round.
 
 Each round costs a few GraphBLAS calls whatever it does, and a long chain of components (a
-path) takes a round per link. Once the rounds stop paying for themselves, what is left goes to
-Tarjan's sequential walk, which costs about what NetworkX's does.
+path) takes a round per link. The rounds are priced in steps of Tarjan's sequential walk, which
+costs about what NetworkX's does, and once they have cost what the walk would, or a loop has
+gone thin, the walk takes what is left.
 """
 
 import numpy as np
-from graphblas import Vector, binary, replace, select, unary
-from graphblas.semiring import any_first, any_pair, any_second, min_first, plus_pair
+from graphblas import Matrix, Vector, binary, replace, select, unary
+from graphblas.semiring import any_pair, min_first, plus_pair
 
 from .._bfs import _adjacency, _bfs_plain, _visited
 from ..exceptions import PointlessConcept
@@ -59,7 +60,8 @@ def component_labels(G):
         try:
             ids = trim.forward_backward(budget)
         except _Wasteful:
-            chains_left = True
+            # A thin start may be a tail on the way into a giant component, which coloring finds.
+            pass
         else:
             labels[ids] = ids[0]
             if not trim.peel(Vector.from_coo(ids, True, size=n), budget):
@@ -71,7 +73,13 @@ def component_labels(G):
     rest_ids = rest.to_coo(values=False)[0].astype(np.int64)
     A = unary.one[bool](trim.A[rest_ids, rest_ids]).new(name="rest")
     # `rest_ids` ascends, so a component's smallest local id is its smallest id.
-    labels[rest_ids] = rest_ids[_tarjan(A) if chains_left else _coloring(A, budget)]
+    if chains_left:
+        labels[rest_ids] = rest_ids[_tarjan(A)]
+    else:
+        # What was trimmed paid for its own rounds; the coloring may cost what the walk would
+        # for what is left, and no more.
+        budget.left = min(budget.left, len(rest_ids) + A.nvals)
+        labels[rest_ids] = rest_ids[_coloring(A, budget)]
     return labels
 
 
@@ -79,29 +87,49 @@ class _Wasteful(Exception):
     """A loop's rounds cost more than Tarjan's walk would for what they do."""
 
 
-class _Budget:
-    """What the rounds may spend before Tarjan's walk is the cheaper way on.
+# Prices in steps of Tarjan's walk, a step being its cost for a node or an edge (0.13 to 0.39
+# microseconds, measured on paths, cycles and random digraphs of a million nodes). Whatever it
+# touches, a round of trimming costs about 700 steps, a round of a walk 200, a round of label
+# spreading 300, and a coloring round 700 more than its spreading; each entry a round touches
+# costs about an eighth of a step. A coloring round also passes over the nodes and edges left
+# a few times, a quarter of a step or less for each.
+_PEEL_ROUND = 700
+_WALK_ROUND = 200
+_SPREAD_ROUND = 300
+_COLORING_ROUND = 700
+_ENTRIES_PER_STEP = 8
+_COLORING_ENTRIES_PER_STEP = 4
+# A loop stops after this many rounds in a row that each touched fewer entries than this.
+_THIN = 32
 
-    A round pays a fixed cost in GraphBLAS calls, about what the walk pays for 64 nodes, and
-    cheaply for the entries it touches. A loop stops after 32 rounds in a row that each touch
-    fewer than 32 entries (a path takes a round a node), and every loop stops once the rounds
-    together have cost about what the walk would for the whole graph (a label can fall a step a
-    round, passing the same nodes again and again). A walk from one node may start thin and
-    grow, as on a road network, and is let grow.
+
+class _Budget:
+    """What the rounds may spend, in steps of Tarjan's walk, before the walk is the cheaper way on.
+
+    Sized to what the walk would cost for the whole graph, it stops a loop whose rounds together
+    have cost that much (a label can fall a step a round, passing the same nodes again and
+    again). A loop also stops after 32 rounds in a row that each touched fewer than 32 entries:
+    a path takes a round a node. A walk from one node may start thin and grow, as on a road
+    network, and is let grow.
     """
 
     def __init__(self, size):
         self.left = size
-        self.thin = 0  # this loop's rounds in a row that touched fewer than 32 entries
+        self.thin = 0  # this loop's rounds in a row that touched fewer than `_THIN` entries
 
     def start(self):
         self.thin = 0
 
-    def spend(self, touched):
-        """Pay for a round that touched `touched` entries; False once the loop should stop."""
-        self.left -= 64 + touched // 64
-        self.thin = self.thin + 1 if touched < 32 else 0
-        return self.thin < 32 and self.left >= 0
+    def spend(self, price, touched):
+        """Pay for a round of `price` that touched `touched` entries; False once it should stop."""
+        self.left -= price + touched // _ENTRIES_PER_STEP
+        self.thin = self.thin + 1 if touched < _THIN else 0
+        return self.thin < _THIN and self.left >= 0
+
+    def pay(self, steps):
+        """Pay for a pass over the graph; False once the budget is spent."""
+        self.left -= steps
+        return self.left >= 0
 
 
 class _Trim:
@@ -139,7 +167,7 @@ class _Trim:
         budget.start()
         while frontier.nvals:
             done(frontier.S) << True
-            if not budget.spend(frontier.nvals):
+            if not budget.spend(_PEEL_ROUND, frontier.nvals):
                 return False
             # Each out-neighbor of a node taken loses an edge in; each in-neighbor, one out.
             lost_in = plus_pair(frontier @ self.A).new(mask=~done.S)
@@ -162,29 +190,31 @@ class _Trim:
         left = binary.times(self.indeg & self.outdeg).new(mask=~self.done.S)
         ids, values = left.to_coo()
         pivot = int(ids[np.argmax(values)])
-        backward = self._reach(pivot, self.AT, self.done, budget)
+        backward = _reach(pivot, self.AT, self.done, budget)
         outside = Vector(bool, self.n)
         outside(~backward.S) << True
-        forward = self._reach(pivot, self.A, outside, budget)
+        forward = _reach(pivot, self.A, outside, budget)
         return forward.to_coo(values=False)[0].astype(np.int64)
 
-    def _reach(self, index, M, avoid, budget):
-        """The nodes `index` reaches along `M` without stepping onto a node of `avoid`."""
-        seen = _visited(avoid.dup(name="seen"))
-        reached = _visited(Vector(bool, self.n, name="reached"))
-        q = Vector(bool, self.n, name="q")
-        seen[index] = True
-        reached[index] = True
-        q[index] = True
-        budget.start()
-        while True:
-            q(~seen.S, replace) << any_pair(q @ M)
-            if q.nvals == 0:
-                return reached
-            if not budget.spend(q.nvals):
-                raise _Wasteful
-            seen(q.S) << True
-            reached(q.S) << True
+
+def _reach(index, M, avoid, budget):
+    """The nodes `index` reaches along `M` without stepping onto a node of `avoid`."""
+    n = M.nrows
+    seen = _visited(avoid.dup(name="seen"))
+    reached = _visited(Vector(bool, n, name="reached"))
+    q = Vector(bool, n, name="q")
+    seen[index] = True
+    reached[index] = True
+    q[index] = True
+    budget.start()
+    while True:
+        q(~seen.S, replace) << any_pair(q @ M)
+        if q.nvals == 0:
+            return reached
+        if not budget.spend(_WALK_ROUND, q.nvals):
+            raise _Wasteful
+        seen(q.S) << True
+        reached(q.S) << True
 
 
 def _coloring(A, budget):
@@ -194,46 +224,41 @@ def _coloring(A, budget):
     whose color is its own id is a root, and the nodes of a color that reach its root are the
     root's component. An edge whose ends differ in color, or in the smallest root they reach,
     joins two components, so it goes, and so do the edges of every component found. A round
-    finds at least the component of the smallest id with an edge left; the nodes left without
-    edges are components of their own.
+    finds at least the component of the smallest id with an edge left. The nodes left without
+    edges are components of their own, and go too, so a round costs what is left.
     """
-    n = A.nrows
-    ids = np.arange(n, dtype=np.int64)
-    labels = ids.copy()
-    index = Vector.from_dense(ids, name="index")
-    AT = A.T.new(name="AT")
+    labels = np.arange(A.nrows, dtype=np.int64)
+    ids = labels.copy()  # each node's id in the `A` given; the ids left ascend
     while A.nvals:
         try:
-            color, root = _color_and_root(A, AT, index, budget)
+            color, root = _color_and_root(A, budget)
         except _Wasteful:
             # The edges gone joined no two nodes of one component, so the walk may skip them.
-            return np.minimum(labels, _tarjan(A))
-        found_ids, is_found = binary.eq(color & root).new().to_coo()
-        found_ids = found_ids[is_found].astype(np.int64)
-        color_ids = color.to_dense()
-        # A node found in an earlier round has no edges, so it is found again as its own root.
-        labels[found_ids] = np.minimum(labels[found_ids], color_ids[found_ids])
+            labels[ids] = ids[_tarjan(A)]
+            return labels
+        found = color == root
+        labels[ids[found]] = ids[color[found]]
         # Keep an edge whose ends share a key: color and root, or, once found, the id alone.
-        key = color_ids * (n + 1) + root.to_dense()
-        key[found_ids] = -1 - found_ids
-        A = _same_key_edges(A, Vector.from_dense(key))
-        AT = A.T.new(name="AT")
+        key = color * (A.nrows + 1) + root
+        key[found] = -1 - np.flatnonzero(found)
+        A, ids = _same_key_edges(A, key, ids)
     return labels
 
 
-def _color_and_root(A, AT, index, budget):
-    """Each node's color, and the smallest root it reaches (or `n`, for none)."""
+def _color_and_root(A, budget):
+    """Each node's color, and the smallest root it reaches (or `n`, for none), as arrays."""
     n = A.nrows
-    # A round also passes over every node and edge left.
     budget.start()
-    if not budget.spend(n + A.nvals):
+    if not budget.pay(_COLORING_ROUND + (n + A.nvals) // _COLORING_ENTRIES_PER_STEP):
         raise _Wasteful
+    index = Vector.from_dense(np.arange(n, dtype=np.int64), name="index")
     color = _spread(index.dup(name="color"), index, A, budget)
     roots = binary.eq(color & index).new()
     root = Vector(np.int64, n, name="root")
     root << n
     root(roots.V) << index
-    return color, _spread(root, root.dup(mask=roots.V), AT, budget)
+    root = _spread(root, root.dup(mask=roots.V), A.T.new(name="AT"), budget)
+    return color.to_dense(), root.to_dense()
 
 
 def _spread(label, frontier, A, budget):
@@ -244,20 +269,31 @@ def _spread(label, frontier, A, budget):
     budget.start()
     while frontier.nvals:
         offered = min_first(frontier @ A).new()
-        if not budget.spend(offered.nvals):
+        if not budget.spend(_SPREAD_ROUND, offered.nvals):
             raise _Wasteful
-        lower = binary.lt(offered & label).new()
-        frontier = offered.dup(mask=lower.V)
+        lower = select.valueeq(binary.lt(offered & label), True).new()
+        # Not `offered.dup(mask=lower.V)`, which costs a pass over all of `label` once the
+        # labels that fall are many but not most.
+        frontier = binary.first(offered & lower).new()
         label(frontier.S) << frontier
     return label
 
 
-def _same_key_edges(A, key):
-    """The edges of `A` whose ends have equal `key`, as a bool Matrix."""
-    D = key.diag()
-    tail = any_first(D @ A).new()
-    head = any_second(A @ D).new()
-    return select.valueeq(binary.eq(tail & head), True).new(name="A")
+def _same_key_edges(A, key, ids):
+    """The edges of `A` whose ends have equal `key`, among the nodes they leave with an edge.
+
+    Returns them as a bool Matrix over those nodes, numbered in order, and those nodes' `ids`.
+    """
+    n = A.nrows
+    rows, cols, _values = A.to_coo()
+    kept = key[rows] == key[cols]
+    rows = rows[kept]
+    cols = cols[kept]
+    left = np.flatnonzero(np.bincount(rows, minlength=n) + np.bincount(cols, minlength=n))
+    place = np.empty(n, np.int64)
+    place[left] = np.arange(len(left))
+    A = Matrix.from_coo(place[rows], place[cols], True, nrows=len(left), ncols=len(left))
+    return A, ids[left]
 
 
 def _tarjan(A):
