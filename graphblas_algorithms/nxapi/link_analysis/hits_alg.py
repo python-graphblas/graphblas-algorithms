@@ -1,7 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import can_run
+from .._utils import _read_apart, _signs, can_run
 from ..exception import NetworkXError, PowerIterationFailedConvergence
 
 __all__ = ["hits"]
@@ -20,8 +20,23 @@ def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True, *, method="p
     if (reason := _power_iteration_only({"method": method})) is not None:
         raise NotImplementedError(reason)
     G = to_graph(G, weight="weight", dtype=float)
+    if any(_read_apart(G)):
+        # NetworkX 3.6 computes hits with ARPACK, which raises its own error on these values;
+        # later versions fail to converge, as the power iteration here does.
+        raise NotImplementedError("hits with a NaN or infinite weight is left to networkx")
     if len(G) == 0:
         return {}, {}
+    largest, negative = _signs(G)
+    if negative or largest == 0:
+        # Each step divides the hub values by their largest. NetworkX takes it over every node,
+        # 0 for a node with no hub value, and this power iteration over the values it holds.
+        # With every weight 0 the largest is 0: NetworkX does not converge (in 3.6 its ARPACK
+        # raises), and here the division is skipped. With a negative weight, hub values can all
+        # be below 0, so that NetworkX divides by 0 and this iteration does not. A graph with
+        # no edges is answered here, as the backend's notes say.
+        raise NotImplementedError(
+            "hits with a negative weight, or with every weight 0, is left to networkx"
+        )
     x = None
     if nstart is not None:
         if missing := G._key_to_id.keys() - nstart.keys():
