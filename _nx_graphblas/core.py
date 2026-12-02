@@ -86,6 +86,11 @@ _ECCENTRICITY_BOUNDS = (
     + _PATH_OVERFLOW
 )
 
+_CORE_SUBGRAPH = (
+    "A precomputed `core_number`, or a `k` that is not a real number, is left to NetworkX.\n"
+    "Edge weights that mix ints and floats come back as floats (1 as 1.0)."
+)
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
@@ -147,6 +152,10 @@ _ADDITIONAL_DOCS = {
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
+    "k_core": _CORE_SUBGRAPH,
+    "k_corona": _CORE_SUBGRAPH,
+    "k_crust": _CORE_SUBGRAPH,
+    "k_shell": _CORE_SUBGRAPH,
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,
