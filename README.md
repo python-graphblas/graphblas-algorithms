@@ -195,6 +195,8 @@ graphblas_algorithms.nxapi
 │   ├── node_expansion
 │   ├── normalized_cut_size
 │   └── volume
+├── cycles
+│   └── girth
 ├── dag
 │   ├── ancestors
 │   └── descendants
@@ -205,6 +207,10 @@ graphblas_algorithms.nxapi
 │   ├── harmonic_diameter
 │   ├── periphery
 │   └── radius
+├── distance_regular
+│   ├── intersection_array
+│   ├── is_distance_regular
+│   └── is_strongly_regular
 ├── dominating
 │   └── is_dominating_set
 ├── efficiency_measures

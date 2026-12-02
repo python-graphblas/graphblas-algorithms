@@ -648,3 +648,22 @@ def test_the_rebuild_verdict_is_not_kept_while_networkx_caches_no_conversions(mo
     G = two_edge_attributes()
     assert isinstance(Dispatcher.can_run("k_truss", (G, 2), {}), str)
     assert "graphblas_rebuild" not in G.__networkx_cache__
+
+
+@pytest.mark.parametrize("name", ["is_distance_regular", "is_strongly_regular"])
+def test_a_graph_that_is_not_regular_is_left_to_networkx(name, backend_priority, monkeypatch):
+    converted = []
+    convert = Dispatcher.convert_from_nx
+    monkeypatch.setattr(
+        Dispatcher,
+        "convert_from_nx",
+        staticmethod(lambda *a, **k: converted.append(a) or convert(*a, **k)),
+    )
+    path = nx.path_graph(5)  # degrees 1, 2, 2, 2, 1
+    assert isinstance(Dispatcher.can_run(name, (path,), {}), str)
+    assert Dispatcher.can_run(name, (nx.petersen_graph(),), {}) is True
+    with backend_priority(name):
+        assert getattr(nx, name)(path) is False
+        assert converted == []
+        assert getattr(nx, name)(nx.petersen_graph()) is True
+        assert len(converted) == 1
