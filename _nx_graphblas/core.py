@@ -86,6 +86,10 @@ _ECCENTRICITY_BOUNDS = (
     + _PATH_OVERFLOW
 )
 
+_CORE_SUBGRAPH = (
+    "A precomputed `core_number`, or a `k` that is not a real number, is left to NetworkX."
+)
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
@@ -147,6 +151,10 @@ _ADDITIONAL_DOCS = {
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
+    "k_core": _CORE_SUBGRAPH,
+    "k_corona": _CORE_SUBGRAPH,
+    "k_crust": _CORE_SUBGRAPH,
+    "k_shell": _CORE_SUBGRAPH,
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,
@@ -162,7 +170,18 @@ _ONE_WEIGHT_TYPE = (
     "numbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\n"
     "change a value, such as an int past 2**53 beside a float, is left to NetworkX."
 )
-for _name in ("compose", "disjoint_union", "ego_graph", "k_truss", "reverse", "union"):
+for _name in (
+    "compose",
+    "disjoint_union",
+    "ego_graph",
+    "k_core",
+    "k_corona",
+    "k_crust",
+    "k_shell",
+    "k_truss",
+    "reverse",
+    "union",
+):
     _doc = _ADDITIONAL_DOCS.get(_name)
     _ADDITIONAL_DOCS[_name] = _ONE_WEIGHT_TYPE if _doc is None else f"{_doc}\n{_ONE_WEIGHT_TYPE}"
 

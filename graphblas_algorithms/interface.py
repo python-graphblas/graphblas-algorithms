@@ -287,7 +287,13 @@ class Dispatcher:
 
     mod = nxapi.core
     # ==============
+    core_number = mod.core_number
+    k_core = mod.k_core
+    k_corona = mod.k_corona
+    k_crust = mod.k_crust
+    k_shell = mod.k_shell
     k_truss = mod.k_truss
+    onion_layers = mod.onion_layers
 
     mod = nxapi.cuts
     # ==============

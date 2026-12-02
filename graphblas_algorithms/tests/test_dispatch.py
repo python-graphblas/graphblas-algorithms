@@ -478,7 +478,7 @@ def operands(name, build):
         H = build()
         H.remove_edge(0, 2)
         return (G, H)
-    if name == "k_truss":
+    if name in {"k_corona", "k_truss"}:
         return (G, 2)
     if name == "ego_graph":
         return (G, 0)
