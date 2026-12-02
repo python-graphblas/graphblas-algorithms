@@ -263,13 +263,66 @@ def test_other_alpha_types_are_left_to_networkx():
 
     G = nx.path_graph(5)
     name = "common_neighbor_centrality"
-    for alpha in (np.float32(0.5), np.float64(0.5)):
+    declined = [np.float32(1.1), np.float32(-0.5), np.float16(0.3), np.int64(2), np.complex128(0.5)]
+    if np.longdouble is not np.float64:
+        declined.append(np.longdouble(0.3))
+    for alpha in declined:
         assert "networkx serves it" in Dispatcher.can_run(name, (G, [(0, 2)], alpha), {})
         assert "networkx serves it" in Dispatcher.can_run(name, (G,), {"alpha": alpha})
         with pytest.raises(NotImplementedError, match="networkx serves it"):
             nxapi.common_neighbor_centrality(ga.Graph.from_networkx(G), [(0, 2)], alpha)
-    for alpha in (0.5, 2, False, np.float64(1)):
+    served = [0.5, 2, False, np.float64(1), np.float64(0.5), np.float64(-1.5)]
+    served += [np.float32(0), np.float32(0.5), np.float32(1)]
+    for alpha in served:
         assert Dispatcher.can_run(name, (G,), {"alpha": alpha}) is True
+
+
+def _with_graphblas_first(func, *args, **kwargs):
+    """The triples with graphblas first in NetworkX's priority and no fallback."""
+    config = nx.config
+    saved = list(config.backend_priority.algos), config.fallback_to_nx
+    config.backend_priority.algos = ["graphblas"]
+    config.fallback_to_nx = False
+    try:
+        return list(func(*args, **kwargs))
+    finally:
+        config.backend_priority.algos, config.fallback_to_nx = saved
+
+
+@pytest.mark.parametrize("seed", [1, 2])
+def test_a_numpy_float_alpha_is_served_as_a_float(seed):
+    """NetworkX computes in alpha's type and yields numpy scores; these are Python floats."""
+    G, pairs = _random_case(seed)
+    G.remove_edges_from(nx.selfloop_edges(G))
+    pairs += [(0, 1), (0, 205)]  # an edge, maybe, and an isolated node
+    alphas = [np.float64(a) for a in (0.0, 0.3, 0.8, 2.0, -1.5)]
+    alphas += [np.float32(a) for a in (0.0, 0.3, 0.8, 0.123456789)]
+    for alpha in alphas:
+        got = list(nx.common_neighbor_centrality(G, pairs, alpha=alpha, backend="graphblas"))
+        assert {type(p) for *_, p in got} == {float}
+        scores = [p for *_, p in got]
+        # NetworkX with the same alpha as a float, to 1e-12
+        as_float = list(nx.common_neighbor_centrality(G, pairs, alpha=float(alpha)))
+        assert [(u, v) for u, v, _ in got] == [(u, v) for u, v, _ in as_float]
+        assert scores == pytest.approx([p for *_, p in as_float], rel=1e-12)
+        # NetworkX with alpha as given: float64 alike to 1e-12, float32 to its own rounding
+        as_given = [p for *_, p in nx.common_neighbor_centrality(G, pairs, alpha=alpha)]
+        rel = 1e-12 if type(alpha) is np.float64 else 1e-6
+        assert scores == pytest.approx(as_given, rel=rel)
+        assert _with_graphblas_first(nx.common_neighbor_centrality, G, pairs, alpha=alpha) == got
+
+
+def test_a_float32_alpha_past_1_is_left_to_networkx():
+    """Here the two terms of the score nearly cancel, and float32's rounding is a sixth of it."""
+    G = nx.complete_bipartite_graph(2, 10)
+    G.add_nodes_from(range(12, 220))
+    alpha = np.float32(1.1)
+    [(_, _, want)] = nx.common_neighbor_centrality(G, [(0, 1)], alpha=alpha)
+    [(_, _, exact)] = nx.common_neighbor_centrality(G, [(0, 1)], alpha=float(alpha))
+    assert abs(want - exact) > 0.1 * abs(exact)
+    [(_, _, got)] = _with_graphblas_first(nx.common_neighbor_centrality, G, [(0, 1)], alpha=alpha)
+    assert type(got) is type(want)
+    assert got == want
 
 
 def test_ccpa_divides_as_networkx_does():

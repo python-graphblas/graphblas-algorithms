@@ -170,12 +170,26 @@ def adamic_adar_index(G, ebunch=None):
 
 
 def _plain_alpha(bound):
-    # NetworkX computes with `alpha` as given, so another type of number gives another type of
-    # answer, such as a numpy scalar; any `alpha` equal to 1 counts common neighbors instead.
+    """Why `alpha` is left to NetworkX, or None to serve it.
+
+    NetworkX computes with `alpha` as given, in its own type. Served: an int, float or bool,
+    and any `alpha` equal to 1, which counts common neighbors instead. Served as `float(alpha)`,
+    with Python floats for NetworkX's numpy scores: a numpy float64, which NetworkX computes
+    with as with a float, and a numpy float32 from 0 to 1, whose float32 sums of two
+    nonnegative terms are within a relative 1e-6 of these. Left to NetworkX: other numpy
+    numbers. A float32 outside [0, 1] subtracts, and its rounding can then swamp the score; a
+    float16 holds about three digits; a small int type overflows; a long double is more
+    precise than these.
+    """
     alpha = bound["alpha"]
     if type(alpha) in {int, float, bool} or alpha == 1:
         return None
-    return "common_neighbor_centrality computes with an int or float `alpha`; networkx serves it"
+    if type(alpha) is np.float64 or (type(alpha) is np.float32 and 0 <= alpha <= 1):
+        return None
+    return (
+        "common_neighbor_centrality computes with an int or float `alpha`, a numpy float64, or "
+        "a numpy float32 from 0 to 1; networkx serves it"
+    )
 
 
 @can_run(_plain_alpha)
@@ -185,6 +199,8 @@ def common_neighbor_centrality(G, ebunch=None, alpha=0.8):
     # A direct call does not pass through `can_run`.
     if (reason := _plain_alpha({"alpha": alpha})) is not None:
         raise NotImplementedError(reason)
+    if isinstance(alpha, np.floating):
+        alpha = float(alpha)
     G = to_undirected_graph(G)
 
     def score(G, u, v):

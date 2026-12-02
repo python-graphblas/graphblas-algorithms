@@ -1,4 +1,4 @@
-from math import inf, log
+from math import inf
 
 import numpy as np
 from graphblas import Matrix, Vector, binary
@@ -53,11 +53,10 @@ def _neighbor_weights(G, kind):
         if kind == "resource_allocation":
             values = 1 / degrees[ids]
         else:
-            # `math.log`, as NetworkX takes, so that a single term matches it exactly. A node
-            # with one neighbor gets inf where NetworkX divides by log(1) = 0.
-            distinct, inverse = np.unique(degrees[ids], return_inverse=True)
-            values = np.array([inf if d == 1 else 1 / log(d) for d in distinct.tolist()])
-            values = values[inverse]
+            # A node of degree 1 gets 1 / log(1) = inf, where NetworkX's division raises
+            # ZeroDivisionError. It is a common neighbor only of a node paired with itself.
+            with np.errstate(divide="ignore"):
+                values = 1 / np.log(degrees[ids])
         return Vector.from_coo(ids, values, size=len(G))
 
     return G._cacheit(f"{kind}_weights", compute)
