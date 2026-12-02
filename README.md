@@ -208,7 +208,9 @@ graphblas_algorithms.nxapi
 ├── dominating
 │   └── is_dominating_set
 ├── efficiency_measures
-│   └── efficiency
+│   ├── efficiency
+│   ├── global_efficiency
+│   └── local_efficiency
 ├── generators
 │   └── ego
 │       └── ego_graph
@@ -303,8 +305,13 @@ graphblas_algorithms.nxapi
 │       ├── is_branching
 │       ├── is_forest
 │       └── is_tree
-└── triads
-    └── is_triad
+├── triads
+│   └── is_triad
+└── wiener
+    ├── gutman_index
+    ├── hyper_wiener_index
+    ├── schultz_index
+    └── wiener_index
 ```
 
 [//]: # "End auto-generated code"

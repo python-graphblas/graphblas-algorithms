@@ -327,6 +327,8 @@ class Dispatcher:
     mod = nxapi.efficiency_measures
     # =============================
     efficiency = mod.efficiency
+    global_efficiency = mod.global_efficiency
+    local_efficiency = mod.local_efficiency
 
     mod = nxapi.generators
     # ====================
@@ -443,6 +445,13 @@ class Dispatcher:
     mod = nxapi.triads
     # ================
     is_triad = mod.is_triad
+
+    mod = nxapi.wiener
+    # ================
+    gutman_index = mod.gutman_index
+    hyper_wiener_index = mod.hyper_wiener_index
+    schultz_index = mod.schultz_index
+    wiener_index = mod.wiener_index
 
     del mod
     # End auto-generated code: dispatch
