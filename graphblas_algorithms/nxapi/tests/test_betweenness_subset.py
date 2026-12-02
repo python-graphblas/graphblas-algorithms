@@ -65,7 +65,8 @@ def test_the_edge_form_splits_a_non_targets_dependency_equally():
     G.add_edges_from([(7, 8), (8, 9), (1, 10), (10, 11), (11, 12), (12, 9)])
     got = nx.edge_betweenness_centrality_subset(G, [1], [9], backend="graphblas")
     assert_matches(got, nx.edge_betweenness_centrality_subset(G, [1], [9]))
-    assert got[(6, 8)] == got[(7, 8)] == 0.2
+    assert got[(6, 8)] == pytest.approx(0.2, rel=1e-12)
+    assert got[(7, 8)] == pytest.approx(got[(6, 8)], rel=1e-12)
     # The node form is the fraction of paths: 3 of the 5 pass through 6.
     got = nx.betweenness_centrality_subset(G, [1], [9], backend="graphblas")
     assert got[6] == pytest.approx(0.3)

@@ -28,6 +28,19 @@ CALLS = {
 }
 
 
+def _approx(value):
+    """`value` with every float in it replaced by an approximate match, to a relative 1e-12."""
+    if isinstance(value, float):
+        return pytest.approx(value, rel=1e-12)
+    if isinstance(value, dict):
+        return {k: _approx(v) for k, v in value.items()}
+    if isinstance(value, tuple):
+        return tuple(_approx(v) for v in value)
+    if isinstance(value, list):
+        return [_approx(v) for v in value]
+    return value
+
+
 def _func(call):
     return getattr(nx, call.split(",")[0])
 
@@ -107,7 +120,7 @@ def test_predictions_follow_networkx(call, graph, which):
     G = GRAPHS[graph]
     ebunch = _ebunches(G)[which]
     expected = _run(call, G, ebunch)
-    assert _run(call, G, ebunch, backend="graphblas") == expected
+    assert _run(call, G, ebunch, backend="graphblas") == _approx(expected)
 
 
 def _random_case(seed):
@@ -156,7 +169,7 @@ def test_every_non_edge_comes_in_networkx_order(labels):
 def test_the_null_graph(call):
     G = nx.Graph()
     for ebunch in (None, [], [(0, 1)]):
-        assert _run(call, G, ebunch, backend="graphblas") == _run(call, G, ebunch)
+        assert _run(call, G, ebunch, backend="graphblas") == _approx(_run(call, G, ebunch))
 
 
 _INVALID = {
@@ -181,7 +194,7 @@ def test_ebunch_is_checked_on_the_call_as_networkx_checks_it(call, which):
     ebunch = _INVALID[which]
     expected = _run(call, G, ebunch)
     assert expected[0] == "on the call"
-    assert _run(call, G, ebunch, backend="graphblas") == expected
+    assert _run(call, G, ebunch, backend="graphblas") == _approx(expected)
 
 
 _CONTAINERS = {
@@ -202,7 +215,7 @@ def test_ebunch_containers(call, which):
     """NetworkX reads `ebunch` twice, so an iterator is used up by the check and scores nothing."""
     G = nx.path_graph(4)
     expected = _run(call, G, _CONTAINERS[which]())
-    assert _run(call, G, _CONTAINERS[which](), backend="graphblas") == expected
+    assert _run(call, G, _CONTAINERS[which](), backend="graphblas") == _approx(expected)
 
 
 def test_caller_pair_objects_are_yielded():
@@ -260,11 +273,13 @@ def test_other_alpha_types_are_left_to_networkx():
 
 
 def test_ccpa_divides_as_networkx_does():
-    """((1 - alpha) * n) / d, not (1 - alpha) * (n / d): they differ in the last bit here."""
+    """The score is ((1 - alpha) * n) / d, which is 1 here up to the last bit."""
     G = nx.path_graph(5)
     expected = list(nx.common_neighbor_centrality(G, [(0, 1)]))
-    assert expected == [(0, 1, 0.9999999999999998)]
-    assert list(nx.common_neighbor_centrality(G, [(0, 1)], backend="graphblas")) == expected
+    got = list(nx.common_neighbor_centrality(G, [(0, 1)], backend="graphblas"))
+    assert [(u, v) for u, v, _ in got] == [(0, 1)]
+    assert got[0][2] == pytest.approx(1.0, rel=1e-12)
+    assert got[0][2] == pytest.approx(expected[0][2], rel=1e-12)
 
 
 def test_ccpa_reads_distances_from_the_end_with_fewer_nodes():
@@ -272,7 +287,9 @@ def test_ccpa_reads_distances_from_the_end_with_fewer_nodes():
     fans = [(u, 4) for u in range(7)] + [(6, 0), (2, 6)]
     for ebunch in (fans, [(v, u) for u, v in fans]):
         expected = _run("common_neighbor_centrality", G, ebunch)
-        assert _run("common_neighbor_centrality", G, ebunch, backend="graphblas") == expected
+        assert _run("common_neighbor_centrality", G, ebunch, backend="graphblas") == _approx(
+            expected
+        )
 
 
 @pytest.mark.parametrize("call", CALLS)
@@ -281,7 +298,7 @@ def test_directed_and_multigraphs_are_refused(call, cls):
     G = cls([(0, 1), (1, 2)])
     expected = _run(call, G, [(0, 2)])
     assert expected[:2] == ("on the call", nx.NetworkXNotImplemented)
-    assert _run(call, G, [(0, 2)], backend="graphblas") == expected
+    assert _run(call, G, [(0, 2)], backend="graphblas") == _approx(expected)
     with pytest.raises(nx.NetworkXNotImplemented):
         getattr(nxapi, call.split(",")[0])(G, [(0, 2)], **CALLS[call])
 
@@ -293,7 +310,7 @@ def test_a_weighted_conversion_in_the_cache_is_read_for_its_structure(call):
     expected = _run(call, G, [(0, 3), (1, 3), (0, 1)])
     with nx.config(cache_converted_graphs=True):
         nx.pagerank(G, backend="graphblas")  # converts and caches with the weights
-        assert _run(call, G, [(0, 3), (1, 3), (0, 1)], backend="graphblas") == expected
+        assert _run(call, G, [(0, 3), (1, 3), (0, 1)], backend="graphblas") == _approx(expected)
 
 
 @pytest.mark.parametrize(

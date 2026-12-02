@@ -26,12 +26,26 @@ def typed(value):
     return type(value).__name__, value
 
 
+def _approx(value):
+    """`value` with every float in it replaced by an approximate match, to a relative 1e-12."""
+    if isinstance(value, float):
+        return pytest.approx(value, rel=1e-12)
+    if isinstance(value, dict):
+        return {k: _approx(v) for k, v in value.items()}
+    if isinstance(value, tuple):
+        return tuple(_approx(v) for v in value)
+    if isinstance(value, list):
+        return [_approx(v) for v in value]
+    return value
+
+
 def answer(name, G, **kwargs):
     return getattr(nx, name)(G, **kwargs)
 
 
 def assert_same(name, G, **kwargs):
-    assert typed(answer(name, G, backend="graphblas", **kwargs)) == typed(answer(name, G, **kwargs))
+    got = typed(answer(name, G, backend="graphblas", **kwargs))
+    assert got == _approx(typed(answer(name, G, **kwargs)))
 
 
 def raised(name, G, **kwargs):

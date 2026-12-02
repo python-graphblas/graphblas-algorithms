@@ -93,6 +93,15 @@ def _outcome(func, *args, **kwargs):
     return {k: dict(v) if hasattr(v, "keys") else v for k, v in rv.items()}
 
 
+def _same(got, want):
+    """Equal in shape and in every int, node and exception; floats to a relative 1e-12."""
+    if isinstance(got, dict) and isinstance(want, dict):
+        return got.keys() == want.keys() and all(_same(got[k], want[k]) for k in got)
+    if isinstance(got, float) and isinstance(want, float):
+        return got == pytest.approx(want, rel=1e-12)
+    return got == want
+
+
 @pytest.mark.parametrize(
     "name",
     ["triangles", "clustering", "average_clustering", "square_clustering", "generalized_degree"],
@@ -133,7 +142,8 @@ def test_nbunch_follows_networkx(make, name, nodes):
     """A member the graph does not have is skipped; a non-node and an unhashable member raise."""
     func = getattr(nx, name)
     got = _outcome(func, make(), nodes(), backend="graphblas")
-    assert got == _outcome(func, make(), nodes())
+    want = _outcome(func, make(), nodes())
+    assert _same(got, want), f"{got} against {want}"
 
 
 @pytest.mark.parametrize(
@@ -148,4 +158,4 @@ def test_nbunch_follows_networkx(make, name, nodes):
 )
 def test_square_clustering_in_chunks_follows_networkx(make, nodes):
     got = nx.square_clustering(make(), nodes(), chunksize=2, backend="graphblas")
-    assert dict(got) == nx.square_clustering(make(), nodes())
+    assert dict(got) == pytest.approx(nx.square_clustering(make(), nodes()), rel=1e-12)

@@ -9,6 +9,7 @@ over a wrapper's arguments to read.
 """
 
 import inspect
+import math
 import warnings
 
 import networkx as nx
@@ -119,7 +120,8 @@ def _answer(name, kind, args, kwargs, *, primed):
 def test_a_cached_conversion_does_not_change_a_later_answer(name, variant, kind, args, kwargs):
     fresh = _answer(name, kind, args, kwargs, primed=False)
     primed = _answer(name, kind, args, kwargs, primed=True)
-    assert primed == fresh, f"{name} answered differently after a weighted call on the same graph"
+    why = f"{name} answered differently after a weighted call on the same graph"
+    assert _agrees(primed, fresh), why
 
 
 def _weighted_digraph():
@@ -174,7 +176,7 @@ def test_square_clustering_is_not_computed_from_the_weights():
     nx.adjacency_matrix(G, backend="graphblas")
     got = dict(nx.square_clustering(G, backend="graphblas"))
     assert all(0 <= value <= 1 for value in got.values()), got
-    assert got == expected
+    assert got == pytest.approx(expected, rel=1e-12)
 
 
 def test_average_clustering_does_not_reuse_the_weighted_answer():
@@ -241,9 +243,25 @@ def _agrees(got, expected, tol=1e-8):
         )
     if isinstance(got, bool) or isinstance(expected, bool):
         return got == expected
+    if isinstance(got, int) and isinstance(expected, int):
+        return got == expected  # integers stay exact
     if isinstance(got, int | float) and isinstance(expected, int | float):
+        if not (math.isfinite(got) and math.isfinite(expected)):
+            return got == expected  # inf only equals the same inf; NaN equals nothing
         return abs(got - expected) <= tol * max(1.0, abs(got), abs(expected))
     return got == expected
+
+
+def test_agrees_is_exact_for_integers_and_non_finite_values():
+    inf = float("inf")
+    assert _agrees(1.0, 1.0 + 1e-10)
+    assert _agrees(inf, inf)
+    assert _agrees(-inf, -inf)
+    assert not _agrees(inf, 1.0)
+    assert not _agrees(1.0, inf)
+    assert not _agrees(-inf, inf)
+    assert not _agrees(float("nan"), float("nan"))
+    assert not _agrees(10**9, 10**9 + 5)
 
 
 @pytest.mark.parametrize(

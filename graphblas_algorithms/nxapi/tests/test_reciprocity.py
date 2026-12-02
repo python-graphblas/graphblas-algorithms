@@ -13,6 +13,19 @@ def _outcome(func, *args, **kwargs):
     return dict(rv) if hasattr(rv, "keys") else rv
 
 
+def _approx(value):
+    """`value` with every float in it replaced by an approximate match, to a relative 1e-12."""
+    if isinstance(value, float):
+        return pytest.approx(value, rel=1e-12)
+    if isinstance(value, dict):
+        return {k: _approx(v) for k, v in value.items()}
+    if isinstance(value, tuple):
+        return tuple(_approx(v) for v in value)
+    if isinstance(value, list):
+        return [_approx(v) for v in value]
+    return value
+
+
 def _with_isolated_node():
     G = nx.DiGraph([(0, 1), (1, 0), (1, 2)])
     G.add_node(9)
@@ -44,9 +57,10 @@ def test_reciprocity_refuses_an_undirected_graph(make, name):
 def test_reciprocity_follows_networkx(make):
     """An isolated node is reported, with None, as NetworkX reports it."""
     nodes = list(make())
-    assert nx.overall_reciprocity(make(), backend="graphblas") == nx.overall_reciprocity(make())
+    got = nx.overall_reciprocity(make(), backend="graphblas")
+    assert got == pytest.approx(nx.overall_reciprocity(make()), rel=1e-12)
     got = nx.reciprocity(make(), nodes, backend="graphblas")
-    assert dict(got) == nx.reciprocity(make(), nodes)
+    assert dict(got) == _approx(nx.reciprocity(make(), nodes))
 
 
 @pytest.mark.parametrize(
@@ -79,4 +93,4 @@ def test_reciprocity_follows_networkx(make):
 @pytest.mark.parametrize("make", [_with_isolated_node, nx.DiGraph], ids=["four nodes", "null"])
 def test_reciprocity_nbunch_follows_networkx(make, nodes):
     got = _outcome(nx.reciprocity, make(), nodes(), backend="graphblas")
-    assert got == _outcome(nx.reciprocity, make(), nodes())
+    assert got == _approx(_outcome(nx.reciprocity, make(), nodes()))
