@@ -1,6 +1,8 @@
 from math import ceil
 from numbers import Number
 
+import numpy as np
+
 from .exception import NetworkXError
 
 try:
@@ -208,3 +210,40 @@ def nbunch_keys(G, nbunch, *, unique=False):
         if present:
             keys.append(node)
     return list(dict.fromkeys(keys)) if unique else keys
+
+
+def _read_apart(G):
+    """`(nan, posinf, neginf)`: whether some value of `G` is NaN, +inf or -inf; cached on `G`.
+
+    NetworkX meets these values with arithmetic and comparisons that can differ from the
+    matrix operations here.
+    """
+
+    def find():
+        A = G._A
+        if A.nvals == 0 or A.dtype.np_type.kind != "f":
+            return False, False, False
+        _, _, values = A.to_coo(rows=False, columns=False)
+        return (
+            bool(np.isnan(values).any()),
+            bool(np.isposinf(values).any()),
+            bool(np.isneginf(values).any()),
+        )
+
+    return G._cacheit("read_apart", find)
+
+
+def _signs(G):
+    """`(largest, negative)`: the largest value of `G`, and whether some value is below zero.
+
+    NetworkX divides by the largest weight (clustering) and by sums of weights (the modularity
+    matrices, google_matrix, pagerank), and takes square roots of sums
+    (normalized_laplacian_matrix). So a largest weight of 0 can make it divide by zero, and a
+    negative weight can make a sum 0 or below 0, or make it cancel, so that its rounding follows
+    the order NetworkX adds in. Both are read off the minimum and maximum cached on `G`'s
+    conversion, which pass over NaN. A graph with no values gives None and False.
+    """
+    if G._A.nvals == 0:
+        return None, False
+    smallest = G.get_property("min_element+").get()
+    return G.get_property("max_element+").get(), smallest is not None and smallest < 0

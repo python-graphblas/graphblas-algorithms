@@ -6,7 +6,7 @@ from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.classes.nodemap import VectorMap
 from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import can_run, nbunch_keys, normalize_chunksize, partition
+from ._utils import _read_apart, _signs, can_run, nbunch_keys, normalize_chunksize, partition
 
 __all__ = [
     "average_clustering",
@@ -42,8 +42,30 @@ def transitivity(G):
     return G._cacheit("transitivity", func, G)
 
 
+def _check_weights(G, weight, name):
+    """Raise NotImplementedError for a NaN weight, or a largest weight of 0.
+
+    NetworkX scales the weights by `max(d.get(weight, 1) for u, v, d in G.edges(data=True))`.
+    Python's `max` keeps a NaN it starts with and passes over a NaN met later, so a NaN on the
+    first edge makes every scaled weight NaN, and one elsewhere only its own triangles. A
+    matrix keeps no edge order. An infinite weight gives the same maximum in any order.
+
+    A largest weight of 0 (every weight 0 or less) makes NetworkX divide by zero: it raises
+    ZeroDivisionError for Python numbers and gives NaN or infinities for NumPy ones, and only
+    at the nodes it reaches. A largest weight below 0 scales every weight to a positive one,
+    as here.
+    """
+    if weight is None:
+        return
+    if _read_apart(G)[0]:
+        raise NotImplementedError(f"{name} with a NaN weight is left to networkx")
+    if _signs(G)[0] == 0:
+        raise NotImplementedError(f"{name} with a largest weight of 0 is left to networkx")
+
+
 def clustering(G, nodes=None, weight=None):
     G = to_graph(G, weight=weight)  # to directed or undirected
+    _check_weights(G, weight, "clustering")  # before `nodes`, which may be read only once
     weighted = weight is not None
     if nodes in G:
         if G.is_directed():
@@ -62,6 +84,7 @@ def clustering(G, nodes=None, weight=None):
 
 def average_clustering(G, nodes=None, weight=None, count_zeros=True):
     G = to_graph(G, weight=weight)  # to directed or undirected
+    _check_weights(G, weight, "average_clustering")
     keys = nbunch_keys(G, nodes)
     if len(G) == 0:
         raise ZeroDivisionError("division by zero")

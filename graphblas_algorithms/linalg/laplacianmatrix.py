@@ -1,4 +1,4 @@
-from graphblas import monoid, unary
+from graphblas import binary, monoid, unary
 
 __all__ = [
     "laplacian_matrix",
@@ -36,9 +36,12 @@ def normalized_laplacian_matrix(
 ):
     d, A = _laplacian_helper(G, nodelist, is_weighted)
     # A node whose weights sum to zero is left out of the scaling, which zeroes its row and
-    # column; NetworkX takes its 1 / sqrt(0) as 0.
+    # column; NetworkX takes its 1 / sqrt(0) as 0. So is a node whose weights sum to +inf,
+    # whose 1 / sqrt(inf) is 0: NetworkX's sparse diagonal drops the zero, and with it the
+    # node's row and column. A sum that is NaN or below zero gives NaN, which stays.
     d_invsqrt = unary.sqrt(d.select("!=", 0).new()).new(name="d_invsqrt")
     d_invsqrt << unary.minv(d_invsqrt)
+    d_invsqrt = d_invsqrt.select("!=", 0).new(name="d_invsqrt")
 
     # Calculate: A_weighted = D_invsqrt @ A @ D_invsqrt
     A_weighted = d_invsqrt.outer(d_invsqrt).new(mask=A.S, name=name)
@@ -48,7 +51,10 @@ def normalized_laplacian_matrix(
     # A_weighted = (D_invsqrt @ A).new(name=name)
     # A_weighted @= D_invsqrt
 
-    d_invsqrt << unary.one(d_invsqrt)
+    # NetworkX's diagonal is d_invsqrt * d * d_invsqrt, which is 1 here, or NaN with a NaN
+    # d_invsqrt even where the node has no self-loop.
+    d_invsqrt << binary.times(d_invsqrt, 0.0)
+    d_invsqrt << binary.plus(d_invsqrt, 1.0)
     D = d_invsqrt.diag(name="D")
     A_weighted << D - A_weighted
     return A_weighted

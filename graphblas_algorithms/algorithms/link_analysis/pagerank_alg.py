@@ -1,3 +1,6 @@
+from math import nan
+
+import numpy as np
 from graphblas import Matrix, Vector, binary, monoid
 from graphblas.semiring import plus_first, plus_times
 
@@ -163,6 +166,7 @@ def google_matrix(
             A << binary.first(empty_rows.outer(p) | A)
 
     scale = A.reduce_rowwise(monoid.plus).new(float)
+    rows, sums = scale.to_coo()
     scale << alpha / scale
     A << scale * A
     p *= 1 - alpha
@@ -171,4 +175,8 @@ def google_matrix(
         A(binary.plus)[:, :] = p
     else:
         A << A + p
+    # NetworkX divides the whole dense row by its sum, so a NaN sum makes every entry NaN,
+    # where this scales only the row's entries.
+    if nan_rows := rows[np.isnan(sums)].tolist():
+        A[nan_rows, :] = nan
     return A
