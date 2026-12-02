@@ -10,7 +10,7 @@ def is_weakly_connected(G):
 
 
 def weakly_connected_components(G):
-    """Yield the node sets of `G`'s weak components, by first node in `G`, as NetworkX does."""
+    """Yield the node sets of `G`'s weak components, by their smallest id."""
     yield from _labels.node_sets(G, _labels.component_labels(G._A, directed=True))
 
 

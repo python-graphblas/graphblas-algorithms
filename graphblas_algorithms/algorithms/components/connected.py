@@ -14,7 +14,7 @@ def node_connected_component(G, n):
 
 
 def connected_components(G):
-    """Yield the node sets of `G`'s components, by first node in `G`, as NetworkX does."""
+    """Yield the node sets of `G`'s components, by their smallest id."""
     yield from _labels.node_sets(G, _labels.component_labels(G._A))
 
 

@@ -4,6 +4,7 @@ from math import log
 import numpy as np
 
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms.components._labels import _keys_by_id
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
@@ -69,25 +70,26 @@ def _pairs(G, us, vs, uids, vids, score, triples):
 
 
 def _non_edges(G, score, triples):
-    """Every pair of nodes without an edge, in the order of NetworkX's `non_edges`.
+    """Every pair of nodes without an edge, once each: for each id, the greater ids it lacks.
 
-    Its set operations are repeated over the same keys, built in the same order, so the sets
-    hand out the nodes in the same order. Each node's pairs are scored together.
+    The pairs come in the backend's order, by id, where NetworkX's `non_edges` takes them in the
+    order of its sets. Each node's pairs are scored together.
     """
-    key_to_id = G._key_to_id
-    id_to_key = G.id_to_key
-    keys = [id_to_key[i] for i in range(len(G))]
+    n = len(G)
+    keys, _places = G._cacheit("keys_by_id", _keys_by_id, G)
     indptr, cols, _ = G._A.to_csr()
-    nodes = set(G)
-    while nodes:
-        u = nodes.pop()
-        i = key_to_id[u]
-        neighbors = set(map(keys.__getitem__, cols[indptr[i] : indptr[i + 1]].tolist()))
-        others = nodes - neighbors
-        if not others:
+    indptr = indptr.astype(np.int64)
+    cols = cols.astype(np.int64)
+    for i in range(n - 1):
+        row = cols[indptr[i] : indptr[i + 1]]
+        lacking = np.ones(n - i - 1, bool)
+        lacking[row[row > i] - (i + 1)] = False
+        vids = np.flatnonzero(lacking) + (i + 1)
+        if not len(vids):
             continue
-        vids = np.fromiter(map(key_to_id.__getitem__, others), np.int64, len(others))
-        yield from triples(repeat(u, len(others)), others, score(G, i, vids), i, vids)
+        yield from triples(
+            repeat(keys[i], len(vids)), keys[vids].tolist(), score(G, i, vids), i, vids
+        )
 
 
 def _python(values, zero):

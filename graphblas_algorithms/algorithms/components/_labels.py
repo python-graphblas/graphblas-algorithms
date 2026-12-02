@@ -51,22 +51,20 @@ def count_roots(labels):
 
 
 def node_sets(G, labels):
-    """Yield the components `labels` name as sets of node keys, by first node in `G`.
+    """Yield the components `labels` name as sets of node keys, by their smallest id.
 
-    That is NetworkX's order. `labels` must label each component by its smallest id.
+    In a graph converted from NetworkX that is NetworkX's order, by first node; in one whose ids
+    do not follow its node order (as `union` builds) it may not be. `labels` must label each
+    component by its smallest id.
     """
     if len(labels) == 0:
         return
-    keys, places = G._cacheit("keys_by_id", _keys_by_id, G)
+    keys, _places = G._cacheit("keys_by_id", _keys_by_id, G)
     order = np.argsort(labels, kind="stable")
     sorted_labels = labels[order]
     starts = np.flatnonzero(sorted_labels[1:] != sorted_labels[:-1]) + 1
     starts = np.concatenate(([0], starts))
     stops = np.append(starts[1:], len(labels))
-    if places is not None:
-        # The smallest id is not always the first node here.
-        rank = np.argsort(np.minimum.reduceat(places[order], starts))
-        starts, stops = starts[rank], stops[rank]
     keyed = keys[order].tolist()
     for start, stop in zip(starts.tolist(), stops.tolist(), strict=True):
         yield set(keyed[start:stop])

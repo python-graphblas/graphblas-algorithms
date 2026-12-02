@@ -48,11 +48,7 @@ def core_number(G):
 def onion_layers(G):
     G = to_undirected_graph(G)
     _refuse_self_loops(G, _CONTAINS_SELF_LOOPS)
-    layer, order = algorithms.onion_layers(G)
-    id_to_key = G.id_to_key
-    return {
-        id_to_key[i]: value for i, value in zip(order.tolist(), layer[order].tolist(), strict=True)
-    }
+    return _by_node(G, algorithms.onion_layers(G))
 
 
 def _own_core_numbers(bound):

@@ -13,13 +13,16 @@ __all__ = [
 ]
 
 
-def _check_kinds(G, H):
+def _check_kinds(G, H, *, undirected_H=False):
     """Refuse a directed graph with an undirected one, then a multigraph with a graph.
 
     NetworkX's operators check in this order, except that its `difference` and
-    `symmetric_difference` accept the first pair; the dispatcher declines it for those two.
+    `symmetric_difference` accept the first pair. `undirected_H` lets a directed `G` take an
+    undirected `H`, for `difference`; the dispatcher declines the other mixed pairs.
     """
-    if G.is_directed() != H.is_directed():
+    if G.is_directed() != H.is_directed() and not (
+        undirected_H and G.is_directed() and not H.is_directed()
+    ):
         raise GraphBlasAlgorithmException("All graphs must be directed or undirected.")
     if G.is_multigraph() != H.is_multigraph():
         raise GraphBlasAlgorithmException("All graphs must be graphs or multigraphs.")
@@ -115,7 +118,9 @@ def intersection(G, H, *, name="intersection"):
 
 
 def difference(G, H, *, name="difference"):
-    _check_kinds(G, H)
+    # A directed G less an undirected H drops each edge of G that H has either way, which H's
+    # matrix holds both ways.
+    _check_kinds(G, H, undirected_H=True)
     if G._key_to_id.keys() != H._key_to_id.keys():
         raise GraphBlasAlgorithmException("Node sets of graphs not equal")
     A = G._A

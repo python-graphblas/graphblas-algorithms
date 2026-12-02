@@ -1,4 +1,4 @@
-"""The components names against NetworkX: the same sets, in the same order."""
+"""The components names against NetworkX: the same sets, in any order, and the same counts."""
 
 import graphblas as gb
 import networkx as nx
@@ -17,7 +17,15 @@ DIRECTED = ["weakly_connected_components", "number_weakly_connected_components"]
 
 
 def drain(rv):
-    return rv if isinstance(rv, int) else list(rv)
+    """A count as it is; components as their number, the set of them, and the types they come in.
+
+    The order they come in is the backend's own: by smallest id, which is NetworkX's order in a
+    graph converted from NetworkX.
+    """
+    if isinstance(rv, int):
+        return rv
+    components = list(rv)
+    return len(components), {frozenset(c) for c in components}, {type(c) for c in components}
 
 
 def answer(name, G, **kwargs):
@@ -135,14 +143,14 @@ def test_random_graphs_with_shuffled_ids(seed, directed):
     ("cls", "name"),
     [(nx.Graph, "connected_components"), (nx.DiGraph, "weakly_connected_components")],
 )
-def test_the_order_follows_the_nodes_when_the_ids_do_not(cls, name):
+def test_ids_not_in_node_order_give_the_same_sets(cls, name):
     # Iteration order c, a, d, b; components {a, b} (ids 0, 1) and {c, d} (ids 2, 3).
     A = Matrix.from_coo([0, 1, 2, 3], [1, 0, 3, 2], True, nrows=4, ncols=4)
     if cls is nx.DiGraph:
         A = A.select("triu").new()
     kind = ga.DiGraph if cls is nx.DiGraph else ga.Graph
     G = kind(A, key_to_id={"c": 2, "a": 0, "d": 3, "b": 1})
-    assert answer(name, G) == [{"c", "d"}, {"a", "b"}]
+    assert answer(name, G) == drain([{"c", "d"}, {"a", "b"}])
     # `union` lists the second graph's nodes first and numbers them last.
     U = nx.union(backend(cls([(0, 1), (2, 3)])), backend(cls([("x", "y"), ("z", "z")])))
     assert list(U._key_to_id.values()) != sorted(U._key_to_id.values())

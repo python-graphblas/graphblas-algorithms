@@ -10,13 +10,17 @@ pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend gra
 
 
 def _outcome(func, *args, **kwargs):
-    """What a caller sees: a dict with its order, a graph as NetworkX would hold it, or an error."""
+    """What a caller sees: a dict, a graph as NetworkX would hold it, or an error.
+
+    Neither a dict's order nor a graph's node order is compared: NetworkX's follows the order it
+    happens to take nodes in, and the backend's follows node ids.
+    """
     try:
         rv = func(*args, **kwargs)
     except Exception as exc:
         return type(exc), str(exc)
     if isinstance(rv, dict):
-        return list(rv.items())
+        return {key: (type(value).__name__, value) for key, value in rv.items()}
     rv = Dispatcher.convert_to_nx(rv)
     # Each value with its type: 1 and 1.0 are equal.
     edges = [
@@ -26,7 +30,9 @@ def _outcome(func, *args, **kwargs):
         )
         for u, v, d in rv.edges(data=True)
     ]
-    return type(rv), list(rv.nodes(data=True)), sorted(edges, key=repr), dict(rv.graph)
+    nodes = dict(rv.nodes(data=True))
+    assert len(nodes) == len(rv)
+    return type(rv), nodes, sorted(edges, key=repr), dict(rv.graph)
 
 
 def _shape(edges, *nodes, cls=nx.Graph):
@@ -87,7 +93,7 @@ _CASES = [(name, kwargs) for name, calls in CALLS.items() for kwargs in calls]
 @pytest.mark.parametrize(("name", "kwargs"), _CASES, ids=[f"{n}-{k}" for n, k in _CASES])
 @pytest.mark.parametrize("shape", SHAPES)
 def test_core_names_follow_networkx(shape, name, kwargs):
-    """Values, dict order, a subgraph's nodes in order with its edges, and every error."""
+    """Values, a subgraph's nodes with their data and its edges, and every error."""
     func = getattr(nx, name)
     G = SHAPES[shape]()
     G.graph["name"] = shape

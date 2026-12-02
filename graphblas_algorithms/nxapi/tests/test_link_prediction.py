@@ -62,6 +62,39 @@ def _run(call, G, ebunch, **kwargs):
     return seen
 
 
+def _by_pair(G, seen):
+    """The triples of `ebunch=None`, keyed by pair, each checked against NetworkX's for the pair.
+
+    With `ebunch=None` the pairs come in the backend's order and orientation, where NetworkX's
+    follow its sets; so each pair is checked to be a non-edge, once, scored as NetworkX scores it.
+    """
+    by_pair = {}
+    for u, v, kind, p in seen:
+        pair = frozenset((u, v))
+        assert len(pair) == 2, "a self-pair"
+        assert not G.has_edge(u, v), "an edge"
+        assert pair not in by_pair, "a pair twice"
+        by_pair[pair] = (kind, p)
+    return by_pair
+
+
+def _assert_same(call, G, ebunch):
+    """The backend's triples are NetworkX's: in its order for an `ebunch`, by pair for None.
+
+    Every non-edge can be scored (a common neighbor of two other nodes has degree 2 or more,
+    and no pair is a self-pair), so with None neither side stops at an error.
+    """
+    expected = _run(call, G, ebunch)
+    got = _run(call, G, ebunch, backend="graphblas")
+    if ebunch is not None:
+        assert got == _approx(expected)
+        return
+    assert isinstance(expected, list)
+    assert isinstance(got, list)
+    assert len(got) == len(expected)
+    assert _by_pair(G, got) == _approx(_by_pair(G, expected))
+
+
 def _graphs():
     loops = nx.Graph([(0, 1), (1, 2), (2, 2), (0, 2), (3, 2)])
     loops.add_node(9)
@@ -116,11 +149,12 @@ _CASES = [(graph, which) for graph, G in GRAPHS.items() for which in _ebunches(G
 @pytest.mark.parametrize("call", CALLS)
 @pytest.mark.parametrize(("graph", "which"), _CASES, ids=[f"{g}-{w}" for g, w in _CASES])
 def test_predictions_follow_networkx(call, graph, which):
-    """Triples, their order, each score's int or float type, and where an error stops them."""
+    """Triples, each score's int or float type, and where an error stops them.
+
+    A caller's pairs come in the caller's order; every non-edge in the backend's (`_by_pair`).
+    """
     G = GRAPHS[graph]
-    ebunch = _ebunches(G)[which]
-    expected = _run(call, G, ebunch)
-    assert _run(call, G, ebunch, backend="graphblas") == _approx(expected)
+    _assert_same(call, G, _ebunches(G)[which])
 
 
 def _random_case(seed):
@@ -140,17 +174,12 @@ def test_random_graphs_follow_networkx(call, seed):
     """Sums over common neighbors may differ from NetworkX's in the last bits."""
     G, pairs = _random_case(seed)
     for ebunch in (pairs, None):
-        expected = _run(call, G, ebunch)
-        result = _run(call, G, ebunch, backend="graphblas")
-        assert [(u, v, t) for u, v, t, _ in result] == [(u, v, t) for u, v, t, _ in expected]
-        np.testing.assert_allclose(
-            [p for *_, p in result], [p for *_, p in expected], rtol=1e-14, atol=0
-        )
+        _assert_same(call, G, ebunch)
 
 
 @pytest.mark.parametrize("labels", ["str", "tuple", "shuffled"])
-def test_every_non_edge_comes_in_networkx_order(labels):
-    """`nx.non_edges` hands out the nodes in its sets' order, not the graph's."""
+def test_every_non_edge_once_whatever_the_keys(labels):
+    """Keys that are strings, tuples, or integers added out of order, each pair scored once."""
     G = nx.gnp_random_graph(40, 0.1, seed=3)
     order = np.random.default_rng(3).permutation(40).tolist()
     mapping = {
@@ -161,15 +190,15 @@ def test_every_non_edge_comes_in_networkx_order(labels):
     H = nx.Graph()
     H.add_nodes_from(mapping[i] for i in order)
     H.add_edges_from(nx.relabel_nodes(G, mapping).edges)
-    expected = list(nx.jaccard_coefficient(H))
-    assert list(nx.jaccard_coefficient(H, backend="graphblas")) == expected
+    _assert_same("jaccard_coefficient", H, None)
+    assert len(list(nx.jaccard_coefficient(H, backend="graphblas"))) == len(list(nx.non_edges(H)))
 
 
 @pytest.mark.parametrize("call", CALLS)
 def test_the_null_graph(call):
     G = nx.Graph()
     for ebunch in (None, [], [(0, 1)]):
-        assert _run(call, G, ebunch, backend="graphblas") == _approx(_run(call, G, ebunch))
+        _assert_same(call, G, ebunch)
 
 
 _INVALID = {
@@ -246,8 +275,7 @@ def test_a_pair_that_cannot_be_scored_raises_when_reached(call, ebunch, error):
 def test_self_loop_edges_do_not_raise_on_every_non_edge():
     G = nx.Graph([(0, 0), (0, 1), (1, 2)])
     G.add_node(3)
-    expected = list(nx.common_neighbor_centrality(G))
-    assert list(nx.common_neighbor_centrality(G, backend="graphblas")) == expected
+    _assert_same("common_neighbor_centrality", G, None)
 
 
 def test_alpha_equal_to_one_takes_the_count_branch():

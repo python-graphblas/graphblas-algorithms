@@ -8,8 +8,11 @@ __all__ = ["hits"]
 
 
 def _power_iteration_only(bound):
-    # NetworkX's two methods can return different vectors for one graph; this backend computes
-    # the power iteration.
+    # "svd" is another computation, not another order: with normalized=False it scales the
+    # vectors to unit length (a difference of 0.37 on NetworkX's own test graph), it reads
+    # `nstart` by position and refuses a partial one, `max_iter` counts ARPACK's steps, and
+    # ARPACK can converge where the power iteration raises. This backend computes the power
+    # iteration.
     if (method := bound.get("method", "power_iteration")) != "power_iteration":
         return f"hits method {method!r} is not implemented here; networkx serves it"
     return None
