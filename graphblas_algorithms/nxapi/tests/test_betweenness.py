@@ -1,4 +1,7 @@
-"""betweenness_centrality against NetworkX: unweighted, every node a source."""
+"""betweenness_centrality against NetworkX: unweighted, from every node or a sample of `k`."""
+
+import math
+import random
 
 import networkx as nx
 import pytest
@@ -130,10 +133,10 @@ def test_a_sink_scores_exactly_zero():
 
 @pytest.mark.parametrize(
     ("args", "kwargs"),
-    [((), {"weight": "weight"}), ((None, True, "weight"), {}), ((), {"k": 3}), ((3,), {})],
-    ids=["weight", "weight by position", "k", "k by position"],
+    [((), {"weight": "weight"}), ((None, True, "weight"), {}), ((3,), {"weight": "weight"})],
+    ids=["weight", "weight by position", "weight with k"],
 )
-def test_declines_weight_and_a_sample_of_sources(args, kwargs):
+def test_declines_weight(args, kwargs):
     G = nx.cycle_graph(5)
     nx.set_edge_attributes(G, 2.0, "weight")
     reason = Dispatcher.can_run("betweenness_centrality", (G, *args), kwargs)
@@ -144,12 +147,145 @@ def test_declines_weight_and_a_sample_of_sources(args, kwargs):
 
 
 def test_serves_k_of_every_node():
-    """NetworkX reads `k == len(G)` as every node, and then ignores `seed`."""
+    """NetworkX reads `k == len(G)` as every node, and then draws nothing from `seed`."""
     G = nx.cycle_graph(5)
     assert Dispatcher.can_run("betweenness_centrality", (G,), {"k": 5, "seed": 1}) is True
     assert Dispatcher.can_run("betweenness_centrality", (G,), {"weight": None}) is True
     got = nx.betweenness_centrality(G, k=5, seed=1, backend="graphblas")
     assert_matches(got, nx.betweenness_centrality(G, k=5, seed=1))
+    seed = random.Random(3)
+    state = seed.getstate()
+    nx.betweenness_centrality(G, k=5, seed=seed, backend="graphblas")
+    assert seed.getstate() == state
+
+
+def assert_sampled_matches(got, want, rtol=1e-12):
+    """As `assert_matches`, with NaN where NetworkX has NaN: a lone source's 0 / 0."""
+    got, want = dict(got), dict(want)
+    assert got.keys() == want.keys()
+    assert {k for k, v in got.items() if math.isnan(v)} == {
+        k for k, v in want.items() if math.isnan(v)
+    }
+    assert_matches(
+        {k: v for k, v in got.items() if not math.isnan(v)},
+        {k: v for k, v in want.items() if not math.isnan(v)},
+        rtol,
+    )
+
+
+SAMPLED = {
+    "path": lambda: nx.path_graph(9),
+    "star": lambda: nx.star_graph(6),
+    "karate": nx.karate_club_graph,
+    "florentine": nx.florentine_families_graph,
+    "disconnected": lambda: nx.Graph([(0, 1), (1, 2), (3, 4), (4, 5)]),
+    "self-loops": lambda: nx.Graph([(0, 0), (0, 1), (1, 1), (1, 2), (2, 3)]),
+    "string labels": lambda: nx.Graph([("z", "m"), ("z", "a"), ("m", "q"), ("a", "q")]),
+    "two nodes joined": lambda: nx.Graph([(0, 1)]),
+    "three nodes": lambda: nx.path_graph(3),
+    "directed path": lambda: nx.path_graph(6, create_using=nx.DiGraph),
+    "directed gnm": lambda: nx.gnm_random_graph(60, 180, seed=2, directed=True),
+    "asymmetric": lambda: nx.DiGraph([("a", "b"), ("a", "c"), ("b", "c"), ("c", "d"), ("d", "a")]),
+}
+
+
+def ks(G):
+    n = len(G)
+    return sorted({k for k in [1, 2, 3, n // 2, n - 1, n] if 0 < k <= n})
+
+
+def seeds():
+    """An int, and a Random NetworkX draws from as given: each side gets its own copy."""
+    return [(7, 7), (random.Random(11), random.Random(11))]
+
+
+@pytest.mark.parametrize("name", sorted(SAMPLED))
+@pytest.mark.parametrize("normalized", [True, False])
+@pytest.mark.parametrize("endpoints", [True, False])
+def test_k_sources_match_networkx(name, normalized, endpoints):
+    """The same sample from the same `seed`, and the same Random state after it."""
+    G = SAMPLED[name]()
+    kwargs = {"normalized": normalized, "endpoints": endpoints}
+    for k in ks(G):
+        assert Dispatcher.can_run("betweenness_centrality", (G,), {"k": k}) is True
+        for mine, theirs in seeds():
+            got = nx.betweenness_centrality(G, k, **kwargs, seed=mine, backend="graphblas")
+            want = nx.betweenness_centrality(G, k, **kwargs, seed=theirs)
+            assert_sampled_matches(got, want)
+            if isinstance(mine, random.Random):
+                assert mine.getstate() == theirs.getstate()
+
+
+@pytest.mark.parametrize("name", sorted(SAMPLED))
+@pytest.mark.parametrize("normalized", [True, False])
+def test_edges_of_k_sources_match_networkx(name, normalized):
+    G = SAMPLED[name]()
+    for k in ks(G):
+        assert Dispatcher.can_run("edge_betweenness_centrality", (G,), {"k": k}) is True
+        for mine, theirs in seeds():
+            got = nx.edge_betweenness_centrality(G, k, normalized, seed=mine, backend="graphblas")
+            want = nx.edge_betweenness_centrality(G, k, normalized, seed=theirs)
+            assert_matches(got, want)
+            if isinstance(mine, random.Random):
+                assert mine.getstate() == theirs.getstate()
+
+
+def test_a_lone_source_is_nan_without_endpoints():
+    """NetworkX scales a lone sampled source by `1 / 0` taken as NaN; the others are finite."""
+    G = nx.path_graph(5)
+    for normalized in [True, False]:
+        got = nx.betweenness_centrality(G, 1, normalized, seed=4, backend="graphblas")
+        want = nx.betweenness_centrality(G, 1, normalized, seed=4)
+        [source] = [node for node, value in want.items() if math.isnan(value)]
+        assert math.isnan(got[source])
+        assert_sampled_matches(got, want)
+
+
+def test_a_sample_counts_its_sources_apart_without_endpoints():
+    """Without endpoints a source is no target of its own paths, so it has its own scale."""
+    G = nx.path_graph(7)
+    for normalized in [True, False]:
+        got = nx.betweenness_centrality(G, 3, normalized, seed=5, backend="graphblas")
+        want = nx.betweenness_centrality(G, 3, normalized, seed=5)
+        sources = random.Random(5).sample(list(G), 3)
+        assert any(want[node] > 0 for node in sources)
+        assert_sampled_matches(got, want)
+
+
+@pytest.mark.parametrize("name", ["betweenness_centrality", "edge_betweenness_centrality"])
+@pytest.mark.parametrize("k", [6, -1, 0, 2.5])
+def test_a_k_networkx_cannot_draw_or_scale_raises_as_there(name, k):
+    """More than `n` or fewer than 0 fail NetworkX's draw, 0 its scale, a float its draw."""
+    G = nx.path_graph(5)
+
+    def outcome(backend):
+        try:
+            getattr(nx, name)(G, k=k, seed=1, backend=backend)
+        except Exception as exc:
+            return type(exc), str(exc)
+        return None
+
+    want = outcome("networkx")
+    assert want is not None
+    assert outcome("graphblas") == want
+
+
+@pytest.mark.parametrize("name", ["betweenness_centrality", "edge_betweenness_centrality"])
+def test_seed_none_draws_from_the_module_s_random(name):
+    """Both draw from the `random` module's state, so seeding it gives the same sample."""
+    G = nx.karate_club_graph()
+    random.seed(17)
+    got = getattr(nx, name)(G, k=10, backend="graphblas")
+    random.seed(17)
+    assert_matches(got, getattr(nx, name)(G, k=10))
+
+
+def test_direct_calls_draw_from_an_int_seed():
+    G = nx.karate_club_graph()
+    got = nxapi.betweenness_centrality(G, k=10, seed=3, endpoints=True)
+    assert_matches(got, nx.betweenness_centrality(G, k=10, seed=3, endpoints=True))
+    got = nxapi.edge_betweenness_centrality(G, k=10, seed=3)
+    assert_matches(got, nx.edge_betweenness_centrality(G, k=10, seed=3))
 
 
 def diamonds(k):
@@ -196,7 +332,7 @@ def test_edges_are_named_as_networkx_names_them():
     """Each undirected edge once, from its end first in node order; self-loops at 0.0."""
     G = nx.Graph([(3, 1), (1, 1), (1, 0), (0, 2)])
     got = nx.edge_betweenness_centrality(G, normalized=False, backend="graphblas")
-    assert list(got) == [(3, 1), (1, 1), (1, 0), (0, 2)]
+    assert set(got) == {(3, 1), (1, 1), (1, 0), (0, 2)}  # the keys a lookup finds; any order
     assert_matches(got, nx.edge_betweenness_centrality(G, normalized=False))
     D = nx.DiGraph([(3, 1), (1, 3), (1, 1), (1, 0)])
     got = nx.edge_betweenness_centrality(D, normalized=False, backend="graphblas")
@@ -206,10 +342,10 @@ def test_edges_are_named_as_networkx_names_them():
 
 @pytest.mark.parametrize(
     ("args", "kwargs"),
-    [((), {"weight": "weight"}), ((None, True, "weight"), {}), ((), {"k": 3}), ((3,), {})],
-    ids=["weight", "weight by position", "k", "k by position"],
+    [((), {"weight": "weight"}), ((None, True, "weight"), {}), ((3,), {"weight": "weight"})],
+    ids=["weight", "weight by position", "weight with k"],
 )
-def test_edges_decline_weight_and_a_sample_of_sources(args, kwargs):
+def test_edges_decline_weight(args, kwargs):
     G = nx.cycle_graph(5)
     nx.set_edge_attributes(G, 2.0, "weight")
     reason = Dispatcher.can_run("edge_betweenness_centrality", (G, *args), kwargs)
@@ -220,10 +356,16 @@ def test_edges_decline_weight_and_a_sample_of_sources(args, kwargs):
 
 
 def test_edges_serve_k_of_every_node():
+    """NetworkX draws all `n` here, which moves a Random it is given, and scales as for all."""
     G = nx.cycle_graph(5)
     assert Dispatcher.can_run("edge_betweenness_centrality", (G,), {"k": 5, "seed": 1}) is True
     got = nx.edge_betweenness_centrality(G, k=5, seed=1, backend="graphblas")
     assert_matches(got, nx.edge_betweenness_centrality(G, k=5, seed=1))
+    assert_matches(got, nx.edge_betweenness_centrality(G))
+    mine, theirs = random.Random(3), random.Random(3)
+    nx.edge_betweenness_centrality(G, k=5, seed=mine, backend="graphblas")
+    nx.edge_betweenness_centrality(G, k=5, seed=theirs)
+    assert mine.getstate() == theirs.getstate() != random.Random(3).getstate()
 
 
 @pytest.fixture
