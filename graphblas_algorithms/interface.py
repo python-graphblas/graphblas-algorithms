@@ -420,6 +420,8 @@ class Dispatcher:
 
     mod = nxapi.structuralholes
     # =========================
+    constraint = mod.constraint
+    effective_size = mod.effective_size
     mutual_weight = mod.mutual_weight
 
     mod = nxapi.tournament
@@ -445,6 +447,7 @@ class Dispatcher:
     mod = nxapi.triads
     # ================
     is_triad = mod.is_triad
+    triadic_census = mod.triadic_census
 
     mod = nxapi.wiener
     # ================

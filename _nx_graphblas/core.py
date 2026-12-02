@@ -97,6 +97,14 @@ _CORE_SUBGRAPH = (
     "A precomputed `core_number`, or a `k` that is not a real number, is left to NetworkX."
 )
 
+_STRUCTURAL_HOLES = (
+    "Weights must be positive finite numbers; other weights are left to NetworkX. Integer\n"
+    "weights are added in floats, so where NetworkX's sparse path wraps them in int64 this\n"
+    "answers what its loop answers. The floats agree with NetworkX's to within rounding: a\n"
+    "row is scaled by multiplying by its sum's reciprocal and a square taken by multiplying,\n"
+    "on both of NetworkX's paths, and the terms of a row may be added in another order."
+)
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
@@ -127,6 +135,7 @@ _ADDITIONAL_DOCS = {
     "common_neighbor_centrality": (
         "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
     ),
+    "constraint": _STRUCTURAL_HOLES,
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _ECCENTRICITY_BOUNDS,
     "eccentricity": "A precomputed `sp`, and the null graph, are left to NetworkX.\n"
@@ -143,6 +152,7 @@ _ADDITIONAL_DOCS = {
         "in node order, then by their second ends in node order, which may differ from the order\n"
         "of `G.edges()`."
     ),
+    "effective_size": _STRUCTURAL_HOLES,
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
         'cycle is answered where NetworkX\'s Dijkstra raises "Contradictory paths found", and the\n'
@@ -176,6 +186,10 @@ _ADDITIONAL_DOCS = {
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
+    "triadic_census": (
+        "A `nodelist` NetworkX cannot read, or one that leaves out a node with a self-loop, is\n"
+        "left to NetworkX."
+    ),
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES + "\n" + _LENGTH_SUM_OVERFLOW,
 }
