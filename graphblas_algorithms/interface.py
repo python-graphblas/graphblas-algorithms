@@ -306,6 +306,10 @@ class Dispatcher:
     normalized_cut_size = mod.normalized_cut_size
     volume = mod.volume
 
+    mod = nxapi.cycles
+    # ================
+    girth = mod.girth
+
     mod = nxapi.dag
     # =============
     ancestors = mod.ancestors
@@ -319,6 +323,12 @@ class Dispatcher:
     harmonic_diameter = mod.harmonic_diameter
     periphery = mod.periphery
     radius = mod.radius
+
+    mod = nxapi.distance_regular
+    # ==========================
+    intersection_array = mod.intersection_array
+    is_distance_regular = mod.is_distance_regular
+    is_strongly_regular = mod.is_strongly_regular
 
     mod = nxapi.dominating
     # ====================
