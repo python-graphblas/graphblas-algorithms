@@ -79,12 +79,50 @@ def from_networkx(cls, G, weight=None, dtype=None):
             raise NotImplementedError(reason)
     rv = cls()
     rv._key_to_id = {k: i for i, k in enumerate(G)}
-    if rv._key_to_id:
+    if rv._key_to_id and weight is not None and not G.is_multigraph():
+        rv._A, rv._weight_types = _weighted_matrix(G, rv._key_to_id, weight, dtype)
+    elif rv._key_to_id:
         rv._A = gb.io.from_networkx(G, nodelist=rv._key_to_id, weight=weight, dtype=dtype)
     else:
         rv._A = Matrix(dtype if dtype is not None else float)
     rv._weight = weight
     return rv
+
+
+def _weighted_matrix(G, index, weight, dtype):
+    """The matrix `gb.io.from_networkx` builds, and the types of the weights it read.
+
+    The same steps as NetworkX's `to_scipy_sparse_array` (one body from 3.6 through 3.7), so
+    that the one walk of the edges that reads each weight (a missing one as the int 1) also
+    gives their types, which `interface._narrow_weights` asks for.
+    """
+    import networkx as nx
+    import scipy as sp
+
+    if dtype is not None:
+        dtype = dtypes.lookup_dtype(dtype).np_type
+    n = len(index)
+    coefficients = zip(
+        *((index[u], index[v], wt) for u, v, wt in G.edges(data=weight, default=1)), strict=True
+    )
+    try:
+        row, col, data = coefficients
+    except ValueError:
+        row, col, data = [], [], []
+    types = frozenset(map(type, data))
+    if G.is_directed():
+        A = sp.sparse.coo_array((data, (row, col)), shape=(n, n), dtype=dtype)
+    else:
+        # Each edge both ways; a self-loop's second entry is taken back off the diagonal.
+        d, r, c = data + data, row + col, col + row
+        selfloops = list(nx.selfloop_edges(G, data=weight, default=1))
+        if selfloops:
+            diag_index, diag_data = zip(*((index[u], -wt) for u, v, wt in selfloops), strict=True)
+            d += diag_data
+            r += diag_index
+            c += diag_index
+        A = sp.sparse.coo_array((d, (r, c)), shape=(n, n), dtype=dtype)
+    return gb.io.from_scipy_sparse(A.asformat("csr")), types
 
 
 ##############

@@ -195,6 +195,90 @@ def _ints_held_as_floats(graph, attr, G):
     return None
 
 
+# The names whose answer for weights that are all `np.float32` is NetworkX's exactly. NumPy
+# (NEP 50) adds a float32 and a Python number in float32, so NetworkX's lengths are float32 sums
+# from the first weight on. These names add each path's weights edge by edge in float32, as
+# NetworkX does, and only compare the sums: Bellman-Ford's path and its negative-cycle test, and
+# center and periphery. floyd_warshall_numpy widens to float64 first, as NetworkX's array does,
+# and adjacency_matrix adds nothing. A name that returns the lengths is left to NetworkX: its
+# lengths are `np.float32`, which a caller (NetworkX's own average_shortest_path_length among
+# them) adds in float32, where a result here holds Python floats, as NetworkX's test mode asks
+# of a backend. The other names sum or compare in another order or type, and a rebuild would
+# carry the weights as Python floats, which NetworkX's own code then adds in float64 (cut_size
+# adds the weights edge_boundary gives).
+_FLOAT32_EXACT = frozenset(
+    {
+        "adjacency_matrix",
+        "bellman_ford_path",
+        "center",
+        "floyd_warshall_numpy",
+        "negative_edge_cycle",
+        "periphery",
+    }
+)
+
+
+@functools.cache
+def _float32_sums_stay_float32():
+    """True where NumPy adds a float32 and a Python number in float32 (NEP 50, NumPy 2).
+
+    NetworkX's sums start from the int 0. Under the older rule they are float64 from the first
+    weight on, and no float32 matrix adds as they do.
+    """
+    import numpy as np
+
+    return type(np.float32(1) + 0) is np.float32 and type(np.float32(1) + 0.5) is np.float32
+
+
+def _adds_narrow_as_networkx(name, narrow):
+    """True if `name` answers as NetworkX does for weights that are all of the type `narrow`."""
+    import numpy as np
+
+    return narrow is np.float32 and name in _FLOAT32_EXACT and _float32_sums_stay_float32()
+
+
+def _narrow_weights(graph, attr, G):
+    """The narrow type of `graph`'s `attr` values, if all are one, or why they cannot be held.
+
+    NumPy (NEP 50) adds an `np.float16`, `np.float32` or `np.complex64` and a Python number, or
+    the same type, in that narrow type, and a wider NumPy type in the wider one. So NetworkX's
+    sums change type along a path wherever the weights do, while a matrix holds every value in
+    the one dtype numpy infers for them all and adds in that. Such a mix is refused, for every
+    name. A missing attribute counts as NetworkX reads it, the int 1. Weights that are all one
+    narrow type give that type, and their matrix holds them in it; they are served only by the
+    names in `_FLOAT32_EXACT`.
+
+    The types come from the conversion's own walk of the edges (`from_networkx`), so no second
+    walk is made; a graph built another way has its edges read here.
+    """
+    import numpy as np
+
+    A = G._A
+    dtype = A.dtype.np_type
+    types = G.__dict__.pop("_weight_types", None)
+    if A.nvals == 0 or dtype.kind not in "fc":
+        return None
+    if types is None:
+        types = {
+            type(datadict.get(attr, 1))
+            for nbrs in graph._adj.values()
+            for datadict in nbrs.values()
+        }
+    narrow = sorted(
+        (t for t in types if issubclass(t, np.float16 | np.float32 | np.complex64)),
+        key=lambda t: t.__name__,
+    )
+    if not narrow:
+        return None
+    if len(types) == 1:
+        return narrow[0]
+    names = " and ".join(f"np.{t.__name__}" for t in narrow)
+    return (
+        f"mixes {names} with other numbers, which NetworkX adds in the narrow type from the "
+        f"first such weight on, where its matrix holds them all as {dtype}"
+    )
+
+
 def _unrebuildable(graph, weight, preserve_edge_attrs, *, keeps_node_data=True):
     """Why a graph rebuilt from `graph` would not carry what NetworkX's own result does.
 
@@ -580,6 +664,13 @@ class Dispatcher:
         # with the arguments as given. A refused conversion is not cached for another name.
         if weight is not None and (problem := _ints_held_as_floats(graph, weight, G)):
             raise NotImplementedError(f"Edge attribute {weight!r} {problem}")
+        if weight is not None and (narrow := _narrow_weights(graph, weight, G)) is not None:
+            if isinstance(narrow, str):
+                raise NotImplementedError(f"Edge attribute {weight!r} {narrow}")
+            # Kept and marked, so that NetworkX caches a conversion the names that add these
+            # weights as it does (`_FLOAT32_EXACT`) can use. The others decline at their call
+            # (`_narrow_guard`), on this conversion or a cached one.
+            G._narrow_weights = narrow
         # A rebuilt graph keeps the graph attributes too, which NetworkX before 3.7 does not
         # ask for on `reverse` when its conversion cache is off.
         if preserve_graph_attrs or declared.rebuilds_input:
@@ -678,3 +769,39 @@ class Dispatcher:
             for (test_name, keywords), reason in xfail.items():
                 if base_name == test_name and keywords.issubset(kset):
                     item.add_marker(pytest.mark.xfail(reason=reason))
+
+
+def _narrow_guard(name, func):
+    """`func`, declining weights all of one narrow type unless `name` adds them as NetworkX.
+
+    The conversion keeps such a graph, so that NetworkX's cache holds a good one for the next
+    name; a refusal there would leave NetworkX's failed mark for every name instead. This
+    declines each call given one: the call that made it, a later one NetworkX serves from its
+    cache, or a call on a graph of this backend's that came from one.
+    """
+
+    @functools.wraps(func)
+    def call(*args, **kwargs):
+        for arg in (*args, *kwargs.values()):
+            narrow = getattr(arg, "_narrow_weights", None)
+            if narrow is not None and not _adds_narrow_as_networkx(name, narrow):
+                raise NotImplementedError(
+                    f"{name} on weights that are all np.{narrow.__name__}, which NetworkX adds "
+                    "in that type, is not answered as NetworkX answers it; networkx serves it"
+                )
+        return func(*args, **kwargs)
+
+    return call
+
+
+def _guard_narrow_names():
+    # Every name that reads weights or carries edge data (a test keeps the lists whole).
+    from _nx_graphblas import core
+
+    for name in (*core.FLOAT32_SERVED, *core.NARROW_LENGTHS_LEFT, *core.NARROW_LEFT):
+        func = getattr(Dispatcher, name, None)
+        if func is not None:
+            setattr(Dispatcher, name, _narrow_guard(name, func))
+
+
+_guard_narrow_names()

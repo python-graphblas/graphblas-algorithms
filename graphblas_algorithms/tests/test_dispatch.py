@@ -50,7 +50,7 @@ def test_multigraph_conversion_is_refused_rather_than_collapsed():
         np.int32(3),
         np.uint8(3),
         np.float64(2.5),
-        np.float32(2.5),
+        # np.float32, which NetworkX adds in float32, is left to it (test_narrow_weights.py).
         np.bool_(True),
         np.complex128(1 + 2j),
         0,

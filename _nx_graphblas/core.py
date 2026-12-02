@@ -245,6 +245,100 @@ for _name in (
     _ADDITIONAL_DOCS[_name] = _ONE_WEIGHT_TYPE if _doc is None else f"{_doc}\n{_ONE_WEIGHT_TYPE}"
 
 
+# Weights of a narrow NumPy type, which NetworkX adds in that type (NumPy 2's rule, NEP 50),
+# where a matrix holds every value in one dtype. `graphblas_algorithms.interface` has the rule.
+_NARROW_LEFT = (
+    "Weights of `np.float16`, `np.float32` or `np.complex64`, which NetworkX adds in that type,\n"
+    "are left to NetworkX."
+)
+_NARROW_LENGTHS_LEFT = (
+    "Weights of `np.float16`, `np.float32` or `np.complex64` are left to NetworkX, whose lengths\n"
+    "are then sums in that type, which its callers go on adding in it; a result here holds\n"
+    "Python floats."
+)
+_FLOAT32_SERVED = (
+    "Weights that are all `np.float32` give NetworkX's answer. Beside other numbers, or with\n"
+    "NumPy before 2, they are left to NetworkX, as are `np.float16` and `np.complex64` weights."
+)
+# `interface._FLOAT32_EXACT`; a test keeps the two the same.
+FLOAT32_SERVED = (
+    "adjacency_matrix",
+    "bellman_ford_path",
+    "center",
+    "floyd_warshall_numpy",
+    "negative_edge_cycle",
+    "periphery",
+)
+NARROW_LENGTHS_LEFT = (
+    "all_pairs_bellman_ford_path_length",
+    "bellman_ford_path_length",
+    "diameter",
+    "eccentricity",
+    "floyd_warshall",
+    "floyd_warshall_predecessor_and_distance",
+    "radius",
+    "single_source_bellman_ford_path_length",
+)
+# The other names that read weights or carry edge data; a test checks that none is missing.
+# The unweighted names, which leave any weight to NetworkX, are not here.
+NARROW_LEFT = (
+    "average_clustering",
+    "average_degree_connectivity",
+    "average_neighbor_degree",
+    "average_shortest_path_length",
+    "closeness_centrality",
+    "clustering",
+    "compose",
+    "conductance",
+    "cut_size",
+    "degree_assortativity_coefficient",
+    "degree_mixing_matrix",
+    "degree_pearson_correlation_coefficient",
+    "directed_modularity_matrix",
+    "disjoint_union",
+    "edge_boundary",
+    "edge_expansion",
+    "ego_graph",
+    "eigenvector_centrality",
+    "full_join",
+    "google_matrix",
+    "gutman_index",
+    "harmonic_centrality",
+    "harmonic_diameter",
+    "hits",
+    "hyper_wiener_index",
+    "k_core",
+    "k_corona",
+    "k_crust",
+    "k_shell",
+    "k_truss",
+    "katz_centrality",
+    "laplacian_matrix",
+    "mixing_expansion",
+    "modularity",
+    "modularity_matrix",
+    "mutual_weight",
+    "normalized_cut_size",
+    "normalized_laplacian_matrix",
+    "overlapping_modularity",
+    "pagerank",
+    "reverse",
+    "schultz_index",
+    "tournament_matrix",
+    "union",
+    "volume",
+    "wiener_index",
+)
+for _names, _note in (
+    (FLOAT32_SERVED, _FLOAT32_SERVED),
+    (NARROW_LENGTHS_LEFT, _NARROW_LENGTHS_LEFT),
+    (NARROW_LEFT, _NARROW_LEFT),
+):
+    for _name in _names:
+        _doc = _ADDITIONAL_DOCS.get(_name)
+        _ADDITIONAL_DOCS[_name] = _note if _doc is None else f"{_doc}\n{_note}"
+
+
 def get_functions():
     from graphblas_algorithms.interface import Dispatcher
 

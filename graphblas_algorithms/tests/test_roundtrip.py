@@ -337,7 +337,8 @@ def test_mixed_int_and_float_weights_come_back_as_floats(name):
         ([True, 2], [1, 2]),
         ([True, 2.5], [1.0, 2.5]),
         ([np.int32(1), 2], [1, 2]),
-        ([np.float32(1.5), np.float32(2.5)], [1.5, 2.5]),
+        # np.float32, which NetworkX adds in float32, is left to it (test_narrow_weights.py).
+        ([np.float64(1.5), np.float64(2.5)], [1.5, 2.5]),
     ],
     ids=[
         "int",
@@ -408,7 +409,7 @@ def test_the_iso_value_cache_entry_is_written_not_read():
     assert g.get_property("iso_value") is None
 
 
-@pytest.mark.parametrize("value", [None, 2.5, 3, True, np.int64(3), np.float32(0.5)])
+@pytest.mark.parametrize("value", [None, 2.5, 3, True, np.int64(3), np.float64(0.5)])
 @pytest.mark.parametrize("attr", ["weight", "cost"])
 def test_our_own_output_converts_back(value, attr):
     """What `to_networkx` emits, `from_networkx` accepts.
