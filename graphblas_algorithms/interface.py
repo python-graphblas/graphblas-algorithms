@@ -327,6 +327,7 @@ class Dispatcher:
     mod = nxapi.efficiency_measures
     # =============================
     efficiency = mod.efficiency
+    global_efficiency = mod.global_efficiency
 
     mod = nxapi.generators
     # ====================

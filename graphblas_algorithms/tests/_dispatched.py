@@ -123,6 +123,7 @@ CALLS = {
     # Unweighted: the backend declines a full_join with edge data (NetworkX builds it).
     "full_join": ("plain", (SECOND_DISJOINT,)),
     "generalized_degree": ("undirected", ()),
+    "global_efficiency": ("undirected", ()),
     "google_matrix": ("undirected", ()),
     "group_closeness_centrality": ("undirected", ([0, 1],)),
     "group_degree_centrality": ("undirected", ([0, 1],)),

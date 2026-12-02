@@ -77,6 +77,7 @@ _functions = (
     "floyd_warshall_predecessor_and_distance",
     "full_join",
     "generalized_degree",
+    "global_efficiency",
     "google_matrix",
     "group_closeness_centrality",
     "group_degree_centrality",
