@@ -124,6 +124,19 @@ dispatch pattern shown above.
 
 ```
 graphblas_algorithms.nxapi
+├── assortativity
+│   ├── connectivity
+│   │   └── average_degree_connectivity
+│   ├── correlation
+│   │   ├── degree_assortativity_coefficient
+│   │   └── degree_pearson_correlation_coefficient
+│   ├── mixing
+│   │   ├── degree_mixing_dict
+│   │   └── degree_mixing_matrix
+│   ├── neighbor_degree
+│   │   └── average_neighbor_degree
+│   └── pairs
+│       └── node_degree_xy
 ├── boundary
 │   ├── edge_boundary
 │   └── node_boundary
