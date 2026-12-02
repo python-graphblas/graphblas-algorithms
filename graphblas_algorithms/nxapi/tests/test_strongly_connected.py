@@ -7,7 +7,7 @@ from graphblas import Matrix
 
 import graphblas_algorithms as ga
 from graphblas_algorithms import nxapi
-from graphblas_algorithms.algorithms.components import strongly_connected
+from graphblas_algorithms.algorithms.components import semiconnected, strongly_connected
 from graphblas_algorithms.interface import Dispatcher
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
@@ -407,6 +407,41 @@ def test_a_wide_strongly_connected_graph_needs_only_the_two_walks(monkeypatch):
     A = Matrix.from_coo(np.r_[rows, cols], np.r_[cols, rows], True, nrows=side**2, ncols=side**2)
     assert strongly_connected.is_strongly_connected(ga.DiGraph(A))
     assert calls == {"any_pair": 2 * (2 * side - 1), "_tarjan_components": 0}
+
+
+def test_semiconnected_asks_whether_the_graph_is_weakly_connected_only_when_it_pays(monkeypatch):
+    """NetworkX first asks whether the graph is weakly connected; so does this, when it pays.
+
+    Two sources or two sinks answer from the degrees. Otherwise FastSV answers before coloring
+    or Tarjan's walk takes what the walks left, unless that is little: the walks take all of
+    the random digraph, which is strongly connected, and leave only the chain hung from it.
+    """
+    calls = count_calls(monkeypatch, "_coloring", "_tarjan")
+    calls["weak"] = 0
+    weak = semiconnected._labels.component_labels
+
+    def counted_weak(*args, **kwargs):
+        calls["weak"] += 1
+        return weak(*args, **kwargs)
+
+    monkeypatch.setattr(semiconnected._labels, "component_labels", counted_weak)
+    two_sources = nx.disjoint_union_all([nx.path_graph(50, nx.DiGraph)] * 2)
+    two_chains = nx.disjoint_union_all([chain_of_cycles(20, 3)] * 2)
+    one_chain = chain_of_cycles(40, 3)
+    giant = nx.gnm_random_graph(3000, 30000, seed=17, directed=True)
+    hung = nx.disjoint_union(giant, chain_of_cycles(10, 3))
+    hung.add_edge(0, 3000)
+    for H, weak_calls, rest_taken in [
+        (two_sources, 0, False),
+        (two_chains, 1, False),
+        (one_chain, 1, True),
+        (giant, 0, False),
+        (hung, 0, True),
+    ]:
+        calls.update(weak=0, _coloring=0, _tarjan=0)
+        assert semiconnected.is_semiconnected(backend(H)) == nx.is_semiconnected(H)
+        assert calls["weak"] == weak_calls
+        assert (calls["_coloring"] + calls["_tarjan"] > 0) == rest_taken
 
 
 def test_tarjan_alone():

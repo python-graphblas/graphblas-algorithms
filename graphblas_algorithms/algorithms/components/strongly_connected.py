@@ -57,8 +57,13 @@ def number_strongly_connected_components(G):
     return _labels.count_roots(component_labels(G))
 
 
-def component_labels(G):
-    """Each node's smallest id in its strongly connected component, as an int64 array."""
+def component_labels(G, *, stop=None):
+    """Each node's smallest id in its strongly connected component, as an int64 array.
+
+    `stop`, if given, is asked before coloring or Tarjan's walk takes what trimming and the
+    forward-backward walks left, with the size of that and of the graph (nodes plus edges); if
+    it answers True, the answer is None instead.
+    """
     n = len(G)
     labels = np.arange(n, dtype=np.int64)
     if n == 0:
@@ -83,6 +88,8 @@ def component_labels(G):
     rest(~trim.done.S) << True
     rest_ids = rest.to_coo(values=False)[0].astype(np.int64)
     A = unary.one[bool](trim.A[rest_ids, rest_ids]).new(name="rest")
+    if stop is not None and stop(len(rest_ids) + A.nvals, n + trim.A.nvals):
+        return None
     # `rest_ids` ascends, so a component's smallest local id is its smallest id.
     if chains_left:
         labels[rest_ids] = rest_ids[_tarjan(A)]

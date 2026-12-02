@@ -4,6 +4,7 @@ from graphblas.semiring import any_pair
 
 from .._bfs import _adjacency
 from ..exceptions import PointlessConcept
+from . import _labels
 from .strongly_connected import component_labels
 
 __all__ = ["is_semiconnected"]
@@ -19,7 +20,30 @@ def is_semiconnected(G):
     n = len(G)
     if n == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
-    labels = component_labels(G)
+    # Of two nodes without an edge in from another node, neither reaches the other; so too of
+    # two without an edge out. The degrees are cached on the graph.
+    if (
+        G.get_property("column_degrees-").nvals < n - 1
+        or G.get_property("row_degrees-").nvals < n - 1
+    ):
+        return False
+
+    def disconnected(left, size):
+        """Whether the graph is not weakly connected, asked when the components are costly.
+
+        That is NetworkX's first test. FastSV takes a few passes over the graph, and few
+        rounds even on long paths; the components of what trimming and the walks left may cost
+        what Tarjan's walk would. When they leave less than a quarter of the graph, as when the
+        walks found a giant component, those cost little, and the test goes unasked.
+        """
+        return (
+            4 * left >= size
+            and _labels.count_roots(_labels.component_labels(G._A, directed=True)) > 1
+        )
+
+    labels = component_labels(G, stop=disconnected)
+    if labels is None:
+        return False
     roots, which = np.unique(labels, return_inverse=True)
     k = len(roots)
     if k == 1:
