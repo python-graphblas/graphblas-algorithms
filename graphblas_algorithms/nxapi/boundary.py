@@ -22,6 +22,10 @@ def edge_boundary(G, nbunch1, nbunch2=None, data=False, keys=False, default=None
     # A graph with no values has none to yield: `data=True` gives an empty mapping per edge
     # and a named attribute the caller's default, as in NetworkX.
     reads_values = bool(is_multigraph or (data and G._weight is not None))
+    if data is True and G._weight is not None:
+        # The values are yielded from the matrix, so complex ones are refused, as for a call
+        # that names their attribute: NetworkX's own answer keeps each value's type.
+        G = to_graph(G, weight=G._weight)
     v1 = G.set_to_vector(nbunch1, ignore_extra=True)
     v2 = G.set_to_vector(nbunch2, ignore_extra=True)
     result = algorithms.edge_boundary(G, v1, v2, is_weighted=reads_values)

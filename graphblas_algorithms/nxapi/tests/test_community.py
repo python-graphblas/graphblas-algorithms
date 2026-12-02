@@ -157,6 +157,11 @@ def test_modularity_follows_networkx(name, weight, resolution):
     G, partition = _partitioned()[name]
     expected = quality.modularity(G, partition, weight=weight, resolution=resolution)
     for H in (G, backend(G, weight="weight")):
+        if name == "complex weights" and weight == "weight":
+            # Complex weights are left to NetworkX: tests/test_complex_weights.py.
+            with pytest.raises(NotImplementedError):
+                quality.modularity(H, partition, weight, resolution, backend="graphblas")
+            continue
         rv = quality.modularity(H, partition, weight, resolution, backend="graphblas")
         assert rv == pytest.approx(expected, rel=1e-12, abs=1e-15)
 

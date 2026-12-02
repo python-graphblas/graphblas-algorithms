@@ -55,8 +55,22 @@ def drop_unrequested_values(G, weight):
     NetworkX reads a missing attribute. NetworkX's conversion cache is one way a graph with
     other values arrives: it serves a conversion to a later call that asks for less. `PRESERVE`
     is for the wrappers that rebuild their input and so want whatever values it holds.
+
+    A call that reads complex values is refused, with NotImplementedError, so that NetworkX
+    answers it or raises its own error. NetworkX compares weights, or makes floats of them, and
+    so raises TypeError on most complex ones; GraphBLAS has no complex `min` or `max`, nor the
+    `min_plus` semiring of shortest paths, and its complex arithmetic elsewhere would answer
+    where NetworkX raises, or answer otherwise. Every wrapper that reads its weights asks here
+    first, on any graph: a conversion made for this call, one NetworkX cached for another, or
+    one given directly.
     """
-    if weight is PRESERVE or (weight is not None and weight == G._weight):
+    if weight is PRESERVE:
+        return G
+    if weight is not None and weight == G._weight:
+        if G._A.dtype.np_type.kind == "c":
+            raise NotImplementedError(
+                f"Edge attribute {weight!r} has complex values; networkx serves the call"
+            )
         return G
     if _has_no_values_to_drop(G):
         return G  # the usual unweighted conversion is not copied
