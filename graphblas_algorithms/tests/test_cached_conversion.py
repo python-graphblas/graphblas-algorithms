@@ -8,7 +8,9 @@ covers every dispatched name, since `square_clustering` has no `weight` paramete
 over a wrapper's arguments to read.
 """
 
+import copy
 import inspect
+import pickle
 import warnings
 
 import networkx as nx
@@ -557,3 +559,22 @@ def test_a_direct_bethe_hessian_call_reads_weight_as_networkx_does(weighted):
     expected = nx.bethe_hessian_matrix(G).toarray()
     got = Dispatcher.bethe_hessian_matrix(Graph.from_networkx(G, weight=weighted)).toarray()
     assert np.allclose(got, expected)
+
+
+@pytest.mark.parametrize("name", ["pagerank", "topological_sort"])
+def test_a_graph_holding_a_conversion_can_be_pickled_and_deep_copied(name):
+    """The conversion NetworkX caches on the graph is copied with it, so it must copy."""
+    G = nx.path_graph(4, create_using=nx.DiGraph)
+
+    def answer(graph, **kwargs):
+        rv = getattr(nx, name)(graph, **kwargs)
+        return list(rv) if name == "topological_sort" else rv
+
+    expected = answer(G)
+    expected = expected if name == "topological_sort" else pytest.approx(expected)
+    answer(G, backend="graphblas")
+    assert G.__networkx_cache__["backends"]["graphblas"]
+    copies = [pickle.loads(pickle.dumps(G)), copy.deepcopy(G)]  # noqa: S301 (bytes made here)
+    for H in copies:
+        assert nx.utils.graphs_equal(H, G)
+        assert answer(H, backend="graphblas") == expected

@@ -1,4 +1,5 @@
 import functools
+import weakref
 from collections import namedtuple
 
 from . import nxapi
@@ -206,6 +207,36 @@ def _rebuild_refusal(graph, preserve_edge_attrs):
     return memo[key]
 
 
+# The key of the token `convert_from_nx` leaves in a graph's `__networkx_cache__`.
+_WATCH = "graphblas_watch"
+
+# Each directed graph `convert_from_nx` built: the NetworkX graph it came from and the token.
+# Kept here, not on the built graph, which NetworkX caches on that NetworkX graph: a weakref
+# there could not be pickled, and a copy of it would still name the graph copied from.
+_SOURCES = weakref.WeakKeyDictionary()
+
+
+def _root(graph):
+    """The graph under a NetworkX view, or `graph`: mutating the root is what empties a cache."""
+    while (base := getattr(graph, "_graph", None)) is not None:
+        graph = base
+    return graph
+
+
+def _watch_token(graph):
+    """An object that stays in `graph`'s cache until the graph changes; None if it has no cache.
+
+    NetworkX empties `__networkx_cache__` whenever a graph method mutates the graph, which is how
+    its cached conversions stay current, so a token still found there means no change since. A
+    view's cache is its own and is not emptied when the graph under it changes: the root is
+    watched instead.
+    """
+    cache = getattr(_root(graph), "__networkx_cache__", None)
+    if not isinstance(cache, dict):
+        return None
+    return cache.setdefault(_WATCH, object())
+
+
 def _materialize_virtual_adjacency(graph):
     """Snapshot a graph that reports a different adjacency from the one it stores.
 
@@ -309,7 +340,12 @@ class Dispatcher:
     mod = nxapi.dag
     # =============
     ancestors = mod.ancestors
+    dag_longest_path_length = mod.dag_longest_path_length
     descendants = mod.descendants
+    has_cycle = mod.has_cycle
+    is_directed_acyclic_graph = mod.is_directed_acyclic_graph
+    topological_generations = mod.topological_generations
+    topological_sort = mod.topological_sort
 
     mod = nxapi.distance_measures
     # ===========================
@@ -479,6 +515,7 @@ class Dispatcher:
                 "graphblas-algorithms does not support multigraphs: a GraphBLAS matrix "
                 "holds one value per node pair, so parallel edges would be combined"
             )
+        source = graph
         graph = _materialize_virtual_adjacency(graph)
 
         if node_attrs:
@@ -524,6 +561,11 @@ class Dispatcher:
         # ask for on `reverse` when its conversion cache is off.
         if preserve_graph_attrs or declared.rebuilds_input:
             G.graph.update(graph.graph)
+        # NetworkX's topological generators read the graph as it is when they resume, so one
+        # served here must learn of a change made while it is consumed: the source, and a token.
+        # The DAG names also read it to drop a cached conversion that is no longer current.
+        if G.is_directed() and (token := _watch_token(source)) is not None:
+            _SOURCES[G] = (weakref.ref(source), token)
         return G
 
     @staticmethod

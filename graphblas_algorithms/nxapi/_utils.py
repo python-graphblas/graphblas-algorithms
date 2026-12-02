@@ -147,6 +147,45 @@ def can_run(hook):
     return decorator
 
 
+# The methods NetworkX's own loops call to read a graph's edges (topological_sort and its kin,
+# generic_bfs_edges, bfs_layers). A class with its own may change which edges NetworkX walks,
+# where a conversion reads the stored ones. Not detected: a class's own `_adj`, `_succ`, `succ`,
+# `edges` or `__contains__`.
+_EDGE_READERS = ("neighbors", "successors", "predecessors", "in_degree", "adjacency", "__getitem__")
+
+
+def own_edge_readers(G):
+    """The methods of `_EDGE_READERS` that `type(G)` defines over NetworkX's Graph or DiGraph."""
+    import networkx as nx
+
+    base = nx.DiGraph if isinstance(G, nx.DiGraph) else nx.Graph
+    cls = type(G)
+    return [
+        attr
+        for attr in _EDGE_READERS
+        if hasattr(base, attr) and getattr(cls, attr, None) is not getattr(base, attr)
+    ]
+
+
+def edges_read_its_own_way(name, G):
+    """The reason to decline `name` when `G`'s class reads its edges its own way, else None.
+
+    A class that defines none of these is served whatever else it changes, such as the order
+    its nodes or neighbors iterate in. This backend's own graphs are served.
+    """
+    import networkx as nx
+
+    if not isinstance(G, nx.Graph):
+        return None
+    own = own_edge_readers(G)
+    if not own:
+        return None
+    return (
+        f"{name} on a {type(G).__name__} would read the stored edges, and NetworkX reads them "
+        f"through the class's own {', '.join(own)}; networkx serves it"
+    )
+
+
 def check_nodelist(G, nodelist, *, null_graph=True):
     """Refuse what NetworkX's `to_scipy_sparse_array` refuses, in the order it checks.
 
