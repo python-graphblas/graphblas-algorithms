@@ -1,7 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import normalize_chunksize, partition
+from .._utils import can_run, normalize_chunksize, partition
 from ..exception import NetworkXNoPath, NetworkXUnbounded, NodeNotFound
 
 __all__ = [
@@ -101,6 +101,23 @@ def bellman_ford_path_length(G, source, target, weight="weight"):
         raise NetworkXNoPath(*e.args) from e
 
 
+def _not_frozen(bound):
+    """Decline a frozen graph or view that has an edge.
+
+    NetworkX joins a new node to every node for the while it walks, then removes it, so on a
+    frozen graph it raises NetworkXError ("Frozen graph can't be modified"). An edgeless one it
+    answers False first, without the new node.
+    """
+    G = bound["G"]
+    if getattr(G, "frozen", False) and G.number_of_edges():
+        return (
+            "negative_edge_cycle adds a node to its graph for a while, which a frozen graph "
+            "or view refuses; networkx serves it"
+        )
+    return None
+
+
+@can_run(_not_frozen)
 def negative_edge_cycle(G, weight="weight", heuristic=True):
     # TODO: what if weight is a function?
     # TODO: use a heuristic to try to stop early
