@@ -270,7 +270,8 @@ ignore = [
   "T201",
   "D103",
   "D100",
-] # Allow assert, print, and no docstring
+  "S311",
+] # Allow assert, print, no docstring, and `random` for seeds
 "graphblas_algorithms/interface.py" = ["PIE794"] # Allow us to use `mod = nxapi.<module>` repeatedly
 "graphblas_algorithms/nxapi/exception.py" = ["F401"] # Allow unused imports (w/o defining `__all__`)
 # A002: `format` shadows the builtin, but it is the name NetworkX gives the argument.

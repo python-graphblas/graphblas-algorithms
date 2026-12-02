@@ -110,7 +110,9 @@ _ADDITIONAL_DOCS = {
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
     "betweenness_centrality": (
-        "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX."
+        "Unweighted: a call with `weight` is left to NetworkX. With `k`, the sources are drawn\n"
+        "from `seed` as NetworkX draws them, `seed.sample(list(G), k)`, and the scores are\n"
+        "scaled as NetworkX scales them."
     ),
     "betweenness_centrality_subset": "Unweighted: a call with `weight` is left to NetworkX.",
     "bfs_edges": (
@@ -134,9 +136,10 @@ _ADDITIONAL_DOCS = {
     + "\n"
     + _PATH_OVERFLOW,
     "edge_betweenness_centrality": (
-        "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX.\n"
-        "The edges come by their first ends in node order, then by their second ends in node\n"
-        "order, which may differ from the order of `G.edges()`."
+        "Unweighted: a call with `weight` is left to NetworkX. With `k`, the sources are drawn\n"
+        "from `seed` as NetworkX draws them, `seed.sample(list(G), k)`, and the scores are\n"
+        "scaled as NetworkX scales them. The edges come by their first ends in node order, then\n"
+        "by their second ends in node order, which may differ from the order of `G.edges()`."
     ),
     "edge_betweenness_centrality_subset": (
         "Unweighted: a call with `weight` is left to NetworkX. The edges come by their first ends\n"
