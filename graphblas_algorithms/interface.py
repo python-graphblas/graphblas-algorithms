@@ -210,7 +210,7 @@ def _rebuild_refusal(graph, preserve_edge_attrs):
 # The key of the token `convert_from_nx` leaves in a graph's `__networkx_cache__`.
 _WATCH = "graphblas_watch"
 
-# Each directed graph `convert_from_nx` built: the NetworkX graph it came from and the token.
+# Each graph `convert_from_nx` built: the NetworkX graph it came from and the token.
 # Kept here, not on the built graph, which NetworkX caches on that NetworkX graph: a weakref
 # there could not be pickled, and a copy of it would still name the graph copied from.
 _SOURCES = weakref.WeakKeyDictionary()
@@ -235,6 +235,55 @@ def _watch_token(graph):
     if not isinstance(cache, dict):
         return None
     return cache.setdefault(_WATCH, object())
+
+
+def _drop_stale_conversions(graph):
+    """Forget each conversion cached on the NetworkX graph `graph` that may not be it as it is now.
+
+    NetworkX empties the cache of a graph that changes, but not the cache of a view of it, and
+    a copy of a graph carries a copy of the cache; NetworkX would serve such a conversion all
+    the same. A conversion is current while it is watched: it was made from `graph`, and its
+    token is still in the cache of the graph under `graph`. NetworkX converts anew for the rest.
+    """
+    from .classes import Graph
+
+    cache = getattr(graph, "__networkx_cache__", None)
+    converted = cache.get("backends", {}).get("graphblas") if isinstance(cache, dict) else None
+    if not converted:
+        return
+    root_cache = getattr(_root(graph), "__networkx_cache__", None)
+    token = root_cache.get(_WATCH) if isinstance(root_cache, dict) else None
+    for key, H in list(converted.items()):
+        if not isinstance(H, Graph):
+            # NetworkX's mark of a failed conversion, or a value put there by hand: nothing
+            # this backend reads.
+            continue
+        watch = _SOURCES.get(H)
+        if watch is None or watch[0]() is not graph or watch[1] is not token:
+            converted.pop(key, None)  # as NetworkX removes its entries
+
+
+@functools.cache
+def _graph_parameters(name):
+    """(name, position, takes a list of graphs) for each graph parameter of `name`."""
+    from networkx.utils.backends import _registered_algorithms
+
+    func = _registered_algorithms.get(name)
+    if func is None:
+        return ()  # NetworkX asks `can_run` only about the names it registered
+    return tuple((gname, pos, gname in func.list_graphs) for gname, pos in func.graphs.items())
+
+
+def _networkx_graph_arguments(name, args, kwargs):
+    """The NetworkX graphs a call passes, those in a list-of-graphs parameter included."""
+    graphs = []
+    for gname, pos, is_list in _graph_parameters(name):
+        if gname not in kwargs and pos >= len(args):
+            continue
+        value = kwargs[gname] if gname in kwargs else args[pos]
+        # NetworkX hands `can_run` a list-of-graphs argument as a list.
+        graphs.extend(value if is_list and isinstance(value, list | tuple) else [value])
+    return [graph for graph in graphs if getattr(graph, "__networkx_backend__", None) == "networkx"]
 
 
 def _materialize_virtual_adjacency(graph):
@@ -561,10 +610,10 @@ class Dispatcher:
         # ask for on `reverse` when its conversion cache is off.
         if preserve_graph_attrs or declared.rebuilds_input:
             G.graph.update(graph.graph)
-        # NetworkX's topological generators read the graph as it is when they resume, so one
-        # served here must learn of a change made while it is consumed: the source, and a token.
-        # The DAG names also read it to drop a cached conversion that is no longer current.
-        if G.is_directed() and (token := _watch_token(source)) is not None:
+        # The source and a token: `can_run` drops a cached conversion no longer current
+        # (`_drop_stale_conversions`), and NetworkX's topological generators, which read the
+        # graph as it is when they resume, learn of a change made while they are consumed.
+        if (token := _watch_token(source)) is not None:
             _SOURCES[G] = (weakref.ref(source), token)
         return G
 
@@ -584,6 +633,9 @@ class Dispatcher:
         where a refusal after the conversion would reach the caller as an error. A wrapper's
         own rule is its `_can_run` attribute, set with `nxapi._utils.can_run`.
         """
+        # First, so that no rule reads and NetworkX serves no conversion that is not current.
+        for graph in _networkx_graph_arguments(name, args, kwargs):
+            _drop_stale_conversions(graph)
         if args and not _is_graph(args[0]):
             # Every dispatched name takes its graph first; the converter would refuse this.
             return f"{name} takes a graph as its first argument, not {type(args[0]).__name__}"

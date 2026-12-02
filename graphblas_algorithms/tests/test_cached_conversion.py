@@ -17,15 +17,23 @@ import networkx as nx
 import numpy as np
 import pytest
 from graphblas import Matrix, dtypes, unary
+from networkx.utils.backends import FAILED_TO_CONVERT
 
 from graphblas_algorithms.classes import DiGraph, Graph
 from graphblas_algorithms.classes._utils import drop_unrequested_values
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.interface import Dispatcher
+from graphblas_algorithms.interface import Dispatcher, _networkx_graph_arguments
 from graphblas_algorithms.nxapi.cluster import average_clustering as nxapi_average_clustering
 from graphblas_algorithms.nxapi.link_analysis import pagerank as nxapi_pagerank
-from graphblas_algorithms.tests._dispatched import CALLS, call_args, dispatcher_functions
+from graphblas_algorithms.tests._dispatched import (
+    _UNWEIGHTED_KINDS,
+    CALLS,
+    SECOND,
+    SECOND_DISJOINT,
+    call_args,
+    dispatcher_functions,
+)
 
 # `edge_boundary` says "no edge data" with `data`, not with `weight`.
 _NO_DATA_ARGS = {"edge_boundary": ([0, 1], [2, 3], False)}
@@ -578,3 +586,128 @@ def test_a_graph_holding_a_conversion_can_be_pickled_and_deep_copied(name):
     for H in copies:
         assert nx.utils.graphs_equal(H, G)
         assert answer(H, backend="graphblas") == expected
+
+
+# NetworkX empties the cache of a graph that changes, but not the cache of a view of it.
+_VIEWS = {
+    "reverse view": lambda G: G.reverse(copy=False),
+    "subgraph view": lambda G: G.subgraph(list(G)),
+    "to_undirected view": lambda G: G.to_undirected(as_view=True),
+}
+
+
+def _change(G, kind):
+    """Remove an edge of `G` and join node 4 to node 0: most answers on a view of `G` move."""
+    G.remove_edge(*next(iter(G.edges)))
+    G.add_edge(4, 0, **({} if kind in _UNWEIGHTED_KINDS else {"weight": 7.0}))
+
+
+# A reverse view is of a directed graph, so a name called on an undirected one gets its twin.
+_DIRECTED_TWIN = {"undirected": "directed", "plain": "plain directed"}
+
+
+def _view_kind(name, view):
+    kind = CALLS[name][0]
+    return _DIRECTED_TWIN.get(kind, kind) if view == "reverse view" else kind
+
+
+def _view_probes():
+    out = []
+    for name in sorted(dispatcher_functions()):
+        args = CALLS[name][1]
+        for view in _VIEWS:
+            out.append((name, view, "first"))
+            if any(arg is SECOND or arg is SECOND_DISJOINT for arg in args):
+                out.append((name, view, "second"))
+    return out
+
+
+_VIEW_PROBES = _view_probes()
+
+
+def _answer_on_a_view(name, view, place, *, primed):
+    """What a caller sees on a view after the graph under it changed.
+
+    Primed, the view was read before the change, which cached a conversion on the view;
+    otherwise it is the same view, read only after.
+    """
+    kind, args = _view_kind(name, view), CALLS[name][1]
+    G, built = call_args(kind, args)
+    if place == "second":
+        # The view takes the place of the second graph, and the first graph is the graph plain.
+        [i] = [i for i, arg in enumerate(args) if arg is SECOND or arg is SECOND_DISJOINT]
+        G, built = built[i], (*built[:i], G, *built[i + 1 :])
+    func = _registered(name)
+    V = _VIEWS[view](G)
+
+    def call():
+        graphs = (V, *built) if place == "first" else (built[0], V, *built[1:])
+        try:
+            return _comparable(func(*graphs, backend="graphblas"))
+        except Exception as exc:
+            return f"raised {type(exc).__name__}"
+
+    if primed:
+        call()
+    _change(G, kind)
+    return call()
+
+
+@pytest.mark.parametrize(
+    ("name", "view", "place"),
+    _VIEW_PROBES,
+    ids=[f"{name}-{view}-{place}" for name, view, place in _VIEW_PROBES],
+)
+def test_a_view_is_not_answered_from_a_conversion_made_before_its_graph_changed(name, view, place):
+    primed = _answer_on_a_view(name, view, place, primed=True)
+    fresh = _answer_on_a_view(name, view, place, primed=False)
+    assert primed == fresh, f"{name} on a {view} answered from before its graph changed"
+
+
+_KEEP_PROBES = [(name, view) for name in sorted(dispatcher_functions()) for view in [None, *_VIEWS]]
+
+
+@pytest.mark.parametrize(
+    ("name", "view"), _KEEP_PROBES, ids=[f"{name}-{view}" for name, view in _KEEP_PROBES]
+)
+def test_a_current_conversion_is_read_again(name, view):
+    """Dropping only what may be stale keeps the cache's point: one conversion per graph."""
+    kind = CALLS[name][0] if view is None else _view_kind(name, view)
+    G, built = call_args(kind, CALLS[name][1])
+    V = G if view is None else _VIEWS[view](G)
+    func = _registered(name)
+
+    def converted():
+        try:
+            func(V, *built, backend="graphblas")
+        except Exception:
+            pass
+        return dict(V.__networkx_cache__.get("backends", {}).get("graphblas", {}))
+
+    first = converted()
+    again = converted()
+    assert again.keys() == first.keys()
+    assert all(again[key] is first[key] for key in first)
+
+
+@pytest.mark.parametrize("value", [FAILED_TO_CONVERT, None, 0, [], {}, object()])
+@pytest.mark.parametrize("directed", [False, True])
+def test_a_cached_value_that_is_not_a_graph_is_left_alone(value, directed):
+    """NetworkX's mark of a failed conversion, or anything a user put there: none is read."""
+    G = nx.path_graph(3, create_using=nx.DiGraph if directed else nx.Graph)
+    nx.number_of_isolates(G, backend="graphblas")  # a current conversion, which is kept
+    converted = G.__networkx_cache__["backends"]["graphblas"]
+    [current] = converted.values()
+    converted[frozenset({("mine", 1)}), False] = value
+    assert Dispatcher.can_run("number_of_isolates", (G,), {}) is True
+    assert list(converted.values()) == [current, value]
+
+
+def test_every_graph_argument_is_found_in_a_list_of_graphs_too():
+    G, H = nx.path_graph(3), nx.path_graph(4)
+    V = G.subgraph([0, 1])
+    assert _networkx_graph_arguments("union_all", ([G, V],), {}) == [G, V]
+    assert _networkx_graph_arguments("union_all", (), {"graphs": (H,)}) == [H]
+    assert _networkx_graph_arguments("compose", (V,), {"H": H}) == [V, H]
+    # A backend graph has no NetworkX cache to drop from.
+    assert _networkx_graph_arguments("compose", (DiGraph.from_networkx(G), H), {}) == [H]
