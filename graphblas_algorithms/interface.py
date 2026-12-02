@@ -241,11 +241,18 @@ class Dispatcher:
     mod = nxapi.centrality
     # ====================
     betweenness_centrality = mod.betweenness.betweenness_centrality
+    edge_betweenness_centrality = mod.betweenness.edge_betweenness_centrality
+    betweenness_centrality_subset = mod.betweenness_subset.betweenness_centrality_subset
+    edge_betweenness_centrality_subset = mod.betweenness_subset.edge_betweenness_centrality_subset
     closeness_centrality = mod.closeness.closeness_centrality
     degree_centrality = mod.degree_alg.degree_centrality
     in_degree_centrality = mod.degree_alg.in_degree_centrality
     out_degree_centrality = mod.degree_alg.out_degree_centrality
     eigenvector_centrality = mod.eigenvector.eigenvector_centrality
+    group_closeness_centrality = mod.group.group_closeness_centrality
+    group_degree_centrality = mod.group.group_degree_centrality
+    group_in_degree_centrality = mod.group.group_in_degree_centrality
+    group_out_degree_centrality = mod.group.group_out_degree_centrality
     harmonic_centrality = mod.harmonic.harmonic_centrality
     katz_centrality = mod.katz.katz_centrality
 
