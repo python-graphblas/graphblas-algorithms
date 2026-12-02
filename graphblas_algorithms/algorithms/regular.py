@@ -1,11 +1,19 @@
 from graphblas import monoid
 
+from ._helpers import undirected_degrees
+from .exceptions import PointlessConcept
+
 __all__ = ["is_k_regular", "is_regular"]
 
 
 def is_regular(G):
+    if len(G) == 0:
+        raise PointlessConcept("Graph has no nodes.")
+    if G._A.nvals == 0:
+        return True  # every node has degree 0
+    # past here, a node with no entry has degree 0 beside nodes that have edges
     if not G.is_directed():
-        degrees = G.get_property("degrees+")
+        degrees = undirected_degrees(G)
         if degrees.nvals != degrees.size:
             return False
         d = degrees.get(0)
@@ -24,7 +32,8 @@ def is_regular(G):
 
 
 def is_k_regular(G, k):
-    degrees = G.get_property("degrees+")
+    degrees = undirected_degrees(G)
     if degrees.nvals != degrees.size:
-        return False
+        return k == 0 and degrees.nvals == 0  # a node with no entry has degree 0
+    # the null graph reduces over nothing: True, as NetworkX answers
     return (degrees == k).reduce(monoid.land).get(True)

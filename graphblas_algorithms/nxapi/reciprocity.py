@@ -2,7 +2,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_directed_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import can_run
+from ._utils import can_run, nbunch_keys
 from .exception import NetworkXError
 
 __all__ = ["overall_reciprocity", "reciprocity"]
@@ -15,8 +15,10 @@ def _directed_only(bound):
     return None
 
 
+# Two decorators: one call with two types refuses only a graph that is both.
 @can_run(_directed_only)
-@not_implemented_for("undirected", "multigraph")
+@not_implemented_for("undirected")
+@not_implemented_for("multigraph")
 def reciprocity(G, nodes=None):
     if nodes is None:
         return overall_reciprocity(G)
@@ -28,13 +30,17 @@ def reciprocity(G, nodes=None):
         if rv is None:
             raise NetworkXError("Not defined for isolated nodes.")
         return rv
-    mask = G.list_to_mask(nodes)
+    keys = nbunch_keys(G, nodes)
+    mask = G.list_to_mask(keys)
     result = algorithms.reciprocity(G, mask=mask)
-    return G.vector_to_nodemap(result, mask=mask)
+    rv = G.vector_to_nodemap(result, mask=mask)
+    # an isolated node has no entry, and NetworkX reports None for it
+    return {node: rv.get(node) for node in keys}
 
 
 @can_run(_directed_only)
-@not_implemented_for("undirected", "multigraph")
+@not_implemented_for("undirected")
+@not_implemented_for("multigraph")
 def overall_reciprocity(G):
     G = to_directed_graph(G, dtype=bool)
     try:

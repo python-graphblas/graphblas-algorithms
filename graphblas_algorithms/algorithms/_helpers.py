@@ -83,3 +83,24 @@ def _abs_sum(A):
     if approx >= 1.5 * 2**63:
         return int(approx)
     return U.reduce_scalar(monoid.plus).get(0)
+
+
+def undirected_degrees(G):
+    """Each node's degree in an undirected graph, a self-loop counted at both of its ends.
+
+    A node with no edges has no entry.
+    """
+    degrees = G.get_property("degrees+")
+    if G.get_property("has_self_edges"):
+        # the matrix holds one diagonal entry per self-loop
+        degrees = (degrees + unary.one[int](G.get_property("diag"))).new()
+    return degrees
+
+
+def float_type(x):
+    """The type to add and multiply `x`'s values in where the answer is a float.
+
+    Integers wrap at 2**63, so they and booleans (True counts as 1) go to FP64; complex values
+    keep their imaginary parts in FC64.
+    """
+    return dtypes.FC64 if x.dtype.np_type.kind == "c" else dtypes.FP64

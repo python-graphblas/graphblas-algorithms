@@ -1,5 +1,7 @@
 from graphblas import Vector
 
+from .._helpers import undirected_degrees
+
 __all__ = ["degree_centrality", "in_degree_centrality", "out_degree_centrality"]
 
 
@@ -18,7 +20,7 @@ def degree_centrality(G, *, name="degree_centrality"):
     if G.is_directed():
         degrees = G.get_property("total_degrees+")
     else:
-        degrees = G.get_property("degrees+")
+        degrees = undirected_degrees(G)
     return _degree_centrality(G, degrees, name)
 
 

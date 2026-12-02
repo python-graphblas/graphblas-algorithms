@@ -1,6 +1,7 @@
-from graphblas import monoid
-from graphblas.semiring import any_pair, plus_first
+from graphblas import binary, monoid, unary
+from graphblas.semiring import any_pair
 
+from ._helpers import checked_sum_type, float_type
 from .boundary import edge_boundary, node_boundary
 
 __all__ = [
@@ -15,62 +16,100 @@ __all__ = [
 ]
 
 
-def cut_size(G, S, T=None, *, is_weighted=False):
+def cut_size(G, S, T=None, *, is_weighted=False, dtype=None):
+    """The weight of the edges between S and T (both ways when directed), or their number.
+
+    Weights are added in `dtype`, or by default as `checked_sum_type` says: integers in INT64,
+    raising OverflowError where their sum could reach 2**63.
+    """
+    if is_weighted and dtype is None:
+        dtype = checked_sum_type(G, "sum")
+    plus = monoid.plus if dtype is None else monoid.plus[dtype]
     edges = edge_boundary(G, S, T, is_weighted=is_weighted)
     if is_weighted:
-        rv = edges.reduce_scalar(monoid.plus).get(0)
+        rv = edges.reduce_scalar(plus).get(0)
     else:
         rv = edges.nvals
     if G.is_directed():
         edges = edge_boundary(G, T, S, is_weighted=is_weighted)
         if is_weighted:
-            rv += edges.reduce_scalar(monoid.plus).get(0)
+            rv += edges.reduce_scalar(plus).get(0)
         else:
             rv += edges.nvals
     return rv
 
 
-def volume(G, S, *, weighted=False):
-    if weighted:
-        degrees = plus_first(G._A @ S)
+def _number_of_edges(G):
+    if G.is_directed():
+        return G._A.nvals
+    # an undirected edge is stored twice and a self-loop once
+    return (G._A.nvals + G.get_property("diag").nvals) // 2
+
+
+def volume(G, S, *, weighted=False, dtype=None):
+    """The degrees (out-degrees when directed) of S's nodes, each counted S's value times.
+
+    See `cut_size` on `dtype`; the bound counts each weight S's greatest value times.
+    """
+    if weighted and dtype is None:
+        dtype = checked_sum_type(G, "sum", count=int(S.reduce(monoid.max).get(1)))
+    plus = monoid.plus if dtype is None else monoid.plus[dtype]
+    times = binary.times if dtype is None else binary.times[dtype]
+    if weighted and dtype != G._A.dtype:
+        degrees = G._A.reduce_rowwise(plus).new()
     else:
-        degrees = G.get_property("row_degrees+", mask=S.S)
-    return degrees.reduce(monoid.plus).get(0)
+        degrees = G.get_property("plus_rowwise+" if weighted else "row_degrees+")
+    total = degrees.ewise_mult(S, times).reduce(plus).get(0)
+    if not G.is_directed() and G.get_property("has_self_edges"):
+        # an undirected self-loop counts at both ends of its node, and is stored once
+        diag = G.get_property("diag")
+        loops = diag if weighted else unary.one[int](diag)
+        total += loops.ewise_mult(S, times).reduce(plus).get(0)
+    return total
 
 
-def normalized_cut_size(G, S, T=None):
-    num_cut_edges = cut_size(G, S, T)
-    volume_S = volume(G, S)
-    volume_T = volume(G, T)
+def normalized_cut_size(G, S, T=None, *, is_weighted=False):
+    dtype = float_type(G._A)
+    num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=dtype)
+    volume_S = volume(G, S, weighted=is_weighted, dtype=dtype)
+    volume_T = volume(G, T, weighted=is_weighted, dtype=dtype)
     return num_cut_edges * ((1 / volume_S) + (1 / volume_T))
 
 
-def conductance(G, S, T=None):
-    num_cut_edges = cut_size(G, S, T)
-    volume_S = volume(G, S)
-    volume_T = volume(G, T)
+def conductance(G, S, T=None, *, is_weighted=False):
+    dtype = float_type(G._A)
+    num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=dtype)
+    volume_S = volume(G, S, weighted=is_weighted, dtype=dtype)
+    volume_T = volume(G, T, weighted=is_weighted, dtype=dtype)
     return num_cut_edges / min(volume_S, volume_T)
 
 
-def edge_expansion(G, S, T=None):
-    num_cut_edges = cut_size(G, S, T)
-    if T is None:
-        Tnvals = S.size - S.nvals
-    else:
-        Tnvals = T.nvals
-    return num_cut_edges / min(S.nvals, Tnvals)
+def edge_expansion(G, S, T=None, *, is_weighted=False, s_size=None, t_size=None):
+    """Cut size over the smaller set size.
+
+    `s_size` and `t_size` default to the vectors' sizes; a caller's set may name nodes the
+    graph does not have or name one twice, and NetworkX counts those.
+    """
+    num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=float_type(G._A))
+    if s_size is None:
+        s_size = S.nvals
+    if t_size is None:
+        t_size = S.size - S.nvals if T is None else T.nvals
+    return num_cut_edges / min(s_size, t_size)
 
 
-def mixing_expansion(G, S, T=None):
-    num_cut_edges = cut_size(G, S, T)
-    return num_cut_edges / G._A.nvals  # Why no factor of 2 in denominator?
+def mixing_expansion(G, S, T=None, *, is_weighted=False):
+    num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=float_type(G._A))
+    return num_cut_edges / (2 * _number_of_edges(G))  # a count even when weighted, as in NetworkX
 
 
-def node_expansion(G, S):
+def node_expansion(G, S, *, s_size=None):
+    """Neighborhood size over the set size; see `edge_expansion` on `s_size`."""
     neighborhood = any_pair(S @ G._A)
-    return neighborhood.nvals / S.nvals
+    return neighborhood.nvals / (S.nvals if s_size is None else s_size)
 
 
-def boundary_expansion(G, S):
+def boundary_expansion(G, S, *, s_size=None):
+    """Node boundary size over the set size; see `edge_expansion` on `s_size`."""
     result = node_boundary(G, S)
-    return result.nvals / S.nvals
+    return result.nvals / (S.nvals if s_size is None else s_size)

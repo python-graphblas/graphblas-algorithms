@@ -1,4 +1,4 @@
-"""katz_centrality on graphs where some node has no in-edges."""
+"""Centrality names against NetworkX on graphs with isolated nodes or self-loops."""
 
 import networkx as nx
 import pytest
@@ -56,3 +56,18 @@ def test_katz_centrality_gives_every_node_its_beta(make, kwargs):
     got = dict(nx.katz_centrality(make(), backend="graphblas", **kwargs))
     assert got.keys() == expected.keys()
     assert got == pytest.approx(expected, abs=1e-8)
+
+
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda: nx.Graph([(0, 0), (0, 1), (1, 2)]),
+        lambda: nx.Graph([(0, 0), (1, 1), (0, 1)]),
+        lambda: _plus_nodes(nx.Graph([(0, 0)]), 1),
+        lambda: nx.DiGraph([(0, 0), (0, 1)]),
+    ],
+    ids=["a self-loop", "two self-loops", "a lone self-loop", "directed"],
+)
+def test_degree_centrality_counts_a_self_loop_at_both_ends(make):
+    expected = nx.degree_centrality(make())
+    assert dict(nx.degree_centrality(make(), backend="graphblas")) == pytest.approx(expected)
