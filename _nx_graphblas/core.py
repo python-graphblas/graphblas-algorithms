@@ -87,8 +87,7 @@ _ECCENTRICITY_BOUNDS = (
 )
 
 _CORE_SUBGRAPH = (
-    "A precomputed `core_number`, or a `k` that is not a real number, is left to NetworkX.\n"
-    "Edge weights that mix ints and floats come back as floats (1 as 1.0)."
+    "A precomputed `core_number`, or a `k` that is not a real number, is left to NetworkX."
 )
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
@@ -171,7 +170,18 @@ _ONE_WEIGHT_TYPE = (
     "numbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\n"
     "change a value, such as an int past 2**53 beside a float, is left to NetworkX."
 )
-for _name in ("compose", "disjoint_union", "ego_graph", "k_truss", "reverse", "union"):
+for _name in (
+    "compose",
+    "disjoint_union",
+    "ego_graph",
+    "k_core",
+    "k_corona",
+    "k_crust",
+    "k_shell",
+    "k_truss",
+    "reverse",
+    "union",
+):
     _doc = _ADDITIONAL_DOCS.get(_name)
     _ADDITIONAL_DOCS[_name] = _ONE_WEIGHT_TYPE if _doc is None else f"{_doc}\n{_ONE_WEIGHT_TYPE}"
 
