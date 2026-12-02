@@ -379,6 +379,36 @@ def test_a_round_of_trimming_is_priced_as_what_it_costs(monkeypatch):
     assert calls["plus_pair"] <= 40
 
 
+def test_a_long_cycle_goes_to_the_walk_after_few_rounds(monkeypatch):
+    """A walk around a cycle takes a round a node; Tarjan's walk takes over after a few.
+
+    As NetworkX's does, it stops at the first component it completes, without labeling the rest.
+    """
+    calls = count_calls(monkeypatch, "any_pair", "_tarjan_components", "_tarjan")
+    G = backend(shuffled(nx.cycle_graph(20000, nx.DiGraph), 16))
+    assert strongly_connected.is_strongly_connected(G)
+    assert calls == {"any_pair": strongly_connected._THIN, "_tarjan_components": 1, "_tarjan": 0}
+    G = backend(chain_of_cycles(2000, 10))
+    calls.update(any_pair=0, _tarjan_components=0)
+    assert not strongly_connected.is_strongly_connected(G)
+    assert calls == {"any_pair": strongly_connected._THIN, "_tarjan_components": 1, "_tarjan": 0}
+
+
+def test_a_wide_strongly_connected_graph_needs_only_the_two_walks(monkeypatch):
+    """A grid, two ways: the walks' rounds touch enough to cost less than Tarjan's walk would.
+
+    Small graphs go to Tarjan's walk: on a 60 by 60 grid, two walks of 118 rounds cost more.
+    """
+    calls = count_calls(monkeypatch, "any_pair", "_tarjan_components")
+    side = 300
+    ids = np.arange(side * side).reshape(side, side)
+    rows = np.concatenate([ids[:, :-1].ravel(), ids[:-1, :].ravel()])
+    cols = np.concatenate([ids[:, 1:].ravel(), ids[1:, :].ravel()])
+    A = Matrix.from_coo(np.r_[rows, cols], np.r_[cols, rows], True, nrows=side**2, ncols=side**2)
+    assert strongly_connected.is_strongly_connected(ga.DiGraph(A))
+    assert calls == {"any_pair": 2 * (2 * side - 1), "_tarjan_components": 0}
+
+
 def test_tarjan_alone():
     for _seed, H in random_digraphs(80):
         G = backend(H)

@@ -16,7 +16,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, replace, select, unary
 from graphblas.semiring import any_pair, min_first, plus_pair
 
-from .._bfs import _adjacency, _bfs_plain, _visited
+from .._bfs import _adjacency, _visited
 from ..exceptions import PointlessConcept
 from . import _labels
 
@@ -27,7 +27,11 @@ __all__ = [
 
 
 def is_strongly_connected(G):
-    """Whether node 0 reaches every node and every node reaches it: two walks."""
+    """Whether node 0 reaches every node and every node reaches it.
+
+    Two walks from node 0, a GraphBLAS round a level. A long thin walk, as around a cycle,
+    goes to Tarjan's walk instead, priced as in `component_labels`.
+    """
     n = len(G)
     if n == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
@@ -37,9 +41,16 @@ def is_strongly_connected(G):
     # its own. The degrees are cached on the graph and cost one pass; a walk, a round a level.
     if G.get_property("row_degrees-").nvals < n or G.get_property("column_degrees-").nvals < n:
         return False
-    if _bfs_plain(G, index=0).nvals < n:
-        return False
-    return _bfs_plain(G, index=0, transpose=True).nvals == n
+    A = _adjacency(G)
+    budget = _Budget(n + A.nvals)
+    nowhere = Vector(bool, n)
+    try:
+        if _reach(0, A, nowhere, budget).nvals < n:
+            return False
+        return _reach(0, _adjacency(G, transpose=True), nowhere, budget).nvals == n
+    except _Wasteful:
+        # As NetworkX does: the first component the walk completes is all of them, or not.
+        return len(next(_tarjan_components(A))) == n
 
 
 def number_strongly_connected_components(G):
@@ -298,6 +309,20 @@ def _same_key_edges(A, key, ids):
 
 def _tarjan(A):
     """Each node's smallest id in its component, by Tarjan's walk over `A`'s rows."""
+    labels = list(range(A.nrows))
+    for members in _tarjan_components(A):
+        smallest = min(members)
+        for w in members:
+            labels[w] = smallest
+    return np.array(labels, np.int64)
+
+
+def _tarjan_components(A):
+    """Yield the components of `A` as lists of ids, as Tarjan's walk from node 0 completes them.
+
+    The first is the first that the walk from node 0 completes, and every node it reaches has
+    been reached: all of them, if the graph is strongly connected.
+    """
     n = A.nrows
     indptr, indices, _values = A.to_csr()
     indptr = indptr.tolist()
@@ -306,7 +331,6 @@ def _tarjan(A):
     low = [0] * n  # the earliest node on `stack` the node is known to reach
     on_stack = [False] * n
     stack = []  # nodes reached whose component is not known yet
-    labels = list(range(n))
     count = 0
     for source in range(n):
         if order[source]:
@@ -341,9 +365,7 @@ def _tarjan(A):
                         members.append(w)
                         if w == v:
                             break
-                    smallest = min(members)
-                    for w in members:
-                        labels[w] = smallest
+                    yield members
                 elif low[v] < low[path[-1]]:
                     low[path[-1]] = low[v]
                 continue
@@ -354,4 +376,3 @@ def _tarjan(A):
             on_stack[w] = True
             path.append(w)
             resume.append(indptr[w])
-    return np.array(labels, np.int64)
