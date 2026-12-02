@@ -345,6 +345,14 @@ class Dispatcher:
     google_matrix = mod.pagerank_alg.google_matrix
     pagerank = mod.pagerank_alg.pagerank
 
+    mod = nxapi.link_prediction
+    # =========================
+    adamic_adar_index = mod.adamic_adar_index
+    common_neighbor_centrality = mod.common_neighbor_centrality
+    jaccard_coefficient = mod.jaccard_coefficient
+    preferential_attachment = mod.preferential_attachment
+    resource_allocation_index = mod.resource_allocation_index
+
     mod = nxapi.lowest_common_ancestors
     # =================================
     lowest_common_ancestor = mod.lowest_common_ancestor

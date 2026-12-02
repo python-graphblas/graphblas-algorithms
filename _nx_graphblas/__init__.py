@@ -29,6 +29,7 @@ def get_info():
 # fmt: off
 _functions = (
     # BEGIN: functions
+    "adamic_adar_index",
     "adjacency_matrix",
     "all_pairs_bellman_ford_path_length",
     "all_pairs_shortest_path_length",
@@ -46,6 +47,7 @@ _functions = (
     "center",
     "closeness_centrality",
     "clustering",
+    "common_neighbor_centrality",
     "complement",
     "compose",
     "conductance",
@@ -92,6 +94,7 @@ _functions = (
     "is_triad",
     "is_weakly_connected",
     "isolates",
+    "jaccard_coefficient",
     "k_truss",
     "katz_centrality",
     "laplacian_matrix",
@@ -115,8 +118,10 @@ _functions = (
     "pagerank",
     "partition_quality",
     "periphery",
+    "preferential_attachment",
     "radius",
     "reciprocity",
+    "resource_allocation_index",
     "reverse",
     "s_metric",
     "score_sequence",
@@ -162,6 +167,7 @@ _additional_docs = {
     "bfs_successors": "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n`sort_neighbors` is left to NetworkX.",
     "center": '`usebounds` bounds the eccentricities on an undirected graph whose lengths are integers;\nelsewhere every one is computed. The null graph is left to NetworkX.\nLengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found".\nRaises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.',
     "closeness_centrality": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found".',
+    "common_neighbor_centrality": "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX.",
     "compose": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
     "cut_size": "Raises OverflowError rather than add integer weights whose absolute values sum to 2**63\nor more.",
     "diameter": '`usebounds` bounds the eccentricities on an undirected graph whose lengths are integers;\nelsewhere every one is computed. The null graph is left to NetworkX.\nLengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found".\nRaises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.',
