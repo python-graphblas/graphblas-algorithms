@@ -43,35 +43,6 @@ def ancestors(G, source):
         return G.vector_to_nodeset(result)
 
 
-def _drop_stale_conversions(G):
-    """Forget each conversion cached on the NetworkX graph `G` that may not be `G` as it is now.
-
-    NetworkX empties the cache of a graph that changes, but not the cache of a view of it, and
-    a copy of a graph carries a copy of the cache; NetworkX would serve such a conversion all
-    the same. A conversion is current while it is watched: it was made from `G`, and its token
-    is still in the cache of the graph under `G`. NetworkX converts `G` anew for the rest.
-    """
-    from ..classes import Graph
-    from ..interface import _SOURCES, _WATCH, _root
-
-    cache = getattr(G, "__networkx_cache__", None)
-    if not G.is_directed() or not isinstance(cache, dict):
-        return  # only a directed conversion is watched
-    converted = cache.get("backends", {}).get("graphblas")
-    if not converted:
-        return
-    root_cache = getattr(_root(G), "__networkx_cache__", None)
-    token = root_cache.get(_WATCH) if isinstance(root_cache, dict) else None
-    for key, H in list(converted.items()):
-        if not isinstance(H, Graph):
-            # NetworkX's mark of a failed conversion, or a value put there by hand: nothing
-            # this backend reads.
-            continue
-        watch = _SOURCES.get(H)
-        if watch is None or watch[0]() is not G or watch[1] is not token:
-            converted.pop(key, None)  # as NetworkX removes its entries
-
-
 def _directed_only(name):
     def hook(bound):
         G = bound["G"]
@@ -79,10 +50,8 @@ def _directed_only(name):
             return None
         if not G.is_directed():
             return f"{name} needs no work on an undirected graph; networkx answers it"
-        if (reason := edges_read_its_own_way(name, G)) is not None:
-            return reason  # NetworkX answers through topological_sort
-        _drop_stale_conversions(G)
-        return None
+        # NetworkX answers through topological_sort.
+        return edges_read_its_own_way(name, G)
 
     return hook
 
@@ -118,7 +87,6 @@ def _watched(name):
                 "is told by the graph's `__networkx_cache__`, and this graph has none; "
                 "networkx serves it"
             )
-        _drop_stale_conversions(G)
         return None
 
     return hook
@@ -253,8 +221,6 @@ def _unit_weights(bound):
             return f"dag_longest_path_length serves unweighted graphs; networkx reads {weight!r}"
     elif weight is not None and G._weight == weight:
         return f"dag_longest_path_length serves unweighted graphs; networkx reads {weight!r}"
-    if hasattr(G, "_adj"):
-        _drop_stale_conversions(G)
     return None
 
 
