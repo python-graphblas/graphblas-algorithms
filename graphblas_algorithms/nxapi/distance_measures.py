@@ -1,7 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from ._utils import can_run, nbunch_keys
+from ._utils import can_run, check_dijkstra_weights, nbunch_keys
 from .exception import NetworkXError
 
 __all__ = ["center", "diameter", "eccentricity", "harmonic_diameter", "periphery", "radius"]
@@ -30,7 +30,7 @@ def _without_sp(bound):
 
 
 def _answer(G, kernel, *args, **kwargs):
-    """`kernel(G, ...)`, raising what NetworkX raises where a length is infinite or unbounded."""
+    """`kernel(G, ...)`, raising what NetworkX raises where a length is infinite."""
     try:
         return kernel(G, *args, **kwargs)
     except algorithms.exceptions.NoPath as e:
@@ -42,9 +42,6 @@ def _answer(G, kernel, *args, **kwargs):
         else:
             message = "Found infinite path length because the graph is not connected"
         raise NetworkXError(message) from e
-    except algorithms.exceptions.Unbounded as e:
-        # What NetworkX's Dijkstra raises on a negative cycle.
-        raise ValueError("Contradictory paths found:", "negative weights?") from e
 
 
 def _in_node_order(G, v):
@@ -62,6 +59,7 @@ def eccentricity(G, v=None, sp=None, weight=None):
     if (reason := _with_nodes_without_sp({"G": G, "sp": sp})) is not None:
         raise NotImplementedError(reason)
     G = to_graph(G, weight=weight)
+    check_dijkstra_weights(G, "eccentricity")
     keys = nbunch_keys(G, v, unique=True)
     ecc = G.vector_to_dict(_answer(G, algorithms.eccentricity, keys))
     if v in G:
@@ -76,6 +74,7 @@ def diameter(G, e=None, usebounds=False, weight=None):
     if e is not None:
         return max(e.values())
     G = to_graph(G, weight=weight)
+    check_dijkstra_weights(G, "diameter")
     return _answer(G, algorithms.diameter, usebounds=usebounds is True)
 
 
@@ -86,6 +85,7 @@ def radius(G, e=None, usebounds=False, weight=None):
     if e is not None:
         return min(e.values())
     G = to_graph(G, weight=weight)
+    check_dijkstra_weights(G, "radius")
     return _answer(G, algorithms.radius, usebounds=usebounds is True)
 
 
@@ -96,6 +96,7 @@ def periphery(G, e=None, usebounds=False, weight=None):
     if e is not None:
         return _extreme_nodes(e, max)
     G = to_graph(G, weight=weight)
+    check_dijkstra_weights(G, "periphery")
     return _in_node_order(G, _answer(G, algorithms.periphery, usebounds=usebounds is True))
 
 
@@ -106,6 +107,7 @@ def center(G, e=None, usebounds=False, weight=None):
     if e is not None:
         return _extreme_nodes(e, min)
     G = to_graph(G, weight=weight)
+    check_dijkstra_weights(G, "center")
     return _in_node_order(G, _answer(G, algorithms.center, usebounds=usebounds is True))
 
 
@@ -114,4 +116,5 @@ def harmonic_diameter(G, sp=None, *, weight=None):
     if (reason := _without_sp({"sp": sp})) is not None:
         raise NotImplementedError(reason)
     G = to_graph(G, weight=weight)
+    check_dijkstra_weights(G, "harmonic_diameter")
     return _answer(G, algorithms.harmonic_diameter)

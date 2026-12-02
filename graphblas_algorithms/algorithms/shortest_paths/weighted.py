@@ -240,6 +240,9 @@ def _reconstruct_path_from_parents(G, parents, src, dst, target):
     cur = dst
     path = [cur]
     while cur != src:
+        if len(path) > len(d):
+            # Else the walk never ends, and the list grows until memory runs out
+            raise RuntimeError(f"the parents from {target} come back on themselves")
         cur = d[cur]
         path.append(cur)
     return G.list_to_keys(reversed(path))

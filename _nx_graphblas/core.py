@@ -73,11 +73,6 @@ _SUM_OVERFLOW = (
     "Raises OverflowError rather than add integer weights whose absolute values sum to 2**63\n"
     "or more"
 )
-_NEGATIVE_EDGES = (
-    "Lengths are Bellman-Ford's, so a negative edge without a negative cycle is answered where\n"
-    'NetworkX\'s Dijkstra raises "Contradictory paths found".'
-)
-
 # The Wiener index and its relatives sum lengths, or terms of them, over each node's targets.
 _LENGTH_SUM_OVERFLOW = (
     "Raises OverflowError rather than add integer weights where the number of nodes times the\n"
@@ -87,10 +82,7 @@ _LENGTH_SUM_OVERFLOW = (
 
 _ECCENTRICITY_BOUNDS = (
     "`usebounds` bounds the eccentricities on an undirected graph whose lengths are integers;\n"
-    "elsewhere every one is computed. The null graph is left to NetworkX.\n"
-    + _NEGATIVE_EDGES
-    + "\n"
-    + _PATH_OVERFLOW
+    "elsewhere every one is computed. The null graph is left to NetworkX.\n" + _PATH_OVERFLOW
 )
 
 _CORE_SUBGRAPH = (
@@ -103,9 +95,7 @@ _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
     "average_shortest_path_length": (
         'A `method` other than None, "unweighted", "dijkstra" and "bellman-ford" is left to\n'
-        'NetworkX. Lengths are Bellman-Ford\'s, with `method="dijkstra"` too, so a negative edge\n'
-        "without a negative cycle is answered where NetworkX's Dijkstra raises\n"
-        '"Contradictory paths found".'
+        "NetworkX."
     ),
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
@@ -123,15 +113,12 @@ _ADDITIONAL_DOCS = {
         "`sort_neighbors` is left to NetworkX."
     ),
     "center": _ECCENTRICITY_BOUNDS,
-    "closeness_centrality": _NEGATIVE_EDGES,
     "common_neighbor_centrality": (
         "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
     ),
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _ECCENTRICITY_BOUNDS,
     "eccentricity": "A precomputed `sp`, and the null graph, are left to NetworkX.\n"
-    + _NEGATIVE_EDGES
-    + "\n"
     + _PATH_OVERFLOW,
     "edge_betweenness_centrality": (
         "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX.\n"
@@ -144,18 +131,16 @@ _ADDITIONAL_DOCS = {
         "of `G.edges()`."
     ),
     "ego_graph": (
-        "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
-        'cycle is answered where NetworkX\'s Dijkstra raises "Contradictory paths found", and the\n'
-        "call raises OverflowError rather than add integer weights where the number of nodes\n"
-        "times the heaviest absolute weight reaches 2**62, as a length could then pass 2**63."
+        "With `distance`, the call raises OverflowError rather than add integer weights where the\n"
+        "number of nodes times the heaviest absolute weight reaches 2**62, as a length could then\n"
+        "pass 2**63."
     ),
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
     "group_closeness_centrality": "Unweighted: a call with `weight` is left to NetworkX.",
     "gutman_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
-    "harmonic_centrality": _NEGATIVE_EDGES,
-    "harmonic_diameter": "A precomputed `sp` is left to NetworkX.\n" + _NEGATIVE_EDGES,
+    "harmonic_diameter": "A precomputed `sp` is left to NetworkX.",
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'
@@ -177,7 +162,7 @@ _ADDITIONAL_DOCS = {
     + _LENGTH_SUM_OVERFLOW,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
-    "wiener_index": _NEGATIVE_EDGES + "\n" + _LENGTH_SUM_OVERFLOW,
+    "wiener_index": _LENGTH_SUM_OVERFLOW,
 }
 
 # A graph these names return is rebuilt from one matrix, which holds its values in one type.
@@ -202,6 +187,73 @@ for _name in (
 ):
     _doc = _ADDITIONAL_DOCS.get(_name)
     _ADDITIONAL_DOCS[_name] = _ONE_WEIGHT_TYPE if _doc is None else f"{_doc}\n{_ONE_WEIGHT_TYPE}"
+
+
+# Float weights whose sums may lose one, where NetworkX's walks and the checks here part.
+_LOST_WEIGHT = (
+    "So are float weights with a negative one where n * n times the heaviest, doubled,\n"
+    "reaches 2**53 times the lightest nonzero one: a sum may lose a weight (1e300 - 1 is\n"
+    "1e300), and whether NetworkX then finds a negative cycle follows the order it adds."
+)
+
+# How the shortest-path names meet weights that are not finite numbers.
+_NONFINITE = {
+    "bellman-ford": (
+        "An edge of NaN or +inf weight, which NetworkX's Bellman-Ford never relaxes, gives no\n"
+        "length, as there. A -inf weight is left to NetworkX, as is a self-loop of NaN or\n"
+        "infinite weight on an undirected graph, which its conversion makes NaN, and float\n"
+        "weights so heavy that a sum of n * n of them (on n nodes) may pass the largest float.\n"
+        + _LOST_WEIGHT
+    ),
+    "dijkstra": (
+        "A negative or NaN weight is left to NetworkX. Its Dijkstra meets them in the order it\n"
+        'pops its heap: whether a negative one raises "Contradictory paths found", and which\n'
+        "lengths a NaN hides."
+    ),
+    "floyd-warshall": (
+        "A NaN or infinite weight is left to NetworkX, as are float weights so heavy that a\n"
+        "sum of n * n of them (on n nodes) may pass the largest float.\n" + _LOST_WEIGHT
+    ),
+}
+for _rule, _names in {
+    "bellman-ford": [
+        "all_pairs_bellman_ford_path_length",
+        "bellman_ford_path",
+        "bellman_ford_path_length",
+        "negative_edge_cycle",
+        "single_source_bellman_ford_path_length",
+    ],
+    "dijkstra": [
+        "center",
+        "closeness_centrality",
+        "diameter",
+        "eccentricity",
+        "gutman_index",
+        "harmonic_centrality",
+        "harmonic_diameter",
+        "hyper_wiener_index",
+        "periphery",
+        "radius",
+        "schultz_index",
+        "wiener_index",
+    ],
+    "floyd-warshall": [
+        "floyd_warshall",
+        "floyd_warshall_numpy",
+        "floyd_warshall_predecessor_and_distance",
+    ],
+}.items():
+    for _name in _names:
+        _doc = _ADDITIONAL_DOCS.get(_name)
+        _note = _NONFINITE[_rule]
+        _ADDITIONAL_DOCS[_name] = _note if _doc is None else f"{_doc}\n{_note}"
+_ADDITIONAL_DOCS["average_shortest_path_length"] += (
+    '\nWith `method="dijkstra"`, or a weight and no `method`, a negative or NaN weight is left\n'
+    'to NetworkX; with `method="bellman-ford"`, a NaN or infinite one, or float weights so\n'
+    "heavy that a sum of n * n of them (on n nodes) may pass the largest float, or, with a\n"
+    "negative one, so far apart that a sum may lose one."
+)
+_ADDITIONAL_DOCS["ego_graph"] += "\nWith `distance`, a negative or NaN weight is left to NetworkX."
 
 
 def get_functions():

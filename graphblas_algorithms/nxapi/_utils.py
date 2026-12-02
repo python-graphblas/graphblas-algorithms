@@ -1,5 +1,8 @@
-from math import ceil
+from math import ceil, inf
 from numbers import Number
+
+import numpy as np
+from graphblas import monoid, select, unary
 
 from .exception import NetworkXError
 
@@ -208,3 +211,146 @@ def nbunch_keys(G, nbunch, *, unique=False):
         if present:
             keys.append(node)
     return list(dict.fromkeys(keys)) if unique else keys
+
+
+def _read_apart(G):
+    """`(nan, posinf, neginf)`: whether some weight of `G` is NaN, +inf or -inf; cached on `G`.
+
+    NetworkX's shortest-path walks meet these by comparisons that differ from the sums here. The
+    conversion of an undirected graph adds a self-loop's weight in twice and takes it out once,
+    so a loop of weight inf or -inf is NaN on the diagonal: such a NaN may be -inf.
+    """
+
+    def find():
+        A = G._A
+        if A.nvals == 0 or A.dtype.np_type.kind != "f":
+            return False, False, False
+        _, _, values = A.to_coo(rows=False, columns=False)
+        nan = bool(np.isnan(values).any())
+        neginf = bool(np.isneginf(values).any())
+        if nan and not neginf and not G.is_directed():
+            _, loops = A.diag().to_coo()
+            neginf = bool(np.isnan(loops).any())
+        return nan, bool(np.isposinf(values).any()), neginf
+
+    return G._cacheit("read_apart", find)
+
+
+def _relaxable(G):
+    A = select.valuelt(G._A, inf).new(name="relaxable")
+    return type(G)(A, key_to_id=G._key_to_id, weight=G._weight)
+
+
+def _heaviest_finite(G):
+    """The largest absolute value of `G`'s finite float weights, or 0.0; cached on `G`."""
+
+    def find():
+        A = G._A
+        if A.nvals == 0 or A.dtype.np_type.kind != "f":
+            return 0.0
+        if not any(_read_apart(G)):
+            least = A.reduce_scalar(monoid.min).get(0)
+            return float(max(-least, A.reduce_scalar(monoid.max).get(0)))
+        _, _, values = A.to_coo(rows=False, columns=False)
+        values = np.abs(values[np.isfinite(values)])
+        return float(values.max()) if values.size else 0.0
+
+    return G._cacheit("heaviest_finite", find)
+
+
+def _lightest_finite(G):
+    """The least absolute value of `G`'s nonzero finite float weights, or inf; cached on `G`."""
+
+    def find():
+        A = G._A
+        if A.nvals == 0 or A.dtype.np_type.kind != "f":
+            return inf
+        magnitudes = unary.abs(A).new(name="magnitudes")
+        # NaN is not greater than zero; inf is the least only where nothing else is left.
+        magnitudes << select.valuegt(magnitudes, 0)
+        return float(magnitudes.reduce_scalar(monoid.min).get(inf))
+
+    return G._cacheit("lightest_finite", find)
+
+
+def check_float_sums(G, name):
+    """Raise NotImplementedError where a sum of float weights may overflow or lose a weight.
+
+    The lengths of Bellman-Ford and Floyd-Warshall are sums of float weights. A length is the
+    sum of a walk: of at most `n` edges here, and of at most `n * n` in NetworkX's Bellman-Ford,
+    which queues each node fewer than `n` times before it reports a negative cycle; its
+    Floyd-Warshall adds two lengths of paths. So no length passes `n * n` times the heaviest
+    finite weight, doubled; doubling covers the rounding of such sums below 7e7 nodes.
+
+    Weights are left to NetworkX where that bound reaches the largest float. A sum past it is
+    inf or -inf: NetworkX relaxes no edge to a length of inf, which here is a length; and a
+    length at -inf falls no further, so a negative cycle may go unfound, here as in NetworkX,
+    where finding it then follows the order it walks (as for a -inf weight).
+
+    A sum also loses a weight under half a unit in its last place: 1e300 - 1 is 1e300. NetworkX
+    relaxes no edge where the length through it does not fall, so its Bellman-Ford finds no
+    negative cycle whose weight is lost, where the check here reads a negative self-loop from its
+    weight; and which cycles a walk finds then follows the order it adds, in either algorithm. A
+    weight of at least 2**-53 times the bound is never lost, so weights with a negative one are
+    left to NetworkX where the lightest nonzero one is less. Without a negative weight, a lost
+    weight gives a length within rounding of NetworkX's. Integer weights have their own bound
+    (`checked_sum_type`). Each fact is cached on `G`.
+    """
+    n = G._A.nrows
+    # A product past the largest float is inf, which reaches it
+    bound = _heaviest_finite(G) * n * n * 2
+    if bound >= np.finfo(float).max:
+        raise NotImplementedError(
+            f"{name} with weights whose sums may overflow is left to networkx"
+        )
+    if G.get_property("has_negative_edges+") and bound >= _lightest_finite(G) * 2**53:
+        raise NotImplementedError(
+            f"{name} with weights so far apart that a sum may lose one is left to networkx"
+        )
+
+
+def bellman_ford_graph(G, name):
+    """`G` as NetworkX's Bellman-Ford walks it; NotImplementedError where the walks differ.
+
+    NetworkX relaxes an edge only where the length through it is less than the length its head
+    has, or than inf for a head not yet reached. Through a NaN or +inf weight it never is: NaN
+    compares false, inf is not less than inf, and -inf plus inf is NaN. Such an edge gives no
+    length and no predecessor, so it is dropped. A -inf weight is left to NetworkX: no length
+    falls below -inf, so the check here for a negative cycle, lengths that still fall after
+    `n - 1` rounds, misses cycles NetworkX finds; and whether NetworkX's own checks find one
+    follows the order it walks, as a node's length stops falling once it is -inf. So is a
+    self-loop of an undirected graph that may weigh -inf (`_read_apart`), and so are weights
+    whose sums may pass the largest float or lose a weight (`check_float_sums`).
+    """
+    nan, posinf, neginf = _read_apart(G)
+    if neginf:
+        raise NotImplementedError(f"{name} with a -inf weight is left to networkx")
+    check_float_sums(G, name)
+    if not (nan or posinf):
+        return G
+    return G._cacheit("relaxable", _relaxable, G)
+
+
+def check_dijkstra_weights(G, name):
+    """Raise NotImplementedError where NetworkX's Dijkstra walks `G`'s weights its own way.
+
+    NetworkX answers these names with Dijkstra, which takes no weight to be negative. Given a
+    negative one, whether it raises "Contradictory paths found", and the lengths it gives when
+    it does not, follow the order it pops its heap; and a NaN length compares false with every
+    other, so which nodes get one, and which lengths a NaN hides, follow that order too. The
+    lengths here are least sums over every walk. Both facts are cached on `G`.
+    """
+    if _read_apart(G)[0] or G.get_property("has_negative_edges+"):
+        raise NotImplementedError(f"{name} with a negative or NaN weight is left to networkx")
+
+
+def check_finite_weights(G, name):
+    """Raise NotImplementedError for a NaN or infinite weight, which NetworkX reads its own way.
+
+    Its Floyd-Warshall keeps a NaN entry, since no sum compares less, and gives a predecessor to
+    an edge of weight inf but to no walk through one; its NumPy version adds -inf to the inf of
+    a missing edge and so fills NaN. Its `average_shortest_path_length` by Bellman-Ford skips the
+    pairs that NaN and inf edges leave apart, though its test for a graph in pieces counts them.
+    """
+    if any(_read_apart(G)):
+        raise NotImplementedError(f"{name} with a NaN or infinite weight is left to networkx")
