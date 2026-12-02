@@ -77,7 +77,10 @@ def assert_served(name, G, *, compare=True):
     got, reason = by_graphblas(name, G)
     assert reason is None, reason
     if compare:
-        assert got == answer(name, G, backend="networkx")
+        expected = answer(name, G, backend="networkx")
+        # weighted clustering takes cube roots, and differs from NetworkX in the last bits on
+        # some platforms; the other names add and compare, which is exact
+        assert got == (pytest.approx(expected, rel=1e-12) if name == "clustering" else expected)
 
 
 # NetworkX's own all-pairs loops call single-source names, which meet the failed conversion
