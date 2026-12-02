@@ -310,6 +310,9 @@ class Dispatcher:
     # =============
     ancestors = mod.ancestors
     descendants = mod.descendants
+    transitive_closure = mod.transitive_closure
+    transitive_closure_dag = mod.transitive_closure_dag
+    transitive_reduction = mod.transitive_reduction
 
     mod = nxapi.distance_measures
     # ===========================

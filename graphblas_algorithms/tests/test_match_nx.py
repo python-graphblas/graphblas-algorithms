@@ -586,6 +586,11 @@ _RETURNS_GRAPH = [
 ]
 
 
+# Their results are NetworkX graphs, built here: test_transitive_closure checks them against
+# NetworkX's.
+_RETURNS_A_NETWORKX_GRAPH = ["transitive_closure", "transitive_closure_dag", "transitive_reduction"]
+
+
 def test_the_graph_returning_names_are_the_ones_networkx_says():
     from networkx.utils.backends import _registered_algorithms
 
@@ -594,7 +599,7 @@ def test_the_graph_returning_names_are_the_ones_networkx_says():
         for name in dispatcher_functions()
         if getattr(_registered_algorithms.get(name), "_returns_graph", False)
     }
-    assert returns_graph == set(_RETURNS_GRAPH)
+    assert returns_graph == set(_RETURNS_GRAPH) | set(_RETURNS_A_NETWORKX_GRAPH)
 
 
 def _edges(G):

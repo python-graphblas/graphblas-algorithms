@@ -99,6 +99,13 @@ _CORE_SUBGRAPH = (
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
+# A closure can have about n**2 edges, each with a dict of its own in the graph built.
+_CLOSURE = (
+    "Each node's neighbors come in node order, which may differ from NetworkX's. A closure\n"
+    "of more than 2**24 edges, an undirected edge counted both ways, is left to NetworkX, to\n"
+    "bound the memory of the graph built."
+)
+
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
     "average_shortest_path_length": (
@@ -176,6 +183,13 @@ _ADDITIONAL_DOCS = {
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
+    "transitive_closure": _CLOSURE,
+    "transitive_closure_dag": _CLOSURE + "\n"
+    "A `topo_order` is served when it is a list or tuple of every node once, each edge's tail\n"
+    "before its head. NetworkX follows any other order as given, so that is left to it.",
+    "transitive_reduction": (
+        "Each node's neighbors come in node order, which may differ from NetworkX's."
+    ),
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES + "\n" + _LENGTH_SUM_OVERFLOW,
 }
@@ -198,6 +212,8 @@ for _name in (
     "k_shell",
     "k_truss",
     "reverse",
+    "transitive_closure",
+    "transitive_closure_dag",
     "union",
 ):
     _doc = _ADDITIONAL_DOCS.get(_name)

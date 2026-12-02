@@ -202,6 +202,10 @@ CALLS = {
     "square_clustering": ("undirected", ()),
     "symmetric_difference": ("plain", (SECOND,)),
     "tournament_matrix": ("tournament", ()),
+    # The directed square has a cycle through every node, so the closure gains self-loops.
+    "transitive_closure": ("directed", ()),
+    "transitive_closure_dag": ("dag", ()),
+    "transitive_reduction": ("dag", ()),
     "transitivity": ("undirected", ()),
     "triangles": ("undirected", ()),
     "union": ("undirected", (SECOND_DISJOINT,)),
