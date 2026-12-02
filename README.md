@@ -169,11 +169,19 @@ graphblas_algorithms.nxapi
 │       ├── overlapping_modularity
 │       └── partition_quality
 ├── components
+│   ├── attracting
+│   │   ├── is_attracting_component
+│   │   └── number_attracting_components
 │   ├── connected
 │   │   ├── connected_components
 │   │   ├── is_connected
 │   │   ├── node_connected_component
 │   │   └── number_connected_components
+│   ├── semiconnected
+│   │   └── is_semiconnected
+│   ├── strongly_connected
+│   │   ├── is_strongly_connected
+│   │   └── number_strongly_connected_components
 │   └── weakly_connected
 │       ├── is_weakly_connected
 │       ├── number_weakly_connected_components

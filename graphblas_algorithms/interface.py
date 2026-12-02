@@ -277,10 +277,17 @@ class Dispatcher:
 
     mod = nxapi.components
     # ====================
+    is_attracting_component = mod.attracting.is_attracting_component
+    number_attracting_components = mod.attracting.number_attracting_components
     connected_components = mod.connected.connected_components
     is_connected = mod.connected.is_connected
     node_connected_component = mod.connected.node_connected_component
     number_connected_components = mod.connected.number_connected_components
+    is_semiconnected = mod.semiconnected.is_semiconnected
+    is_strongly_connected = mod.strongly_connected.is_strongly_connected
+    number_strongly_connected_components = (
+        mod.strongly_connected.number_strongly_connected_components
+    )
     is_weakly_connected = mod.weakly_connected.is_weakly_connected
     number_weakly_connected_components = mod.weakly_connected.number_weakly_connected_components
     weakly_connected_components = mod.weakly_connected.weakly_connected_components

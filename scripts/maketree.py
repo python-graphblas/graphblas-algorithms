@@ -120,6 +120,8 @@ def splice(path, text, begin, end):
 
 
 # Dispatched functions that are only available from `nxapi`
+LINE_LENGTH = 100  # black's, from pyproject.toml
+
 SHORTPATH = {
     "overall_reciprocity",
     "reciprocity",
@@ -188,9 +190,14 @@ def main(
             name = subpath.rsplit(".", 1)[-1]
         if name in SHORTPATH:
             subpath = subpath.rsplit(".", 1)[-1]
-            lines.append(f"    {name} = nxapi.{subpath}")
+            line = f"    {name} = nxapi.{subpath}"
         else:
-            lines.append(f"    {name} = mod.{subpath}")
+            line = f"    {name} = mod.{subpath}"
+        if len(line) > LINE_LENGTH:
+            # As black wraps it, so that formatting leaves the generated block as it is.
+            target, value = line.split(" = ")
+            line = f"{target} = (\n        {value.strip()}\n    )"
+        lines.append(line)
     lines.append("")
     lines.append("    del mod")
     lines.append("")
