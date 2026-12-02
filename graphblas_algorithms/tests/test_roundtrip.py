@@ -364,7 +364,7 @@ def test_a_big_int_beside_a_float_is_left_to_networkx():
     """One type for both would be a float, which cannot hold 2**62 + 1, as the note says."""
     G = nx.DiGraph()
     G.add_weighted_edges_from([(0, 1, 2**62 + 1), (1, 2, 1.5)])
-    with pytest.raises(NotImplementedError, match="would change those ints"):
+    with pytest.raises(NotImplementedError, match="would hold those ints as floats"):
         convert(G, preserve_edge_attrs=True, name="reverse")
 
 

@@ -1,7 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from ._utils import can_run, nbunch_keys
+from ._utils import can_run, iterators_read_before_sums, nbunch_keys
 from .exception import NetworkXError
 
 __all__ = ["center", "diameter", "eccentricity", "harmonic_diameter", "periphery", "radius"]
@@ -57,7 +57,7 @@ def _extreme_nodes(e, pick):
     return [v for v in e if e[v] == target]
 
 
-@can_run(_with_nodes_without_sp)
+@can_run(_with_nodes_without_sp, iterators_read_before_sums("eccentricity", "v"))
 def eccentricity(G, v=None, sp=None, weight=None):
     if (reason := _with_nodes_without_sp({"G": G, "sp": sp})) is not None:
         raise NotImplementedError(reason)

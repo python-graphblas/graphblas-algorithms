@@ -17,7 +17,7 @@ def floyd_warshall_predecessor_and_distance(
     """The predecessors, or None, and the distances between every pair of nodes.
 
     `dtype` is the distances' dtype: by default the values' own, or INT64 for integers, which
-    raises OverflowError where a distance could reach 2**63.
+    raises IntegerOverflowError where a distance could reach 2**63.
     """
     # By using `offdiag` instead of `G._A`, we ensure that D will not become dense.
     # Dense D may be better at times, but not including the diagonal will result in less work.

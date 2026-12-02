@@ -7,7 +7,7 @@ from graphblas.semiring import plus_times
 
 from ._bfs import _bfs_plain
 from ._helpers import _ADVICE, undirected_degrees
-from .exceptions import PointlessConcept
+from .exceptions import IntegerOverflowError, PointlessConcept
 from .shortest_paths._distance_batches import distance_batches
 
 __all__ = ["gutman_index", "hyper_wiener_index", "schultz_index", "wiener_index"]
@@ -18,8 +18,8 @@ def wiener_index(G):
 
     Infinite unless every node reaches every node. Integer lengths are summed exactly, as
     NetworkX sums its Python integers, so the result is an int on a directed graph and a float
-    otherwise. Raises OverflowError rather than let a source's sum of integer lengths reach
-    2**63 in 64 bits.
+    otherwise. Raises IntegerOverflowError rather than let a source's sum of integer lengths
+    reach 2**63 in 64 bits.
     """
     if not _connected(G):
         return math.inf
@@ -94,8 +94,8 @@ def _total(G, rows):
     """The sum, over the batches of every source, of the per-source values `rows` lists.
 
     `rows(ids, D, check)` gets a batch and `check`, which turns a Vector of per-source sums of
-    terms in `D` into Python numbers, raising OverflowError first where an integer sum could
-    have wrapped. Integers are added as Python ints, so the total is exact.
+    terms in `D` into Python numbers, raising IntegerOverflowError first where an integer sum
+    could have wrapped. Integers are added as Python ints, so the total is exact.
     """
     n = len(G)
     total = 0
@@ -108,7 +108,7 @@ def _total(G, rows):
         def check(sums, power, *, scale=1, longest=longest):
             # A per-source sum adds up to `n` terms of at most `scale * longest**power`.
             if longest is not None and n * scale * longest**power >= 2**63:
-                raise OverflowError(
+                raise IntegerOverflowError(
                     f"integer lengths up to {longest} between {n} nodes could make a sum of "
                     f"them reach 2**63, {_ADVICE}"
                 )

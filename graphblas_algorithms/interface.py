@@ -97,12 +97,12 @@ def _edge_value_problem(graph, attr):
     Anything else reaches scipy as an object or string dtype and raises ValueError, which
     NetworkX does not fall back on; an int from 2**63 up to 2**64 converts, but to a float
     beside a smaller int, so it is refused too. The matrix holds every value in the one dtype
-    numpy infers for them all, so where that is a float or complex, an int past 2**53 can
-    come back as another number (2**53 + 1 beside a float as 9007199254740992.0, a large
-    `np.uint64` beside a negative int the same way): refused as well. A change of type alone
-    is not refused: 1.0 for 1 beside a float, 1 for True beside an int. A numpy time and a
-    long double are refused whatever they sit beside: GraphBLAS has neither type, and
-    `int()` of a `timedelta64`, which subclasses `np.integer`, raises TypeError.
+    numpy infers for them all, so where that is a float or complex, an int past 2**53 is
+    refused as well, and so are values that are all ints (`_ints_held_as_floats` says why).
+    A change of type alone is not refused: 1.0 for 1 beside a float, 1 for True beside an
+    int. A numpy time and a long double are refused whatever they sit beside: GraphBLAS has
+    neither type, and `int()` of a `timedelta64`, which subclasses `np.integer`, raises
+    TypeError.
     """
     import numpy as np
 
@@ -118,6 +118,8 @@ def _edge_value_problem(graph, attr):
         "a GraphBLAS matrix"
     )
     big_int = False  # an int that a float64 might not hold exactly
+    unsigned = False  # an np.uint64 beside a signed int makes ints floats
+    real = False  # a float or complex: ints beside one are floats in NetworkX's sums too
     for _u, _v, datadict in graph.edges(data=True):
         if attr not in datadict:
             continue
@@ -130,21 +132,96 @@ def _edge_value_problem(graph, attr):
             return unholdable
         elif isinstance(value, np.integer):
             big_int = big_int or abs(int(value)) > 2**53
+            unsigned = unsigned or isinstance(value, np.unsignedinteger)
         elif not isinstance(value, holdable):
             return unholdable
-    if not big_int:
+        elif not isinstance(value, np.bool_):
+            real = True
+    if not (big_int or (unsigned and not real)):
         return None
     values = [datadict[attr] for _u, _v, datadict in graph.edges(data=True) if attr in datadict]
     held = np.array(values)  # the dtype the conversion gives the matrix
     if held.dtype.kind in "fc":
-        for given, back in zip(values, held.tolist(), strict=True):
-            # Python compares an int with a float or complex exactly.
-            if isinstance(given, int | np.integer) and int(given) != back:
-                return (
-                    f"mixes ints past 2**53 with values that make its matrix {held.dtype}, "
-                    "which would change those ints"
-                )
+        return (_HELD_AS_FLOATS if real else _ALL_INTS_AS_FLOATS).format(held.dtype)
     return None
+
+
+_HELD_AS_FLOATS = (
+    "mixes ints past 2**53 with values that make its matrix {}, which would hold those ints as "
+    "floats"
+)
+_ALL_INTS_AS_FLOATS = "has only ints, which its matrix would hold as floats ({})"
+
+
+def _ints_held_as_floats(graph, attr, G):
+    """Why `G`'s matrix, converted from `graph`'s `attr`, holds as floats ints NetworkX keeps.
+
+    The matrix holds every value in the one dtype numpy infers for them all, and NetworkX adds
+    and compares ints as Python ints, exactly, where a sum of floats rounds past 2**53. Two
+    cases are marked on the conversion, and the names that add or compare the weights exactly
+    decline them (`_ints_as_floats_guard`):
+    - every value an int (a bool counts as one), held as floats all the same: an `np.uint64`
+      beside a signed int, or an int from 2**63 up beside a smaller one. Small ones then add in
+      floats too: 2**52 + 1 twice and np.uint64(5) do not sum exactly;
+    - an int past 2**53 beside a float. It may come back as another number (2**53 + 1 as
+      9007199254740992.0), and where it does not, it adds in floats (2**63 and 1 to 2**63).
+    An int below 2**53 beside a float is not marked: NetworkX adds it in floats there too.
+    The matrix's values pick what to read of the graph: every value whole, for the first case,
+    read until a value given as a float; finite values of magnitude 2**53 or more, for the
+    second, read at those entries only.
+    """
+    import numpy as np
+
+    A = G._A
+    if A.dtype.np_type.kind not in "fc" or A.nvals == 0:
+        return None
+    rows, cols, values = A.to_coo(sort=False)
+    finite = np.isfinite(values)
+    if values.dtype.kind == "f" and finite.all() and (values == np.trunc(values)).all():
+        # NetworkX reads a missing attribute as the int 1.
+        for _u, _v, value in graph.edges(data=attr, default=1):
+            if not isinstance(value, int | np.integer | np.bool_):
+                break
+        else:
+            return _ALL_INTS_AS_FLOATS.format(A.dtype.np_type)
+    big = finite & (np.abs(values.real) >= 2**53)
+    if big.any():
+        id_to_key = G.id_to_key
+        for i, j in zip(rows[big].tolist(), cols[big].tolist(), strict=True):
+            value = graph.adj[id_to_key[i]][id_to_key[j]].get(attr, 1)
+            if isinstance(value, bool | np.bool_ | np.timedelta64):
+                continue
+            if isinstance(value, int | np.integer) and abs(int(value)) > 2**53:
+                return _HELD_AS_FLOATS.format(A.dtype.np_type)
+    return None
+
+
+_BIG_INTS = "has ints whose absolute values sum past 2**52, which it adds as floats"
+
+
+def _float_sums_cancel(G, marked):
+    """Whether float sums of `G`'s weights can cancel where NetworkX's exact int sums do not.
+
+    The names in `_FLOAT_ANSWERS` add the weights as floats, where NetworkX adds ints exactly.
+    A sum of floats of one sign, zeros either way, rounds by a few parts in 2**53 of its exact
+    value; terms of both signs can cancel, and their sum rounds to anything, 0 included. These
+    are weights of both signs, then: ints held as floats (`marked`), and ints whose absolute
+    values, each counted twice, sum past 2**53. A sum of degrees counts a value at most twice,
+    in and out or at both ends of a self-loop, and a sum of ints within that bound is exact as
+    floats in any order. One int past 2**52 passes it, and so do many smaller ones: 2**52 + 1
+    added three times as floats is 3 * 2**52 + 4. A complex value has no sign.
+    """
+    from .algorithms._helpers import _abs_sum
+
+    A = G._A
+    kind = A.dtype.np_type.kind
+    if marked and kind == "c":
+        return True
+    if not marked and kind != "i":
+        return False
+    # A matrix with weights has values: one with no edges converts without them.
+    lo, hi = (bound.get() for bound in G.get_properties("min_element+ max_element+"))
+    return lo < 0 < hi and (marked or G._cacheit("abs_sum+", _abs_sum, A) > 2**52)
 
 
 def _unrebuildable(graph, weight, preserve_edge_attrs, *, keeps_node_data=True):
@@ -530,6 +607,16 @@ class Dispatcher:
             raise NotImplementedError(
                 f"Edge attribute {weight!r} has values a GraphBLAS matrix cannot hold: {exc}"
             ) from exc
+        # Kept and marked, so that NetworkX caches a conversion the names with float answers
+        # can use; a refusal here would leave NetworkX's failed mark for every name. The names
+        # that add or compare the weights exactly decline at their call, before reading any
+        # argument, on this conversion or a cached one. The names with float answers decline
+        # weights whose float sums can cancel, which is recorded here too.
+        if weight is not None:
+            if problem := _ints_held_as_floats(graph, weight, G):
+                G._ints_as_floats = problem = f"edge attribute {weight!r} {problem}"
+            if _float_sums_cancel(G, marked=problem is not None):
+                G._float_sums_cancel = problem or f"edge attribute {weight!r} {_BIG_INTS}"
         # A rebuilt graph keeps the graph attributes too, which NetworkX before 3.7 does not
         # ask for on `reverse` when its conversion cache is off.
         if preserve_graph_attrs or declared.rebuilds_input:
@@ -628,3 +715,90 @@ class Dispatcher:
             for (test_name, keywords), reason in xfail.items():
                 if base_name == test_name and keywords.issubset(kset):
                     item.add_marker(pytest.mark.xfail(reason=reason))
+
+
+# The names that read weights and answer in floats that NetworkX computes from them in floats
+# too, or from exact sums whose rounding as floats stays within a float's: a few parts in
+# 2**53 for each weight, where the weights are of one sign and so cannot cancel. They are served
+# on ints held as floats too, and decline weights whose float sums can cancel: ints held as
+# floats of both signs, or ints of both signs large enough to sum past 2**53
+# (`_float_sums_cancel`). The other names that read weights or carry edge data answer with
+# integer sums, compare weights, or give the weights back, and decline ints held as floats
+# whatever their signs (`_ints_as_floats_guard`).
+_FLOAT_ANSWERS = frozenset(
+    {
+        "adjacency_matrix",
+        "average_clustering",
+        "average_neighbor_degree",
+        "average_shortest_path_length",
+        "closeness_centrality",
+        "clustering",
+        "conductance",
+        "degree_assortativity_coefficient",
+        "degree_pearson_correlation_coefficient",
+        "directed_modularity_matrix",
+        "edge_expansion",
+        "eigenvector_centrality",
+        "google_matrix",
+        "group_closeness_centrality",
+        "harmonic_centrality",
+        "harmonic_diameter",
+        "hits",
+        "katz_centrality",
+        "laplacian_matrix",
+        "mixing_expansion",
+        "modularity",
+        "modularity_matrix",
+        "normalized_cut_size",
+        "normalized_laplacian_matrix",
+        "overlapping_modularity",
+        "pagerank",
+        "tournament_matrix",
+    }
+)
+
+
+def _ints_as_floats_guard(name, func, *, float_answer=False):
+    """`func`, declining a graph whose matrix holds as floats ints NetworkX keeps exact.
+
+    The conversion keeps such a graph and marks it (`_ints_held_as_floats`), so that NetworkX's
+    cache holds one for the names in `_FLOAT_ANSWERS`. This declines each call given one: the
+    call that made it, a later one NetworkX serves from its cache, or a call on a graph of this
+    backend's that came from one. With `float_answer`, the graph declined is instead one whose
+    float sums of its weights can cancel, as the conversion recorded (`_float_sums_cancel`):
+    ints held as floats of both signs, or ints of both signs large enough to sum past 2**53.
+    """
+    if float_answer:
+        attr, does = "_float_sums_cancel", "adds weights of both signs, which can cancel"
+    else:
+        attr, does = "_ints_as_floats", "adds or compares weights as NetworkX's exact ints"
+
+    @functools.wraps(func)
+    def call(*args, **kwargs):
+        for arg in (*args, *kwargs.values()):
+            if (problem := getattr(arg, attr, None)) is not None:
+                raise NotImplementedError(f"{name} {does}, and the {problem}; networkx serves it")
+        return func(*args, **kwargs)
+
+    return call
+
+
+def _guard_exact_names():
+    """Guard every name that reads weights or gives edge data back; `_FLOAT_ANSWERS` by sign.
+
+    What a name reads is what the running NetworkX declares for it, so a name added later is
+    guarded unless it is listed. A rebuilt graph is declined before conversion
+    (`_rebuild_refusal`).
+    """
+    for name, func in list(vars(Dispatcher).items()):
+        if not callable(func):
+            continue
+        if name in _FLOAT_ANSWERS:
+            setattr(Dispatcher, name, _ints_as_floats_guard(name, func, float_answer=True))
+            continue
+        declared = _declared(name)
+        if declared.attribute_parameters or declared.preserves_edge_attrs:
+            setattr(Dispatcher, name, _ints_as_floats_guard(name, func))
+
+
+_guard_exact_names()
