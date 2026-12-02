@@ -124,6 +124,11 @@ _ADDITIONAL_DOCS = {
     ),
     "center": _ECCENTRICITY_BOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
+    "color": (
+        "A two-coloring that may differ from NetworkX's, as any can: in each component, the\n"
+        "nodes that share a color with the component's smallest node id get 1. Nodes without\n"
+        "edges get 0, as there. The keys come in node order."
+    ),
     "common_neighbor_centrality": (
         "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
     ),
@@ -149,18 +154,30 @@ _ADDITIONAL_DOCS = {
         "call raises OverflowError rather than add integer weights where the number of nodes\n"
         "times the heaviest absolute weight reaches 2**62, as a length could then pass 2**63."
     ),
+    "eulerian_circuit": (
+        "One Eulerian circuit from `source`, which may differ from NetworkX's, as any can: it\n"
+        "takes each edge once and ends where it starts. A `source` the graph lacks is left to\n"
+        "NetworkX."
+    ),
+    "eulerian_path": (
+        "One Eulerian path, which may differ from NetworkX's, as any can: it takes each edge\n"
+        "once, from `source` if given, else from the end a path must start at (any node of an\n"
+        "Eulerian graph). A `source` the graph lacks is left to NetworkX."
+    ),
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
     "group_closeness_centrality": "Unweighted: a call with `weight` is left to NetworkX.",
     "gutman_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
     "harmonic_centrality": _NEGATIVE_EDGES,
+    "has_eulerian_path": "A `source` the graph lacks is left to NetworkX.",
     "harmonic_diameter": "A precomputed `sp` is left to NetworkX.\n" + _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
     "hyper_wiener_index": _LENGTH_SUM_OVERFLOW,
+    "is_bipartite_node_set": "A directed graph, which NetworkX refuses, is left to it.",
     "k_core": _CORE_SUBGRAPH,
     "k_corona": _CORE_SUBGRAPH,
     "k_crust": _CORE_SUBGRAPH,
@@ -175,6 +192,10 @@ _ADDITIONAL_DOCS = {
     "radius": _ECCENTRICITY_BOUNDS,
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
+    "sets": (
+        "The two sets hold the nodes NetworkX's hold; which comes first, and the order each\n"
+        "iterates its nodes in, may differ."
+    ),
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES + "\n" + _LENGTH_SUM_OVERFLOW,

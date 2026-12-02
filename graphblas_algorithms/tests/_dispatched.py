@@ -15,9 +15,11 @@ def dispatcher_functions():
 
 
 # The graphs the calls below are made on. Each carries graph attributes, and each but the
-# tournament an isolated node: neither is visible in a graph that is only its edges.
+# tournament and the Eulerian cycle an isolated node: neither is visible in a graph that is
+# only its edges.
 _SQUARE = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (1, 3)]
 _DAG = [(0, 1), (0, 2), (1, 3), (2, 3)]
+_CYCLE = [(0, 1), (1, 2), (2, 3), (3, 0)]  # undirected, two-colorable: {0, 2} and {1, 3}
 _DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag"}
 _UNWEIGHTED_KINDS = {"plain", "plain directed"}
 
@@ -34,6 +36,8 @@ def make_graph(kind, *, shift=0, drop=0, label="first"):
         edges = _SQUARE  # exactly one edge per pair, which is what a tournament is
     elif kind == "dag":
         edges = _DAG
+    elif kind in ("bipartite", "eulerian"):
+        edges = _CYCLE
     elif kind in _DIRECTED_KINDS:
         edges = _SQUARE + [(v, u) for u, v in _SQUARE]
     else:
@@ -46,7 +50,7 @@ def make_graph(kind, *, shift=0, drop=0, label="first"):
         G.add_edges_from(edges)
     else:
         G.add_weighted_edges_from((u, v, float(i + 2)) for i, (u, v) in enumerate(edges))
-    if kind != "tournament":  # a tournament has an edge for every pair, so no isolates
+    if kind not in ("tournament", "eulerian"):  # a tournament has an edge for every pair
         G.add_node(4 + shift)
     G.graph.update({"name": label, "extra": [1, 2], label: True})
     return G
@@ -92,6 +96,7 @@ CALLS = {
     "center": ("tournament", ()),
     "closeness_centrality": ("undirected", ()),
     "clustering": ("undirected", ()),
+    "color": ("bipartite", ()),
     "common_neighbor_centrality": ("undirected", ([(0, 1), (0, 4)],)),
     # Unweighted: the complement's new edges would have no weight to carry.
     "complement": ("plain", ()),
@@ -101,6 +106,7 @@ CALLS = {
     "core_number": ("undirected", ()),
     "cut_size": ("undirected", ([0, 1], [2, 3])),
     "degree_centrality": ("undirected", ()),
+    "density": ("bipartite", ([0, 2],)),
     "descendants": ("dag", (0,)),
     "descendants_at_distance": ("dag", (0, 1)),
     "diameter": ("tournament", ()),
@@ -115,6 +121,8 @@ CALLS = {
     "efficiency": ("undirected", (0, 2)),
     "ego_graph": ("undirected", (0,)),
     "eigenvector_centrality": ("undirected", ()),
+    "eulerian_circuit": ("eulerian", ()),
+    "eulerian_path": ("eulerian", ()),
     "fast_could_be_isomorphic": ("undirected", (SECOND,)),
     "faster_could_be_isomorphic": ("undirected", (SECOND,)),
     "floyd_warshall": ("undirected", ()),
@@ -132,6 +140,7 @@ CALLS = {
     "gutman_index": ("undirected", ()),
     "harmonic_centrality": ("undirected", ()),
     "harmonic_diameter": ("undirected", ()),
+    "has_eulerian_path": ("undirected", ()),
     "has_path": ("undirected", (0, 2)),
     "hits": ("directed", ()),
     "hyper_wiener_index": ("undirected", ()),
@@ -140,15 +149,19 @@ CALLS = {
     "intersection": ("plain", (SECOND,)),
     "intra_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "is_arborescence": ("dag", ()),
+    "is_bipartite": ("bipartite", ()),
+    "is_bipartite_node_set": ("bipartite", ([0, 2],)),
     "is_branching": ("dag", ()),
     "is_connected": ("undirected", ()),
     "is_cover": ("undirected", ([{0, 1, 2}, {2, 3, 4}],)),
     "is_dominating_set": ("undirected", ([0, 1],)),
+    "is_eulerian": ("undirected", ()),
     "is_forest": ("undirected", ()),
     "is_isolate": ("undirected", (4,)),
     "is_k_regular": ("undirected", (3,)),
     "is_partition": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "is_regular": ("undirected", ()),
+    "is_semieulerian": ("undirected", ()),
     "is_simple_path": ("undirected", ([0, 1, 2],)),
     "is_tournament": ("tournament", ()),
     "is_tree": ("undirected", ()),
@@ -196,6 +209,7 @@ CALLS = {
     "s_metric": ("undirected", ()),
     "schultz_index": ("undirected", ()),
     "score_sequence": ("tournament", ()),
+    "sets": ("bipartite", ([0, 2],)),
     "single_source_bellman_ford_path_length": ("undirected", (0,)),
     "single_source_shortest_path_length": ("undirected", (0,)),
     "single_target_shortest_path_length": ("undirected", (0,)),

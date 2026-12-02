@@ -20,3 +20,11 @@ class NoPath(GraphBlasAlgorithmException):
 
 class Unbounded(GraphBlasAlgorithmException):
     pass
+
+
+class AmbiguousSolution(GraphBlasAlgorithmException):
+    pass
+
+
+class NotBipartite(GraphBlasAlgorithmException):
+    pass

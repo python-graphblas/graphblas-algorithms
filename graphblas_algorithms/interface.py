@@ -233,6 +233,14 @@ def _materialize_virtual_adjacency(graph):
 
 class Dispatcher:
     # Begin auto-generated code: dispatch
+    mod = nxapi.bipartite
+    # ===================
+    color = mod.basic.color
+    density = mod.basic.density
+    is_bipartite = mod.basic.is_bipartite
+    is_bipartite_node_set = mod.basic.is_bipartite_node_set
+    sets = mod.basic.sets
+
     mod = nxapi.boundary
     # ==================
     edge_boundary = mod.edge_boundary
@@ -329,6 +337,14 @@ class Dispatcher:
     efficiency = mod.efficiency
     global_efficiency = mod.global_efficiency
     local_efficiency = mod.local_efficiency
+
+    mod = nxapi.euler
+    # ===============
+    eulerian_circuit = mod.eulerian_circuit
+    eulerian_path = mod.eulerian_path
+    has_eulerian_path = mod.has_eulerian_path
+    is_eulerian = mod.is_eulerian
+    is_semieulerian = mod.is_semieulerian
 
     mod = nxapi.generators
     # ====================
