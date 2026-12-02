@@ -72,8 +72,10 @@ CALLS = {
     "bellman_ford_path_length": ("undirected", (0, 2)),
     # Unweighted: the backend declines a weighted graph here (see its `can_run` hook).
     "bethe_hessian_matrix": ("plain", ()),
+    "betweenness_centrality": ("undirected", ()),
     "bfs_layers": ("undirected", ([0],)),
     "boundary_expansion": ("undirected", ([0, 1],)),
+    "closeness_centrality": ("undirected", ()),
     "clustering": ("undirected", ()),
     # Unweighted: the complement's new edges would have no weight to carry.
     "complement": ("plain", ()),
@@ -100,6 +102,7 @@ CALLS = {
     "full_join": ("plain", (SECOND_DISJOINT,)),
     "generalized_degree": ("undirected", ()),
     "google_matrix": ("undirected", ()),
+    "harmonic_centrality": ("undirected", ()),
     "has_path": ("undirected", (0, 2)),
     "hits": ("directed", ()),
     "in_degree_centrality": ("directed", ()),

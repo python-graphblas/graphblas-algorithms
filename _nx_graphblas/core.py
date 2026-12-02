@@ -13,11 +13,22 @@ _BACKEND_METHODS = {"convert_from_nx", "convert_to_nx", "on_start_tests", "can_r
 # NetworkX parameters newer than its oldest supported release. Absent from that release's
 # signatures, they would count as extra there and not elsewhere, so the generated file would
 # depend on which NetworkX ran the generator.
-_NOT_EXTRA = {("adjacency_matrix", "format"), ("hits", "method")}
+_NOT_EXTRA = {
+    ("adjacency_matrix", "format"),
+    ("closeness_centrality", "sp"),
+    ("hits", "method"),
+}
 
 # Docs for parameters beyond NetworkX's signature, keyed by ("function", "parameter") or by
 # "parameter" alone; the specific key wins. The generator appends the live default.
 _PARAM_DOCS = {
+    ("betweenness_centrality", "chunksize"): (
+        "chunksize : int or str, optional",
+        (
+            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 64 '
+            "bytes a node per source); a wider batch is faster and holds more memory."
+        ),
+    ),
     "chunksize": (
         "chunksize : int or str, optional",
         "Split the computation into chunks; may specify size as string or number of rows.",
@@ -33,6 +44,10 @@ _SUM_OVERFLOW = (
     "Raises OverflowError rather than add integer weights whose absolute values sum to 2**63\n"
     "or more"
 )
+_NEGATIVE_EDGES = (
+    "Lengths are Bellman-Ford's, so a negative edge without a negative cycle is answered where\n"
+    'NetworkX\'s Dijkstra raises "Contradictory paths found".'
+)
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
@@ -40,6 +55,10 @@ _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
+    "betweenness_centrality": (
+        "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX."
+    ),
+    "closeness_centrality": _NEGATIVE_EDGES,
     "cut_size": _SUM_OVERFLOW + ".",
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
@@ -49,6 +68,7 @@ _ADDITIONAL_DOCS = {
     ),
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
+    "harmonic_centrality": _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'

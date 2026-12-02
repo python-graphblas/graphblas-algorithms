@@ -128,12 +128,18 @@ graphblas_algorithms.nxapi
 │   ├── edge_boundary
 │   └── node_boundary
 ├── centrality
+│   ├── betweenness
+│   │   └── betweenness_centrality
+│   ├── closeness
+│   │   └── closeness_centrality
 │   ├── degree_alg
 │   │   ├── degree_centrality
 │   │   ├── in_degree_centrality
 │   │   └── out_degree_centrality
 │   ├── eigenvector
 │   │   └── eigenvector_centrality
+│   ├── harmonic
+│   │   └── harmonic_centrality
 │   └── katz
 │       └── katz_centrality
 ├── cluster
