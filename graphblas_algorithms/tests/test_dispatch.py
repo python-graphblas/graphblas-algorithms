@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 from networkx.utils.backends import _registered_algorithms
 
-from graphblas_algorithms.classes import DiGraph, Graph
+from graphblas_algorithms.classes import Graph
 from graphblas_algorithms.interface import Dispatcher, _declared, _materialize_virtual_adjacency
 from graphblas_algorithms.tests._dispatched import dispatcher_functions
 
@@ -218,22 +218,6 @@ def test_a_non_graph_first_argument_is_declined_and_refused():
     assert isinstance(Dispatcher.can_run("is_simple_path", (nodes, [0, 1]), {}), str)
     with pytest.raises(NotImplementedError, match="not a graph"):
         Dispatcher.convert_from_nx(nodes)
-
-
-def test_planar_embedding_converts_the_way_it_answers_is_directed():
-    """Believe the graph, not the class it inherits from.
-
-    `PlanarEmbedding` subclasses `DiGraph` and reports `is_directed()` False, so
-    `isinstance` and the graph itself disagree.
-    """
-    P = nx.PlanarEmbedding()
-    P.add_half_edge(0, 1)
-    P.add_half_edge(1, 0)
-    assert isinstance(P, nx.DiGraph)
-    assert not P.is_directed()
-    converted = Dispatcher.convert_from_nx(P)
-    assert isinstance(converted, Graph)
-    assert not isinstance(converted, DiGraph)
 
 
 def test_convert_to_nx_returns_anything_that_is_not_a_backend_graph_unchanged():

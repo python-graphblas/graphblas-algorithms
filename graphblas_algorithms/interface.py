@@ -189,6 +189,95 @@ def _unrebuildable(graph, weight, preserve_edge_attrs, *, keeps_node_data=True):
     return weight, None
 
 
+def _two_way_refusal(graph, weight):
+    """Why NetworkX reads undirected `graph` otherwise than a matrix of it would, or None.
+
+    A matrix of an undirected graph holds one value per node pair. Two kinds of undirected
+    graph keep a data dict for each direction of a pair instead:
+
+    - A `DiGraph` that reports itself undirected, such as `PlanarEmbedding`, keeps a half-edge
+      each way, and NetworkX reads its degrees and edges as a directed graph's.
+    - An undirected view of a directed graph (`to_undirected(as_view=True)`, and views of that
+      view) reads `G[u][v]` as the edge u->v's data where that edge exists, else v->u's. Where
+      both edges exist and hold different weights, NetworkX reads u->v's weight going from u
+      and v->u's going from v. Where they hold the same value of the same type, or `weight` is
+      None, the view reads like an undirected graph. Pairs the view filters out do not count.
+    """
+    import networkx as nx
+    from networkx.classes.filters import no_filter
+
+    if isinstance(graph, nx.DiGraph):
+        return (
+            f"{type(graph).__name__} subclasses DiGraph but reports itself undirected: it keeps "
+            "an edge each way, and NetworkX reads its degrees and edges as a directed graph's, "
+            "which an undirected GraphBLAS matrix does not reproduce"
+        )
+    if weight is None:
+        return None  # u is v's neighbor exactly when v is u's, and no value is read
+    view = graph
+    filtered = False  # does an edge filter sit between the graph and the directed graph?
+    while (inner := getattr(view, "_graph", None)) is not None:
+        filtered = filtered or getattr(view, "_EDGE_OK", no_filter) is not no_filter
+        if isinstance(inner, nx.DiGraph):
+            break
+        view = inner
+    else:
+        return None  # not a view of a directed graph: one dict per pair
+    filtered = filtered or len(graph) < len(inner)
+    # `inner` keeps one dict per direction only if no undirected graph lies beneath it. A directed
+    # view of an undirected graph reads both directions from the same dict, so for such a chain
+    # compare what `graph` itself reads going each way.
+    below = inner
+    while (below := getattr(below, "_graph", None)) is not None:
+        if not below.is_directed():
+            filtered = True
+            inner = None
+            break
+    # Meet each pair once: after a node's pairs are compared, its neighbors skip it. A view that
+    # shows every node and edge of the directed graph walks that graph; any other walks only the
+    # nodes and the pairs it shows, so its cost does not grow with the graph beneath it.
+    done = set()
+    adj = graph._adj
+    for u in graph if filtered else inner._succ:
+        if inner is None:
+            pairs = adj[u].keys() - done
+        else:
+            out = inner._succ[u]
+            into = inner._pred[u]
+            if filtered:
+                pairs = {v for v in adj[u] if v in out and v in into} - done
+            else:
+                pairs = out.keys() & (into.keys() - done)
+        for v in pairs:
+            if inner is None:
+                there = adj[u][v].get(weight, 1)
+                back = adj[v][u].get(weight, 1)
+            else:
+                there = out[v].get(weight, 1)
+                back = into[v].get(weight, 1)
+            if there is not back and not _same_value(there, back):
+                return (
+                    f"This undirected view of a directed graph reads {weight!r} as {there!r} "
+                    f"from {u!r} to {v!r} and as {back!r} from {v!r} to {u!r}, as the two "
+                    "directed edges hold it; a GraphBLAS matrix of an undirected graph holds one "
+                    "value per node pair"
+                )
+        done.add(u)
+    return None
+
+
+def _same_value(a, b):
+    """Whether NetworkX would read `a` and `b` alike: the same type and value, NaN for NaN."""
+    if a is b:
+        return True
+    if type(a) is not type(b):
+        return False
+    try:
+        return bool(a == b or (a != a and b != b))  # noqa: PLR0124
+    except (TypeError, ValueError):  # an array, say; no matrix holds it either
+        return False
+
+
 def _rebuild_refusal(graph, preserve_edge_attrs):
     """`_unrebuildable`'s reason for `graph`, remembered in the graph's `__networkx_cache__`.
 
@@ -508,7 +597,8 @@ class Dispatcher:
             # NetworkX reads a missing attribute as 1, so this is the unweighted graph; naming
             # the attribute would write it into every edge of a graph rebuilt from this one.
             weight = None
-        # Ask the graph, not its class: `PlanarEmbedding` subclasses `DiGraph` but is undirected.
+        if not graph.is_directed() and (reason := _two_way_refusal(graph, weight)) is not None:
+            raise NotImplementedError(reason)
         cls = DiGraph if graph.is_directed() else Graph
         try:
             G = cls.from_networkx(graph, weight=weight)
