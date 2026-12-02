@@ -57,6 +57,17 @@ _ADDITIONAL_DOCS = {
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
 }
 
+# A graph these names return is rebuilt from one matrix, which holds its values in one type.
+# full_join rebuilds its inputs too, but leaves a weighted graph to NetworkX.
+_ONE_WEIGHT_TYPE = (
+    "Edge weights come back in the one type their matrix holds: mixed ints and floats as\n"
+    "floats (1 as 1.0, and an int past 2**53 rounded), bools mixed with numbers as numbers\n"
+    "(True as 1 or 1.0), and NumPy scalars as Python numbers."
+)
+for _name in ("compose", "disjoint_union", "ego_graph", "k_truss", "reverse", "union"):
+    _doc = _ADDITIONAL_DOCS.get(_name)
+    _ADDITIONAL_DOCS[_name] = _ONE_WEIGHT_TYPE if _doc is None else f"{_doc}\n{_ONE_WEIGHT_TYPE}"
+
 
 def get_functions():
     from graphblas_algorithms.interface import Dispatcher
