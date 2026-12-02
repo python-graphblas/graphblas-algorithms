@@ -500,3 +500,28 @@ def test_a_nan_or_inf_weight_keeps_the_source_at_zero(weight, cutoff):
     assert got.keys() == want.keys()
     assert got[0] == want[0] == 0
     assert all(got[k] == want[k] or math.isnan(got[k]) and math.isnan(want[k]) for k in want)
+
+
+@pytest.mark.parametrize("value", [math.inf, 2.0, 3])
+@pytest.mark.parametrize("directed", [False, True])
+@pytest.mark.parametrize("cutoff", [-1, 0, 0.7, 2, None])
+def test_self_loops_alone_take_no_walk_past_the_source(value, directed, cutoff):
+    """No edge joins two nodes, so each length is a source's 0 whatever a self-loop weighs."""
+    from graphblas_algorithms import algorithms
+
+    H = nx.DiGraph() if directed else nx.Graph()
+    H.add_nodes_from(range(3))
+    H.add_weighted_edges_from([(0, 0, value), (2, 2, value)])
+    # One stored value, so the iso route, which a conversion need not give: NetworkX's matrix
+    # of an undirected inf self-loop holds NaN.
+    A = Matrix.from_coo([0, 2], [0, 2], value, nrows=3, ncols=3)
+    G = (DiGraph if directed else Graph)(A, weight="weight")
+    assert G.get_property("is_iso")
+    want = nx.single_source_dijkstra_path_length(H, 0, cutoff=cutoff)
+    got = algorithms.single_source_bellman_ford_path_length(G, 0, cutoff=cutoff)
+    assert G.vector_to_nodemap(got) == want
+    D = algorithms.bellman_ford_path_lengths(G, cutoff=cutoff)
+    assert [x.tolist() for x in D.to_coo()] == [[0, 1, 2], [0, 1, 2], [0, 0, 0]]
+    if cutoff is not None:
+        R = nx.ego_graph(H, 0, radius=cutoff, distance="weight", backend="graphblas")
+        assert list(R) == list(nx.ego_graph(H, 0, radius=cutoff, distance="weight"))

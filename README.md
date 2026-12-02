@@ -279,6 +279,7 @@ graphblas_algorithms.nxapi
 │   │   └── single_target_shortest_path_length
 │   └── weighted
 │       ├── all_pairs_bellman_ford_path_length
+│       ├── all_pairs_dijkstra_path_length
 │       ├── bellman_ford_path
 │       ├── bellman_ford_path_length
 │       ├── negative_edge_cycle

@@ -1,11 +1,15 @@
+import numpy as np
+
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms.shortest_paths.weighted import _length_dtype
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import normalize_chunksize, partition
+from .._utils import can_run, normalize_chunksize, partition
 from ..exception import NetworkXNoPath, NetworkXUnbounded, NodeNotFound
 
 __all__ = [
     "all_pairs_bellman_ford_path_length",
+    "all_pairs_dijkstra_path_length",
     "bellman_ford_path",
     "bellman_ford_path_length",
     "negative_edge_cycle",
@@ -106,3 +110,55 @@ def negative_edge_cycle(G, weight="weight", heuristic=True):
     # TODO: use a heuristic to try to stop early
     G = to_graph(G, weight=weight)
     return algorithms.negative_edge_cycle(G)
+
+
+_NAME = "all_pairs_dijkstra_path_length"
+_CUTOFF_TYPES = (int, float, np.integer, np.float64)
+
+
+def _dijkstra_can_run(bound):
+    G = bound["G"]
+    cutoff = bound["cutoff"]
+    if cutoff is not None and (
+        not isinstance(cutoff, _CUTOFF_TYPES)
+        or (isinstance(cutoff, (int, np.integer)) and abs(int(cutoff)) >= 2**53)
+    ):
+        # NetworkX compares each length with `cutoff` as Python does, which for other types,
+        # or integers beyond float precision, need not be as a matrix of lengths compares.
+        return f"{_NAME} compares lengths with a cutoff of {type(cutoff).__name__} as networkx does"
+    if not hasattr(G, "_adj"):
+        return None  # this backend's graph
+    import networkx as nx
+
+    if getattr(type(G), "adjacency", None) is not nx.Graph.adjacency:
+        # NetworkX's Dijkstra walks `G._adj`, and a conversion reads the adjacency this class
+        # reports instead, as `_AntiGraph`'s complement.
+        return f"{_NAME} walks `G._adj`, which this graph does not report as its adjacency"
+    return None
+
+
+@can_run(_dijkstra_can_run)
+def all_pairs_dijkstra_path_length(G, cutoff=None, weight="weight"):
+    G = to_graph(G, weight=weight)
+    A = G._A
+    if G.get_property("has_negative_edges+") or (
+        A.dtype.np_type.kind == "f" and np.isnan(A.to_coo(rows=False, columns=False)[2]).any()
+    ):
+        # NetworkX's Dijkstra gives what its walk meets: which nodes a NaN length hides, which
+        # lengths a negative weight changes, and the item that raises "Contradictory paths".
+        raise NotImplementedError(f"{_NAME} with a negative or NaN weight is left to networkx")
+    # Bound integer sums now, when called, rather than at the first item: an error raised
+    # then reaches the caller after NetworkX's dispatcher has returned.
+    _length_dtype(G, G.get_property("offdiag"))
+    return _all_pairs_dijkstra_path_length(G, cutoff)
+
+
+def _all_pairs_dijkstra_path_length(G, cutoff):
+    nodes = list(G)
+    id_to_key = G.id_to_key
+    keys = [id_to_key[i] for i in range(len(G))]
+    identity = all(key == i and type(key) is int for i, key in enumerate(keys))
+    for src, ids, lengths in algorithms.dijkstra_path_lengths(G, nodes, cutoff=cutoff):
+        if not identity:
+            ids = map(keys.__getitem__, ids)
+        yield keys[src], dict(zip(ids, lengths, strict=True))
