@@ -164,6 +164,7 @@ CALLS = {
     "k_truss": ("undirected", (3,)),
     "katz_centrality": ("undirected", ()),
     "laplacian_matrix": ("undirected", ()),
+    "local_efficiency": ("undirected", ()),
     "lowest_common_ancestor": ("dag", (1, 2)),
     "mixing_expansion": ("undirected", ([0, 1], [2, 3])),
     "modularity": ("undirected", ([{0, 1}, {2, 3, 4}],)),

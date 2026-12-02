@@ -165,6 +165,11 @@ _ADDITIONAL_DOCS = {
     "k_corona": _CORE_SUBGRAPH,
     "k_crust": _CORE_SUBGRAPH,
     "k_shell": _CORE_SUBGRAPH,
+    "local_efficiency": (
+        "The cost is the breadth-first levels times the chunks of walks, so a node whose\n"
+        "neighbors induce long paths (the hub of a wheel) is no faster than in NetworkX; the\n"
+        "memory stays bounded."
+    ),
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,

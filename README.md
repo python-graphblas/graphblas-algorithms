@@ -209,7 +209,8 @@ graphblas_algorithms.nxapi
 │   └── is_dominating_set
 ├── efficiency_measures
 │   ├── efficiency
-│   └── global_efficiency
+│   ├── global_efficiency
+│   └── local_efficiency
 ├── generators
 │   └── ego
 │       └── ego_graph

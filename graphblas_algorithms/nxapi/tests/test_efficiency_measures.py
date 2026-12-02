@@ -1,4 +1,4 @@
-"""global_efficiency against NetworkX."""
+"""global_efficiency and local_efficiency against NetworkX."""
 
 import math
 
@@ -39,3 +39,39 @@ def test_global_efficiency_of_fewer_than_two_nodes_is_the_integer_0():
 def test_global_efficiency_refuses_a_directed_graph():
     with pytest.raises(nx.NetworkXNotImplemented):
         nxapi.global_efficiency(nx.DiGraph([(0, 1)]))
+
+
+LOCAL = {
+    **{name: build for name, build in GRAPHS.items() if not build().is_directed()},
+    "lollipop": lambda: nx.lollipop_graph(3, 1),
+    "complete": lambda: nx.complete_graph(7),
+    "les miserables": nx.les_miserables_graph,
+    "star": lambda: nx.star_graph(30),
+    "dense": lambda: nx.gnm_random_graph(120, 2500, seed=2),
+    "triangles and a self-loop": lambda: nx.Graph([(0, 0), (0, 1), (1, 2), (2, 0), (2, 3), (3, 1)]),
+}
+
+
+@pytest.mark.parametrize("graph", sorted(LOCAL))
+def test_local_efficiency_matches_networkx(graph):
+    G = LOCAL[graph]()
+    assert_same(nx.local_efficiency(G, backend="graphblas"), nx.local_efficiency(G))
+
+
+def test_local_efficiency_in_chunks_of_one_node(monkeypatch):
+    from graphblas_algorithms.algorithms import efficiency_measures
+
+    G = nx.les_miserables_graph()
+    whole = nx.local_efficiency(G, backend="graphblas")
+    monkeypatch.setattr(efficiency_measures, "_PAIRS_PER_CHUNK", 1)
+    assert nx.local_efficiency(G, backend="graphblas") == whole
+
+
+def test_local_efficiency_of_the_null_graph_divides_by_zero():
+    with pytest.raises(ZeroDivisionError):
+        nx.local_efficiency(nx.Graph(), backend="graphblas")
+
+
+def test_local_efficiency_refuses_a_directed_graph():
+    with pytest.raises(nx.NetworkXNotImplemented):
+        nxapi.local_efficiency(nx.DiGraph([(0, 1)]))

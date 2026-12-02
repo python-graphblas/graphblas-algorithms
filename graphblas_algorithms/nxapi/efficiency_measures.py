@@ -13,3 +13,9 @@ def efficiency(G, u, v):
 def global_efficiency(G):
     G = to_undirected_graph(G)
     return algorithms.global_efficiency(G)
+
+
+@not_implemented_for("directed")
+def local_efficiency(G):
+    G = to_undirected_graph(G)
+    return algorithms.local_efficiency(G)
