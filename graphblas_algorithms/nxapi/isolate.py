@@ -19,7 +19,8 @@ def is_isolate(G, n):
 def isolates(G):
     G = to_graph(G)
     result = algorithms.isolates(G)
-    return G.vector_to_nodeset(result)  # Return type is iterable
+    # NetworkX returns a generator, so `next(isolates(G))` works; a NodeSet is only iterable.
+    return iter(G.vector_to_nodeset(result))
 
 
 def number_of_isolates(G):
