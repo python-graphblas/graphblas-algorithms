@@ -90,6 +90,82 @@ def _is_graph(obj):
     )
 
 
+# NetworkX builds these names' answers from `to_scipy_sparse_array`, whose entry for an
+# undirected self-loop weighing `w` is `w + w - w`, where a conversion here stores `w`.
+_READS_SUMMED_SELF_LOOPS = frozenset(
+    {
+        "adjacency_matrix",
+        "hits",
+        "laplacian_matrix",
+        "modularity_matrix",
+        "normalized_laplacian_matrix",
+        "pagerank",
+    }
+)
+
+
+def _summed_self_loop(graph, weight, dtype=None):
+    """A self-loop weight `w` of the undirected NetworkX `graph` for which `w + w - w` is not `w`.
+
+    That is inf or -inf, which give NaN, or a float past half the largest of the type NetworkX
+    sums in, `dtype` if given, which gives inf. None if there is no such weight. A conversion
+    cached for `weight` holds each self-loop's own weight on its diagonal, so it answers, and
+    keeps the answer for as long as it is the cached conversion; else the graph is read.
+    """
+    import numpy as np
+
+    from .classes import Graph
+
+    if weight is None or graph.is_directed() or not hasattr(graph, "_adj"):
+        return None
+    try:
+        sums_in = None if dtype is None else np.dtype(dtype)
+    except TypeError:
+        sums_in = None
+    if sums_in is not None and sums_in.kind != "f":
+        sums_in = None
+    cache = getattr(graph, "__networkx_cache__", None)
+    converted = cache.get("backends", {}).get("graphblas", {}) if isinstance(cache, dict) else {}
+    for H in converted.values():
+        if isinstance(H, Graph) and not H.is_directed() and H._weight == weight:
+            memo = H.__dict__.setdefault("_summed_self_loops", {})
+            key = None if sums_in is None else sums_in.str
+            if key not in memo:
+                memo[key] = _summed_on_diagonal(H._A, sums_in)
+            return memo[key]
+    return _summed_in_loops(graph, weight, sums_in)
+
+
+def _summed_on_diagonal(A, sums_in):
+    """A value on `A`'s diagonal for which `w + w - w` is not `w` in `sums_in`, or `A`'s type."""
+    import numpy as np
+
+    kind = sums_in if sums_in is not None else A.dtype.np_type
+    if kind.kind != "f":
+        return None
+    _, values = A.diag().to_coo()
+    bad = np.isinf(values) | (np.abs(values) > np.finfo(kind).max / 2)
+    return values[bad][0].item() if bad.any() else None
+
+
+def _summed_in_loops(graph, weight, sums_in):
+    """As `_summed_on_diagonal`, from `graph`'s self-loops, each in `sums_in` or its own type."""
+    import math
+
+    import networkx as nx
+    import numpy as np
+
+    halves = {}  # half the largest value of each float type met
+    for _, _, w in nx.selfloop_edges(graph, data=weight, default=1):
+        if isinstance(w, float | np.floating):
+            kind = sums_in or type(w)
+            if kind not in halves:
+                halves[kind] = np.finfo(kind).max / 2
+            if math.isinf(w) or abs(w) > halves[kind]:
+                return w
+    return None
+
+
 def _edge_value_problem(graph, attr):
     """Why the values of `attr` would not come back from a matrix as they were given, or None.
 
@@ -574,6 +650,16 @@ class Dispatcher:
                     return f"{reason}; networkx serves it"
 
         bound = _bound_args(name, args, kwargs)
+        if name in _READS_SUMMED_SELF_LOOPS:
+            # `hits` takes no weight and reads "weight".
+            weight = "weight" if bound is None else bound.get("weight", "weight")
+            dtype = None if bound is None else bound.get("dtype")
+            for graph in graphs:
+                if (w := _summed_self_loop(graph, weight, dtype)) is not None:
+                    return (
+                        f"NetworkX's {name} reads a self-loop weighing {w} as "
+                        f"{w} + {w} - {w}; networkx serves it"
+                    )
         if bound is None:
             return True
         for parameter in declared.attribute_parameters:
