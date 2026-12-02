@@ -427,6 +427,13 @@ class Dispatcher:
     bfs_successors = mod.breadth_first_search.bfs_successors
     descendants_at_distance = mod.breadth_first_search.descendants_at_distance
 
+    mod = nxapi.tree
+    # ==============
+    is_arborescence = mod.recognition.is_arborescence
+    is_branching = mod.recognition.is_branching
+    is_forest = mod.recognition.is_forest
+    is_tree = mod.recognition.is_tree
+
     mod = nxapi.triads
     # ================
     is_triad = mod.is_triad

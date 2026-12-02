@@ -24,6 +24,7 @@ from .simple_paths import *
 from .smetric import *
 from .structuralholes import *
 from .traversal import *
+from .tree import *
 from .triads import *
 from .tournament import is_tournament
 
@@ -42,3 +43,4 @@ from . import operators
 from . import shortest_paths
 from . import tournament
 from . import traversal
+from . import tree

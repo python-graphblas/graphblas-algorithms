@@ -103,6 +103,7 @@ packages = [
   "graphblas_algorithms.algorithms.shortest_paths",
   "graphblas_algorithms.algorithms.tests",
   "graphblas_algorithms.algorithms.traversal",
+  "graphblas_algorithms.algorithms.tree",
   "graphblas_algorithms.classes",
   "graphblas_algorithms.generators",
   "graphblas_algorithms.linalg",
@@ -118,6 +119,7 @@ packages = [
   "graphblas_algorithms.nxapi.shortest_paths",
   "graphblas_algorithms.nxapi.tests",
   "graphblas_algorithms.nxapi.traversal",
+  "graphblas_algorithms.nxapi.tree",
   "graphblas_algorithms.tests",
   "graphblas_algorithms.utils",
 ]
