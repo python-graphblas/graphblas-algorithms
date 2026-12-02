@@ -384,6 +384,8 @@ class Graph:
         self._key_to_id = key_to_id
         self._id_to_key = None
         self._cache = {}
+        # What a conversion for a name that reads node attributes carries (`interface`).
+        self._node_attributes = {}
 
     # Graphblas-specific methods
     from_networkx = classmethod(_utils.from_networkx)
