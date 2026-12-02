@@ -32,3 +32,37 @@ GRAPHS = {
 def test_is_isolate_matches_networkx(graph, n):
     G = GRAPHS[graph]()
     assert outcome(G, n, backend="graphblas") == outcome(G, n)
+
+
+ISOLATE_GRAPHS = {
+    "isolates out of order": lambda: nx.Graph({5: [], 3: [], 0: [1], 1: [0], 9: [], 2: []}),
+    "string nodes": lambda: nx.Graph({"b": [], "a": ["c"], "c": ["a"], "z": []}),
+    "directed": lambda: nx.DiGraph({4: [], 1: [2], 2: [], 0: []}),
+    "no isolates": lambda: nx.path_graph(4),
+    "null graph": nx.Graph,
+}
+
+
+@pytest.mark.parametrize("graph", sorted(ISOLATE_GRAPHS))
+def test_isolates_is_an_iterator_of_networkxs_nodes(graph):
+    G = ISOLATE_GRAPHS[graph]()
+    expected = list(nx.isolates(G))
+    result = nx.isolates(G, backend="graphblas")
+    assert iter(result) is result
+    # The order of the isolates is not part of the answer.
+    assert sorted(result, key=repr) == sorted(expected, key=repr)
+
+
+def test_isolates_next():
+    G = nx.Graph({5: [], 3: [], 0: [1], 1: [0], 9: []})
+    expected = set(nx.isolates(G))
+    assert next(nx.isolates(G, backend="graphblas")) in expected
+
+
+def test_isolates_empty_result_is_exhausted_iterator():
+    G = nx.path_graph(3)
+    result = nx.isolates(G, backend="graphblas")
+    assert iter(result) is result
+    with pytest.raises(StopIteration):
+        next(result)
+    assert list(result) == []
