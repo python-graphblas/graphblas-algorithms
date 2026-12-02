@@ -444,6 +444,13 @@ class Dispatcher:
     # ================
     is_triad = mod.is_triad
 
+    mod = nxapi.wiener
+    # ================
+    gutman_index = mod.gutman_index
+    hyper_wiener_index = mod.hyper_wiener_index
+    schultz_index = mod.schultz_index
+    wiener_index = mod.wiener_index
+
     del mod
     # End auto-generated code: dispatch
 

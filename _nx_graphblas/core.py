@@ -78,6 +78,13 @@ _NEGATIVE_EDGES = (
     'NetworkX\'s Dijkstra raises "Contradictory paths found".'
 )
 
+# The Wiener index and its relatives sum lengths, or terms of them, over each node's targets.
+_LENGTH_SUM_OVERFLOW = (
+    "Raises OverflowError rather than add integer weights where the number of nodes times the\n"
+    "heaviest absolute weight reaches 2**62, or where the sum over one node's targets could\n"
+    "reach 2**63."
+)
+
 _ECCENTRICITY_BOUNDS = (
     "`usebounds` bounds the eccentricities on an undirected graph whose lengths are integers;\n"
     "elsewhere every one is computed. The null graph is left to NetworkX.\n"
@@ -145,12 +152,15 @@ _ADDITIONAL_DOCS = {
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
     "group_closeness_centrality": "Unweighted: a call with `weight` is left to NetworkX.",
+    "gutman_index": 'A graph with a node named "weight" is left to NetworkX.\n'
+    + _LENGTH_SUM_OVERFLOW,
     "harmonic_centrality": _NEGATIVE_EDGES,
     "harmonic_diameter": "A precomputed `sp` is left to NetworkX.\n" + _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
+    "hyper_wiener_index": _LENGTH_SUM_OVERFLOW,
     "k_core": _CORE_SUBGRAPH,
     "k_corona": _CORE_SUBGRAPH,
     "k_crust": _CORE_SUBGRAPH,
@@ -158,8 +168,11 @@ _ADDITIONAL_DOCS = {
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,
+    "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
+    + _LENGTH_SUM_OVERFLOW,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
+    "wiener_index": _NEGATIVE_EDGES + "\n" + _LENGTH_SUM_OVERFLOW,
 }
 
 # A graph these names return is rebuilt from one matrix, which holds its values in one type.

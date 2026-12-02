@@ -128,10 +128,12 @@ CALLS = {
     "group_degree_centrality": ("undirected", ([0, 1],)),
     "group_in_degree_centrality": ("directed", ([0, 1],)),
     "group_out_degree_centrality": ("directed", ([0, 1],)),
+    "gutman_index": ("undirected", ()),
     "harmonic_centrality": ("undirected", ()),
     "harmonic_diameter": ("undirected", ()),
     "has_path": ("undirected", (0, 2)),
     "hits": ("directed", ()),
+    "hyper_wiener_index": ("undirected", ()),
     "in_degree_centrality": ("directed", ()),
     "inter_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "intersection": ("plain", (SECOND,)),
@@ -190,6 +192,7 @@ CALLS = {
     # is declined there and answered on 3.7; the version is not what these tests are about.
     "reverse": ("plain directed", ()),
     "s_metric": ("undirected", ()),
+    "schultz_index": ("undirected", ()),
     "score_sequence": ("tournament", ()),
     "single_source_bellman_ford_path_length": ("undirected", (0,)),
     "single_source_shortest_path_length": ("undirected", (0,)),
@@ -202,4 +205,5 @@ CALLS = {
     "union": ("undirected", (SECOND_DISJOINT,)),
     "volume": ("undirected", ([0, 1],)),
     "weakly_connected_components": ("directed", ()),
+    "wiener_index": ("tournament", ()),
 }
