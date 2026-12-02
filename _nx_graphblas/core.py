@@ -97,6 +97,35 @@ _CORE_SUBGRAPH = (
     "A precomputed `core_number`, or a `k` that is not a real number, is left to NetworkX."
 )
 
+# The degree assortativity names add weights into weighted degrees.
+_DEGREE_OVERFLOW = (
+    "Raises OverflowError rather than add integer weights where a weighted degree could reach\n"
+    "2**63: where the absolute values one node adds (a self-loop's twice) sum to that."
+)
+_NEIGHBOR_DEGREE_WEIGHTS = (
+    "Complex weights are left to NetworkX. Float weights are added in another order than\n"
+    "NetworkX's, so a value may differ from NetworkX's in its last bits. Raises OverflowError\n"
+    "rather than add integer weights where a node's weighted degree, or its sum of each\n"
+    "weight times the neighbor's degree, could reach 2**63 (by the sum of the absolute values\n"
+    "it adds)."
+)
+_DEGREES_AS_KEYS = (
+    'On a directed graph, an `x` or `y` other than "in" or "out" is left to NetworkX, as are\n'
+    "complex weights and float weights whose sums FP64 could round: the weighted degrees are\n"
+    "keys, so the weights must all be multiples of one power of two whose sums stay below\n"
+    "2**52 of it, so that each weighted degree is NetworkX's, bit for bit.\n" + _DEGREE_OVERFLOW
+)
+_DEGREE_TYPES = (
+    "A weighted degree is an int where the weights are all integers, and a float where any is\n"
+    "a float; NetworkX adds up an int for a node whose own weights are all integers, or that\n"
+    "has none, so there an equal float stands for its int.\n"
+)
+_DEGREES_AS_FLOATS = (
+    'On a directed graph, an `x` or `y` other than "in" or "out" is left to NetworkX, as are\n'
+    "complex weights. Float weights are added in another order than NetworkX's, so a weighted\n"
+    "degree may differ from NetworkX's in its last bits.\n" + _DEGREE_OVERFLOW
+)
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
@@ -107,6 +136,9 @@ _ADDITIONAL_DOCS = {
         "without a negative cycle is answered where NetworkX's Dijkstra raises\n"
         '"Contradictory paths found".'
     ),
+    "average_degree_connectivity": _NEIGHBOR_DEGREE_WEIGHTS,
+    "average_neighbor_degree": "`nodes` one node, which raises in NetworkX, is left to it.\n"
+    + _NEIGHBOR_DEGREE_WEIGHTS,
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
     "betweenness_centrality": (
@@ -128,6 +160,30 @@ _ADDITIONAL_DOCS = {
         "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
     ),
     "cut_size": _SUM_OVERFLOW + ".",
+    "degree_assortativity_coefficient": (
+        "`nodes` one node, or an iterator, which NetworkX reads twice, is left to NetworkX.\n"
+        "The coefficient is taken from the counts of degree pairs in closed form, not from\n"
+        "NetworkX's dense matrix, so it may differ from NetworkX's in its last bits. Where every\n"
+        "x-degree, or every y-degree, is the same it is nan, where NetworkX's 0 / 0 may round to\n"
+        "an infinity; where integer weighted degrees pass 2**31, NetworkX squares them in 64-bit\n"
+        "integers, which wrap, and here it is Pearson's r of the pairs, as\n"
+        "`degree_pearson_correlation_coefficient` gives.\n" + _DEGREES_AS_FLOATS
+    ),
+    "degree_mixing_dict": (
+        "The keys come in increasing order of degree, not in the order NetworkX meets them.\n"
+        + _DEGREE_TYPES
+        + _DEGREES_AS_KEYS
+    ),
+    "degree_mixing_matrix": (
+        "Without `mapping`, the degrees are numbered in increasing order; NetworkX numbers\n"
+        "them in the order a Python set of them iterates, which it documents as arbitrary.\n"
+        + _DEGREES_AS_KEYS
+    ),
+    "degree_pearson_correlation_coefficient": (
+        "SciPy's `pearsonr` of the same pairs in another order, so the value may differ from\n"
+        "NetworkX's in its last bits; past 2**24 stored edges it is taken from the counts of\n"
+        "degree pairs.\n" + _DEGREES_AS_FLOATS
+    ),
     "diameter": _ECCENTRICITY_BOUNDS,
     "eccentricity": "A precomputed `sp`, and the null graph, are left to NetworkX.\n"
     + _NEGATIVE_EDGES
@@ -171,6 +227,12 @@ _ADDITIONAL_DOCS = {
         "memory stays bounded."
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
+    "node_degree_xy": (
+        "The pairs come by edge, both ends in node order, not in NetworkX's adjacency order.\n"
+        "NetworkX's own `degree_mixing_dict` takes these degrees as keys.\n"
+        + _DEGREE_TYPES
+        + _DEGREES_AS_KEYS
+    ),
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'

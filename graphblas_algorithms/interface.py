@@ -233,6 +233,16 @@ def _materialize_virtual_adjacency(graph):
 
 class Dispatcher:
     # Begin auto-generated code: dispatch
+    mod = nxapi.assortativity
+    # =======================
+    average_degree_connectivity = mod.connectivity.average_degree_connectivity
+    degree_assortativity_coefficient = mod.correlation.degree_assortativity_coefficient
+    degree_pearson_correlation_coefficient = mod.correlation.degree_pearson_correlation_coefficient
+    degree_mixing_dict = mod.mixing.degree_mixing_dict
+    degree_mixing_matrix = mod.mixing.degree_mixing_matrix
+    average_neighbor_degree = mod.neighbor_degree.average_neighbor_degree
+    node_degree_xy = mod.pairs.node_degree_xy
+
     mod = nxapi.boundary
     # ==================
     edge_boundary = mod.edge_boundary
