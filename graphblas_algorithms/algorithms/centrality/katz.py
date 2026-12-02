@@ -1,4 +1,4 @@
-from graphblas import Scalar, Vector
+from graphblas import Scalar, Vector, binary
 from graphblas.core.utils import output_type
 from graphblas.semiring import plus_first, plus_times
 
@@ -46,7 +46,8 @@ def katz_centrality(
         # x << alpha * semiring(xprev @ A) + beta
         x << semiring(xprev @ A)
         x *= alpha
-        x += b
+        # Accumulate into every node: `x += b` with a Scalar reaches only the product's entries.
+        x(binary.plus) << b
         if is_converged(xprev, x, tol):  # sum(abs(xprev - x)) < N * tol
             x.name = name
             if normalized:
