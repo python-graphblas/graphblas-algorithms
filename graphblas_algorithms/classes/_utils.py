@@ -80,6 +80,14 @@ def from_networkx(cls, G, weight=None, dtype=None):
         rv._A = gb.io.from_networkx(G, nodelist=rv._key_to_id, weight=weight, dtype=dtype)
     else:
         rv._A = Matrix(dtype if dtype is not None else float)
+    if G.is_directed() and not rv.is_directed() and not rv._A.isequal(rv._A.T):
+        # The matrix keeps each edge's direction, and an undirected graph reads it as symmetric,
+        # so every answer from it would be wrong (`in_degree_centrality` gave out-degrees).
+        raise TypeError(
+            f"{cls.__name__}.from_networkx needs an undirected graph, or a directed one whose "
+            "edges all go both ways with equal values: use DiGraph.from_networkx, or pass "
+            "nx.Graph(G) to read it as undirected"
+        )
     rv._weight = weight
     return rv
 
