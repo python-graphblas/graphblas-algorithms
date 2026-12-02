@@ -1,3 +1,6 @@
+import copy
+import math
+
 import networkx as nx
 import numpy as np
 import pytest
@@ -8,6 +11,8 @@ from networkx.algorithms.community import community_utils, quality
 
 import graphblas_algorithms as ga
 from graphblas_algorithms import algorithms, nxapi
+from graphblas_algorithms.classes._utils import converted_from
+from graphblas_algorithms.interface import Dispatcher
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
@@ -36,6 +41,14 @@ def _outcome(func, *args, **kwargs):
         return func(*args, **kwargs)
     except Exception as exc:
         return type(exc), str(exc)
+
+
+def _assert_same_outcome(got, expected):
+    """Equal outcomes; a value within 1e-12, as `**` may round differently by platform."""
+    if isinstance(expected, float):
+        assert got == pytest.approx(expected, rel=1e-12, nan_ok=True)
+    else:
+        assert got == expected
 
 
 @pytest.mark.parametrize(
@@ -286,16 +299,110 @@ def test_is_partition_follows_networkx(name, make):
     assert _outcome(func, backend(make(TRIANGLE)), COMMUNITIES[name]()) == expected
 
 
+def _named(make, name, edges=TRIANGLE):
+    G = make(edges)
+    if name:
+        G.graph["name"] = name
+    return G
+
+
+class MyGraph(nx.Graph):
+    """NetworkX shows a subclass by its own name."""
+
+
+class MyDiGraph(nx.DiGraph):
+    pass
+
+
+def _embedding():
+    """An undirected graph that NetworkX counts by its half-edges: 2 edges here."""
+    G = nx.PlanarEmbedding()
+    G.add_half_edge(0, 1)
+    G.add_half_edge(1, 0)
+    return G
+
+
+def _complement():
+    anti = pytest.importorskip("networkx.algorithms.approximation.kcomponents")
+    return anti._AntiGraph(nx.complement(nx.path_graph(4)))  # converted from a snapshot
+
+
+SHOWN_EDGES = pytest.mark.parametrize(
+    "edges",
+    [TRIANGLE, [*TRIANGLE, (1, 1)], [(0, 0)], []],
+    ids=["plain", "a self-loop", "a loop alone", "none"],
+)
+
+
 @pytest.mark.parametrize("make", [nx.Graph, nx.DiGraph])
 @pytest.mark.parametrize("name", NOT_PARTITIONS)
 def test_modularity_refuses_what_is_not_a_partition(name, make):
-    """As NetworkX does, with the same message up to the graph, which is described differently."""
+    """As NetworkX does, with its message, which shows the graph as NetworkX shows it."""
+    expected = _outcome(quality.modularity, make(TRIANGLE), COMMUNITIES[name]())
+    assert _outcome(
+        quality.modularity, make(TRIANGLE), COMMUNITIES[name](), backend="graphblas"
+    ) == (expected)
 
-    def refusal(*args, **kwargs):
-        kind, message = _outcome(quality.modularity, make(TRIANGLE), COMMUNITIES[name](), **kwargs)
-        return kind, message.split(" of the graph ")[0]
 
-    assert refusal(backend="graphblas") == refusal()
+@pytest.mark.parametrize("make", [nx.Graph, nx.DiGraph, MyGraph, MyDiGraph])
+@pytest.mark.parametrize("label", ["", "triangle"])
+@SHOWN_EDGES
+def test_the_graph_is_shown_as_networkx_shows_it(make, label, edges):
+    G = _named(make, label, edges)
+    expected = _outcome(quality.modularity, G, [{0, "absent"}])
+    assert "with" in expected[1]
+    assert _outcome(quality.modularity, G, [{0, "absent"}], backend="graphblas") == expected
+    # A direct call handed the only reference to the graph, as in `modularity(nx.Graph(...), x)`
+    func = nxapi.community.modularity
+    assert _outcome(lambda: func(_named(make, label, edges), [{0, "absent"}])) == expected
+
+
+@pytest.mark.parametrize("make", [_embedding, _complement], ids=["embedding", "complement"])
+def test_a_graph_class_with_its_own_count_is_shown_by_it(make):
+    expected = _outcome(quality.modularity, make(), [{0, "absent"}])
+    assert expected[1].endswith(" with 4 nodes and 3 edges" if make is _complement else "2 edges")
+    assert _outcome(quality.modularity, make(), [{0, "absent"}], backend="graphblas") == expected
+
+
+def test_a_graph_read_without_its_weights_shows_the_graph_it_came_from():
+    """The unweighted copy made for `weight=None` keeps the link to the NetworkX graph."""
+    G = MyGraph([(0, 1, {"weight": 2.0}), (1, 2, {"weight": 3.0})], name="w")
+    expected = _outcome(quality.modularity, G, [{0, "absent"}], weight=None)
+    assert "MyGraph named 'w'" in expected[1]
+    H = ga.Graph.from_networkx(G, weight="weight")
+    H.graph.update(G.graph)
+    assert _outcome(nxapi.community.modularity, H, [{0, "absent"}], weight=None) == expected
+
+
+@pytest.mark.parametrize("make", [nx.Graph, nx.DiGraph])
+@pytest.mark.parametrize("label", ["", "triangle"])
+@SHOWN_EDGES
+def test_a_copy_is_shown_from_what_it_holds(make, label, edges):
+    """A copy keeps no link to the graph it came from, and shows itself as a stock graph."""
+    G = _named(make, label, edges)
+    H = copy.deepcopy(Dispatcher.convert_from_nx(G, preserve_graph_attrs=True))
+    assert converted_from(H) is None
+    expected = _outcome(quality.modularity, G, [{0, "absent"}])
+    assert _outcome(nxapi.community.modularity, H, [{0, "absent"}]) == expected
+
+
+def test_partition_quality_leaves_an_iterator_to_networkx():
+    """NetworkX's check reads it to its end before dispatching, so NetworkX meets it empty."""
+    G = nx.Graph(TRIANGLE)
+    blocks = [{0, 1}, {2}]
+    assert Dispatcher.can_run("partition_quality", (G, blocks), {}) is True
+    reason = Dispatcher.can_run("partition_quality", (G, iter(blocks)), {})
+    assert "iterator" in reason
+    expected = _outcome(quality.partition_quality, G, iter(blocks))
+    assert expected[0] is KeyError  # NetworkX's own loop, over a partition already read
+    declined = _outcome(quality.partition_quality, G, iter(blocks), backend="graphblas")
+    assert declined[0] is NotImplementedError
+    with nx.config.backend_priority(algos=["graphblas"]):
+        assert _outcome(quality.partition_quality, G, iter(blocks)) == expected
+    # A tuple or a list is read again, and served.
+    assert quality.partition_quality(G, tuple(blocks), backend="graphblas") == (
+        quality.partition_quality(G, tuple(blocks))
+    )
 
 
 @pytest.mark.parametrize("name", NOT_PARTITIONS)
@@ -418,11 +525,135 @@ def test_overlapping_modularity_by_hand(name, expected):
     assert nxapi.community.overlapping_modularity(G, cover) == pytest.approx(expected)
 
 
-def test_a_member_that_is_not_a_node_is_left_out_of_a_cover():
-    """As `is_cover` leaves it out; NetworkX 3.7's overlapping_modularity raises KeyError."""
+# A cover may name members that are not nodes, which `is_cover` passes over, and NetworkX's
+# sum over the communities then meets them: KeyError for an absent node, TypeError for an
+# unhashable one, in the first community that has one, unless the degrees add up to 0.
+STRAY = {
+    "an absent node too": lambda: [{0, 1, 2, 3, "absent"}, {2, 3, 4, 5}],
+    "an absent block": lambda: [{0, 1, 2, 3}, {2, 3, 4, 5}, {"absent"}],
+    "two absent nodes": lambda: [{0, 1, 2}, {3, 4, 5, "absent", "other"}],
+    "an unhashable member": lambda: [{0, 1, 2}, [3, 4, 5, [6]]],
+    "unhashable after absent": lambda: [{0, 1, 2, "absent"}, [3, 4, 5, [6]]],
+    "an iterator with an absent member": lambda: [iter([0, "absent", 1, 2]), {3, 4, 5}],
+    "absent in an iterator of blocks": lambda: iter([{0, 1, 2}, {3, 4, 5, "absent"}]),
+}
+
+
+@needs_networkx_37
+@pytest.mark.parametrize("weight", ["weight", None])
+@pytest.mark.parametrize("name", STRAY)
+def test_a_member_that_is_not_a_node_is_met_as_networkx_meets_it(name, weight):
     G = nx.barbell_graph(3, 0)
+    expected = _outcome(quality.overlapping_modularity, G, STRAY[name](), weight=weight)
+    got = _outcome(
+        quality.overlapping_modularity, G, STRAY[name](), weight=weight, backend="graphblas"
+    )
+    _assert_same_outcome(got, expected)
+    got = _outcome(nxapi.community.overlapping_modularity, G, STRAY[name](), weight=weight)
+    _assert_same_outcome(got, expected)
+
+
+@pytest.mark.parametrize(
+    ("communities", "error"),
+    [
+        ([{0, 1, 2, 3, "absent"}, {2, 3, 4, 5}], KeyError),
+        ([{0, 1, 2}, [3, 4, 5, [6]]], TypeError),
+        ([{0, 1, 2, "absent"}, [3, 4, 5, [6]]], KeyError),
+        ([iter([0, "absent", 1, 2]), {3, 4, 5}], None),
+    ],
+    ids=["absent", "unhashable", "absent first", "absent in an iterator, read by then"],
+)
+def test_a_stray_member_raises_in_every_networkx_version(communities, error):
+    """The same as NetworkX 3.7 on an older one too, which has no overlapping_modularity."""
     func = nxapi.community.overlapping_modularity
-    assert func(G, [{0, 1, 2, 3, "absent"}, {2, 3, 4, 5}]) == func(G, [{0, 1, 2, 3}, {2, 3, 4, 5}])
+    if error is None:
+        # The iterator counts toward the cover and is empty in the sum: {3, 4, 5} alone, with
+        # its 3 edges inside and degrees 3 + 2 + 2, of 2m = 14.
+        assert func(nx.barbell_graph(3, 0), communities) == pytest.approx(
+            2 * 3 / 14 - (7 / 14) ** 2, rel=1e-12
+        )
+    else:
+        with pytest.raises(error):
+            func(nx.barbell_graph(3, 0), communities)
+
+
+# Each block an iterator: NetworkX reads them all when it checks the cover, so its sum meets
+# every block empty, and each adds what an empty community adds: 0.0, or nan for an infinite
+# resolution (inf times 0.0). With no edges it answers 0.0 before the sum.
+ITERATORS_ALONE = {
+    "a list of iterators": lambda: [iter([0, 1, 2]), iter([3, 4, 5])],
+    "a generator of generators": lambda: ((u for u in b) for b in [[0, 1, 2], [3, 4, 5]]),
+    "map objects": lambda: [map(int, [0, 1, 2, 3]), map(int, [2, 3, 4, 5])],
+    "one iterator": lambda: [iter(range(6))],
+}
+
+
+@pytest.mark.parametrize("resolution", [1, 2, -0.5, math.inf])
+@pytest.mark.parametrize("name", ITERATORS_ALONE)
+def test_a_cover_of_iterators_alone_is_met_empty(name, resolution):
+    G = nx.barbell_graph(3, 0)
+    got = nxapi.community.overlapping_modularity(G, ITERATORS_ALONE[name](), resolution=resolution)
+    assert type(got) is float
+    assert math.isnan(got) if resolution == math.inf else got == 0.0
+    no_edges = nx.empty_graph(6)
+    assert nxapi.community.overlapping_modularity(
+        no_edges, ITERATORS_ALONE[name](), resolution=resolution
+    ) == (0.0)
+    if hasattr(quality, "overlapping_modularity"):
+        for H in [G, no_edges]:
+            expected = quality.overlapping_modularity(
+                H, ITERATORS_ALONE[name](), resolution=resolution
+            )
+            got = quality.overlapping_modularity(
+                H, ITERATORS_ALONE[name](), resolution=resolution, backend="graphblas"
+            )
+            _assert_same_outcome(got, expected)
+            with nx.config.backend_priority(algos=["graphblas"]):
+                got = quality.overlapping_modularity(
+                    H, ITERATORS_ALONE[name](), resolution=resolution
+                )
+            _assert_same_outcome(got, expected)
+
+
+@pytest.mark.parametrize("resolution", [1, math.inf])
+def test_an_iterator_beside_a_block_adds_what_an_empty_community_adds(resolution):
+    """An infinite resolution gives nan, where the block alone gives -inf."""
+    G = nx.barbell_graph(3, 0)
+    communities = [iter([0, 1, 2]), [3, 4, 5]]
+    got = nxapi.community.overlapping_modularity(G, communities, resolution=resolution)
+    if resolution == math.inf:
+        assert math.isnan(got)
+    else:
+        assert got == pytest.approx(2 * 3 / 14 - (7 / 14) ** 2, rel=1e-12)
+    if hasattr(quality, "overlapping_modularity"):
+        expected = quality.overlapping_modularity(
+            G, [iter([0, 1, 2]), [3, 4, 5]], resolution=resolution
+        )
+        _assert_same_outcome(got, expected)
+
+
+@pytest.mark.parametrize(
+    "G",
+    [nx.empty_graph(3), _weighted(nx.Graph, [(0, 1, 1.0), (1, 2, -1.0)])],
+    ids=["no edges", "weights that cancel"],
+)
+def test_a_stray_member_is_not_met_when_the_degrees_add_up_to_0(G):
+    communities = [set(G), {"absent"}, [[0]]]
+    rv = nxapi.community.overlapping_modularity(G, communities)
+    assert rv == 0
+    if hasattr(quality, "overlapping_modularity"):
+        assert rv == quality.overlapping_modularity(G, [set(G), {"absent"}, [[0]]])
+
+
+@pytest.mark.parametrize("weight", ["weight", None])
+@pytest.mark.parametrize("make", SHAPES.values(), ids=SHAPES)
+def test_the_degree_sum_counts_a_self_loop_twice(make, weight):
+    G = make().to_undirected()
+    for i, (u, v) in enumerate(G.edges):
+        G[u][v]["weight"] = i - 1.5
+    want = sum(dict(G.degree(weight=weight)).values())
+    H = backend(G, weight=weight)
+    assert algorithms.community.quality._degree_sum(H, weight is not None) == want
 
 
 @pytest.mark.parametrize(

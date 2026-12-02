@@ -102,6 +102,16 @@ def modularity(G, S, *, resolution=1, weighted=True):
     return _inside(A, S, weighted) / m - resolution * sum_K2 / m**2
 
 
+def _degree_sum(G, weighted=True):
+    """The sum of an undirected graph's degrees, a self-loop counted at both ends: 2m."""
+    A = G._A
+    diag = G.get_property("diag")
+    if not weighted:
+        return A.nvals + diag.nvals
+    plus = monoid.plus[float_type(A)]
+    return A.reduce_scalar(plus).get(0) + diag.reduce(plus).get(0)
+
+
 def overlapping_modularity(G, S, *, resolution=1, weighted=True):
     """Shen et al.'s modularity of the cover `S` of an undirected graph.
 

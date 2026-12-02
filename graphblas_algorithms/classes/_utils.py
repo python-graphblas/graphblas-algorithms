@@ -1,3 +1,4 @@
+import weakref
 from collections.abc import Mapping
 from itertools import islice
 
@@ -21,6 +22,25 @@ class _Preserve:
 
 PRESERVE = _Preserve()
 
+# The NetworkX graph each graph here was converted from, held weakly, so that a message NetworkX
+# words with `str(G)` can show that graph as it is now. Kept outside the graphs so that they
+# still pickle; a pickled or copied graph shows itself instead.
+_sources = weakref.WeakKeyDictionary()
+
+
+def remember_source(G, graph):
+    """Record that `G` was converted from the NetworkX graph `graph`."""
+    try:
+        _sources[G] = weakref.ref(graph)
+    except TypeError:  # a graph class with `__slots__` and no `__weakref__`
+        _sources.pop(G, None)
+
+
+def converted_from(G):
+    """The NetworkX graph `G` was converted from, or None if not known or no longer alive."""
+    ref = _sources.get(G)
+    return None if ref is None else ref()
+
 
 def _structure_of(G):
     """`G` with its values replaced by integer ones, and a cache of its own.
@@ -32,6 +52,8 @@ def _structure_of(G):
     A = G._A.apply(unary.one).new(dtype=dtypes.INT64, name="structure")
     rv = type(G)(A, key_to_id=G._key_to_id)
     rv.graph.update(G.graph)
+    if (ref := _sources.get(G)) is not None:
+        _sources[rv] = ref
     return rv
 
 
@@ -84,6 +106,7 @@ def from_networkx(cls, G, weight=None, dtype=None):
     else:
         rv._A = Matrix(dtype if dtype is not None else float)
     rv._weight = weight
+    remember_source(rv, G)
     return rv
 
 
