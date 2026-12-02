@@ -32,8 +32,7 @@ def _peel(G, *, layers=False):
     """Remove every node of degree at most k, round by round, raising k when none is left.
 
     A node's core number is the k at which it goes. With `layers`, also each node's round,
-    numbered from 1 (from 2 when there are isolated nodes, which are round 1), and the ids in
-    the order NetworkX's onion decomposition takes them: by round, then by degree in that round.
+    numbered from 1 (from 2 when there are isolated nodes, which are round 1).
     """
     S = _edge_counts(G)
     n = S.nrows
@@ -41,16 +40,8 @@ def _peel(G, *, layers=False):
     core = Vector(np.int64, n, name="core_number")
     removed = Vector(bool, n)
     if layers:
-        # NetworkX takes nodes in its node order, which ids need not follow.
-        place = np.empty(n, np.int64)
-        place[np.fromiter(G._key_to_id.values(), np.int64, n)] = np.arange(n)
-        present = np.zeros(n, bool)
-        present[degrees.to_coo(values=False)[0]] = True
-        isolated = np.flatnonzero(~present)
-        order = [isolated[np.argsort(place[isolated])]]
-        layer = np.zeros(n, np.int64)
-        layer[isolated] = 1
-        number = 2 if len(isolated) else 1
+        layer = np.ones(n, np.int64)  # isolated nodes, which have no degree, are round 1
+        number = 2 if degrees.nvals < n else 1
     k = 0
     while degrees.nvals:
         # Every node left has a degree above k, so the smallest is the next k.
@@ -59,17 +50,14 @@ def _peel(G, *, layers=False):
         peel = select.valuele(degrees, k).new()
         while peel.nvals:
             if layers:
-                ids, current = peel.to_coo()
-                ids = ids.astype(np.int64)
-                layer[ids] = number
-                order.append(ids[np.lexsort((place[ids], current))])
+                layer[peel.to_coo(values=False)[0]] = number
                 number += 1
             removed(peel.S) << True
             lost = semiring.plus_second(peel @ S).new()
             degrees(~removed.S, replace) << binary.minus(degrees | lost)
             peel = select.valuele(degrees, k).new()
     if layers:
-        return core, layer, np.concatenate(order)
+        return core, layer
     return core
 
 
@@ -79,9 +67,9 @@ def core_number(G):
 
 
 def onion_layers(G):
-    """Each node's onion layer as an int64 array, and the ids in the order layers take them."""
-    _core, layer, order = _peel(G, layers=True)
-    return layer, order
+    """Each node's onion layer, by id, as an int64 array."""
+    _core, layer = _peel(G, layers=True)
+    return layer
 
 
 def _dense(core, n):
@@ -94,18 +82,14 @@ def _dense(core, n):
 def _induced(G, keep):
     """The subgraph of `G` on the nodes where `keep` is True, with `G`'s values and attributes.
 
-    Its nodes come in the order of NetworkX's `G.subgraph(nodes).copy()`: `G`'s order, or, when
-    fewer than half the nodes stay, the order of the set of them its subgraph view iterates.
+    Its nodes come by id, which is `G`'s node order for a graph converted from NetworkX.
+    NetworkX's `G.subgraph(nodes).copy()` follows the order of a set of them when fewer than
+    half stay.
     """
-    keys, place = G._cacheit("keys_by_id", _keys_by_id, G)
+    keys, _places = G._cacheit("keys_by_id", _keys_by_id, G)
     indices = np.flatnonzero(keep)
     A = G._A[indices, indices].new(name="core_subgraph")
-    kept = indices if place is None else indices[np.argsort(place[indices])]
-    ordered = keys[kept].tolist()
-    if 2 * len(ordered) < len(G):
-        ordered = list(set(ordered))
-    position = dict(zip(keys[indices].tolist(), range(len(indices)), strict=True))
-    key_to_id = {key: position[key] for key in ordered}
+    key_to_id = dict(zip(keys[indices].tolist(), range(len(indices)), strict=True))
     rv = type(G)(A, key_to_id=key_to_id, weight=G._weight)
     rv.graph.update(G.graph)
     return rv

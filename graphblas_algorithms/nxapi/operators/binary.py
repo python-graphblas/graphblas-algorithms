@@ -43,16 +43,43 @@ def intersection(G, H):
         raise NetworkXError(*e.args) from e
 
 
-def _same_directedness(bound):
-    # NetworkX's answer for one directed graph and one undirected depends on the order in which
-    # the undirected one reports its edges; NetworkX does not refuse the pair, so it serves it.
-    if bound["G"].is_directed() != bound["H"].is_directed():
-        return "one directed graph and one undirected; networkx serves it"
-    return None
+def _orientation_decides(name):
+    """A hook declining a mixed pair whose result NetworkX takes from an undirected edge's report.
+
+    NetworkX tests each edge of the undirected graph against the directed one as the edge is
+    reported, (u, v) or (v, u), so WHICH edges the result holds follows that report: for one
+    graph, NetworkX gives several results as its nodes are added in other orders. A DiGraph
+    less a Graph tests directed edges against undirected ones, which no report changes, and is
+    served.
+    """
+
+    def hook(bound):
+        G_directed = bound["G"].is_directed()
+        if G_directed == bound["H"].is_directed():
+            return None
+        if name == "difference" and G_directed:
+            return None
+        return (
+            f"{name} of a Graph and a DiGraph keeps the edges the Graph reports in one direction "
+            "and not the other, so its edges follow NetworkX's adjacency order; networkx serves it"
+        )
+
+    return hook
 
 
-@can_run(_same_directedness)
+def _check_mixed(hook, G, H):
+    # A direct call does not pass through `can_run`.
+    if (reason := hook({"G": G, "H": H})) is not None:
+        raise NotImplementedError(reason)
+
+
+_difference_rule = _orientation_decides("difference")
+_symmetric_difference_rule = _orientation_decides("symmetric_difference")
+
+
+@can_run(_difference_rule)
 def difference(G, H):
+    _check_mixed(_difference_rule, G, H)
     G = to_graph(G)
     H = to_graph(H)
     try:
@@ -61,8 +88,9 @@ def difference(G, H):
         raise NetworkXError(*e.args) from e
 
 
-@can_run(_same_directedness)
+@can_run(_symmetric_difference_rule)
 def symmetric_difference(G, H):
+    _check_mixed(_symmetric_difference_rule, G, H)
     G = to_graph(G)
     H = to_graph(H)
     try:

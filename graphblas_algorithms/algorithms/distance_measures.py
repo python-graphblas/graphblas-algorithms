@@ -4,7 +4,7 @@ import numpy as np
 from graphblas import Vector, monoid, select
 
 from .centrality.harmonic import harmonic_centrality
-from .exceptions import NoPath, PointlessConcept, Unbounded
+from .exceptions import NoPath, PointlessConcept
 from .shortest_paths._distance_batches import _batch_size, distance_batches
 
 __all__ = [
@@ -17,34 +17,26 @@ __all__ = [
 ]
 
 
-def eccentricity(G, nodes=None, *, first=None):
+def eccentricity(G, nodes=None):
     """The greatest length from each node of `nodes` to any node, by node id.
 
     `nodes` is a list of distinct node keys, or None for every node. Raises NoPath when one of
     them does not reach every node, so that its greatest length is infinite, or Unbounded on a
-    negative cycle: whichever a walk from one node at a time in that order meets first, or a
-    walk from `first` alone when it is given.
+    negative cycle one of them reaches: whichever a batch of them meets first. On a graph with
+    both faults either is right; a batch raises Unbounded when any of its sources meets the
+    cycle, before it checks what they reach.
     """
     n = len(G)
     if n == 0:
         raise PointlessConcept("Cannot compute eccentricity of a null graph.")
     result = None
-    try:
-        for ids, D in distance_batches(G, nodes):
-            # A row holds `n` entries when its source reaches every node.
-            if D.nvals != D.nrows * n:
-                raise NoPath("Found infinite path length")
-            if result is None:
-                result = Vector(D.dtype, n, name="eccentricity")
-            result[ids] << D.reduce_rowwise(monoid.max)
-    except Unbounded:
-        # A batch raises for a cycle any of its sources reaches; NetworkX walks one source at a
-        # time and raises at the first that misses a node or meets the cycle.
-        for source in [first] if first is not None else (G if nodes is None else nodes):
-            [(_ids, D)] = distance_batches(G, [source])
-            if D.nvals != n:
-                raise NoPath("Found infinite path length") from None
-        raise
+    for ids, D in distance_batches(G, nodes):
+        # A row holds `n` entries when its source reaches every node.
+        if D.nvals != D.nrows * n:
+            raise NoPath("Found infinite path length")
+        if result is None:
+            result = Vector(D.dtype, n, name="eccentricity")
+        result[ids] << D.reduce_rowwise(monoid.max)
     return Vector(int, n, name="eccentricity") if result is None else result
 
 
@@ -103,14 +95,10 @@ def _bounded_eccentricity(G, *, greatest, ties):
 
 def _eccentricities(G, usebounds, *, greatest, ties):
     """Every eccentricity, or with `usebounds` where the bounds hold, enough of them."""
-    if not usebounds or G.is_directed():
-        return eccentricity(G)
-    if G._A.dtype.np_type.kind in "biu":
+    if usebounds and not G.is_directed() and G._A.dtype.np_type.kind in "biu":
         return _bounded_eccentricity(G, greatest=greatest, ties=ties)
-    # NetworkX's bounded search walks first from a node of greatest degree, so that walk decides
-    # what a graph in pieces with a negative cycle raises.
-    degrees = G.get_property("degrees+").to_dense(fill_value=0)
-    return eccentricity(G, first=G.id_to_key[int(degrees.argmax())])
+    # Float lengths, whose rounding the bounds do not allow for, are walked from every node.
+    return eccentricity(G)
 
 
 def diameter(G, *, usebounds=False):

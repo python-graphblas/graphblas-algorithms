@@ -85,16 +85,52 @@ _LENGTH_SUM_OVERFLOW = (
     "reach 2**63."
 )
 
+# A graph with a negative cycle that is also in pieces has two right errors.
+_BOTH_FAULTS = (
+    "A graph with a negative cycle, in which some node does not reach every node, may raise\n"
+    "either of NetworkX's errors: its ValueError for the cycle or its NetworkXError for that.\n"
+    "NetworkX raises the one its walk from one node at a time meets first. This walks from\n"
+    "nodes in batches, and raises the ValueError when a node of a batch reaches the cycle."
+)
+
 _ECCENTRICITY_BOUNDS = (
     "`usebounds` bounds the eccentricities on an undirected graph whose lengths are integers;\n"
     "elsewhere every one is computed. The null graph is left to NetworkX.\n"
     + _NEGATIVE_EDGES
     + "\n"
+    + _BOTH_FAULTS
+    + "\n"
     + _PATH_OVERFLOW
 )
 
+# center and periphery list nodes, in an order NetworkX does not promise.
+_EXTREME_NODES = _ECCENTRICITY_BOUNDS + (
+    "\nThe nodes are listed by id, which is node order for a graph converted from NetworkX."
+)
+
 _CORE_SUBGRAPH = (
-    "A precomputed `core_number`, or a `k` that is not a real number, is left to NetworkX."
+    "A precomputed `core_number`, or a `k` that is not a real number, is left to NetworkX.\n"
+    "The subgraph's nodes come by id, which is node order for a graph converted from NetworkX;\n"
+    "NetworkX's follow the order of a set of them when fewer than half the nodes stay."
+)
+
+# Every non-edge, with ebunch=None, in an order NetworkX does not promise.
+_NON_EDGES = (
+    "With `ebunch=None` each non-edge comes once, by node id, where NetworkX's come in the\n"
+    "order of its sets; the scores agree with NetworkX's to within rounding."
+)
+
+# The components of a graph whose ids do not follow its node order (an operator's result).
+_COMPONENT_ORDER = (
+    "The components come by their smallest node id, which is NetworkX's order, by first node,\n"
+    "for a graph converted from NetworkX."
+)
+
+# NetworkX tests an undirected edge against a directed graph in the direction it reports it.
+_MIXED_DIFFERENCE = (
+    "A Graph with a DiGraph is left to NetworkX, which keeps or drops each undirected edge by\n"
+    "the direction the Graph reports it in, so the edges of its result follow its adjacency\n"
+    "order."
 )
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
@@ -122,15 +158,26 @@ _ADDITIONAL_DOCS = {
         "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
         "`sort_neighbors` is left to NetworkX."
     ),
-    "center": _ECCENTRICITY_BOUNDS,
+    "center": _EXTREME_NODES,
     "closeness_centrality": _NEGATIVE_EDGES,
+    "adamic_adar_index": _NON_EDGES,
     "common_neighbor_centrality": (
-        "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
+        "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX.\n"
+        + _NON_EDGES
     ),
+    "connected_components": _COMPONENT_ORDER,
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _ECCENTRICITY_BOUNDS,
+    "difference": (
+        "A DiGraph less a Graph is served: each directed edge goes where the Graph has it either\n"
+        "way. A Graph less a DiGraph is left to NetworkX, which keeps or drops each undirected\n"
+        "edge by the direction the Graph reports it in, so the edges of its result follow its\n"
+        "adjacency order."
+    ),
     "eccentricity": "A precomputed `sp`, and the null graph, are left to NetworkX.\n"
     + _NEGATIVE_EDGES
+    + "\n"
+    + _BOTH_FAULTS
     + "\n"
     + _PATH_OVERFLOW,
     "edge_betweenness_centrality": (
@@ -161,6 +208,7 @@ _ADDITIONAL_DOCS = {
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
     "hyper_wiener_index": _LENGTH_SUM_OVERFLOW,
+    "jaccard_coefficient": _NON_EDGES,
     "k_core": _CORE_SUBGRAPH,
     "k_corona": _CORE_SUBGRAPH,
     "k_crust": _CORE_SUBGRAPH,
@@ -171,12 +219,20 @@ _ADDITIONAL_DOCS = {
         "memory stays bounded."
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
-    "periphery": _ECCENTRICITY_BOUNDS,
+    "onion_layers": (
+        "The nodes come in node order, where NetworkX's come in the order its decomposition takes\n"
+        "them."
+    ),
+    "periphery": _EXTREME_NODES,
+    "preferential_attachment": _NON_EDGES,
     "radius": _ECCENTRICITY_BOUNDS,
+    "resource_allocation_index": _NON_EDGES,
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
+    "symmetric_difference": _MIXED_DIFFERENCE,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
+    "weakly_connected_components": _COMPONENT_ORDER,
     "wiener_index": _NEGATIVE_EDGES + "\n" + _LENGTH_SUM_OVERFLOW,
 }
 

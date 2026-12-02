@@ -1,4 +1,8 @@
-"""The distance measures against NetworkX: the same values, types and order."""
+"""The distance measures against NetworkX: the same values and types, in any order.
+
+Eccentricities are compared as dicts, and center and periphery as sets of nodes: the order
+NetworkX lists them in follows its node order, which the backend's need not.
+"""
 
 import math
 
@@ -18,11 +22,12 @@ FROM_ECCENTRICITY = ["center", "diameter", "periphery", "radius"]
 
 
 def typed(value):
-    """`value` with each scalar's type beside it and each collection in its order."""
+    """`value` with each scalar's type beside it; a dict as a dict, and a list as a set."""
     if isinstance(value, dict):
-        return [(key, type(val).__name__, val) for key, val in value.items()]
+        return {key: (type(val).__name__, val) for key, val in value.items()}
     if isinstance(value, list):
-        return list(value)
+        assert len(set(value)) == len(value), "a node listed twice"
+        return "list", set(value)
     return type(value).__name__, value
 
 
@@ -122,7 +127,7 @@ def test_integer_weights(name, weights):
 @pytest.mark.parametrize("name", ECCENTRICITY_NAMES)
 def test_an_edge_without_the_attribute_has_length_one(name):
     G = nx.Graph([(0, 1, {"cost": 4}), (1, 2), (2, 3, {"cost": 2}), (3, 0)])
-    assert answer(name, G, weight="cost", backend="graphblas") == answer(name, G, weight="cost")
+    assert_same(name, G, weight="cost")
     assert answer(name, G, weight="cost") != answer(name, G)  # the attribute is read
 
 
@@ -176,24 +181,46 @@ def test_a_graph_in_pieces_raises_what_networkx_raises(name, shape, usebounds):
     assert raised(name, G, backend="graphblas", **kwargs) == expected
 
 
+def _either_error(G, usebounds):
+    """NetworkX's two errors for a graph with a negative cycle that is also in pieces."""
+    if usebounds is True and not G.is_directed():
+        pieces = "Cannot compute metric because graph is not connected."
+    elif G.is_directed():
+        pieces = "Found infinite path length because the digraph is not strongly connected"
+    else:
+        pieces = "Found infinite path length because the graph is not connected"
+    cycle = str(ValueError("Contradictory paths found:", "negative weights?"))
+    return {(ValueError, cycle), (nx.NetworkXError, pieces)}
+
+
 @pytest.mark.parametrize(
     ("name", "usebounds"),
     [("eccentricity", None)] + [(name, u) for name in FROM_ECCENTRICITY for u in (False, True, 1)],
 )
 @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
 @pytest.mark.parametrize("cost", [1.0, 1], ids=["float", "integer"])
-def test_a_negative_cycle_in_a_later_piece_raises_what_networkx_raises(name, usebounds, cls, cost):
-    """NetworkX walks from one node at a time, so its first walk decides which error comes first.
+@pytest.mark.parametrize("budget", [None, 1], ids=["one batch", "one source a batch"])
+def test_a_negative_cycle_in_a_graph_in_pieces_raises_either_error(
+    name, usebounds, cls, cost, budget, monkeypatch
+):
+    """Both of NetworkX's errors are right here; which it raises follows its walk order.
 
-    Its bounded search (`usebounds is True`, undirected) walks first from a node of greatest
-    degree, here node 3, which meets the cycle; otherwise node 0 walks first and misses nodes.
+    NetworkX walks from one node at a time and raises at the first that misses a node or meets
+    the cycle. Its bounded search (`usebounds is True`, undirected) starts at a node of greatest
+    degree, here node 3, which meets the cycle; otherwise node 0 starts and misses nodes.
     """
+    from graphblas_algorithms.algorithms.shortest_paths import _distance_batches
+
+    if budget is not None:
+        monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", budget)
     G = cls()
     G.add_weighted_edges_from([(0, 1, cost), (2, 3, -cost), (3, 4, 2 * cost)], weight="cost")
     if cls is nx.DiGraph:
         G.add_edge(3, 2, cost=-cost)
     kwargs = {"weight": "cost"} if usebounds is None else {"weight": "cost", "usebounds": usebounds}
-    assert raised(name, G, backend="graphblas", **kwargs) == raised(name, G, **kwargs)
+    either = _either_error(G, usebounds)
+    assert raised(name, G, **kwargs) in either
+    assert raised(name, G, backend="graphblas", **kwargs) in either
 
 
 @pytest.mark.parametrize("name", FROM_ECCENTRICITY)
@@ -352,13 +379,13 @@ def test_one_node_is_one_traversal_and_a_repeated_one_too(monkeypatch):
 
 
 @pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
-def test_the_order_follows_the_nodes_when_the_ids_do_not(cls):
+def test_ids_not_in_node_order_give_the_same_values(cls):
     # Iteration order c, a, d, b; the path a - b - c - d by id.
     A = Matrix.from_coo([0, 1, 2, 1, 2, 3], [1, 2, 3, 0, 1, 2], True, nrows=4, ncols=4)
     G = cls(A, key_to_id={"c": 2, "a": 0, "d": 3, "b": 1})
-    assert list(nx.eccentricity(G).items()) == [("c", 2), ("a", 3), ("d", 3), ("b", 2)]
-    assert nx.center(G) == ["c", "b"]
-    assert nx.periphery(G) == ["a", "d"]
+    assert nx.eccentricity(G) == {"a": 3, "b": 2, "c": 2, "d": 3}
+    assert sorted(nx.center(G)) == ["b", "c"]
+    assert sorted(nx.periphery(G)) == ["a", "d"]
 
 
 # `e`, NetworkX's precomputed eccentricities, is read as NetworkX reads it, by its own order.

@@ -47,9 +47,9 @@ def _answer(G, kernel, *args, **kwargs):
         raise ValueError("Contradictory paths found:", "negative weights?") from e
 
 
-def _in_node_order(G, v):
-    chosen = G.vector_to_set(v)
-    return [key for key in G if key in chosen]
+def _by_id(G, v):
+    """The nodes `v` holds, by id: node order for a graph converted from NetworkX."""
+    return G.vector_to_list(v)
 
 
 def _extreme_nodes(e, pick):
@@ -96,7 +96,7 @@ def periphery(G, e=None, usebounds=False, weight=None):
     if e is not None:
         return _extreme_nodes(e, max)
     G = to_graph(G, weight=weight)
-    return _in_node_order(G, _answer(G, algorithms.periphery, usebounds=usebounds is True))
+    return _by_id(G, _answer(G, algorithms.periphery, usebounds=usebounds is True))
 
 
 @can_run(_with_nodes)
@@ -106,7 +106,7 @@ def center(G, e=None, usebounds=False, weight=None):
     if e is not None:
         return _extreme_nodes(e, min)
     G = to_graph(G, weight=weight)
-    return _in_node_order(G, _answer(G, algorithms.center, usebounds=usebounds is True))
+    return _by_id(G, _answer(G, algorithms.center, usebounds=usebounds is True))
 
 
 @can_run(_without_sp)

@@ -51,7 +51,7 @@ def test_hits_serves_the_power_iteration():
 @pytest.mark.skipif(not NX_HITS_TAKES_METHOD, reason="NetworkX has no `method` before 3.7")
 @pytest.mark.parametrize("method", ["svd", "spam"])
 def test_hits_declines_any_other_method(method):
-    """The methods can return different vectors for one graph, so NetworkX answers "svd"."""
+    """The svd method scales, reads `nstart` and converges otherwise; NetworkX answers it."""
     G = hits_graph()
     reason = Dispatcher.can_run("hits", (G,), {"method": method})
     assert isinstance(reason, str)
