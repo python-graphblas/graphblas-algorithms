@@ -512,9 +512,11 @@ class Dispatcher:
         cls = DiGraph if graph.is_directed() else Graph
         try:
             G = cls.from_networkx(graph, weight=weight)
-        except ValueError as exc:
+        except (TypeError, ValueError) as exc:
             # scipy refuses the values' dtype: a string, None, an int beyond int64 and uint64.
-            # A rebuild was scanned for these above; a call that only reads the values is not.
+            # NetworkX's `to_scipy_sparse_array` negates a self-loop's value first, and that
+            # raises TypeError for a string. A rebuild was scanned for these above; a call that
+            # only reads the values is not.
             if weight is None:
                 raise
             raise NotImplementedError(
@@ -572,6 +574,15 @@ class Dispatcher:
                 reason = _rebuild_refusal(graph, declared.preserves_edge_attrs)
                 if reason is not None:
                     return f"{reason}; networkx serves it"
+
+        if declared.signature is not None:
+            from _nx_graphblas.core import _NOT_EXTRA
+
+            # A keyword NetworkX added after its oldest supported release, given to a NetworkX
+            # that predates it: there NetworkX's own function raises TypeError for it.
+            for key in kwargs:
+                if (name, key) in _NOT_EXTRA and key not in declared.signature.parameters:
+                    return f"{name} takes no `{key}` in this NetworkX; networkx raises for it"
 
         bound = _bound_args(name, args, kwargs)
         if bound is None:
