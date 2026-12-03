@@ -43,18 +43,15 @@ def test_multigraph_conversion_is_refused_rather_than_collapsed():
     [
         3,
         2.5,
-        True,
         1 + 2j,
         np.int64(3),
         np.int32(3),
         np.uint8(3),
         np.float64(2.5),
         np.float32(2.5),
-        np.bool_(True),
         np.complex128(1 + 2j),
         0,
         0.0,
-        False,
         2**63 - 1,
         -(2**63),
     ],
@@ -63,7 +60,8 @@ def test_every_value_a_matrix_can_hold_still_converts(value):
     """The refusal must not turn away a value the conversion handles.
 
     numpy integers are the case that matters: `np.int64` does not subclass `int`, and they
-    are what `from_pandas_edgelist` produces, so a graph built that way must convert.
+    are what `from_pandas_edgelist` produces, so a graph built that way must convert. A bool
+    converts too, but is then refused (test_bool_weights.py).
     """
     G = nx.Graph([(0, 1, {"cost": value})])
     converted = Dispatcher.convert_from_nx(G, preserve_edge_attrs=True)
@@ -121,7 +119,6 @@ CHANGES_VALUE = {
 # Pairs whose values come back equal, if not of the same type.
 CHANGES_TYPE_ONLY = {
     "int beside a float": (1, 1.5),
-    "True beside an int": (True, 2),
     "2**53 beside a float": (2**53, 1.5),
     "int past 2**53 beside an int": (2**53 + 1, 2),
     "np.uint64 at 2**63 beside an int": (np.uint64(2**63), 2),

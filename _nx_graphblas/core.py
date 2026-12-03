@@ -184,9 +184,9 @@ _ADDITIONAL_DOCS = {
 # full_join rebuilds its inputs too, but leaves a weighted graph to NetworkX.
 _ONE_WEIGHT_TYPE = (
     "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n"
-    "`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\n"
-    "numbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\n"
-    "change a value, such as an int past 2**53 beside a float, is left to NetworkX."
+    "`np.uint64` beside signed ints, as floats (1 as 1.0), and NumPy scalars as Python\n"
+    "numbers. A mix that would change a value, such as an int past 2**53 beside a float, is\n"
+    "left to NetworkX, and so is any bool weight, as for every name."
 )
 for _name in (
     "compose",

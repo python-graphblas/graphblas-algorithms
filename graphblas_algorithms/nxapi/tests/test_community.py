@@ -157,6 +157,12 @@ def test_modularity_follows_networkx(name, weight, resolution):
     G, partition = _partitioned()[name]
     expected = quality.modularity(G, partition, weight=weight, resolution=resolution)
     for H in (G, backend(G, weight="weight")):
+        if H is G and name == "boolean weights" and weight == "weight":
+            # NetworkX's bools are left to NetworkX as they are converted (test_bool_weights.py);
+            # a backend graph that holds bools already is served, adding them as numbers.
+            with pytest.raises(NotImplementedError):
+                quality.modularity(H, partition, weight, resolution, backend="graphblas")
+            continue
         rv = quality.modularity(H, partition, weight, resolution, backend="graphblas")
         assert rv == pytest.approx(expected, rel=1e-12, abs=1e-15)
 
