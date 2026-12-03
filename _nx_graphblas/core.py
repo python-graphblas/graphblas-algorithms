@@ -165,6 +165,13 @@ _ADDITIONAL_DOCS = {
     "k_corona": _CORE_SUBGRAPH,
     "k_crust": _CORE_SUBGRAPH,
     "k_shell": _CORE_SUBGRAPH,
+    "laplacian_centrality": (
+        "A directed graph is left to NetworkX, whose directed Laplacian is dense and built from\n"
+        "an eigenvector it finds iteratively. So are a nodelist that is not a list of hashable\n"
+        "nodes, a graph whose Laplacian energy is not finite, float weights of both signs whose\n"
+        "sum is so near 0 that NetworkX's order of summation decides whether it raises\n"
+        "ZeroDivisionError, and complex weights."
+    ),
     "local_efficiency": (
         "The cost is the breadth-first levels times the chunks of walks, so a node whose\n"
         "neighbors induce long paths (the hub of a wheel) is no faster than in NetworkX; the\n"

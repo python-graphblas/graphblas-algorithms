@@ -163,6 +163,7 @@ CALLS = {
     "k_shell": ("undirected", ()),
     "k_truss": ("undirected", (3,)),
     "katz_centrality": ("undirected", ()),
+    "laplacian_centrality": ("undirected", ()),
     "laplacian_matrix": ("undirected", ()),
     "local_efficiency": ("undirected", ()),
     "lowest_common_ancestor": ("dag", (1, 2)),
