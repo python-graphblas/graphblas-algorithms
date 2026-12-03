@@ -84,8 +84,11 @@ CALLS = {
     "betweenness_centrality": ("undirected", ()),
     "betweenness_centrality_subset": ("undirected", ([0, 1], [2, 3])),
     "bfs_edges": ("undirected", (0,)),
+    "bfs_labeled_edges": ("directed", ([0, 2],)),
     "bfs_layers": ("undirected", ([0],)),
+    "bfs_predecessors": ("undirected", (0,)),
     "bfs_successors": ("undirected", (0,)),
+    "bfs_tree": ("directed", (0, True)),
     "boundary_expansion": ("undirected", ([0, 1],)),
     # The tournament is the kind without an isolated node: eccentricity, and the names read
     # off it, raise on a graph in pieces.
@@ -109,6 +112,7 @@ CALLS = {
     "disjoint_union": ("undirected", (SECOND_DISJOINT,)),
     "eccentricity": ("tournament", ()),
     "edge_betweenness_centrality": ("undirected", ()),
+    "edge_bfs": ("directed", (0, "ignore")),
     "edge_betweenness_centrality_subset": ("undirected", ([0, 1], [2, 3])),
     "edge_boundary": ("undirected", ([0, 1], [2, 3], True)),
     "edge_expansion": ("undirected", ([0, 1], [2, 3])),

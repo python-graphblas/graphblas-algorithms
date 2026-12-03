@@ -431,9 +431,13 @@ class Dispatcher:
     mod = nxapi.traversal
     # ===================
     bfs_edges = mod.breadth_first_search.bfs_edges
+    bfs_labeled_edges = mod.breadth_first_search.bfs_labeled_edges
     bfs_layers = mod.breadth_first_search.bfs_layers
+    bfs_predecessors = mod.breadth_first_search.bfs_predecessors
     bfs_successors = mod.breadth_first_search.bfs_successors
+    bfs_tree = mod.breadth_first_search.bfs_tree
     descendants_at_distance = mod.breadth_first_search.descendants_at_distance
+    edge_bfs = mod.edgebfs.edge_bfs
 
     mod = nxapi.tree
     # ==============
@@ -468,6 +472,7 @@ class Dispatcher:
         graph_name=None,
     ):
         from .classes import DiGraph, Graph
+        from .classes._utils import remember_source
 
         # Each refusal is a NotImplementedError, the one exception NetworkX falls back on here.
         if not hasattr(graph, "is_directed") or not hasattr(graph, "adj"):
@@ -479,6 +484,7 @@ class Dispatcher:
                 "graphblas-algorithms does not support multigraphs: a GraphBLAS matrix "
                 "holds one value per node pair, so parallel edges would be combined"
             )
+        source = graph
         graph = _materialize_virtual_adjacency(graph)
 
         if node_attrs:
@@ -524,6 +530,9 @@ class Dispatcher:
         # ask for on `reverse` when its conversion cache is off.
         if preserve_graph_attrs or declared.rebuilds_input:
             G.graph.update(graph.graph)
+        if graph is source:
+            # A snapshot's data dicts are not the caller's, so only a graph read as it is counts.
+            remember_source(G, graph)
         return G
 
     @staticmethod
@@ -590,6 +599,22 @@ class Dispatcher:
         if hook is not None and (reason := hook(bound)) is not None:
             return reason
         return True
+
+    @staticmethod
+    def should_run(name, args, kwargs):
+        """True if serving `name` here should be faster than NetworkX, else the reason not.
+
+        NetworkX asks only where it would convert a graph to call this backend, after `can_run`
+        said yes. A wrapper's own rule is its `_should_run` attribute, set with
+        `nxapi._utils.should_run`.
+        """
+        hook = getattr(getattr(Dispatcher, name, None), "_should_run", None)
+        if hook is None:
+            return True
+        bound = _bound_args(name, args, kwargs)
+        if bound is None or (reason := hook(bound)) is None:
+            return True
+        return reason
 
     @staticmethod
     def on_start_tests(items):

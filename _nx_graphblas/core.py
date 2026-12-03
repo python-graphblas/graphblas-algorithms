@@ -97,6 +97,16 @@ _CORE_SUBGRAPH = (
     "A precomputed `core_number`, or a `k` that is not a real number, is left to NetworkX."
 )
 
+_CONVERTED_EITHER_WAY = (
+    "A NetworkX graph is served where it is converted either way: where a conversion of it is\n"
+    "cached, or where this backend serves `bfs_edges`, which NetworkX's own version calls.\n"
+    "Elsewhere it is left to NetworkX, which is faster than converting it."
+)
+_SORT_NEIGHBORS = (
+    "`sort_neighbors` is left to NetworkX for a NetworkX graph on the automatic path; for this\n"
+    'backend\'s graph, or with `backend="graphblas"`, it raises NotImplementedError.'
+)
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
@@ -117,11 +127,36 @@ _ADDITIONAL_DOCS = {
         "A breadth-first tree with NetworkX's nodes and depths, which may differ from NetworkX's\n"
         "tree, as may the order: a node's parent is its neighbor on the level above first in\n"
         "node order, and the edges come level by level, each level by child in node order. A\n"
-        "parent's children need not come together. `sort_neighbors` is left to NetworkX."
+        "parent's children need not come together.\n" + _SORT_NEIGHBORS
+    ),
+    "bfs_labeled_edges": (
+        "NetworkX's edges and labels, from `bfs_edges`'s tree, so which edges are tree edges and\n"
+        "which forward edges may differ from NetworkX's, as may the direction of an undirected\n"
+        "level edge and the order: the sources first, then each level in node order, each\n"
+        "node's edges by the other end's node order. Served for this backend's graphs; a\n"
+        "NetworkX graph is left to NetworkX, which is faster than converting it, and faster too\n"
+        "where a caller reads a few edges from many sources, as `girth` does."
+    ),
+    "bfs_predecessors": (
+        "The parents in `bfs_edges`'s tree, which may differ from NetworkX's, in its order, with\n"
+        "NetworkX's DeprecationWarning where NetworkX gives one.\n"
+        + _SORT_NEIGHBORS
+        + "\n"
+        + _CONVERTED_EITHER_WAY
     ),
     "bfs_successors": (
         "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order:\n"
-        "level by level, each level's parents in node order. `sort_neighbors` is left to NetworkX."
+        "level by level, each level's parents in node order.\n" + _SORT_NEIGHBORS
+    ),
+    "bfs_tree": (
+        "`bfs_edges`'s tree, which may differ from NetworkX's: the source, then each level's\n"
+        "nodes in node order. For this backend's graph it is this backend's DiGraph; for a\n"
+        "NetworkX graph, NetworkX's DiGraph, built as NetworkX builds it.\n"
+        + _SORT_NEIGHBORS
+        + '\nServed for this backend\'s graphs and with `backend="graphblas"`. On the automatic\n'
+        "path a NetworkX graph is left to NetworkX, whose own `bfs_tree` walks with the\n"
+        "`bfs_edges` its priority names, this backend's included: building NetworkX's DiGraph\n"
+        "costs the same either way, and a deep graph's walk costs more here."
     ),
     "center": _ECCENTRICITY_BOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
@@ -143,6 +178,14 @@ _ADDITIONAL_DOCS = {
         "Unweighted: a call with `weight` is left to NetworkX. The edges come by their first ends\n"
         "in node order, then by their second ends in node order, which may differ from the order\n"
         "of `G.edges()`."
+    ),
+    "edge_bfs": (
+        "Each edge NetworkX yields, once, with NetworkX's orientation where it is fixed, in a\n"
+        "breadth-first order that may differ from NetworkX's: the nodes in `source` first, then\n"
+        "each level by node order, each node's edges by the other end's node order, out-edges\n"
+        'before in-edges. An undirected edge, or with `orientation="ignore"` a directed one,\n'
+        "comes from the end met first, so between two nodes at one depth its direction or label\n"
+        "may differ."
     ),
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
