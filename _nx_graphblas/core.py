@@ -118,6 +118,8 @@ _SPANNING_EDGES = (
     "faster."
 )
 
+_PARTITION_READ = "A `partition` given as a function, or as an iterator, is left to NetworkX."
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
@@ -182,6 +184,8 @@ _ADDITIONAL_DOCS = {
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
     "hyper_wiener_index": _LENGTH_SUM_OVERFLOW,
+    "inter_community_edges": _PARTITION_READ,
+    "inter_community_non_edges": _PARTITION_READ,
     "k_core": _CORE_SUBGRAPH,
     "k_corona": _CORE_SUBGRAPH,
     "k_crust": _CORE_SUBGRAPH,
@@ -195,6 +199,13 @@ _ADDITIONAL_DOCS = {
     "maximum_spanning_tree": _SPANNING + "\n" + _SPANNING_DATA,
     "minimum_spanning_edges": _SPANNING + "\n" + _SPANNING_EDGES,
     "minimum_spanning_tree": _SPANNING + "\n" + _SPANNING_DATA,
+    "moral_graph": (
+        "Built from the NetworkX graph given, as NetworkX builds it, so it keeps that graph's\n"
+        "data; most of the time goes to building it. A graph of this backend's own, or a\n"
+        "conversion that was copied or unpickled, is left to NetworkX, as is a graph with fewer\n"
+        "than 5 pairs of parents (two predecessors of one node) for each edge, where NetworkX\n"
+        "is faster."
+    ),
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,

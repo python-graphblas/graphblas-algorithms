@@ -5,6 +5,7 @@ from .._helpers import float_type
 
 __all__ = [
     "inter_community_edges",
+    "inter_community_non_edges",
     "intra_community_edges",
     "modularity",
     "overlapping_modularity",
@@ -37,6 +38,28 @@ def inter_community_edges(G, partition):
         count += plus_pair(A @ block).new(mask=outside.S).reduce().get(0)
     if not G.is_directed():
         count //= 2  # once from each end's block
+    return count
+
+
+def inter_community_non_edges(G, S):
+    """The pairs of nodes in different blocks of a partition that `G` does not join.
+
+    `S` is node by block, with a 1 for each node in its block; a node no block holds is not
+    counted. Ordered pairs in a directed graph, unordered in an undirected one.
+    """
+    A = G._A
+    sizes = S.reduce_columnwise(monoid.plus).new()
+    held = int(sizes.reduce(monoid.plus).get(0))
+    across = held * held - int(sizes.ewise_mult(sizes, binary.times).reduce(monoid.plus).get(0))
+    # Each node's neighbors in each block. A held node's neighbors in other blocks are its
+    # edges across, and a self-loop is counted in both sums.
+    T = plus_pair(A @ S).new()
+    held_nodes = S.reduce_rowwise(monoid.any).new()
+    reached = int(T.reduce_rowwise(monoid.plus).new(mask=held_nodes.S).reduce(monoid.plus).get(0))
+    inside = int(T.dup(mask=S.S).reduce_scalar(monoid.plus).get(0))
+    count = across - (reached - inside)
+    if not G.is_directed():
+        count //= 2  # an edge is stored at both ends and a pair counted from both
     return count
 
 

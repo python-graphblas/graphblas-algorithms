@@ -582,6 +582,7 @@ _RETURNS_GRAPH = [
     "k_truss",
     "maximum_spanning_tree",
     "minimum_spanning_tree",
+    "moral_graph",
     "reverse",
     "symmetric_difference",
     "union",

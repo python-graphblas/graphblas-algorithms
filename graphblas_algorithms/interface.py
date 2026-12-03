@@ -23,7 +23,7 @@ _Declared = namedtuple(
 
 # Graph-returning names whose result is built from the NetworkX graph a conversion came from,
 # so that it keeps that graph's own data, nodes' included; the matrix gives only the weights.
-_BUILT_FROM_SOURCE = frozenset({"maximum_spanning_tree", "minimum_spanning_tree"})
+_BUILT_FROM_SOURCE = frozenset({"maximum_spanning_tree", "minimum_spanning_tree", "moral_graph"})
 
 
 @functools.cache
@@ -56,7 +56,7 @@ def _declared(name):
     if name == "ego_graph":
         # It keeps every edge attribute, so it declares none, yet `distance` names one.
         attribute_parameters = ("distance",)
-    elif name in _BUILT_FROM_SOURCE:
+    elif name in {"maximum_spanning_tree", "minimum_spanning_tree"}:
         attribute_parameters = ("weight",)  # the same: they keep every attribute, read one
     # NetworkX before 3.7 declares no preserve flags for `reverse`, whose result keeps its data.
     rebuilds_input = (
@@ -282,6 +282,7 @@ class Dispatcher:
     is_cover = mod.community_utils.is_cover
     is_partition = mod.community_utils.is_partition
     inter_community_edges = mod.quality.inter_community_edges
+    inter_community_non_edges = mod.quality.inter_community_non_edges
     intra_community_edges = mod.quality.intra_community_edges
     modularity = mod.quality.modularity
     overlapping_modularity = mod.quality.overlapping_modularity
@@ -383,6 +384,10 @@ class Dispatcher:
     mod = nxapi.lowest_common_ancestors
     # =================================
     lowest_common_ancestor = mod.lowest_common_ancestor
+
+    mod = nxapi.moral
+    # ===============
+    moral_graph = mod.moral_graph
 
     mod = nxapi.operators
     # ===================

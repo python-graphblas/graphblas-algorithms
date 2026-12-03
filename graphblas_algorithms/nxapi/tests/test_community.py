@@ -21,10 +21,13 @@ SHAPES = {
 }
 
 
-@pytest.mark.parametrize("name", ["inter_community_edges", "intra_community_edges"])
+INTER = ["inter_community_edges", "inter_community_non_edges"]
+
+
+@pytest.mark.parametrize("name", [*INTER, "intra_community_edges"])
 @pytest.mark.parametrize("make", SHAPES.values(), ids=SHAPES)
 def test_community_edge_counts_follow_networkx(make, name):
-    """An undirected edge is counted once, and a self-loop in its block."""
+    """An undirected edge or pair is counted once, and a self-loop in its block."""
     func = getattr(quality, name)
     partition = [{0, 1}, {2, 3}]
     assert func(make(), partition, backend="graphblas") == func(make(), partition)
@@ -66,12 +69,106 @@ def _outcome(func, *args, **kwargs):
     ],
 )
 @pytest.mark.parametrize("make", [nx.Graph, nx.DiGraph])
-def test_inter_community_edges_follows_networkx(make, partition):
+@pytest.mark.parametrize("name", INTER)
+def test_inter_community_counts_follow_networkx(name, make, partition):
     """The graph is restricted to the union of the blocks, which must then be a partition."""
-    func = quality.inter_community_edges
+    func = getattr(quality, name)
     triangle = [(0, 1), (1, 2), (2, 0)]
     expected = _outcome(func, make(triangle), partition())
     assert _outcome(func, make(triangle), partition(), backend="graphblas") == expected
+
+
+# How NetworkX's `quotient_graph` reads a `partition` that is no list of sets.
+PARTITION_SHAPES = {
+    "a tuple of frozensets": (lambda: (frozenset({0, 1}), frozenset({2, 3, 4})), True),
+    "lists": (lambda: [[0, 1], [2, 3, 4]], True),
+    "a dict's values": (lambda: {"a": {0, 1}, "b": {2, 3, 4}}, True),
+    "a dict naming a node as a block": (lambda: {0: {1, 2}, 3: {0, 4}}, True),
+    "a dict, its values not a partition": (lambda: {0: {0, 1}, 1: {1, 2, 3, 4}}, True),
+    "dict values": ({"a": {0, 1}, "b": {2, 3, 4}}.values, True),
+    "a set of frozensets": (lambda: {frozenset({0, 1}), frozenset({2, 3, 4})}, True),
+    "strings as blocks": (lambda: ["ab", "cd"], True),
+    "a generator": (lambda: (block for block in [{0, 1}, {2, 3, 4}]), False),
+    "an iterator": (lambda: iter([{0, 1}, {2, 3, 4}]), False),
+    "an iterator of absent nodes": (lambda: iter([{9}]), False),
+    "an iterator of empty blocks": (lambda: iter([set(), set()]), False),
+    "a relation": (lambda: lambda u, v: (u in {0, 1, "a", "b"}) == (v in {0, 1, "a", "b"}), False),
+    "a block of unhashable members": (lambda: [[{0}], [2]], True),
+    "a block that is not iterable": (lambda: [{0, 1}, 2], True),
+    "a block without a length": (lambda: [{0, 1}, (n for n in [2, 3, 4])], True),
+    # NetworkX counts the graph's nodes among the blocks' before it asks for their lengths.
+    "a block without a length, of an absent node": (lambda: [{0, 1}, (n for n in [9])], True),
+}
+
+
+@pytest.mark.parametrize("make", [nx.Graph, nx.DiGraph])
+@pytest.mark.parametrize("shape", PARTITION_SHAPES)
+@pytest.mark.parametrize("name", INTER)
+def test_a_partition_is_read_as_networkx_reads_it(name, shape, make):
+    """A dict's blocks are its values. A relation, or an iterator, is left to NetworkX."""
+    func = getattr(quality, name)
+    partition, served = PARTITION_SHAPES[shape]
+    graph = make([(0, 1), (1, 2), (2, 3), (3, 4), (4, 0), (0, 2), (1, 1)])
+    if shape == "strings as blocks":
+        graph = nx.relabel_nodes(graph, dict(enumerate("abcde")))
+    expected = _outcome(func, graph, partition())
+    with nx.config(fallback_to_nx=False), nx.config.backend_priority(algos=["graphblas"]):
+        assert _outcome(func, graph, partition()) == expected
+    from graphblas_algorithms.interface import Dispatcher
+
+    assert (Dispatcher.can_run(name, (graph, partition()), {}) is True) == served
+    if served:
+        assert _outcome(func, graph, partition(), backend="graphblas") == expected
+
+
+def _random_partition_case(seed):
+    """A graph, with self-loops and isolated nodes, and a partition of some or all its nodes."""
+    rng = np.random.default_rng(seed)
+    n = int(rng.choice([0, 1, 2, 3, 5, 8, 20, 50]))
+    p = float(rng.choice([0.0, 0.1, 0.3, 0.7, 1.0]))
+    G = nx.gnp_random_graph(n, p, seed=seed, directed=bool(seed % 2))
+    G.add_edges_from((v, v) for v in G if rng.random() < 0.2)
+    if seed % 3 == 0:
+        G = nx.relabel_nodes(G, {v: f"n{v}" for v in G if v % 2})
+    nodes = list(G)
+    held = [v for v in nodes if rng.random() < 0.8] if seed % 4 == 0 else nodes
+    k = int(rng.integers(1, len(held) + 2)) if held else int(rng.integers(0, 2))
+    labels = rng.integers(0, k, len(held)) if k else []
+    blocks = [{v for v, label in zip(held, labels, strict=True) if label == b} for b in range(k)]
+    container = seed % 5
+    if container == 1:
+        blocks = [sorted(block, key=str) for block in blocks]
+    elif container == 2:
+        blocks = tuple(map(frozenset, blocks))
+    elif container == 3:
+        blocks = {f"b{b}": block for b, block in enumerate(blocks)}
+    return G, blocks
+
+
+@pytest.mark.parametrize("seed", range(330))
+def test_random_graphs_and_partitions_follow_networkx(seed):
+    G, partition = _random_partition_case(seed)
+    for name in INTER:
+        func = getattr(quality, name)
+        expected = func(G, partition)
+        got = func(G, partition, backend="graphblas")
+        assert type(got) is int
+        assert got == expected, name
+
+
+@pytest.mark.parametrize("directed", [False, True])
+def test_non_edges_count_every_pair_across(directed):
+    """No edges: every pair of nodes in different blocks, once a pair or once each way."""
+    G = nx.empty_graph(10, create_using=nx.DiGraph if directed else nx.Graph)
+    partition = [set(range(3)), set(range(3, 7)), {7}, {8, 9}]
+    pairs = 3 * 4 + 3 * 1 + 3 * 2 + 4 * 1 + 4 * 2 + 1 * 2
+    expected = 2 * pairs if directed else pairs
+    assert quality.inter_community_non_edges(G, partition, backend="graphblas") == expected
+    assert quality.inter_community_non_edges(G, partition) == expected
+    G.add_edges_from([(0, 3), (3, 0), (7, 8), (0, 1), (9, 9)])
+    expected -= 3 if directed else 2
+    assert quality.inter_community_non_edges(G, partition, backend="graphblas") == expected
+    assert quality.inter_community_non_edges(G, partition) == expected
 
 
 def backend(G, **kwargs):
