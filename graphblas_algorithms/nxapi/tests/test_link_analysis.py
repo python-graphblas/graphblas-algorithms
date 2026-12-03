@@ -263,3 +263,329 @@ def test_pagerank_reads_the_weights_this_call_asked_for(make, weight, warm):
         nx.pagerank(G, weight="weight", backend="graphblas")
     got = nx.pagerank(G, weight=weight, backend="graphblas")
     assert got == pytest.approx(nx.pagerank(make(), weight=weight))
+
+
+def _cancelling(k, a=1.0):
+    """0 sends its rank to 1 and 2 by out-weights summing to `a / k`, and both send it back.
+
+    Dividing by that sum magnifies its rounding `2 * k - 1` times in the ranks of 1 and 2,
+    which cancel again at 0.
+    """
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, a), (0, 2, -a + a / k), (1, 0, 1.0), (2, 0, 1.0)])
+    return G
+
+
+def _cancelling_twice(k):
+    """`_cancelling` with 1 and 2 each sending their rank on as 0 does: magnified k**2 at 3 to 6."""
+    b = -1.0 + 1.0 / k
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, 1.0), (0, 2, b), (1, 3, 1.0), (1, 4, b), (2, 5, 1.0)])
+    G.add_weighted_edges_from([(2, 6, b), (3, 7, 1.0), (4, 7, 1.0), (5, 8, 1.0), (6, 8, 1.0)])
+    G.add_weighted_edges_from([(7, 0, 1.0), (8, 0, 1.0)])
+    return G
+
+
+def _pagerank_outcome(G, backend, **kwargs):
+    """("value", ranks), ("raised", its type), or ("declined",) where graphblas declines."""
+    try:
+        if backend == "automatic":
+            with nx.config.backend_priority(algos=["graphblas"]):
+                return "value", nx.pagerank(G, **kwargs)
+        return "value", nx.pagerank(G, backend=backend, **kwargs)
+    except NotImplementedError:
+        if backend == "graphblas":
+            return ("declined",)
+        raise
+    except nx.NetworkXException as exc:
+        return "raised", type(exc)
+
+
+def _assert_pagerank_as_networkx(G, **kwargs):
+    """NetworkX's outcome, called with graphblas first; whether graphblas itself answered."""
+    expected = _pagerank_outcome(G, "networkx", **kwargs)
+    got = _pagerank_outcome(G, "automatic", **kwargs)
+    assert got[0] == expected[0]
+    if expected[0] == "value":
+        assert got[1] == pytest.approx(expected[1], rel=1e-9)
+    else:
+        assert got == expected
+    return _pagerank_outcome(G, "graphblas", **kwargs) != ("declined",)
+
+
+def test_pagerank_leaves_out_weights_that_nearly_cancel_to_networkx():
+    """Out-weights 1 and -1 + 2**-51: NetworkX fails to converge, where this gave huge ranks."""
+    G = _cancelling(2.0**51 / (1 - 2.0**-51))
+    assert sum(w for _, _, w in G.out_edges(0, data="weight")) == 2.0**-51
+    with pytest.raises(NotImplementedError, match="nearly cancel"):
+        nxapi.pagerank(G)
+    assert not _assert_pagerank_as_networkx(G)
+    with pytest.raises(nx.PowerIterationFailedConvergence):
+        nx.pagerank(G)
+
+
+@pytest.mark.parametrize("e", range(53))
+def test_pagerank_on_out_weights_that_cancel_as_networkx(e):
+    """Served where cancelling magnifies rounding at most 671 times (2 * k - 1 here)."""
+    k = 2.0**e
+    served = _assert_pagerank_as_networkx(_cancelling(k, a=0.7))
+    assert served == (2 * k - 1 <= 671)
+
+
+@pytest.mark.parametrize("k", [1.5, 2, 4, 8, 9, 100, 2.0**26])
+def test_pagerank_on_out_weights_that_cancel_twice_as_networkx(k):
+    """Three nodes' out-weights cancel: magnified (2 * k - 1)**3 times, served to 671."""
+    served = _assert_pagerank_as_networkx(_cancelling_twice(k))
+    assert served == ((2 * k - 1) ** 3 <= 671)
+
+
+@pytest.mark.parametrize(
+    ("tol", "served"),
+    [(1e-4, True), (1e-6, True), (1e-7, True), (1e-8, False), (1e-12, False), (0, False)],
+)
+def test_pagerank_allows_less_cancelling_for_a_smaller_tol(tol, served):
+    """Magnified 199 times: rounding to 2**-52, magnified twice, stays 10**4 below `tol`."""
+    G = _cancelling(100)
+    assert _assert_pagerank_as_networkx(G, tol=tol) == served
+
+
+@pytest.mark.parametrize("tol", [-1.0, float("nan")])
+def test_pagerank_reads_a_tol_that_never_stops_as_networkx(tol):
+    """Nothing cancels in the second graph, which is served as NetworkX fails to converge."""
+    _assert_pagerank_as_networkx(_cancelling(100), tol=tol)
+    assert _assert_pagerank_as_networkx(_weighted_directed(), tol=tol)
+
+
+@pytest.mark.parametrize("kwarg", ["personalization", "nstart", "dangling"])
+@pytest.mark.parametrize("k", [2, 100, 400, 1e4, 2.0**52])
+def test_pagerank_on_values_that_cancel_as_networkx(kwarg, k):
+    """`personalization`, `nstart` and `dangling` values summing to `1 / k`: 2 * k - 1 again."""
+    G = _weighted_with_a_dangling_node()
+    values = {1: 1.0, 2: 0.5, 3: -1.5 + 1 / k}
+    served = _assert_pagerank_as_networkx(G, **{kwarg: values})
+    sizes = sum(map(abs, values.values()))
+    assert served == (sizes / abs(sum(values.values())) <= 671)
+
+
+def test_pagerank_leaves_three_out_weights_that_add_to_zero_to_networkx():
+    """1 + 2 - 3 is 0 here; another order of adding three or more values may not give 0."""
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, 1.0), (0, 2, 2.0), (0, 3, -3.0), (1, 0, 1.0)])
+    G.add_weighted_edges_from([(2, 0, 1.0), (3, 0, 1.0)])
+    assert not _assert_pagerank_as_networkx(G)
+    with pytest.raises(NotImplementedError, match="both signs, three or more"):
+        nxapi.pagerank(G)
+
+
+@pytest.mark.parametrize("zeros", [1, 2])
+def test_pagerank_serves_two_out_weights_that_add_to_zero_beside_zeros(zeros):
+    """1 - 1 and any zeros add to 0 in every order, so the node dangles, as in NetworkX."""
+    G = _out_weights_sum_to_zero()
+    G.add_weighted_edges_from([(0, 3 + i, 0.0) for i in range(zeros)])
+    assert _assert_pagerank_as_networkx(G)
+    assert _assert_pagerank_as_networkx(G, personalization={0: 1, 1: 2}, dangling={2: 1})
+
+
+def test_pagerank_serves_out_weights_of_one_sign():
+    """Negative out-weights alone do not cancel: each share of the rank is positive."""
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, -1.0), (0, 2, -3.0), (1, 0, 1.0), (2, 0, 2.0), (2, 1, 0.5)])
+    assert _assert_pagerank_as_networkx(G)
+    assert _assert_pagerank_as_networkx(G, personalization={0: -1.0, 1: -2.0})
+
+
+def test_pagerank_magnification():
+    from graphblas_algorithms.nxapi.link_analysis.pagerank_alg import _magnification
+
+    def of(G, *vectors):
+        B = DiGraph.from_networkx(G, weight="weight")
+        return _magnification(B._A, *(None if v is None else B.dict_to_vector(v) for v in vectors))
+
+    assert of(_weighted_directed()) == 1
+    assert of(_cancelling(4)) == pytest.approx(7)
+    assert of(_cancelling(4, a=-1.0)) == pytest.approx(7)  # a sum of -1/4
+    assert of(_cancelling_twice(4)) == pytest.approx(7**3)
+    assert of(_cancelling(4), {1: 1.0, 2: -0.5}, None) == pytest.approx(7 * 3)
+    assert of(_weighted_directed(), {1: -1.0, 2: 0.5}) == pytest.approx(3)
+    assert of(_out_weights_sum_to_zero()) == 1  # two values give 0 in either order
+    G = _out_weights_sum_to_zero()
+    G.add_weighted_edges_from([(0, 3, 0.0), (0, 4, 0.0)])
+    assert of(G) == 1  # and so do they beside zeros
+    G = nx.DiGraph()
+    for u in range(0, 400, 4):  # 100 nodes whose out-weights cancel to 1 part in 1000
+        G.add_weighted_edges_from([(u, u + 1, 1.0), (u, u + 2, -0.999), (u + 1, u, 1.0)])
+    assert of(G) == float("inf")
+
+
+def _outcome(func, G, backend, **kwargs):
+    """As `_pagerank_outcome` for `func`, with any exception's type and message."""
+    try:
+        if backend == "automatic":
+            with nx.config.backend_priority(algos=["graphblas"]):
+                return "value", func(G, **kwargs)
+        return "value", func(G, backend=backend, **kwargs)
+    except NotImplementedError:
+        if backend == "graphblas":
+            return ("declined",)
+        raise
+    except Exception as exc:
+        return "raised", type(exc), str(exc)
+
+
+def _as_networkx(func, G, **kwargs):
+    """NetworkX's outcome, called with graphblas first; whether graphblas itself answered."""
+    expected = _outcome(func, G, "networkx", **kwargs)
+    got = _outcome(func, G, "automatic", **kwargs)
+    assert got[0] == expected[0]
+    if expected[0] != "value":
+        assert got == expected
+    elif func is nx.pagerank:
+        assert got[1] == pytest.approx(expected[1], rel=1e-9)
+    else:
+        np.testing.assert_allclose(got[1], expected[1], rtol=1e-9)
+    return _outcome(func, G, "graphblas", **kwargs) != ("declined",)
+
+
+def _nothing_dangles():
+    return _weighted_directed()
+
+
+# NetworkX's own division by these sums warns
+NX_DIVIDES_BY_ZERO = pytest.mark.filterwarnings("ignore:.*encountered in:RuntimeWarning")
+SUMS_TO_ZERO = pytest.mark.parametrize(
+    "values",
+    [{}, "zeros", {1: 0.0}, {1: 1.0, 2: -1.0}, {1: 1.0, 2: 1.0, 3: -2.0}, {99: 1.0}],
+    ids=["empty", "zeros", "one-zero", "cancel", "cancel-three", "not-a-node"],
+)
+
+
+@NX_DIVIDES_BY_ZERO
+@pytest.mark.parametrize("make", [_weighted_with_a_dangling_node, _nothing_dangles])
+@pytest.mark.parametrize("kwarg", ["nstart", "personalization", "dangling"])
+@SUMS_TO_ZERO
+def test_pagerank_leaves_values_that_sum_to_zero_to_networkx(make, kwarg, values):
+    """NetworkX divides by the sum, the dangling values' too where no node dangles: NaN."""
+    G = make()
+    values = dict.fromkeys(G, 0.0) if values == "zeros" else values
+    assert not _as_networkx(nx.pagerank, G, **{kwarg: values})
+    with pytest.raises(NotImplementedError, match=f"where {kwarg} sums to 0"):
+        nxapi.pagerank(G, **{kwarg: values})
+
+
+@NX_DIVIDES_BY_ZERO
+@pytest.mark.parametrize("make", [_weighted_with_a_dangling_node, _nothing_dangles])
+@pytest.mark.parametrize("kwarg", ["nstart", "personalization", "dangling"])
+@pytest.mark.parametrize(
+    "values",
+    [{1: float("nan"), 2: 1.0}, {1: float("inf"), 2: 1.0}, {1: -float("inf"), 2: 1.0}],
+    ids=["nan", "inf", "-inf"],
+)
+def test_pagerank_leaves_values_that_sum_to_inf_or_nan_to_networkx(make, kwarg, values):
+    """Where no node dangles, NetworkX still reads the dangling values, times 0: NaN."""
+    assert not _as_networkx(nx.pagerank, make(), **{kwarg: values})
+
+
+@pytest.mark.parametrize("make", [_weighted_with_a_dangling_node, _nothing_dangles])
+@pytest.mark.parametrize("kwarg", ["nstart", "personalization", "dangling"])
+@pytest.mark.parametrize(
+    "values", [{1: 1.0, 99: 5.0}, {1: 1.0, 2: 3.0, 99: -1.0}], ids=["positive", "negative"]
+)
+def test_pagerank_leaves_out_keys_that_are_not_nodes(make, kwarg, values):
+    """As NetworkX does, which reads the dict at each node."""
+    assert _as_networkx(nx.pagerank, make(), **{kwarg: values})
+
+
+@NX_DIVIDES_BY_ZERO
+@pytest.mark.parametrize("make", [_weighted_with_a_dangling_node, _nothing_dangles])
+@SUMS_TO_ZERO
+def test_google_matrix_leaves_a_personalization_that_sums_to_zero_to_networkx(make, values):
+    """NetworkX raises ZeroDivisionError, with no message."""
+    G = make()
+    values = dict.fromkeys(G, 0.0) if values == "zeros" else values
+    assert not _as_networkx(nx.google_matrix, G, personalization=values)
+
+
+@NX_DIVIDES_BY_ZERO
+@SUMS_TO_ZERO
+def test_google_matrix_leaves_dangling_values_that_sum_to_zero_to_networkx(values):
+    """NetworkX's dangling row is NaN, where a node dangles; elsewhere it reads no such row."""
+    G = _weighted_with_a_dangling_node()
+    values = dict.fromkeys(G, 0.0) if values == "zeros" else values
+    assert not _as_networkx(nx.google_matrix, G, dangling=values)
+    assert _as_networkx(nx.google_matrix, _nothing_dangles(), dangling=values)
+
+
+@NX_DIVIDES_BY_ZERO
+@pytest.mark.parametrize("kwarg", ["personalization", "dangling"])
+@pytest.mark.parametrize(
+    "values",
+    [{1: float("nan"), 2: 1.0}, {1: float("inf"), 2: 1.0}, {1: -float("inf"), 2: 1.0}],
+    ids=["nan", "inf", "-inf"],
+)
+def test_google_matrix_leaves_values_that_sum_to_inf_or_nan_to_networkx(kwarg, values):
+    """NetworkX's matrix has NaN where these values are divided by their sum."""
+    assert not _as_networkx(nx.google_matrix, _weighted_with_a_dangling_node(), **{kwarg: values})
+
+
+@pytest.mark.parametrize("make", [_weighted_with_a_dangling_node, _nothing_dangles])
+@pytest.mark.parametrize("kwarg", ["personalization", "dangling"])
+@pytest.mark.parametrize(
+    "values", [{1: 1.0, 99: 5.0}, {1: 1.0, 2: 3.0, 99: -1.0}], ids=["positive", "negative"]
+)
+def test_google_matrix_leaves_out_keys_that_are_not_nodes(make, kwarg, values):
+    assert _as_networkx(nx.google_matrix, make(), **{kwarg: values})
+
+
+def _tiny_out_weights(w):
+    """Out-weights of `w` on a cycle, and 0 with two of them; 3 dangles."""
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, w), (1, 2, w), (2, 0, w), (0, 3, w)])
+    return G
+
+
+def _one_tiny_out_weight(w):
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, 1.0), (1, 2, w), (2, 0, 1.0)])
+    return G
+
+
+TINY = pytest.mark.parametrize("w", [1e-320, 5e-309, 5.5e-309, 6e-309, 1e-300])
+
+
+@TINY
+@pytest.mark.parametrize("make", [_tiny_out_weights, _one_tiny_out_weight])
+def test_pagerank_divides_by_tiny_out_weight_sums_as_networkx(make, w):
+    """1 / sum passes the largest float below about 5.56e-309, and 0.85 / sum below 4.72e-309.
+
+    NetworkX takes 1 / sum, so between the two its ranks turn inf and it fails to converge.
+    """
+    assert _as_networkx(nx.pagerank, make(w))
+
+
+@TINY
+@pytest.mark.parametrize("make", [_tiny_out_weights, _one_tiny_out_weight])
+def test_google_matrix_divides_by_tiny_out_weight_sums_as_networkx(make, w):
+    """NetworkX divides each row by its sum, where 0.85 / sum times an entry would be inf."""
+    assert _as_networkx(nx.google_matrix, make(w))
+
+
+@pytest.mark.parametrize("func", [nx.pagerank, nx.google_matrix])
+@pytest.mark.parametrize(
+    "values", [{1: 1e-320}, {1: 5e-309}, {1: 1e-320, 2: 1e-320}], ids=["1e-320", "5e-309", "two"]
+)
+def test_dangling_values_with_a_tiny_sum_are_divided_as_networkx(func, values):
+    """Each value over their sum is at most 1, where 0.85 over the sum passes the largest float."""
+    assert _as_networkx(func, _weighted_with_a_dangling_node(), dangling=values)
+
+
+@pytest.mark.parametrize("kwarg", ["nstart", "personalization", "dangling"])
+def test_pagerank_kernel_raises_where_a_vector_sums_to_zero(kwarg):
+    from graphblas_algorithms import algorithms
+
+    G = DiGraph.from_networkx(_weighted_with_a_dangling_node(), weight="weight")
+    v = G.dict_to_vector({1: 1.0, 2: -1.0}, dtype=float)
+    with pytest.raises(ZeroDivisionError, match=f"{kwarg} sums to 0"):
+        algorithms.pagerank(G, **{kwarg: v})
+    if kwarg != "nstart":
+        with pytest.raises(ZeroDivisionError, match=f"{kwarg} sums to 0"):
+            algorithms.google_matrix(G, **{kwarg: v})

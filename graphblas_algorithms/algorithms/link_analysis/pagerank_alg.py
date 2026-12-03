@@ -2,7 +2,7 @@ from math import nan
 
 import numpy as np
 from graphblas import Matrix, Vector, binary, monoid
-from graphblas.semiring import plus_first, plus_times
+from graphblas.semiring import any_rdiv, plus_first, plus_times
 
 from graphblas_algorithms import Graph
 
@@ -65,7 +65,10 @@ def pagerank(
     # Fold alpha constant into S
     if row_degrees is None:
         row_degrees = nonzero_out_weight_sums(A)
-    S = (alpha / row_degrees).new(name="S")
+    # 1 / sum first, as NetworkX takes it: below about 5.6e-309 it passes the largest float,
+    # where alpha / sum may not, and NetworkX's ranks turn inf or NaN.
+    S = (1.0 / row_degrees).new(name="S")
+    S *= alpha
 
     if (iso_value := G.get_property("iso_value")) is not None:
         # Fold iso-value of A into S
@@ -82,9 +85,12 @@ def pagerank(
         dangling_mask(mask=~S.S) << 1.0
         # Fold alpha constant into dangling_weights (or dangling_mask)
         if dangling is not None:
-            dangling_weights = (alpha / dangling.reduce().get(0) * dangling).new(
-                name="dangling_weights"
-            )
+            denom = dangling.reduce().get(0)
+            if denom == 0:
+                raise ZeroDivisionError("dangling sums to 0")
+            # Divided first, as in NetworkX: alpha over a tiny sum can pass the largest float
+            dangling_weights = (dangling / denom).new(name="dangling_weights")
+            dangling_weights *= alpha
         elif personalization is None:
             # Fast case (and common case); is iso-valued
             dangling_mask(mask=dangling_mask.S) << alpha * p
@@ -156,19 +162,23 @@ def google_matrix(
         if dangling is not None:
             if ids is not None:
                 dangling = dangling[ids].new(name="dangling")
-            dangling_weights = (1.0 / dangling.reduce().get(0) * dangling).new(
-                mask=dangling.V, name="dangling_weights"
-            )
+            denom = dangling.reduce().get(0)
+            if denom == 0:
+                raise ZeroDivisionError("dangling sums to 0")
+            # Divided, as in NetworkX: 1 over a tiny sum can pass the largest float
+            dangling_weights = (dangling / denom).new(mask=dangling.V, name="dangling_weights")
             A << binary.first(empty_rows.outer(dangling_weights) | A)
         elif personalization is None:
             A << binary.first((p * empty_rows) | A)
         else:
             A << binary.first(empty_rows.outer(p) | A)
 
+    # Each row divided by its sum, as in NetworkX: 1 or alpha over a tiny sum can pass the
+    # largest float, and the row would turn inf
     scale = A.reduce_rowwise(monoid.plus).new(float)
     rows, sums = scale.to_coo()
-    scale << alpha / scale
-    A << scale * A
+    A << any_rdiv(scale.diag() @ A)
+    A *= alpha
     p *= 1 - alpha
     if personalization is None:
         # Add a scalar everywhere, which makes A dense
