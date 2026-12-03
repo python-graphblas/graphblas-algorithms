@@ -171,6 +171,11 @@ _ADDITIONAL_DOCS = {
         "memory stays bounded."
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
+    "number_of_walks": (
+        "Counts from 2**63, where NetworkX's int64 wraps (to negative counts), are exact here up\n"
+        "to 2**64; OverflowError is raised where a count could reach 2**64. A `walk_length` that\n"
+        "is not an int is left to NetworkX."
+    ),
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'

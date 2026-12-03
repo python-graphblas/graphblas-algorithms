@@ -27,6 +27,7 @@ from .traversal import *
 from .tree import *
 from .triads import *
 from .tournament import is_tournament
+from .walks import *
 from .wiener import *
 
 from . import centrality

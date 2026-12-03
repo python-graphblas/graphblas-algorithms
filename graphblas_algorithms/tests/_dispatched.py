@@ -178,6 +178,7 @@ CALLS = {
     "normalized_laplacian_matrix": ("undirected", ()),
     "number_connected_components": ("undirected", ()),
     "number_of_isolates": ("undirected", ()),
+    "number_of_walks": ("directed", (3,)),
     "number_weakly_connected_components": ("directed", ()),
     "onion_layers": ("undirected", ()),
     "out_degree_centrality": ("directed", ()),
