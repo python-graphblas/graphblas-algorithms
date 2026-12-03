@@ -21,13 +21,19 @@ _Declared = namedtuple(
 )
 
 
+# Graph-returning names whose result is built from the NetworkX graph a conversion came from,
+# so that it keeps that graph's own data, nodes' included; the matrix gives only the weights.
+_BUILT_FROM_SOURCE = frozenset({"maximum_spanning_tree", "minimum_spanning_tree"})
+
+
 @functools.cache
 def _declared(name):
     """What the running NetworkX declares for `name`, read once from its dispatch registry.
 
     - `signature`: of the function NetworkX dispatches, to read a call's arguments by name.
     - `attribute_parameters`: the parameters that name an edge attribute to read.
-    - `rebuilds_input`: the result is a graph that keeps its input's data.
+    - `rebuilds_input`: the result is a graph that keeps its input's data, rebuilt from the
+      matrix (not so for `_BUILT_FROM_SOURCE`).
     - `preserves_edge_attrs`: NetworkX asks the conversion to carry the input's edge data.
     - `returns_graph`: the result is a graph.
 
@@ -50,8 +56,14 @@ def _declared(name):
     if name == "ego_graph":
         # It keeps every edge attribute, so it declares none, yet `distance` names one.
         attribute_parameters = ("distance",)
+    elif name in _BUILT_FROM_SOURCE:
+        attribute_parameters = ("weight",)  # the same: they keep every attribute, read one
     # NetworkX before 3.7 declares no preserve flags for `reverse`, whose result keeps its data.
-    rebuilds_input = func._returns_graph and (bool(preserve) or name == "reverse")
+    rebuilds_input = (
+        func._returns_graph
+        and (bool(preserve) or name == "reverse")
+        and name not in _BUILT_FROM_SOURCE
+    )
     return _Declared(
         inspect.signature(func.orig_func),
         attribute_parameters,
@@ -437,6 +449,10 @@ class Dispatcher:
 
     mod = nxapi.tree
     # ==============
+    maximum_spanning_edges = mod.mst.maximum_spanning_edges
+    maximum_spanning_tree = mod.mst.maximum_spanning_tree
+    minimum_spanning_edges = mod.mst.minimum_spanning_edges
+    minimum_spanning_tree = mod.mst.minimum_spanning_tree
     is_arborescence = mod.recognition.is_arborescence
     is_branching = mod.recognition.is_branching
     is_forest = mod.recognition.is_forest
@@ -468,6 +484,7 @@ class Dispatcher:
         graph_name=None,
     ):
         from .classes import DiGraph, Graph
+        from .classes._utils import remember_source
 
         # Each refusal is a NotImplementedError, the one exception NetworkX falls back on here.
         if not hasattr(graph, "is_directed") or not hasattr(graph, "adj"):
@@ -479,6 +496,7 @@ class Dispatcher:
                 "graphblas-algorithms does not support multigraphs: a GraphBLAS matrix "
                 "holds one value per node pair, so parallel edges would be combined"
             )
+        source = graph
         graph = _materialize_virtual_adjacency(graph)
 
         if node_attrs:
@@ -524,6 +542,9 @@ class Dispatcher:
         # ask for on `reverse` when its conversion cache is off.
         if preserve_graph_attrs or declared.rebuilds_input:
             G.graph.update(graph.graph)
+        if graph is source:
+            # A snapshot's data dicts are not the caller's, so only a graph read as it is counts.
+            remember_source(G, graph)
         return G
 
     @staticmethod
@@ -590,6 +611,22 @@ class Dispatcher:
         if hook is not None and (reason := hook(bound)) is not None:
             return reason
         return True
+
+    @staticmethod
+    def should_run(name, args, kwargs):
+        """True if serving `name` here should be faster than NetworkX, else the reason not.
+
+        NetworkX asks only where it would convert a graph to call this backend, after `can_run`
+        said yes. A wrapper's own rule is its `_should_run` attribute, set with
+        `nxapi._utils.should_run`.
+        """
+        hook = getattr(getattr(Dispatcher, name, None), "_should_run", None)
+        if hook is None:
+            return True
+        bound = _bound_args(name, args, kwargs)
+        if bound is None or (reason := hook(bound)) is None:
+            return True
+        return reason
 
     @staticmethod
     def on_start_tests(items):

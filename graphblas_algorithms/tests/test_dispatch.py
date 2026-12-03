@@ -10,7 +10,12 @@ import pytest
 from networkx.utils.backends import _registered_algorithms
 
 from graphblas_algorithms.classes import DiGraph, Graph
-from graphblas_algorithms.interface import Dispatcher, _declared, _materialize_virtual_adjacency
+from graphblas_algorithms.interface import (
+    _BUILT_FROM_SOURCE,
+    Dispatcher,
+    _declared,
+    _materialize_virtual_adjacency,
+)
 from graphblas_algorithms.tests._dispatched import dispatcher_functions
 
 
@@ -489,19 +494,27 @@ GRAPH_RETURNING = tuple(
     name for name in sorted(dispatcher_functions()) if _registered_algorithms[name]._returns_graph
 )
 REBUILDS_ITS_INPUT = tuple(name for name in GRAPH_RETURNING if _declared(name).rebuilds_input)
-KEEPS_NO_DATA = tuple(name for name in GRAPH_RETURNING if not _declared(name).rebuilds_input)
+KEEPS_NO_DATA = tuple(
+    name
+    for name in GRAPH_RETURNING
+    if not _declared(name).rebuilds_input and name not in _BUILT_FROM_SOURCE
+)
 
 
 @pytest.mark.parametrize("name", GRAPH_RETURNING)
 def test_a_name_rebuilds_its_input_exactly_when_networkx_keeps_its_data(name):
-    """The split the rebuild refusal rests on, put to NetworkX for every graph-returning name."""
+    """The split the rebuild refusal rests on, put to NetworkX for every graph-returning name.
+
+    A name built from the NetworkX graph itself keeps its data without a rebuild.
+    """
     result = _registered_algorithms[name](*operands(name, every_kind_of_data), backend="networkx")
     keeps = (
         any(data for *_edge, data in result.edges(data=True))
         or any(data for _node, data in result.nodes(data=True))
         or bool(result.graph)
     )
-    assert _declared(name).rebuilds_input == keeps
+    assert (_declared(name).rebuilds_input or name in _BUILT_FROM_SOURCE) == keeps
+    assert not (_declared(name).rebuilds_input and name in _BUILT_FROM_SOURCE)
 
 
 @pytest.mark.parametrize("build", [two_edge_attributes, node_attributes], ids=["edge", "node"])

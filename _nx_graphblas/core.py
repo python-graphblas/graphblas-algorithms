@@ -97,6 +97,27 @@ _CORE_SUBGRAPH = (
     "A precomputed `core_number`, or a `k` that is not a real number, is left to NetworkX."
 )
 
+# The spanning-tree names: what may differ from NetworkX, and what is left to it.
+_SPANNING = (
+    "Where weights tie, the forest may differ from NetworkX's whichever `algorithm` is named;\n"
+    "its total weight is the same. Equal weights are taken by their ends in node order, on\n"
+    "every platform; Kruskal takes them in `G.edges()` order, so its forest is the same where\n"
+    "each node's neighbors were added in node order. Left to NetworkX: an int past 2**53 held\n"
+    "as a float that ties another weight, complex weights, an infinite weight with Boruvka\n"
+    '(which leaves such an edge out), and a NaN self-loop with `algorithm="prim"`.'
+)
+_SPANNING_DATA = (
+    "Also left to NetworkX: a graph whose edges carry more than one attribute, or the weight\n"
+    "on some edges only, and one of fewer than 800000 edges, where NetworkX is faster."
+)
+_SPANNING_EDGES = (
+    "The edges come lightest first (heaviest first for the maximum), and a NaN weight raises\n"
+    "when they are first asked for, naming one NaN edge. With `data=True`, also left to\n"
+    "NetworkX: a graph whose edges carry more than one attribute, or the weight on some edges\n"
+    "only, and one of fewer than 800000 edges (200000 with `data=False`), where NetworkX is\n"
+    "faster."
+)
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
@@ -170,6 +191,10 @@ _ADDITIONAL_DOCS = {
         "neighbors induce long paths (the hub of a wheel) is no faster than in NetworkX; the\n"
         "memory stays bounded."
     ),
+    "maximum_spanning_edges": _SPANNING + "\n" + _SPANNING_EDGES,
+    "maximum_spanning_tree": _SPANNING + "\n" + _SPANNING_DATA,
+    "minimum_spanning_edges": _SPANNING + "\n" + _SPANNING_EDGES,
+    "minimum_spanning_tree": _SPANNING + "\n" + _SPANNING_DATA,
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,
