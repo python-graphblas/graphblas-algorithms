@@ -1,3 +1,4 @@
+import numbers
 from math import ceil
 
 import numpy as np
@@ -221,18 +222,34 @@ def bfs_layers(G, sources):
 
 
 def descendants_at_distance(G, source, distance):
+    """The nodes on the level `i` of a walk from `source` for which `i == distance`.
+
+    NetworkX's test, level by level, so a float or a fraction equal to a level gives it, and a
+    distance no level equals gives no node: one below 0, between two levels, infinite, NaN, or
+    not a number. A real number stops the walk once the levels pass it.
+    """
     index = G._key_to_id[source]
     A = G.get_property("offdiag")
     n = A.nrows
-    q = Vector(bool, size=n, name=f"descendants_at_distance_{distance}")
+    q = Vector(bool, size=n, name="descendants_at_distance")
     q[index] = True
-    if distance == 0:
+    ordered = isinstance(distance, numbers.Real)
+    if ordered and not distance >= 0:
+        # Below 0, -inf or NaN: no level equals it.
+        q.clear()
         return q
     v = _visited(Vector(bool, size=n, name="bfs_seen"))
     any_pair_bool = any_pair[bool]
-    for _i in range(1, distance + 1):
+    level = 0
+    while True:
+        if level == distance:  # NetworkX's test, which a NumPy array answers by its truth
+            return q
+        if ordered and level > distance:
+            break  # between two levels
         v(q.S) << True
         q(~v.S, replace) << any_pair_bool(q @ A)
         if q.nvals == 0:
-            break
+            return q  # past the last level
+        level += 1
+    q.clear()
     return q

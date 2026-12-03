@@ -238,8 +238,8 @@ def bfs_layers(G, sources):
 
 def descendants_at_distance(G, source, distance):
     G = to_graph(G)
-    try:
-        v = algorithms.descendants_at_distance(G, source, distance)
-    except KeyError as e:
-        raise NetworkXError(f"The node {e.args[0]} is not in the graph.") from e
+    if not _has(G._key_to_id, source):
+        # NetworkX's `source not in G`, which is False for an unhashable source too
+        raise NetworkXError(f"The node {source} is not in the graph.")
+    v = algorithms.descendants_at_distance(G, source, distance)
     return G.vector_to_nodeset(v)
