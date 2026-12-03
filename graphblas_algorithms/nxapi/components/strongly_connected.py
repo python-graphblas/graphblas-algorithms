@@ -12,6 +12,7 @@ from ..exception import NetworkXPointlessConcept
 __all__ = [
     "condensation",
     "is_strongly_connected",
+    "kosaraju_strongly_connected_components",
     "number_strongly_connected_components",
     "strongly_connected_components",
 ]
@@ -34,6 +35,26 @@ def number_strongly_connected_components(G):
 
 @not_implemented_for("undirected")
 def strongly_connected_components(G):
+    G = to_directed_graph(G)
+    yield from algorithms.strongly_connected_components(G)
+
+
+def _no_source(bound):
+    if bound.get("source") is not None:
+        # NetworkX dev keeps the walk to the nodes that reach `source`; 3.7 and earlier step
+        # past them, so their sets depend on the order of the walk.
+        return (
+            "kosaraju_strongly_connected_components from a source differs between NetworkX "
+            "versions; networkx serves it"
+        )
+    return None
+
+
+@can_run(_no_source)
+@not_implemented_for("undirected")
+def kosaraju_strongly_connected_components(G, source=None):
+    if (reason := _no_source({"source": source})) is not None:
+        raise NotImplementedError(reason)
     G = to_directed_graph(G)
     yield from algorithms.strongly_connected_components(G)
 
