@@ -164,6 +164,7 @@ graphblas_algorithms.nxapi
 │   │   └── is_partition
 │   └── quality
 │       ├── inter_community_edges
+│       ├── inter_community_non_edges
 │       ├── intra_community_edges
 │       ├── modularity
 │       ├── overlapping_modularity
@@ -247,6 +248,8 @@ graphblas_algorithms.nxapi
 │   └── resource_allocation_index
 ├── lowest_common_ancestors
 │   └── lowest_common_ancestor
+├── moral
+│   └── moral_graph
 ├── operators
 │   ├── binary
 │   │   ├── compose
