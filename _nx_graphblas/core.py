@@ -124,6 +124,16 @@ _ADDITIONAL_DOCS = {
     ),
     "center": _ECCENTRICITY_BOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
+    "closeness_vitality": (
+        "A Wiener index is infinite unless every node reaches every node, so a node whose\n"
+        "removal disconnects the rest gets -inf, and on a disconnected graph inf or nan, as in\n"
+        "NetworkX. Weights are served when Python ints or floats, at least 0, and not NaN on an\n"
+        "edge between two nodes; inf is added as NetworkX adds it, and other weights are left\n"
+        "to NetworkX. Integer weights raise OverflowError where the number of nodes cubed\n"
+        "times the largest could reach 2**63. With ints mixed with floats a value is a float\n"
+        "where NetworkX's can be an int (3.0 for 3). A graph of fewer than two nodes is left to\n"
+        "NetworkX."
+    ),
     "common_neighbor_centrality": (
         "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
     ),

@@ -91,6 +91,7 @@ CALLS = {
     # off it, raise on a graph in pieces.
     "center": ("tournament", ()),
     "closeness_centrality": ("undirected", ()),
+    "closeness_vitality": ("tournament", ()),
     "clustering": ("undirected", ()),
     "common_neighbor_centrality": ("undirected", ([(0, 1), (0, 4)],)),
     # Unweighted: the complement's new edges would have no weight to carry.

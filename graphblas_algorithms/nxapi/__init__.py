@@ -26,6 +26,7 @@ from .structuralholes import *
 from .traversal import *
 from .tree import *
 from .triads import *
+from .vitality import *
 from .tournament import is_tournament
 from .wiener import *
 

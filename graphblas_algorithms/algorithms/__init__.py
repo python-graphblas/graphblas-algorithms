@@ -26,4 +26,5 @@ from .tournament import *
 from .traversal import *
 from .tree import *
 from .triads import *
+from .vitality import *
 from .wiener import *
