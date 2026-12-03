@@ -408,8 +408,11 @@ class Dispatcher:
     all_pairs_dijkstra_path_length = mod.weighted.all_pairs_dijkstra_path_length
     bellman_ford_path = mod.weighted.bellman_ford_path
     bellman_ford_path_length = mod.weighted.bellman_ford_path_length
+    dijkstra_path_length = mod.weighted.dijkstra_path_length
+    multi_source_dijkstra_path_length = mod.weighted.multi_source_dijkstra_path_length
     negative_edge_cycle = mod.weighted.negative_edge_cycle
     single_source_bellman_ford_path_length = mod.weighted.single_source_bellman_ford_path_length
+    single_source_dijkstra_path_length = mod.weighted.single_source_dijkstra_path_length
 
     mod = nxapi.simple_paths
     # ======================
@@ -591,6 +594,22 @@ class Dispatcher:
         if hook is not None and (reason := hook(bound)) is not None:
             return reason
         return True
+
+    @staticmethod
+    def should_run(name, args, kwargs):
+        """True if serving `name` here should be faster than NetworkX, else the reason not.
+
+        NetworkX asks only where it would convert a graph to call this backend, after `can_run`
+        said yes. A wrapper's own rule is its `_should_run` attribute, set with
+        `nxapi._utils.should_run`.
+        """
+        hook = getattr(getattr(Dispatcher, name, None), "_should_run", None)
+        if hook is None:
+            return True
+        bound = _bound_args(name, args, kwargs)
+        if bound is None or (reason := hook(bound)) is None:
+            return True
+        return reason
 
     @staticmethod
     def on_start_tests(items):

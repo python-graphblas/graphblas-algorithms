@@ -14,7 +14,9 @@ __all__ = [
     "bellman_ford_path",
     "bellman_ford_path_length",
     "bellman_ford_path_lengths",
+    "dijkstra_path_length",
     "dijkstra_path_lengths",
+    "multi_source_dijkstra_path_length",
     "negative_edge_cycle",
     "single_source_bellman_ford_path_length",
 ]
@@ -458,3 +460,53 @@ def dijkstra_path_lengths(G, nodes=None, *, cutoff=None):
             lengths = vals[lo:hi]
             lengths[0] = 0  # NetworkX's integer 0 for the source
             yield src, cols[lo:hi], lengths
+
+
+def _dijkstra_vector(G, ids, *, cutoff=None, dst_id=None):
+    """The least length from any node in `ids` to each node it reaches within `cutoff`.
+
+    A walk is relaxed one edge a round from the nodes whose length improved in the last one,
+    as in `bellman_ford_path_lengths`, but from all of `ids` at once. With `dst_id`, a walk
+    longer than the length found to it is dropped, so only its length is then the least.
+    """
+    A = G.get_property("offdiag")
+    dtype = _length_dtype(G, A)
+    cutoff = _dijkstra_cutoff(cutoff, lookup_dtype(dtype).np_type)
+    n = A.nrows
+    d = Vector.from_coo(np.unique(ids), 0, dtype, size=n, name="dijkstra_path_length")
+    cur = d.dup(name="cur")
+    mask = Vector(bool, n, name="mask")
+    one = unary.one[bool]
+    for _i in range(n - 1):
+        cur << min_plus[dtype](cur @ A)
+        if cutoff is not None:
+            cur << select.valuele(cur, cutoff)
+        mask << one(cur)
+        mask(binary.second) << binary.lt(cur & d)
+        cur(mask.V, replace) << cur
+        if cur.nvals == 0:
+            break
+        d(cur.S) << cur
+        if dst_id is not None:
+            # Weights are not negative, so no walk past this length makes a shorter one.
+            cutoff = cur.get(dst_id, cutoff)
+    return d
+
+
+def multi_source_dijkstra_path_length(G, sources, *, cutoff=None):
+    """A Vector of the least length from any of `sources` to each node within `cutoff`.
+
+    Each source is at 0, whatever `cutoff` is. Where no weight is negative or NaN these are the
+    lengths NetworkX's Dijkstra gives; elsewhere its lengths follow the order of its walk.
+    """
+    return _dijkstra_vector(G, G.list_to_ids(sources), cutoff=cutoff)
+
+
+def dijkstra_path_length(G, source, target):
+    """The least length from `source` to `target`, as `multi_source_dijkstra_path_length`."""
+    src_id = G._key_to_id[source]
+    dst_id = G._key_to_id[target]
+    d = _dijkstra_vector(G, [src_id], dst_id=dst_id).get(dst_id)
+    if d is None:
+        raise NoPath(f"node {target} not reachable from {source}")
+    return d
