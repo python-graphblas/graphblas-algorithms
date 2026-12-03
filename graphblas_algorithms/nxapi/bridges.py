@@ -24,27 +24,36 @@ def _check_root(G, root):
         raise NodeNotFound(f"Root node {root} is not in graph")
 
 
-def _faster_from(name, what, *floors):
+def _faster_from(name, what, *floors, unless=None):
     """A `should_run` rule for `name`: serve a NetworkX graph past one of `floors`.
 
     A floor is `(nodes, edges per node)`. NetworkX is the rival, as a decline goes to it; the
     cost weighed is the dispatched call's, conversion included. Converting costs about what
     NetworkX's whole search does, edge for edge, so a call that must convert wins only on large
-    graphs with edges to spare, and on a forest (fewer edges than nodes) not at all. A call
-    NetworkX will give a cached conversion is served from 10000 nodes. With `root`, NetworkX
+    graphs with edges to spare, and on a forest (fewer edges than nodes) not at all; with no
+    floors, never. A call NetworkX will give a cached conversion is served from 10000 nodes.
+    `unless(G)`, if given, is the reason to leave a NetworkX graph the rule would serve to
+    NetworkX all the same, or None. With `root`, NetworkX
     searches `root`'s component alone, whose size no rule sees before a walk, so such a call is
     served on a cached conversion, or where NetworkX's own `bridges` would have the graph
     converted all the same: it finds the component with the dispatched
     `node_connected_component`, which this backend serves wherever it is in that name's
     priority. Not a view there: NetworkX keeps a view's conversion when the graph under it
     changes, and takes only the component's nodes from that call, so a stale conversion would
-    mislead this backend's search alone. Measured on paths, trees, random graphs, grids,
-    Watts-Strogatz and Barabasi-Albert graphs of 1e3 to 1e6 nodes, with NetworkX's output read
-    in full.
+    mislead this backend's search alone. Measured for each name on paths, trees, random graphs,
+    grids, Watts-Strogatz and Barabasi-Albert graphs of 1e3 to 1e6 nodes (for the blocks, also
+    cycles, barbells and a dense random graph), with NetworkX's output read in full.
     """
-    least = min(nodes for nodes, _ in floors)
+    least = min((nodes for nodes, _ in floors), default=None)
 
     def rule(bound):
+        reason = weigh(bound)
+        G = bound["G"]
+        if reason is None and unless is not None and isinstance(G, nx.Graph):
+            return unless(G)
+        return reason
+
+    def weigh(bound):
         G = bound["G"]
         if not isinstance(G, nx.Graph):
             return None
@@ -69,7 +78,7 @@ def _faster_from(name, what, *floors):
                 f"networkx finds {what} in this graph of {n} nodes sooner than graphblas, "
                 "even from the conversion networkx holds"
             )
-        if n >= least:
+        if least is not None and n >= least:
             # Half the neighbors listed (a self-loop counts half): G.number_of_edges() takes 20
             # times as long, about 0.2 s on a graph of 1e6 nodes.
             m = sum(map(len, G._adj.values())) / 2

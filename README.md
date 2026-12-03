@@ -172,6 +172,11 @@ graphblas_algorithms.nxapi
 │       ├── overlapping_modularity
 │       └── partition_quality
 ├── components
+│   ├── biconnected
+│   │   ├── articulation_points
+│   │   ├── biconnected_component_edges
+│   │   ├── biconnected_components
+│   │   └── is_biconnected
 │   ├── connected
 │   │   ├── connected_components
 │   │   ├── is_connected

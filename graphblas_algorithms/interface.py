@@ -276,6 +276,10 @@ class Dispatcher:
 
     mod = nxapi.components
     # ====================
+    articulation_points = mod.biconnected.articulation_points
+    biconnected_component_edges = mod.biconnected.biconnected_component_edges
+    biconnected_components = mod.biconnected.biconnected_components
+    is_biconnected = mod.biconnected.is_biconnected
     connected_components = mod.connected.connected_components
     is_connected = mod.connected.is_connected
     node_connected_component = mod.connected.node_connected_component
