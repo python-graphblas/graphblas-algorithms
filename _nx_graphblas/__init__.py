@@ -53,6 +53,7 @@ _functions = (
     "center",
     "closeness_centrality",
     "clustering",
+    "cn_soundarajan_hopcroft",
     "common_neighbor_centrality",
     "complement",
     "compose",
@@ -152,6 +153,7 @@ _functions = (
     "partition_quality",
     "periphery",
     "preferential_attachment",
+    "ra_index_soundarajan_hopcroft",
     "radius",
     "reciprocity",
     "resource_allocation_index",
@@ -171,6 +173,7 @@ _functions = (
     "volume",
     "weakly_connected_components",
     "wiener_index",
+    "within_inter_cluster",
     # END: functions
 )
 
@@ -217,6 +220,7 @@ _additional_docs = {
     "bfs_successors": "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n`sort_neighbors` is left to NetworkX.",
     "center": '`usebounds` bounds the eccentricities on an undirected graph whose lengths are integers;\nelsewhere every one is computed. The null graph is left to NetworkX.\nLengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found".\nInteger weights are left to NetworkX where the number of nodes times the heaviest absolute\nweight reaches 2**62, as a length could then pass 2**63.',
     "closeness_centrality": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found".',
+    "cn_soundarajan_hopcroft": "The triples come in NetworkX's order. A node without the community raises\nNetworkXAlgorithmError when the pair that looks it up is reached, as there. Left to\nNetworkX: a `community` that is None, callable or unhashable; communities other than\nints, floats, complex numbers, strings, bytes, None and tuples or frozensets of them,\nnumpy's values among them; a graph class with its own `adjacency` or `nodes`; and a\nfirst failing pair with two or more common neighbors without the community, of which\nNetworkX names the first in its sets' order (with every non-edge, a node with a community\nand two or more neighbors without one).",
     "common_neighbor_centrality": "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX.",
     "compose": "Edge weights come back in the one type their matrix holds: mixed ints and floats as\nfloats (1 as 1.0), bools mixed with numbers as numbers (True as 1 or 1.0), and NumPy\nscalars as Python numbers. Weights that would hold an int past 2**53 as a float, such as\none beside a float, or that are all ints held as floats, such as `np.uint64` beside a\nsigned int, are left to NetworkX.",
     "cut_size": "Integer weights are left to NetworkX where their absolute values sum to 2**63 or more.\nWith `weight`, an iterator `S` or `T` is left to NetworkX.",
@@ -249,6 +253,7 @@ _additional_docs = {
     "node_degree_xy": 'The pairs come by edge, both ends in node order, not in NetworkX\'s adjacency order.\nNetworkX\'s own `degree_mixing_dict` takes these degrees as keys.\nA weighted degree is an int where the weights are all integers, and a float where any is\na float; NetworkX adds up an int for a node whose own weights are all integers, or that\nhas none, so there an equal float stands for its int.\nOn a directed graph, an `x` or `y` other than "in" or "out" is left to NetworkX, as are\ncomplex weights and float weights whose sums FP64 could round: the weighted degrees are\nkeys, so the weights must all be multiples of one power of two whose sums stay below\n2**52 of it, so that each weighted degree is NetworkX\'s, bit for bit.\nInteger weights are left to NetworkX where a weighted degree could reach 2**63: where the\nabsolute values one node adds (a self-loop\'s twice) sum to that.',
     "numeric_assortativity_coefficient": "The Pearson correlation of the pairs in float64, within rounding of NetworkX's. Where\nNetworkX squares ints past about 3e9 in int64, which wraps, this gives the true\ncoefficient. Values that are not real numbers, an iterator `nodes`, which NetworkX\nreads twice, and a node in `nodes` that is not in the graph are left to NetworkX; a\nnode without the attribute raises KeyError, as there.\nThe values are read from the graph as NetworkX's mixing reads them, a node without the\nattribute as None, and values a dict takes as one key are one value. Left to NetworkX:\na graph class with its own `adjacency` or `nodes`, an `attribute` that is None,\ncallable or unhashable, and values no dict can key.",
     "periphery": '`usebounds` bounds the eccentricities on an undirected graph whose lengths are integers;\nelsewhere every one is computed. The null graph is left to NetworkX.\nLengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found".\nInteger weights are left to NetworkX where the number of nodes times the heaviest absolute\nweight reaches 2**62, as a length could then pass 2**63.',
+    "ra_index_soundarajan_hopcroft": "The sums are added in another order than NetworkX's, so a score may differ from\nNetworkX's in its last bits.\nThe triples come in NetworkX's order. A node without the community raises\nNetworkXAlgorithmError when the pair that looks it up is reached, as there. Left to\nNetworkX: a `community` that is None, callable or unhashable; communities other than\nints, floats, complex numbers, strings, bytes, None and tuples or frozensets of them,\nnumpy's values among them; a graph class with its own `adjacency` or `nodes`; and a\nfirst failing pair with two or more common neighbors without the community, of which\nNetworkX names the first in its sets' order (with every non-edge, a node with a community\nand two or more neighbors without one).",
     "radius": '`usebounds` bounds the eccentricities on an undirected graph whose lengths are integers;\nelsewhere every one is computed. The null graph is left to NetworkX.\nLengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found".\nInteger weights are left to NetworkX where the number of nodes times the heaviest absolute\nweight reaches 2**62, as a length could then pass 2**63.',
     "reverse": "Edge weights come back in the one type their matrix holds: mixed ints and floats as\nfloats (1 as 1.0), bools mixed with numbers as numbers (True as 1 or 1.0), and NumPy\nscalars as Python numbers. Weights that would hold an int past 2**53 as a float, such as\none beside a float, or that are all ints held as floats, such as `np.uint64` beside a\nsigned int, are left to NetworkX.",
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\nInteger weights are left to NetworkX where the number of nodes times the heaviest absolute\nweight reaches 2**62, or where the sum over one node\'s targets could reach 2**63.',
@@ -256,6 +261,7 @@ _additional_docs = {
     "union": "Edge weights come back in the one type their matrix holds: mixed ints and floats as\nfloats (1 as 1.0), bools mixed with numbers as numbers (True as 1 or 1.0), and NumPy\nscalars as Python numbers. Weights that would hold an int past 2**53 as a float, such as\none beside a float, or that are all ints held as floats, such as `np.uint64` beside a\nsigned int, are left to NetworkX.",
     "volume": "Integer weights are left to NetworkX where their absolute values sum to 2**63 or more, or to 2**63 over the most times `S` names one node.\nWith `weight`, an iterator `S` is left to NetworkX.",
     "wiener_index": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found".\nInteger weights are left to NetworkX where the number of nodes times the heaviest absolute\nweight reaches 2**62, or where the sum over one node\'s targets could reach 2**63.',
+    "within_inter_cluster": "The ratios are NetworkX's to the last bit. A `delta` other than a Python float or an\nint below 2**52 is left to NetworkX.\nThe triples come in NetworkX's order. A node without the community raises\nNetworkXAlgorithmError when the pair that looks it up is reached, as there. Left to\nNetworkX: a `community` that is None, callable or unhashable; communities other than\nints, floats, complex numbers, strings, bytes, None and tuples or frozensets of them,\nnumpy's values among them; a graph class with its own `adjacency` or `nodes`; and a\nfirst failing pair with two or more common neighbors without the community, of which\nNetworkX names the first in its sets' order (with every non-edge, a node with a community\nand two or more neighbors without one).",
     # END: additional_docs
 }
 # fmt: on

@@ -259,10 +259,13 @@ graphblas_algorithms.nxapi
 │       └── pagerank
 ├── link_prediction
 │   ├── adamic_adar_index
+│   ├── cn_soundarajan_hopcroft
 │   ├── common_neighbor_centrality
 │   ├── jaccard_coefficient
 │   ├── preferential_attachment
-│   └── resource_allocation_index
+│   ├── ra_index_soundarajan_hopcroft
+│   ├── resource_allocation_index
+│   └── within_inter_cluster
 ├── lowest_common_ancestors
 │   └── lowest_common_ancestor
 ├── operators

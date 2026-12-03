@@ -155,20 +155,20 @@ def degree_mixing_matrix(
     return a
 
 
-def node_attribute_rule(name, *, nodes_read_twice=False):
-    """The `can_run` rule of the names that mix a node attribute along each edge."""
+def node_attribute_rule(name, *, nodes_read_twice=False, param="attribute"):
+    """The `can_run` rule of the names that read the node attribute their `param` names."""
 
     def hook(bound):
         import networkx as nx
 
-        attribute = bound["attribute"]
+        attribute = bound[param]
         if attribute is None or callable(attribute):
             # NetworkX's conversion then carries no attribute, or every one.
-            return f"{name} with `attribute` {attribute!r} is left to networkx"
+            return f"{name} with `{param}` {attribute!r} is left to networkx"
         try:
             hash(attribute)
         except TypeError:
-            return f"{name} with an unhashable `attribute` raises in networkx"
+            return f"{name} with an unhashable `{param}` raises in networkx"
         G = bound["G"]
         cls = type(G)
         if hasattr(G, "_adj") and (

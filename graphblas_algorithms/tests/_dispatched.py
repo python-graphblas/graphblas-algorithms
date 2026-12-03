@@ -103,6 +103,7 @@ CALLS = {
     "center": ("tournament", ()),
     "closeness_centrality": ("undirected", ()),
     "clustering": ("undirected", ()),
+    "cn_soundarajan_hopcroft": ("attributed", ([(0, 1), (0, 2), (1, 3)], "colour")),
     "common_neighbor_centrality": ("undirected", ([(0, 1), (0, 4)],)),
     # Unweighted: the complement's new edges would have no weight to carry.
     "complement": ("plain", ()),
@@ -205,6 +206,7 @@ CALLS = {
     "partition_quality": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "periphery": ("tournament", ()),
     "preferential_attachment": ("undirected", ([(0, 1), (0, 4)],)),
+    "ra_index_soundarajan_hopcroft": ("attributed", ([(0, 1), (0, 2), (1, 3)], "colour")),
     "radius": ("tournament", ()),
     "reciprocity": ("directed", ()),
     "resource_allocation_index": ("undirected", ([(0, 1), (0, 4)],)),
@@ -226,4 +228,5 @@ CALLS = {
     "volume": ("undirected", ([0, 1],)),
     "weakly_connected_components": ("directed", ()),
     "wiener_index": ("tournament", ()),
+    "within_inter_cluster": ("attributed", ([(0, 1), (0, 2), (1, 3)], 0.001, "colour")),
 }
