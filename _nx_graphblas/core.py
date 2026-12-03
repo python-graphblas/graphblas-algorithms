@@ -97,10 +97,20 @@ _CORE_SUBGRAPH = (
     "A precomputed `core_number`, or a `k` that is not a real number, is left to NetworkX."
 )
 
+# A graph can have several shortest paths between two nodes. NetworkX's choice follows the order
+# each node's edges were added, which a matrix does not keep.
+_ONE_SHORTEST_PATH = (
+    "Each path is a shortest path, but where there are several it may not be NetworkX's. Beside\n"
+    "each node a path holds that node's neighbor one step nearer the path's fixed end (the\n"
+    "source, or the target) that is first in node order; NetworkX's holds the one its walk came\n"
+    "from first. The nodes come by level from the fixed end, each level in node order."
+)
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
+    "all_pairs_shortest_path": _ONE_SHORTEST_PATH,
     "average_shortest_path_length": (
         'A `method` other than None, "unweighted", "dijkstra" and "bellman-ford" is left to\n'
         'NetworkX. Lengths are Bellman-Ford\'s, with `method="dijkstra"` too, so a negative edge\n'
@@ -173,10 +183,24 @@ _ADDITIONAL_DOCS = {
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _ECCENTRICITY_BOUNDS,
+    "predecessor": (
+        "Each node's predecessors are NetworkX's, all of its neighbors one step nearer the\n"
+        "source, but in node order rather than in the order NetworkX's walk reaches them. The\n"
+        "nodes come by level, each level in node order."
+    ),
     "radius": _ECCENTRICITY_BOUNDS,
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
+    "shortest_path": (
+        "Unweighted: a call with `weight` is left to NetworkX, as is a path between two nodes of\n"
+        "a NetworkX graph, since NetworkX's search from both ends costs less than a conversion.\n"
+        + _ONE_SHORTEST_PATH
+        + "\nOn a graph of this backend's own, the path between two nodes joins a walk out of\n"
+        "each end where they first meet, which may be at another node than NetworkX's."
+    ),
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
+    "single_source_shortest_path": _ONE_SHORTEST_PATH,
+    "single_target_shortest_path": _ONE_SHORTEST_PATH,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES + "\n" + _LENGTH_SUM_OVERFLOW,
 }
