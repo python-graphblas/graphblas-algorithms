@@ -125,9 +125,13 @@ dispatch pattern shown above.
 ```
 graphblas_algorithms.nxapi
 ├── bipartite
-│   └── cluster
-│       ├── butterflies
-│       └── robins_alexander_clustering
+│   ├── cluster
+│   │   ├── average_clustering (bipartite_average_clustering)
+│   │   ├── butterflies
+│   │   ├── latapy_clustering
+│   │   └── robins_alexander_clustering
+│   └── redundancy
+│       └── node_redundancy
 ├── boundary
 │   ├── edge_boundary
 │   └── node_boundary

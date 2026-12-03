@@ -235,8 +235,11 @@ class Dispatcher:
     # Begin auto-generated code: dispatch
     mod = nxapi.bipartite
     # ===================
+    bipartite_average_clustering = mod.cluster.average_clustering
     butterflies = mod.cluster.butterflies
+    latapy_clustering = mod.cluster.latapy_clustering
     robins_alexander_clustering = mod.cluster.robins_alexander_clustering
+    node_redundancy = mod.redundancy.node_redundancy
 
     mod = nxapi.boundary
     # ==================

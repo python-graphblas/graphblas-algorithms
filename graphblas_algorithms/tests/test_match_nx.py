@@ -84,16 +84,25 @@ def gb_info():
 
     from graphblas_algorithms import nxapi  # noqa: F401  (populates sys.modules)
 
+    # A function is known by where it lives, as maketree knows it: the bipartite
+    # `average_clustering` is registered as `bipartite_average_clustering`.
+    by_path = {
+        nx_to_gb_info((name, fullname(func), ""))[1]: name
+        for name, func in _registered_algorithms.items()
+        if func.__module__.startswith("networkx.")
+    }
     rv = {}  # {modulepath: {dispatchname: NameInfo}}
     for modname, module in sys.modules.items():
         cur = {}
         if not modname.startswith("graphblas_algorithms.nxapi") or "tests" in modname:
             continue
         for key, val in vars(module).items():
-            if key.startswith("_") or key not in _registered_algorithms or not callable(val):
+            if key.startswith("_") or not callable(val):
                 continue
             if getattr(val, "__module__", "").startswith("graphblas_algorithms.nxapi."):
-                cur[key] = NameInfo(key, fullname(val), f"{modname}.{key}")
+                name = by_path.get(fullname(val), key)
+                if name in _registered_algorithms:
+                    cur[name] = NameInfo(name, fullname(val), f"{modname}.{key}")
         if cur:
             rv[modname] = cur
     return rv

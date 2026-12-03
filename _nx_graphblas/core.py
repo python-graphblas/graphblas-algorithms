@@ -128,6 +128,10 @@ _ADDITIONAL_DOCS = {
         "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
         "`sort_neighbors` is left to NetworkX."
     ),
+    "bipartite_average_clustering": (
+        "A directed graph is left to NetworkX. The average is NetworkX's sum over the nodes, of\n"
+        "values within a relative 1e-12 of NetworkX's (see `latapy_clustering`)."
+    ),
     "butterflies": "A graph with self-loops is left to NetworkX.\n" + _COUNT_OVERFLOW,
     "center": _ECCENTRICITY_BOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
@@ -172,12 +176,18 @@ _ADDITIONAL_DOCS = {
     "k_corona": _CORE_SUBGRAPH,
     "k_crust": _CORE_SUBGRAPH,
     "k_shell": _CORE_SUBGRAPH,
+    "latapy_clustering": (
+        "A directed graph is left to NetworkX. A node's terms are added in the order of the\n"
+        "nodes' ids, not in NetworkX's set order, so a value can differ from NetworkX's in its\n"
+        "last bits."
+    ),
     "local_efficiency": (
         "The cost is the breadth-first levels times the chunks of walks, so a node whose\n"
         "neighbors induce long paths (the hub of a wheel) is no faster than in NetworkX; the\n"
         "memory stays bounded."
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
+    "node_redundancy": "A directed graph, or a graph with self-loops, is left to NetworkX.",
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,
     "robins_alexander_clustering": (
