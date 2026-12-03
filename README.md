@@ -124,6 +124,10 @@ dispatch pattern shown above.
 
 ```
 graphblas_algorithms.nxapi
+├── bipartite
+│   └── cluster
+│       ├── butterflies
+│       └── robins_alexander_clustering
 ├── boundary
 │   ├── edge_boundary
 │   └── node_boundary

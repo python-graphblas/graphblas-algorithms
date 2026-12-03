@@ -1,4 +1,5 @@
 from . import exceptions
+from .bipartite import *
 from .boundary import *
 from .centrality import *
 from .cluster import *

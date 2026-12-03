@@ -233,6 +233,11 @@ def _materialize_virtual_adjacency(graph):
 
 class Dispatcher:
     # Begin auto-generated code: dispatch
+    mod = nxapi.bipartite
+    # ===================
+    butterflies = mod.cluster.butterflies
+    robins_alexander_clustering = mod.cluster.robins_alexander_clustering
+
     mod = nxapi.boundary
     # ==================
     edge_boundary = mod.edge_boundary
