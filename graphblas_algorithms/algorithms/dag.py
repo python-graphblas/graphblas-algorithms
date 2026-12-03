@@ -1,6 +1,7 @@
 from graphblas import Vector, replace
 from graphblas.semiring import any_pair
 
+from ..classes._utils import current_snapshot
 from ._bfs import _bfs_plain
 
 __all__ = ["ancestors", "descendants", "is_acyclic"]
@@ -27,10 +28,10 @@ def is_acyclic(G):
     whatever survives when nothing can be peeled is on a cycle. One vector-matrix product per
     round, as many rounds as the longest path, so the answer is cached on the graph.
     """
-    cache = G._cache
+    snapshot = current_snapshot(G)  # the matrix and the cache the answer is kept in
+    cache, A = snapshot._properties, snapshot._A
     if (cached := cache.get("is_acyclic")) is not None:
         return cached
-    A = G._A
     alive = Vector(bool, size=A.nrows, name="alive")
     alive << True
     while alive.nvals > 0:

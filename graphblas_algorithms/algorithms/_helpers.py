@@ -1,5 +1,7 @@
 from graphblas import binary, dtypes, monoid, unary
 
+from ..classes._utils import current_snapshot
+
 _ADVICE = (
     "which 64-bit integers cannot hold; NetworkX computes with Python integers. Convert the "
     "weights to float, or call with backend='networkx'."
@@ -45,6 +47,8 @@ def checked_sum_type(G, kind, *, count=1):
     - "sum": the absolute values, each counted up to `count` times, must sum to less than 2**63.
     Other values are added in their own type, and never raise.
     """
+    # One snapshot throughout: the matrix, its properties and the sum cached for it agree
+    G = current_snapshot(G)
     A = G._A
     if A.dtype.np_type.kind not in "biu":
         return A.dtype
@@ -61,7 +65,9 @@ def checked_sum_type(G, kind, *, count=1):
         heaviest = max(-least.get(0), greatest.get(0))
         # The cheap bound first: the absolute sum is needed only when it fails.
         if A.nvals * heaviest * count >= 2**63:
-            total = G._cacheit("abs_sum+", _abs_sum, A)
+            cache = G._properties
+            if (total := cache.get("abs_sum+")) is None:
+                total = cache["abs_sum+"] = _abs_sum(A)
             if total * count >= 2**63:
                 times = f", counted up to {count} times," if count > 1 else ""
                 raise OverflowError(
