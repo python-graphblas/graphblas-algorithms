@@ -151,6 +151,11 @@ _ADDITIONAL_DOCS = {
     ),
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
+    "google_matrix": (
+        "Keys of `personalization` and `dangling` that are not nodes are left out, as NetworkX\n"
+        "leaves them. NetworkX divides each by its sum: where `personalization` sums to 0, inf\n"
+        "or NaN, or `dangling` does and a node dangles, the call is left to NetworkX."
+    ),
     "group_closeness_centrality": "Unweighted: a call with `weight` is left to NetworkX.",
     "gutman_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
@@ -171,6 +176,18 @@ _ADDITIONAL_DOCS = {
         "memory stays bounded."
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
+    "pagerank": (
+        "Keys of `nstart`, `personalization` and `dangling` that are not nodes are left out, as\n"
+        "NetworkX leaves them. NetworkX divides each by its sum, `dangling` even where no node\n"
+        "dangles: where one sums to 0, inf or NaN, the call is left to NetworkX.\n"
+        "Where values of both signs nearly cancel, so that dividing by their sum magnifies its\n"
+        "rounding, rounding may decide whether NetworkX's iteration stops, and its ranks: such a\n"
+        "call is left to NetworkX. The sums are each node's out-weights and those of `nstart`,\n"
+        "`personalization` and `dangling`; the magnifications, the sum of the values' sizes over\n"
+        "the size of their sum, are multiplied, and the call is left to NetworkX past\n"
+        "`sqrt(tol / 2**-52) / 100` (671 for the default `tol`). A node with three or more\n"
+        "out-weights of both signs is left to NetworkX in any case."
+    ),
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
