@@ -107,18 +107,20 @@ def test_the_null_graph(name, directed):
 
 
 @pytest.mark.parametrize("name", WEIGHTED)
-def test_a_negative_cycle_raises_as_networkxs_dijkstra_does(name):
+def test_a_negative_cycle_is_left_to_networkx(name):
     G = weighted(nx.path_graph(4), [1, -1, 2])
     with pytest.raises(ValueError, match="Contradictory paths found"):
+        getattr(nx, name)(G, weight="weight")
+    with pytest.raises(NotImplementedError):
         getattr(nx, name)(G, weight="weight", backend="graphblas")
 
 
-def test_a_directed_negative_edge_without_a_negative_cycle_is_answered():
+def test_a_directed_negative_edge_without_a_negative_cycle_is_left_to_networkx():
+    """NetworkX's Dijkstra may answer or raise here, by the order it walks."""
     G = nx.DiGraph()
     G.add_weighted_edges_from([(0, 1, 4), (1, 2, -2), (2, 0, 5), (0, 2, 1)])
-    lengths = dict(nx.floyd_warshall(G, weight="weight"))
-    expected = sum(d for row in lengths.values() for d in row.values())
-    assert nx.wiener_index(G, weight="weight", backend="graphblas") == expected
+    with pytest.raises(NotImplementedError):
+        nx.wiener_index(G, weight="weight", backend="graphblas")
 
 
 @pytest.mark.parametrize("name", ["schultz_index", "gutman_index"])

@@ -138,12 +138,16 @@ def has_negative_diagonal(G, mask=None):
         if A.dtype in NONNEGATIVE_DTYPES or A.dtype._is_udt or cache.get("has_self_edges") is False:
             cache["has_negative_diagonal"] = False
         elif (
+            # A negative weight, and none off the diagonal; a missing fact tells nothing.
             cache.get("has_negative_edges+") is True
             and cache.get("has_negative_edges-") is False
             or cache.get("has_negative_edges+") is True
-            and cache.get("min_element-", 0) >= 0
-            or cache.get("min_element+", 0) < 0
-            and cache.get("min_element+", 0) < cache.get("min_element-", 0)
+            and "min_element-" in cache
+            and cache["min_element-"] >= 0
+            or "min_element+" in cache
+            and "min_element-" in cache
+            and cache["min_element+"] < 0
+            and cache["min_element+"] < cache["min_element-"]
         ):
             cache["has_negative_diagonal"] = True
         else:

@@ -1,7 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import check_dense_nodelist
+from .._utils import check_dense_nodelist, check_finite_weights, check_float_sums
 from ..exception import NetworkXError, NetworkXUnbounded
 
 __all__ = ["floyd_warshall", "floyd_warshall_numpy", "floyd_warshall_predecessor_and_distance"]
@@ -9,6 +9,8 @@ __all__ = ["floyd_warshall", "floyd_warshall_numpy", "floyd_warshall_predecessor
 
 def floyd_warshall(G, weight="weight"):
     G = to_graph(G, weight=weight)
+    check_finite_weights(G, "floyd_warshall")
+    check_float_sums(G, "floyd_warshall")
     try:
         D = algorithms.floyd_warshall(G, is_weighted=weight is not None)
     except algorithms.exceptions.Unbounded as e:
@@ -19,6 +21,8 @@ def floyd_warshall(G, weight="weight"):
 
 def floyd_warshall_predecessor_and_distance(G, weight="weight"):
     G = to_graph(G, weight=weight)
+    check_finite_weights(G, "floyd_warshall_predecessor_and_distance")
+    check_float_sums(G, "floyd_warshall_predecessor_and_distance")
     try:
         P, D = algorithms.floyd_warshall_predecessor_and_distance(G, is_weighted=weight is not None)
     except algorithms.exceptions.Unbounded as e:
@@ -31,6 +35,8 @@ def floyd_warshall_predecessor_and_distance(G, weight="weight"):
 
 def floyd_warshall_numpy(G, nodelist=None, weight="weight"):
     G = to_graph(G, weight=weight)
+    check_finite_weights(G, "floyd_warshall_numpy")
+    check_float_sums(G, "floyd_warshall_numpy")
     if nodelist is not None:
         if not (len(nodelist) == len(G) == len(set(nodelist))):
             raise NetworkXError("nodelist must contain every node in G with no repeats.")

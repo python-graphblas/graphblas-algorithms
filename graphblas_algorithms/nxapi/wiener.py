@@ -2,21 +2,18 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import can_run
+from ._utils import can_run, check_dijkstra_weights
 from .exception import NetworkXPointlessConcept
 
 __all__ = ["gutman_index", "hyper_wiener_index", "schultz_index", "wiener_index"]
 
 
 def _answer(kernel, G):
-    """`kernel(G)`, raising what NetworkX raises for the null graph and a negative cycle."""
+    """`kernel(G)`, raising what NetworkX raises for the null graph."""
     try:
         return kernel(G)
     except algorithms.exceptions.PointlessConcept as e:
         raise NetworkXPointlessConcept(*e.args) from e
-    except algorithms.exceptions.Unbounded as e:
-        # What NetworkX's Dijkstra raises on a negative cycle.
-        raise ValueError("Contradictory paths found:", "negative weights?") from e
 
 
 def _no_node_named_weight(name):
@@ -36,6 +33,7 @@ _gutman_rule = _no_node_named_weight("gutman_index")
 
 def wiener_index(G, weight=None):
     G = to_graph(G, weight=weight)
+    check_dijkstra_weights(G, "wiener_index")
     return _answer(algorithms.wiener_index, G)
 
 
@@ -47,6 +45,7 @@ def schultz_index(G, weight=None):
     if (reason := _schultz_rule({"G": G, "weight": weight})) is not None:
         raise NotImplementedError(reason)
     G = to_graph(G, weight=weight)
+    check_dijkstra_weights(G, "schultz_index")
     return _answer(algorithms.schultz_index, G)
 
 
@@ -58,6 +57,7 @@ def gutman_index(G, weight=None):
     if (reason := _gutman_rule({"G": G, "weight": weight})) is not None:
         raise NotImplementedError(reason)
     G = to_graph(G, weight=weight)
+    check_dijkstra_weights(G, "gutman_index")
     return _answer(algorithms.gutman_index, G)
 
 
@@ -65,4 +65,5 @@ def gutman_index(G, weight=None):
 @not_implemented_for("multigraph")
 def hyper_wiener_index(G, weight=None):
     G = to_graph(G, weight=weight)
+    check_dijkstra_weights(G, "hyper_wiener_index")
     return _answer(algorithms.hyper_wiener_index, G)

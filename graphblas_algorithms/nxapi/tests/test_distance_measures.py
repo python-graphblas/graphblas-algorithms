@@ -40,6 +40,13 @@ def raised(name, G, **kwargs):
     return type(info.value), str(info.value)
 
 
+def declined(name, G, **kwargs):
+    """graphblas, called by name, leaves the call to NetworkX: here, a negative weight."""
+    with pytest.raises(NotImplementedError):
+        answer(name, G, backend="graphblas", **kwargs)
+    return True
+
+
 def weighted(G, weights=(1.0, 2.0, 3.5, 0.5)):
     H = G.copy()
     for i, (_u, _v, data) in enumerate(H.edges(data=True)):
@@ -128,13 +135,12 @@ NEGATIVE_CYCLES = {
 
 @pytest.mark.parametrize("name", ECCENTRICITY_NAMES)
 @pytest.mark.parametrize("shape", sorted(NEGATIVE_CYCLES))
-def test_a_negative_cycle_raises_what_networkx_raises(name, shape):
+def test_a_negative_cycle_is_left_to_networkx(name, shape):
     cls, edges = NEGATIVE_CYCLES[shape]
     G = cls()
     G.add_weighted_edges_from(edges, weight="cost")
-    expected = raised(name, G, weight="cost")
-    assert expected[0] is ValueError
-    assert raised(name, G, weight="cost", backend="graphblas") == expected
+    assert raised(name, G, weight="cost")[0] is ValueError
+    assert declined(name, G, weight="cost")
 
 
 def with_isolated_node():
@@ -168,7 +174,7 @@ def test_a_graph_in_pieces_raises_what_networkx_raises(name, shape, usebounds):
 )
 @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
 @pytest.mark.parametrize("cost", [1.0, 1], ids=["float", "integer"])
-def test_a_negative_cycle_in_a_later_piece_raises_what_networkx_raises(name, usebounds, cls, cost):
+def test_a_negative_cycle_in_a_later_piece_is_left_to_networkx(name, usebounds, cls, cost):
     """NetworkX walks from one node at a time, so its first walk decides which error comes first.
 
     Its bounded search (`usebounds is True`, undirected) walks first from a node of greatest
@@ -179,7 +185,8 @@ def test_a_negative_cycle_in_a_later_piece_raises_what_networkx_raises(name, use
     if cls is nx.DiGraph:
         G.add_edge(3, 2, cost=-cost)
     kwargs = {"weight": "cost"} if usebounds is None else {"weight": "cost", "usebounds": usebounds}
-    assert raised(name, G, backend="graphblas", **kwargs) == raised(name, G, **kwargs)
+    assert raised(name, G, **kwargs)
+    assert declined(name, G, **kwargs)
 
 
 @pytest.mark.parametrize("name", FROM_ECCENTRICITY)
@@ -429,17 +436,20 @@ def test_harmonic_diameter_matches_networkx(shape, weight):
 @pytest.mark.parametrize("cost", [-1.0, 0.0], ids=["negative", "zero"])
 def test_harmonic_diameter_skips_only_a_length_of_zero(cost):
     G = nx.DiGraph([(0, 1, {"cost": cost}), (1, 2, {"cost": 2.0}), (2, 0, {"cost": 1.0})])
+    if cost < 0:
+        assert declined("harmonic_diameter", G, weight="cost")
+        return
     expected = nx.harmonic_diameter(G, weight="cost")
     assert_close(nx.harmonic_diameter(G, weight="cost", backend="graphblas"), expected)
 
 
 @pytest.mark.parametrize("shape", sorted(NEGATIVE_CYCLES))
-def test_harmonic_diameter_on_a_negative_cycle_raises_what_networkx_raises(shape):
+def test_harmonic_diameter_on_a_negative_cycle_is_left_to_networkx(shape):
     cls, edges = NEGATIVE_CYCLES[shape]
     G = cls()
     G.add_weighted_edges_from(edges, weight="cost")
-    expected = raised("harmonic_diameter", G, weight="cost")
-    assert raised("harmonic_diameter", G, weight="cost", backend="graphblas") == expected
+    assert raised("harmonic_diameter", G, weight="cost")
+    assert declined("harmonic_diameter", G, weight="cost")
 
 
 def test_harmonic_diameter_declines_a_precomputed_sp():
@@ -488,21 +498,28 @@ def test_average_with_unweighted_method_ignores_the_weight():
 
 
 def test_average_of_a_negative_edge_without_a_negative_cycle():
+    """Served by Bellman-Ford; left to NetworkX by Dijkstra."""
     G = nx.DiGraph([(0, 1, {"cost": -1.0}), (1, 2, {"cost": 3.0}), (2, 0, {"cost": 1.0})])
-    for method in ["dijkstra", "bellman-ford"]:
-        expected = nx.average_shortest_path_length(G, weight="cost", method=method)
-        got = nx.average_shortest_path_length(G, weight="cost", method=method, backend="graphblas")
-        assert_close(got, expected)
+    method = "bellman-ford"
+    expected = nx.average_shortest_path_length(G, weight="cost", method=method)
+    got = nx.average_shortest_path_length(G, weight="cost", method=method, backend="graphblas")
+    assert_close(got, expected)
+    for method in [None, "dijkstra"]:
+        assert declined("average_shortest_path_length", G, weight="cost", method=method)
 
 
 @pytest.mark.parametrize("shape", sorted(NEGATIVE_CYCLES))
 @pytest.mark.parametrize("method", [None, "dijkstra", "bellman-ford"])
 def test_average_on_a_negative_cycle_raises_what_networkx_raises(shape, method):
+    """Served by Bellman-Ford; left to NetworkX by Dijkstra."""
     cls, edges = NEGATIVE_CYCLES[shape]
     G = cls()
     G.add_weighted_edges_from(edges, weight="cost")
     kwargs = {"weight": "cost", "method": method}
     expected = raised("average_shortest_path_length", G, **kwargs)
+    if method != "bellman-ford":
+        assert declined("average_shortest_path_length", G, **kwargs)
+        return
     assert raised("average_shortest_path_length", G, backend="graphblas", **kwargs) == expected
 
 
@@ -518,6 +535,9 @@ def test_average_in_pieces_raises_what_networkx_raises(shape):
         G.add_node(9)
     expected = raised("average_shortest_path_length", G, weight="cost")
     assert expected[0] is nx.NetworkXError
+    if shape not in DISCONNECTED:
+        assert declined("average_shortest_path_length", G, weight="cost")
+        return
     assert raised("average_shortest_path_length", G, weight="cost", backend="graphblas") == expected
 
 

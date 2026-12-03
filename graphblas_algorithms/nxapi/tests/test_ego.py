@@ -84,12 +84,11 @@ def test_an_absent_source_raises_node_not_found(distance):
     ids=["undirected", "undirected-int", "uniform", "directed", "self-loop", "far-self-loop"],
 )
 @pytest.mark.parametrize("radius", [1.0, 100.0])
-def test_a_negative_cycle_raises_what_networkx_raises(cls, edges, radius):
+def test_a_negative_cycle_is_left_to_networkx(cls, edges, radius):
     """NetworkX's Dijkstra meets the cycle as a contradiction and raises ValueError."""
     G = cls()
     G.add_weighted_edges_from(edges)
-    with pytest.raises(ValueError, match="Contradictory paths") as theirs:
+    with pytest.raises(ValueError, match="Contradictory paths"):
         nx.ego_graph(G, 0, radius=radius, distance="weight")
-    with pytest.raises(ValueError, match="Contradictory paths") as ours:
+    with pytest.raises(NotImplementedError):
         nx.ego_graph(G, 0, radius=radius, distance="weight", backend="graphblas")
-    assert ours.value.args == theirs.value.args

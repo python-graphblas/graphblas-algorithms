@@ -183,14 +183,13 @@ def test_a_distance_that_is_not_an_attribute_name_is_declined(name, distance):
 
 @pytest.mark.parametrize("name", sorted(NAMES))
 @pytest.mark.parametrize("cls", [nx.DiGraph, nx.Graph], ids=["directed cycle", "undirected edge"])
-def test_a_negative_cycle_raises_what_networkx_raises(name, cls):
+def test_a_negative_cycle_is_left_to_networkx(name, cls):
     edges = [(0, 1, {"cost": 1.0}), (1, 2, {"cost": -3.0}), (2, 0, {"cost": 1.0})]
     G = cls(edges if cls is nx.DiGraph else edges[:2])
-    with pytest.raises(ValueError, match="negative weights") as theirs:
+    with pytest.raises(ValueError, match="negative weights"):
         NAMES[name](G, distance="cost")
-    with pytest.raises(ValueError, match="negative weights") as ours:
+    with pytest.raises(NotImplementedError):
         NAMES[name](G, distance="cost", backend="graphblas")
-    assert (type(ours.value), str(ours.value)) == (type(theirs.value), str(theirs.value))
 
 
 @pytest.mark.parametrize("name", sorted(NAMES))
@@ -277,6 +276,10 @@ def test_harmonic_of_one_node_is_one_traversal(monkeypatch):
 def test_harmonic_skips_only_a_length_of_zero(cost):
     """NetworkX skips `d == 0`, a source's own and one across a zero-weight edge."""
     G = nx.DiGraph([(0, 1, {"cost": cost}), (1, 2, {"cost": 2.0})])
+    if cost < 0:
+        with pytest.raises(NotImplementedError):
+            nx.harmonic_centrality(G, distance="cost", backend="graphblas")
+        return
     got = nx.harmonic_centrality(G, distance="cost", backend="graphblas")
     assert_matches(got, nx.harmonic_centrality(G, distance="cost"))
     assert (got[1] == 0) is (cost == 0)
@@ -380,13 +383,12 @@ def test_closeness_of_one_node_adds_integer_lengths_in_floats(u):
     assert got == pytest.approx(want, rel=1e-12, abs=0)
 
 
-def test_closeness_scores_a_negative_total_zero():
-    """NetworkX divides only where the lengths sum above 0; node 2 is the control."""
+def test_closeness_with_a_negative_weight_is_left_to_networkx():
+    """NetworkX scores 0 where the lengths sum to 0 or less, as node 1's do here."""
     G = nx.DiGraph([(0, 1, {"cost": -1.0}), (1, 2, {"cost": 2.0})])
-    got = nx.closeness_centrality(G, distance="cost", wf_improved=False, backend="graphblas")
-    assert got[1] == 0.0
-    assert got[2] == pytest.approx(2 / 3)
-    assert_matches(got, nx.closeness_centrality(G, distance="cost", wf_improved=False))
+    assert nx.closeness_centrality(G, distance="cost", wf_improved=False)[1] == 0.0
+    with pytest.raises(NotImplementedError):
+        nx.closeness_centrality(G, distance="cost", wf_improved=False, backend="graphblas")
 
 
 @pytest.mark.skipif(
