@@ -394,6 +394,10 @@ class Dispatcher:
     is_k_regular = mod.is_k_regular
     is_regular = mod.is_regular
 
+    mod = nxapi.richclub
+    # ==================
+    rich_club_coefficient = mod.rich_club_coefficient
+
     mod = nxapi.shortest_paths
     # ========================
     floyd_warshall = mod.dense.floyd_warshall
