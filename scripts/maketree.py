@@ -5,6 +5,7 @@ This updates API tree in README.md and dispatch functions in `graphblas_algorith
 
 """
 
+import functools
 import inspect
 import sys
 from io import StringIO
@@ -45,6 +46,30 @@ def public_names(modname, module):
     ]
 
 
+@functools.cache
+def _names_by_path():
+    """Each registered name by its NetworkX path, as `nxapi` mirrors it: `cluster.clustering`."""
+    from networkx.utils.backends import _registered_algorithms
+
+    return {
+        trim(f"{func.__module__}.{func.__name__}"): name
+        for name, func in _registered_algorithms.items()
+        if func.__module__.startswith("networkx.")
+    }
+
+
+def registered_name(key, func):
+    """The name NetworkX registers `func`, an `nxapi` function found as `key`, under.
+
+    Found by where the function lives: `nxapi.bipartite.cluster.average_clustering` mirrors
+    NetworkX's `bipartite.cluster.average_clustering`, registered as
+    `bipartite_average_clustering`, while `average_clustering` names `cluster.average_clustering`.
+    A function whose module does not mirror NetworkX's is known by `key`.
+    """
+    path = f"{func.__module__}.{func.__name__}".removeprefix("graphblas_algorithms.nxapi.")
+    return _names_by_path().get(path, key)
+
+
 def get_names():
     """Names we implement: the `nxapi` functions that NetworkX's registry knows.
 
@@ -71,10 +96,12 @@ def get_names():
         if missing:
             unregistered[modname] = sorted(missing)
         for key, val in vars(module).items():
-            if key.startswith("_") or key not in known or not callable(val):
+            if key.startswith("_") or not callable(val):
                 continue
             if getattr(val, "__module__", "").startswith("graphblas_algorithms.nxapi."):
-                implemented[key] = val
+                name = registered_name(key, val)
+                if name in known:
+                    implemented[name] = val
     if unregistered:
         import networkx
 

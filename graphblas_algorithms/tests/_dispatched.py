@@ -17,6 +17,7 @@ def dispatcher_functions():
 # The graphs the calls below are made on. Each carries graph attributes, and each but the
 # tournament an isolated node: neither is visible in a graph that is only its edges.
 _SQUARE = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (1, 3)]
+_CYCLE = _SQUARE[:4]  # the square without its diagonals: bipartite
 _DAG = [(0, 1), (0, 2), (1, 3), (2, 3)]
 _DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag"}
 _UNWEIGHTED_KINDS = {"plain", "plain directed"}
@@ -36,6 +37,8 @@ def make_graph(kind, *, shift=0, drop=0, label="first"):
         edges = _DAG
     elif kind in _DIRECTED_KINDS:
         edges = _SQUARE + [(v, u) for u, v in _SQUARE]
+    elif kind == "bipartite":
+        edges = _CYCLE
     else:
         edges = _SQUARE
     edges = [(u + shift, v + shift) for u, v in edges]
@@ -86,6 +89,7 @@ CALLS = {
     "bfs_edges": ("undirected", (0,)),
     "bfs_layers": ("undirected", ([0],)),
     "bfs_successors": ("undirected", (0,)),
+    "bipartite_average_clustering": ("bipartite", ()),
     "boundary_expansion": ("undirected", ([0, 1],)),
     "butterflies": ("undirected", ()),
     # The tournament is the kind without an isolated node: eccentricity, and the names read
@@ -165,6 +169,7 @@ CALLS = {
     "k_truss": ("undirected", (3,)),
     "katz_centrality": ("undirected", ()),
     "laplacian_matrix": ("undirected", ()),
+    "latapy_clustering": ("bipartite", ()),
     "local_efficiency": ("undirected", ()),
     "lowest_common_ancestor": ("dag", (1, 2)),
     "mixing_expansion": ("undirected", ([0, 1], [2, 3])),
@@ -175,6 +180,8 @@ CALLS = {
     "node_boundary": ("undirected", ([0, 1], [2, 3])),
     "node_connected_component": ("undirected", (0,)),
     "node_expansion": ("undirected", ([0, 1],)),
+    # Its isolated node has no two neighbors, which raises.
+    "node_redundancy": ("bipartite", ([0, 1, 2, 3],)),
     "normalized_cut_size": ("undirected", ([0, 1], [2, 3])),
     "normalized_laplacian_matrix": ("undirected", ()),
     "number_connected_components": ("undirected", ()),

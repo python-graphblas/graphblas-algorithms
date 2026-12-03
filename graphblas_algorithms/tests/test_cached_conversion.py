@@ -282,7 +282,8 @@ def _helper_calls():
     """Every `nxapi` function: the conversion helpers it calls, and which pass `PRESERVE`.
 
     Read from the source, since a runtime probe would have to guess each wrapper's arguments.
-    A local bound to the sentinel counts as the sentinel.
+    A local bound to the sentinel counts as the sentinel. The calls are keyed by the function's
+    full name, since two modules may each define one name (`average_clustering`).
     """
     import ast
     import pathlib
@@ -291,9 +292,11 @@ def _helper_calls():
 
     helpers = {"to_graph", "to_undirected_graph", "to_directed_graph"}
     calls, preserving = {}, set()
-    for path in sorted(pathlib.Path(nxapi_pkg.__file__).parent.rglob("*.py")):
+    root = pathlib.Path(nxapi_pkg.__file__).parent
+    for path in sorted(root.rglob("*.py")):
         if "tests" in path.parts:
             continue
+        module = ".".join((nxapi_pkg.__name__, *path.relative_to(root).with_suffix("").parts))
         for node in ast.walk(ast.parse(path.read_text(), str(path))):
             if not isinstance(node, ast.FunctionDef) or node.name.startswith("_"):
                 continue
@@ -307,7 +310,7 @@ def _helper_calls():
             for call in ast.walk(node):
                 if not isinstance(call, ast.Call) or getattr(call.func, "id", None) not in helpers:
                     continue
-                calls.setdefault(node.name, set()).add(call.func.id)
+                calls.setdefault(f"{module}.{node.name}", set()).add(call.func.id)
                 for keyword in call.keywords:
                     if keyword.arg == "weight" and any(
                         isinstance(inner, ast.Name) and inner.id in sentinel
@@ -320,7 +323,11 @@ def _helper_calls():
 def test_every_dispatched_wrapper_converts_through_one_of_the_three_helpers():
     """The invariant binds at the helpers, so a wrapper that skips them escapes it."""
     calls, _ = _helper_calls()
-    escapes = sorted(name for name in dispatcher_functions() if not calls.get(name))
+    escapes = sorted(
+        name
+        for name, func in dispatcher_functions().items()
+        if not calls.get(f"{func.__module__}.{func.__name__}")
+    )
     assert not escapes, f"dispatched wrappers that convert without a helper: {escapes}"
 
 
