@@ -8,6 +8,7 @@ from .._helpers import _ADVICE, undirected_degrees
 from ..exceptions import IntegerOverflowError
 
 __all__ = [
+    "attribute_mixing_counts",
     "check_int_sums",
     "degree_mixing_counts",
     "degree_pairs",
@@ -163,13 +164,36 @@ def degree_mixing_counts(G, xdeg, ydeg, ids=None):
     if k == 0:
         return values, Matrix(dtypes.INT64, 0, 0)
     xcodes, ycodes = codes[: ids.size], codes[ids.size :]
-    Px = Matrix.from_coo(ids, xcodes, 1, dtype=dtypes.INT64, nrows=n, ncols=k)
-    Py = Matrix.from_coo(ids, ycodes, 1, dtype=dtypes.INT64, nrows=n, ncols=k)
-    # B[u, j]: the neighbors v of u in `ids` whose y-degree is values[j]. The rows of Px are
-    # the nodes in `ids`, so the second product keeps only edges that start there.
+    return values, _pair_counts(G, ids, xcodes, ids, ycodes, k)
+
+
+def _pair_counts(G, xids, xcodes, yids, ycodes, k):
+    """A k x k Matrix counting `(xcodes[u], ycodes[v])` over the stored edges `(u, v)`.
+
+    Only edges from a node in `xids` to a node in `yids` count; the codes are given by
+    position in those arrays.
+    """
+    n = len(G)
+    Px = Matrix.from_coo(xids, xcodes, 1, dtype=dtypes.INT64, nrows=n, ncols=k)
+    Py = Matrix.from_coo(yids, ycodes, 1, dtype=dtypes.INT64, nrows=n, ncols=k)
+    # B[u, j]: the neighbors v of u in `yids` with code j. The rows of Px are the nodes in
+    # `xids`, so the second product keeps only edges that start there.
     B = plus_pair[dtypes.INT64](G._A @ Py).new()
-    C = plus_second[dtypes.INT64](Px.T @ B).new()
-    return values, C
+    return plus_second[dtypes.INT64](Px.T @ B).new()
+
+
+def attribute_mixing_counts(G, codes, k, ids=None):
+    """Count the pairs `(codes[u], codes[v])` over the stored edges `(u, v)` with `u` in `ids`.
+
+    `codes` gives each node, by id, a code below `k`. Only an edge's first end must be in `ids`
+    (every node when None), as NetworkX's `node_attribute_xy` keeps them; an undirected edge is
+    stored both ways and a self-loop once, as it yields them. Returns a k x k Matrix of counts,
+    the code of the first end by row.
+    """
+    every = np.arange(len(G), dtype=np.int64)
+    if ids is None:
+        ids = every
+    return _pair_counts(G, ids, codes[ids], every, codes, k)
 
 
 def degree_pairs(G, xdeg, ydeg, ids=None):

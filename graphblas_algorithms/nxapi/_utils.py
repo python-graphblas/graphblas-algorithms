@@ -158,6 +158,16 @@ def can_run(*hooks):
     return decorator
 
 
+def reads_node_attribute(func):
+    """Mark the decorated wrapper as one that answers from a node attribute.
+
+    NetworkX asks the conversion for the attribute the call names (`node_attrs`), and the
+    conversion carries it only for a wrapper marked so (`interface._with_node_attribute`).
+    """
+    func._reads_node_attribute = True
+    return func
+
+
 def iterators_read_before_sums(name, *parameters):
     """A rule declining a weighted call that passes a one-shot iterator in `parameters`.
 

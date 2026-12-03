@@ -1,10 +1,48 @@
+import numpy as np
+
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.classes._node_attributes import MISSING
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import can_run
-from .mixing import check_rule, degree_arrays, pair_ids, weighted, xy_rule
+from .._utils import can_run, reads_node_attribute
+from .mixing import (
+    carrying,
+    check_rule,
+    degree_arrays,
+    node_attribute,
+    node_attribute_rule,
+    pair_ids,
+    weighted,
+    xy_rule,
+)
 
-__all__ = ["node_degree_xy"]
+__all__ = ["node_attribute_xy", "node_degree_xy"]
+
+_node_attribute_xy_rule = node_attribute_rule("node_attribute_xy")
+
+
+@can_run(_node_attribute_xy_rule)
+@reads_node_attribute
+def node_attribute_xy(G, attribute, nodes=None):
+    """The value pairs along each edge from `nodes`, edge by edge as the matrix stores them.
+
+    NetworkX yields them along `G.adjacency()`; the pairs are the same, in another order. An
+    undirected edge gives a pair each way, and a self-loop one.
+    """
+    name = "node_attribute_xy"
+    check_rule(_node_attribute_xy_rule, G=G, attribute=attribute, nodes=nodes)
+    G = to_graph(carrying(G, attribute, name))
+    record = node_attribute(G, attribute, name)
+    ids = pair_ids(G, nodes)
+    rows, cols, _ = G._A.to_coo(values=False)
+    if ids is not None:
+        keep = np.zeros(len(G), bool)
+        keep[ids] = True
+        keep = keep[rows]
+        rows, cols = rows[keep], cols[keep]
+    held = [None if value is MISSING else value for value in record.objects]
+    return ((held[u], held[v]) for u, v in zip(rows.tolist(), cols.tolist(), strict=True))
+
 
 _pairs_rule = xy_rule("node_degree_xy")
 

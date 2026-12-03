@@ -27,7 +27,10 @@ SECOND_DISJOINT = "<the second graph, over nodes of its own>"
 
 
 def make_graph(kind, *, shift=0, drop=0, label="first"):
-    """A small NetworkX graph of `kind`: weighted unless "plain", directed unless undirected."""
+    """A small NetworkX graph of `kind`: weighted unless "plain", directed unless undirected.
+
+    The "attributed" graph's nodes carry a string "colour" and an int "size".
+    """
     import networkx as nx
 
     if kind == "tournament":
@@ -49,6 +52,9 @@ def make_graph(kind, *, shift=0, drop=0, label="first"):
     if kind != "tournament":  # a tournament has an edge for every pair, so no isolates
         G.add_node(4 + shift)
     G.graph.update({"name": label, "extra": [1, 2], label: True})
+    if kind == "attributed":
+        for node in G:
+            G.nodes[node].update(colour=["red", "blue"][node % 2], size=node % 3)
     return G
 
 
@@ -74,6 +80,9 @@ CALLS = {
     "all_pairs_bellman_ford_path_length": ("undirected", ()),
     "all_pairs_shortest_path_length": ("undirected", ()),
     "ancestors": ("dag", (3,)),
+    "attribute_assortativity_coefficient": ("attributed", ("colour",)),
+    "attribute_mixing_dict": ("attributed", ("colour",)),
+    "attribute_mixing_matrix": ("attributed", ("colour",)),
     "average_clustering": ("undirected", ()),
     "average_degree_connectivity": ("undirected", ()),
     "average_neighbor_degree": ("undirected", ()),
@@ -186,6 +195,8 @@ CALLS = {
     "number_connected_components": ("undirected", ()),
     "number_of_isolates": ("undirected", ()),
     "number_weakly_connected_components": ("directed", ()),
+    "node_attribute_xy": ("attributed", ("colour",)),
+    "numeric_assortativity_coefficient": ("attributed", ("size",)),
     "onion_layers": ("undirected", ()),
     "out_degree_centrality": ("directed", ()),
     "overall_reciprocity": ("directed", ()),

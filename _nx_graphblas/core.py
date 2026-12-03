@@ -125,6 +125,13 @@ _DEGREES_AS_FLOATS = (
     "degree may differ from NetworkX's in its last bits.\n" + _DEGREE_OVERFLOW
 )
 
+_NODE_ATTRIBUTE = (
+    "The values are read from the graph as NetworkX's mixing reads them, a node without the\n"
+    "attribute as None, and values a dict takes as one key are one value. Left to NetworkX:\n"
+    "a graph class with its own `adjacency` or `nodes`, an `attribute` that is None,\n"
+    "callable or unhashable, and values no dict can key."
+)
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
@@ -134,6 +141,19 @@ _ADDITIONAL_DOCS = {
         'NetworkX. Lengths are Bellman-Ford\'s, with `method="dijkstra"` too, so a negative edge\n'
         "without a negative cycle is answered where NetworkX's Dijkstra raises\n"
         '"Contradictory paths found".'
+    ),
+    "attribute_assortativity_coefficient": (
+        "Taken from the counted value pairs in float64; within rounding of NetworkX's.\n"
+        + _NODE_ATTRIBUTE
+    ),
+    "attribute_mixing_dict": (
+        "The keys come in another order than NetworkX's, which follows each node's adjacency.\n"
+        + _NODE_ATTRIBUTE
+    ),
+    "attribute_mixing_matrix": (
+        "Without `mapping`, NetworkX's numbering of the values is arbitrary; here they are\n"
+        "numbered in the order nodes first hold them, None for a missing value last.\n"
+        + _NODE_ATTRIBUTE
     ),
     "average_degree_connectivity": _NEIGHBOR_DEGREE_WEIGHTS
     + "\nWith `weight`, an iterator `nodes` is left to NetworkX.",
@@ -227,11 +247,22 @@ _ADDITIONAL_DOCS = {
         "memory stays bounded."
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
+    "node_attribute_xy": (
+        "The pairs come edge by edge as the matrix stores them, not along each node's\n"
+        "adjacency as in NetworkX.\n" + _NODE_ATTRIBUTE
+    ),
     "node_degree_xy": (
         "The pairs come by edge, both ends in node order, not in NetworkX's adjacency order.\n"
         "NetworkX's own `degree_mixing_dict` takes these degrees as keys.\n"
         + _DEGREE_TYPES
         + _DEGREES_AS_KEYS
+    ),
+    "numeric_assortativity_coefficient": (
+        "The Pearson correlation of the pairs in float64, within rounding of NetworkX's. Where\n"
+        "NetworkX squares ints past about 3e9 in int64, which wraps, this gives the true\n"
+        "coefficient. Values that are not real numbers, an iterator `nodes`, which NetworkX\n"
+        "reads twice, and a node in `nodes` that is not in the graph are left to NetworkX; a\n"
+        "node without the attribute raises KeyError, as there.\n" + _NODE_ATTRIBUTE
     ),
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,

@@ -308,16 +308,65 @@ def _materialize_virtual_adjacency(graph):
     return H
 
 
+def _with_node_attribute(cls, graph, node_attrs, name):
+    """`graph` converted for `name`, carrying the one node attribute in `node_attrs`.
+
+    Only a name whose wrapper reads a node attribute (`nxapi._utils.reads_node_attribute`)
+    gets it; for any other the conversion is refused, as every one was before such names were
+    served.
+    """
+    import networkx as nx
+
+    from .classes._node_attributes import from_networkx_adjacency, read_node_attribute
+
+    wrapper = getattr(Dispatcher, name, None) if isinstance(name, str) else None
+    if not getattr(wrapper, "_reads_node_attribute", False):
+        raise NotImplementedError(
+            f"A conversion carries node attributes only for the names that read them here, "
+            f"not for {name}"
+        )
+    [[attribute, default]] = node_attrs.items() if len(node_attrs) == 1 else [[None, None]]
+    if attribute is None or default is not None:
+        raise NotImplementedError(f"{name} reads one node attribute, with no default")
+    cls_of = type(graph)
+    if getattr(cls_of, "adjacency", None) is not nx.Graph.adjacency or (
+        getattr(cls_of, "nodes", None) is not nx.Graph.nodes
+    ):
+        # `can_run` declines these; a direct call is refused here.
+        raise NotImplementedError(
+            f"{name} walks the adjacency and nodes {cls_of.__name__} reports, which networkx "
+            "serves"
+        )
+    key_to_id = {key: i for i, key in enumerate(graph)}
+    try:
+        A = from_networkx_adjacency(graph, key_to_id)
+        record = read_node_attribute(graph, attribute, len(key_to_id))
+    except Exception as exc:
+        # A value no dict can key (NetworkX's mixing raises on it too), or an adjacency whose
+        # rows are not the graph's nodes: NetworkX answers, with its own error.
+        raise NotImplementedError(
+            f"Node attribute {attribute!r} of this graph cannot be read for {name}: {exc}"
+        ) from exc
+    G = cls.from_networkx(graph) if A is None else cls(A, key_to_id=key_to_id)
+    G._node_attributes[attribute] = record
+    return G
+
+
 class Dispatcher:
     # Begin auto-generated code: dispatch
     mod = nxapi.assortativity
     # =======================
     average_degree_connectivity = mod.connectivity.average_degree_connectivity
+    attribute_assortativity_coefficient = mod.correlation.attribute_assortativity_coefficient
     degree_assortativity_coefficient = mod.correlation.degree_assortativity_coefficient
     degree_pearson_correlation_coefficient = mod.correlation.degree_pearson_correlation_coefficient
+    numeric_assortativity_coefficient = mod.correlation.numeric_assortativity_coefficient
+    attribute_mixing_dict = mod.mixing.attribute_mixing_dict
+    attribute_mixing_matrix = mod.mixing.attribute_mixing_matrix
     degree_mixing_dict = mod.mixing.degree_mixing_dict
     degree_mixing_matrix = mod.mixing.degree_mixing_matrix
     average_neighbor_degree = mod.neighbor_degree.average_neighbor_degree
+    node_attribute_xy = mod.pairs.node_attribute_xy
     node_degree_xy = mod.pairs.node_degree_xy
 
     mod = nxapi.boundary
@@ -566,10 +615,18 @@ class Dispatcher:
                 "graphblas-algorithms does not support multigraphs: a GraphBLAS matrix "
                 "holds one value per node pair, so parallel edges would be combined"
             )
-        graph = _materialize_virtual_adjacency(graph)
-
         if node_attrs:
-            raise NotImplementedError("non-None `node_attrs` is not yet implemented")
+            if edge_attrs or preserve_edge_attrs:
+                raise NotImplementedError(
+                    f"{name} reads node attributes with edge data, which no name here does"
+                )
+            G = _with_node_attribute(
+                DiGraph if graph.is_directed() else Graph, graph, node_attrs, name
+            )
+            if preserve_graph_attrs:
+                G.graph.update(graph.graph)
+            return G
+        graph = _materialize_virtual_adjacency(graph)
 
         weight = None
         if edge_attrs:
