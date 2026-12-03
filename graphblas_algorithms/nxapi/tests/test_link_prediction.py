@@ -294,18 +294,3 @@ def test_a_weighted_conversion_in_the_cache_is_read_for_its_structure(call):
     with nx.config(cache_converted_graphs=True):
         nx.pagerank(G, backend="graphblas")  # converts and caches with the weights
         assert _run(call, G, [(0, 3), (1, 3), (0, 1)], backend="graphblas") == expected
-
-
-@pytest.mark.parametrize(
-    "name", ["cn_soundarajan_hopcroft", "ra_index_soundarajan_hopcroft", "within_inter_cluster"]
-)
-def test_the_community_attribute_names_are_left_to_networkx(name):
-    """They read a node attribute, which a backend graph does not hold."""
-    from _nx_graphblas import get_info
-
-    assert name not in get_info()["functions"]
-    assert not hasattr(ga.interface.Dispatcher, name)
-    G = nx.path_graph(4)
-    nx.set_node_attributes(G, {0: 0, 1: 0, 2: 1, 3: 1}, "community")
-    with pytest.raises(NotImplementedError, match="not implemented by 'graphblas'"):
-        getattr(nx, name)(G, [(0, 2)], backend="graphblas")

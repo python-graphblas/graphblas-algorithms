@@ -132,6 +132,17 @@ _NODE_ATTRIBUTE = (
     "callable or unhashable, and values no dict can key."
 )
 
+_COMMUNITY = (
+    "The triples come in NetworkX's order. A node without the community raises\n"
+    "NetworkXAlgorithmError when the pair that looks it up is reached, as there. Left to\n"
+    "NetworkX: a `community` that is None, callable or unhashable; communities other than\n"
+    "ints, floats, complex numbers, strings, bytes, None and tuples or frozensets of them,\n"
+    "numpy's values among them; a graph class with its own `adjacency` or `nodes`; and a\n"
+    "first failing pair with two or more common neighbors without the community, of which\n"
+    "NetworkX names the first in its sets' order (with every non-edge, a node with a community\n"
+    "and two or more neighbors without one)."
+)
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
@@ -176,6 +187,7 @@ _ADDITIONAL_DOCS = {
     ),
     "center": _ECCENTRICITY_BOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
+    "cn_soundarajan_hopcroft": _COMMUNITY,
     "common_neighbor_centrality": (
         "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
     ),
@@ -265,6 +277,10 @@ _ADDITIONAL_DOCS = {
         "node without the attribute raises KeyError, as there.\n" + _NODE_ATTRIBUTE
     ),
     "periphery": _ECCENTRICITY_BOUNDS,
+    "ra_index_soundarajan_hopcroft": (
+        "The sums are added in another order than NetworkX's, so a score may differ from\n"
+        "NetworkX's in its last bits.\n" + _COMMUNITY
+    ),
     "radius": _ECCENTRICITY_BOUNDS,
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
@@ -272,6 +288,10 @@ _ADDITIONAL_DOCS = {
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.\n"
     "With `weight`, an iterator `S` is left to NetworkX.",
     "wiener_index": _NEGATIVE_EDGES + "\n" + _LENGTH_SUM_OVERFLOW,
+    "within_inter_cluster": (
+        "The ratios are NetworkX's to the last bit. A `delta` other than a Python float or an\n"
+        "int below 2**52 is left to NetworkX.\n" + _COMMUNITY
+    ),
 }
 
 # A graph these names return is rebuilt from one matrix, which holds its values in one type.

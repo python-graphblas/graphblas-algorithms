@@ -1,18 +1,28 @@
+from collections import namedtuple
 from math import inf, log
 
 import numpy as np
-from graphblas import Matrix, Vector, binary
+from graphblas import Matrix, Vector, binary, dtypes
 from graphblas.semiring import any_second, plus_first, plus_pair
 
 from ._bfs import _bfs_level
 from .shortest_paths._distance_batches import distance_batches
 
 __all__ = [
+    "Communities",
     "adamic_adar_index",
+    "cn_soundarajan_hopcroft",
     "common_neighbor_centrality",
+    "communities",
+    "community_misses",
     "jaccard_coefficient",
+    "missing_common_neighbor",
+    "missing_neighbors",
     "preferential_attachment",
+    "ra_index_soundarajan_hopcroft",
     "resource_allocation_index",
+    "same_community",
+    "within_inter_cluster",
 ]
 
 # Each function scores node pairs given by id: `u` and `v` are arrays of one length, or `u` is
@@ -67,7 +77,9 @@ def _pair_sums(G, u, v, weights=None, *, A=None):
     """For each pair, the common neighbors of its nodes: how many, or their total weight.
 
     The pair's own nodes are not common neighbors unless `A`, an adjacency with the self-loops
-    on its diagonal, is given in place of the one without them. A pair with none scores 0.
+    on its diagonal, is given in place of the one without them; another symmetric `A`, such as
+    the edges within communities, counts the neighbors common along its edges. A pair with
+    none scores 0.
     """
     if A is None:
         A = G.get_property("offdiag")
@@ -180,3 +192,90 @@ def common_neighbor_centrality(G, u, v, alpha=0.8):
     # NetworkX's order of operations, so that the result matches it to the last bit.
     with np.errstate(divide="ignore", invalid="ignore"):
         return alpha * shared + (1 - alpha) * len(G) / distances
+
+
+# `codes`: each node's community by id, as a number: two nodes have equal numbers >= 0 when
+# NetworkX takes their values as equal, -1 marks a node without the attribute, and -2 a value
+# equal to nothing, itself included (NaN).
+# `same`: the edges, self-loops left out, whose two ends have one community.
+# `missing`: a Vector of 1.0 at each node without the attribute, or None when every node has it.
+Communities = namedtuple("Communities", ["codes", "same", "missing"])
+
+
+def communities(G, codes):
+    """The `Communities` of the undirected `G` whose nodes have the community `codes`."""
+    n = len(G)
+    rows, cols, _ = G.get_property("offdiag").to_coo(values=False)
+    held = codes[rows]
+    keep = (held == codes[cols]) & (held >= 0)
+    same = Matrix.from_coo(rows[keep], cols[keep], 1, dtype=dtypes.INT64, nrows=n, ncols=n)
+    ids = np.flatnonzero(codes == -1)
+    missing = Vector.from_coo(ids, 1.0, size=n) if ids.size else None
+    return Communities(codes, same, missing)
+
+
+def cn_soundarajan_hopcroft(G, u, v, communities):
+    """The common neighbors, those in the pair's community counted twice."""
+    return _pair_sums(G, u, v) + _pair_sums(G, u, v, A=communities.same)
+
+
+def ra_index_soundarajan_hopcroft(G, u, v, communities):
+    """The sum of 1 / degree over the common neighbors in the pair's community; 0 for none.
+
+    A pair of two communities has no common neighbor in both.
+    """
+    return _pair_sums(G, u, v, _neighbor_weights(G, "resource_allocation"), A=communities.same)
+
+
+def within_inter_cluster(G, u, v, communities, delta):
+    """Common neighbors in the pair's community over those outside it plus `delta`.
+
+    The counts are exact, and one addition and one division in float64 are NetworkX's, so the
+    ratio is NetworkX's to the last bit; where the pair's nodes are not of one community,
+    NetworkX gives 0 instead.
+    """
+    within = _pair_sums(G, u, v, A=communities.same)
+    inter = _pair_sums(G, u, v) - within
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        return within / (inter + delta)
+
+
+def same_community(communities, u, v):
+    """Whether NetworkX takes the communities of each pair's nodes as equal."""
+    codes = communities.codes
+    held = codes[u]
+    return (held == codes[v]) & (held >= 0)
+
+
+def community_misses(G, u, v, communities):
+    """Where scoring each pair meets a node without a community, which NetworkX raises on.
+
+    0 where it meets none, -1 where `u` has none, -2 where `v` has none and `u` has one, and
+    otherwise, for a pair of one community, the number of its common neighbors without one,
+    each of which NetworkX looks up. None when every node has a community.
+    """
+    if communities.missing is None:
+        return None
+    codes = communities.codes
+    shared = _pair_sums(G, u, v, communities.missing).astype(np.int64)
+    misses = np.where(same_community(communities, u, v), shared, 0)
+    misses = np.where(codes[v] == -1, -2, misses)
+    return np.where(codes[u] == -1, -1, misses)
+
+
+def missing_neighbors(G, communities):
+    """How many neighbors without a community each node with one has, by id."""
+    rv = np.zeros(len(G), np.int64)
+    if communities.missing is not None:
+        ids, counts = plus_pair(G.get_property("offdiag") @ communities.missing).new().to_coo()
+        rv[ids] = counts
+    rv[communities.codes < 0] = 0
+    return rv
+
+
+def missing_common_neighbor(G, u, v, communities):
+    """The id of the one common neighbor of `u` and `v`, not `u` or `v`, without a community."""
+    A = G.get_property("offdiag")
+    row = binary.first(A[int(u), :].new() & A[int(v), :].new()).new()
+    [rv] = binary.first(row & communities.missing).new().to_coo(values=False)[0].tolist()
+    return rv
