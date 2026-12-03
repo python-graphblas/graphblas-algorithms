@@ -183,6 +183,7 @@ graphblas_algorithms.nxapi
 │   ├── strongly_connected
 │   │   ├── condensation
 │   │   ├── is_strongly_connected
+│   │   ├── kosaraju_strongly_connected_components
 │   │   ├── number_strongly_connected_components
 │   │   └── strongly_connected_components
 │   └── weakly_connected
@@ -208,7 +209,8 @@ graphblas_algorithms.nxapi
 │   └── volume
 ├── dag
 │   ├── ancestors
-│   └── descendants
+│   ├── descendants
+│   └── is_aperiodic
 ├── distance_measures
 │   ├── center
 │   ├── diameter
@@ -225,6 +227,8 @@ graphblas_algorithms.nxapi
 ├── generators
 │   └── ego
 │       └── ego_graph
+├── hierarchy
+│   └── flow_hierarchy
 ├── isolate
 │   ├── is_isolate
 │   ├── isolates

@@ -10,6 +10,7 @@ from .dag import *
 from .distance_measures import *
 from .dominating import *
 from .efficiency_measures import *
+from .hierarchy import *
 from .isolate import *
 from .isomorphism import *
 from .link_analysis import *

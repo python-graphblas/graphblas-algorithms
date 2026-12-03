@@ -287,6 +287,9 @@ class Dispatcher:
     is_semiconnected = mod.semiconnected.is_semiconnected
     condensation = mod.strongly_connected.condensation
     is_strongly_connected = mod.strongly_connected.is_strongly_connected
+    kosaraju_strongly_connected_components = (
+        mod.strongly_connected.kosaraju_strongly_connected_components
+    )
     number_strongly_connected_components = (
         mod.strongly_connected.number_strongly_connected_components
     )
@@ -320,6 +323,7 @@ class Dispatcher:
     # =============
     ancestors = mod.ancestors
     descendants = mod.descendants
+    is_aperiodic = mod.is_aperiodic
 
     mod = nxapi.distance_measures
     # ===========================
@@ -343,6 +347,10 @@ class Dispatcher:
     mod = nxapi.generators
     # ====================
     ego_graph = mod.ego.ego_graph
+
+    mod = nxapi.hierarchy
+    # ===================
+    flow_hierarchy = mod.flow_hierarchy
 
     mod = nxapi.isolate
     # =================
