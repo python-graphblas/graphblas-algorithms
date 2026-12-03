@@ -580,6 +580,8 @@ _RETURNS_GRAPH = [
     "k_crust",
     "k_shell",
     "k_truss",
+    "maximum_spanning_tree",
+    "minimum_spanning_tree",
     "reverse",
     "symmetric_difference",
     "union",
@@ -635,14 +637,29 @@ def _graph_call(name, weighted, backend):
     return _registered_algorithms[name](G, *built, backend=backend)
 
 
+# Names whose graph is one of several valid ones where weights tie, as all do unweighted.
+_TIES = {"maximum_spanning_tree", "minimum_spanning_tree"}
+
+
 @pytest.mark.parametrize("name", _RETURNS_GRAPH)
 def test_an_unweighted_graph_returning_call_keeps_what_networkx_keeps(name):
     """Graph attributes are NetworkX's to decide: some of these names carry them, some not."""
     expected = _graph_call(name, False, "networkx")
     result = _graph_call(name, False, "graphblas")
-    assert result._weight is None, f"{name} invented a weight for an unweighted graph"
-    back = _as_networkx(result)
+    if isinstance(result, nx.Graph):
+        back = result  # built from the NetworkX graph itself (`_BUILT_FROM_SOURCE`)
+    else:
+        assert result._weight is None, f"{name} invented a weight for an unweighted graph"
+        back = _as_networkx(result)
     assert dict(back.graph) == dict(expected.graph)
+    if name in _TIES:
+        # Another spanning forest of the same graph, its edges carrying the same data.
+        G, _built = _graph_call_args(name, False)
+        assert set(back) == set(expected)
+        assert nx.is_forest(back)
+        assert back.number_of_edges() == expected.number_of_edges()
+        assert all(data == G.edges[u, v] for u, v, data in back.edges(data=True))
+        return
     assert _edges(back) == _edges(expected)
 
 
@@ -669,10 +686,11 @@ def test_a_weighted_graph_returning_call_carries_the_weight_or_says_it_cannot(na
     # The set operators and `complement` build their results with none of the input's data,
     # so a weight there would be one this backend invented.
     belongs = "weight" if any(data for _u, _v, data in expected.edges(data=True)) else None
-    assert (
-        result._weight == belongs
-    ), f"{name} carries {result._weight!r} where networkx carries {belongs!r}"
-    result = _as_networkx(result)
+    if not isinstance(result, nx.Graph):  # a graph built from the NetworkX graph carries all
+        assert (
+            result._weight == belongs
+        ), f"{name} carries {result._weight!r} where networkx carries {belongs!r}"
+        result = _as_networkx(result)
     assert dict(result.graph) == dict(expected.graph)
     # Edge by edge: `full_join` adds edges that NetworkX leaves bare.
     assert _edges(result) == _edges(expected), f"{name} did not carry the weight networkx does"
