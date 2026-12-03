@@ -197,7 +197,10 @@ graphblas_algorithms.nxapi
 │   └── volume
 ├── dag
 │   ├── ancestors
-│   └── descendants
+│   ├── descendants
+│   ├── transitive_closure
+│   ├── transitive_closure_dag
+│   └── transitive_reduction
 ├── distance_measures
 │   ├── center
 │   ├── diameter

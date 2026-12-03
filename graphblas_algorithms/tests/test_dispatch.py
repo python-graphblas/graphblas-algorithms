@@ -467,11 +467,22 @@ def weighted_digraph():
     return nx.DiGraph([(0, 1, {"weight": 2.0}), (1, 2, {"weight": 3.0})])
 
 
+def _acyclic(G):
+    """`G` with each edge pointed from its smaller node to its larger, and all its data."""
+    D = nx.DiGraph()
+    D.graph.update(G.graph)
+    D.add_nodes_from(G.nodes(data=True))
+    D.add_edges_from((min(u, v), max(u, v), data) for u, v, data in G.edges(data=True))
+    return D
+
+
 def operands(name, build):
     """`name`'s arguments with `build()` as the graph, plus what else the name needs."""
     G = build()
     if name == "reverse":
         return (G.to_directed(),)
+    if name in {"transitive_closure_dag", "transitive_reduction"}:
+        return (_acyclic(G),)
     if name in {"disjoint_union", "full_join", "union"}:
         return (G, nx.relabel_nodes(build(), lambda node: f"b{node}"))
     if name in {"compose", "difference", "intersection", "symmetric_difference"}:
