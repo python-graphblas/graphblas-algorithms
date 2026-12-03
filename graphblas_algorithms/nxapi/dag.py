@@ -1,6 +1,10 @@
+import itertools
+import math
+
 import numpy as np
 
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms._helpers import checked_sum_type
 from graphblas_algorithms.algorithms.components._labels import _keys_by_id
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.utils import not_implemented_for
@@ -11,6 +15,7 @@ from .exception import NetworkXError, NetworkXUnfeasible
 # `has_cycle` too, which NetworkX keeps out of its own namespace.
 __all__ = [
     "ancestors",
+    "dag_longest_path",
     "dag_longest_path_length",
     "descendants",
     "is_directed_acyclic_graph",
@@ -225,46 +230,196 @@ def topological_sort(G):
     return _sort(_generations(G, graph, changed))
 
 
-def _unit_weights(bound):
-    # Only the unweighted length falls out of the generations.
-    default = bound["default_weight"]
-    if type(default) not in {int, bool} or default != 1:
-        return (
-            "dag_longest_path_length serves edges that weigh the int 1; networkx serves "
-            f"default_weight={default!r}"
-        )
-    weight = bound["weight"]
-    G = bound["G"]
-    if (reason := edges_read_its_own_way("dag_longest_path_length", G)) is not None:
-        return reason  # NetworkX answers through topological_sort
-    if weight is not None and hasattr(G, "_adj"):
-        import networkx as nx
+def _real(x):
+    return type(x) in {int, bool, float} and math.isfinite(x)
 
-        from ..interface import _root
 
-        root = _root(G)
-        cache = (
-            getattr(root, "__networkx_cache__", None) if nx.config.cache_converted_graphs else None
-        )
-        memo = cache.setdefault("graphblas_weighted", {}) if root is G and cache is not None else {}
-        if weight not in memo:
-            memo[weight] = any(weight in datadict for _u, _v, datadict in G.edges(data=True))
-        if memo[weight]:
-            return f"dag_longest_path_length serves unweighted graphs; networkx reads {weight!r}"
-    elif weight is not None and G._weight == weight:
-        return f"dag_longest_path_length serves unweighted graphs; networkx reads {weight!r}"
-    if hasattr(G, "_adj"):
+def _longest(name):
+    def hook(bound):
+        G = bound["G"]
+        if bound["weight"] is None and not _real(bound["default_weight"]):
+            return (
+                f"{name} weighs every edge {bound['default_weight']!r} here, which is not a "
+                "finite Python int or float; networkx serves it"
+            )
+        if (order := bound.get("topo_order")) is not None:
+            try:
+                once = iter(order) is order
+            except TypeError:
+                return f"{name}: networkx says what a `topo_order` that is not iterable does"
+            if once:
+                # Read here, an iterator would reach NetworkX empty if the order is declined.
+                return f"{name} reads a `topo_order` it can read twice; networkx serves an iterator"
+        if not hasattr(G, "_adj"):
+            return None
+        if (reason := edges_read_its_own_way(name, G)) is not None:
+            return reason  # NetworkX answers through topological_sort and G.pred
         _drop_stale_conversions(G)
-    return None
+        return None
+
+    return hook
 
 
-@can_run(_unit_weights)
+def _lengths(G, weight, default_weight):
+    """The longest-path lengths as NetworkX finds them, in its order of errors.
+
+    A cycle raises first, as NetworkX's topological sort does whatever the weights. A weight
+    that is NaN or infinite, or a float of 2**53 or more (where float64 may hold an int
+    NetworkX adds exactly) is left to NetworkX; an int one raises OverflowError where a sum
+    could pass int64.
+    """
+    name = "dag_longest_path"
+    A = G._A
+    if weight is None or weight != G._weight:
+        # No value is named, so each edge weighs the default, as NetworkX reads a missing one.
+        uniform = int(default_weight) if type(default_weight) is bool else default_weight
+        if not _real(uniform):
+            raise NotImplementedError(
+                f"{name} weighs every edge {default_weight!r}; networkx serves it"
+            )
+        np_type = np.float64 if isinstance(uniform, float) else np.int64
+    else:
+        uniform = None
+        kind = A.dtype.np_type.kind
+        if kind not in "biuf":
+            raise NotImplementedError(f"{name} of {A.dtype} weights is left to networkx")
+        np_type = np.float64 if kind == "f" else np.int64
+    layers = algorithms.generations(G)
+    if layers is None:
+        raise NetworkXUnfeasible(_CYCLE)
+    if np_type is np.float64:
+        values = (
+            np.array([uniform]) if uniform is not None else A.to_coo(rows=False, columns=False)[2]
+        )
+        if len(values) and not np.isfinite(values).all():
+            raise NotImplementedError(f"{name} with NaN or infinite weights is left to networkx")
+        if len(values) and np.abs(values).max() >= 2**53:
+            raise NotImplementedError(
+                f"{name} with float weights of 2**53 or more is left to networkx, which may "
+                "hold them as ints"
+            )
+    elif uniform is None:
+        checked_sum_type(G, "path")
+    elif len(G) * abs(uniform) >= 2**62:
+        raise OverflowError(
+            f"every edge weighing {uniform} on {len(G)} nodes could make a path length reach "
+            "2**63, which 64-bit integers cannot hold; NetworkX computes with Python integers. "
+            "Call with backend='networkx'."
+        )
+    return algorithms.longest_path_lengths(G, layers, np_type, uniform)
+
+
+def _in_order(G, topo_order):
+    """`topo_order` as ids, if it is a topological order of every node once; otherwise None."""
+    key_to_id = G._key_to_id
+    try:
+        ids = np.array([key_to_id[v] for v in topo_order], np.int64)
+    except (KeyError, TypeError):
+        return None
+    n = len(G)
+    if len(ids) != n:
+        return None
+    position = np.full(n, -1, np.int64)
+    position[ids] = np.arange(n)
+    if (position < 0).any():
+        return None  # a node twice, so another not at all
+    rows, cols, _ = G._A.to_coo(values=False)
+    if (position[rows] >= position[cols]).any():
+        return None
+    return ids
+
+
+def _networkx_path(graph, G, dist, ids, weight, default_weight):
+    """NetworkX's own path for its topological order `ids`.
+
+    It ends at the first node in that order of the greatest length, and each step back takes
+    the first predecessor, in `graph.pred`'s order, of the greatest sum, while that sum is not
+    negative.
+    """
+    keys, _places = G._cacheit("keys_by_id", _keys_by_id, G)
+    key_to_id = G._key_to_id
+    d = dist.tolist()
+    v = keys[ids[int(np.argmax(dist[ids]))]]
+    path = [v]
+    while True:
+        best = None
+        for u, data in graph.pred[v].items():
+            total = d[key_to_id[u]] + data.get(weight, default_weight)
+            if best is None or total > best[0]:
+                best = (total, u)
+        if best is None or not best[0] >= 0:
+            break
+        v = best[1]
+        path.append(v)
+    path.reverse()
+    return path
+
+
+@can_run(_longest("dag_longest_path"))
+@not_implemented_for("undirected")
+def dag_longest_path(G, weight="weight", default_weight=1, topo_order=None):
+    graph, _changed = _watch(G)  # before `to_graph`, which may give a copy without values
+    G = to_graph(G, weight=weight)
+    if len(G) == 0:
+        return []
+    if topo_order is None:
+        dist, in_edges = _lengths(G, weight, default_weight)
+        keys, _places = G._cacheit("keys_by_id", _keys_by_id, G)
+        return keys[algorithms.longest_path(dist, in_edges)].tolist()
+    # A caller picks among equal paths with the order, so the path is NetworkX's for it. Its
+    # ties go to the first node of the order and the first predecessor in `graph.pred`, and
+    # the lengths compared are NetworkX's, so the ties are too.
+    if graph is None:
+        raise NotImplementedError(
+            "dag_longest_path with `topo_order` reads the NetworkX graph's order of "
+            "predecessors, and this graph has none; networkx serves it"
+        )
+    ids = _in_order(G, topo_order)
+    if ids is None:
+        raise NotImplementedError(
+            "dag_longest_path serves a `topo_order` that is a topological order of every "
+            "node once; networkx says what this one gives"
+        )
+    dist, _in_edges = _lengths(G, weight, default_weight)  # an order of every node: no cycle
+    return _networkx_path(graph, G, dist, ids, weight, default_weight)
+
+
+def _unit(G, weight, default_weight):
+    """Whether every edge weighs the int 1, so the length is the number of generations less one."""
+    if type(default_weight) not in {int, bool} or default_weight != 1:
+        return False  # where NetworkX adds a default of 1.0, its length is a float
+    A = G._A
+    if weight is None or weight != G._weight or A.nvals == 0:
+        return True
+    if A.dtype.np_type.kind not in "biu":
+        return False
+    # Off the diagonal: a self-loop is a cycle, which the generations find.
+    least, greatest = G.get_properties("min_element- max_element-")
+    return least.get(1) == greatest.get(1) == 1
+
+
+@can_run(_longest("dag_longest_path_length"))
 @not_implemented_for("undirected")
 def dag_longest_path_length(G, weight="weight", default_weight=1):
-    if reason := _unit_weights({"G": G, "weight": weight, "default_weight": default_weight}):
-        raise NotImplementedError(reason)
-    G = to_graph(G)
-    rv = algorithms.dag_longest_path_length(G)
-    if rv is None:
-        raise NetworkXUnfeasible(_CYCLE)
-    return rv
+    graph, _changed = _watch(G)  # before `to_graph`, which may give a copy without values
+    G = to_graph(G, weight=weight)
+    if len(G) == 0:
+        return 0
+    if _unit(G, weight, default_weight):
+        rv = algorithms.dag_longest_path_length(G)
+        if rv is None:
+            raise NetworkXUnfeasible(_CYCLE)
+        return rv
+    dist, in_edges = _lengths(G, weight, default_weight)
+    ids = algorithms.longest_path(dist, in_edges)
+    if len(ids) < 2:
+        return 0
+    if graph is None:
+        return dist[ids[-1]].item()
+    # NetworkX's sum, of its own numbers, along this path: the same total, of its types.
+    keys, _places = G._cacheit("keys_by_id", _keys_by_id, G)
+    path = keys[ids].tolist()
+    total = 0
+    for u, v in itertools.pairwise(path):
+        total += graph[u][v].get(weight, default_weight)
+    return total

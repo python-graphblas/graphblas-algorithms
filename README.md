@@ -197,6 +197,7 @@ graphblas_algorithms.nxapi
 │   └── volume
 ├── dag
 │   ├── ancestors
+│   ├── dag_longest_path
 │   ├── dag_longest_path_length
 │   ├── descendants
 │   ├── has_cycle

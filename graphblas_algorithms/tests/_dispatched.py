@@ -18,8 +18,8 @@ def dispatcher_functions():
 # tournament an isolated node: neither is visible in a graph that is only its edges.
 _SQUARE = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (1, 3)]
 _DAG = [(0, 1), (0, 2), (1, 3), (2, 3)]
-_DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag", "plain dag"}
-_UNWEIGHTED_KINDS = {"plain", "plain directed", "plain dag"}
+_DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag"}
+_UNWEIGHTED_KINDS = {"plain", "plain directed"}
 
 # Placeholders for the second graph a binary operator takes, replaced when the call is made.
 SECOND = "<the second graph, over the same nodes>"
@@ -32,7 +32,7 @@ def make_graph(kind, *, shift=0, drop=0, label="first"):
 
     if kind == "tournament":
         edges = _SQUARE  # exactly one edge per pair, which is what a tournament is
-    elif kind in {"dag", "plain dag"}:
+    elif kind == "dag":
         edges = _DAG
     elif kind in _DIRECTED_KINDS:
         edges = _SQUARE + [(v, u) for u, v in _SQUARE]
@@ -101,7 +101,8 @@ CALLS = {
     "core_number": ("undirected", ()),
     "cut_size": ("undirected", ([0, 1], [2, 3])),
     # Unweighted: the backend declines a weighted graph here (see its `can_run` hook).
-    "dag_longest_path_length": ("plain dag", ()),
+    "dag_longest_path": ("dag", ()),
+    "dag_longest_path_length": ("dag", ()),
     "degree_centrality": ("undirected", ()),
     "descendants": ("dag", (0,)),
     "descendants_at_distance": ("dag", (0, 1)),
