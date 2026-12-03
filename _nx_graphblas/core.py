@@ -23,6 +23,7 @@ _NOT_EXTRA = {
 # The generated files list them on every version, so they do not depend on which NetworkX ran
 # the generators; an older NetworkX never asks this backend for a name it does not have.
 _ADDED_IN = {
+    "butterflies": "3.7",
     "is_cover": "3.7",
     "overlapping_modularity": "3.7",
 }
@@ -68,6 +69,11 @@ _PARAM_DOCS = {
 _PATH_OVERFLOW = (
     "Raises OverflowError rather than add integer weights where the number of nodes times the\n"
     "heaviest absolute weight reaches 2**62, as a length could then pass 2**63."
+)
+_COUNT_OVERFLOW = (
+    "Raises OverflowError rather than count four-cycles and paths of three edges in 64-bit\n"
+    "integers where a bound on them, half the sum of the squares of each node's walks of two\n"
+    "steps, reaches 2**62."
 )
 _SUM_OVERFLOW = (
     "Raises OverflowError rather than add integer weights whose absolute values sum to 2**63\n"
@@ -122,6 +128,7 @@ _ADDITIONAL_DOCS = {
         "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
         "`sort_neighbors` is left to NetworkX."
     ),
+    "butterflies": "A graph with self-loops is left to NetworkX.\n" + _COUNT_OVERFLOW,
     "center": _ECCENTRICITY_BOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
     "common_neighbor_centrality": (
@@ -173,6 +180,9 @@ _ADDITIONAL_DOCS = {
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,
+    "robins_alexander_clustering": (
+        "A directed graph or a graph with self-loops is left to NetworkX.\n" + _COUNT_OVERFLOW
+    ),
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
