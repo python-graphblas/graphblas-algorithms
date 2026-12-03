@@ -446,6 +446,10 @@ class Dispatcher:
     # ================
     is_triad = mod.is_triad
 
+    mod = nxapi.walks
+    # ===============
+    number_of_walks = mod.number_of_walks
+
     mod = nxapi.wiener
     # ================
     gutman_index = mod.gutman_index
