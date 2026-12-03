@@ -119,11 +119,18 @@ def splice(path, text, begin, end):
     path.write_text(old[:start] + text + old[stop:], encoding="utf-8")
 
 
-# Dispatched functions that are only available from `nxapi`
-SHORTPATH = {
-    "overall_reciprocity",
-    "reciprocity",
-}
+def hidden_modules():
+    """The `nxapi` modules that a function of the same name hides, such as `reciprocity`.
+
+    Their functions are reached as `nxapi.<name>`, since `nxapi.<module>` is the function.
+    """
+    from graphblas_algorithms import nxapi
+
+    return {
+        name
+        for name, val in vars(nxapi).items()
+        if not inspect.ismodule(val) and f"{nxapi.__name__}.{name}" in sys.modules
+    }
 
 
 def main(
@@ -171,6 +178,7 @@ def main(
         text = s.read()
         splice(readme_path, f"\n```\n{text}```\n\n", README_BEGIN, README_END)
     # Step 2: add to interface.py
+    hidden = hidden_modules()
     lines = []
     prev_mod = None
     for fullname in fullnames:
@@ -186,7 +194,7 @@ def main(
             name = name.split(")")[0]
         else:
             name = subpath.rsplit(".", 1)[-1]
-        if name in SHORTPATH:
+        if mod in hidden:
             subpath = subpath.rsplit(".", 1)[-1]
             lines.append(f"    {name} = nxapi.{subpath}")
         else:
