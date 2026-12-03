@@ -255,6 +255,8 @@ class Dispatcher:
     group_out_degree_centrality = mod.group.group_out_degree_centrality
     harmonic_centrality = mod.harmonic.harmonic_centrality
     katz_centrality = mod.katz.katz_centrality
+    global_reaching_centrality = mod.reaching.global_reaching_centrality
+    local_reaching_centrality = mod.reaching.local_reaching_centrality
 
     mod = nxapi.cluster
     # =================

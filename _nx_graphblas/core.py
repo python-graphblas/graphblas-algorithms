@@ -99,6 +99,13 @@ _CORE_SUBGRAPH = (
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
+# NetworkX averages the weights along the path its Dijkstra picks, and paths of equal length
+# can average differently.
+_REACHING_WEIGHTED = (
+    "Unweighted: a call with `weight` is left to NetworkX, which averages the weights along\n"
+    "the path its Dijkstra picks among paths of equal length."
+)
+
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
     "average_shortest_path_length": (
@@ -151,6 +158,7 @@ _ADDITIONAL_DOCS = {
     ),
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
+    "global_reaching_centrality": _REACHING_WEIGHTED,
     "group_closeness_centrality": "Unweighted: a call with `weight` is left to NetworkX.",
     "gutman_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
@@ -170,6 +178,7 @@ _ADDITIONAL_DOCS = {
         "neighbors induce long paths (the hub of a wheel) is no faster than in NetworkX; the\n"
         "memory stays bounded."
     ),
+    "local_reaching_centrality": _REACHING_WEIGHTED + " So are given `paths`.",
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,
