@@ -100,7 +100,8 @@ def _edge_value_problem(graph, attr):
     numpy infers for them all, so where that is a float or complex, an int past 2**53 can
     come back as another number (2**53 + 1 beside a float as 9007199254740992.0, a large
     `np.uint64` beside a negative int the same way): refused as well. A change of type alone
-    is not refused: 1.0 for 1 beside a float, 1 for True beside an int. A numpy time and a
+    is not refused: 1.0 for 1 beside a float. A bool is refused once the graph is converted,
+    whatever it sits beside (`_has_bool_values`). A numpy time and a
     long double are refused whatever they sit beside: GraphBLAS has neither type, and
     `int()` of a `timedelta64`, which subclasses `np.integer`, raises TypeError.
     """
@@ -145,6 +146,49 @@ def _edge_value_problem(graph, attr):
                     "which would change those ints"
                 )
     return None
+
+
+def _has_bool_values(graph, attr, G):
+    """Whether some edge's `attr` is a bool, Python's or NumPy's; `G` is the converted graph.
+
+    NetworkX adds Python's bools as the ints 1 and 0 and NumPy's two at a time as a logical or
+    (`np.True_ + np.True_` is True, where `mutual_weight` adds two), and some of its answers
+    hold a weight as it was given (`floyd_warshall`'s distance along one edge, `ego_graph`'s
+    edges, `adjacency_matrix`). A matrix of bools has no plus, and one of ints or floats has
+    lost which values were bools, so a bool anywhere is left to NetworkX.
+
+    A matrix of bools says so at once. In any other, a bool is held as 1 or 0 (1.0 or 0.0
+    beside floats, and an undirected self-loop's True as 1 once NetworkX's conversion has
+    negated and added it), so only those entries are looked up in `graph`: one at a time when
+    they are few, as most weights from data are not exactly 1 or 0, and else all the values
+    at once, their types gathered at C speed.
+    """
+    import itertools
+    import operator
+
+    import numpy as np
+    from graphblas import binary, dtypes, select
+
+    A = G._A
+    if A.dtype == dtypes.BOOL:
+        return True
+    bools = (bool, np.bool_)
+    ones_and_zeros = binary.any(select.valueeq(A, 1).new() | select.valueeq(A, 0).new()).new()
+    if ones_and_zeros.nvals == 0:
+        return False
+    if 4 * ones_and_zeros.nvals < A.nvals:
+        keys = list(G._key_to_id)  # by id
+        adj = graph._adj
+        rows, cols, _values = ones_and_zeros.to_coo(values=False)
+        return any(
+            type(adj[keys[row]][keys[col]].get(attr)) in bools
+            for row, col in zip(rows.tolist(), cols.tolist(), strict=True)
+        )
+    datadicts = itertools.chain.from_iterable(
+        map(operator.methodcaller("values"), graph._adj.values())
+    )
+    types = set(map(type, map(operator.methodcaller("get", attr), datadicts)))
+    return not types.isdisjoint(bools)
 
 
 def _unrebuildable(graph, weight, preserve_edge_attrs, *, keeps_node_data=True):
@@ -522,6 +566,11 @@ class Dispatcher:
             raise NotImplementedError(
                 f"Edge attribute {weight!r} has values a GraphBLAS matrix cannot hold: {exc}"
             ) from exc
+        if weight is not None and _has_bool_values(graph, weight, G):
+            raise NotImplementedError(
+                f"Edge attribute {weight!r} has bool values, which NetworkX adds as ints (two "
+                "of NumPy's as a logical or) and returns as bools; networkx serves the call"
+            )
         # A rebuilt graph keeps the graph attributes too, which NetworkX before 3.7 does not
         # ask for on `reverse` when its conversion cache is off.
         if preserve_graph_attrs or declared.rebuilds_input:
