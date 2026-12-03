@@ -1,3 +1,4 @@
+import weakref
 from collections.abc import Mapping
 from itertools import islice
 
@@ -20,6 +21,21 @@ class _Preserve:
 
 
 PRESERVE = _Preserve()
+
+# The NetworkX graph each conversion was made from, held weakly: NetworkX's cache keeps a
+# conversion as long as its graph, and a pickled or copied conversion is not the one made.
+_SOURCES = weakref.WeakKeyDictionary()
+
+
+def remember_source(G, graph):
+    """Record that backend graph `G` was converted from NetworkX graph `graph`."""
+    _SOURCES[G] = weakref.ref(graph)
+
+
+def source_of(G):
+    """The NetworkX graph `G` was converted from, or None if it is unknown or gone."""
+    ref = _SOURCES.get(G)
+    return None if ref is None else ref()
 
 
 def _structure_of(G):

@@ -294,11 +294,16 @@ graphblas_algorithms.nxapi
 │   ├── score_sequence
 │   └── tournament_matrix
 ├── traversal
-│   └── breadth_first_search
-│       ├── bfs_edges
-│       ├── bfs_layers
-│       ├── bfs_successors
-│       └── descendants_at_distance
+│   ├── breadth_first_search
+│   │   ├── bfs_edges
+│   │   ├── bfs_labeled_edges
+│   │   ├── bfs_layers
+│   │   ├── bfs_predecessors
+│   │   ├── bfs_successors
+│   │   ├── bfs_tree
+│   │   └── descendants_at_distance
+│   └── edgebfs
+│       └── edge_bfs
 ├── tree
 │   └── recognition
 │       ├── is_arborescence

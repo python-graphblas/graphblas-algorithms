@@ -480,7 +480,7 @@ def operands(name, build):
         return (G, H)
     if name in {"k_corona", "k_truss"}:
         return (G, 2)
-    if name == "ego_graph":
+    if name in {"bfs_tree", "ego_graph"}:
         return (G, 0)
     return (G,)
 
@@ -548,7 +548,8 @@ def test_a_name_that_keeps_no_data_answers_any_graph_cold_and_warm(name):
             args = operands(name, every_kind_of_data)
             if warm:
                 for graph in args:
-                    nx.pagerank(graph, backend="graphblas")
+                    if isinstance(graph, nx.Graph):
+                        nx.pagerank(graph, backend="graphblas")
             got = Dispatcher.convert_to_nx(_registered_algorithms[name](*args, backend="graphblas"))
             assert nx.utils.graphs_equal(got, expected)
 

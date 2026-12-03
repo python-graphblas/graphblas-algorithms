@@ -568,6 +568,7 @@ def test_signatures_match_nx():
 
 # Every name whose answer is a graph, checked against NetworkX below.
 _RETURNS_GRAPH = [
+    "bfs_tree",
     "complement",
     "compose",
     "difference",
@@ -635,12 +636,23 @@ def _graph_call(name, weighted, backend):
     return _registered_algorithms[name](G, *built, backend=backend)
 
 
+def _weight_of(result):
+    """The weight a result carries: a backend graph's own, or the key of a NetworkX graph's."""
+    import networkx as nx
+
+    if isinstance(result, nx.Graph):
+        # bfs_tree builds NetworkX's own DiGraph for a NetworkX graph, as NetworkX does
+        keys = {key for _u, _v, data in result.edges(data=True) for key in data}
+        return "weight" if "weight" in keys else None
+    return result._weight
+
+
 @pytest.mark.parametrize("name", _RETURNS_GRAPH)
 def test_an_unweighted_graph_returning_call_keeps_what_networkx_keeps(name):
     """Graph attributes are NetworkX's to decide: some of these names carry them, some not."""
     expected = _graph_call(name, False, "networkx")
     result = _graph_call(name, False, "graphblas")
-    assert result._weight is None, f"{name} invented a weight for an unweighted graph"
+    assert _weight_of(result) is None, f"{name} invented a weight for an unweighted graph"
     back = _as_networkx(result)
     assert dict(back.graph) == dict(expected.graph)
     assert _edges(back) == _edges(expected)
@@ -670,8 +682,8 @@ def test_a_weighted_graph_returning_call_carries_the_weight_or_says_it_cannot(na
     # so a weight there would be one this backend invented.
     belongs = "weight" if any(data for _u, _v, data in expected.edges(data=True)) else None
     assert (
-        result._weight == belongs
-    ), f"{name} carries {result._weight!r} where networkx carries {belongs!r}"
+        _weight_of(result) == belongs
+    ), f"{name} carries {_weight_of(result)!r} where networkx carries {belongs!r}"
     result = _as_networkx(result)
     assert dict(result.graph) == dict(expected.graph)
     # Edge by edge: `full_join` adds edges that NetworkX leaves bare.
