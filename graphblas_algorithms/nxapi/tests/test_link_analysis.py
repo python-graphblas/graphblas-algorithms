@@ -45,7 +45,14 @@ def test_hits_refuses_the_nstart_networkx_refuses(nstart, message):
 def test_hits_serves_the_power_iteration():
     G = hits_graph()
     assert Dispatcher.can_run("hits", (G,), {}) is True
-    assert Dispatcher.can_run("hits", (G,), {"method": "power_iteration"}) is True
+    reason = Dispatcher.can_run("hits", (G,), {"method": "power_iteration"})
+    if NX_HITS_TAKES_METHOD:
+        assert reason is True
+    else:
+        # A NetworkX without `method` raises TypeError for it, so the call is left to it.
+        assert "`method`" in reason
+        with pytest.raises(TypeError, match="method"):
+            nx.hits(G, method="power_iteration", backend="networkx")
 
 
 @pytest.mark.skipif(not NX_HITS_TAKES_METHOD, reason="NetworkX has no `method` before 3.7")
