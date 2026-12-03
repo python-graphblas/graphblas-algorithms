@@ -90,10 +90,15 @@ def gb_info():
         if not modname.startswith("graphblas_algorithms.nxapi") or "tests" in modname:
             continue
         for key, val in vars(module).items():
-            if key.startswith("_") or key not in _registered_algorithms or not callable(val):
+            if key.startswith("_") or not callable(val):
+                continue
+            # A name for a function defined under another, as NetworkX's `load_centrality` is.
+            dname = key if key in _registered_algorithms else getattr(val, "__name__", None)
+            if dname not in _registered_algorithms:
                 continue
             if getattr(val, "__module__", "").startswith("graphblas_algorithms.nxapi."):
-                cur[key] = NameInfo(key, fullname(val), f"{modname}.{key}")
+                # As `nx_info`, a module's later name for a function replaces its earlier one.
+                cur[dname] = NameInfo(dname, fullname(val), f"{modname}.{key}")
         if cur:
             rv[modname] = cur
     return rv
