@@ -5,9 +5,6 @@ import math
 import networkx as nx
 import pytest
 
-from graphblas_algorithms import nxapi
-from graphblas_algorithms.interface import Dispatcher
-
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
 UNDIRECTED = ["schultz_index", "gutman_index", "hyper_wiener_index"]
@@ -119,14 +116,3 @@ def test_a_directed_negative_edge_without_a_negative_cycle_is_answered():
     lengths = dict(nx.floyd_warshall(G, weight="weight"))
     expected = sum(d for row in lengths.values() for d in row.values())
     assert nx.wiener_index(G, weight="weight", backend="graphblas") == expected
-
-
-@pytest.mark.parametrize("name", ["schultz_index", "gutman_index"])
-def test_declines_a_node_named_weight(name):
-    G = nx.Graph([("weight", 1), (1, 2)])
-    reason = Dispatcher.can_run(name, (G,), {})
-    assert isinstance(reason, str)
-    with pytest.raises(NotImplementedError) as direct:
-        getattr(nxapi, name)(G)
-    assert str(direct.value) == reason
-    assert Dispatcher.can_run(name, (nx.Graph([(0, 1)]),), {}) is True

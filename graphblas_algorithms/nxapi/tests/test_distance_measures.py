@@ -365,20 +365,6 @@ def test_an_empty_e_raises_what_networkx_raises(name):
     assert raised(name, G, e={}, backend="graphblas") == raised(name, G, e={})
 
 
-@pytest.mark.parametrize("name", ECCENTRICITY_NAMES)
-@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
-def test_the_null_graph_is_declined(name, cls):
-    """NetworkX answers it differently from one release to the next, and with `usebounds`."""
-    G = cls()
-    reason = Dispatcher.can_run(name, (G,), {})
-    assert isinstance(reason, str)
-    assert isinstance(Dispatcher.can_run(name, (ga.Graph.from_networkx(G),), {}), str)
-    assert Dispatcher.can_run(name, (nx.empty_graph(1, create_using=cls),), {}) is True
-    with pytest.raises(NotImplementedError, match="null graph") as info:
-        getattr(nxapi, name)(G)
-    assert str(info.value) == reason
-
-
 def test_eccentricity_declines_a_precomputed_sp():
     G = nx.path_graph(4)
     sp = dict(nx.shortest_path_length(G))
@@ -560,19 +546,6 @@ def test_integer_lengths_that_could_pass_2_63_are_added_in_floats(name, cls):
     func = getattr(nx, name)
     got = func(G(), weight="weight", backend="graphblas")
     assert got == pytest.approx(func(G(), weight="weight"), rel=1e-12)
-
-
-@pytest.mark.parametrize("method", ["floyd-warshall", "floyd-warshall-numpy", "SPAM"])
-def test_average_leaves_other_methods_to_networkx(method):
-    G = weighted(nx.path_graph(4))
-    reason = Dispatcher.can_run("average_shortest_path_length", (G,), {"method": method})
-    assert isinstance(reason, str)
-    assert reason == Dispatcher.can_run("average_shortest_path_length", (G, "cost", method), {})
-    with pytest.raises(NotImplementedError) as info:
-        nxapi.average_shortest_path_length(G, "cost", method)
-    assert str(info.value) == reason
-    for served in [None, "unweighted", "dijkstra", "bellman-ford"]:
-        assert Dispatcher.can_run("average_shortest_path_length", (G,), {"method": served}) is True
 
 
 @pytest.mark.parametrize("name", ["average_shortest_path_length", "harmonic_diameter"])

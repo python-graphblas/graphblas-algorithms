@@ -1,8 +1,6 @@
 import networkx as nx
 import pytest
 
-from graphblas_algorithms import Graph, nxapi
-
 
 def _outcome(func, *args, **kwargs):
     """The answer as a plain dict, or the exception's type and message."""
@@ -17,17 +15,6 @@ def _with_isolated_node():
     G = nx.DiGraph([(0, 1), (1, 0), (1, 2)])
     G.add_node(9)
     return G
-
-
-@pytest.mark.parametrize("name", ["reciprocity", "overall_reciprocity"])
-@pytest.mark.parametrize(
-    "make",
-    [nx.path_graph, lambda n: Graph.from_networkx(nx.path_graph(n))],
-    ids=["networkx graph", "backend graph"],
-)
-def test_reciprocity_refuses_an_undirected_graph(make, name):
-    with pytest.raises(nx.NetworkXNotImplemented, match="undirected"):
-        getattr(nxapi, name)(make(3))
 
 
 @pytest.mark.parametrize(

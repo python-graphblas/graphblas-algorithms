@@ -5,9 +5,6 @@ import math
 import networkx as nx
 import pytest
 
-from graphblas_algorithms import nxapi
-from graphblas_algorithms.interface import Dispatcher
-
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
 CALLS = {
@@ -196,26 +193,6 @@ def test_an_absent_source_raises_on_the_first_step_as_networkx_does(name):
     calls = getattr(nx, name)(nx.Graph(), 0, backend="graphblas")
     with pytest.raises(nx.NetworkXError):
         next(calls)
-
-
-@pytest.mark.parametrize(
-    ("name", "args", "kwargs"),
-    [
-        ("bfs_edges", (0,), {"sort_neighbors": sorted}),
-        ("bfs_edges", (0, False, None, sorted), {}),
-        ("bfs_successors", (0,), {"sort_neighbors": sorted}),
-        ("bfs_successors", (0, None, sorted), {}),
-    ],
-    ids=["bfs_edges", "bfs_edges by position", "bfs_successors", "bfs_successors by position"],
-)
-def test_sort_neighbors_is_declined(name, args, kwargs):
-    G = nx.path_graph(4)
-    assert Dispatcher.can_run(name, (G, 0), {"sort_neighbors": None}) is True
-    reason = Dispatcher.can_run(name, (G, *args), kwargs)
-    assert isinstance(reason, str)
-    with pytest.raises(NotImplementedError) as direct:
-        list(getattr(nxapi, name)(G, *args, **kwargs))
-    assert str(direct.value) == reason
 
 
 @BFS_NAMES

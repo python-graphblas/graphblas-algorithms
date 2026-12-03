@@ -140,9 +140,14 @@ def k_crust(G, k=None, core=None):
 
 
 def k_corona(G, k, core=None):
-    """The nodes of core number k with exactly k neighbors in the k-core; successors if directed."""
+    """The nodes of core number k with exactly k neighbors in the k-core; successors if directed.
+
+    A `k` of None is the largest core number, as NetworkX takes it.
+    """
     if core is None:
         core = core_number(G)
+    if k is None:
+        k = _largest(core)
     n = len(G)
     numbers = _dense(core, n)
     inside = Vector.from_coo(np.flatnonzero(numbers >= k), True, size=n)

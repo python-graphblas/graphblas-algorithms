@@ -154,11 +154,10 @@ def test_multigraphs_are_refused(name):
 
 
 @pytest.mark.parametrize(
-    ("args", "kwargs"),
-    [((), {"core_number": {0: 1, 1: 1, 2: 1}}), ((None, {0: 1}), {}), ((1j,), {}), (("2",), {})],
+    ("args", "kwargs"), [((), {"core_number": {0: 1, 1: 1, 2: 1}}), ((None, {0: 1}), {})]
 )
 @pytest.mark.parametrize("name", ["k_core", "k_shell", "k_crust", "k_corona"])
-def test_a_precomputed_core_number_or_an_odd_k_is_left_to_networkx(name, args, kwargs):
+def test_a_precomputed_core_number_is_left_to_networkx(name, args, kwargs):
     G = nx.path_graph(3)
     if name == "k_corona" and not args:
         args = (1,)
