@@ -45,6 +45,14 @@ def public_names(modname, module):
     ]
 
 
+def _alias_of(module, name):
+    """The name the function `module.name` was defined with; None if it is no function.
+
+    NetworkX's `load_centrality`, for one, is its other name for `newman_betweenness_centrality`.
+    """
+    return getattr(getattr(module, name, None), "__name__", None)
+
+
 def get_names():
     """Names we implement: the `nxapi` functions that NetworkX's registry knows.
 
@@ -67,7 +75,11 @@ def get_names():
             continue
         if any(part.startswith("_") for part in modname.split(".")[1:]):
             continue
-        missing = [name for name in public_names(modname, module) if name not in known]
+        missing = [
+            name
+            for name in public_names(modname, module)
+            if name not in known and _alias_of(module, name) not in known
+        ]
         if missing:
             unregistered[modname] = sorted(missing)
         for key, val in vars(module).items():

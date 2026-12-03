@@ -146,6 +146,11 @@ _ADDITIONAL_DOCS = {
         "in node order, then by their second ends in node order, which may differ from the order\n"
         "of `G.edges()`."
     ),
+    "edge_load_centrality": (
+        "The pairs come by their first ends in node order, then by their second ends in node\n"
+        "order, which may differ from NetworkX's order. A `cutoff` that is not an int or float\n"
+        "is left to NetworkX."
+    ),
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
         'cycle is answered where NetworkX\'s Dijkstra raises "Contradictory paths found", and the\n'
@@ -174,6 +179,15 @@ _ADDITIONAL_DOCS = {
         "memory stays bounded."
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
+    "newman_betweenness_centrality": (
+        "With `weight`, served where every edge between two nodes weighs one positive, finite\n"
+        "value, all of one type (int, float or float32), with each self-loop at least as heavy\n"
+        "and lengths that keep rising to `cutoff`; NetworkX's Dijkstra then finds each level's\n"
+        "predecessors, ties included. Other weights are left to NetworkX. Int weights add as\n"
+        "Python ints, which do not wrap past 2**63 where NetworkX's sums of NumPy int64s do.\n"
+        "Nodes that may not compare with `<`, which NetworkX sorts, and a `cutoff` that is not\n"
+        "an int or float are left to NetworkX."
+    ),
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
