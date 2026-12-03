@@ -65,13 +65,14 @@ _PARAM_DOCS = {
 }
 
 # NetworkX adds integer weights as Python integers; here they are 64-bit (`checked_sum_type`).
+# Past these bounds the kernels raise IntegerOverflowError, which NetworkX's dispatcher takes as
+# NotImplementedError, so it tries the next backend: NetworkX itself for a NetworkX graph.
 _PATH_OVERFLOW = (
-    "Raises OverflowError rather than add integer weights where the number of nodes times the\n"
-    "heaviest absolute weight reaches 2**62, as a length could then pass 2**63."
+    "Integer weights are left to NetworkX where the number of nodes times the heaviest absolute\n"
+    "weight reaches 2**62, as a length could then pass 2**63."
 )
 _SUM_OVERFLOW = (
-    "Raises OverflowError rather than add integer weights whose absolute values sum to 2**63\n"
-    "or more"
+    "Integer weights are left to NetworkX where their absolute values sum to 2**63 or more"
 )
 _NEGATIVE_EDGES = (
     "Lengths are Bellman-Ford's, so a negative edge without a negative cycle is answered where\n"
@@ -80,9 +81,8 @@ _NEGATIVE_EDGES = (
 
 # The Wiener index and its relatives sum lengths, or terms of them, over each node's targets.
 _LENGTH_SUM_OVERFLOW = (
-    "Raises OverflowError rather than add integer weights where the number of nodes times the\n"
-    "heaviest absolute weight reaches 2**62, or where the sum over one node's targets could\n"
-    "reach 2**63."
+    "Integer weights are left to NetworkX where the number of nodes times the heaviest absolute\n"
+    "weight reaches 2**62, or where the sum over one node's targets could reach 2**63."
 )
 
 _ECCENTRICITY_BOUNDS = (
@@ -99,15 +99,14 @@ _CORE_SUBGRAPH = (
 
 # The degree assortativity names add weights into weighted degrees.
 _DEGREE_OVERFLOW = (
-    "Raises OverflowError rather than add integer weights where a weighted degree could reach\n"
-    "2**63: where the absolute values one node adds (a self-loop's twice) sum to that."
+    "Integer weights are left to NetworkX where a weighted degree could reach 2**63: where the\n"
+    "absolute values one node adds (a self-loop's twice) sum to that."
 )
 _NEIGHBOR_DEGREE_WEIGHTS = (
     "Complex weights are left to NetworkX. Float weights are added in another order than\n"
-    "NetworkX's, so a value may differ from NetworkX's in its last bits. Raises OverflowError\n"
-    "rather than add integer weights where a node's weighted degree, or its sum of each\n"
-    "weight times the neighbor's degree, could reach 2**63 (by the sum of the absolute values\n"
-    "it adds)."
+    "NetworkX's, so a value may differ from NetworkX's in its last bits. Integer weights are\n"
+    "left to NetworkX where a node's weighted degree, or its sum of each weight times the\n"
+    "neighbor's degree, could reach 2**63 (by the sum of the absolute values it adds)."
 )
 _DEGREES_AS_KEYS = (
     'On a directed graph, an `x` or `y` other than "in" or "out" is left to NetworkX, as are\n'
@@ -136,7 +135,8 @@ _ADDITIONAL_DOCS = {
         "without a negative cycle is answered where NetworkX's Dijkstra raises\n"
         '"Contradictory paths found".'
     ),
-    "average_degree_connectivity": _NEIGHBOR_DEGREE_WEIGHTS,
+    "average_degree_connectivity": _NEIGHBOR_DEGREE_WEIGHTS
+    + "\nWith `weight`, an iterator `nodes` is left to NetworkX.",
     "average_neighbor_degree": "`nodes` one node, which raises in NetworkX, is left to it.\n"
     + _NEIGHBOR_DEGREE_WEIGHTS,
     "bellman_ford_path": _PATH_OVERFLOW,
@@ -159,7 +159,7 @@ _ADDITIONAL_DOCS = {
     "common_neighbor_centrality": (
         "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
     ),
-    "cut_size": _SUM_OVERFLOW + ".",
+    "cut_size": _SUM_OVERFLOW + ".\nWith `weight`, an iterator `S` or `T` is left to NetworkX.",
     "degree_assortativity_coefficient": (
         "`nodes` one node, or an iterator, which NetworkX reads twice, is left to NetworkX.\n"
         "The coefficient is taken from the counts of degree pairs in closed form, not from\n"
@@ -182,13 +182,13 @@ _ADDITIONAL_DOCS = {
     "degree_pearson_correlation_coefficient": (
         "SciPy's `pearsonr` of the same pairs in another order, so the value may differ from\n"
         "NetworkX's in its last bits; past 2**24 stored edges it is taken from the counts of\n"
-        "degree pairs.\n" + _DEGREES_AS_FLOATS
+        "degree pairs.\n"
+        + _DEGREES_AS_FLOATS
+        + "\nWith `weight`, an iterator `nodes` is left to NetworkX."
     ),
     "diameter": _ECCENTRICITY_BOUNDS,
-    "eccentricity": "A precomputed `sp`, and the null graph, are left to NetworkX.\n"
-    + _NEGATIVE_EDGES
-    + "\n"
-    + _PATH_OVERFLOW,
+    "eccentricity": "A precomputed `sp`, the null graph, and with `weight` an iterator `v`, are\n"
+    "left to NetworkX.\n" + _NEGATIVE_EDGES + "\n" + _PATH_OVERFLOW,
     "edge_betweenness_centrality": (
         "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX.\n"
         "The edges come by their first ends in node order, then by their second ends in node\n"
@@ -201,9 +201,9 @@ _ADDITIONAL_DOCS = {
     ),
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
-        'cycle is answered where NetworkX\'s Dijkstra raises "Contradictory paths found", and the\n'
-        "call raises OverflowError rather than add integer weights where the number of nodes\n"
-        "times the heaviest absolute weight reaches 2**62, as a length could then pass 2**63."
+        'cycle is answered where NetworkX\'s Dijkstra raises "Contradictory paths found", and\n'
+        "integer weights are left to NetworkX where the number of nodes times the heaviest\n"
+        "absolute weight reaches 2**62, as a length could then pass 2**63."
     ),
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
@@ -238,17 +238,19 @@ _ADDITIONAL_DOCS = {
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
-    "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
+    "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.\n"
+    "With `weight`, an iterator `S` is left to NetworkX.",
     "wiener_index": _NEGATIVE_EDGES + "\n" + _LENGTH_SUM_OVERFLOW,
 }
 
 # A graph these names return is rebuilt from one matrix, which holds its values in one type.
 # full_join rebuilds its inputs too, but leaves a weighted graph to NetworkX.
 _ONE_WEIGHT_TYPE = (
-    "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n"
-    "`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\n"
-    "numbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\n"
-    "change a value, such as an int past 2**53 beside a float, is left to NetworkX."
+    "Edge weights come back in the one type their matrix holds: mixed ints and floats as\n"
+    "floats (1 as 1.0), bools mixed with numbers as numbers (True as 1 or 1.0), and NumPy\n"
+    "scalars as Python numbers. Weights that would hold an int past 2**53 as a float, such as\n"
+    "one beside a float, or that are all ints held as floats, such as `np.uint64` beside a\n"
+    "signed int, are left to NetworkX."
 )
 for _name in (
     "compose",

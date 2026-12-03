@@ -1,4 +1,5 @@
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms.shortest_paths.weighted import _length_dtype
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import normalize_chunksize, partition
@@ -14,11 +15,18 @@ __all__ = [
 
 
 def all_pairs_bellman_ford_path_length(G, weight="weight", *, chunksize="10 MiB"):
+    G = to_graph(G, weight=weight)
+    # Raise IntegerOverflowError now, while NetworkX's dispatcher can still answer instead,
+    # rather than when the first length is asked for.
+    _length_dtype(G, G.get_property("offdiag"))
+    return _all_pairs_bellman_ford_path_length(G, chunksize)
+
+
+def _all_pairs_bellman_ford_path_length(G, chunksize):
     # Larger chunksize offers more parallelism, but uses more memory.
     # Chunksize indicates for how many source nodes to compute at one time.
     # The default is to choose the number of rows so the result, if dense,
     # will be about 10MB.
-    G = to_graph(G, weight=weight)
     chunksize = normalize_chunksize(chunksize, len(G) * G._A.dtype.np_type.itemsize, len(G))
     if chunksize is None:
         # All at once

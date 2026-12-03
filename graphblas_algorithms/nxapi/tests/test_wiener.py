@@ -8,6 +8,8 @@ import pytest
 from graphblas_algorithms import nxapi
 from graphblas_algorithms.interface import Dispatcher
 
+from ._overflow import declined, graphblas_first
+
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
 UNDIRECTED = ["schultz_index", "gutman_index", "hyper_wiener_index"]
@@ -90,10 +92,21 @@ def test_integer_lengths_are_summed_exactly(name):
 
 
 @pytest.mark.parametrize("name", WEIGHTED)
-def test_raises_rather_than_wrap(name):
-    G = weighted(nx.path_graph(40), [2**53] * 39)
+def test_a_sum_that_could_wrap_is_left_to_networkx(name):
+    """Every length fits in 64 bits, but a sum over one node's targets might not."""
+
+    def G():
+        return weighted(nx.path_graph(40), [2**53] * 39)
+
+    want = getattr(nx, name)(G(), weight="weight", backend="networkx")
+    with graphblas_first():
+        got = getattr(nx, name)(G(), weight="weight")
+    assert type(got) is type(want)
+    assert got == want
+    with declined("lengths up to .* could make a sum of them reach 2\\*\\*63"):
+        getattr(nx, name)(G(), weight="weight", backend="graphblas")
     with pytest.raises(OverflowError, match="2\\*\\*63"):
-        getattr(nx, name)(G, weight="weight", backend="graphblas")
+        getattr(nxapi, name)(G(), weight="weight")
 
 
 @pytest.mark.parametrize("name", WEIGHTED)

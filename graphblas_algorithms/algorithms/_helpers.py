@@ -1,5 +1,7 @@
 from graphblas import binary, dtypes, monoid, unary
 
+from .exceptions import IntegerOverflowError
+
 _ADVICE = (
     "which 64-bit integers cannot hold; NetworkX computes with Python integers. Convert the "
     "weights to float, or call with backend='networkx'."
@@ -39,7 +41,8 @@ def checked_sum_type(G, kind, *, count=1):
 
     Integers and booleans are added in INT64, where a smaller type would wrap sooner. INT64
     still wraps silently at 2**63, and NetworkX's Python integers do not, so this raises
-    OverflowError when the bound for `kind` reaches it:
+    IntegerOverflowError, which NetworkX's dispatcher answers itself, when the bound for `kind`
+    reaches it:
     - "path": a length is a walk of at most `n` edges, and two lengths may be added, so `n`
       times the heaviest absolute value off the diagonal must stay below 2**62;
     - "sum": the absolute values, each counted up to `count` times, must sum to less than 2**63.
@@ -52,7 +55,7 @@ def checked_sum_type(G, kind, *, count=1):
         least, greatest = G.get_properties("min_element- max_element-")
         heaviest = max(-least.get(0), greatest.get(0))
         if A.nrows * heaviest >= 2**62:
-            raise OverflowError(
+            raise IntegerOverflowError(
                 f"integer edge weights up to {heaviest} on {A.nrows} nodes could make a path "
                 f"length reach 2**63, {_ADVICE}"
             )
@@ -64,7 +67,7 @@ def checked_sum_type(G, kind, *, count=1):
             total = G._cacheit("abs_sum+", _abs_sum, A)
             if total * count >= 2**63:
                 times = f", counted up to {count} times," if count > 1 else ""
-                raise OverflowError(
+                raise IntegerOverflowError(
                     f"integer edge weights whose absolute values sum to {total:.4g}{times} "
                     f"could make a sum of them reach 2**63, {_ADVICE}"
                 )

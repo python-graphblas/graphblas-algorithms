@@ -20,7 +20,7 @@ def cut_size(G, S, T=None, *, is_weighted=False, dtype=None):
     """The weight of the edges between S and T (both ways when directed), or their number.
 
     Weights are added in `dtype`, or by default as `checked_sum_type` says: integers in INT64,
-    raising OverflowError where their sum could reach 2**63.
+    raising IntegerOverflowError where their sum could reach 2**63.
     """
     if is_weighted and dtype is None:
         dtype = checked_sum_type(G, "sum")

@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from math import ceil
 from numbers import Number
 
@@ -132,19 +133,52 @@ def split_evenly(k, L):
         yield L[stop:]
 
 
-def can_run(hook):
-    """Give the decorated wrapper `hook` as its rule in `Dispatcher.can_run`.
+def can_run(*hooks):
+    """Give the decorated wrapper `hooks` as its rule in `Dispatcher.can_run`.
 
-    `hook(bound)` gets the call's arguments by NetworkX's parameter names, defaults applied,
-    before anything is converted, so a graph may be a NetworkX graph or one of this
-    backend's. It returns the reason to decline the call, or None to serve it.
+    Each `hook(bound)` gets the call's arguments by NetworkX's parameter names, defaults
+    applied, before anything is converted, so a graph may be a NetworkX graph or one of this
+    backend's. It returns the reason to decline the call, or None to serve it; the first
+    reason declines.
     """
+    if len(hooks) == 1:
+        [hook] = hooks
+    else:
+
+        def hook(bound):
+            for rule in hooks:
+                if (reason := rule(bound)) is not None:
+                    return reason
+            return None
 
     def decorator(func):
         func._can_run = hook
         return func
 
     return decorator
+
+
+def iterators_read_before_sums(name, *parameters):
+    """A rule declining a weighted call that passes a one-shot iterator in `parameters`.
+
+    The wrapper reads these node arguments before its kernel can find that 64-bit sums of
+    integer weights could overflow and raise IntegerOverflowError. NetworkX then answers with
+    the arguments it was given, and would get such an iterator already spent: a wrong answer,
+    with no error. Unweighted sums count edges or nodes, which cannot reach 2**63.
+    """
+
+    def rule(bound):
+        if bound.get("weight") is None:
+            return None
+        for parameter in parameters:
+            if isinstance(bound.get(parameter), Iterator):
+                return (
+                    f"{name} with `weight` reads an iterator `{parameter}` before it can find that "
+                    "a sum would overflow, and NetworkX would then get it spent; networkx serves it"
+                )
+        return None
+
+    return rule
 
 
 def check_nodelist(G, nodelist, *, null_graph=True):

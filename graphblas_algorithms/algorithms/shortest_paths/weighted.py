@@ -19,8 +19,8 @@ def _length_dtype(G, A, dtype=None):
     """`dtype`, or else the lengths' dtype over `A`, which is `G` without self-loops.
 
     A graph with no edge between two nodes has only zero lengths, NetworkX's integer 0. Other
-    lengths are added as `checked_sum_type` says, which raises OverflowError where integer ones
-    could reach 2**63.
+    lengths are added as `checked_sum_type` says, which raises IntegerOverflowError where
+    integer ones could reach 2**63.
     """
     if dtype is not None:
         return dtype
@@ -136,8 +136,8 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None)
         When True, the returned Matrix has the same shape as the input Matrix.
     dtype : dtype, optional
         The lengths' dtype. By default the values' own, or INT64 for integers, which raises
-        OverflowError where a length could reach 2**63; a caller whose answer is a float can
-        pass a floating-point type instead.
+        IntegerOverflowError where a length could reach 2**63; a caller whose answer is a float
+        can pass a floating-point type instead.
     """
     # Same algorithms as in `single_source_bellman_ford_path_length`, but with
     # `Cur` as a Matrix with each row corresponding to a source node.

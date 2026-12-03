@@ -5,7 +5,7 @@ import numpy as np
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import can_run, nbunch_keys
+from .._utils import can_run, iterators_read_before_sums, nbunch_keys
 from .mixing import degree_mixing_matrix  # noqa: F401  (NetworkX's module has it too)
 from .mixing import (
     check_rule,
@@ -86,7 +86,9 @@ def _constant_input():
     return float("nan")
 
 
-@can_run(_pearson_rule)
+@can_run(
+    _pearson_rule, iterators_read_before_sums("degree_pearson_correlation_coefficient", "nodes")
+)
 def degree_pearson_correlation_coefficient(G, x="out", y="in", weight=None, nodes=None):
     check_rule(_pearson_rule, G=G, x=x, y=y)
     import scipy as sp
