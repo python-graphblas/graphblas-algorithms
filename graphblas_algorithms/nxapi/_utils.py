@@ -147,6 +147,20 @@ def can_run(hook):
     return decorator
 
 
+def should_run(hook):
+    """Give the decorated wrapper `hook` as its rule in `Dispatcher.should_run`.
+
+    `hook(bound)` gets the arguments as `can_run`'s hook does, and returns the reason NetworkX
+    should serve the call itself, as the faster of the two, or None to serve it here.
+    """
+
+    def decorator(func):
+        func._should_run = hook
+        return func
+
+    return decorator
+
+
 def check_nodelist(G, nodelist, *, null_graph=True):
     """Refuse what NetworkX's `to_scipy_sparse_array` refuses, in the order it checks.
 
