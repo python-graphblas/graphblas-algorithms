@@ -165,6 +165,15 @@ _ADDITIONAL_DOCS = {
     "k_corona": _CORE_SUBGRAPH,
     "k_crust": _CORE_SUBGRAPH,
     "k_shell": _CORE_SUBGRAPH,
+    "local_bridges": (
+        "Edges come by their first end and then by their second, both in node order. NetworkX\n"
+        "goes by each node's adjacency order, so the order can differ; the pairs, each with its\n"
+        "end first in node order first, and the spans are NetworkX's. Spans over a `weight` are\n"
+        "served for Python ints or floats that are at least 0 and finite, ints while the number\n"
+        "of nodes times the largest stays below 2**62; other weights are left to NetworkX. With\n"
+        "ints mixed with floats, a span is a float where NetworkX's can be an int (3.0 for 3).\n"
+        "The graph is read at the call, not as the generator is read."
+    ),
     "local_efficiency": (
         "The cost is the breadth-first levels times the chunks of walks, so a node whose\n"
         "neighbors induce long paths (the hub of a wheel) is no faster than in NetworkX; the\n"
