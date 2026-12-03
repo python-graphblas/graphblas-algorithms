@@ -446,6 +446,10 @@ class Dispatcher:
     # ================
     is_triad = mod.is_triad
 
+    mod = nxapi.vitality
+    # ==================
+    closeness_vitality = mod.closeness_vitality
+
     mod = nxapi.wiener
     # ================
     gutman_index = mod.gutman_index

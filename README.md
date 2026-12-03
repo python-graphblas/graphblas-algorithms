@@ -307,6 +307,8 @@ graphblas_algorithms.nxapi
 │       └── is_tree
 ├── triads
 │   └── is_triad
+├── vitality
+│   └── closeness_vitality
 └── wiener
     ├── gutman_index
     ├── hyper_wiener_index
