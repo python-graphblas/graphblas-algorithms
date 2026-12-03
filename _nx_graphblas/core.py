@@ -17,6 +17,7 @@ _NOT_EXTRA = {
     ("adjacency_matrix", "format"),
     ("closeness_centrality", "sp"),
     ("hits", "method"),
+    ("rich_club_coefficient", "n_samples"),
 }
 
 # Dispatched names newer than the oldest supported NetworkX, with the release that added each.
@@ -173,6 +174,13 @@ _ADDITIONAL_DOCS = {
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,
+    "rich_club_coefficient": (
+        "Only `normalized=False` without a `seed` is answered here. The default,\n"
+        "`normalized=True`, normalizes by graphs rewired with random double-edge swaps, and is\n"
+        "left to NetworkX. So is a `seed`: it changes nothing without normalization, but\n"
+        "NetworkX 3.7 and later check it, and raise ValueError for one that cannot seed a\n"
+        "generator."
+    ),
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,

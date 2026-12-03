@@ -190,6 +190,8 @@ CALLS = {
     "radius": ("tournament", ()),
     "reciprocity": ("directed", ()),
     "resource_allocation_index": ("undirected", ([(0, 1), (0, 4)],)),
+    # normalized=False: the default normalization draws random swaps, which NetworkX serves.
+    "rich_club_coefficient": ("undirected", (False,)),
     # Unweighted: NetworkX 3.6.1 does not ask for `reverse`'s edge data, so a weighted graph
     # is declined there and answered on 3.7; the version is not what these tests are about.
     "reverse": ("plain directed", ()),

@@ -458,6 +458,7 @@ NEWER_KEYWORDS = {
     ("adjacency_matrix", "format"): {"format": "csr"},
     ("closeness_centrality", "sp"): {"sp": None},
     ("hits", "method"): {"method": "power_iteration"},
+    ("rich_club_coefficient", "n_samples"): {"normalized": False, "n_samples": 5},
 }
 
 
