@@ -2,6 +2,9 @@ try:
     import networkx as nx
 except ImportError:
 
+    class ExceededMaxIterations(Exception):
+        pass
+
     class NetworkXAlgorithmError(Exception):
         pass
 
@@ -31,6 +34,7 @@ except ImportError:
 
 else:
     from networkx import (
+        ExceededMaxIterations,
         NetworkXAlgorithmError,
         NetworkXError,
         NetworkXException,

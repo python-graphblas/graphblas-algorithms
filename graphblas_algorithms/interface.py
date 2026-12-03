@@ -410,6 +410,10 @@ class Dispatcher:
     negative_edge_cycle = mod.weighted.negative_edge_cycle
     single_source_bellman_ford_path_length = mod.weighted.single_source_bellman_ford_path_length
 
+    mod = nxapi.similarity
+    # ====================
+    simrank_similarity = mod.simrank_similarity
+
     mod = nxapi.simple_paths
     # ======================
     is_simple_path = mod.is_simple_path

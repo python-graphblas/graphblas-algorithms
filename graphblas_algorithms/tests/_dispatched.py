@@ -196,6 +196,7 @@ CALLS = {
     "s_metric": ("undirected", ()),
     "schultz_index": ("undirected", ()),
     "score_sequence": ("tournament", ()),
+    "simrank_similarity": ("plain", ()),
     "single_source_bellman_ford_path_length": ("undirected", (0,)),
     "single_source_shortest_path_length": ("undirected", (0,)),
     "single_target_shortest_path_length": ("undirected", (0,)),

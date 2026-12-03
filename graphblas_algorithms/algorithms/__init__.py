@@ -19,6 +19,7 @@ from .operators import *
 from .reciprocity import *
 from .regular import *
 from .shortest_paths import *
+from .similarity import *
 from .simple_paths import *
 from .smetric import *
 from .structuralholes import *

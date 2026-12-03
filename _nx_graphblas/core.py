@@ -175,6 +175,15 @@ _ADDITIONAL_DOCS = {
     "radius": _ECCENTRICITY_BOUNDS,
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
+    "simrank_similarity": (
+        'Left to NetworkX: a graph with an edge "weight" other than 1 (NetworkX reads it, and\n'
+        "the dispatcher converts no attribute for this name), more than 5181 nodes (the n by n\n"
+        "matrices would pass 2 GiB), an `importance_factor` that is not a float in (-1, 1),\n"
+        "`max_iterations` that is not an int of at least 1, a `tolerance` that is not a float\n"
+        "or is negative or NaN, and an unhashable `source` or `target`. A step whose largest\n"
+        "change lands within rounding of the convergence threshold is left to NetworkX too, so\n"
+        "the step the iteration stops at is always NetworkX's."
+    ),
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES + "\n" + _LENGTH_SUM_OVERFLOW,

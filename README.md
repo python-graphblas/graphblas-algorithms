@@ -283,6 +283,8 @@ graphblas_algorithms.nxapi
 │       ├── bellman_ford_path_length
 │       ├── negative_edge_cycle
 │       └── single_source_bellman_ford_path_length
+├── similarity
+│   └── simrank_similarity
 ├── simple_paths
 │   └── is_simple_path
 ├── smetric
