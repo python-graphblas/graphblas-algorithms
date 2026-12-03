@@ -2,6 +2,7 @@ import functools
 from collections import namedtuple
 
 from . import nxapi
+from .nxapi._cache import remembered
 
 #######
 # NOTE: Remember to run `python scripts/maketree.py` when adding or removing algorithms
@@ -190,20 +191,13 @@ def _unrebuildable(graph, weight, preserve_edge_attrs, *, keeps_node_data=True):
 
 
 def _rebuild_refusal(graph, preserve_edge_attrs):
-    """`_unrebuildable`'s reason for `graph`, remembered in the graph's `__networkx_cache__`.
+    """`_unrebuildable`'s reason for `graph`, read once per version of the graph."""
+    preserve = bool(preserve_edge_attrs)
 
-    The memo follows NetworkX's own cached conversions: NetworkX empties that cache whenever the
-    graph is mutated, and with `cache_converted_graphs` off, or no cache, it scans each time.
-    """
-    import networkx as nx
+    def reason(graph):
+        return _unrebuildable(_materialize_virtual_adjacency(graph), None, preserve)[1]
 
-    cache = getattr(graph, "__networkx_cache__", None) if nx.config.cache_converted_graphs else None
-    memo = {} if cache is None else cache.setdefault("graphblas_rebuild", {})
-    key = bool(preserve_edge_attrs)
-    if key not in memo:
-        graph = _materialize_virtual_adjacency(graph)
-        memo[key] = _unrebuildable(graph, None, preserve_edge_attrs)[1]
-    return memo[key]
+    return remembered(graph, ("rebuild", preserve), reason)
 
 
 def _materialize_virtual_adjacency(graph):
@@ -590,6 +584,22 @@ class Dispatcher:
         if hook is not None and (reason := hook(bound)) is not None:
             return reason
         return True
+
+    @staticmethod
+    def should_run(name, args, kwargs):
+        """True if serving `name` here should be faster than NetworkX, else the reason not.
+
+        NetworkX asks only where it would convert a graph to call this backend, after `can_run`
+        said yes. A wrapper's own rule is its `_should_run` attribute, set with
+        `nxapi._utils.should_run`.
+        """
+        hook = getattr(getattr(Dispatcher, name, None), "_should_run", None)
+        if hook is None:
+            return True
+        bound = _bound_args(name, args, kwargs)
+        if bound is None or (reason := hook(bound)) is None:
+            return True
+        return reason
 
     @staticmethod
     def on_start_tests(items):

@@ -647,4 +647,4 @@ def test_the_rebuild_verdict_is_not_kept_while_networkx_caches_no_conversions(mo
     monkeypatch.setattr(nx.config, "cache_converted_graphs", False)
     G = two_edge_attributes()
     assert isinstance(Dispatcher.can_run("k_truss", (G, 2), {}), str)
-    assert "graphblas_rebuild" not in G.__networkx_cache__
+    assert "graphblas_facts" not in G.__networkx_cache__
