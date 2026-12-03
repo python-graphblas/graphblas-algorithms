@@ -264,7 +264,7 @@ def test_a_dag_in_any_order_is_served(name, shape):
 
 
 # Every DAG name: NetworkX answers each through topological_sort or its generations.
-EVERY_NAME = [*NAMES, "dag_longest_path_length"]
+EVERY_NAME = [*NAMES, "dag_longest_path", "dag_longest_path_length"]
 
 
 @pytest.mark.parametrize("attr", EDGE_READERS)
@@ -280,8 +280,8 @@ def test_a_class_that_reads_its_edges_its_own_way_is_declined(name, attr):
 def test_networkx_answers_a_class_whose_neighbors_hide_an_edge(name):
     """NetworkX finds a cycle where the stored edges, which a conversion reads, are a DAG.
 
-    It never walks 0 -> 1, so node 1 keeps an in-degree: the topological names and
-    dag_longest_path_length raise, and the others say there is a cycle.
+    It never walks 0 -> 1, so node 1 keeps an in-degree: the topological names and the longest
+    paths raise, and the others say there is a cycle.
     """
     G = _subclassed(_HidesAnEdge)()
     expected = _outcome(lambda: _func(name)(G, backend="networkx"))
@@ -416,7 +416,7 @@ _VIEWS = {
 @pytest.mark.parametrize("read_the_graph", [False, True])
 @pytest.mark.parametrize("mutation", _UNDER_A_VIEW)
 @pytest.mark.parametrize("view", _VIEWS)
-@pytest.mark.parametrize("name", [*NAMES, "dag_longest_path_length"])
+@pytest.mark.parametrize("name", EVERY_NAME)
 def test_a_view_is_not_answered_from_a_conversion_made_before_its_graph_changed(
     name, view, mutation, read_the_graph
 ):
@@ -442,7 +442,7 @@ def test_a_current_conversion_is_kept(view):
     V = G if view is None else _VIEWS[view](G)
 
     def read():
-        for name in [*NAMES, "dag_longest_path_length"]:
+        for name in EVERY_NAME:
             _outcome(lambda name=name: _func(name)(V, backend="graphblas"))
         return list(V.__networkx_cache__["backends"]["graphblas"].values())
 
@@ -529,32 +529,30 @@ def test_a_backend_graph_is_read_as_it_was_converted():
 
 
 @pytest.mark.parametrize(
-    ("kwargs", "served"),
+    "kwargs",
     [
-        ({}, True),  # no edge carries "weight"
-        ({"weight": None}, True),
-        ({"default_weight": 1.0}, False),  # NetworkX answers a float
-        ({"default_weight": 2}, False),
-        ({"weight": None, "default_weight": 2}, False),  # NetworkX reads the default
+        {},  # no edge carries "weight"
+        {"weight": None},
+        {"default_weight": 1.0},  # NetworkX answers a float
+        {"weight": None, "default_weight": 2},  # NetworkX reads the default
     ],
 )
-def test_dag_longest_path_length_serves_unit_weights(kwargs, served):
+def test_dag_longest_path_length_of_unit_weights(kwargs):
     G = nx.DiGraph([(0, 1), (1, 2), (0, 2)])
-    assert (Dispatcher.can_run("dag_longest_path_length", (G,), kwargs) is True) is served
-    if served:
-        expected = nx.dag_longest_path_length(G, **kwargs)
-        got = nx.dag_longest_path_length(G, backend="graphblas", **kwargs)
-        assert (type(got), got) == (type(expected), expected)
+    assert Dispatcher.can_run("dag_longest_path_length", (G,), kwargs) is True
+    expected = nx.dag_longest_path_length(G, **kwargs)
+    got = nx.dag_longest_path_length(G, backend="graphblas", **kwargs)
+    assert (type(got), got) == (type(expected), expected)
 
 
-def test_dag_longest_path_length_declines_a_weighted_graph():
+def test_dag_longest_path_length_of_a_weighted_graph():
     G = nx.DiGraph([(0, 1), (1, 2)])
     G.add_edge(0, 2, weight=5)
-    assert "unweighted" in Dispatcher.can_run("dag_longest_path_length", (G,), {})
-    assert Dispatcher.can_run("dag_longest_path_length", (G,), {"weight": "cost"}) is True
+    assert Dispatcher.can_run("dag_longest_path_length", (G,), {}) is True
+    assert nx.dag_longest_path_length(G, backend="graphblas") == 5
+    assert nx.dag_longest_path_length(G, weight="cost", backend="graphblas") == 2
     H = ga.DiGraph.from_networkx(G, weight="weight")
-    with pytest.raises(NotImplementedError, match="unweighted"):
-        nxapi.dag_longest_path_length(H)
+    assert nxapi.dag_longest_path_length(H) == 5
     assert nxapi.dag_longest_path_length(H, weight=None) == 2
 
 

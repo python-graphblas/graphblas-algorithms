@@ -132,7 +132,22 @@ _ADDITIONAL_DOCS = {
         "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
     ),
     "cut_size": _SUM_OVERFLOW + ".",
-    "dag_longest_path_length": _OWN_EDGE_READERS,
+    "dag_longest_path": (
+        "Where several paths are longest, the one given may differ from NetworkX's. Given a\n"
+        "`topo_order` that is a topological order of every node once, it is NetworkX's; any\n"
+        "other `topo_order`, or one that can be read only once, is left to NetworkX, as are NaN\n"
+        "or infinite weights and float weights of 2**53 or more.\n"
+        + _PATH_OVERFLOW
+        + "\n"
+        + _OWN_EDGE_READERS
+    ),
+    "dag_longest_path_length": (
+        "Where several paths are longest and the weights are ints on some edges and floats on\n"
+        "others (a float `default_weight` counts), the length is that of the path this backend\n"
+        "finds, so it may be an int where NetworkX's is a float of the same value, or the\n"
+        "reverse. NaN or infinite weights, and float weights of 2**53 or more, are left to\n"
+        "NetworkX.\n" + _PATH_OVERFLOW + "\n" + _OWN_EDGE_READERS
+    ),
     "diameter": _ECCENTRICITY_BOUNDS,
     "eccentricity": "A precomputed `sp`, and the null graph, are left to NetworkX.\n"
     + _NEGATIVE_EDGES

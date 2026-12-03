@@ -340,6 +340,7 @@ class Dispatcher:
     mod = nxapi.dag
     # =============
     ancestors = mod.ancestors
+    dag_longest_path = mod.dag_longest_path
     dag_longest_path_length = mod.dag_longest_path_length
     descendants = mod.descendants
     has_cycle = mod.has_cycle
