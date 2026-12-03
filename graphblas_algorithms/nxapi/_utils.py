@@ -135,6 +135,30 @@ def split_evenly(k, L):
         yield L[stop:]
 
 
+# A bound on a walk's levels read here as NetworkX reads it: an int (a bool too), a float no
+# wider than a double, or a numpy integer. Others, such as a str, Decimal, Fraction or long
+# double, compare by rules of their own, so NetworkX reads them.
+_LEVEL_BOUND_TYPES = (int, float, np.integer, np.float16, np.float32)
+
+
+def level_bound(param):
+    """A `can_run` hook that leaves to NetworkX a `param` of a type it reads by other rules."""
+
+    def hook(bound):
+        value = bound.get(param)
+        if value is None or isinstance(value, _LEVEL_BOUND_TYPES):
+            return None
+        return f"a {param} of type {type(value).__name__} is left to networkx"
+
+    return hook
+
+
+def check_level_bound(param, value):
+    """Raise what `level_bound(param)` declines; a direct call does not pass through `can_run`."""
+    if (reason := level_bound(param)({param: value})) is not None:
+        raise NotImplementedError(reason)
+
+
 def can_run(hook):
     """Give the decorated wrapper `hook` as its rule in `Dispatcher.can_run`.
 

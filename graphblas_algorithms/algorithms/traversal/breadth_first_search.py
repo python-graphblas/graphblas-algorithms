@@ -1,4 +1,4 @@
-from math import ceil
+import itertools
 
 import numpy as np
 from graphblas import Vector, replace
@@ -21,8 +21,7 @@ def bfs_edges(G, source, *, reverse=False, depth_limit=None):
     edges are sorted by parent and then by child, in node order.
     """
     id_to_key = G.id_to_key
-    if depth_limit is not None and depth_limit < len(G):
-        depth_limit = ceil(depth_limit)  # NetworkX walks on while `depth < depth_limit`
+    # NetworkX walks on while `depth < depth_limit`, the rule `_get_cutoff` reads.
     for child_ids, parent_ids in _bfs_parent_levels(
         G, source, cutoff=depth_limit, transpose=reverse
     ):
@@ -73,13 +72,14 @@ def descendants_at_distance(G, source, distance):
     n = A.nrows
     q = Vector(bool, size=n, name=f"descendants_at_distance_{distance}")
     q[index] = True
+    # NetworkX gives the layer `i` for which `i == distance`, so none for 2.5, NaN, inf or -1:
+    # those walk until the layers run out, as NetworkX's do.
     if distance == 0:
         return q
     v = _visited(Vector(bool, size=n, name="bfs_seen"))
     any_pair_bool = any_pair[bool]
-    for _i in range(1, distance + 1):
+    for i in itertools.count(1):
         v(q.S) << True
         q(~v.S, replace) << any_pair_bool(q @ A)
-        if q.nvals == 0:
-            break
-    return q
+        if q.nvals == 0 or i == distance:
+            return q

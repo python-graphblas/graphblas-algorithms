@@ -1,14 +1,25 @@
 """BFS routines used by other algorithms"""
 
+import math
+
 import numpy as np
 from graphblas import Matrix, Vector, binary, indexunary, replace, semiring, unary
 from graphblas.semiring import any_pair
 
 
 def _get_cutoff(n, cutoff):
+    """One more than the steps a walk takes from its first level, for `range(1, ...)`.
+
+    NetworkX steps on while `cutoff > level`: a float such as 2.5 takes ceil(cutoff) steps, and
+    NaN, 0 or a negative cutoff takes none. A walk never needs more than `n - 1`.
+    """
+    if isinstance(cutoff, np.generic):
+        cutoff = cutoff.item()  # a Python number: numpy warns on casting `n` to a narrow float
     if cutoff is None or cutoff >= n:
         return n  # Everything
-    return cutoff + 1  # Inclusive
+    if not cutoff > 0:
+        return 1  # The first level alone
+    return math.ceil(cutoff) + 1
 
 
 def _adjacency(G, transpose=False):
