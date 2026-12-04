@@ -74,6 +74,7 @@ CALLS = {
     "all_pairs_bellman_ford_path_length": ("undirected", ()),
     "all_pairs_shortest_path_length": ("undirected", ()),
     "ancestors": ("dag", (3,)),
+    "articulation_points": ("undirected", ()),
     "average_clustering": ("undirected", ()),
     # Raises on a graph in pieces, as `center` and its kin below do.
     "average_shortest_path_length": ("tournament", ()),
@@ -86,6 +87,8 @@ CALLS = {
     "bfs_edges": ("undirected", (0,)),
     "bfs_layers": ("undirected", ([0],)),
     "bfs_successors": ("undirected", (0,)),
+    "biconnected_component_edges": ("undirected", ()),
+    "biconnected_components": ("undirected", ()),
     "boundary_expansion": ("undirected", ([0, 1],)),
     "bridges": ("undirected", ()),
     # The tournament is the kind without an isolated node: eccentricity, and the names read
@@ -142,6 +145,7 @@ CALLS = {
     "intersection": ("plain", (SECOND,)),
     "intra_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "is_arborescence": ("dag", ()),
+    "is_biconnected": ("undirected", ()),
     "is_branching": ("dag", ()),
     "is_connected": ("undirected", ()),
     "is_cover": ("undirected", ([{0, 1, 2}, {2, 3, 4}],)),

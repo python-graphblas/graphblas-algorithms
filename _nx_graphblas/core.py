@@ -93,6 +93,12 @@ _ECCENTRICITY_BOUNDS = (
     + _PATH_OVERFLOW
 )
 
+_BLOCKS_AUTO = (
+    "A NetworkX graph that would have to be converted is left to NetworkX: with the conversion\n"
+    "counted the wins were small, and no floor of nodes and edges per node kept out the losses\n"
+    "on more than one kind of graph. One NetworkX has converted already is served from 10000\n"
+    "nodes. A backend graph is always served."
+)
 _CORE_SUBGRAPH = (
     "A precomputed `core_number`, or a `k` that is not a real number, is left to NetworkX."
 )
@@ -108,6 +114,9 @@ _BRIDGES_ROOT = (
 )
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
+    "articulation_points": (
+        "Each cut node once, in node order, where NetworkX's follow its search.\n" + _BLOCKS_AUTO
+    ),
     "average_shortest_path_length": (
         'A `method` other than None, "unweighted", "dijkstra" and "bellman-ford" is left to\n'
         'NetworkX. Lengths are Bellman-Ford\'s, with `method="dijkstra"` too, so a negative edge\n'
@@ -129,6 +138,13 @@ _ADDITIONAL_DOCS = {
         "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
         "`sort_neighbors` is left to NetworkX."
     ),
+    "biconnected_component_edges": (
+        "Each block's edges come in an order and an orientation of their own, and a self-loop\n"
+        "in one block of its node, where NetworkX lists it in the block its search meets it by,\n"
+        "or not at all at a node its search starts from, so on the automatic path a NetworkX\n"
+        "graph with a self-loop is left to NetworkX.\n" + _BLOCKS_AUTO
+    ),
+    "biconnected_components": "The blocks come in an order of their own.\n" + _BLOCKS_AUTO,
     "bridges": (
         "Each bridge comes once, as `(u, v)` with `u` before `v` in node order, by `u` and then\n"
         "`v` in node order, which may differ from the order of `G.edges()`. A NetworkX graph\n"
@@ -183,6 +199,7 @@ _ADDITIONAL_DOCS = {
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
     "hyper_wiener_index": _LENGTH_SUM_OVERFLOW,
+    "is_biconnected": _BLOCKS_AUTO,
     "k_core": _CORE_SUBGRAPH,
     "k_corona": _CORE_SUBGRAPH,
     "k_crust": _CORE_SUBGRAPH,

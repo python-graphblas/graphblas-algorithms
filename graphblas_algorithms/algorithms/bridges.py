@@ -8,6 +8,8 @@ and how many there are grows with log n, not with how deep the trees are; a brea
 search takes a step per level, and a path graph has as many levels as nodes.
 """
 
+from collections import namedtuple
+
 import numpy as np
 from graphblas import Vector, replace
 from graphblas.semiring import any_pair
@@ -109,11 +111,19 @@ def _entries_by_row(A):
     return rows, cols
 
 
-def _bridge_ids(n, rows, cols):
-    """The bridges as `(parents, children)` of a spanning forest, and each node's tree label.
+_Forest = namedtuple("_Forest", "label parent pre size children least greatest off_u off_v")
+
+
+def _forest_numbers(n, rows, cols):
+    """A spanning forest in preorder, and what each subtree reaches.
 
     The graph has `n` nodes and the edges `rows[i]`-`cols[i]` both ways, no self-loop, with
-    each row's entries together, as `_entries_by_row` gives them.
+    each row's entries together, as `_entries_by_row` gives them. By node id: `label`, the
+    node's tree; `parent`, -1 at a root; `pre`, the preorder number, -1 in a tree of one node;
+    and `size`, the number of nodes in the subtree. `children` are the nodes below the forest's
+    edges, and `least` and `greatest`, by child, the least and greatest numbers that the
+    child's subtree reaches by an edge other than the child's edge up. `off_u` and `off_v` are
+    the edges off the forest, with `off_u < off_v`.
     """
     upper = rows < cols
     us = rows[upper]
@@ -128,6 +138,7 @@ def _bridge_ids(n, rows, cols):
     # Preorder numbers: trees of two or more nodes in a row, in the order of their roots, and
     # a node's number is its tree's first plus the arcs down in the tour up to its own.
     tree_size = np.bincount(label, minlength=n)[roots]
+    size[roots] = tree_size
     arcs_through = np.cumsum(2 * (tree_size - 1))
     tree_of = np.empty(n, np.intp)
     tree_of[roots] = np.arange(len(roots))
@@ -155,8 +166,20 @@ def _bridge_ids(n, rows, cols):
     first = pre[children]
     span = size[children]
     least, greatest = _range_min_max(low, high, first, span)
-    is_bridge = (least >= first) & (greatest < first + span)
-    return parent[children[is_bridge]], children[is_bridge], label
+    return _Forest(
+        label, parent, pre, size, children, least, greatest, us[~in_forest], vs[~in_forest]
+    )
+
+
+def _bridge_ids(n, rows, cols):
+    """The bridges as `(parents, children)` of a spanning forest, and each node's tree label.
+
+    The graph is as `_forest_numbers` takes it.
+    """
+    f = _forest_numbers(n, rows, cols)
+    first = f.pre[f.children]
+    is_bridge = (f.least >= first) & (f.greatest < first + f.size[f.children])
+    return f.parent[f.children[is_bridge]], f.children[is_bridge], f.label
 
 
 def _range_min_max(low, high, first, span):
