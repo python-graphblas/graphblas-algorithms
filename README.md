@@ -127,6 +127,9 @@ graphblas_algorithms.nxapi
 ├── boundary
 │   ├── edge_boundary
 │   └── node_boundary
+├── bridges
+│   ├── bridges
+│   └── has_bridges
 ├── centrality
 │   ├── betweenness
 │   │   ├── betweenness_centrality

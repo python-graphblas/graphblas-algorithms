@@ -232,6 +232,11 @@ class Dispatcher:
     edge_boundary = mod.edge_boundary
     node_boundary = mod.node_boundary
 
+    mod = nxapi.bridges
+    # =================
+    bridges = nxapi.bridges
+    has_bridges = nxapi.has_bridges
+
     mod = nxapi.centrality
     # ====================
     betweenness_centrality = mod.betweenness.betweenness_centrality

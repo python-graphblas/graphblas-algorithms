@@ -99,6 +99,13 @@ _CORE_SUBGRAPH = (
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
+_BRIDGES_ROOT = (
+    "With `root`, NetworkX searches the root's component alone, so a NetworkX graph is served\n"
+    "only on a cached conversion, or, unless it is a view, where this backend serves\n"
+    "`node_connected_component`, which NetworkX's own `bridges` then calls. A backend graph\n"
+    "is always served; with `root`, the root's component alone is searched where a short walk\n"
+    "from the root finds it."
+)
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
     "average_shortest_path_length": (
@@ -121,6 +128,13 @@ _ADDITIONAL_DOCS = {
     "bfs_successors": (
         "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
         "`sort_neighbors` is left to NetworkX."
+    ),
+    "bridges": (
+        "Each bridge comes once, as `(u, v)` with `u` before `v` in node order, by `u` and then\n"
+        "`v` in node order, which may differ from the order of `G.edges()`. A NetworkX graph\n"
+        "that would have to be converted is left to NetworkX, the faster there, unless it has\n"
+        "100000 nodes or more and 1.2 edges per node or more; one NetworkX will give a cached\n"
+        "conversion is served from 10000 nodes.\n" + _BRIDGES_ROOT
     ),
     "center": _ECCENTRICITY_BOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
@@ -155,6 +169,14 @@ _ADDITIONAL_DOCS = {
     "gutman_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
     "harmonic_centrality": _NEGATIVE_EDGES,
+    "has_bridges": (
+        "Served wherever `bridges` would serve the call NetworkX's own `has_bridges` makes to\n"
+        "it, as this backend is then in `bridges`' priority. Elsewhere a NetworkX graph that\n"
+        "would have to be converted is left to NetworkX, the faster there (its scan of the edges\n"
+        "stops at the first bridge), unless it has 200000 nodes or more and 2 edges per node or\n"
+        "more, or 300000 nodes and 1.2 edges per node; one NetworkX will give a cached\n"
+        "conversion is served from 10000 nodes.\n" + _BRIDGES_ROOT
+    ),
     "harmonic_diameter": "A precomputed `sp` is left to NetworkX.\n" + _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"

@@ -1,5 +1,6 @@
 from . import exceptions
 from .boundary import *
+from .bridges import *
 from .centrality import *
 from .cluster import *
 from .community import *

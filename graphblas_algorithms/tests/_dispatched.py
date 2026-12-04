@@ -87,6 +87,7 @@ CALLS = {
     "bfs_layers": ("undirected", ([0],)),
     "bfs_successors": ("undirected", (0,)),
     "boundary_expansion": ("undirected", ([0, 1],)),
+    "bridges": ("undirected", ()),
     # The tournament is the kind without an isolated node: eccentricity, and the names read
     # off it, raise on a graph in pieces.
     "center": ("tournament", ()),
@@ -132,6 +133,7 @@ CALLS = {
     "gutman_index": ("undirected", ()),
     "harmonic_centrality": ("undirected", ()),
     "harmonic_diameter": ("undirected", ()),
+    "has_bridges": ("undirected", ()),
     "has_path": ("undirected", (0, 2)),
     "hits": ("directed", ()),
     "hyper_wiener_index": ("undirected", ()),
