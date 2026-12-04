@@ -1,4 +1,4 @@
-from graphblas import Scalar, dtypes, op
+from graphblas import Scalar, dtypes, monoid, op
 from graphblas.core import operator
 
 NONNEGATIVE_DTYPES = {dtypes.BOOL, dtypes.UINT8, dtypes.UINT16, dtypes.UINT32, dtypes.UINT64}
@@ -99,6 +99,8 @@ def get_reduce_to_vector(key, opname, methodname):
 def get_reduce_to_scalar(key, opname):
     op_ = op.from_string(opname)
     op_, opclass = operator.find_opclass(op_)
+    # The reduction of the whole from those of the rows (or columns): counts add up.
+    parts_op = monoid.plus if opname == "count" else op_
     keybase = key[:-1]
     if key[-1] == "-":
 
@@ -108,13 +110,13 @@ def get_reduce_to_scalar(key, opname):
                 if cache.get("has_self_edges") is False and f"{keybase}+" in cache:
                     cache[key] = cache[f"{keybase}+"]
                 elif f"{opname}_rowwise-" in cache:
-                    cache[key] = cache[f"{opname}_rowwise-"].reduce(op_).new(name=key)
+                    cache[key] = cache[f"{opname}_rowwise-"].reduce(parts_op).new(name=key)
                 elif f"{opname}_columnwise-" in cache:
-                    cache[key] = cache[f"{opname}_columnwise-"].reduce(op_).new(name=key)
+                    cache[key] = cache[f"{opname}_columnwise-"].reduce(parts_op).new(name=key)
                 elif cache.get("has_self_edges") is False and f"{opname}_rowwise+" in cache:
-                    cache[key] = cache[f"{opname}_rowwise+"].reduce(op_).new(name=key)
+                    cache[key] = cache[f"{opname}_rowwise+"].reduce(parts_op).new(name=key)
                 elif cache.get("has_self_edges") is False and f"{opname}_columnwise+" in cache:
-                    cache[key] = cache[f"{opname}_columnwise+"].reduce(op_).new(name=key)
+                    cache[key] = cache[f"{opname}_columnwise+"].reduce(parts_op).new(name=key)
                 elif "offdiag" in cache:
                     cache[key] = cache["offdiag"].reduce_scalar(op_).new(name=key)
                 elif (
@@ -124,8 +126,8 @@ def get_reduce_to_scalar(key, opname):
                     and G.get_property("has_self_edges")
                 ):
                     return op_(
-                        cache["L-"].reduce(op_)._as_vector() | cache["U-"].reduce(op_)._as_vector()
-                    )[0].new(name=key)
+                        cache["L-"].reduce_scalar(op_).new() | cache["U-"].reduce_scalar(op_).new()
+                    ).new(name=key)
                 elif not G.get_property("has_self_edges"):
                     cache[key] = G.get_property(f"{keybase}+")
                 else:
@@ -149,13 +151,13 @@ def get_reduce_to_scalar(key, opname):
                 if cache.get("has_self_edges") is False and f"{keybase}-" in cache:
                     cache[key] = cache[f"{keybase}-"]
                 elif f"{opname}_rowwise+" in cache:
-                    cache[key] = cache[f"{opname}_rowwise+"].reduce(op_).new(name=key)
+                    cache[key] = cache[f"{opname}_rowwise+"].reduce(parts_op).new(name=key)
                 elif f"{opname}_columnwise+" in cache:
-                    cache[key] = cache[f"{opname}_columnwise+"].reduce(op_).new(name=key)
+                    cache[key] = cache[f"{opname}_columnwise+"].reduce(parts_op).new(name=key)
                 elif cache.get("has_self_edges") is False and f"{opname}_rowwise-" in cache:
-                    cache[key] = cache[f"{opname}_rowwise-"].reduce(op_).new(name=key)
+                    cache[key] = cache[f"{opname}_rowwise-"].reduce(parts_op).new(name=key)
                 elif cache.get("has_self_edges") is False and f"{opname}_columnwise-" in cache:
-                    cache[key] = cache[f"{opname}_columnwise-"].reduce(op_).new(name=key)
+                    cache[key] = cache[f"{opname}_columnwise-"].reduce(parts_op).new(name=key)
                 else:
                     cache[key] = A.reduce_scalar(op_).new(name=key)
             if (

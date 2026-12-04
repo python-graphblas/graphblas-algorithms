@@ -128,7 +128,7 @@ def get_recip_degreesp(G, mask=None):
             cache["recip_degrees+"] = cache["recip_degrees-"]
             return cache["recip_degrees-"].dup(mask=mask)
         if "recip_degrees-" in cache and "diag" in cache:
-            return (unary.one(cache["diag"]) + cache["recip_degrees-"]).new(
+            return (unary.one[int](cache["diag"]) + cache["recip_degrees-"]).new(
                 mask=mask, name="recip_degrees+"
             )
         if "recip_degrees-" in cache and not G.get_property("has_self_edges"):
@@ -138,7 +138,7 @@ def get_recip_degreesp(G, mask=None):
         if cache.get("has_self_edges") is False and "recip_degrees-" in cache:
             cache["recip_degrees+"] = cache["recip_degrees-"]
         elif "recip_degrees-" in cache and "diag" in cache:
-            cache["recip_degrees+"] = (unary.one(cache["diag"]) + cache["recip_degrees-"]).new(
+            cache["recip_degrees+"] = (unary.one[int](cache["diag"]) + cache["recip_degrees-"]).new(
                 name="recip_degrees+"
             )
         elif "recip_degrees-" in cache and not G.get_property("has_self_edges"):
@@ -175,7 +175,7 @@ def get_recip_degreesm(G, mask=None):
             cache["recip_degrees-"] = cache["recip_degrees+"]
             return cache["recip_degrees-"].dup(mask=mask)
         if "recip_degrees+" in cache and "diag" in cache:
-            rv = binary.minus(cache["recip_degrees+"] | unary.one(cache["diag"])).new(
+            rv = binary.minus(cache["recip_degrees+"] | unary.one[int](cache["diag"])).new(
                 mask=mask, name="recip_degrees-"
             )
             rv(rv.V, replace) << rv  # drop 0s
@@ -195,14 +195,14 @@ def get_recip_degreesm(G, mask=None):
             ).new(name="recip_degrees-")
         diag = G.get_property("diag", mask=mask)
         overlap = binary.pair(A & AT).reduce_rowwise().new(mask=mask)
-        rv = binary.minus(overlap | unary.one(diag)).new(name="recip_degrees-")
+        rv = binary.minus(overlap | unary.one[int](diag)).new(name="recip_degrees-")
         rv(rv.V, replace) << rv  # drop 0s
         return rv
     if "recip_degrees-" not in cache:
         if cache.get("has_self_edges") is False and "recip_degrees+" in cache:
             cache["recip_degrees-"] = cache["recip_degrees+"]
         elif "recip_degrees+" in cache and "diag" in cache:
-            rv = binary.minus(cache["recip_degrees+"] | unary.one(cache["diag"])).new(
+            rv = binary.minus(cache["recip_degrees+"] | unary.one[int](cache["diag"])).new(
                 name="recip_degrees-"
             )
             rv(rv.V, replace) << rv  # drop 0s
@@ -221,7 +221,7 @@ def get_recip_degreesm(G, mask=None):
         else:
             diag = G.get_property("diag")
             overlap = binary.pair(A & AT).reduce_rowwise().new()
-            rv = binary.minus(overlap | unary.one(diag)).new(name="recip_degrees-")
+            rv = binary.minus(overlap | unary.one[int](diag)).new(name="recip_degrees-")
             rv(rv.V, replace) << rv  # drop 0s
             cache["recip_degrees-"] = rv
     if (
