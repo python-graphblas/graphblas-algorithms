@@ -132,9 +132,10 @@ def single_clustering(G, node, *, weighted=False):
         return 0
     index = G._key_to_id[node]
     # TODO: it would be nice if we could clean this up, but still be fast
-    if "degrees-" in G._cache:
+    # The cache keeps the degrees under the names their aliases resolve to.
+    if G._cache_aliases.get("degrees-", "degrees-") in G._cache:
         degrees = G.get_property("degrees-").get(index)
-    elif "degrees+" in G._cache:
+    elif G._cache_aliases.get("degrees+", "degrees+") in G._cache:
         degrees = G.get_property("degrees+").get(index)
         if G.get_property("has_self_edges") and G._A.get(index, index) is not None:
             degrees -= 1
