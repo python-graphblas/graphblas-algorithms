@@ -350,22 +350,25 @@ def has_self_edges(G, mask=None):
             cache["has_self_edges"] = True
         elif "total_recip-" in cache and "total_recip+" in cache:
             cache["has_self_edges"] = cache["total_recip+"] > cache["total_recip-"]
-        elif "row_degrees-" in cache and "row_degrees+" in cache:
-            cache["has_self_edges"] = not cache["row_degrees-"].isequal(cache["row_degrees+"])
-        elif "column_degrees-" in cache and "column_degrees+" in cache:
-            cache["has_self_edges"] = not cache["column_degrees-"].isequal(cache["column_degrees+"])
+        # The row and column degrees are kept as "count_rowwise" and "count_columnwise".
+        elif "count_rowwise-" in cache and "count_rowwise+" in cache:
+            cache["has_self_edges"] = not cache["count_rowwise-"].isequal(cache["count_rowwise+"])
+        elif "count_columnwise-" in cache and "count_columnwise+" in cache:
+            cache["has_self_edges"] = not cache["count_columnwise-"].isequal(
+                cache["count_columnwise+"]
+            )
         elif "total_degrees-" in cache and "total_degrees+" in cache:
             cache["has_self_edges"] = not cache["total_degrees-"].isequal(cache["total_degrees+"])
         elif "recip_degrees-" in cache and "recip_degrees+" in cache:
             cache["has_self_edges"] = not cache["recip_degrees-"].isequal(cache["recip_degrees+"])
-        elif "row_degrees-" in cache:
-            cache["has_self_edges"] = cache["row_degrees-"].reduce().get(0) < A.nvals
-        elif "column_degrees-" in cache:
-            cache["has_self_edges"] = cache["column_degrees-"].reduce().get(0) < A.nvals
+        elif "count_rowwise-" in cache:
+            cache["has_self_edges"] = cache["count_rowwise-"].reduce().get(0) < A.nvals
+        elif "count_columnwise-" in cache:
+            cache["has_self_edges"] = cache["count_columnwise-"].reduce().get(0) < A.nvals
         elif "total_degrees-" in cache:
             cache["has_self_edges"] = cache["total_degrees-"].reduce().get(0) < 2 * A.nvals
-        elif "total_degrees+" in cache:
-            cache["has_self_edges"] = cache["total_degrees+"].reduce().get(0) > 2 * A.nvals
+        # "total_degrees+" alone says nothing: a self-loop counts once in its row and once in its
+        # column, as every other edge does, so it sums to 2 * A.nvals with or without one.
         else:
             G.get_property("diag")
     return cache["has_self_edges"]
