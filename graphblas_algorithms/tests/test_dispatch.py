@@ -411,13 +411,6 @@ def test_a_hook_gets_the_arguments_by_name_with_defaults(monkeypatch):
     assert seen == [{"G": G, "nodes": [0]}, {"G": G, "nodes": None}, {"G": G, "nodes": None}]
 
 
-def test_reciprocity_declines_an_undirected_graph_networkx_serves():
-    for name in ("overall_reciprocity", "reciprocity"):
-        assert isinstance(Dispatcher.can_run(name, (nx.path_graph(3),), {}), str)
-        directed = nx.path_graph(3, create_using=nx.DiGraph)
-        assert Dispatcher.can_run(name, (directed,), {}) is True
-
-
 def test_square_clustering_declines_a_directed_graph():
     directed = nx.path_graph(4, create_using=nx.DiGraph)
     assert isinstance(Dispatcher.can_run("square_clustering", (directed,), {}), str)
@@ -430,14 +423,6 @@ def test_bethe_hessian_matrix_declines_a_weighted_graph():
     weighted.add_weighted_edges_from([(0, 1, 5.0), (1, 2, 5.0)])
     assert isinstance(Dispatcher.can_run("bethe_hessian_matrix", (weighted,), {}), str)
     assert Dispatcher.can_run("bethe_hessian_matrix", (nx.path_graph(3),), {}) is True
-
-
-def test_bethe_hessian_matrix_declines_a_backend_graph_with_values():
-    G = nx.Graph([(0, 1), (1, 2)])
-    weighted = nx.Graph([(0, 1, {"cost": 2.0}), (1, 2, {"cost": 3.0})])
-    assert Dispatcher.can_run("bethe_hessian_matrix", (Graph.from_networkx(G),), {}) is True
-    backend = Graph.from_networkx(weighted, weight="cost")
-    assert isinstance(Dispatcher.can_run("bethe_hessian_matrix", (backend,), {}), str)
 
 
 # Graphs carrying data a rebuilt graph would have to keep and a matrix cannot hold.

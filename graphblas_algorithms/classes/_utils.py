@@ -78,6 +78,8 @@ def from_networkx(cls, G, weight=None, dtype=None):
         if reason is not None:
             raise NotImplementedError(reason)
     rv = cls()
+    # The class NetworkX names in its errors, such as a user's subclass of `nx.Graph`.
+    rv._networkx_class_name = type(G).__name__
     rv._key_to_id = {k: i for i, k in enumerate(G)}
     if rv._key_to_id:
         rv._A = gb.io.from_networkx(G, nodelist=rv._key_to_id, weight=weight, dtype=dtype)

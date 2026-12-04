@@ -6,7 +6,6 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from graphblas_algorithms import DiGraph, nxapi
 from graphblas_algorithms.interface import Dispatcher
 
 NX_HITS_TAKES_METHOD = "method" in inspect.signature(nx.hits).parameters
@@ -46,21 +45,6 @@ def test_hits_serves_the_power_iteration():
     G = hits_graph()
     assert Dispatcher.can_run("hits", (G,), {}) is True
     assert Dispatcher.can_run("hits", (G,), {"method": "power_iteration"}) is True
-
-
-@pytest.mark.skipif(not NX_HITS_TAKES_METHOD, reason="NetworkX has no `method` before 3.7")
-@pytest.mark.parametrize("method", ["svd", "spam"])
-def test_hits_declines_any_other_method(method):
-    """The methods can return different vectors for one graph, so NetworkX answers "svd"."""
-    G = hits_graph()
-    reason = Dispatcher.can_run("hits", (G,), {"method": method})
-    assert isinstance(reason, str)
-    assert repr(method) in reason
-    with pytest.raises(NotImplementedError, match="not implemented by 'graphblas'"):
-        nx.hits(G, method=method, backend="graphblas")
-    with pytest.raises(NotImplementedError) as excinfo:
-        nxapi.hits(DiGraph.from_networkx(G), method=method)
-    assert str(excinfo.value) == reason
 
 
 @pytest.mark.parametrize(

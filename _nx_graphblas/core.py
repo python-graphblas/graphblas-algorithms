@@ -87,14 +87,20 @@ _LENGTH_SUM_OVERFLOW = (
 
 _ECCENTRICITY_BOUNDS = (
     "`usebounds` bounds the eccentricities on an undirected graph whose lengths are integers;\n"
-    "elsewhere every one is computed. The null graph is left to NetworkX.\n"
-    + _NEGATIVE_EDGES
-    + "\n"
-    + _PATH_OVERFLOW
+    "elsewhere every one is computed. The null graph gets the installed NetworkX's own answer,\n"
+    "which differs between its versions.\n" + _NEGATIVE_EDGES + "\n" + _PATH_OVERFLOW
 )
 
 _CORE_SUBGRAPH = (
-    "A precomputed `core_number`, or a `k` that is not a real number, is left to NetworkX."
+    "A precomputed `core_number` is left to NetworkX. A `k` that is not a real number is\n"
+    "compared with each core number as NetworkX compares it."
+)
+
+# NetworkX takes a node named "weight" for its `weight` argument, a bug that raises TypeError.
+_NODE_NAMED_WEIGHT = (
+    'A graph with a node named "weight" gets the index its degree gives, where NetworkX raises\n'
+    "TypeError or, if the graph is disconnected, gives inf; a NetworkX graph with such a node is\n"
+    "left to the next backend or NetworkX.\n"
 )
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
@@ -102,13 +108,19 @@ _CORE_SUBGRAPH = (
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
     "average_shortest_path_length": (
-        'A `method` other than None, "unweighted", "dijkstra" and "bellman-ford" is left to\n'
-        'NetworkX. Lengths are Bellman-Ford\'s, with `method="dijkstra"` too, so a negative edge\n'
-        "without a negative cycle is answered where NetworkX's Dijkstra raises\n"
-        '"Contradictory paths found".'
+        'Lengths are Bellman-Ford\'s, whatever the `method`: with `method="dijkstra"`, a negative\n'
+        "edge without a negative cycle is answered where NetworkX's Dijkstra raises\n"
+        '"Contradictory paths found", and with Floyd-Warshall a negative cycle raises\n'
+        "NetworkXUnbounded, as NetworkX 3.7 does. NetworkX 3.6's Floyd-Warshall gives a number\n"
+        "there, so on NetworkX 3.6 a NetworkX graph with a negative weight is left to the next\n"
+        "backend or NetworkX for Floyd-Warshall."
     ),
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
+    "bethe_hessian_matrix": (
+        "NetworkX reads `weight` here but converts no edge data for it, so a NetworkX graph with\n"
+        "weights is left to NetworkX. A backend graph's values are read where they are `weight`'s."
+    ),
     "betweenness_centrality": (
         "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX."
     ),
@@ -116,11 +128,13 @@ _ADDITIONAL_DOCS = {
     "bfs_edges": (
         "A breadth-first tree that may differ from NetworkX's, as may the order: a node's parent\n"
         "is its neighbor on the level above first in node order, and each level comes by parent,\n"
-        "then child, in node order. `sort_neighbors` is left to NetworkX."
+        "then child, in node order. With `sort_neighbors`, NetworkX's walk, which hands\n"
+        "`sort_neighbors` each node's neighbors in node order, not in the order they were added;\n"
+        "a NetworkX graph is left to the next backend or NetworkX."
     ),
     "bfs_successors": (
         "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
-        "`sort_neighbors` is left to NetworkX."
+        "With `sort_neighbors`, as in `bfs_edges`."
     ),
     "center": _ECCENTRICITY_BOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
@@ -129,7 +143,8 @@ _ADDITIONAL_DOCS = {
     ),
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _ECCENTRICITY_BOUNDS,
-    "eccentricity": "A precomputed `sp`, and the null graph, are left to NetworkX.\n"
+    "eccentricity": "A precomputed `sp` is left to NetworkX. The null graph gets the installed\n"
+    "NetworkX's own answer, which differs between its versions.\n"
     + _NEGATIVE_EDGES
     + "\n"
     + _PATH_OVERFLOW,
@@ -152,13 +167,14 @@ _ADDITIONAL_DOCS = {
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
     "group_closeness_centrality": "Unweighted: a call with `weight` is left to NetworkX.",
-    "gutman_index": 'A graph with a node named "weight" is left to NetworkX.\n'
-    + _LENGTH_SUM_OVERFLOW,
+    "gutman_index": _NODE_NAMED_WEIGHT + _LENGTH_SUM_OVERFLOW,
     "harmonic_centrality": _NEGATIVE_EDGES,
     "harmonic_diameter": "A precomputed `sp` is left to NetworkX.\n" + _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
-        'iteration does not converge. `method="svd"` is left to NetworkX.'
+        'iteration does not converge. `method="svd"` is computed as NetworkX 3.7 computes it,\n'
+        "with SciPy's `svds` on this backend's matrix. NetworkX 3.6 has no `method`; there this\n"
+        'backend takes it as its own keyword, "power_iteration" or "svd".'
     ),
     "hyper_wiener_index": _LENGTH_SUM_OVERFLOW,
     "k_core": _CORE_SUBGRAPH,
@@ -173,8 +189,7 @@ _ADDITIONAL_DOCS = {
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,
-    "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
-    + _LENGTH_SUM_OVERFLOW,
+    "schultz_index": _NODE_NAMED_WEIGHT + _LENGTH_SUM_OVERFLOW,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES + "\n" + _LENGTH_SUM_OVERFLOW,
