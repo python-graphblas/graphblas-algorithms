@@ -11,7 +11,7 @@ def get_reduce_to_vector(key, opname, methodname):
     if key[-1] == "-":
 
         def get_reduction(G, mask=None):
-            cache = G._cache
+            cache = G._properties
             if mask is not None:
                 if key in cache:
                     return cache[key].dup(mask=mask)
@@ -66,7 +66,7 @@ def get_reduce_to_vector(key, opname, methodname):
 
         def get_reduction(G, mask=None):
             A = G._A
-            cache = G._cache
+            cache = G._properties
             if mask is not None:
                 if key in cache:
                     return cache[key].dup(mask=mask)
@@ -103,7 +103,7 @@ def get_reduce_to_scalar(key, opname):
     if key[-1] == "-":
 
         def get_reduction(G, mask=None):
-            cache = G._cache
+            cache = G._properties
             if key not in cache:
                 if cache.get("has_self_edges") is False and f"{keybase}+" in cache:
                     cache[key] = cache[f"{keybase}+"]
@@ -144,7 +144,7 @@ def get_reduce_to_scalar(key, opname):
 
         def get_reduction(G, mask=None):
             A = G._A
-            cache = G._cache
+            cache = G._properties
             if key not in cache:
                 if cache.get("has_self_edges") is False and f"{keybase}-" in cache:
                     cache[key] = cache[f"{keybase}-"]
@@ -172,7 +172,7 @@ def get_reduce_to_scalar(key, opname):
 
         def get_reduction(G, mask=None):
             A = G._A
-            cache = G._cache
+            cache = G._properties
             if key not in cache:
                 if not G.get_property("has_self_edges"):
                     cache[key] = Scalar(op_[A.dtype].return_type, name=key)

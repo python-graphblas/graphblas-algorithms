@@ -24,7 +24,7 @@ from .graph import (
 def get_AT(G, mask=None):
     """A.T"""
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "AT" not in cache:
         cache["AT"] = A.T.new()
     return cache["AT"]
@@ -33,7 +33,7 @@ def get_AT(G, mask=None):
 def get_Up(G, mask=None):
     """select.triu(A)"""
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "U+" not in cache:
         if "U-" in cache and not G.get_property("has_self_edges"):
             cache["U+"] = cache["U-"]
@@ -52,7 +52,7 @@ def get_Up(G, mask=None):
 def get_Lp(G, mask=None):
     """select.tril(A)"""
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "L+" not in cache:
         if "L-" in cache and not G.get_property("has_self_edges"):
             cache["L+"] = cache["L-"]
@@ -71,7 +71,7 @@ def get_Lp(G, mask=None):
 def get_Um(G, mask=None):
     """select.triu(A, 1)"""
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "U-" not in cache:
         if "U+" in cache:
             if cache.get("has_self_edges") is False:
@@ -95,7 +95,7 @@ def get_Um(G, mask=None):
 def get_Lm(G, mask=None):
     """select.tril(A, -1)"""
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "L-" not in cache:
         if "L+" in cache:
             if cache.get("has_self_edges") is False:
@@ -119,7 +119,7 @@ def get_Lm(G, mask=None):
 def get_recip_degreesp(G, mask=None):
     """pair(A & A.T).reduce_rowwise()"""
     A = G._A
-    cache = G._cache
+    cache = G._properties
     AT = cache.get("AT", A.T)
     if mask is not None:
         if "recip_degrees+" in cache:
@@ -161,7 +161,7 @@ def get_recip_degreesp(G, mask=None):
 def get_recip_degreesm(G, mask=None):
     """C = select.offdiag(A) ; pair(C & C.T).reduce_rowwise()"""
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "AT" in cache:
         AT = cache["AT"]
     elif "offdiag" in cache:
@@ -237,7 +237,7 @@ def get_recip_degreesm(G, mask=None):
 
 def get_total_degreesp(G, mask=None):
     """A.reduce_rowwise(agg.count) + A.reduce_columnwise(agg.count)"""
-    cache = G._cache
+    cache = G._properties
     if mask is not None:
         if "total_degrees+" in cache:
             return cache["total_degrees+"].dup(mask=mask)
@@ -267,7 +267,7 @@ def get_total_degreesp(G, mask=None):
 
 def get_total_degreesm(G, mask=None):
     """C = select.offdiag(A) ; C.reduce_rowwise(agg.count) + C.reduce_columnwise(agg.count)"""
-    cache = G._cache
+    cache = G._properties
     if mask is not None:
         if "total_degrees-" in cache:
             return cache["total_degrees-"].dup(mask=mask)
@@ -298,7 +298,7 @@ def get_total_degreesm(G, mask=None):
 def get_total_recipp(G, mask=None):
     """pair(A & A.T).reduce_scalar()"""
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "total_recip+" not in cache:
         if "total_recip-" in cache and cache.get("has_self_edges") is False:
             cache["total_recip+"] = cache["total_recip-"]
@@ -316,7 +316,7 @@ def get_total_recipp(G, mask=None):
 
 def get_total_recipm(G, mask=None):
     """C = select.offdiag(A) ; pair(C & C.T).reduce_scalar()"""
-    cache = G._cache
+    cache = G._properties
     if "total_recip-" not in cache:
         if "total_recip+" in cache and cache.get("has_self_edges") is False:
             cache["total_recip-"] = cache["total_recip+"]
@@ -332,7 +332,7 @@ def get_total_recipm(G, mask=None):
 def has_self_edges(G, mask=None):
     """A.diag().nvals > 0"""
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "has_self_edges" not in cache:
         if "offdiag" in cache:
             cache["has_self_edges"] = A.nvals > cache["offdiag"].nvals
@@ -367,7 +367,7 @@ def has_self_edges(G, mask=None):
         elif "total_degrees+" in cache:
             cache["has_self_edges"] = cache["total_degrees+"].reduce().get(0) > 2 * A.nvals
         else:
-            G.get_property("diag")
+            cache["has_self_edges"] = G.get_property("diag").nvals > 0
     return cache["has_self_edges"]
 
 
@@ -514,7 +514,14 @@ class DiGraph(Graph):
     graph_attr_dict_factory = dict
 
     def __init__(self, incoming_graph_data=None, *, key_to_id=None, weight=None, **attr):
-        """`weight`: the edge attribute the values came from, or None for structural values."""
+        """`incoming_graph_data`: the adjacency, used as it is when it is a Matrix (not copied).
+
+        The cached properties are dropped when the matrix is replaced or gains or loses entries.
+        A change that keeps the number of entries is not seen: call `clear_cache` after one.
+        Finish the matrix (`A.wait()`) before threads share the graph.
+
+        `weight`: the edge attribute the values came from, or None for structural values.
+        """
         if incoming_graph_data is not None:
             # Does not copy if A is a Matrix!
             A = gb.core.utils.ensure_type(incoming_graph_data, Matrix)
@@ -533,7 +540,7 @@ class DiGraph(Graph):
             key_to_id = {i: i for i in range(A.nrows)}
         self._key_to_id = key_to_id
         self._id_to_key = None
-        self._cache = {}
+        self.clear_cache()
 
     # Graphblas-specific methods
     from_networkx = classmethod(_utils.from_networkx)
@@ -556,6 +563,11 @@ class DiGraph(Graph):
     vector_to_nodeset = _utils.vector_to_nodeset
     vector_to_set = _utils.vector_to_set
     _cacheit = _utils._cacheit
+    _cache = property(_utils.cache)
+    clear_cache = _utils.clear_cache
+    cache_info = _utils.cache_info
+    __getstate__ = _utils.getstate
+    __setstate__ = _utils.setstate
     renumber_key_to_id = _utils.renumber_key_to_id
 
     # NetworkX methods

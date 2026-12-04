@@ -17,14 +17,14 @@ def get_A(G, mask=None):
 def get_AT(G, mask=None):
     """A.T"""
     A = G._A
-    G._cache["AT"] = A
+    G._properties["AT"] = A
     return A
 
 
 def get_offdiag(G, mask=None):
     """select.offdiag(A)"""
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "offdiag" not in cache:
         if cache.get("has_self_edges") is False:
             cache["offdiag"] = A
@@ -40,7 +40,7 @@ def get_offdiag(G, mask=None):
 def get_Up(G, mask=None):
     """select.triu(A)"""
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "U+" not in cache:
         if "U-" in cache and not G.get_property("has_self_edges"):
             cache["U+"] = cache["U-"]
@@ -56,7 +56,7 @@ def get_Up(G, mask=None):
 def get_Lp(G, mask=None):
     """select.tril(A)"""
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "L+" not in cache:
         if "L-" in cache and not G.get_property("has_self_edges"):
             cache["L+"] = cache["L-"]
@@ -72,7 +72,7 @@ def get_Lp(G, mask=None):
 def get_Um(G, mask=None):
     """select.triu(A, 1)"""
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "U-" not in cache:
         if "U+" in cache:
             if G.get_property("has_self_edges"):
@@ -93,7 +93,7 @@ def get_Um(G, mask=None):
 def get_Lm(G, mask=None):
     """select.tril(A, -1)"""
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "L-" not in cache:
         if "L+" in cache:
             if G.get_property("has_self_edges"):
@@ -114,7 +114,7 @@ def get_Lm(G, mask=None):
 def get_diag(G, mask=None):
     """A.diag()"""
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "diag" not in cache:
         if cache.get("has_self_edges") is False:
             cache["diag"] = Vector(A.dtype, size=A.nrows, name="diag")
@@ -133,7 +133,7 @@ def get_diag(G, mask=None):
 
 def has_negative_diagonal(G, mask=None):
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "has_negative_diagonal" not in cache:
         if A.dtype in NONNEGATIVE_DTYPES or A.dtype._is_udt or cache.get("has_self_edges") is False:
             cache["has_negative_diagonal"] = False
@@ -153,7 +153,7 @@ def has_negative_diagonal(G, mask=None):
 
 def has_negative_edgesp(G, mask=None):
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "has_negative_edges+" not in cache:
         if A.dtype in NONNEGATIVE_DTYPES or A.dtype._is_udt:
             cache["has_negative_edges+"] = False
@@ -176,7 +176,7 @@ def has_negative_edgesp(G, mask=None):
 
 def has_negative_edgesm(G, mask=None):
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "has_negative_edges-" not in cache:
         if A.dtype in NONNEGATIVE_DTYPES or A.dtype._is_udt:
             cache["has_negative_edges-"] = False
@@ -195,8 +195,9 @@ def has_negative_edgesm(G, mask=None):
 def has_self_edges(G, mask=None):
     """A.diag().nvals > 0"""
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "has_self_edges" not in cache:
+        # A triangle's size tells, as A is symmetric: (A.nvals - diagonal) / 2 entries off it
         if "L+" in cache:
             cache["has_self_edges"] = 2 * cache["L+"].nvals > A.nvals
         elif "L-" in cache:
@@ -210,14 +211,15 @@ def has_self_edges(G, mask=None):
         elif cache.get("has_negative_diagonal") is True:
             cache["has_self_edges"] = True
         else:
-            G.get_property("diag")
+            cache["has_self_edges"] = G.get_property("diag").nvals > 0
     return cache["has_self_edges"]
 
 
 def is_iso(G, mask=None):
-    cache = G._cache
+    cache = G._properties
     if "is_iso" not in cache:
-        get_iso_value(G)
+        # Its own store: a reader sharing the cache may be between get_iso_value's two stores
+        cache["is_iso"] = get_iso_value(G) is not None
     return cache["is_iso"]
 
 
@@ -236,7 +238,7 @@ def _uniform_value(G):
 
 def get_iso_value(G, mask=None):
     A = G._A
-    cache = G._cache
+    cache = G._properties
     if "iso_value" not in cache:
         if not A.nvals:
             # An edgeless result of an operator can be stored iso, with no value to read.
@@ -281,8 +283,10 @@ class AutoDict(dict):
                 opname = keybase[: -len("_rowwise")]
                 methodname = "reduce_rowwise"
             elif keybase.endswith("_columnwise"):
-                opname = keybase[: -len("_columnwise")]
-                methodname = "reduce_rowwise"
+                # A symmetric A's columns are its rows: one getter, cached under the row key
+                get_reduction = self[f"{keybase[: -len('_columnwise')]}_rowwise{key[-1]}"]
+                self[key] = get_reduction
+                return get_reduction
             elif keybase.endswith("_element"):
                 opname = keybase[: -len("_element")]
                 methodname = "reduce_scalar"
@@ -292,7 +296,6 @@ class AutoDict(dict):
                 get_reduction = get_reduce_to_scalar(key, opname)
             else:
                 get_reduction = get_reduce_to_vector(key, opname, methodname)
-                self[f"{opname}_columnwise{key[-1]}"] = get_reduction
         elif key.endswith("_diagonal"):
             # e.g., min_diagonal
             opname = key[: -len("_diagonal")]
@@ -364,7 +367,16 @@ class Graph:
     graph_attr_dict_factory = dict
 
     def __init__(self, incoming_graph_data=None, *, key_to_id=None, weight=None, **attr):
-        """`weight`: the edge attribute the values came from, or None for structural values."""
+        """`incoming_graph_data`: the adjacency, holding each edge in both directions.
+
+        A Matrix is used as it is, not copied. It must be symmetric, which is not checked: the
+        cached properties assume it (`has_self_edges`, for one, is read from triangle sizes).
+        They are dropped when the matrix is replaced or gains or loses entries. A change that
+        keeps the number of entries is not seen: call `clear_cache` after one. Finish the
+        matrix (`A.wait()`) before threads share the graph.
+
+        `weight`: the edge attribute the values came from, or None for structural values.
+        """
         if incoming_graph_data is not None:
             # Does not copy if A is a Matrix!
             A = gb.core.utils.ensure_type(incoming_graph_data, Matrix)
@@ -383,7 +395,7 @@ class Graph:
             key_to_id = {i: i for i in range(A.nrows)}
         self._key_to_id = key_to_id
         self._id_to_key = None
-        self._cache = {}
+        self.clear_cache()
 
     # Graphblas-specific methods
     from_networkx = classmethod(_utils.from_networkx)
@@ -406,6 +418,11 @@ class Graph:
     vector_to_nodeset = _utils.vector_to_nodeset
     vector_to_set = _utils.vector_to_set
     _cacheit = _utils._cacheit
+    _cache = property(_utils.cache)
+    clear_cache = _utils.clear_cache
+    cache_info = _utils.cache_info
+    __getstate__ = _utils.getstate
+    __setstate__ = _utils.setstate
     renumber_key_to_id = _utils.renumber_key_to_id
 
     # NetworkX methods
