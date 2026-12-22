@@ -11,6 +11,9 @@ def rich_club_coefficient(G):
 
     The Vector has the fraction for each `k` from 0, for as long as there are two such nodes. `G` is
     undirected, and its self-loops are ignored.
+
+    High degrees alone make the fraction grow with `k`. To see whether there is more to it, divide
+    by the same for `rewire(G)`.
     """
     G = as_undirected_graph(G, values=False)
     degrees = G.get_property("degrees-").to_dense(fill_value=0, dtype=np.int64)

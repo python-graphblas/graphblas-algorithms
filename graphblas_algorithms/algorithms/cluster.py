@@ -207,7 +207,9 @@ def average_clustering(G, *, count_zeros=True, weighted=False, mask=None):
         # A triangle with an edge of weight 0 leaves an explicit 0
         return val / select.valuene(c, 0).new().nvals
     if mask is not None:
-        return val / mask.parent.nvals
+        seen = Vector(bool, c.size)
+        seen(mask) << True
+        return val / seen.nvals
     return val / c.size
 
 

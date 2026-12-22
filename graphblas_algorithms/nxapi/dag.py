@@ -90,7 +90,7 @@ def _longest(kernel, G, weight, default_weight):
     if default_weight != 1 and (weight is None or G._weight != weight):
         # `G` has no values for `weight`, so every edge takes the default.
         A = G._A.apply(binary.second, right=default_weight).new()
-        G = type(G)(A, key_to_id=G._key_to_id)
+        G = G._of(A, "weight", G._key_to_id)
     try:
         return kernel(G)
     except algorithms.exceptions.Unbounded as e:

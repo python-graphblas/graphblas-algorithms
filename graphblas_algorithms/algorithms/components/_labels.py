@@ -67,7 +67,7 @@ def by_pieces(G, ids, size):
         keep = np.flatnonzero(held[labels])
         H = G
         if len(keep) < len(labels):
-            H = type(G)(G._A[keep, keep].new(), weight=G._weight)
+            H = G._of(G._A[keep, keep].new(), G._weight)
         yield H, keep, part, np.searchsorted(keep, ids[part]).astype(np.uint64)
 
 

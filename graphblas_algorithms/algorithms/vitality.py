@@ -54,7 +54,7 @@ def closeness_vitality(G, nodes=None, *, wiener_index=None):
 
 def _without(G, i):
     keep = np.delete(np.arange(len(G)), i)
-    return type(G)(G._A[keep, keep].new(), weight=G._weight)
+    return G._of(G._A[keep, keep].new(), G._weight)
 
 
 def _hops_without(P, ids):

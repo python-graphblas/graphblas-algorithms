@@ -17,6 +17,9 @@ except ImportError:
     class NetworkXException(Exception):
         pass
 
+    class NetworkXNoCycle(Exception):
+        pass
+
     class NetworkXNotImplemented(Exception):
         pass
 
@@ -45,6 +48,7 @@ else:
         NetworkXAlgorithmError,
         NetworkXError,
         NetworkXException,
+        NetworkXNoCycle,
         NetworkXNoPath,
         NetworkXNotImplemented,
         NetworkXPointlessConcept,
