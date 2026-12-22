@@ -53,6 +53,12 @@ class IdLabels(Mapping):
         return super().__eq__(other)
 
 
+def _check_not_masked(array, name):
+    """NumPy would use what is under the mask."""
+    if np.ma.is_masked(array):
+        raise ValueError(f"{name} has masked entries: a missing value")
+
+
 def _label_array(labels, name):
     """The labels in an array of our own: of integers if they are, or else of Python objects."""
     if isinstance(labels, (Mapping, set, frozenset)):
@@ -61,6 +67,7 @@ def _label_array(labels, name):
         raise ValueError(
             f"{name} must have 1 dimension; got {ndim}. One column of a DataFrame is `df['name']`"
         )
+    _check_not_masked(labels, name)
     if hasattr(labels, "__array__"):  # also a pandas Series, whose items are slow to iterate over
         array = np.asarray(labels)
         if array.dtype.kind not in "mM":  # for dates, the items as they are
@@ -313,6 +320,7 @@ def from_networkx(cls, G, weight=None, dtype=None, node_attrs=()):
 
 
 def _row_numbers(ids, name):
+    _check_not_masked(ids, name)
     ids = np.asarray(ids)
     if ids.ndim != 1:
         raise ValueError(
@@ -333,6 +341,7 @@ def _edges_to_matrix(source, target, values, n, dup_op):
     def build(values, dup_op):
         return Matrix.from_coo(source, target, values, nrows=n, ncols=n, dup_op=dup_op)
 
+    _check_not_masked(values, "values")
     array = np.asarray(values)
     if array.dtype == object:  # such as a column of Python numbers
         array = np.array(array.tolist())

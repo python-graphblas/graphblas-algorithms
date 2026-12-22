@@ -93,11 +93,16 @@ is made on the way. Give them `backend="graphblas"`:
 {'ann': 0, 'bob': 5, 'cat': 7}
 ```
 
-So can `nx.from_scipy_sparse_array`, `nx.from_numpy_array` and `nx.bipartite.from_biadjacency_matrix`.
-With `nx.config.backend_priority.generators = ["graphblas"]` they do it without `backend=`. They
-follow NetworkX: nodes are in the order in which the table first names them, and if an edge is given
-more than once, the last one counts. An edge can have one attribute, which must be a number, and
-`create_using` must be `nx.Graph` or `nx.DiGraph`.
+So can `nx.from_scipy_sparse_array`, `nx.from_numpy_array` and `nx.bipartite.from_biadjacency_matrix`,
+whose matrix `nx.bipartite.biadjacency_matrix` gives back. They follow NetworkX: nodes are in the order
+in which the table first names them, and if an edge is given more than once, the last one counts. Every
+row needs both ends, an edge can have one attribute, which must be a number, and `create_using` must be
+`nx.Graph` or `nx.DiGraph`.
+
+These functions return a graph, so `nx.config.backend_priority = ["graphblas"]` does not reach them, and
+they make an `nx.Graph` as before. To leave out `backend=`, set
+`nx.config.backend_priority.generators = ["graphblas"]`, or `NETWORKX_BACKEND_PRIORITY_GENERATORS=graphblas`
+from outside.
 
 You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` is symmetric. See
 [Graphs](library.md#graphs).

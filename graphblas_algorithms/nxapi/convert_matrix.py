@@ -84,13 +84,12 @@ def from_numpy_array(
         raise NotImplementedError(f"The values of edges must be numbers; got {A.dtype}")
     if nodelist is not None and len(nodelist) != n:
         raise ValueError("nodelist must have the same length as A.shape[0]")
-    A = np.asarray(A)
     is_edge = A == A if nonedge != nonedge else A != nonedge  # noqa: PLR0124, SIM300 (NaN)
     rows, cols = np.nonzero(is_edge)
     if edge_attr is None or edge_attr is False:
         values = edge_attr = None
     else:
-        values = A[rows, cols]
+        values = np.asarray(A[rows, cols]).ravel()  # of a matrix too, or of a masked array
     return make_graph(cls.from_coo, rows, cols, values, weight=edge_attr, n=n, id_to_key=nodelist)
 
 
