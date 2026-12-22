@@ -30,6 +30,8 @@ def katz_centrality(
     there. No number of steps will if `alpha` is above 1 over the greatest eigenvalue of `A`.
     """
     N = len(G)
+    if N == 0:
+        return Vector(float, name=name)
     x = Vector(float, N, name="x")
     if nstart is None:
         x << 0.0

@@ -12,5 +12,5 @@ def is_dominating_set(G, S):
     set. In a directed graph, an edge to a node in the set does not help.
     """
     S = as_set(S)
-    nbrs = any_pair[bool](S @ G._A).new(mask=~S.S)  # A or A.T?
+    nbrs = any_pair[bool](S @ G._A).new(mask=~S.S)
     return nbrs.size - S.nvals - nbrs.nvals == 0

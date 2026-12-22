@@ -68,7 +68,7 @@ def volume(G, S, *, weighted=False, dtype=None):
 
 def _ones(S):
     """The set `S` as `_volume` takes it, each node counted once."""
-    return None if S is None else unary.one(as_set(S)).new()
+    return None if S is None else unary.one[int](as_set(S)).new()
 
 
 def _volume(G, S, *, weighted=False, dtype=None):
@@ -160,7 +160,7 @@ def mixing_expansion(G, S, T=None, *, is_weighted=False):
 
 
 def node_expansion(G, S, *, s_size=None):
-    """The number of nodes that a set has edges to, its own among them, over its size.
+    """The number of nodes that a set has edges to, inside it or outside, over its size.
 
     A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
     set. See `edge_expansion` on `s_size`.

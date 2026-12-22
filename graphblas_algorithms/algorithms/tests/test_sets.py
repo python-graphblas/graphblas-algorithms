@@ -59,6 +59,14 @@ def test_the_rest_of_the_nodes_includes_those_that_are_false(name):
     assert answer(TWO_SETS[name], S) == answer(TWO_SETS[name], S, rest)
 
 
+@pytest.mark.parametrize("dtype", [bool, float, "UINT64", "FC64"])
+@pytest.mark.parametrize("weighted", [False, True])
+def test_a_volume_has_the_type_of_the_degrees_and_not_of_the_set(dtype, weighted):
+    G = ga.Graph.from_networkx(nx.path_graph(4))
+    rv = ga.algorithms.volume(G, Vector.from_coo([0, 1], 1, dtype=dtype, size=4), weighted=weighted)
+    assert (rv, type(rv)) == (3, int)
+
+
 COMMUNITIES = {
     "inter_community_edges": 1,
     "intra_community_edges": 2,
