@@ -83,9 +83,7 @@ def test_adjacency_spectrum(create_using, weight):
         np.testing.assert_allclose(ordered(converted), ordered(expected), atol=rel)
 
 
-@pytest.mark.parametrize("weight", ["weight", None])
-@pytest.mark.parametrize("create_using", [nx.Graph, nx.DiGraph])
-def test_laplacian_spectrum(create_using, weight, name="laplacian_spectrum"):
+def check_laplacian_spectrum(name, create_using, weight):
     rng = random.Random(4)
     for _ in range(50):
         G = random_graph(rng, create_using, weighted=True)
@@ -124,8 +122,9 @@ def test_library_functions_take_a_matrix():
 
 @pytest.mark.parametrize("weight", ["weight", None])
 @pytest.mark.parametrize("create_using", [nx.Graph, nx.DiGraph])
-def test_normalized_laplacian_spectrum(create_using, weight):
-    test_laplacian_spectrum(create_using, weight, "normalized_laplacian_spectrum")
+@pytest.mark.parametrize("name", ["laplacian_spectrum", "normalized_laplacian_spectrum"])
+def test_laplacian_spectra(name, create_using, weight):
+    check_laplacian_spectrum(name, create_using, weight)
 
 
 @pytest.mark.parametrize("create_using", [nx.Graph, nx.DiGraph])
