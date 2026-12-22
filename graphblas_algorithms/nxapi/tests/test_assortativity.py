@@ -170,6 +170,6 @@ def test_numeric_assortativity_of_values_that_are_close():
     G = nx.path_graph(5)
     nx.set_node_attributes(G, dict(enumerate([0, 3, 1, 4, 2])), "size")
     expected = nx.numeric_assortativity_coefficient(G, "size")
-    nx.set_node_attributes(G, {n: 1.7e9 + size / 1024 for n, size in G.nodes("size")}, "size")
+    nx.set_node_attributes(G, {n: 1.7e9 + size / 2**14 for n, size in G.nodes("size")}, "size")
     result = nx.numeric_assortativity_coefficient(G, "size", backend="graphblas")
     assert result == pytest.approx(expected)
