@@ -69,7 +69,7 @@ graphblas = "_nx_graphblas:get_info"
 
 [project.urls]
 homepage = "https://github.com/python-graphblas/graphblas-algorithms"
-# documentation = "https://graphblas-algorithms.readthedocs.io"
+documentation = "https://python-graphblas.github.io/graphblas-algorithms/"
 repository = "https://github.com/python-graphblas/graphblas-algorithms"
 changelog = "https://github.com/python-graphblas/graphblas-algorithms/releases"
 
@@ -81,7 +81,14 @@ test = [
   "rich",           # scripts/maketree.py, which the generated-code freshness test runs
   "scipy >=1.11.2",
 ]
-all = ["graphblas-algorithms[test]"]
+docs = [
+  # Zensical is in beta, so a new minor version waits until someone has read its release notes.
+  "zensical ~=0.1.7",
+  "mkdocstrings-python >=2.0",
+  "ghp-import",
+  "networkx >=3.6",
+]
+all = ["graphblas-algorithms[docs,test]"]
 
 [tool.setuptools.packages.find]
 include = ["graphblas_algorithms*", "_nx_graphblas*"]
