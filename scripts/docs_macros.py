@@ -47,6 +47,7 @@ REFERENCE = {
     "paths": {
         "shortest_paths": "Shortest paths",
         "distance_measures": "Distance measures",
+        "resistance": "Effective resistance",
         "efficiency_measures": "Efficiency",
         "wiener": "Wiener index",
         "simple_paths": "Simple paths",
@@ -54,6 +55,7 @@ REFERENCE = {
     },
     "links": {
         "neighborhood": "Similar nodes",
+        "embedding": "Vectors for nodes",
         "similarity": "SimRank",
         "link_prediction": "Link prediction",
         "boundary": "Boundaries",
