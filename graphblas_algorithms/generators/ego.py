@@ -10,7 +10,7 @@ def ego_graph(G, n, radius=1, center=True, undirected=False, is_weighted=False):
     The distance is the number of edges on a path from `n`, or its total weight if `is_weighted`. A
     directed graph's edges are followed forward only, or both ways with `undirected`; the result is
     directed either way. It keeps the labels and weights of `G`. With `center=False`, `n` is left
-    out.
+    out. Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
     if is_weighted:
         searched = G.to_undirected() if undirected and G.is_directed() else G

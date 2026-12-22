@@ -121,7 +121,10 @@ def dfs_edges(G, source=None, *, depth_limit=None, sort_neighbors=None):
 
 
 def dfs_tree(G, source=None, *, depth_limit=None, sort_neighbors=None):
-    """The tree of `dfs_edges`, or a tree for each start, as a DiGraph with nodes in that order."""
+    """The tree of `dfs_edges`, or a tree for each start, as a DiGraph with nodes in that order.
+
+    Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
+    """
     return _tree_graph(G, *_tree(G, source, depth_limit, sort_neighbors))
 
 

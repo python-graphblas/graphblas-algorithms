@@ -1,9 +1,11 @@
 import networkx as nx
+import numpy as np
 import pytest
 from networkx.algorithms import bipartite
 
 import graphblas_algorithms as ga
 from graphblas_algorithms import nxapi
+from graphblas_algorithms.algorithms import neighborhood
 from graphblas_algorithms.algorithms.bipartite import cluster
 
 
@@ -174,3 +176,82 @@ def test_overlapping_neighborhoods_errors():
         bipartite.latapy_clustering(G, [99])
     with pytest.raises(nx.NetworkXError, match="fewer than two neighbors"):
         bipartite.node_redundancy(G)
+
+
+PROJECTIONS = [
+    ("projected_graph", {}),
+    ("weighted_projected_graph", {}),
+    ("weighted_projected_graph", {"ratio": True}),
+    ("collaboration_weighted_projected_graph", {}),
+    ("overlap_weighted_projected_graph", {}),
+    ("overlap_weighted_projected_graph", {"jaccard": False}),
+    ("generic_weighted_projected_graph", {}),
+]
+
+
+def _edges(G):
+    kind = tuple if G.is_directed() else frozenset
+    return {(kind(edge), name): val for *edge, d in G.edges(data=True) for name, val in d.items()}
+
+
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+@pytest.mark.parametrize(("name", "kwargs"), PROJECTIONS)
+def test_projections(name, kwargs, cls, monkeypatch):
+    project = getattr(bipartite, name)
+    for seed in range(12):
+        monkeypatch.setattr(neighborhood, "_PAIRS_PER_CHUNK", [5, 2**22][seed % 2])
+        rng = np.random.default_rng(seed)
+        G = cls(name="g")
+        G.add_nodes_from("abcdefghij", kind=3)
+        G.nodes["b"]["other"] = 4
+        ends = rng.integers(0, 10, (30, 2))
+        if seed % 3 > 0:  # one side is the first 5 nodes, and otherwise there are self-loops too
+            ends = ends[(ends[:, 0] < 5) != (ends[:, 1] < 5)]
+        G.add_weighted_edges_from(("abcdefghij"[u], "abcdefghij"[v], 7.0) for u, v in ends)
+        ids = rng.permutation(10)
+        B = native(G)
+        B = type(B)(
+            B._A[np.argsort(ids), np.argsort(ids)].new(),
+            key_to_id=dict(zip(G, ids.tolist(), strict=True)),
+            name="g",
+        )
+        B._node_attrs = {"kind": dict.fromkeys(G, 3), "other": {"b": 4}}
+        # One side, some of it, and a node given twice. NetworkX adds nodes that are not given.
+        for nodes in ["edcba", "ab", "aba", ""]:
+            expected = project(G, nodes, **kwargs)
+            P = project(B, nodes, **kwargs)
+            assert type(P) is type(B)
+            assert dict(P.nodes(data=True)) == dict(expected.nodes(data=True))
+            assert "".join(P).startswith("".join(dict.fromkeys(nodes)))
+            assert P.graph == expected.graph
+            assert P.number_of_edges() == expected.number_of_edges()
+            assert _edges(P) == pytest.approx(_edges(expected))
+
+
+def test_projections_errors():
+    G = nx.path_graph(4)
+    for H in [G, native(G)]:
+        for name, kwargs in PROJECTIONS:
+            with pytest.raises(KeyError):
+                getattr(bipartite, name)(H, [0, 99, 1, 2, 3], **kwargs)
+        with pytest.raises(nx.NetworkXAlgorithmError, match="size of the nodes to project"):
+            bipartite.weighted_projected_graph(H, [0, 2, 0, 2])
+    for module in [bipartite, nxapi.bipartite]:
+        with pytest.raises(NotImplementedError):
+            module.projected_graph(native(G), [0, 2], multigraph=True)
+        with pytest.raises(NotImplementedError):
+            module.generic_weighted_projected_graph(native(G), [0, 2], weight_function=max)
+
+
+def test_projections_keep_or_refuse_the_data_of_a_networkx_graph():
+    """NetworkX says that two of the five keep it, and converts without it for the others."""
+    G = nx.davis_southern_women_graph()
+    women = G.graph["top"]
+    for name, kwargs in PROJECTIONS:
+        project = getattr(bipartite, name)
+        if name in {"projected_graph", "generic_weighted_projected_graph"}:
+            P = project(G, women, backend="graphblas", **kwargs)
+            assert P.nodes[women[0]] == {"bipartite": 0}
+        else:
+            with pytest.raises(NotImplementedError):
+                project(G, women, backend="graphblas", **kwargs)
