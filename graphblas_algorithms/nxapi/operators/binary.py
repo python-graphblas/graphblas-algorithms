@@ -43,15 +43,23 @@ def intersection(G, H):
         raise NetworkXError(*e.args) from e
 
 
-def _same_directedness(bound):
-    # NetworkX's answer for one directed graph and one undirected depends on the order in which
-    # the undirected one reports its edges; NetworkX does not refuse the pair, so it serves it.
-    if bound["G"].is_directed() != bound["H"].is_directed():
-        return "one directed graph and one undirected; networkx serves it"
+# NetworkX tests each edge of an undirected graph against a directed one in the direction the
+# undirected one reports it, so its answer depends on the order the nodes were added in.
+_MIXED = "one directed graph and one undirected are not supported"
+
+
+def _directed_or_same(bound):
+    # A directed G less an undirected H tests no undirected edge.
+    if bound["H"].is_directed() and not bound["G"].is_directed():
+        return _MIXED
     return None
 
 
-@can_run(_same_directedness)
+def _same_directedness(bound):
+    return _MIXED if bound["G"].is_directed() != bound["H"].is_directed() else None
+
+
+@can_run(_directed_or_same)
 def difference(G, H):
     G = to_graph(G)
     H = to_graph(H)

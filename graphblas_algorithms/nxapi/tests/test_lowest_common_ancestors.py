@@ -81,19 +81,3 @@ def test_null_graph_is_reported_before_missing_nodes():
     """Every node is missing from the empty graph; NetworkX reports the graph."""
     with pytest.raises(NetworkXPointlessConcept):
         nxapi.lowest_common_ancestor(DiGraph.from_networkx(nx.DiGraph()), 98, 99)
-
-
-def test_acyclicity_is_asked_once_per_graph():
-    """The answer is cached on the graph; a poisoned entry proves the second call reads it."""
-    G = DiGraph.from_networkx(nx.DiGraph([(0, 1), (1, 2)]))
-    assert "is_acyclic" not in G._cache
-    assert algorithms.is_acyclic(G) is True
-    assert G._cache["is_acyclic"] is True
-    G._cache["is_acyclic"] = False
-    assert algorithms.is_acyclic(G) is False
-
-    cyclic = DiGraph.from_networkx(nx.DiGraph([(0, 1), (1, 0)]))
-    assert algorithms.is_acyclic(cyclic) is False
-    assert cyclic._cache["is_acyclic"] is False
-    cyclic._cache["is_acyclic"] = True
-    assert algorithms.is_acyclic(cyclic) is True

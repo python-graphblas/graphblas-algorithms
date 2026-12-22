@@ -1,32 +1,84 @@
-"""An off-diagonal reduction read from the triangle matrices the cache already holds."""
+"""The cached properties of a graph, against the same facts from a dense array."""
+
+import pickle
 
 import networkx as nx
+import numpy as np
 import pytest
+from graphblas import Matrix
 
 from graphblas_algorithms.classes import DiGraph, Graph
 
 
-def weighted(directed=False):
-    G = nx.DiGraph() if directed else nx.Graph()
-    G.add_weighted_edges_from([(0, 1, 1.0), (1, 2, 2.0), (0, 2, 3.0), (0, 0, 9.0)])
-    return G
+def dense(directed, loops):
+    A = np.array([[0, -2.0, 0, 3], [4, 0, 5, 0], [0, 0, 0, 1], [0, 0, 0, 0]])
+    if not directed:
+        A = np.triu(A) + np.triu(A).T
+    if loops:
+        A[1, 1] = 7
+        A[2, 2] = -1
+    return A
 
 
-@pytest.mark.parametrize("key", ["max_element-", "min_element-"])
-@pytest.mark.parametrize("cls", [Graph, DiGraph], ids=["Graph", "DiGraph"])
-def test_a_reduction_over_the_off_diagonal_after_the_triangle_matrices(cls, key):
-    G = cls.from_networkx(weighted(cls is DiGraph), weight="weight")
-    G.get_properties("L- U-")  # what the clustering family leaves in the cache
-    assert "L-" in G._cache
-    assert "U-" in G._cache
-    off_diagonal = G._A.select("offdiag").new()
-    expected = off_diagonal.reduce_scalar("max" if key.startswith("max") else "min").new()
-    assert G.get_property(key).value == expected.value
+@pytest.mark.parametrize("loops", [True, False], ids=["loops", "no loops"])
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+def test_properties(cls, loops):
+    A = dense(cls is DiGraph, loops)
+    G = cls(Matrix.from_dense(A, missing_value=0))
+    parts = {"+": A, "-": A * ~np.eye(4, dtype=bool)}
+    expected = {"A": A, "AT": A.T, "offdiag": parts["-"], "diag": np.diag(A)}
+    for sign, B in parts.items():
+        edges = B != 0
+        expected |= {
+            f"U{sign}": np.triu(B),
+            f"L{sign}": np.tril(B),
+            f"row_degrees{sign}": edges.sum(axis=1),
+            f"column_degrees{sign}": edges.sum(axis=0),
+            f"plus_rowwise{sign}": B.sum(axis=1),
+            f"plus_columnwise{sign}": B.sum(axis=0),
+        }
+        if cls is DiGraph:
+            expected[f"total_degrees{sign}"] = edges.sum(axis=1) + edges.sum(axis=0)
+            expected[f"recip_degrees{sign}"] = (edges & edges.T).sum(axis=1)
+            assert G.get_property(f"total_recip{sign}") == (edges & edges.T).sum()
+        assert G.get_property(f"min_element{sign}").value == B.min()
+        assert G.get_property(f"has_negative_edges{sign}") is True
+    for name, value in expected.items():
+        assert (G.get_property(name).to_dense(0) == value).all(), name
+    assert G.get_property("has_self_edges") is loops
+    assert G.get_property("has_negative_diagonal") is loops
+    assert G.get_property("min_diagonal").value == (-1 if loops else None)
+    assert G.get_property("is_iso") is False
+    if not loops:
+        assert G.get_property("offdiag") is G._A
 
 
-def test_a_negative_edge_is_not_taken_for_a_negative_self_loop():
-    G = nx.DiGraph()
-    G.add_weighted_edges_from([(0, 1, -2.0), (1, 1, 3.0), (1, 2, 4.0)])
-    G = DiGraph.from_networkx(G, weight="weight")
-    assert G.get_property("has_negative_edges+") is True
-    assert G.get_property("has_negative_diagonal") is False
+def test_unknown_property():
+    G = Graph(Matrix.from_dense(dense(False, True), missing_value=0))
+    for name in ["spam", "spam+", "plus_sideways+"]:
+        with pytest.raises(KeyError):
+            G.get_property(name)
+
+
+def test_reciprocity_after_degree_centrality():
+    """An answer does not depend on what was asked of the graph before."""
+    nxG = nx.DiGraph([(0, 1), (1, 0), (1, 2), (2, 2)])
+    G = DiGraph.from_networkx(nxG)
+    nx.degree_centrality(G)
+    assert nx.overall_reciprocity(G) == nx.overall_reciprocity(nxG)
+
+
+def test_clear_cache():
+    A = Matrix.from_coo([0, 1], [1, 2], 1.0, nrows=3, ncols=3)
+    G = DiGraph(A)
+    assert nx.out_degree_centrality(G)[2] == 0
+    A[2, 0] = 1.0
+    G.clear_cache()
+    assert nx.out_degree_centrality(G)[2] == 0.5
+
+
+def test_a_graph_pickled_by_an_old_release():
+    G = DiGraph(Matrix.from_dense(dense(True, False), missing_value=0))
+    del G._weight  # which graphs did not have
+    G = pickle.loads(pickle.dumps(G))  # noqa: S301 (its own bytes)
+    assert G._weight == "weight"

@@ -74,6 +74,13 @@ def _shared_weight(G, H, name):
     )
 
 
+def _result_dtype(A, B):
+    """The dtype that holds the values of both; a Matrix with none has no say (it is often FP64)."""
+    if not A.nvals:
+        return B.dtype
+    return dtypes.unify(A.dtype, B.dtype) if B.nvals else A.dtype
+
+
 def union(G, H, rename=(), *, name="union"):
     _check_kinds(G, H)
     if rename:
@@ -89,7 +96,7 @@ def union(G, H, rename=(), *, name="union"):
             "disjoint_union(G1, G2, ..., GN)."
         )
     weight = _shared_weight(G, H, "union")
-    C = Matrix(dtypes.unify(A.dtype, B.dtype), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
+    C = Matrix(_result_dtype(A, B), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
     C[: A.nrows, : A.ncols] = A
     C[A.nrows :, A.ncols :] = B
     key_to_id = dict(G._key_to_id)
@@ -102,7 +109,7 @@ def disjoint_union(G, H, *, name="disjoint_union"):
     weight = _shared_weight(G, H, "disjoint_union")
     A = G._A
     B = H._A
-    C = Matrix(dtypes.unify(A.dtype, B.dtype), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
+    C = Matrix(_result_dtype(A, B), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
     C[: A.nrows, : A.ncols] = A
     C[A.nrows :, A.ncols :] = B
     return _merge_graph_attrs(type(G)(C, weight=weight), G, H)
@@ -125,7 +132,9 @@ def intersection(G, H, *, name="intersection"):
 
 
 def difference(G, H, *, name="difference"):
-    _check_kinds(G, H)
+    if not G.is_directed():
+        # A directed G may lose the edges an undirected H has in either direction.
+        _check_kinds(G, H)
     if G._key_to_id.keys() != H._key_to_id.keys():
         raise GraphBlasAlgorithmException("Node sets of graphs not equal")
     B = _aligned(G, H)
@@ -154,7 +163,7 @@ def compose(G, H, *, name="compose"):
     for key in H._key_to_id:
         key_to_id.setdefault(key, len(key_to_id))
     n = len(key_to_id)
-    C = Matrix(dtypes.unify(A.dtype, B.dtype), n, n, name=name)
+    C = Matrix(_result_dtype(A, B), n, n, name=name)
     C[: A.nrows, : A.ncols] = A
     if len(H):  # an empty id list has no dtype, and there is nothing to write
         h_ids = [key_to_id[key] for key in H.list_to_keys(range(len(H)))]
