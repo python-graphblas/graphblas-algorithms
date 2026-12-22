@@ -9,6 +9,7 @@ from .core import *
 from .cuts import *
 from .cycles import *
 from .dag import *
+from .detours import *
 from .distance_measures import *
 from .distance_regular import *
 from .dominating import *
