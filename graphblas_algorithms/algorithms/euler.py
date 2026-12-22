@@ -1,7 +1,7 @@
 import numpy as np
 from graphblas import Vector
 
-from ._helpers import undirected_degrees
+from ._helpers import as_graph, undirected_degrees
 from .components._labels import component_labels, count_roots
 from .exceptions import NoPath, PointlessConcept
 
@@ -58,16 +58,19 @@ def _path_ends(G, source):
 
 def is_eulerian(G):
     """Whether a closed walk can take every edge once."""
+    G = as_graph(G)
     return not _imbalance(G).any() and _is_connected(G)
 
 
 def has_eulerian_path(G, source=None):
     """Whether a walk, closed or not, can take every edge once, starting at `source` if given."""
+    G = as_graph(G)
     return _path_ends(G, source) is not None
 
 
 def is_semieulerian(G):
     """Whether a walk can take every edge once, but no closed walk can."""
+    G = as_graph(G)
     ends = _path_ends(G, None)
     return ends is not None and ends[0] != ends[1]
 
@@ -77,6 +80,7 @@ def eulerian_circuit(G, source=None):
 
     It starts and ends at `source`, or at any node if None. Raises NoPath if there is none.
     """
+    G = as_graph(G)
     if not is_eulerian(G):
         raise NoPath("G is not Eulerian.")
     end = 0 if source is None else G._key_to_id[source]
@@ -88,6 +92,7 @@ def eulerian_path(G, source=None):
 
     It starts at `source` if given. Raises NoPath if there is none.
     """
+    G = as_graph(G)
     ends = _path_ends(G, source)
     if ends is None:
         raise NoPath("Graph has no Eulerian paths.")
