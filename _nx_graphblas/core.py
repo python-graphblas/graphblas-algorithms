@@ -29,6 +29,10 @@ _PATH_OVERFLOW = (
     "Raises OverflowError rather than add integer weights where the number of nodes times the\n"
     "heaviest absolute weight reaches 2**62, as a length could then pass 2**63."
 )
+_SUM_OVERFLOW = (
+    "Raises OverflowError rather than add integer weights whose absolute values sum to 2**63\n"
+    "or more"
+)
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
@@ -36,6 +40,7 @@ _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
+    "cut_size": _SUM_OVERFLOW + ".",
     "ego_graph": (
         "With `distance`, raises OverflowError rather than add integer weights where the number\n"
         "of nodes times the heaviest absolute weight reaches 2**62, as a length could then pass\n"
@@ -49,6 +54,7 @@ _ADDITIONAL_DOCS = {
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
+    "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
 }
 
 

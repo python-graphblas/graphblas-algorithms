@@ -449,9 +449,9 @@ class Dispatcher:
 
     @staticmethod
     def on_start_tests(items):
-        """Mark the tests in NetworkX's suite that this backend cannot pass yet.
+        """Mark the tests in NetworkX's suite that this backend cannot pass; the table is empty.
 
-        Each entry says what NetworkX does that this backend does not, and whether to fix it.
+        A call this backend would answer wrongly is declined in `can_run` rather than marked here.
         """
         try:
             import pytest

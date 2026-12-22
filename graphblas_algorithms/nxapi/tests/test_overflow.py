@@ -238,3 +238,111 @@ def test_uint64_weights_from_2_63_raise():
     G = path(3, [2**63, 1])
     with pytest.raises(OverflowError, match="could make a path length reach 2\\*\\*63"):
         call("single_source_bellman_ford_path_length", from_matrix(G, dtypes.UINT64))
+
+
+# Sums of weights: cut_size and volume. Their bound is on the absolute values of every weight the
+# matrix holds, an undirected edge twice.
+def star(weights, create_using=nx.DiGraph):
+    """Node 0 joined to 1, 2, ... by edges of `weights`."""
+    G = nx.empty_graph(len(weights) + 1, create_using=create_using)
+    G.add_weighted_edges_from((0, i, w) for i, w in enumerate(weights, 1))
+    return G
+
+
+SUMS = {
+    "cut_size": (
+        lambda f, G, **kw: f(G, [0], [1, 2], weight="weight", **kw),
+        lambda G: ga.cut_size(G, G.set_to_vector({0}), G.set_to_vector({1, 2}), is_weighted=True),
+    ),
+    "volume": (
+        lambda f, G, **kw: f(G, [0], weight="weight", **kw),
+        lambda G: ga.volume(G, G.set_to_vector({0}, dtype=int), weighted=True),
+    ),
+}
+BELOW_SUMS = {
+    "directed": lambda: star([2**62, 2**62 - 1]),
+    "undirected": lambda: star([2**61, 2**61 - 1], nx.Graph),
+}
+AT_SUMS = {
+    "directed": lambda: star([2**62, 2**62]),
+    "undirected": lambda: star([2**61, 2**61], nx.Graph),
+    "negative": lambda: star([2**62, -(2**62)]),
+}
+
+
+def sum_of(name, G, **kw):
+    return plain(SUMS[name][0](getattr(nx, name), G, **kw))
+
+
+@pytest.mark.parametrize("name", sorted(SUMS))
+@pytest.mark.parametrize("graph", sorted(BELOW_SUMS))
+def test_sums_just_below_the_bound_are_networkx_s(name, graph):
+    """The absolute values add up to 2**63 - 1 or - 2, which INT64 holds."""
+    want = sum_of(name, BELOW_SUMS[graph](), backend="networkx")
+    assert sum_of(name, BELOW_SUMS[graph](), backend="graphblas") == want
+    with graphblas_first():
+        assert sum_of(name, BELOW_SUMS[graph]()) == want
+    SUMS[name][1](convert(BELOW_SUMS[graph]()))
+
+
+@pytest.mark.parametrize("name", sorted(SUMS))
+@pytest.mark.parametrize("graph", sorted(AT_SUMS))
+def test_sums_at_the_bound_raise(name, graph):
+    """Every absolute value counts, so a negative weight cannot cancel a positive one."""
+    with pytest.raises(OverflowError, match="could make a sum of them reach 2\\*\\*63"):
+        sum_of(name, AT_SUMS[graph](), backend="graphblas")
+    with graphblas_first(), pytest.raises(OverflowError):
+        sum_of(name, AT_SUMS[graph]())
+    with pytest.raises(OverflowError):
+        SUMS[name][1](convert(AT_SUMS[graph]()))
+
+
+@pytest.mark.parametrize("times", [2, 3])
+def test_volume_counts_a_repeated_node_in_its_bound(times):
+    """NetworkX adds a node's degree once for each time the set names it."""
+    G = star([2**62 - 1])
+    if times == 2:
+        want = nx.volume(star([2**62 - 1]), [0] * times, weight="weight", backend="networkx")
+        assert nx.volume(G, [0] * times, weight="weight", backend="graphblas") == want
+    else:
+        with pytest.raises(OverflowError, match="counted up to 3 times"):
+            nx.volume(G, [0] * times, weight="weight", backend="graphblas")
+
+
+@pytest.mark.parametrize(
+    "name", ["normalized_cut_size", "conductance", "edge_expansion", "mixing_expansion"]
+)
+@pytest.mark.parametrize("graph", ["directed", "undirected"])
+def test_float_cut_measures_never_raise(name, graph):
+    """Their answers are floats, so they add in floats."""
+
+    def G():
+        if graph == "undirected":
+            return AT_SUMS[graph]()
+        # Out of each set too, so that no volume is 0.
+        return nx.DiGraph(
+            [(0, 1, {"weight": 2**62}), (1, 2, {"weight": 2**62}), (2, 0, {"weight": 5})]
+        )
+
+    want = getattr(nx, name)(G(), [0], [1, 2], weight="weight", backend="networkx")
+    got = getattr(nx, name)(G(), [0], [1, 2], weight="weight", backend="graphblas")
+    assert got == pytest.approx(want, rel=1e-15)
+
+
+@pytest.mark.parametrize("name", sorted(SUMS))
+@pytest.mark.parametrize("dtype", ["int8", "uint8", "uint64"])
+def test_sums_of_smaller_integer_types_are_added_in_64_bits(name, dtype):
+    kind, weights = {
+        "int8": (dtypes.INT8, [100, 100]),
+        "uint8": (dtypes.UINT8, [200, 100]),
+        "uint64": (dtypes.UINT64, [2**61, 2**61 - 1]),
+    }[dtype]
+    for create_using in (nx.DiGraph, nx.Graph):
+        G = star(weights, create_using)
+        assert sum_of(name, from_matrix(G, kind)) == sum_of(name, G, backend="networkx")
+
+
+@pytest.mark.parametrize("name", sorted(SUMS))
+def test_uint64_weights_from_2_63_raise_in_sums(name):
+    with pytest.raises(OverflowError):
+        sum_of(name, from_matrix(star([2**63, 1]), dtypes.UINT64))

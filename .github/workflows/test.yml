@@ -142,29 +142,31 @@ jobs:
           pip install -e . --no-deps
       - name: NetworkX test suite
         id: nx_suite
-        # Advisory: the step may fail, the job passes, the counts are in the step summary.
-        continue-on-error: true
         run: |
           # The runner adds no pipefail to a custom shell, and `tee` would set the step's status.
           set -o pipefail
-          ./run_nx_tests.sh --color=yes -n auto -q --cov --cov-report=xml | tee nx-suite.log
+          # NetworkX's own order: `-q` hides the seed a shuffled run would need to be reproduced.
+          ./run_nx_tests.sh --color=yes -n auto -q -p no:randomly --cov --cov-report=xml | tee nx-suite.log
       - name: Publish the suite result
-        if: always()
+        # Not after a cancel; the counts matter most on a run where the suite failed.
+        if: ${{ !cancelled() }}
         env:
           SUITE_OUTCOME: ${{ steps.nx_suite.outcome }}
         run: |
           # The step summary and annotations do not render color escapes.
           summary=$(tail -n 1 nx-suite.log 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')
           summary=${summary:-"the suite produced no output"}
+          # The installed release, which for the floating cell is more than "latest".
+          nxv=$(python -c "import networkx; print(networkx.__version__)")
           {
-            echo "### NetworkX suite through this backend, on networkx ${{ matrix.networkx-version }}"
+            echo "### NetworkX suite through this backend, on networkx $nxv"
             echo
             echo '```'
             echo "$summary"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$SUITE_OUTCOME" != "success" ]; then
-            echo "::warning::NetworkX suite did not pass on networkx ${{ matrix.networkx-version }}: $summary"
+            echo "::error::NetworkX suite did not pass on networkx $nxv: $summary"
           fi
       - name: Coverage
         if: ${{ !env.ACT }}
