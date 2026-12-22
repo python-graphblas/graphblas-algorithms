@@ -67,6 +67,11 @@ _ISOLATED = (
 
 _CHANGES = "A change to the graph while the result is being read is not noticed."
 
+_CONSTANT_DEGREE = "The result is nan if all edges start, or all end, at nodes of the same degree."
+_ROUNDED_DEGREES = (
+    "With float weights, rounding can make equal weighted degrees count as different."
+)
+
 _ONE_PATH = "Where there are several shortest paths, the one returned may differ from NetworkX's."
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
@@ -107,6 +112,12 @@ _ADDITIONAL_DOCS = {
     "constraint": _ISOLATED,
     "color": "Returns a two-coloring that may differ from NetworkX's.",
     "cut_size": _SUM_OVERFLOW + ".",
+    "degree_assortativity_coefficient": _CONSTANT_DEGREE,
+    "degree_mixing_dict": f"The degrees are in increasing order. {_ROUNDED_DEGREES}",
+    "degree_mixing_matrix": (
+        "Without ``mapping``, the degrees are in increasing order.\n" + _ROUNDED_DEGREES
+    ),
+    "degree_pearson_correlation_coefficient": _CONSTANT_DEGREE,
     "diameter": _USEBOUNDS,
     "edge_betweenness_centrality": (
         "``weight`` is not supported. The edges may come in a different order from ``G.edges()``."
@@ -147,6 +158,7 @@ _ADDITIONAL_DOCS = {
     "kosaraju_strongly_connected_components": "``source`` is not supported.",
     "latapy_clustering": "Directed graphs are not supported.",
     "negative_edge_cycle": _PATH_OVERFLOW,
+    "node_degree_xy": f"The pairs are in increasing order. {_ROUNDED_DEGREES}",
     "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
     "periphery": _USEBOUNDS,
     "predecessor": "The predecessors of a node are listed in node order.",
