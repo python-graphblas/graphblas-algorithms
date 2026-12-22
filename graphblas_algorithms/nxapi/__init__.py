@@ -14,6 +14,7 @@ from .dominating import *
 from .efficiency_measures import *
 from .euler import *
 from .generators import *
+from .hierarchy import *
 from .isolate import *
 from .isomorphism import fast_could_be_isomorphic, faster_could_be_isomorphic
 from .linalg import *

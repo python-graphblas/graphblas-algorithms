@@ -501,6 +501,7 @@ def test_signatures_match_nx():
 
 # Every name whose answer is a graph, checked against NetworkX below.
 _RETURNS_GRAPH = [
+    "bfs_tree",
     "complement",
     "compose",
     "difference",
