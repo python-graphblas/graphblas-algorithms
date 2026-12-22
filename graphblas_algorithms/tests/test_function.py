@@ -91,3 +91,8 @@ def test_a_networkx_graph_is_not_converted(name, backend_priority):
         assert getattr(nx, name)(G, *args) == expected
     assert not G.__networkx_cache__.get("backends")
     assert getattr(nx, name)(G, *args, backend="graphblas") == expected
+
+
+def test_no_attribute_name_on_an_unweighted_graph():
+    G = Graph.from_networkx(nx.path_graph(3))
+    assert nx.get_edge_attributes(G, None) == {}
