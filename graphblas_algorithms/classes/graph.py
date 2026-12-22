@@ -42,6 +42,12 @@ def _from_networkx(name):
 
 
 class Graph:
+    """A graph whose edges are a GraphBLAS Matrix, for this package's and NetworkX's functions.
+
+    To draw it, pass `G.to_networkx()`: NetworkX's layouts take a graph that is not a `nx.Graph`
+    as a list of nodes, and leave out its edges without a word.
+    """
+
     __networkx_backend__ = "graphblas"
     graph_attr_dict_factory = dict
 
@@ -199,7 +205,12 @@ class Graph:
             nodes = self
         elif nodes in self:
             nodes = [nodes]
-        ids = sorted({self._key_to_id[node] for node in nodes if node in self._key_to_id})
+        try:
+            ids = sorted({self._key_to_id[node] for node in nodes if node in self._key_to_id})
+        except TypeError as exc:
+            from networkx import NetworkXError
+
+            raise NetworkXError(f"{nodes!r} is neither a node nor a collection of nodes") from exc
         rows = np.array(ids, np.uint64)
         return self.subgraph_of(self._A[rows, rows].new(), ids)
 
