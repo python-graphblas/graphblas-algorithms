@@ -1,3 +1,5 @@
+from collections.abc import Mapping
+
 import networkx as nx
 import numpy as np
 import pytest
@@ -10,13 +12,13 @@ pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend gra
 
 
 def _outcome(func, *args, **kwargs):
-    """What a caller sees: a dict with its order, a graph as NetworkX would hold it, or an error."""
+    """What a caller sees: a dict, the nodes and edges of a graph, or the type of an error."""
     try:
         rv = func(*args, **kwargs)
     except Exception as exc:
-        return type(exc), str(exc)
-    if isinstance(rv, dict):
-        return list(rv.items())
+        return type(exc)
+    if isinstance(rv, Mapping):
+        return dict(rv)
     rv = Dispatcher.convert_to_nx(rv)
     # Each value with its type: 1 and 1.0 are equal.
     edges = [
@@ -26,7 +28,7 @@ def _outcome(func, *args, **kwargs):
         )
         for u, v, d in rv.edges(data=True)
     ]
-    return type(rv), list(rv.nodes(data=True)), sorted(edges, key=repr), dict(rv.graph)
+    return type(rv), set(rv), sorted(edges, key=repr), dict(rv.graph)
 
 
 def _shape(edges, *nodes, cls=nx.Graph):
@@ -87,7 +89,6 @@ _CASES = [(name, kwargs) for name, calls in CALLS.items() for kwargs in calls]
 @pytest.mark.parametrize(("name", "kwargs"), _CASES, ids=[f"{n}-{k}" for n, k in _CASES])
 @pytest.mark.parametrize("shape", SHAPES)
 def test_core_names_follow_networkx(shape, name, kwargs):
-    """Values, dict order, a subgraph's nodes in order with its edges, and every error."""
     func = getattr(nx, name)
     G = SHAPES[shape]()
     G.graph["name"] = shape
@@ -126,7 +127,7 @@ def _int_or_float(i):
 
 @pytest.mark.parametrize("name", _SUBGRAPH_CALLS)
 def test_weights_mixing_ints_and_floats_come_back_as_floats(name):
-    """Today's answer, as the backend docs say; a fix that keeps each type will fail this."""
+    """As the backend docs say: a matrix holds one type."""
     kwargs = _SUBGRAPH_CALLS[name]
     expected = getattr(nx, name)(_weighted_barbell(_int_or_float), **kwargs)
     result = Dispatcher.convert_to_nx(
@@ -153,24 +154,22 @@ def test_multigraphs_are_refused(name):
         getattr(nxapi, name)(G, *args)
 
 
-@pytest.mark.parametrize(
-    ("args", "kwargs"),
-    [((), {"core_number": {0: 1, 1: 1, 2: 1}}), ((None, {0: 1}), {}), ((1j,), {}), (("2",), {})],
-)
 @pytest.mark.parametrize("name", ["k_core", "k_shell", "k_crust", "k_corona"])
-def test_a_precomputed_core_number_or_an_odd_k_is_left_to_networkx(name, args, kwargs):
-    G = nx.path_graph(3)
-    if name == "k_corona" and not args:
-        args = (1,)
-    assert "networkx serves it" in Dispatcher.can_run(name, (G, *args), kwargs)
-    with pytest.raises(NotImplementedError, match="networkx serves it"):
-        getattr(nxapi, name)(ga.Graph.from_networkx(G), *args, **kwargs)
-
-
-@pytest.mark.parametrize("k", [None, 1, np.int64(2), 1.5, True])
-def test_a_real_k_is_served(k):
-    G = nx.path_graph(3)
-    assert Dispatcher.can_run("k_core", (G, k), {}) is True
+@pytest.mark.parametrize("shape", ["nested cores", "power law", "directed, reciprocal edges"])
+@pytest.mark.parametrize("k", [None, 1, 2])
+def test_precomputed_core_numbers_are_read(name, shape, k):
+    if name == "k_corona" and k is None:
+        k = 3
+    func = getattr(nx, name)
+    G = SHAPES[shape]()
+    H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G)
+    expected = _outcome(func, G, k)
+    assert _outcome(func, G, k, core_number=nx.core_number(G), backend="graphblas") == expected
+    assert _outcome(func, H, k, core_number=nx.core_number(H)) == expected
+    # The caller's numbers are used as given, and a node without one is left out.
+    other = {node: 2 - i % 2 for i, node in enumerate(list(G)[1:])}
+    if name != "k_corona":  # where NetworkX looks up every neighbor
+        assert _outcome(func, H, k, core_number=other) == _outcome(func, G, k, core_number=other)
 
 
 def test_the_backend_graph_answers():

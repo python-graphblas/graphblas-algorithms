@@ -90,10 +90,6 @@ _USEBOUNDS = (
     "weights or with integer weights, and never elsewhere."
 )
 
-_CORE_SUBGRAPH = (
-    "A precomputed `core_number`, or a `k` that is not a real number, is left to NetworkX."
-)
-
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
@@ -148,10 +144,6 @@ _ADDITIONAL_DOCS = {
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
     "hyper_wiener_index": _LENGTH_SUM_OVERFLOW,
-    "k_core": _CORE_SUBGRAPH,
-    "k_corona": _CORE_SUBGRAPH,
-    "k_crust": _CORE_SUBGRAPH,
-    "k_shell": _CORE_SUBGRAPH,
     "local_efficiency": (
         "The cost is the breadth-first levels times the chunks of walks, so a node whose\n"
         "neighbors induce long paths (the hub of a wheel) is no faster than in NetworkX; the\n"
