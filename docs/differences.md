@@ -42,8 +42,8 @@ equally good answers can choose another one:
 ## The type of a result
 
 A value for each node comes back as a mapping, not a `dict`. It acts like a dictionary and compares
-equal to one with the same items, but some code insists on a real one, `json.dumps` for example. Give
-that `dict(result)`. Functions that return a graph give you a
+equal to one with the same items, but some code insists on a real one, such as `json.dumps(result)` and
+`pd.DataFrame({"triangles": result})`. Give that `dict(result)`. Functions that return a graph give you a
 `ga.Graph` or `ga.DiGraph`; see [What you get back](networkx.md#what-you-get-back).
 
 ```pycon

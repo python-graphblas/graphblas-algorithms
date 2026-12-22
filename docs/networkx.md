@@ -50,9 +50,43 @@ A call that this backend does not support runs in NetworkX as before. Two things
 
 ## Without a NetworkX graph
 
-If your edges are in arrays, a file or a sparse matrix, you can skip `nx.Graph`, which stores
-each edge in Python dictionaries. Build a GraphBLAS graph and pass it to the same functions.
+If your edges are in a table, arrays, a file or a sparse matrix, you can skip `nx.Graph`, which stores
+each edge in Python dictionaries. Make a GraphBLAS graph and pass it to the same functions.
 NetworkX sees what it is and calls this backend; no `backend=`, no configuration, no conversion.
+
+### From a table
+
+NetworkX's functions that read a table or a matrix make a GraphBLAS graph if you add
+`backend="graphblas"`. Results go back into a table by name, each as a `Series`:
+
+```pycon
+>>> import pandas as pd
+>>> trips = pd.DataFrame(
+...     {
+...         "source": ["ann", "bob", "ann"],
+...         "target": ["bob", "cat", "cat"],
+...         "miles": [5, 2, 9],
+...     }
+... )
+>>> T = nx.from_pandas_edgelist(trips, edge_attr="miles", backend="graphblas")
+>>> miles = nx.single_source_dijkstra_path_length(T, "ann", weight="miles")
+>>> pd.DataFrame({"miles": pd.Series(miles), "triangles": pd.Series(nx.triangles(T))})
+     miles  triangles
+ann      0          1
+bob      5          1
+cat      7          1
+```
+
+The graph is the one NetworkX would make: undirected unless you say `create_using=nx.DiGraph`, and if an
+edge is in the table twice, the last row counts. It can have one column of values, which must be numbers.
+
+From a table of a million rows with names to a table of PageRank and triangles took 0.7 seconds this way, and
+more than 7 with an `nx.Graph` in between.
+
+`nx.from_scipy_sparse_array`, `nx.from_numpy_array` and `nx.bipartite.from_biadjacency_matrix` can do this
+too. With `nx.config.backend_priority.generators = ["graphblas"]`, none of them needs `backend=`.
+
+### From arrays
 
 ```pycon
 >>> import graphblas as gb
@@ -80,39 +114,26 @@ For an undirected graph, use `ga.Graph.from_coo` and give each edge once. **Node
 {'ann': 0.25, 'bob': 0.5, 'cat': 0.25, 'dan': 0.25, 'eve': 0.25}
 ```
 
-NetworkX's functions that read a table or a matrix can make such a graph too, and then no `nx.Graph`
-is made on the way. Give them `backend="graphblas"`:
-
-```pycon
->>> import pandas as pd
->>> trips = pd.DataFrame(
-...     {"source": ["ann", "bob", "ann"], "target": ["bob", "cat", "cat"], "miles": [5, 2, 9]}
-... )
->>> T = nx.from_pandas_edgelist(trips, edge_attr="miles", backend="graphblas")
->>> nx.single_source_dijkstra_path_length(T, "ann", weight="miles")
-{'ann': 0, 'bob': 5, 'cat': 7}
-```
-
-So can `nx.from_scipy_sparse_array`, `nx.from_numpy_array` and `nx.bipartite.from_biadjacency_matrix`.
-With `nx.config.backend_priority.generators = ["graphblas"]` they do it without `backend=`. They
-follow NetworkX: nodes are in the order in which the table first names them, and if an edge is given
-more than once, the last one counts. An edge can have one attribute, which must be a number, and
-`create_using` must be `nx.Graph` or `nx.DiGraph`.
-
 You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` is symmetric. See
 [Graphs](library.md#graphs).
 
-Other ways to a graph:
+### Which way to make a graph
 
-| You have             | Use                                                                               |
-| -------------------- | --------------------------------------------------------------------------------- |
-| a pandas edge list   | `ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])`                 |
-| a SciPy sparse array | `ga.DiGraph(gb.io.from_scipy_sparse(S.tocsr()))`                                  |
-| a Matrix Market file | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                           |
-| an `nx.Graph`        | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph` |
+| You have                                   | Use                                                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| a pandas table of edges                    | `nx.from_pandas_edgelist(df, backend="graphblas")`; for a directed graph, add `create_using=nx.DiGraph` |
+| the same, with repeated edges to add up    | `ga.DiGraph.from_edges(df["source"], df["target"], df["n"], dup_op=gb.binary.plus)`                     |
+| the same, and nodes without edges          | `ga.DiGraph.from_edges(df["source"], df["target"], nodes=names)`                                        |
+| names of nodes, without pandas or NetworkX | `ga.DiGraph.from_edges(source, target)`                                                                 |
+| nodes that are numbered from 0             | `ga.DiGraph.from_coo(source, target)`, the fastest                                                      |
+| a SciPy sparse array                       | `nx.from_scipy_sparse_array(S, create_using=nx.DiGraph, backend="graphblas")`                           |
+| a Matrix Market file                       | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                                                 |
+| an `nx.Graph`                              | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph`                       |
 
-Edges in a text file, or between names? See [From a file to an answer](library.md#from-a-file-to-an-answer).
-The graph made there works here too.
+All of them make the same kind of graph, for NetworkX's functions and the library's. `ga.Graph` and `ga.DiGraph`
+have the same methods, for undirected and directed graphs.
+
+Edges in a text file? See [From a file to an answer](library.md#from-a-file-to-an-answer).
 
 ## What you get back
 
@@ -130,7 +151,8 @@ iterates like the dictionary NetworkX returns. Ask for the vector, or for a real
 ```
 
 pandas takes the result as it is: `pd.Series(centrality)`, or `df["name"].map(centrality)` for a new
-column. `json.dumps` wants `dict(centrality)`.
+column. For several results in one table, make each a `Series`: `pd.DataFrame({"degree": pd.Series(centrality)})`.
+`json.dumps` wants `dict(centrality)`.
 
 A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX graph:
 

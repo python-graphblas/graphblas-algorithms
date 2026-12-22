@@ -18,8 +18,9 @@ is a short tour, and [the guides](index.md#next) show how to start.
 
 [Algorithms](algorithms.md) lists them all, with what each does not support.
 
-**Leave NetworkX out.** Build a graph from arrays or columns, with names if you have them, and use it as you
-would use one of NetworkX's: `G.edges`, `G.degree`, `G["ann"]` and the like read it. Many functions of the
+**Leave `nx.Graph` out.** `nx.from_pandas_edgelist(df, backend="graphblas")` makes our graph of a table. Or
+build one from arrays, with names if you have them. Use it as you would use one of NetworkX's: `G.edges`,
+`G.degree`, `G["ann"]` and the like read it. Many functions of the
 library take a plain GraphBLAS `Matrix` as well, as a directed graph.
 
 ```pycon

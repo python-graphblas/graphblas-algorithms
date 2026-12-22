@@ -270,7 +270,7 @@ less accurate values. `tol=None` takes exactly `max_iter` steps.
 
 ## With NetworkX
 
-The same graph objects work in NetworkX calls: see
+The same graph objects work in NetworkX calls, and NetworkX can make them from a table: see
 [Without a NetworkX graph](networkx.md#without-a-networkx-graph). The functions often differ in
 what they take and return. `nx.pagerank(G)` takes names and gives a mapping, and
 `ga.pagerank(G)` takes vectors and gives a vector. The [API reference](reference/index.md) has the
