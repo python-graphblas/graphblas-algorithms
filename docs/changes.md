@@ -59,8 +59,8 @@ undirected graphs, take about as long as before.
 
 ## What can break your code
 
-You need Python 3.11 or newer, python-graphblas 2026.11.0 or newer, and SciPy. If you use NetworkX, it must be
-3.6 or newer.
+You need Python 3.11, python-graphblas 2026.11.0, NumPy 2.0 and SciPy 1.13, or newer. If you use NetworkX, it
+must be 3.6 or newer.
 
 ### If you call the library
 
@@ -96,8 +96,9 @@ These have the same name and do something else:
 - `ga.ancestors`, `ga.descendants` and `ga.node_connected_component` gave `True` for each node they found.
   They now give the number of steps to it. That is 0 for the start, which `ga.node_connected_component`
   includes, so as a mask use `v.S`, not `v.V`.
-- `ga.triangles`, `ga.k_truss`, `ga.is_connected` and others that are about undirected graphs raise `TypeError`
-  for a `DiGraph`. Their answers were wrong.
+- `ga.triangles`, `ga.single_triangle`, `ga.k_truss`, `ga.is_connected`, `ga.modularity_matrix`,
+  `ga.bethe_hessian_matrix` and others that are about undirected graphs raise `TypeError` for a `DiGraph`. They
+  gave a wrong answer, or a `KeyError`.
 - `ga.bfs_layers` gives lists of nodes, not Vectors.
 - `ga.bellman_ford_path` raises `NoPath` if there is no path. It gave an empty list.
 - `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` take more steps on a large
