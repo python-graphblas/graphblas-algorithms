@@ -65,8 +65,9 @@ class LazyDict(UserDict):
     def __array__(self, dtype=None, copy=None):
         # NumPy, and pandas for a column, would iterate and take the nodes for the values.
         raise TypeError(
-            "This is a mapping, not an array. Use `pd.Series(result)` for a column of a table, "
-            "`dict(result)` for a dict, or `list(result.values())` for the values alone"
+            "This is a mapping, not an array. For pandas use `pd.Series(result)`, or "
+            "`pd.DataFrame.from_dict(result, orient='index')` if its values are mappings too. "
+            "`list(result.values())` gives the values, and `list(result)` the nodes"
         )
 
 

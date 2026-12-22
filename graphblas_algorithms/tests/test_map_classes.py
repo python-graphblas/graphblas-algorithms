@@ -110,9 +110,13 @@ def test_a_map_is_not_an_array():
         lambda: pd.DataFrame({"pagerank": result}),
         lambda: pd.DataFrame(table),
         lambda: np.array(result),
+        lambda: nx.to_pandas_adjacency(H, nodelist=result),
     ):
         with pytest.raises(TypeError, match="a mapping, not an array"):
             read()
+    assert list(nx.to_pandas_adjacency(H, nodelist=list(result))) == list(H)
+    rows = pd.DataFrame.from_dict(table, orient="index")
+    assert rows.to_dict(orient="index") == nx.floyd_warshall(H)
     for column in (
         pd.Series(result),
         pd.DataFrame({"pagerank": pd.Series(result)})["pagerank"],
