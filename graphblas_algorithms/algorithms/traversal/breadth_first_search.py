@@ -16,7 +16,7 @@ __all__ = [
     "descendants_at_distance",
 ]
 
-# On a graph with at most this many nodes a whole walk takes about a millisecond
+# A whole walk of this many nodes takes a few milliseconds, and stages would add a quarter
 _WALKED_AT_ONCE = 2**13
 
 
@@ -27,12 +27,11 @@ def _in_stages(G, sources, max_level=None, **kwargs):
     """
     if max_level is None:
         max_level = len(G)
-    found, done = None, 0
     stop = 2 if len(G) > _WALKED_AT_ONCE else max_level
-    while True:
-        level, parent = found = walk(
-            G, sources, max_level=min(max_level, stop), resume=found, **kwargs
-        )
+    found, done = None, 0
+    while done < max_level:
+        found = walk(G, sources, max_level=min(max_level, stop), resume=found, **kwargs)
+        level, parent = found
         new = select.valuegt(level, done).new()
         if new.nvals == 0:
             return
@@ -41,7 +40,7 @@ def _in_stages(G, sources, max_level=None, **kwargs):
         starts, nodes, parents = by_level(new, parent)
         yield starts[done + 1 :], nodes, parents
         done = len(starts) - 2
-        if done < stop or done >= max_level:
+        if done < stop:
             return
         stop *= 8
 
