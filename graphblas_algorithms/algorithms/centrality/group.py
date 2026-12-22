@@ -1,8 +1,11 @@
 """Centrality of a group of nodes taken together."""
 
+from graphblas import Vector, binary, monoid
 from graphblas.semiring import any_pair
 
 from .._bfs import walk
+from ..shortest_paths._distance_batches import distance_batches, reverse
+from ..shortest_paths._hop_counts import equal_weight
 
 __all__ = [
     "group_closeness_centrality",
@@ -39,15 +42,23 @@ def _group_degree(G, S, *, inward):
     return neighbors.nvals / (len(G) - len(S))
 
 
-def group_closeness_centrality(G, S):
-    """Unweighted: the nodes outside `S` over the sum of their distances to the nearest member.
+def group_closeness_centrality(G, S, *, weighted=False):
+    """The nodes outside `S` over the sum of their distances to the nearest member.
 
     On a directed graph, the distance along the edges toward the group. A node that cannot
     reach the group adds nothing to the sum, and a sum of 0 gives 0, as NetworkX has it. `S` is
-    a collection of node keys.
+    a collection of node keys. With `weighted`, a distance is a sum of weights, else a number of
+    edges.
     """
-    members = G.list_to_ids(set(S))
-    distances, _ = walk(G, members, direction="in")  # toward the group is against the edges
+    members = list(set(S))
     outside = len(G) - len(members)
-    total = distances.reduce().get(0)
+    # Toward the group is against the edges.
+    if (weight := equal_weight(G) if weighted else 1) is not None:
+        distances, _ = walk(G, G.list_to_ids(members), direction="in")
+        total = distances.reduce().get(0) * weight
+    else:
+        distances = Vector(float, len(G))
+        for _ids, D in distance_batches(reverse(G), members, dtype=float):
+            distances(binary.min) << D.reduce_columnwise(monoid.min)
+        total = distances.reduce().get(0)
     return outside / total if total else 0
