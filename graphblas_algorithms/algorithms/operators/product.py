@@ -10,7 +10,13 @@ from .._helpers import as_graph
 from ..exceptions import GraphBlasAlgorithmException
 from .binary import _shared_weight, _weighed
 
-__all__ = ["cartesian_product", "lexicographic_product", "power", "strong_product", "tensor_product"]
+__all__ = [
+    "cartesian_product",
+    "lexicographic_product",
+    "power",
+    "strong_product",
+    "tensor_product",
+]
 
 
 def cartesian_product(G, H):
@@ -107,12 +113,11 @@ def _factors(G, H, name, *, values=True):
 def _check_size(name, nnodes, nvals):
     """Refuse a product that cannot be built, before anything is allocated for it."""
     # A node costs its pair of labels and an entry in the dict of ids; an edge an index and a value
-    need = 200 * nnodes + 16 * nvals
     try:
         have = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
     except (AttributeError, ValueError, OSError):  # Windows
         have = 2**60
-    if need > have:
+    if (need := 200 * nnodes + 16 * nvals) > have:
         raise MemoryError(
             f"{name} would have {nnodes} nodes and up to {nvals} entries, which needs about "
             f"{need / 2**30:.0f} GiB"
@@ -145,12 +150,10 @@ def _last_wins(first, *others):
 
 def _result(G, H, C, weight):
     keys = list(product(G, H))
-    rv = type(G)(C, key_to_id=dict(zip(keys, range(len(keys)))), weight=weight)
+    rv = type(G)(C, key_to_id={key: i for i, key in enumerate(keys)}, weight=weight)
     for name in {*G._node_attrs, *H._node_attrs}:
         in_g, in_h = G._node_attrs.get(name, {}), H._node_attrs.get(name, {})
-        column = {
-            (u, v): (in_g.get(u), in_h.get(v)) for u, v in keys if u in in_g or v in in_h
-        }
+        column = {(u, v): (in_g.get(u), in_h.get(v)) for u, v in keys if u in in_g or v in in_h}
         if column:
             rv._node_attrs[name] = column
     return rv

@@ -20,7 +20,7 @@ def _without_nx_data(bound):
     """NetworkX does not hand over the edge data of a graph it converts for these names."""
     for G in (bound["G"], bound["H"]):
         if not isinstance(G, Graph) and any(data for *_, data in G.edges(data=True)):
-            return "NetworkX does not hand over the edge data that the product keeps"
+            return "NetworkX does not hand over the edge weights that the product keeps"
     return None
 
 

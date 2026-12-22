@@ -359,6 +359,10 @@ def operands(name, build):
         H = build()
         H.remove_edge(0, 2)
         return (G, H)
+    if name.endswith("_product"):
+        return (G, build())
+    if name == "power":
+        return (G, 2)
     if name.endswith("_all"):  # the same two graphs, in a list
         return (list(operands(name.removesuffix("_all"), build)),)
     if name in {"k_corona", "k_truss"}:
@@ -378,6 +382,7 @@ KEEPS_NO_DATA = {
     "difference",
     "intersection",
     "intersection_all",
+    "power",
     "symmetric_difference",
     "transitive_reduction",
 }

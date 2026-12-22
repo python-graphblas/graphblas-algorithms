@@ -64,7 +64,10 @@ _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may diffe
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
 _ADDED_EDGES = "If the graph has edge data, added edges get the value 1."
 _BARE_EDGES = "If only one graph has edge data, the other's edges get the value 1."
-_NATIVE_DATA = "Edge data is kept for graphs of this backend. NetworkX graphs with edge data are not supported."
+_NATIVE_DATA = (
+    "Edge data is kept for graphs of this backend. "
+    "NetworkX graphs with edge data are not supported."
+)
 _NO_DATA = "Graphs with edge data are not supported."
 
 
