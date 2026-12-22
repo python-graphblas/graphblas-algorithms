@@ -30,37 +30,12 @@ _ADDED_IN = {
 # Docs for parameters beyond NetworkX's signature, keyed by ("function", "parameter") or by
 # "parameter" alone; the specific key wins. The generator appends the live default.
 _PARAM_DOCS = {
-    ("betweenness_centrality", "chunksize"): (
-        "chunksize : int or str, optional",
-        (
-            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 64 '
-            "bytes a node per source); a wider batch is faster and holds more memory."
-        ),
-    ),
-    ("betweenness_centrality_subset", "chunksize"): (
-        "chunksize : int or str, optional",
-        (
-            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 64 '
-            "bytes a node per source); a wider batch is faster and holds more memory."
-        ),
-    ),
-    ("edge_betweenness_centrality", "chunksize"): (
-        "chunksize : int or str, optional",
-        (
-            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 128 '
-            "bytes a node per source); a wider batch is faster and holds more memory."
-        ),
-    ),
-    ("edge_betweenness_centrality_subset", "chunksize"): (
-        "chunksize : int or str, optional",
-        (
-            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 128 '
-            "bytes a node per source); a wider batch is faster and holds more memory."
-        ),
-    ),
     "chunksize": (
         "chunksize : int or str, optional",
-        "Split the computation into chunks; may specify size as string or number of rows.",
+        (
+            'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses '
+            "less memory, None means all."
+        ),
     ),
 }
 
@@ -93,10 +68,8 @@ _ADDITIONAL_DOCS = {
     ),
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
-    "betweenness_centrality": (
-        "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX."
-    ),
-    "betweenness_centrality_subset": "Unweighted: a call with `weight` is left to NetworkX.",
+    "betweenness_centrality": "``weight`` is not supported.",
+    "betweenness_centrality_subset": "``weight`` is not supported.",
     "bfs_edges": (
         "A breadth-first tree that may differ from NetworkX's, as may the order: a node's parent\n"
         "is its neighbor on the level above first in node order, and each level comes by parent,\n"
@@ -111,14 +84,11 @@ _ADDITIONAL_DOCS = {
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _USEBOUNDS,
     "edge_betweenness_centrality": (
-        "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX.\n"
-        "The edges come by their first ends in node order, then by their second ends in node\n"
-        "order, which may differ from the order of `G.edges()`."
+        "``weight`` is not supported. The edges may come in a different order from ``G.edges()``."
     ),
     "edge_betweenness_centrality_subset": (
-        "Unweighted: a call with `weight` is left to NetworkX. Each edge's score is its share\n"
-        "of the shortest paths, which NetworkX sometimes splits equally among a node's edges.\n"
-        "The edges may come in a different order from `G.edges()`."
+        "``weight`` is not supported. Each edge's score is its share of the shortest paths, which\n"
+        "NetworkX sometimes splits equally among a node's edges."
     ),
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
@@ -128,7 +98,7 @@ _ADDITIONAL_DOCS = {
     ),
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
-    "group_closeness_centrality": "Unweighted: a call with `weight` is left to NetworkX.",
+    "group_closeness_centrality": "``weight`` is not supported.",
     "harmonic_centrality": _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
