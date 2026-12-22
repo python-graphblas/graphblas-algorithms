@@ -326,7 +326,7 @@ def every_kind_of_data():
 def operands(name, build):
     """`name`'s arguments with `build()` as the graph, plus what else the name needs."""
     G = build()
-    if name == "reverse":
+    if name in {"condensation", "reverse"}:
         return (G.to_directed(),)
     if name in {"disjoint_union", "full_join", "union"}:
         return (G, nx.relabel_nodes(build(), lambda node: f"b{node}"))
@@ -344,7 +344,14 @@ def operands(name, build):
 GRAPH_RETURNING = tuple(
     name for name in sorted(dispatcher_functions()) if _registered_algorithms[name]._returns_graph
 )
-KEEPS_NO_DATA = {"bfs_tree", "complement", "difference", "intersection", "symmetric_difference"}
+KEEPS_NO_DATA = {
+    "bfs_tree",
+    "complement",
+    "condensation",
+    "difference",
+    "intersection",
+    "symmetric_difference",
+}
 KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA)
 
 

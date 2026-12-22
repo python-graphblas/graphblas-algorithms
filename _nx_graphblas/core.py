@@ -104,6 +104,7 @@ _ADDITIONAL_DOCS = {
     "butterflies": "Self-loops are ignored.",
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
+    "condensation": "The components may be numbered in another order than NetworkX's.",
     "constraint": _ISOLATED,
     "color": "Returns a two-coloring that may differ from NetworkX's.",
     "cut_size": _SUM_OVERFLOW + ".",

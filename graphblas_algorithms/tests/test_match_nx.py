@@ -513,6 +513,7 @@ _RETURNS_GRAPH = [
     "bfs_tree",
     "complement",
     "compose",
+    "condensation",
     "difference",
     "disjoint_union",
     "ego_graph",

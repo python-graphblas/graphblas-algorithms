@@ -232,6 +232,7 @@ graphblas_algorithms.nxapi
 │   ├── semiconnected
 │   │   └── is_semiconnected
 │   ├── strongly_connected
+│   │   ├── condensation
 │   │   ├── is_strongly_connected
 │   │   ├── kosaraju_strongly_connected_components
 │   │   ├── number_strongly_connected_components
