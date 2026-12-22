@@ -12,7 +12,7 @@ Say `edges.txt` has a line for each edge, with the names of its two ends. Who ha
 >>> import numpy as np
 >>> import graphblas_algorithms as ga
 >>> file = io.StringIO("ann bob\nbob cat\ndan bob\n")  # or "edges.txt"
->>> source, target = np.loadtxt(file, dtype=str).T
+>>> source, target = np.loadtxt(file, dtype=str, ndmin=2).T
 >>> G = ga.DiGraph.from_edges(source, target)
 >>> ranks = ga.pagerank(G)
 ```
@@ -32,7 +32,7 @@ If the nodes in your file are already numbered from 0, use `from_coo`, which is 
 
 ```pycon
 >>> file = io.StringIO("0 1\n1 2\n3 1\n")  # or "edges.txt"
->>> source, target = np.loadtxt(file, dtype=int).T
+>>> source, target = np.loadtxt(file, dtype=int, ndmin=2).T
 >>> ranks = ga.pagerank(ga.DiGraph.from_coo(source, target))
 ```
 
@@ -167,6 +167,23 @@ The graph translates it, and translates names into a vector for an algorithm tha
 {'ann': 0, 'bob': 1, 'cat': 1}
 >>> G.dict_to_vector({"ann": 1.0, "dan": 3.0}).to_dict()
 {0: 1.0, 3: 3.0}
+```
+
+`G.list_to_ids` gives the rows of some names, to look them up in `G.matrix` or in a result that is a
+`Matrix`, and `list(G)[i]` is the name of row `i`:
+
+```pycon
+>>> ann, cat = G.list_to_ids(["ann", "cat"])
+>>> G.matrix[ann, cat].new().get()
+1.0
+```
+
+A shortest route comes back as names. It is the shortest by weight, or by the number of edges if the
+graph has no weights. There is no `ga.shortest_path` or `ga.dijkstra_path`; this one does for both:
+
+```pycon
+>>> ga.bellman_ford_path(G, "dan", "bob")
+['dan', 'cat', 'ann', 'bob']
 ```
 
 ## Only in the library

@@ -158,5 +158,15 @@ True
 True
 ```
 
+The error does not say why. NetworkX's log does, for a function that is supported but not for the
+arguments or the graph you gave it:
+
+```python
+import logging
+
+logging.basicConfig()
+logging.getLogger("networkx").setLevel(logging.DEBUG)
+```
+
 [Algorithms](algorithms.md) lists what is supported, and which arguments are not. Multigraphs are
 not: a matrix has one value for each pair of nodes.

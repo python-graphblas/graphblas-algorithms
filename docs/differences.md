@@ -86,6 +86,28 @@ Where NetworkX uses Dijkstra's algorithm, which cannot handle negative edges, so
 Bellman-Ford, which can. They answer where NetworkX raises `ValueError: Contradictory
 paths found`. A negative cycle is an error in both.
 
+## NaN and infinite weights
+
+Functions that add up lengths do not use an edge whose weight is NaN, as if it were not there: shortest
+paths, closeness, harmonic and betweenness centrality, eccentricity, the Wiener index and the like. If it
+is the only way between two parts, the graph is not connected. NetworkX often answers NaN:
+
+```pycon
+>>> N = nx.Graph()
+>>> N.add_weighted_edges_from([(0, 1, math.nan), (0, 2, 1.0), (2, 1, 1.0)])
+>>> nx.dijkstra_path_length(N, 0, 1)
+nan
+>>> nx.dijkstra_path_length(N, 0, 1, backend="graphblas")
+2.0
+```
+
+An edge of infinite weight makes every path through it infinitely long, as in NetworkX. Betweenness
+centrality does not count such paths, and NetworkX does.
+
+PageRank, HITS, and eigenvector and Katz centrality do not converge if a weight is NaN or infinite, and
+raise `PowerIterationFailedConvergence`. NetworkX's PageRank passes over an infinite weight. Sums such as
+`nx.cut_size` and `nx.volume` come out as NaN or infinite in both.
+
 ## Graphs that keep their data
 
 A matrix holds one number for each edge. So a function that returns your graph, or part of it, is not
