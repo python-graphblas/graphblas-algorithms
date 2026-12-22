@@ -23,6 +23,7 @@ GRAPHS = {
 def walk(request, monkeypatch):
     """Let the walk be chosen, or have every batch take one of the two."""
     monkeypatch.setattr(_hop_counts, "_MOST_WORDS", 1)
+    monkeypatch.setattr(_hop_counts, "_PATIENCE", 5)
     if request.param == "bits":
         monkeypatch.setattr(
             _hop_counts,
@@ -50,8 +51,9 @@ def test_counts_are_those_of_networkx_lengths(name, reverse, sources, walk):
     cls = ga.DiGraph if G.is_directed() else ga.Graph
     ids = None if sources is None else np.array(sources, np.uint64)
     got = collections.Counter()
-    for d, counts in hop_counts(cls.from_networkx(G), ids, reverse=reverse):
-        got.update({(v, d): int(counts[v]) for v in np.flatnonzero(counts).tolist()})
+    for d, where, counts in hop_counts(cls.from_networkx(G), ids, reverse=reverse):
+        nodes = np.arange(len(G))[where]
+        got.update({(v, d): c for v, c in zip(nodes.tolist(), counts.tolist(), strict=True) if c})
     assert got == expected
 
 

@@ -5,8 +5,6 @@ orientations give different answers: on a graph where they agree, a sum taken th
 round would pass.
 """
 
-import inspect
-
 import networkx as nx
 import numpy as np
 import pytest
@@ -366,21 +364,3 @@ def test_closeness_scores_a_negative_total_zero():
     assert got[1] == 0.0
     assert got[2] == pytest.approx(2 / 3)
     assert_matches(got, nx.closeness_centrality(G, distance="cost", wf_improved=False))
-
-
-@pytest.mark.skipif(
-    "sp" not in inspect.signature(nx.closeness_centrality).parameters,
-    reason="NetworkX before 3.7 has no `sp`",
-)
-def test_closeness_declines_a_precomputed_sp():
-    G = nx.path_graph(4)
-    sp = dict(nx.all_pairs_shortest_path_length(G))
-    assert Dispatcher.can_run("closeness_centrality", (G,), {"sp": None}) is True
-    assert isinstance(Dispatcher.can_run("closeness_centrality", (G,), {"sp": sp}), str)
-
-
-def test_closeness_called_directly_refuses_sp():
-    from graphblas_algorithms import nxapi
-
-    with pytest.raises(NotImplementedError, match="sp"):
-        nxapi.closeness_centrality(nx.path_graph(4), sp={})

@@ -1,6 +1,6 @@
 from graphblas import monoid
 
-from .._bfs import _bfs_plain
+from .._bfs import walk
 from ..exceptions import NoPath, PointlessConcept
 from ._distance_batches import distance_batches
 from ._hop_counts import equal_weight, total_hops
@@ -30,9 +30,8 @@ def average_shortest_path_length(G):
     if n == 1:
         return 0
     # Every node reaches every node when one node reaches all and all reach it.
-    source = next(iter(G))
-    directions = (False, True) if G.is_directed() else (False,)
-    if any(_bfs_plain(G, source, transpose=t).nvals < n for t in directions):
+    directions = ("out", "in") if G.is_directed() else ("out",)
+    if any(walk(G, [0], direction=direction)[0].nvals < n for direction in directions):
         raise NoPath("Graph is not connected.")
     if (weight := equal_weight(G)) is not None:
         return total_hops(G) * weight / (n * (n - 1))

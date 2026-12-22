@@ -11,6 +11,7 @@ from .._bfs import _adjacency, _visited
 
 _ALL_BITS = np.uint64(2**64 - 1)
 _MOST_WORDS = 32
+_PATIENCE = 64  # levels before a bit walk that has found few nodes is given up
 _CAN_COUNT_BITS = hasattr(np, "bitwise_count")  # new in NumPy 2.0
 
 
@@ -30,11 +31,13 @@ def equal_weight(G):
 
 
 def hop_counts(G, sources=None, *, reverse=False):
-    """Yield `(d, counts)`: `counts[v]` of the sources are `d` steps from node `v`, `d` >= 1.
+    """Yield `(d, where, counts)`: how many of the sources are `d` steps from each node, `d` >= 1.
 
-    The steps go from a source to `v`, or with `reverse` from `v` to a source. `sources` is an
-    array of distinct ids, None for every node. They are walked from in batches, and each batch
-    starts again from `d = 1`, so the counts for one `d` are to be added up.
+    `where` indexes an array with a value per node, and names no node twice: `total[where] +=
+    counts` adds to the nodes that have a count. The steps go from a source to the node, or with
+    `reverse` from the node to a source. `sources` is an array of distinct ids, None for every
+    node. They are walked from in batches, and each batch starts again from `d = 1`, so the
+    counts for one `d` are to be added up.
     """
     n = len(G)
     ids = np.arange(n, dtype=np.uint64) if sources is None else sources
@@ -44,34 +47,35 @@ def hop_counts(G, sources=None, *, reverse=False):
     full = 64 * min(max(2**23 // max(n, 1), 1), _MOST_WORDS)
     rows = max(2**26 // max(n, 1), 64)
     # Measured, a word of bits costs an eighth of an entry of a frontier if its kernel is compiled.
-    compiled = gb.ss.config["jit_c_control"] == "on"
-    words_per_entry = 8 if compiled else 0.8
-    # A first batch of 64 shows how deep and how wide the walks go, unless one batch does it all.
-    size = full if compiled and len(ids) <= full else 64
-    P = None
+    words_per_entry = 8 if gb.ss.config["jit_c_control"] == "on" else 0.8
     use_bits = _CAN_COUNT_BITS
+    P = _with_diagonal(A) if use_bits else None
     start = 0
     while start < len(ids):
-        batch = ids[start : start + size]
-        start += size
-        if use_bits and P is None:
-            P = _with_diagonal(A)
-        levels = (
-            _bit_levels(P, batch) if use_bits else _frontier_levels(_adjacency(G, reverse), batch)
-        )
-        depth, pairs = 0, len(batch)
-        for depth, counts in levels:
-            pairs += int(counts.sum())
-            yield depth, counts
-        # A level of the bit walk costs a word per edge for each 64 sources, reached or not. The
-        # frontier walk costs, over all its levels, the edges of each node that a source reaches.
-        use_bits = use_bits and depth * n * len(batch) <= 64 * words_per_entry * pairs
-        size = full if use_bits else rows
+        batch = ids[start : start + (full if use_bits else rows)]
+        start += len(batch)
+        depth = 0
+        if use_bits:
+            words = -(-len(batch) // 64)
+            pairs = len(batch)
+            for depth, where, counts in _bit_levels(P, batch):
+                yield depth, where, counts
+                pairs += int(counts.sum())
+                # A level of the bit walk costs its words for every edge, reached or not. The
+                # frontier walk costs, in all, the edges of each node that a source reaches.
+                use_bits = depth * n * words <= words_per_entry * pairs
+                if depth >= _PATIENCE and not use_bits:
+                    break
+            else:
+                continue
+        for d, where, counts in _frontier_levels(_adjacency(G, reverse), batch):
+            if d > depth:
+                yield d, where, counts
 
 
 def total_hops(G):
     """The number of steps between every ordered pair of nodes with a path, added up, as an int."""
-    return sum(d * int(counts.sum()) for d, counts in hop_counts(G))
+    return sum(d * int(counts.sum()) for d, _, counts in hop_counts(G))
 
 
 def _with_diagonal(A):
@@ -102,7 +106,7 @@ def _bit_levels(P, ids):
         counts = now - before
         if not counts.any():
             return
-        yield depth, counts
+        yield depth, slice(None), counts
         before = now
 
 
@@ -117,4 +121,4 @@ def _frontier_levels(A, ids):
         if frontier.nvals == 0:
             return
         seen(frontier.S) << True
-        yield depth, frontier.reduce_columnwise(agg.count).new().to_dense(fill_value=0)
+        yield depth, *frontier.reduce_columnwise(agg.count).new().to_coo()
