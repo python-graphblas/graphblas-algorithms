@@ -178,6 +178,7 @@ _ADDITIONAL_DOCS = {
     "node_degree_xy": f"The pairs are in increasing order. {_ROUNDED_DEGREES}",
     "simrank_similarity": 'A NetworkX graph with an edge "weight" other than 1 is not supported.',
     "single_source_dijkstra_path_length": _NEGATIVE_EDGES,
+    "moral_graph": _ADDED_EDGES,
 }
 
 # A graph these names return is rebuilt from one matrix, which holds its values in one type.
