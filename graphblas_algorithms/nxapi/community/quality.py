@@ -1,3 +1,5 @@
+from itertools import chain
+
 from graphblas import monoid
 
 from graphblas_algorithms import algorithms
@@ -48,6 +50,9 @@ def overlapping_modularity(G, communities, *, weight="weight", resolution=1):
     S = _memberships(G, communities)
     if not algorithms.is_cover(G, S):
         raise NetworkXError("`communities` is not a valid cover of the nodes of G")
+    if S.reduce_scalar(monoid.plus).get(0) < sum(map(len, communities)):
+        # A cover may name nodes that G does not have, but NetworkX then looks up their degrees
+        raise KeyError(next(n for n in chain.from_iterable(communities) if n not in G))
     return algorithms.overlapping_modularity(
         G, S, resolution=resolution, weighted=weight is not None
     )

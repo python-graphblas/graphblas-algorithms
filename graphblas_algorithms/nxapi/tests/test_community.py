@@ -418,11 +418,10 @@ def test_overlapping_modularity_by_hand(name, expected):
     assert nxapi.community.overlapping_modularity(G, cover) == pytest.approx(expected)
 
 
-def test_a_member_that_is_not_a_node_is_left_out_of_a_cover():
-    """As `is_cover` leaves it out; NetworkX 3.7's overlapping_modularity raises KeyError."""
-    G = nx.barbell_graph(3, 0)
-    func = nxapi.community.overlapping_modularity
-    assert func(G, [{0, 1, 2, 3, "absent"}, {2, 3, 4, 5}]) == func(G, [{0, 1, 2, 3}, {2, 3, 4, 5}])
+def test_overlapping_modularity_refuses_a_member_that_is_not_a_node():
+    """`is_cover` passes over such a member, and NetworkX then fails to look up its degree."""
+    with pytest.raises(KeyError, match="absent"):
+        nxapi.community.overlapping_modularity(nx.path_graph(3), [{0, 1, 2, "absent"}, {1, 2}])
 
 
 @pytest.mark.parametrize(
