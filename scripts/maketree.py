@@ -121,6 +121,9 @@ def splice(path, text, begin, end):
 
 # Dispatched functions that are only available from `nxapi`
 SHORTPATH = {
+    "bridges",
+    "has_bridges",
+    "local_bridges",
     "overall_reciprocity",
     "reciprocity",
 }

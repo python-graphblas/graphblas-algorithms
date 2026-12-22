@@ -53,15 +53,26 @@ def strong_component_labels(A):
 
     SciPy's walk is linear in the nodes and edges whatever their shape. Values are ignored.
     """
-    n = A.nrows
     indptr, indices, _ = A.to_csr()
-    # SciPy takes no other type of index, and no values are read.
-    arrays = np.ones(len(indices)), indices.astype(np.int32), indptr.astype(np.int32)
-    count, number = connected_components(csr_array(arrays, (n, n)), connection="strong")
-    ids = np.arange(n)
+    count, number = connected_components(scipy_graph(indptr, indices), connection="strong")
+    return smallest_ids(count, number)[number]
+
+
+def scipy_graph(indptr, indices):
+    """The graph of these CSR arrays, for `scipy.sparse.csgraph` functions that read no weight."""
+    n = len(indptr) - 1
+    # SciPy takes no other type of index.
+    return csr_array(
+        (np.ones(len(indices)), indices.astype(np.int32), indptr.astype(np.int32)), (n, n)
+    )
+
+
+def smallest_ids(count, number):
+    """The smallest id with each of the numbers below `count`; `number` holds one for each id."""
+    ids = np.arange(len(number))
     smallest = np.empty(count, np.int64)
     smallest[number[::-1]] = ids[::-1]  # the last assignment to a place is the one that stays
-    return smallest[number]
+    return smallest
 
 
 def component_numbers(labels):

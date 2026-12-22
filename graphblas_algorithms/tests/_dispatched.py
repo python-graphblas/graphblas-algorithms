@@ -74,6 +74,7 @@ CALLS = {
     "all_pairs_bellman_ford_path_length": ("undirected", ()),
     "all_pairs_shortest_path_length": ("undirected", ()),
     "ancestors": ("dag", (3,)),
+    "articulation_points": ("undirected", ()),
     "attracting_components": ("dag", ()),
     "average_clustering": ("undirected", ()),
     # Raises on a graph in pieces, as `center` and its kin below do.
@@ -87,7 +88,10 @@ CALLS = {
     "bfs_edges": ("undirected", (0,)),
     "bfs_layers": ("undirected", ([0],)),
     "bfs_successors": ("undirected", (0,)),
+    "biconnected_component_edges": ("undirected", ()),
+    "biconnected_components": ("undirected", ()),
     "boundary_expansion": ("undirected", ([0, 1],)),
+    "bridges": ("undirected", ()),
     # The tournament is the kind without an isolated node: eccentricity, and the names read
     # off it, raise on a graph in pieces.
     "center": ("tournament", ()),
@@ -136,6 +140,7 @@ CALLS = {
     "gutman_index": ("undirected", ()),
     "harmonic_centrality": ("undirected", ()),
     "harmonic_diameter": ("undirected", ()),
+    "has_bridges": ("undirected", ()),
     "has_cycle": ("dag", ()),
     "has_path": ("undirected", (0, 2)),
     "hits": ("directed", ()),
@@ -147,6 +152,7 @@ CALLS = {
     "is_aperiodic": ("tournament", ()),
     "is_arborescence": ("dag", ()),
     "is_attracting_component": ("directed", ()),
+    "is_biconnected": ("undirected", ()),
     "is_branching": ("dag", ()),
     "is_connected": ("undirected", ()),
     "is_cover": ("undirected", ([{0, 1, 2}, {2, 3, 4}],)),
@@ -175,6 +181,7 @@ CALLS = {
     "katz_centrality": ("undirected", ()),
     "kosaraju_strongly_connected_components": ("dag", ()),
     "laplacian_matrix": ("undirected", ()),
+    "local_bridges": ("undirected", ()),
     "local_efficiency": ("undirected", ()),
     "lowest_common_ancestor": ("dag", (1, 2)),
     "mixing_expansion": ("undirected", ([0, 1], [2, 3])),

@@ -75,6 +75,12 @@ class Dispatcher:
     edge_boundary = mod.edge_boundary
     node_boundary = mod.node_boundary
 
+    mod = nxapi.bridges
+    # =================
+    bridges = nxapi.bridges
+    has_bridges = nxapi.has_bridges
+    local_bridges = nxapi.local_bridges
+
     mod = nxapi.centrality
     # ====================
     betweenness_centrality = mod.betweenness.betweenness_centrality
@@ -117,6 +123,10 @@ class Dispatcher:
     attracting_components = mod.attracting.attracting_components
     is_attracting_component = mod.attracting.is_attracting_component
     number_attracting_components = mod.attracting.number_attracting_components
+    articulation_points = mod.biconnected.articulation_points
+    biconnected_component_edges = mod.biconnected.biconnected_component_edges
+    biconnected_components = mod.biconnected.biconnected_components
+    is_biconnected = mod.biconnected.is_biconnected
     connected_components = mod.connected.connected_components
     is_connected = mod.connected.is_connected
     node_connected_component = mod.connected.node_connected_component
