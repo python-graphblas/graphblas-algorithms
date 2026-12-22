@@ -54,7 +54,7 @@ def girth(G):
 
     A self-loop is a cycle of length 1.
     """
-    G = as_undirected_graph(G)
+    G = as_undirected_graph(G, values=False)
     if G.get_property("has_self_edges"):
         return 1
     A = G._A
