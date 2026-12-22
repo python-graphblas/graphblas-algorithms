@@ -3,8 +3,8 @@ from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import Graph
 
+from .._errors import networkx_error
 from .._utils import can_run, should_run
-from ..exception import NetworkXError
 
 __all__ = [
     "compose",
@@ -41,32 +41,26 @@ def _data_kept(*, join=False):
 
 
 @should_run(_data_kept())
+@networkx_error()
 def union(G, H, rename=()):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
-    try:
-        return algorithms.union(G, H, rename=rename)
-    except algorithms.exceptions.GraphBlasAlgorithmException as e:
-        raise NetworkXError(*e.args) from e
+    return algorithms.union(G, H, rename=rename)
 
 
 @should_run(_data_kept())
+@networkx_error()
 def disjoint_union(G, H):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
-    try:
-        return algorithms.disjoint_union(G, H)
-    except algorithms.exceptions.GraphBlasAlgorithmException as e:
-        raise NetworkXError(*e.args) from e
+    return algorithms.disjoint_union(G, H)
 
 
+@networkx_error()
 def intersection(G, H):
     G = to_graph(G)
     H = to_graph(H)
-    try:
-        return algorithms.intersection(G, H)
-    except algorithms.exceptions.GraphBlasAlgorithmException as e:
-        raise NetworkXError(*e.args) from e
+    return algorithms.intersection(G, H)
 
 
 # NetworkX tests each edge of an undirected graph against a directed one in the direction the
@@ -86,40 +80,32 @@ def _same_directedness(bound):
 
 
 @can_run(_directed_or_same)
+@networkx_error()
 def difference(G, H):
     G = to_graph(G)
     H = to_graph(H)
-    try:
-        return algorithms.difference(G, H)
-    except algorithms.exceptions.GraphBlasAlgorithmException as e:
-        raise NetworkXError(*e.args) from e
+    return algorithms.difference(G, H)
 
 
 @can_run(_same_directedness)
+@networkx_error()
 def symmetric_difference(G, H):
     G = to_graph(G)
     H = to_graph(H)
-    try:
-        return algorithms.symmetric_difference(G, H)
-    except algorithms.exceptions.GraphBlasAlgorithmException as e:
-        raise NetworkXError(*e.args) from e
+    return algorithms.symmetric_difference(G, H)
 
 
 @should_run(_data_kept())
+@networkx_error()
 def compose(G, H):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
-    try:
-        return algorithms.compose(G, H)
-    except algorithms.exceptions.GraphBlasAlgorithmException as e:
-        raise NetworkXError(*e.args) from e
+    return algorithms.compose(G, H)
 
 
 @should_run(_data_kept(join=True))
+@networkx_error()
 def full_join(G, H, rename=(None, None)):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
-    try:
-        return algorithms.full_join(G, H, rename=rename)
-    except algorithms.exceptions.GraphBlasAlgorithmException as e:
-        raise NetworkXError(*e.args) from e
+    return algorithms.full_join(G, H, rename=rename)
