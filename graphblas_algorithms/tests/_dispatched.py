@@ -134,7 +134,12 @@ CALLS = {
     # Unweighted: the complement's new edges would have no weight to carry.
     "complement": ("plain", ()),
     "compose": ("undirected", (SECOND,)),
+    "cartesian_product": ("plain", (SECOND,)),
     "compose_all": ("undirected", (BOTH,)),
+    "lexicographic_product": ("plain", (SECOND,)),
+    "power": ("plain", (2,)),
+    "strong_product": ("plain", (SECOND,)),
+    "tensor_product": ("plain", (SECOND,)),
     "condensation": ("directed", ()),
     "conductance": ("undirected", ([0, 1], [2, 3])),
     "connected_components": ("undirected", ()),
