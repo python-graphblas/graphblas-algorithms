@@ -32,3 +32,9 @@ GRAPHS = {
 def test_is_isolate_matches_networkx(graph, n):
     G = GRAPHS[graph]()
     assert outcome(G, n, backend="graphblas") == outcome(G, n)
+
+
+def test_isolates_is_an_iterator():
+    result = nx.isolates(nx.Graph({5: [], 3: [], 0: [1]}), backend="graphblas")
+    first = next(result)
+    assert {first, *result} == {3, 5}
