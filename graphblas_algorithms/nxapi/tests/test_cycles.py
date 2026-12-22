@@ -122,12 +122,16 @@ def test_find_cycle_with_wrong_arguments():
         nx.find_cycle(G, 7)
 
 
-def test_networkx_looks_for_a_cycle_where_there_must_be_one():
-    ring, path = nx.cycle_graph(5), nx.path_graph(5)
-    for G in [ring, nx.DiGraph(ring), path, nx.DiGraph([(0, 1), (0, 2), (1, 2)])]:
-        for orientation in [None, "original", "reverse", "ignore"]:
-            must = G is not path and (not G.is_directed() or orientation == "ignore")
-            assert (Dispatcher.should_run("find_cycle", (G, None, orientation), {}) is True) != must
+def test_networkx_looks_for_a_cycle_where_there_are_several():
+    def is_left(G, orientation):
+        return Dispatcher.should_run("find_cycle", (G, None, orientation), {}) is not True
+
+    several, one = nx.complete_graph(4), nx.cycle_graph(5)
+    for orientation in [None, "original", "reverse", "ignore"]:
+        assert is_left(several, orientation)
+        assert is_left(nx.DiGraph(several), orientation) == (orientation == "ignore")
+        for G in [one, nx.DiGraph([(0, 1), (0, 2), (1, 2)]), nx.Graph()]:
+            assert not is_left(G, orientation)
 
 
 def test_the_library_s_find_cycle():
