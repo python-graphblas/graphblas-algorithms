@@ -36,6 +36,7 @@ def dfs_edges(G, source=None, depth_limit=None, *, sort_neighbors=None):
     )
 
 
+@should_run(_by_step)
 def dfs_tree(G, source=None, depth_limit=None, *, sort_neighbors=None):
     G = to_graph(G)
     _check_start(G, source)

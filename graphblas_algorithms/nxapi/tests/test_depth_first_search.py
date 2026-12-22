@@ -116,7 +116,15 @@ def test_a_source_that_is_not_a_node(name, cls):
 
 def test_networkx_keeps_the_searches_that_step_in_python():
     G = nx.path_graph(5)
-    assert Dispatcher.should_run("dfs_edges", (G, 0), {}) is True
-    assert Dispatcher.should_run("dfs_edges", (G, 0, 2), {}) is not True
-    assert Dispatcher.should_run("dfs_successors", (G,), {"sort_neighbors": sorted}) is not True
-    assert Dispatcher.should_run("dfs_labeled_edges", (G,), {}) is not True
+    for name in depth_first_search.__all__:
+        in_python = name == "dfs_labeled_edges"
+        assert (Dispatcher.should_run(name, (G, 0), {}) is True) != in_python
+        assert Dispatcher.should_run(name, (G, 0, 2), {}) is not True
+        assert Dispatcher.should_run(name, (G,), {"sort_neighbors": sorted}) is not True
+
+
+def test_a_tree_to_a_depth_is_networkx_s_when_no_backend_is_named():
+    G = nx.path_graph(5)
+    with nx.config.backend_priority(generators=["graphblas"]):
+        assert isinstance(nx.dfs_tree(G, 0), ga.DiGraph)
+        assert isinstance(nx.dfs_tree(G, 0, depth_limit=2), nx.DiGraph)
