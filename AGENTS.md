@@ -39,9 +39,9 @@ What goes wrong with them:
 
 ## Layout
 
-- `graphblas_algorithms/algorithms/` holds the algorithms. They take a `Graph` or `DiGraph` of this
-  package, use node ids `0..n-1`, return GraphBLAS objects or Python scalars, and know nothing of
-  NetworkX.
+- `graphblas_algorithms/algorithms/` holds the algorithms, which are the library and know nothing of
+  NetworkX. They take a `Graph` or `DiGraph` of this package, and return GraphBLAS objects in row
+  order or Python scalars. An argument that names a node, such as `source`, is a label.
 - `graphblas_algorithms/nxapi/` holds one wrapper per NetworkX function, with NetworkX's signature
   and in NetworkX's module path: `networkx/algorithms/regular.py` maps to `nxapi/regular.py`, and
   `networkx/classes/function.py` to `nxapi/classes/function.py`. A wrapper converts arguments,
@@ -72,8 +72,8 @@ answer depends on what was called before, suspect the cached properties: compare
    directory to `packages` in `pyproject.toml`.
 3. Add a call to `CALLS` in `graphblas_algorithms/tests/_dispatched.py`. The tests that walk every
    function use it.
-4. Run `make all` and commit what it changes with your code: the tree in `README.md`, the table in
-   `interface.py`, and `_nx_graphblas/__init__.py`. Never edit those blocks by hand.
+4. Run `make all` and commit what it changes with your code, such as the tree in `README.md` and
+   `_nx_graphblas/__init__.py`. Never edit generated blocks by hand.
 5. Add tests in `nxapi/tests/` that compare with NetworkX, on the inputs from step 1, on weighted
    graphs, and on node labels that are not `0..n-1`.
 6. NetworkX shows its users two texts from `_nx_graphblas/core.py`: `_PARAM_DOCS`, for a parameter
@@ -162,7 +162,7 @@ own matrix. Use `.dup()`.
 - Integers wrap silently, small types sooner. Do sums and products of weights or counts in floats, or
   use `checked_sum_type` and `float_type` from `algorithms/_helpers.py`.
 - A Python loop over nodes is slow, since each GraphBLAS call has a fixed cost. Work on whole vectors,
-  or on a matrix with one row per source, split with `normalize_chunksize` from `nxapi/_utils.py`.
+  or on a matrix with one row per source, split with `normalize_chunksize` from `utils/chunks.py`.
 - In a loop, update with an accumulator, `x(binary.minus) << delta`, whose cost follows `delta`. A
   masked `x(mask) << x - delta` costs the size of `x` every time. Where `x` has no entry, the
   accumulator stores `delta` as it is.
