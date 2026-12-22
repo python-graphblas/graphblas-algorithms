@@ -10,7 +10,8 @@ from graphblas.core.matrix import TransposedMatrix
 class _Preserve:
     """The value of `weight` that means "whatever values this graph already carries".
 
-    Also `to_networkx`'s default `edge_attribute`: the name those values were read from.
+    Also the default of `Graph(A)`, whose values are the attribute "weight" unless `A` is BOOL,
+    and of `to_networkx`'s `edge_attribute`: the name those values were read from.
     """
 
     __slots__ = ()
@@ -22,15 +23,19 @@ class _Preserve:
 PRESERVE = _Preserve()
 
 
-def _structure_of(G):
-    """`G` with its values replaced by integer ones, and a cache of its own.
+def edge_values(A, weight):
+    """`A` and the name of the edge attribute its values are, for a graph made with `weight`."""
+    if weight is PRESERVE:
+        return A, None if A.dtype == dtypes.BOOL else "weight"
+    if weight is not None and A.dtype == dtypes.BOOL:
+        # NetworkX adds bools as 0 and 1; GraphBLAS has no sum of them.
+        A = A.dup(dtypes.INT64)
+    return A, weight
 
-    The matrix is the one a conversion with no weight builds, dtype included. The fresh cache
-    matters as much: a weighted graph's cached properties (and answers a wrapper cached with
-    `_cacheit`) were computed from its values.
-    """
-    A = G._A.apply(unary.one).new(dtype=dtypes.INT64, name="structure")
-    rv = type(G)(A, key_to_id=G._key_to_id)
+
+def _with_matrix(G, A):
+    """`G` with other values, and an empty cache: the cached properties came from the old ones."""
+    rv = type(G)(A, key_to_id=G._key_to_id, weight=None)
     rv.graph.update(G.graph)
     return rv
 
@@ -49,18 +54,17 @@ def _has_no_values_to_drop(G):
 def drop_unrequested_values(G, weight):
     """`G` as a call that asked for `weight` may see it: its values only if `weight` names them.
 
-    A graph holds one set of values and the name of the attribute they came from (`G._weight`,
-    None when nothing named them, as for a graph built from a Matrix without `weight=`). A call
-    reads them only when its `weight` is that name; every other call gets weights of 1, as
-    NetworkX reads a missing attribute. NetworkX's conversion cache is one way a graph with
-    other values arrives: it serves a conversion to a later call that asks for less. `PRESERVE`
-    is for the wrappers that rebuild their input and so want whatever values it holds.
+    A graph holds one set of values and the name of their attribute, `G._weight`. A call for
+    another attribute, or for None, gets a weight of 1 on every edge, as NetworkX reads a missing
+    attribute. `PRESERVE` is for the wrappers that rebuild their input and so want whatever
+    values it holds.
     """
-    if weight is PRESERVE or (weight is not None and weight == G._weight):
+    if weight is PRESERVE or weight is not None and weight == G._weight:
         return G
     if _has_no_values_to_drop(G):
         return G  # the usual unweighted conversion is not copied
-    return G._cacheit("structure", _structure_of, G)
+    ones = unary.one(G._A)
+    return G._cacheit("structure", lambda: _with_matrix(G, ones.new(dtypes.INT64)))
 
 
 ################
@@ -94,18 +98,17 @@ def from_networkx(cls, G, weight=None, dtype=None):
         # NetworkX reads a missing attribute as 1, so this is the unweighted graph; naming the
         # attribute would write it into every edge of a graph rebuilt from this one.
         weight = None
-    rv = cls()
-    rv._key_to_id = {k: i for i, k in enumerate(G)}
-    if rv._key_to_id:
-        rv._A = gb.io.from_networkx(G, nodelist=rv._key_to_id, weight=weight, dtype=dtype)
+    key_to_id = {k: i for i, k in enumerate(G)}
+    if key_to_id:
+        A = gb.io.from_networkx(G, nodelist=key_to_id, weight=weight, dtype=dtype)
     else:
-        rv._A = Matrix(dtype if dtype is not None else float)
+        A = Matrix(dtype if dtype is not None else float)
+    rv = cls(A, key_to_id=key_to_id, weight=weight)
     if G.is_directed() and not rv.is_directed():
         raise TypeError(
             f"{cls.__name__} is undirected and the given graph is directed: use "
             "DiGraph.from_networkx, or pass nx.Graph(G) to ignore the directions"
         )
-    rv._weight = weight
     return rv
 
 
