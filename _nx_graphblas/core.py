@@ -78,6 +78,9 @@ _ONE_PATH = "Where there are several shortest paths, the one returned may differ
 # describe.
 _ADDITIONAL_DOCS = {
     "all_pairs_shortest_path": _ONE_PATH,
+    "attribute_mixing_matrix": (
+        "Without ``mapping``, the values are in the order in which they first occur in the nodes."
+    ),
     "average_shortest_path_length": (
         '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\n'
         "Negative edges are allowed when there is no negative cycle."
