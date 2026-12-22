@@ -1,24 +1,17 @@
+from graphblas import Vector
+from graphblas.io import to_scipy_sparse
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import can_run
 from ..exception import NetworkXError, PowerIterationFailedConvergence
 
 __all__ = ["hits"]
 
 
-def _power_iteration_only(bound):
-    # NetworkX's two methods can return different vectors for one graph; this backend computes
-    # the power iteration.
-    if (method := bound.get("method", "power_iteration")) != "power_iteration":
-        return f"hits method {method!r} is not implemented here; networkx serves it"
-    return None
-
-
-@can_run(_power_iteration_only)
 def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True, *, method="power_iteration"):
-    if (reason := _power_iteration_only({"method": method})) is not None:
-        raise NotImplementedError(reason)
+    if method not in {"power_iteration", "svd"}:
+        raise ValueError(f"method not supported: {method}")
     G = to_graph(G, weight="weight", dtype=float)
     if len(G) == 0:
         return {}, {}
@@ -27,10 +20,32 @@ def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True, *, method="p
         if missing := G._key_to_id.keys() - nstart.keys():
             raise NetworkXError(f"nstart must have a value for every node; missing: {missing}")
         x = G.dict_to_vector(nstart, dtype=float, name="nstart")
-        if x.reduce().get(0) == 0:
-            raise NetworkXError("nstart values must not sum to zero")
+    if method == "svd":
+        return _hits_svd(G, max_iter, tol, x, normalized)
+    if x is not None and x.reduce().get(0) == 0:
+        raise NetworkXError("nstart values must not sum to zero")
     try:
         h, a = algorithms.hits(G, max_iter=max_iter, tol=tol, nstart=x, normalized=normalized)
     except algorithms.exceptions.ConvergenceFailure as e:
         raise PowerIterationFailedConvergence(*e.args) from e
     return G.vector_to_nodemap(h, fill_value=0.0), G.vector_to_nodemap(a, fill_value=0.0)
+
+
+def _hits_svd(G, max_iter, tol, nstart, normalized):
+    """NetworkX's `method="svd"`: the matrix's largest singular vectors, by ARPACK."""
+    from scipy.sparse.linalg import ArpackNoConvergence, svds
+
+    if max_iter <= 0:
+        raise PowerIterationFailedConvergence(max_iter)
+    A = to_scipy_sparse(G._A)
+    v0 = None if nstart is None else nstart.to_dense()
+    try:
+        _, _, vt = svds(A, k=1, v0=v0, maxiter=max_iter, tol=tol)
+    except ArpackNoConvergence as e:
+        raise PowerIterationFailedConvergence(max_iter) from e
+    a = vt.flatten()
+    h = A @ a
+    if normalized:
+        h /= h.sum()
+        a /= a.sum()
+    return tuple(G.vector_to_nodemap(Vector.from_dense(v)) for v in (h, a))
