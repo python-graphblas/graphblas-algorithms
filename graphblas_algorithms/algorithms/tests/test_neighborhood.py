@@ -77,6 +77,40 @@ def test_top_k(method, k):
         assert dict(zip(*S[i, :].new().to_coo(), strict=True)) == kept
 
 
+@pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize("top_k", [None, 2])
+def test_some_nodes_get_the_rows_they_have_among_all(method, top_k):
+    _, B = _ratings(1)
+    everything = ga.node_similarity(B, method, top_k=top_k)
+    for rows in [[5], [3, 0, 7, 3], range(12), []]:
+        S = ga.node_similarity(B, method, top_k=top_k, nodes=rows)
+        assert S.shape == (len(rows), 12)
+        assert S.dtype == everything.dtype
+        for i, row in enumerate(rows):
+            assert S[i, :].new().isclose(everything[row, :].new(), check_dtype=True)
+
+
+def test_some_nodes_by_name():
+    H = nx.relabel_nodes(nx.karate_club_graph(), "n{}".format)
+    G = ga.Graph.from_networkx(H, weight="weight")
+    S = ga.node_similarity(G, nodes=["n9", "n0"])
+    scores = nx.jaccard_coefficient(H, [("n9", v) for v in H if v != "n9"], backend="networkx")
+    expected = {v: score for _, v, score in scores if score}
+    assert G.vector_to_nodemap(S[0, :].new()) == pytest.approx(expected)
+    for unknown in ["n34", 0]:
+        with pytest.raises(KeyError):
+            ga.node_similarity(G, nodes=["n0", unknown])
+    for row in [34, -1, "n0"]:
+        with pytest.raises(KeyError):
+            ga.node_similarity(G.matrix, nodes=[row])
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_the_columns_of_a_matrix(method):
+    dense, B = _ratings(0)
+    assert ga.node_similarity(B.T, method).to_dense(0) == pytest.approx(_expected(dense.T, method))
+
+
 @pytest.mark.parametrize(
     ("method", "score"),
     [
@@ -160,3 +194,18 @@ def test_complex_weights_have_no_cosine():
     with pytest.raises(TypeError, match="not complex"):
         ga.node_similarity(A, "cosine")
     assert ga.node_similarity(A).nvals == 2
+
+
+def test_project():
+    """Only the nodes given are in it, in their order."""
+    G = ga.Graph.from_networkx(nx.path_graph(7))
+    P = ga.project(G, [4, 0, 2, 4])
+    assert list(P) == [4, 0, 2]
+    assert not P.is_directed()
+    assert set(map(frozenset, P.edges)) == {frozenset({0, 2}), frozenset({2, 4})}
+    assert not any(data for *_, data in P.edges(data=True))
+    assert list(ga.project(G, [])) == []
+    one_way = ga.project(G.get_property("U+"), [4, 0, 2], "jaccard")
+    assert set(one_way.edges(data="weight")) == {(0, 2, 1.0), (2, 4, 1.0)}
+    with pytest.raises(ValueError, match="method must be"):
+        ga.project(G, [0], "cosine")

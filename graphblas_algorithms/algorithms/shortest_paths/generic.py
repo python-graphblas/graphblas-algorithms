@@ -3,9 +3,15 @@ from graphblas import monoid
 from ..exceptions import NoPath, PointlessConcept
 from ._distance_batches import distance_batches, every_pair_has_a_length
 from ._hop_counts import equal_weight, total_hops
-from .unweighted import bidirectional_shortest_path
+from .unweighted import bidirectional_shortest_path, predecessor
+from .weighted import predecessor_and_length
 
-__all__ = ["average_shortest_path_length", "has_path"]
+__all__ = [
+    "all_shortest_paths",
+    "average_shortest_path_length",
+    "has_path",
+    "single_source_all_shortest_paths",
+]
 
 
 def has_path(G, source, target):
@@ -37,3 +43,42 @@ def average_shortest_path_length(G):
     batches = distance_batches(G, dtype=float)
     total = sum(D.reduce_scalar(monoid.plus).get(0) for _ids, D in batches)
     return total / (n * (n - 1))
+
+
+def all_shortest_paths(G, source, target, *, weighted=False):
+    """Yield each shortest path from `source` to `target`, as a list of nodes.
+
+    No path has a node twice, which matters only where edges of weight 0 make a cycle. Raises
+    NoPath if there is no path.
+    """
+    preds, _ = (predecessor_and_length if weighted else predecessor)(G, source)
+    if target not in preds:
+        raise NoPath(f"Target {target} cannot be reached from given sources")
+    yield from paths_back(preds, source, target)
+
+
+def single_source_all_shortest_paths(G, source, *, weighted=False):
+    """Yield `(node, paths)` for each node that `source` reaches, the nearest first.
+
+    `paths` is the list of what `all_shortest_paths` yields.
+    """
+    preds, _ = (predecessor_and_length if weighted else predecessor)(G, source)
+    for node in preds:
+        yield node, list(paths_back(preds, source, node))
+
+
+def paths_back(preds, source, target):
+    """Yield each path from `source` to `target` along `preds`, the nodes before each node."""
+    # The nodes on the path back from `target`, each with those before it that are still to try
+    path = {target: iter(preds[target])}
+    if source == target:
+        yield [target]
+        return
+    while path:
+        node = next(path[next(reversed(path))], None)
+        if node is None:
+            path.popitem()
+        elif node == source:
+            yield [source, *reversed(path)]
+        elif node not in path:
+            path[node] = iter(preds[node])

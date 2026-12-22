@@ -115,7 +115,8 @@ function beside yours instead: one that serves NetworkX may take only our graphs
   per edge or a row per question, a Python number, or a `NamedTuple` of these. A set of edges is a Matrix
   with those entries. A new graph is a `Graph` or `DiGraph`, which keeps the labels.
 - Name it after the answer, not after the algorithm's author. `seed` goes to
-  `np.random.default_rng`. `tol` bounds the total change of a step, and `max_iter` the steps.
+  `np.random.default_rng`. In a power iteration, `tol` bounds the change of a step as a share of
+  the sum of the values (`step_change` in `_helpers.py`), and `max_iter` the steps.
 - List it in its module's `__all__`, and test it in `algorithms/tests/` against the definition, written
   out in NumPy or Python.
 - Add a row to the table in `docs/library.md` and, for a new module, its heading to `REFERENCE` in

@@ -78,7 +78,10 @@ def _induced(G, ids):
 
 
 def k_core(G, k=None, core=None):
-    """The subgraph of nodes with core number at least `k`, by default the largest."""
+    """The subgraph of nodes with core number at least `k`, by default the largest.
+
+    Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
+    """
     ids, numbers = _numbers(G, core)
     if k is None:
         k = numbers.max()
@@ -86,7 +89,10 @@ def k_core(G, k=None, core=None):
 
 
 def k_shell(G, k=None, core=None):
-    """The subgraph of nodes with core number `k`, by default the largest."""
+    """The subgraph of nodes with core number `k`, by default the largest.
+
+    Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
+    """
     ids, numbers = _numbers(G, core)
     if k is None:
         k = numbers.max()
@@ -94,7 +100,10 @@ def k_shell(G, k=None, core=None):
 
 
 def k_crust(G, k=None, core=None):
-    """The subgraph of nodes with core number at most `k`, by default all but the largest."""
+    """The subgraph of nodes with core number at most `k`, by default all but the largest.
+
+    Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
+    """
     ids, numbers = _numbers(G, core)
     if k is None:
         k = numbers.max() - 1
@@ -104,7 +113,8 @@ def k_crust(G, k=None, core=None):
 def k_corona(G, k, core=None):
     """The subgraph of nodes with core number `k` and exactly `k` neighbors in the k-core.
 
-    In a directed graph a node's neighbors are its successors.
+    In a directed graph a node's neighbors are its successors. Row `i` of the subgraph's matrix is
+    node `list(result)[i]`, not row `i` of `G`.
     """
     ids, numbers = _numbers(G, core)
     inside = Vector.from_coo(ids[numbers >= k], True, size=len(G))
@@ -117,8 +127,9 @@ def k_truss(G: Graph, k) -> Graph:
 
     The triangles are those of the subgraph. It is a new Graph of the nodes that still have an edge,
     with their labels and the weights of `G`, and without self-loops. A `k` below 3 asks for no
-    triangles.
+    triangles. Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_undirected_graph(G, values=False)
     # TODO: should we have an option to keep the output matrix the same size?
     # Ignore self-edges
     A = S = G.get_property("offdiag")

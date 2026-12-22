@@ -4,19 +4,15 @@ import numpy as np
 from graphblas import binary, dtypes, monoid, unary
 from graphblas.semiring import plus_pair, plus_times
 
-from graphblas_algorithms import DiGraph, Graph
+from ._helpers import as_graph
 
 __all__ = ["is_triad", "triadic_census"]
 
 
 def is_triad(G):
     """Whether `G` is a directed graph of three nodes without self-loops, whatever its edges."""
-    return (
-        isinstance(G, (Graph, DiGraph))
-        and G.is_directed()
-        and G.order() == 3
-        and not G.get_property("has_self_edges")
-    )
+    G = as_graph(G)
+    return G.is_directed() and len(G) == 3 and not G.get_property("has_self_edges")
 
 
 def _census(A):
@@ -96,6 +92,7 @@ def triadic_census(G, nodes=None):
     number of mutual, one-way and absent pairs, then a letter if several patterns have those
     numbers. Self-loops are ignored. With `nodes`, count only the sets that have one of them.
     """
+    G = as_graph(G)
     A = G.get_property("offdiag")
     census = _census(A)
     if nodes is not None:

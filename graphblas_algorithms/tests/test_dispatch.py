@@ -371,6 +371,13 @@ def operands(name, build):
         return (G, 2)
     if name in {"bfs_tree", "ego_graph"}:
         return (G, 0)
+    if name in {"contracted_edge", "contracted_nodes"}:
+        G.add_edge(0, 9)  # no two edges become one, which loses NetworkX's record of it
+        return (G, (0, 9)) if name == "contracted_edge" else (G, 0, 9)
+    if name == "quotient_graph":
+        return (G, [{0, 1}, {2}], None, lambda block: {})
+    if name == "relabel_nodes":
+        return (G, {0: "a", 1: "b"})
     return (G,)
 
 
@@ -386,10 +393,13 @@ KEEPS_NO_DATA = {
     "intersection",
     "intersection_all",
     "power",
+    "quotient_graph",
     "symmetric_difference",
     "transitive_reduction",
 }
-KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA)
+# These keep the data of the nodes only; test_bipartite.py has their tests
+PROJECTIONS = {name for name in GRAPH_RETURNING if name.endswith("projected_graph")}
+KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA - PROJECTIONS)
 
 
 def _first_graph(args):

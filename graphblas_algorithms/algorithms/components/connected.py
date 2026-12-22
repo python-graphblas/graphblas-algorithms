@@ -1,4 +1,5 @@
 from .._bfs import walk
+from .._helpers import as_undirected_graph
 from ..exceptions import PointlessConcept
 from . import _labels
 
@@ -15,6 +16,7 @@ def is_connected(G):
 
     Raises PointlessConcept if the graph has no nodes.
     """
+    G = as_undirected_graph(G, values=False)
     if len(G) == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
     return walk(G, [0])[0].nvals == len(G)
@@ -25,11 +27,13 @@ def node_connected_component(G, n):
 
     An integer Vector with an entry for each, `n` included: the fewest edges on a path to it.
     """
+    G = as_undirected_graph(G, values=False)
     return walk(G, [G._key_to_id[n]])[0]
 
 
 def connected_components(G):
     """Yield the node sets of `G`'s components, by smallest node id."""
+    G = as_undirected_graph(G, values=False)
     yield from _labels.node_sets(G, _labels.component_labels(G._A))
 
 
@@ -38,4 +42,5 @@ def number_connected_components(G):
 
     A node without edges is one by itself.
     """
+    G = as_undirected_graph(G, values=False)
     return _labels.count_roots(_labels.component_labels(G._A))

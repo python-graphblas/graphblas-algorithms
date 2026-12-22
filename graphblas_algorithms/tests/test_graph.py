@@ -9,7 +9,13 @@ import pytest
 from graphblas import Matrix, Vector, binary
 from graphblas.io import to_scipy_sparse
 
-from graphblas_algorithms import DiGraph, Graph, connected_components, triangles
+from graphblas_algorithms import (
+    DiGraph,
+    Graph,
+    algorithms,
+    connected_components,
+    triangles,
+)
 
 each_class = pytest.mark.parametrize("cls", [Graph, DiGraph])
 
@@ -437,3 +443,38 @@ def test_without_self_loops(cls):
     with pytest.raises(nx.NetworkXNotImplemented, match="without_self_loops"):
         nx.core_number(G)
     assert nx.core_number(H) == {"b": 1, "a": 1, "c": 0, "d": 0}
+
+
+@pytest.mark.parametrize("values", [[7, 7, 0, 0], [0.5, 0.5, 2.0, 2.0], [True, True, False, False]])
+@each_class
+def test_a_graph_without_a_weight_holds_ones(cls, values):
+    """However it is made, so that no algorithm can take what a Matrix held for weights."""
+    rows, cols = [0, 1, 1, 2], [1, 0, 2, 1]
+    A = Matrix.from_coo(rows, cols, values)
+    G = cls(A, weight=None)
+    old = copy.copy(G)
+    old.__setstate__(old.__getstate__() | {"_A": A})  # as pickled before
+    N = nx.path_graph(3, create_using=nx.DiGraph if G.is_directed() else nx.Graph)
+    made = [
+        G,
+        old,
+        cls.from_coo(rows, cols, values, weight=None),
+        cls.from_edges(rows, cols, values, weight=None),
+        cls.from_networkx(N, dtype=float),
+        DiGraph(A, weight=None).to_undirected(),
+        G.subgraph([0, 1]),
+        nx.compose(G, G),
+    ]
+    for H in made:
+        assert H.matrix.dtype == "INT64"
+        assert set(H.matrix.to_coo()[2].tolist()) == {1}
+    assert A.isequal(Matrix.from_coo(rows, cols, values), check_dtype=True)
+    lengths = algorithms.single_source_bellman_ford_path_length(G, 0)
+    assert lengths.to_coo()[1].tolist() == [0, 1, 2]
+
+
+def test_only_a_matrix_that_is_not_ones_is_replaced():
+    ones = Matrix.from_coo([0, 1], [1, 0], 1)
+    assert Graph(ones, weight=None).matrix is ones
+    weights = Matrix.from_coo([0, 1], [1, 0], [2, 2])
+    assert Graph(weights).matrix is weights
