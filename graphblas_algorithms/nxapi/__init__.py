@@ -29,6 +29,7 @@ from .traversal import *
 from .tree import *
 from .triads import *
 from .tournament import is_tournament
+from .vitality import *
 from .wiener import *
 
 from . import bipartite

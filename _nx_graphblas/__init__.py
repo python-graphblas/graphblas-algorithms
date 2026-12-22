@@ -47,6 +47,7 @@ _functions = (
     "boundary_expansion",
     "center",
     "closeness_centrality",
+    "closeness_vitality",
     "clustering",
     "color",
     "common_neighbor_centrality",
