@@ -1,4 +1,6 @@
+import numpy as np
 from graphblas import Vector, monoid
+from graphblas.semiring import plus_second
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
@@ -6,7 +8,7 @@ from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.classes.nodemap import VectorMap
 from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import can_run, nbunch_keys, normalize_chunksize, partition
+from ._utils import can_run, nbunch_keys, normalize_chunksize
 
 __all__ = [
     "average_clustering",
@@ -82,12 +84,17 @@ def average_clustering(G, nodes=None, weight=None, count_zeros=True):
     return func(G, weighted=weighted, count_zeros=count_zeros, mask=mask)
 
 
-# TODO: should this move into algorithms?
 def _square_clustering_split(G, node_ids=None, *, chunksize):
-    if node_ids is None:
-        node_ids, _ = G._A.reduce_rowwise(monoid.any).to_coo(values=False)
+    # Rows of `A @ A` differ widely in size, so a chunk takes as many as may hold what
+    # `chunksize` dense rows do. A row has at most one entry per walk of length two.
+    A, degrees = G.get_properties("offdiag degrees-")
+    row_sizes = np.minimum(plus_second(A @ degrees).new().to_dense(0), len(G))
+    ids = np.arange(len(G)) if node_ids is None else node_ids
+    chunk = np.cumsum(row_sizes[ids]) // (chunksize * len(G))
+    if not chunk.any():
+        return algorithms.square_clustering(G, node_ids)
     result = Vector(float, len(G), name="square_clustering")
-    for chunk_ids in partition(chunksize, node_ids):
+    for chunk_ids in np.split(ids, np.flatnonzero(np.diff(chunk)) + 1):
         result << monoid.any(result | algorithms.square_clustering(G, chunk_ids))
     return result
 
@@ -101,10 +108,8 @@ def _undirected_only(bound):
 
 @can_run(_undirected_only)
 def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
-    # `chunksize` is used to split the computation into chunks.
-    # square_clustering computes `A @ A`, which can get very large, even dense.
-    # The default `chunksize` is to choose the number so that `Asubset @ A`
-    # will be about 256 MB if dense.
+    # The kernel computes `A @ A`, which can be nearly dense, so it is split into chunks of rows
+    # that stay near `chunksize`.
     G = to_undirected_graph(G)
     if nodes in G:
         return algorithms.single_square_clustering(G, G._key_to_id[nodes])
@@ -112,20 +117,15 @@ def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
     if len(G) == 0:
         return {}
 
-    chunksize = normalize_chunksize(chunksize, len(G) * G._A.dtype.np_type.itemsize, len(G))
-
-    if nodes is None:
-        # Should we use this one for subsets of nodes as well?
-        if chunksize is None:
-            result = algorithms.square_clustering(G)
-        else:
-            result = _square_clustering_split(G, chunksize=chunksize)
-        return G.vector_to_nodemap(result, fill_value=0)
+    # `A @ A` holds 8-byte counts, whatever the type of the edges
+    chunksize = normalize_chunksize(chunksize, len(G) * 8, len(G))
     ids = G.list_to_ids(keys)
     if chunksize is None:
         result = algorithms.square_clustering(G, ids)
     else:
         result = _square_clustering_split(G, ids, chunksize=chunksize)
+    if keys is None:
+        return G.vector_to_nodemap(result, fill_value=0)
     # The kernel has no entry for a node without squares; NetworkX answers 0 for it.
     requested = Vector.from_coo(ids, True, size=len(G), name="requested")
     return G.vector_to_nodemap(result, mask=requested.S, fill_value=0)
@@ -139,9 +139,8 @@ def generalized_degree(G, nodes=None):
     keys = nbunch_keys(G, nodes)
     if len(G) == 0:
         return {}
-    result = algorithms.generalized_degree(G, mask=G.list_to_mask(keys))
-    rows = G.matrix_to_vectornodemap(result)
-    # A node with no neighbours has no row in `rows`; NetworkX gives it an empty count.
-    empty = Vector(result.dtype, size=result.ncols, name="empty")
-    keys = G if keys is None else keys
-    return {key: rows[key] if key in rows else VectorMap(empty.dup()) for key in keys}
+    mask = G.list_to_mask(keys)
+    result = algorithms.generalized_degree(G, mask=mask)
+    # A node with no neighbours has no entries in `result`; NetworkX gives it an empty count.
+    rows = Vector.from_scalar(True, len(G)) if mask is None else mask.parent
+    return G.matrix_to_vectornodemap(result, rows=rows)

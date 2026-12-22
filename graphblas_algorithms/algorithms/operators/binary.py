@@ -31,13 +31,20 @@ def _renamed(G, prefix):
     """`G` with every node key prefixed, keeping its weight and its graph attributes."""
     if prefix is None:
         return G
-    rv = type(G)(
-        G._A,
-        key_to_id={f"{prefix}{key}": val for key, val in G._key_to_id.items()},
-        weight=G._weight,
-    )
+    key_to_id = {f"{prefix}{key}": val for key, val in G._key_to_id.items()}
+    if len(key_to_id) < len(G):
+        raise NotImplementedError("`rename` gives two nodes, such as 1 and '1', the same name")
+    rv = type(G)(G._A, key_to_id=key_to_id, weight=G._weight)
     rv.graph.update(G.graph)
     return rv
+
+
+def _aligned(G, H):
+    """`H`'s matrix with its rows and columns in the order of `G`'s, which has the same nodes."""
+    if G._key_to_id == H._key_to_id:
+        return H._A
+    ids = H.list_to_ids(G.list_to_keys(range(len(G))))
+    return H._A[ids, ids].new()
 
 
 def _merge_graph_attrs(rv, G, H):
@@ -69,7 +76,6 @@ def _shared_weight(G, H, name):
 
 def union(G, H, rename=(), *, name="union"):
     _check_kinds(G, H)
-    weight = _shared_weight(G, H, "union")
     if rename:
         G = _renamed(G, rename[0])
         if len(rename) > 1:
@@ -82,12 +88,12 @@ def union(G, H, rename=(), *, name="union"):
             "Use `rename` to specify prefixes for the graphs or use\n"
             "disjoint_union(G1, G2, ..., GN)."
         )
+    weight = _shared_weight(G, H, "union")
     C = Matrix(dtypes.unify(A.dtype, B.dtype), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
     C[: A.nrows, : A.ncols] = A
     C[A.nrows :, A.ncols :] = B
-    offset = A.nrows
-    key_to_id = {key: val + offset for key, val in H._key_to_id.items()}
-    key_to_id.update(G._key_to_id)
+    key_to_id = dict(G._key_to_id)
+    key_to_id.update((key, A.nrows + val) for key, val in H._key_to_id.items())
     return _merge_graph_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
 
 
@@ -104,30 +110,26 @@ def disjoint_union(G, H, *, name="disjoint_union"):
 
 def intersection(G, H, *, name="intersection"):
     _check_kinds(G, H)
-    keys = sorted(G._key_to_id.keys() & H._key_to_id.keys(), key=G._key_to_id.__getitem__)
-    ids = G.list_to_ids(keys)
-    A = G._A[ids, ids].new()
-    ids = H.list_to_ids(keys)
-    B = H._A[ids, ids].new(dtypes.unify(A.dtype, H._A.dtype), mask=A.S, name=name)
-    B << unary.one(B)
-    # NetworkX's result has bare edges, whatever the inputs carry.
-    return type(G)(B, key_to_id=dict(zip(keys, range(len(keys)), strict=True)), weight=None)
+    if G._key_to_id == H._key_to_id:
+        A, B, key_to_id = G._A, H._A, G._key_to_id
+    else:
+        keys = [key for key in G._key_to_id if key in H._key_to_id]
+        key_to_id = {key: i for i, key in enumerate(keys)}
+        ids = G.list_to_ids(keys)
+        A = G._A[ids, ids].new()
+        ids = H.list_to_ids(keys)
+        B = H._A[ids, ids].new()
+    C = binary.pair[int](A & B).new(name=name)
+    # Bare edges, as in NetworkX, here and in the two differences
+    return type(G)(C, key_to_id=key_to_id, weight=None)
 
 
 def difference(G, H, *, name="difference"):
     _check_kinds(G, H)
     if G._key_to_id.keys() != H._key_to_id.keys():
         raise GraphBlasAlgorithmException("Node sets of graphs not equal")
-    A = G._A
-    if G._key_to_id == H._key_to_id:
-        B = H._A
-    else:
-        # Need to perform a permutation
-        keys = sorted(G._key_to_id, key=G._key_to_id.__getitem__)
-        ids = H.list_to_ids(keys)
-        B = H._A[ids, ids].new()
-    C = unary.one(A).new(mask=~B.S, name=name)
-    # Bare edges, as NetworkX's.
+    B = _aligned(G, H)
+    C = unary.one[int](G._A).new(mask=~B.S, name=name)
     return type(G)(C, key_to_id=G._key_to_id, weight=None)
 
 
@@ -136,16 +138,9 @@ def symmetric_difference(G, H, *, name="symmetric_difference"):
     if G._key_to_id.keys() != H._key_to_id.keys():
         raise GraphBlasAlgorithmException("Node sets of graphs not equal")
     A = G._A
-    if G._key_to_id == H._key_to_id:
-        B = H._A
-    else:
-        # Need to perform a permutation
-        keys = sorted(G._key_to_id, key=G._key_to_id.__getitem__)
-        ids = H.list_to_ids(keys)
-        B = H._A[ids, ids].new()
-    Mask = binary.pair[bool](A & B).new(name="mask")
-    C = binary.pair(A | B, left_default=True, right_default=True).new(mask=~Mask.S, name=name)
-    # Bare edges, as NetworkX's.
+    B = _aligned(G, H)
+    both = binary.pair[bool](A & B).new(name="both")
+    C = binary.pair[int](A | B, left_default=1, right_default=1).new(mask=~both.S, name=name)
     return type(G)(C, key_to_id=G._key_to_id, weight=None)
 
 
@@ -154,15 +149,15 @@ def compose(G, H, *, name="compose"):
     weight = _shared_weight(G, H, "compose")
     A = G._A
     B = H._A
-    # one index space: G's nodes keep their ids, and H's other nodes follow in H's order
-    newkeys = sorted(H._key_to_id.keys() - G._key_to_id.keys(), key=H._key_to_id.__getitem__)
+    # G's nodes keep their ids, and H's other nodes follow
     key_to_id = dict(G._key_to_id)
-    key_to_id.update({key: A.nrows + i for i, key in enumerate(newkeys)})
+    for key in H._key_to_id:
+        key_to_id.setdefault(key, len(key_to_id))
     n = len(key_to_id)
     C = Matrix(dtypes.unify(A.dtype, B.dtype), n, n, name=name)
     C[: A.nrows, : A.ncols] = A
-    if H._key_to_id:  # an empty id list has no dtype, and there is nothing to write
-        h_ids = [key_to_id[key] for key in sorted(H._key_to_id, key=H._key_to_id.__getitem__)]
+    if len(H):  # an empty id list has no dtype, and there is nothing to write
+        h_ids = [key_to_id[key] for key in H.list_to_keys(range(len(H)))]
         # an edge in both graphs takes H's value, as in NetworkX
         C[h_ids, h_ids](accum=binary.second) << B
     return _merge_graph_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
