@@ -1,13 +1,14 @@
 """Component labels by FastSV, and the node sets they name."""
 
+from itertools import pairwise
+
 import numpy as np
 from graphblas import Matrix, Vector, binary
 from graphblas.dtypes import INT64
 from graphblas.semiring import min_second
 
-# Typed by the labels. Left to python-graphblas, the type unifies `A`'s with the labels', so a
-# float `A` gives min_second[FP64], and SuiteSparse runs FP64 products against INT64 labels in
-# its generic kernel. SECOND never reads `A`'s values, so any `A` takes this one.
+# SECOND never reads `A`'s values. Typed INT64, since a float `A` would otherwise give
+# min_second[FP64], which SuiteSparse runs on INT64 labels in its slow generic kernel.
 _min_second = min_second[INT64]
 
 
@@ -15,9 +16,8 @@ def component_labels(A, *, directed=False):
     """Each node's smallest node id in its component, as an int64 array.
 
     FastSV (Zhang, Azad and Hu, 2020) as LAGraph runs it: hook trees together and shortcut
-    until the grandparents stop changing. There is no round limit, since stopping early leaves
-    a wrong partition. `A` must hold each edge in both directions unless `directed`, which reads
-    it both ways (the weak components). Its values and self-loops are ignored.
+    until the grandparents stop changing. `A` must be symmetric unless `directed`, which reads
+    each edge both ways and so gives the weak components. Values and self-loops are ignored.
     """
     n = A.nrows
     parent = Vector.from_dense(np.arange(n, dtype=np.int64))
@@ -51,41 +51,19 @@ def count_roots(labels):
 
 
 def node_sets(G, labels):
-    """Yield the components `labels` name as sets of node keys, by first node in `G`.
-
-    That is NetworkX's order. `labels` must label each component by its smallest id.
-    """
+    """Yield the components `labels` name as sets of node keys, by smallest node id."""
     if len(labels) == 0:
         return
-    keys, places = G._cacheit("keys_by_id", _keys_by_id, G)
     order = np.argsort(labels, kind="stable")
-    sorted_labels = labels[order]
-    starts = np.flatnonzero(sorted_labels[1:] != sorted_labels[:-1]) + 1
-    starts = np.concatenate(([0], starts))
-    stops = np.append(starts[1:], len(labels))
-    if places is not None:
-        # The smallest id is not always the first node here.
-        rank = np.argsort(np.minimum.reduceat(places[order], starts))
-        starts, stops = starts[rank], stops[rank]
-    keyed = keys[order].tolist()
-    for start, stop in zip(starts.tolist(), stops.tolist(), strict=True):
-        yield set(keyed[start:stop])
+    keys = G._cacheit("keys_by_id", _keys_by_id, G)[order].tolist()
+    changes = np.flatnonzero(np.diff(labels[order])) + 1
+    for start, stop in pairwise([0, *changes.tolist(), len(labels)]):
+        yield set(keys[start:stop])
 
 
 def _keys_by_id(G):
-    """`G`'s keys indexed by id, and each id's place in `G`'s node order (None: the id itself).
-
-    Ids follow node order in a graph converted from NetworkX, but not in every graph an operator
-    builds: `union` lists the second graph's nodes first and numbers them last.
-    """
     key_to_id = G._key_to_id
     n = len(key_to_id)
-    keys = np.fromiter(key_to_id, object, n)
-    ids = np.fromiter(key_to_id.values(), np.int64, n)
-    if (ids == np.arange(n)).all():
-        return keys, None
-    by_id = np.empty(n, object)
-    by_id[ids] = keys
-    places = np.empty(n, np.int64)
-    places[ids] = np.arange(n)
-    return by_id, places
+    keys = np.empty(n, object)
+    keys[np.fromiter(key_to_id.values(), np.int64, n)] = np.fromiter(key_to_id, object, n)
+    return keys
