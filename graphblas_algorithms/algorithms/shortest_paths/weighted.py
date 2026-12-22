@@ -1,4 +1,5 @@
 import numpy as np
+import scipy as sp
 from graphblas import Matrix, Vector, binary, indexunary, monoid, replace, select, unary
 from graphblas.semiring import any_pair, min_plus
 
@@ -10,9 +11,16 @@ __all__ = [
     "bellman_ford_path",
     "bellman_ford_path_length",
     "bellman_ford_path_lengths",
+    "multi_source_bellman_ford_path_length",
     "negative_edge_cycle",
     "single_source_bellman_ford_path_length",
 ]
+
+
+# A round of Bellman-Ford costs its calls to GraphBLAS however few nodes it changes. A search that
+# is not done after this many follows long paths, as on a road network, and SciPy's Dijkstra
+# finds those much sooner.
+_MOST_ROUNDS = 32
 
 
 def _length_dtype(G, A, dtype=None):
@@ -70,55 +78,79 @@ def _most_edges(cutoff, weight, n):
     return int(np.searchsorted(lengths, cutoff, side="right"))
 
 
-def _bellman_ford_path_length(G, source, target=None, *, cutoff=None, name):
+def _suits_dijkstra(G):
+    """Whether SciPy's Dijkstra finds the lengths in `G`, which has no weight of NaN."""
+    A = G._A
+    if G.get_property("has_negative_edges+") or A.nvals >= 2**31:
+        return False
+    greatest = G.get_property("max_element+").get(0)
+    # It adds in FP64, which is exact for integers below 2**53, and has inf for "not reached".
+    return greatest < np.inf if A.dtype.np_type.kind == "f" else A.nrows * greatest < 2**53
+
+
+def _dijkstra(G, src_ids, cutoff=None):
+    """Each node's length from the nearest of `src_ids`, inf if not reached, and its predecessor."""
+    n = G._A.nrows
+    indptr, indices, weights = G._A.to_csr()
+    A = sp.sparse.csr_array(
+        (weights.astype(float), indices.astype(np.int32), indptr.astype(np.int32)), shape=(n, n)
+    )
+    lengths, predecessors, _ = sp.sparse.csgraph.dijkstra(
+        A,
+        indices=src_ids.astype(np.int32),
+        min_only=True,
+        return_predecessors=True,
+        limit=np.inf if cutoff is None else cutoff,
+    )
+    return lengths, predecessors
+
+
+def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
+    """Lengths from the nearest of `sources`; with `target`, only its own is sure to be least."""
     # No need for `is_weighted=` keyword, b/c this is assumed to be weighted (I think)
     G = without_nan(G)
     if cutoff is not None and not cutoff < np.inf:
         cutoff = None  # inf, or NaN, which no length is greater than
-    src_id = G._key_to_id[source]
-    if target is not None:
-        dst_id = G._key_to_id[target]
-    else:
-        dst_id = None
+    src_ids = np.unique(G.list_to_ids(sources))
+    dst_id = None if target is None else G._key_to_id[target]
 
     if _is_uniform(G):
         # A Python number: a UINT64 Scalar would multiply in FP64
         weight = G.get_property("iso_value").get()
         dtype = _length_dtype(G, G.get_property("offdiag"))
-        d, _ = walk(G, [src_id], target=dst_id, max_level=_most_edges(cutoff, weight, len(G)))
+        d, _ = walk(G, src_ids, target=dst_id, max_level=_most_edges(cutoff, weight, len(G)))
         d = d.dup(dtype, name=name)
         if weight != 1:
             d *= weight
-        if dst_id is not None:
-            d = d.get(dst_id)
-            if d is None:
-                raise NoPath(f"node {target} not reachable from {source}")
         return d
-    if G.get_property("is_iso") and G.get_property("has_negative_edges+"):
-        # It's difficult to detect negative cycles with BFS
-        if G._A[src_id, src_id].get() is not None:
-            raise Unbounded("Negative cycle detected.")
-        if not G.is_directed() and G._A[src_id, :].nvals > 0:
-            # For undirected graphs, any negative edge is a cycle
-            raise Unbounded("Negative cycle detected.")
+    if (
+        G.get_property("is_iso")
+        and G.get_property("has_negative_edges+")
+        and not G.is_directed()
+        and G._A[src_ids, :].nvals > 0
+    ):
+        # For undirected graphs, any negative edge is a cycle
+        raise Unbounded("Negative cycle detected.")
 
     # Use `offdiag` instead of `A`, b/c self-loops don't contribute to the result,
     # and negative self-loops are easy negative cycles to avoid.
     # We check if we hit a self-loop negative cycle at the end.
-    if dst_id is None:
-        A, has_negative_diagonal = G.get_properties("offdiag has_negative_diagonal")
-    else:
-        A, is_negative, has_negative_diagonal = G.get_properties(
-            "offdiag has_negative_edges- has_negative_diagonal"
-        )
+    A, is_negative, has_negative_diagonal = G.get_properties(
+        "offdiag has_negative_edges- has_negative_diagonal"
+    )
+    # A path may pass `cutoff` and come back under it by a negative edge: then drop at the end.
+    final_cutoff, cutoff = (cutoff, None) if is_negative else (None, cutoff)
     dtype = _length_dtype(G, A)
     n = A.nrows
-    d = Vector(dtype, n, name="single_source_bellman_ford_path_length")
-    d[src_id] = 0
+    d = Vector.from_coo(src_ids, 0, dtype, size=n, name=name)
     cur = d.dup(name="cur")
     mask = Vector(bool, n, name="mask")
     one = unary.one[bool]
-    for _i in range(n - 1):
+    for i in range(n - 1):
+        if i == _MOST_ROUNDS and _suits_dijkstra(G):
+            lengths, _ = _dijkstra(G, src_ids, cutoff)
+            ids = np.flatnonzero(lengths < np.inf)
+            return Vector.from_coo(ids, lengths[ids], dtype, size=n, name=name)
         # This is a slightly modified Bellman-Ford algorithm.
         # `cur` is the current frontier of values that improved in the previous iteration.
         # This means that in this iteration we drop values from `cur` that are not better.
@@ -154,25 +186,37 @@ def _bellman_ford_path_length(G, source, target=None, *, cutoff=None, name):
         cur << select.valuelt(diag, 0)
         if any_pair(d @ cur):
             raise Unbounded("Negative cycle detected.")
-    if dst_id is not None:
-        d = d.get(dst_id)
-        if d is None:
-            raise NoPath(f"node {target} not reachable from {source}")
+    if final_cutoff is not None:
+        within = select.valuele(d, final_cutoff).new(name=name)
+        within(binary.first)[src_ids] << d[src_ids]  # a source is always within
+        d = within
     return d
 
 
 def single_source_bellman_ford_path_length(
     G, source, *, cutoff=None, name="single_source_bellman_ford_path_length"
 ):
-    return _bellman_ford_path_length(G, source, cutoff=cutoff, name=name)
+    return _bellman_ford_path_length(G, [source], cutoff=cutoff, name=name)
 
 
 def bellman_ford_path_length(G, source, target):
-    return _bellman_ford_path_length(G, source, target, name="bellman_ford_path_length")
+    d = _bellman_ford_path_length(G, [source], target, name="bellman_ford_path_length")
+    length = d.get(G._key_to_id[target])
+    if length is None:
+        raise NoPath(f"node {target} not reachable from {source}")
+    return length
 
 
-def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None):
-    """Extra parameters: expand_output, dtype
+def multi_source_bellman_ford_path_length(G, sources, *, cutoff=None):
+    """The length of a shortest path to each node from whichever of `sources` is nearest.
+
+    A Vector with no entry for a node that is not reached, or is farther than `cutoff`.
+    """
+    return _bellman_ford_path_length(G, sources, cutoff=cutoff, name="multi_source_path_length")
+
+
+def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None, cutoff=None):
+    """Extra parameters: expand_output, dtype, cutoff
 
     Parameters
     ----------
@@ -183,15 +227,19 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None)
         The lengths' dtype. By default the values' own, or INT64 for integers, which raises
         OverflowError where a length could reach 2**63; a caller whose answer is a float can
         pass a floating-point type instead.
+    cutoff : number, optional
+        Leave out the lengths greater than this. A node's length to itself is always there.
     """
     # Same algorithms as in `single_source_bellman_ford_path_length`, but with
     # `Cur` as a Matrix with each row corresponding to a source node.
     G = without_nan(G)
+    if cutoff is not None and not cutoff < np.inf:
+        cutoff = None
     if _is_uniform(G):
         weight = G.get_property("iso_value").get()
         ids = G.list_to_ids(nodes)
         dtype = _length_dtype(G, G.get_property("offdiag"), dtype)
-        D, _ = walk_each(G, ids, dtype=dtype)
+        D, _ = walk_each(G, ids, max_level=_most_edges(cutoff, weight, len(G)), dtype=dtype)
         if weight != 1:
             D *= weight
         if nodes is not None and expand_output and D.ncols != D.nrows:
@@ -235,6 +283,8 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None)
     Sources = one(D).new(name="Sources") if G.get_property("has_negative_edges-") else None
     for _i in range(n - 1):
         Cur << min_plus[dtype](Cur @ A)
+        if cutoff is not None and Sources is None:
+            Cur << select.valuele(Cur, cutoff)
         Mask << one(Cur)
         Mask(binary.second) << binary.lt(Cur & D)
         Cur(Mask.V, replace) << Cur
@@ -245,6 +295,8 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None)
         D(Cur.S) << Cur
     else:
         Cur << min_plus[dtype](Cur @ A)
+        if cutoff is not None and Sources is None:
+            Cur << select.valuele(Cur, cutoff)
         Mask << binary.lt(Cur & D)
         if Mask.reduce_scalar(monoid.lor):
             raise Unbounded("Negative cycle detected.")
@@ -253,6 +305,11 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None)
         cur = select.valuelt(diag, 0)
         if any_pair(D @ cur).nvals > 0:
             raise Unbounded("Negative cycle detected.")
+    if cutoff is not None and Sources is not None:
+        # As in `_bellman_ford_path_length`, not before the end with a negative edge
+        Within = select.valuele(D, cutoff).new(name=D.name)
+        Within(Sources.S, binary.first) << D
+        D = Within
     if nodes is not None and expand_output and D.ncols != D.nrows:
         rv = Matrix(D.dtype, n, n, name=D.name)
         rv[ids, :] = D
@@ -292,6 +349,15 @@ def bellman_ford_path(G, source, target):
         "offdiag has_negative_edges- has_negative_diagonal"
     )
     dtype = _length_dtype(G, A)
+    if _suits_dijkstra(G):
+        # Finding the parents below takes longer than this on any graph.
+        _, predecessors = _dijkstra(G, np.array([src_id]))
+        path = [dst_id]
+        while path[-1] != src_id:
+            if (node := int(predecessors[path[-1]])) < 0:
+                raise NoPath(f"Target {target} cannot be reached from given sources")
+            path.append(node)
+        return G.list_to_keys(reversed(path))
     cutoff = None
     n = A.nrows
     d = Vector(dtype, n, name="bellman_ford_path_length")

@@ -32,6 +32,7 @@ _functions = (
     "adamic_adar_index",
     "adjacency_matrix",
     "all_pairs_bellman_ford_path_length",
+    "all_pairs_dijkstra_path_length",
     "all_pairs_shortest_path_length",
     "ancestors",
     "average_clustering",
@@ -60,6 +61,7 @@ _functions = (
     "descendants_at_distance",
     "diameter",
     "difference",
+    "dijkstra_path_length",
     "directed_modularity_matrix",
     "disjoint_union",
     "eccentricity",
@@ -122,6 +124,7 @@ _functions = (
     "mixing_expansion",
     "modularity",
     "modularity_matrix",
+    "multi_source_dijkstra_path_length",
     "mutual_weight",
     "negative_edge_cycle",
     "node_boundary",
@@ -148,6 +151,7 @@ _functions = (
     "schultz_index",
     "score_sequence",
     "single_source_bellman_ford_path_length",
+    "single_source_dijkstra_path_length",
     "single_source_shortest_path_length",
     "single_target_shortest_path_length",
     "square_clustering",
@@ -165,6 +169,9 @@ _functions = (
 _extra_parameters = {
     # BEGIN: extra_parameters
     "all_pairs_bellman_ford_path_length": {
+        "chunksize : int or str, optional": 'Split the computation into chunks; may specify size as string or number of rows. Default "10 MiB"',
+    },
+    "all_pairs_dijkstra_path_length": {
         "chunksize : int or str, optional": 'Split the computation into chunks; may specify size as string or number of rows. Default "10 MiB"',
     },
     "all_pairs_shortest_path_length": {
@@ -191,6 +198,7 @@ _extra_parameters = {
 _additional_docs = {
     # BEGIN: additional_docs
     "all_pairs_bellman_ford_path_length": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
+    "all_pairs_dijkstra_path_length": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found". An edge\nwith a weight of NaN is not used.',
     "average_shortest_path_length": '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\nNegative edges are allowed when there is no negative cycle.',
     "bellman_ford_path": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
     "bellman_ford_path_length": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
@@ -204,6 +212,7 @@ _additional_docs = {
     "compose": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
     "cut_size": "Raises OverflowError rather than add integer weights whose absolute values sum to 2**63\nor more.",
     "diameter": "`usebounds` makes no difference: bounds are always used on an undirected graph without\nweights or with integer weights, and never elsewhere.",
+    "dijkstra_path_length": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found". An edge\nwith a weight of NaN is not used.',
     "disjoint_union": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
     "edge_betweenness_centrality": "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX.\nThe edges come by their first ends in node order, then by their second ends in node\norder, which may differ from the order of `G.edges()`.",
     "edge_betweenness_centrality_subset": "Unweighted: a call with `weight` is left to NetworkX. Each edge's score is its share\nof the shortest paths, which NetworkX sometimes splits equally among a node's edges.\nThe edges may come in a different order from `G.edges()`.",
@@ -218,11 +227,13 @@ _additional_docs = {
     "k_crust": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
     "k_shell": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
     "k_truss": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
+    "multi_source_dijkstra_path_length": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found". An edge\nwith a weight of NaN is not used.',
     "negative_edge_cycle": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
     "periphery": "`usebounds` makes no difference: bounds are always used on an undirected graph without\nweights or with integer weights, and never elsewhere.",
     "radius": "`usebounds` makes no difference: bounds are always used on an undirected graph without\nweights or with integer weights, and never elsewhere.",
     "reverse": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
     "single_source_bellman_ford_path_length": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
+    "single_source_dijkstra_path_length": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found". An edge\nwith a weight of NaN is not used.',
     "union": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
     "volume": "Raises OverflowError rather than add integer weights whose absolute values sum to 2**63\nor more, or to 2**63 over the most times `S` names one node.",
     "wiener_index": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found". An edge\nwith a weight of NaN is not used.',

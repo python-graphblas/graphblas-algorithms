@@ -88,6 +88,7 @@ _USEBOUNDS = (
 # describe.
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
+    "all_pairs_dijkstra_path_length": _NEGATIVE_EDGES,
     "average_shortest_path_length": (
         '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\n'
         "Negative edges are allowed when there is no negative cycle."
@@ -112,6 +113,7 @@ _ADDITIONAL_DOCS = {
     "closeness_centrality": _NEGATIVE_EDGES,
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _USEBOUNDS,
+    "dijkstra_path_length": _NEGATIVE_EDGES,
     "edge_betweenness_centrality": (
         "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX.\n"
         "The edges come by their first ends in node order, then by their second ends in node\n"
@@ -136,10 +138,12 @@ _ADDITIONAL_DOCS = {
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
+    "multi_source_dijkstra_path_length": _NEGATIVE_EDGES,
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _USEBOUNDS,
     "radius": _USEBOUNDS,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
+    "single_source_dijkstra_path_length": _NEGATIVE_EDGES,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES,
 }
