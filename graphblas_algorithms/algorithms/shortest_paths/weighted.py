@@ -184,6 +184,9 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None)
     Cur = D.dup(name="Cur")
     Mask = Matrix(bool, D.nrows, D.ncols, name="Mask")
     one = unary.one[bool]
+    # A walk back to its source that improves on 0 is a negative cycle. Looking there finds a
+    # cycle through a source in as many steps as it has edges, instead of n.
+    Sources = one(D).new(name="Sources") if G.get_property("has_negative_edges-") else None
     for _i in range(n - 1):
         Cur << min_plus[dtype](Cur @ A)
         Mask << one(Cur)
@@ -191,6 +194,8 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None)
         Cur(Mask.V, replace) << Cur
         if Cur.nvals == 0:
             break
+        if Sources is not None and binary.pair(Cur & Sources).new().nvals > 0:
+            raise Unbounded("Negative cycle detected.")
         D(Cur.S) << Cur
     else:
         Cur << min_plus[dtype](Cur @ A)

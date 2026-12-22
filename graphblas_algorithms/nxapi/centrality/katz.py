@@ -24,11 +24,10 @@ def katz_centrality(
     x = G.dict_to_vector(nstart, dtype=float, name="nstart")
     try:
         b = float(beta)
-    except (TypeError, ValueError):
-        try:
-            b = G.dict_to_vector(beta, dtype=float, name="beta")
-        except (TypeError, ValueError, AttributeError) as e:
-            raise NetworkXError(*e.args) from e
+    except (TypeError, ValueError) as e:
+        if set(beta) != G._key_to_id.keys():
+            raise NetworkXError("beta dictionary must have a value for every node") from e
+        b = G.dict_to_vector(beta, dtype=float, name="beta")
     try:
         result = algorithms.katz_centrality(
             G, alpha=alpha, beta=b, max_iter=max_iter, tol=tol, nstart=x, normalized=normalized

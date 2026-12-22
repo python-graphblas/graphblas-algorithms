@@ -26,6 +26,16 @@ def test_hits_answers_a_dispatched_call():
     assert dict(got_a) == pytest.approx(want_a, abs=1e-7)
 
 
+def test_hits_stops_at_networkx_s_tolerance():
+    """The change summed over the nodes must be below `tol`, however many nodes there are."""
+    G = nx.gnp_random_graph(300, 0.02, seed=3, directed=True)
+    tol = 1e-4
+    h, a = nx.hits(G, tol=tol, normalized=False, backend="graphblas")
+    A = nx.adjacency_matrix(G, dtype=float)
+    after = A @ (np.array(list(h.values())) @ A)
+    assert np.abs(after / after.max() - list(h.values())).sum() < tol
+
+
 @pytest.mark.parametrize("max_iter", [0, 1])
 def test_hits_raises_power_iteration_failed_convergence(max_iter):
     with pytest.raises(nx.PowerIterationFailedConvergence):
@@ -155,6 +165,25 @@ def test_pagerank_reads_a_node_left_out_of_a_dict_as_zero(make, kwarg, value):
     """A dict that leaves nodes out, on a graph with a dangling node."""
     got = nx.pagerank(make(), backend="graphblas", **{kwarg: value})
     assert got == pytest.approx(nx.pagerank(make(), **{kwarg: value}))
+
+
+@pytest.mark.parametrize("kwarg", ["personalization", "nstart", "dangling"])
+def test_pagerank_ignores_keys_that_are_not_nodes(kwarg):
+    value = {kwarg: {1: 1.0, 2: 3.0, "not a node": 5.0}}
+    got = nx.pagerank(_dangling_directed(), backend="graphblas", **value)
+    assert got == pytest.approx(nx.pagerank(_dangling_directed(), **value))
+
+
+def test_google_matrix_reads_dangling_for_the_nodes_of_nodelist():
+    """Every node has an out-edge in the graph, but node 2 has none among the nodes selected."""
+    G = nx.DiGraph([(0, 1), (0, 2), (1, 2), (2, 0)])
+    kwargs = {
+        "nodelist": [1, 2],
+        "personalization": {1: 1.0, 2: 1.0},
+        "dangling": {1: 1.0, 2: 3.0},
+    }
+    got = nx.google_matrix(G, backend="graphblas", **kwargs)
+    np.testing.assert_allclose(got, nx.google_matrix(G, **kwargs))
 
 
 def _zero_weight_edge(dtype=float):

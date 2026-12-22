@@ -1,5 +1,5 @@
 from graphblas import Matrix, Vector, binary, monoid
-from graphblas.semiring import plus_first, plus_times
+from graphblas.semiring import plus_first, plus_second, plus_times
 
 from graphblas_algorithms import Graph
 
@@ -27,7 +27,6 @@ def pagerank(
     tol=1e-06,
     nstart=None,
     dangling=None,
-    row_degrees=None,
     name="pagerank",
 ) -> Vector:
     A = G._A
@@ -58,18 +57,15 @@ def pagerank(
         p = (personalization / denom).new(name="p")
         p(mask=~p.S) << 0.0  # as for `nstart`
 
-    # Inverse of row_degrees
-    # Fold alpha constant into S
-    if row_degrees is None:
-        row_degrees = nonzero_out_weight_sums(A)
-    S = (alpha / row_degrees).new(name="S")
+    # Inverse of the out-weight sums, with the alpha constant folded in
+    S = (alpha / nonzero_out_weight_sums(A)).new(name="S")
 
     if (iso_value := G.get_property("iso_value")) is not None:
         # Fold iso-value of A into S
-        # This lets us use the plus_first semiring, which is faster
+        # This lets us use the plus_second semiring, which is faster
         if iso_value.get(1) != 1:
             S *= iso_value
-        semiring = plus_first[float]
+        semiring = plus_second[float]
     else:
         semiring = plus_times[float]
 
@@ -91,6 +87,10 @@ def pagerank(
     # Fold constant into p
     p *= 1 - alpha
 
+    # `AT @ w` sums each node's in-edges on its own, many times faster than `w @ A`, which
+    # scatters each node's out-edges. The transpose costs a few iterations, once per graph.
+    AT = G.get_property("AT")
+
     # Power iteration: make up to max_iter iterations
     xprev = Vector(float, N, name="x_prev")
     w = Vector(float, N, name="w")
@@ -107,7 +107,7 @@ def pagerank(
                 # Add a vector
                 x += plus_first(xprev @ dangling_mask) * dangling_weights
         w << xprev * S
-        x += semiring(w @ A)  # plus_first if A.ss.is_iso else plus_times
+        x += semiring(AT @ w)
 
         if is_converged(xprev, x, tol):  # sum(abs(xprev - x)) < N * tol
             x.name = name
