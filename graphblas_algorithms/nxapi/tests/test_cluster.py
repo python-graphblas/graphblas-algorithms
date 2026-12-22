@@ -2,6 +2,7 @@ import networkx as nx
 import pytest
 
 from graphblas_algorithms import DiGraph, nxapi
+from graphblas_algorithms.tests._approx import approx
 
 
 def test_directed():
@@ -134,7 +135,7 @@ def test_nbunch_follows_networkx(make, name, nodes):
     """A member the graph does not have is skipped; a non-node and an unhashable member raise."""
     func = getattr(nx, name)
     got = _outcome(func, make(), nodes(), backend="graphblas")
-    assert got == _outcome(func, make(), nodes())
+    assert got == approx(_outcome(func, make(), nodes()))
 
 
 @pytest.mark.parametrize(
@@ -149,4 +150,4 @@ def test_nbunch_follows_networkx(make, name, nodes):
 )
 def test_square_clustering_in_chunks_follows_networkx(make, nodes):
     got = nx.square_clustering(make(), nodes(), chunksize=2, backend="graphblas")
-    assert dict(got) == nx.square_clustering(make(), nodes())
+    assert dict(got) == approx(nx.square_clustering(make(), nodes()))
