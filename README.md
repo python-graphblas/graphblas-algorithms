@@ -158,8 +158,6 @@ graphblas_algorithms.nxapi
 │   ├── neighbor_degree
 │   │   └── average_neighbor_degree
 │   └── pairs
-│       ├── check_xy
-│       ├── members
 │       └── node_degree_xy
 ├── bipartite
 │   ├── basic
