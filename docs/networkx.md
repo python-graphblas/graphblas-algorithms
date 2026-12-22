@@ -83,8 +83,9 @@ and if an edge is in the table twice, the last row counts. It can have one colum
 numbers. Two things to look for in real data:
 
 - A missing weight is NaN. Paths [avoid such an edge](differences.md#nan-and-infinite-weights), but
-  PageRank fails and sums are NaN. If pandas shows it as `<NA>` or `None`, it is an error, and so is a
-  missing name. Drop those rows first, `df.dropna(subset=["source", "target", "miles"])`, or fill them.
+  PageRank fails and sums are NaN. If pandas shows it as `<NA>` or `None`, it is an error that
+  [names the row](#when-something-is-not-supported), and so is a missing name. Drop those rows first,
+  `df.dropna(subset=["source", "target", "miles"])`, or fill them.
 - A row with the same name twice is a self-loop, which some functions refuse, such as `nx.core_number`.
   `T.without_self_loops()` is the graph without them.
 
@@ -209,8 +210,10 @@ True
 True
 ```
 
-The error does not say why. NetworkX's log does, for a function that is supported but not for the
-arguments or the graph you gave it:
+NetworkX writes the last line of the error, without the reason. If that line says
+`'graphblas' backend raised NotImplementedError`, the reason is higher up, just above the last "The above
+exception was the direct cause". If it says `is not implemented by`, NetworkX's log has the reason, unless the
+function is not supported at all:
 
 ```python
 import logging
