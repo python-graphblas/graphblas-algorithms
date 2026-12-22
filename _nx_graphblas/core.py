@@ -42,9 +42,10 @@ _ADDITIONAL_DOCS = {
     "bellman_ford_path_length": _PATH_OVERFLOW,
     "cut_size": _SUM_OVERFLOW + ".",
     "ego_graph": (
-        "With `distance`, raises OverflowError rather than add integer weights where the number\n"
-        "of nodes times the heaviest absolute weight reaches 2**62, as a length could then pass\n"
-        "2**63."
+        "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
+        'cycle is answered where NetworkX\'s Dijkstra raises "Contradictory paths found", and the\n'
+        "call raises OverflowError rather than add integer weights where the number of nodes\n"
+        "times the heaviest absolute weight reaches 2**62, as a length could then pass 2**63."
     ),
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,

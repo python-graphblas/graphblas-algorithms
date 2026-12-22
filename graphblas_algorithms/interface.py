@@ -109,6 +109,8 @@ def _unrebuildable(graph, weight, preserve_edge_attrs):
                 attrs.update(datadict)
             else:
                 has_bare_edge = True
+    if weight not in attrs:
+        weight = None  # NetworkX reads a missing attribute as 1: the unweighted graph
     if preserve_edge_attrs and len(attrs) == 1 and weight is None:
         [weight] = attrs  # NetworkX asked for whatever is there, and there is one of it
     unheld = attrs - ({weight} if weight is not None else set())
@@ -385,6 +387,12 @@ class Dispatcher:
             weight, reason = _unrebuildable(graph, weight, preserve_edge_attrs)
             if reason is not None:
                 raise NotImplementedError(reason)
+        elif weight is not None and not any(
+            weight in datadict for nbrs in graph._adj.values() for datadict in nbrs.values()
+        ):
+            # NetworkX reads a missing attribute as 1, so this is the unweighted graph; naming
+            # the attribute would write it into every edge of a graph rebuilt from this one.
+            weight = None
         # Ask the graph, not its class: `PlanarEmbedding` subclasses `DiGraph` but is undirected.
         G = (DiGraph if graph.is_directed() else Graph).from_networkx(graph, weight=weight)
         # A rebuilt graph keeps the graph attributes too, which NetworkX before 3.7 does not

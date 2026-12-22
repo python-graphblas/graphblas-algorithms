@@ -6,3 +6,147 @@ def dispatcher_functions():
     from _nx_graphblas.core import get_functions
 
     return get_functions()
+
+
+# The graphs the calls below are made on. Each carries graph attributes, and each but the
+# tournament an isolated node: neither is visible in a graph that is only its edges.
+_SQUARE = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (1, 3)]
+_DAG = [(0, 1), (0, 2), (1, 3), (2, 3)]
+_DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag"}
+_UNWEIGHTED_KINDS = {"plain", "plain directed"}
+
+# Placeholders for the second graph a binary operator takes, replaced when the call is made.
+SECOND = "<the second graph, over the same nodes>"
+SECOND_DISJOINT = "<the second graph, over nodes of its own>"
+
+
+def make_graph(kind, *, shift=0, drop=0, label="first"):
+    """A small NetworkX graph of `kind`: weighted unless "plain", directed unless undirected."""
+    import networkx as nx
+
+    if kind == "tournament":
+        edges = _SQUARE  # exactly one edge per pair, which is what a tournament is
+    elif kind == "dag":
+        edges = _DAG
+    elif kind in _DIRECTED_KINDS:
+        edges = _SQUARE + [(v, u) for u, v in _SQUARE]
+    else:
+        edges = _SQUARE
+    edges = [(u + shift, v + shift) for u, v in edges]
+    if drop:
+        edges = edges[: len(edges) - drop]
+    G = nx.DiGraph() if kind in _DIRECTED_KINDS else nx.Graph()
+    if kind in _UNWEIGHTED_KINDS:
+        G.add_edges_from(edges)
+    else:
+        G.add_weighted_edges_from((u, v, float(i + 2)) for i, (u, v) in enumerate(edges))
+    if kind != "tournament":  # a tournament has an edge for every pair, so no isolates
+        G.add_node(4 + shift)
+    G.graph.update({"name": label, "extra": [1, 2], label: True})
+    return G
+
+
+def call_args(kind, args):
+    """The graph and arguments for one call; fresh graphs, since NetworkX caches conversions."""
+    G = make_graph(kind)
+    built = []
+    for arg in args:
+        if arg is SECOND:
+            built.append(make_graph(kind, drop=1, label="second"))
+        elif arg is SECOND_DISJOINT:
+            built.append(make_graph(kind, shift=10, label="second"))
+        else:
+            built.append(arg)
+    return G, tuple(built)
+
+
+# How to call each dispatched name once: (graph kind, arguments after the graph). The graphs
+# are small and the arguments dull: what the tests read is the kind of object that comes back.
+CALLS = {
+    "adjacency_matrix": ("undirected", ()),
+    "all_pairs_bellman_ford_path_length": ("undirected", ()),
+    "all_pairs_shortest_path_length": ("undirected", ()),
+    "ancestors": ("dag", (3,)),
+    "average_clustering": ("undirected", ()),
+    "bellman_ford_path": ("undirected", (0, 2)),
+    "bellman_ford_path_length": ("undirected", (0, 2)),
+    # Unweighted: the backend declines a weighted graph here (see its `can_run` hook).
+    "bethe_hessian_matrix": ("plain", ()),
+    "bfs_layers": ("undirected", ([0],)),
+    "boundary_expansion": ("undirected", ([0, 1],)),
+    "clustering": ("undirected", ()),
+    # Unweighted: the complement's new edges would have no weight to carry.
+    "complement": ("plain", ()),
+    "compose": ("undirected", (SECOND,)),
+    "conductance": ("undirected", ([0, 1], [2, 3])),
+    "cut_size": ("undirected", ([0, 1], [2, 3])),
+    "degree_centrality": ("undirected", ()),
+    "descendants": ("dag", (0,)),
+    "descendants_at_distance": ("dag", (0, 1)),
+    "difference": ("plain", (SECOND,)),
+    "directed_modularity_matrix": ("directed", ()),
+    "disjoint_union": ("undirected", (SECOND_DISJOINT,)),
+    "edge_boundary": ("undirected", ([0, 1], [2, 3], True)),
+    "edge_expansion": ("undirected", ([0, 1], [2, 3])),
+    "efficiency": ("undirected", (0, 2)),
+    "ego_graph": ("undirected", (0,)),
+    "eigenvector_centrality": ("undirected", ()),
+    "fast_could_be_isomorphic": ("undirected", (SECOND,)),
+    "faster_could_be_isomorphic": ("undirected", (SECOND,)),
+    "floyd_warshall": ("undirected", ()),
+    "floyd_warshall_numpy": ("undirected", ()),
+    "floyd_warshall_predecessor_and_distance": ("undirected", ()),
+    # Unweighted: the backend declines a full_join with edge data (NetworkX builds it).
+    "full_join": ("plain", (SECOND_DISJOINT,)),
+    "generalized_degree": ("undirected", ()),
+    "google_matrix": ("undirected", ()),
+    "has_path": ("undirected", (0, 2)),
+    "hits": ("directed", ()),
+    "in_degree_centrality": ("directed", ()),
+    "inter_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
+    "intersection": ("plain", (SECOND,)),
+    "intra_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
+    "is_connected": ("undirected", ()),
+    "is_dominating_set": ("undirected", ([0, 1],)),
+    "is_isolate": ("undirected", (4,)),
+    "is_k_regular": ("undirected", (3,)),
+    "is_regular": ("undirected", ()),
+    "is_simple_path": ("undirected", ([0, 1, 2],)),
+    "is_tournament": ("tournament", ()),
+    "is_triad": ("tournament", ()),
+    "is_weakly_connected": ("directed", ()),
+    "isolates": ("undirected", ()),
+    "k_truss": ("undirected", (3,)),
+    "katz_centrality": ("undirected", ()),
+    "laplacian_matrix": ("undirected", ()),
+    "lowest_common_ancestor": ("dag", (1, 2)),
+    "mixing_expansion": ("undirected", ([0, 1], [2, 3])),
+    "modularity_matrix": ("undirected", ()),
+    "mutual_weight": ("directed", (0, 1)),
+    "negative_edge_cycle": ("undirected", ()),
+    "node_boundary": ("undirected", ([0, 1], [2, 3])),
+    "node_connected_component": ("undirected", (0,)),
+    "node_expansion": ("undirected", ([0, 1],)),
+    "normalized_cut_size": ("undirected", ([0, 1], [2, 3])),
+    "normalized_laplacian_matrix": ("undirected", ()),
+    "number_of_isolates": ("undirected", ()),
+    "out_degree_centrality": ("directed", ()),
+    "overall_reciprocity": ("directed", ()),
+    "pagerank": ("undirected", ()),
+    "reciprocity": ("directed", ()),
+    # Unweighted: NetworkX 3.6.1 does not ask for `reverse`'s edge data, so a weighted graph
+    # is declined there and answered on 3.7; the version is not what these tests are about.
+    "reverse": ("plain directed", ()),
+    "s_metric": ("undirected", ()),
+    "score_sequence": ("tournament", ()),
+    "single_source_bellman_ford_path_length": ("undirected", (0,)),
+    "single_source_shortest_path_length": ("undirected", (0,)),
+    "single_target_shortest_path_length": ("undirected", (0,)),
+    "square_clustering": ("undirected", ()),
+    "symmetric_difference": ("plain", (SECOND,)),
+    "tournament_matrix": ("tournament", ()),
+    "transitivity": ("undirected", ()),
+    "triangles": ("undirected", ()),
+    "union": ("undirected", (SECOND_DISJOINT,)),
+    "volume": ("undirected", ([0, 1],)),
+}

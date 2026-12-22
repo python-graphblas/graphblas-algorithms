@@ -1,51 +1,49 @@
 import itertools
 
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 
 __all__ = ["edge_boundary", "node_boundary"]
 
 
 def edge_boundary(G, nbunch1, nbunch2=None, data=False, keys=False, default=None):
-    # TODO: figure out data, keys, and default arguments and handle multigraph
-    # data=True will be tested in test_mst.py
+    # TODO: handle multigraph
     is_multigraph = G.is_multigraph()
-    # This may be wrong for multi-attributed graphs
     if data is True:
-        weight = "weight"
+        # NetworkX carries every edge attribute, under the input's own name.
+        requested = PRESERVE
     elif not data:
-        weight = None
+        requested = None
     else:
-        weight = data
-    G = to_graph(G, weight=weight)
+        requested = data
+    G = to_graph(G, weight=requested)
+    attribute = G._weight if data is True else requested
+    # A graph with no values has none to yield: `data=True` gives an empty mapping per edge
+    # and a named attribute the caller's default, as in NetworkX.
+    reads_values = bool(is_multigraph or (data and G._weight is not None))
     v1 = G.set_to_vector(nbunch1, ignore_extra=True)
     v2 = G.set_to_vector(nbunch2, ignore_extra=True)
-    result = algorithms.edge_boundary(G, v1, v2, is_weighted=is_multigraph or data)
-    rows, cols, vals = result.to_coo(values=is_multigraph or data)
+    result = algorithms.edge_boundary(G, v1, v2, is_weighted=reads_values)
+    rows, cols, vals = result.to_coo(values=reads_values)
     # Python scalars: NetworkX rejects a numpy scalar in a result.
-    rows = rows.tolist()
-    cols = cols.tolist()
-    if vals is not None:
-        vals = vals.tolist()
     id_to_key = G.id_to_key
-    if data:
-        it = zip(
-            (id_to_key[row] for row in rows),
-            (id_to_key[col] for col in cols),
-            # Unsure about this; data argument may mean *all* edge attributes
-            ({weight: val} for val in vals),
-            strict=True,
-        )
+    us = [id_to_key[row] for row in rows.tolist()]
+    vs = [id_to_key[col] for col in cols.tolist()]
+    values = None if vals is None else vals.tolist()
+    if not data:
+        it = zip(us, vs, strict=True)
+    elif data is True:
+        held = [{} for _ in us] if attribute is None else [{attribute: val} for val in values]
+        it = zip(us, vs, held, strict=True)
     else:
-        it = zip(
-            (id_to_key[row] for row in rows),
-            (id_to_key[col] for col in cols),
-            strict=True,
-        )
+        # A named attribute yields the value itself, not a mapping.
+        held = [default] * len(us) if values is None else values
+        it = zip(us, vs, held, strict=True)
     if is_multigraph:
         # Edge weights indicate number of times to repeat edges
         it = itertools.chain.from_iterable(
-            itertools.starmap(itertools.repeat, zip(it, vals, strict=True))
+            itertools.starmap(itertools.repeat, zip(it, values, strict=True))
         )
     return it
 

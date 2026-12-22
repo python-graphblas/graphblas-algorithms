@@ -374,9 +374,9 @@ def has_self_edges(G, mask=None):
 def to_directed_graph(G, weight=None, dtype=None):
     # We should do some sanity checks here to ensure we're returning a valid directed graph
     if isinstance(G, DiGraph):
-        return G
+        return _utils.drop_unrequested_values(G, weight)
     try:
-        return DiGraph(G)
+        return _utils.drop_unrequested_values(DiGraph(G), weight)
     except TypeError:
         pass
 
@@ -392,10 +392,10 @@ def to_directed_graph(G, weight=None, dtype=None):
 
 def to_graph(G, weight=None, dtype=None):
     if isinstance(G, (DiGraph, ga.Graph)):
-        return G
+        return _utils.drop_unrequested_values(G, weight)
     try:
         # Should we check if it can be undirected?
-        return DiGraph(G)
+        return _utils.drop_unrequested_values(DiGraph(G), weight)
     except TypeError:
         pass
 

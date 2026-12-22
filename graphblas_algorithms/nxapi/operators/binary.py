@@ -1,4 +1,5 @@
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import can_run
@@ -16,8 +17,8 @@ __all__ = [
 
 
 def union(G, H, rename=()):
-    G = to_graph(G)
-    H = to_graph(H)
+    G = to_graph(G, weight=PRESERVE)
+    H = to_graph(H, weight=PRESERVE)
     try:
         return algorithms.union(G, H, rename=rename)
     except algorithms.exceptions.GraphBlasAlgorithmException as e:
@@ -25,8 +26,8 @@ def union(G, H, rename=()):
 
 
 def disjoint_union(G, H):
-    G = to_graph(G)
-    H = to_graph(H)
+    G = to_graph(G, weight=PRESERVE)
+    H = to_graph(H, weight=PRESERVE)
     try:
         return algorithms.disjoint_union(G, H)
     except algorithms.exceptions.GraphBlasAlgorithmException as e:
@@ -71,8 +72,8 @@ def symmetric_difference(G, H):
 
 
 def compose(G, H):
-    G = to_graph(G)
-    H = to_graph(H)
+    G = to_graph(G, weight=PRESERVE)
+    H = to_graph(H, weight=PRESERVE)
     try:
         return algorithms.compose(G, H)
     except algorithms.exceptions.GraphBlasAlgorithmException as e:
@@ -96,8 +97,8 @@ def _without_edge_data(bound):
 
 @can_run(_without_edge_data)
 def full_join(G, H, rename=(None, None)):
-    G = to_graph(G)
-    H = to_graph(H)
+    G = to_graph(G, weight=PRESERVE)
+    H = to_graph(H, weight=PRESERVE)
     try:
         return algorithms.full_join(G, H, rename=rename)
     except algorithms.exceptions.GraphBlasAlgorithmException as e:

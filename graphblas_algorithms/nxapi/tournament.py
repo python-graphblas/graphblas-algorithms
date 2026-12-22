@@ -27,6 +27,7 @@ def score_sequence(G):
 @not_implemented_for("undirected")
 @not_implemented_for("multigraph")
 def tournament_matrix(G):
-    G = to_directed_graph(G)
+    # NetworkX declares `preserve_edge_attrs={"G": {"weight": 1}}`: a request for `weight`.
+    G = to_directed_graph(G, weight="weight")
     check_nodelist(G, None)
     return gb_io.to_scipy_sparse(algorithms.tournament_matrix(G))

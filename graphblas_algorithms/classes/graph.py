@@ -1,7 +1,7 @@
 from collections import defaultdict
 
 import graphblas as gb
-from graphblas import Matrix, Vector, select
+from graphblas import Matrix, Vector, monoid, select
 
 import graphblas_algorithms as ga
 
@@ -215,46 +215,49 @@ def has_self_edges(G, mask=None):
 
 
 def is_iso(G, mask=None):
-    A = G._A
     cache = G._cache
     if "is_iso" not in cache:
-        if "iso_value" in cache:
-            cache["is_iso"] = cache["iso_value"] is not None
-        else:
-            # SuiteSparse:GraphBLAS. `A` may still be iso-valued even if `A.ss.is_iso` is False.
-            # Should we check this or rely on `A.ss.is_iso` b/c it's fast and should usually work?
-            cache["is_iso"] = A.ss.is_iso
+        get_iso_value(G)
     return cache["is_iso"]
+
+
+def _uniform_value(G):
+    """The value every entry of `G._A` holds, as a Scalar, or None; `A` has entries."""
+    A = G._A
+    if A.dtype.name.startswith("FC"):  # no min or max for complex values
+        value = A.reduce_scalar(monoid.any).new()
+    else:
+        value, high = G.get_properties("min_element+ max_element+")
+        if value.value != high.value:
+            return None
+    # Also settles NaN, which a min and a max reduction skip.
+    return value if select.valuene(A, value).new().nvals == 0 else None
 
 
 def get_iso_value(G, mask=None):
     A = G._A
     cache = G._cache
     if "iso_value" not in cache:
-        if "is_iso" in cache:
-            if cache["is_iso"]:
-                # SuiteSparse:GraphBLAS
-                cache["iso_value"] = A.ss.iso_value
-            else:
-                cache["iso_value"] = None
-
-        # min_val, max_val = G.get_properties('min_element+ max_element+')
-        # SuiteSparse:GraphBLAS
-        elif A.ss.is_iso:
-            cache["iso_value"] = A.ss.iso_value
-            cache["is_iso"] = True
-        else:
+        if not A.nvals:
+            # An edgeless result of an operator can be stored iso, with no value to read.
             cache["iso_value"] = None
-            cache["is_iso"] = False
+        elif A.ss.is_iso:  # SuiteSparse:GraphBLAS
+            cache["iso_value"] = A.ss.iso_value
+        else:
+            # SuiteSparse stores a uniform matrix iso only when it knows it is: not one built
+            # from a list of values, nor (in some python-graphblas versions) an undirected
+            # graph with a self-loop converted from NetworkX.
+            cache["iso_value"] = _uniform_value(G)
+        cache["is_iso"] = cache["iso_value"] is not None
     return cache["iso_value"]
 
 
 def to_undirected_graph(G, weight=None, dtype=None):
     # We should do some sanity checks here to ensure we're returning a valid undirected graph
     if isinstance(G, Graph):
-        return G
+        return _utils.drop_unrequested_values(G, weight)
     try:
-        return Graph(G)
+        return _utils.drop_unrequested_values(Graph(G), weight)
     except TypeError:
         pass
 

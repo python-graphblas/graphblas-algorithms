@@ -30,7 +30,8 @@ def _unweighted_only(bound):
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 def bethe_hessian_matrix(G, r=None, nodelist=None):
-    G = to_undirected_graph(G)
+    # NetworkX reads `weight` here without a parameter for it.
+    G = to_undirected_graph(G, weight="weight")
     # No null-graph check: NetworkX divides by zero deriving `r` first, and so does the kernel.
     check_nodelist(G, nodelist, null_graph=False)
     return gb_io.to_scipy_sparse(linalg.bethe_hessian_matrix(G, r=r, nodelist=nodelist))
