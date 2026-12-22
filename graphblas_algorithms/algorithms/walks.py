@@ -1,6 +1,8 @@
 from graphblas import Vector, monoid, unary
 from graphblas.semiring import plus_first
 
+from ._helpers import as_graph
+
 __all__ = ["number_of_walks"]
 
 
@@ -11,6 +13,7 @@ def number_of_walks(G, length):
     result is an INT64 Matrix with no entry where there is no walk; the walks from a node are in
     its row. Raises OverflowError if a count would reach 2**63.
     """
+    G = as_graph(G)
     A = G._A
     X = Vector.from_scalar(1, A.nrows, dtype=int).diag(name="number_of_walks")
     if length == 0 or A.nvals == 0:
