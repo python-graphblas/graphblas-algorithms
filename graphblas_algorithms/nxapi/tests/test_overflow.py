@@ -348,25 +348,15 @@ def test_uint64_weights_from_2_63_raise_in_sums(name):
         sum_of(name, from_matrix(star([2**63, 1]), dtypes.UINT64))
 
 
-# The eccentricity names: lengths as the bellman_ford names find them, and `usebounds` adds two.
-ECCENTRICITY = {
-    "eccentricity": lambda f, G, **kw: f(G, weight="weight", **kw),
-    "diameter": lambda f, G, **kw: f(G, weight="weight", **kw),
-    "radius": lambda f, G, **kw: f(G, weight="weight", **kw),
-    "center": lambda f, G, **kw: f(G, weight="weight", **kw),
-    "periphery": lambda f, G, **kw: f(G, weight="weight", **kw),
-    "diameter, bounded": lambda f, G, **kw: f(G, weight="weight", usebounds=True, **kw),
-    "radius, bounded": lambda f, G, **kw: f(G, weight="weight", usebounds=True, **kw),
-    "center, bounded": lambda f, G, **kw: f(G, weight="weight", usebounds=True, **kw),
-    "periphery, bounded": lambda f, G, **kw: f(G, weight="weight", usebounds=True, **kw),
-}
+# The eccentricity names: lengths as the bellman_ford names find them, and the bounds add two.
+ECCENTRICITY = ["center", "diameter", "eccentricity", "periphery", "radius"]
 
 
 def eccentricity_call(name, G, **kw):
-    return plain(ECCENTRICITY[name](getattr(nx, name.split(",")[0]), G, **kw))
+    return plain(getattr(nx, name)(G, weight="weight", **kw))
 
 
-@pytest.mark.parametrize("name", sorted(ECCENTRICITY))
+@pytest.mark.parametrize("name", ECCENTRICITY)
 def test_eccentricities_just_below_the_bound_are_networkx_s(name):
     want = eccentricity_call(name, below(), backend="networkx")
     assert eccentricity_call(name, below(), backend="graphblas") == want
@@ -374,7 +364,7 @@ def test_eccentricities_just_below_the_bound_are_networkx_s(name):
         assert eccentricity_call(name, below()) == want
 
 
-@pytest.mark.parametrize("name", sorted(ECCENTRICITY))
+@pytest.mark.parametrize("name", ECCENTRICITY)
 @pytest.mark.parametrize("value", [2**60, 2**61, 2**61 + 1])
 def test_eccentricities_at_the_bound_raise(name, value):
     """At 2**61 every length fits, but the bounds add two of them: `periphery` answered [0]."""
@@ -388,10 +378,10 @@ def test_eccentricity_called_directly_raises():
     with pytest.raises(OverflowError):
         ga.eccentricity(convert(AT["at the bound"]()))
     with pytest.raises(OverflowError):
-        ga.periphery(convert(AT["at the bound"]()), usebounds=True)
+        ga.periphery(convert(AT["at the bound"]()))
 
 
-@pytest.mark.parametrize("name", sorted(ECCENTRICITY))
+@pytest.mark.parametrize("name", ECCENTRICITY)
 @pytest.mark.parametrize("dtype", ["int8", "uint32"])
 def test_eccentricities_of_smaller_integer_types_are_added_in_64_bits(name, dtype):
     kind, weights = SMALL[dtype]

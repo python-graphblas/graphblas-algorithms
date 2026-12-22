@@ -49,12 +49,9 @@ _NEGATIVE_EDGES = (
     'NetworkX\'s Dijkstra raises "Contradictory paths found".'
 )
 
-_ECCENTRICITY_BOUNDS = (
-    "`usebounds` bounds the eccentricities on an undirected graph whose lengths are integers;\n"
-    "elsewhere every one is computed. The null graph is left to NetworkX.\n"
-    + _NEGATIVE_EDGES
-    + "\n"
-    + _PATH_OVERFLOW
+_USEBOUNDS = (
+    "`usebounds` makes no difference: bounds are always used on an undirected graph without\n"
+    "weights or with integer weights, and never elsewhere."
 )
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
@@ -62,10 +59,8 @@ _ECCENTRICITY_BOUNDS = (
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
     "average_shortest_path_length": (
-        'A `method` other than None, "unweighted", "dijkstra" and "bellman-ford" is left to\n'
-        'NetworkX. Lengths are Bellman-Ford\'s, with `method="dijkstra"` too, so a negative edge\n'
-        "without a negative cycle is answered where NetworkX's Dijkstra raises\n"
-        '"Contradictory paths found".'
+        '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\n'
+        "Negative edges are allowed when there is no negative cycle."
     ),
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
@@ -81,14 +76,10 @@ _ADDITIONAL_DOCS = {
         "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
         "`sort_neighbors` is left to NetworkX."
     ),
-    "center": _ECCENTRICITY_BOUNDS,
+    "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
     "cut_size": _SUM_OVERFLOW + ".",
-    "diameter": _ECCENTRICITY_BOUNDS,
-    "eccentricity": "A precomputed `sp`, and the null graph, are left to NetworkX.\n"
-    + _NEGATIVE_EDGES
-    + "\n"
-    + _PATH_OVERFLOW,
+    "diameter": _USEBOUNDS,
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
         'cycle is answered where NetworkX\'s Dijkstra raises "Contradictory paths found", and the\n'
@@ -98,14 +89,13 @@ _ADDITIONAL_DOCS = {
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
     "harmonic_centrality": _NEGATIVE_EDGES,
-    "harmonic_diameter": "A precomputed `sp` is left to NetworkX.\n" + _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
-    "periphery": _ECCENTRICITY_BOUNDS,
-    "radius": _ECCENTRICITY_BOUNDS,
+    "periphery": _USEBOUNDS,
+    "radius": _USEBOUNDS,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
 }
