@@ -48,7 +48,8 @@ _SUM_OVERFLOW = (
 )
 _NEGATIVE_EDGES = (
     "Lengths are Bellman-Ford's, so a negative edge without a negative cycle is answered where\n"
-    'NetworkX\'s Dijkstra raises "Contradictory paths found".'
+    'NetworkX\'s Dijkstra raises "Contradictory paths found". An edge\n'
+    "with a weight of NaN is not used."
 )
 
 _USEBOUNDS = (
@@ -62,6 +63,11 @@ _ISOLATED = (
 )
 
 _CHANGES = "A change to the graph while the result is being read is not noticed."
+
+_CONSTANT_DEGREE = "The result is nan if all edges start, or all end, at nodes of the same degree."
+_ROUNDED_DEGREES = (
+    "With float weights, rounding can make equal weighted degrees count as different."
+)
 
 _ONE_PATH = "Where there are several shortest paths, the one returned may differ from NetworkX's."
 
@@ -143,6 +149,22 @@ _ADDITIONAL_DOCS = {
     "topological_sort": _CHANGES,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES,
+    "all_pairs_dijkstra_path_length": _NEGATIVE_EDGES,
+    "degree_assortativity_coefficient": _CONSTANT_DEGREE,
+    "degree_mixing_dict": f"The degrees are in increasing order. {_ROUNDED_DEGREES}",
+    "degree_mixing_matrix": (
+        "Without ``mapping``, the degrees are in increasing order.\n" + _ROUNDED_DEGREES
+    ),
+    "degree_pearson_correlation_coefficient": _CONSTANT_DEGREE,
+    "dijkstra_path_length": _NEGATIVE_EDGES,
+    "laplacian_centrality": (
+        "Directed graphs are not supported. With negative weights the values differ from\n"
+        "NetworkX, which takes the absolute value of a weight where it removes an edge."
+    ),
+    "multi_source_dijkstra_path_length": _NEGATIVE_EDGES,
+    "node_degree_xy": f"The pairs are in increasing order. {_ROUNDED_DEGREES}",
+    "simrank_similarity": 'A NetworkX graph with an edge "weight" other than 1 is not supported.',
+    "single_source_dijkstra_path_length": _NEGATIVE_EDGES,
 }
 
 # A graph these names return is rebuilt from one matrix, which holds its values in one type.

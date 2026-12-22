@@ -19,8 +19,9 @@ It may be used directly or as an experimental
 
 Why use GraphBLAS Algorithms? Because it is _fast_, _flexible_, and _familiar_ by using the NetworkX API.
 
-Are we missing any [algorithms](#Plugin-Algorithms) that you want?
+Are we missing any [algorithms](#plugin-algorithms) that you want?
 [Please let us know!](https://github.com/python-graphblas/graphblas-algorithms/issues)
+Or [help us add them](#contributing).
 <br>
 <img src="https://raw.githubusercontent.com/python-graphblas/graphblas-algorithms/main/docs/_static/img/graphblas-vs-networkx.png" alt="GraphBLAS vs NetworkX" title="Even faster than scipy.sparse!" width="640" />
 <br>
@@ -110,6 +111,9 @@ original graph. To convert to a NetworkX Graph, use:
 T5.to_networkx()
 ```
 
+A `ga.Graph` can also be read as it is. It has `nodes`, `edges`, `adj`, `degree` and the other
+attributes and methods that read a `nx.Graph`, but none that change one.
+
 Note that even with the conversions to and from `ga.Graph`, this example still runs 10x
 faster than using the native NetworkX k-truss implementation. Speed improvements scale
 with graph size, so larger graphs will see an even larger speed-up relative to NetworkX.
@@ -146,6 +150,19 @@ dispatch pattern shown above.
 
 ```
 graphblas_algorithms.nxapi
+├── assortativity
+│   ├── connectivity
+│   │   └── average_degree_connectivity
+│   ├── correlation
+│   │   ├── degree_assortativity_coefficient
+│   │   └── degree_pearson_correlation_coefficient
+│   ├── mixing
+│   │   ├── degree_mixing_dict
+│   │   └── degree_mixing_matrix
+│   ├── neighbor_degree
+│   │   └── average_neighbor_degree
+│   └── pairs
+│       └── node_degree_xy
 ├── bipartite
 │   ├── basic
 │   │   ├── color
@@ -163,6 +180,10 @@ graphblas_algorithms.nxapi
 ├── boundary
 │   ├── edge_boundary
 │   └── node_boundary
+├── bridges
+│   ├── bridges
+│   ├── has_bridges
+│   └── local_bridges
 ├── centrality
 │   ├── betweenness
 │   │   ├── betweenness_centrality
@@ -185,8 +206,10 @@ graphblas_algorithms.nxapi
 │   │   └── group_out_degree_centrality
 │   ├── harmonic
 │   │   └── harmonic_centrality
-│   └── katz
-│       └── katz_centrality
+│   ├── katz
+│   │   └── katz_centrality
+│   └── laplacian
+│       └── laplacian_centrality
 ├── cluster
 │   ├── average_clustering
 │   ├── clustering
@@ -209,6 +232,11 @@ graphblas_algorithms.nxapi
 │   │   ├── attracting_components
 │   │   ├── is_attracting_component
 │   │   └── number_attracting_components
+│   ├── biconnected
+│   │   ├── articulation_points
+│   │   ├── biconnected_component_edges
+│   │   ├── biconnected_components
+│   │   └── is_biconnected
 │   ├── connected
 │   │   ├── connected_components
 │   │   ├── is_connected
@@ -354,10 +382,16 @@ graphblas_algorithms.nxapi
 │   │   └── single_target_shortest_path_length
 │   └── weighted
 │       ├── all_pairs_bellman_ford_path_length
+│       ├── all_pairs_dijkstra_path_length
 │       ├── bellman_ford_path
 │       ├── bellman_ford_path_length
+│       ├── dijkstra_path_length
+│       ├── multi_source_dijkstra_path_length
 │       ├── negative_edge_cycle
-│       └── single_source_bellman_ford_path_length
+│       ├── single_source_bellman_ford_path_length
+│       └── single_source_dijkstra_path_length
+├── similarity
+│   └── simrank_similarity
 ├── simple_paths
 │   └── is_simple_path
 ├── smetric
@@ -397,3 +431,11 @@ graphblas_algorithms.nxapi
 ```
 
 [//]: # "End auto-generated code"
+
+## Contributing
+
+Contributions are welcome, from bug reports to new algorithms, and so is the help of coding agents.
+[CONTRIBUTING.md](https://github.com/python-graphblas/graphblas-algorithms/blob/main/CONTRIBUTING.md)
+says how to set up and what we look for, and
+[AGENTS.md](https://github.com/python-graphblas/graphblas-algorithms/blob/main/AGENTS.md) is the short
+guide to the code, for agents and people alike.

@@ -56,6 +56,13 @@ def floyd_warshall_predecessor_and_distance(G, is_weighted=False):
             # Weights of zero or less: walk from `u` so that the predecessors make no cycle
             p[:] = -1
             _walk(p, u, rows[is_tight], cols[is_tight])
+            while (p[reached] < 0).any():
+                # Rounding round a cycle of weight 0 left no such edge to these nodes. Of the
+                # edges to them, take the one that comes closest.
+                edges = np.flatnonzero((p[rows] >= 0) & (p[cols] < 0))
+                edge = edges[np.nanargmin(d[rows[edges]] + weights[edges] - d[cols[edges]])]
+                p[cols[edge]] = rows[edge]
+                _walk(p, u, rows[is_tight], cols[is_tight])
         p[u] = -1
     loops = G.get_property("diag").to_coo(values=False)[0]
     P[loops, loops] = loops
