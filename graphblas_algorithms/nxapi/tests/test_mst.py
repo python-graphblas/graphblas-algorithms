@@ -115,8 +115,10 @@ def test_forests_of_groups(seed):
     groups = rng.random((12, len(G))) < 0.4
     groups[3] = False
     row, col = groups.nonzero()
-    B = Matrix.from_coo(row, col, False, nrows=12, ncols=len(G))
+    B = Matrix.from_coo(row, col, 0, nrows=12, ncols=len(G))
     forests = ga.algorithms.minimum_spanning_forests(H, B)
+    dense = Matrix.from_dense(groups)  # a False for each node that is not a member
+    assert ga.algorithms.minimum_spanning_forests(H, dense).isequal(forests)
     group, node, parent = forests.to_coo()
     assert np.array_equal(forests.to_dense(-1) >= 0, groups)  # an entry for each member
     edges = node != parent
