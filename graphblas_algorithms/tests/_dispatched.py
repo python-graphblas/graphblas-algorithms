@@ -130,6 +130,8 @@ CALLS = {
     "conductance": ("undirected", ([0, 1], [2, 3])),
     "connected_components": ("undirected", ()),
     "constraint": ("undirected", ()),
+    "contracted_edge": ("cycle", ((0, 1),)),
+    "contracted_nodes": ("cycle", (0, 1)),
     "core_number": ("undirected", ()),
     "cut_size": ("undirected", ([0, 1], [2, 3])),
     "dag_longest_path": ("dag", ()),
@@ -283,6 +285,8 @@ CALLS = {
     "predecessor": ("undirected", (0,)),
     "preferential_attachment": ("undirected", ([(0, 1), (0, 4)],)),
     "ra_index_soundarajan_hopcroft": ("undirected", ([],)),
+    # By default its node data has graphs, which are equal only if they are the same object
+    "quotient_graph": ("undirected", ([{0, 1}, {2, 3, 4}], None, lambda block: {"n": len(block)})),
     "radius": ("tournament", ()),
     "reciprocity": ("directed", ()),
     "remove_node_attributes": ("undirected", ("colour",)),

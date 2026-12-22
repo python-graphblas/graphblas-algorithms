@@ -70,6 +70,15 @@ def _join(*notes):
     return "\n\n".join(notes)
 
 
+_CONTRACTED = _join(
+    _EDGE_DATA,
+    "``copy=False`` is not supported. If two edges become one, ``store_contraction_as`` must be "
+    "None.",
+    "If several edges become the self-loop of ``u``, the one it takes its data from may differ "
+    "from NetworkX's.",
+)
+
+
 # Notes NetworkX shows under its own documentation of a function: what is not supported, and
 # results that visibly differ. They are reStructuredText, with a blank line between two points.
 # Leave out what NetworkX does too, and what an error message says when it happens.
@@ -104,6 +113,8 @@ _ADDITIONAL_DOCS = {
     "compose_all": _join(_EDGE_DATA, _BARE_EDGES),
     "condensation": "The components may be numbered in a different order from NetworkX's.",
     "constraint": f"If the graph is directed or has self-loops, {_NODES}",
+    "contracted_edge": _CONTRACTED,
+    "contracted_nodes": _CONTRACTED,
     "dag_longest_path": "Among several longest paths, the one returned may differ from NetworkX's.",
     "degree_mixing_dict": _ROUNDED,
     "degree_mixing_matrix": _join(
@@ -161,6 +172,11 @@ _ADDITIONAL_DOCS = {
     "node_redundancy": _LOOPS_IGNORED,
     "periphery": _NEGATIVE,
     "predecessor": "The predecessors of a node may be in a different order from NetworkX's.",
+    "quotient_graph": _join(
+        "``edge_relation``, ``edge_data`` and ``create_using`` are not supported.",
+        "NetworkX graphs with node data, or edge data other than ``weight``, are not supported "
+        "unless ``node_data`` is given.",
+    ),
     "radius": _NEGATIVE,
     "reverse": _EDGE_DATA,
     "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
