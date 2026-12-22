@@ -77,6 +77,20 @@ def test_walk_changes_ways_and_back():
     assert (level.to_dict(), parent.to_dict()) == expected(G, [0], None, None, "out")
 
 
+def test_hubs_on_a_long_path_do_not_keep_the_walk_from_scipy(monkeypatch):
+    """GraphBLAS takes the level of each hub, and the nodes between two hubs are few."""
+    calls = []
+    finish = _bfs._walk_in_scipy
+    monkeypatch.setattr(_bfs, "_walk_in_scipy", lambda *args: calls.append(finish(*args)))
+    G = nx.path_graph(4000)
+    for hub in range(400, 4000, 400):
+        G.add_edges_from((hub, (hub, leaf)) for leaf in range(600))
+    G = nx.convert_node_labels_to_integers(G)
+    level, parent = _bfs.walk(ga.Graph.from_networkx(G), [0], with_parent=True)
+    assert len(calls) == 1
+    assert (level.to_dict(), parent.to_dict()) == expected(G, [0], None, None, "out")
+
+
 @pytest.mark.parametrize("directed", [False, True])
 @pytest.mark.parametrize("max_level", [None, 1.5, 0])
 def test_walk_each_is_a_walk_from_each(directed, max_level):
