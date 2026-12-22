@@ -3,12 +3,16 @@ from itertools import pairwise
 import numpy as np
 from graphblas import Matrix, Vector
 
+from graphblas_algorithms.classes.digraph import DiGraph
+
 from .._bfs import by_level, walk
 
 __all__ = [
     "bfs_edges",
+    "bfs_labeled_edges",
     "bfs_layers",
     "bfs_successors",
+    "bfs_tree",
     "descendants_at_distance",
 ]
 
@@ -85,6 +89,39 @@ def bfs_successors(G, source, *, depth_limit=None, sort_neighbors=None):
     for node, start, stop in zip(names[1:].tolist(), starts[1:-1], starts[2:], strict=True):
         if start < stop:
             yield node, children[start:stop]
+
+
+def bfs_tree(G, source, *, reverse=False, depth_limit=None, sort_neighbors=None):
+    """The tree of `bfs_edges` as a DiGraph, with its nodes in the order of the walk."""
+    nodes, parents = _tree(G, source, depth_limit, sort_neighbors, reverse=reverse)
+    k = len(nodes)
+    A = Matrix.from_coo(_places(G, nodes)[parents[1:]], np.arange(1, k), True, nrows=k, ncols=k)
+    names = G.keys_by_id()[nodes].tolist()
+    return DiGraph(A, key_to_id=dict(zip(names, range(k), strict=True)))
+
+
+def bfs_labeled_edges(G, sources):
+    """`(tails, heads, labels)`: the edges out of each node a search from `sources` reaches.
+
+    `sources` is a list of nodes. The first two arrays hold ids and the last strings: "tree" for
+    the edge a node was first reached by, "level" for an edge between nodes equally far from the
+    sources, "forward" for any other edge to a node farther away, and "reverse" for one to a
+    nearer node. An undirected graph's edges are given once, so none is "reverse".
+    """
+    level, parent = walk(G, G.list_to_ids(sources), with_parent=True)
+    starts, nodes, parents = by_level(level, parent)
+    places = _places(G, nodes)
+    depths = np.repeat(np.arange(len(starts) - 1), np.diff(starts.astype(np.int64)))
+    # From here on a node is its place in the walk
+    tails, heads, _ = G._A[nodes, :].new().to_coo(values=False)
+    heads = places[heads]
+    farther = np.sign(depths[heads] - depths[tails])
+    labels = np.array(["level", "forward", "reverse"], object)[farther]
+    labels[(places[parents][heads] == tails) & (farther == 1)] = "tree"
+    if not G.is_directed():
+        once = (farther == 1) | ((farther == 0) & (tails <= heads))
+        tails, heads, labels = tails[once], heads[once], labels[once]
+    return nodes[tails], nodes[heads], labels
 
 
 def bfs_layers(G, sources):
