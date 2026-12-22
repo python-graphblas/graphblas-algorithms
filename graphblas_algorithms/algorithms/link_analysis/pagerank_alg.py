@@ -223,6 +223,30 @@ def google_matrix(
     dangling=None,
     name="google_matrix",
 ) -> Matrix:
+    """The chance that PageRank's random walk goes from each node to each other in one step.
+
+    With probability `alpha` the walk follows an outgoing edge, each as likely as its weight says,
+    and otherwise it starts again at a random node. The result is a float Matrix whose rows add up
+    to 1, and a missing entry is 0. It has all `n**2` entries unless `personalization` is given.
+    `pagerank` finds its answer without it.
+
+    Parameters
+    ----------
+    personalization : Vector, optional
+        How likely each node is as a place to start again. A missing entry is 0. By default all
+        nodes are as likely.
+    nodelist : list, optional
+        The labels of the nodes to take, in the order of the rows. By default it is all of them.
+        Edges to other nodes then do not count.
+    dangling : Vector, optional
+        How likely each node is to come next where the walk would follow an edge and there is none.
+        By default this is as for starting again.
+
+    Raises
+    ------
+    ZeroDivisionError
+        If the values of `personalization` add up to 0.
+    """
     A = G._A
     ids = G.list_to_ids(nodelist)
     if ids is not None:
