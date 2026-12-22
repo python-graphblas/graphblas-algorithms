@@ -375,9 +375,11 @@ def test_id_to_key_must_be_a_sequence(cls, labels):
 
 @each_class
 def test_values_that_are_no_numbers_are_refused(cls):
-    for values in [["5"], "5", np.array(["2026-01-01"], "M8[D]"), [None]]:
-        with pytest.raises(TypeError, match="values of edges must be numbers"):
+    for values in [["5"], "5", np.array(["2026-01-01"], "M8[D]"), np.array([1j, "a"], object)[1:]]:
+        with pytest.raises(TypeError, match="values must be numbers; got"):
             cls.from_coo([0], [1], values)
+    with pytest.raises(ValueError, match="values has None at position 0"):
+        cls.from_coo([0], [1], [None])
     assert cls.from_coo([0], [1], np.array([5], object)).matrix.dtype == int
 
 
@@ -492,3 +494,43 @@ def test_a_masked_entry_is_a_missing_value(cls):
         with pytest.raises(ValueError, match="values has masked entries"):
             make([1, 2], [2, 3], masked)
         assert make([0, 1], [1, 2], np.ma.array([1, 2])).number_of_edges() == 2
+
+
+BIG = 2**53 + 1  # a float cannot hold it
+
+
+@each_class
+@pytest.mark.parametrize("values", [[BIG, 0.5], [0.5, BIG], [2**64 - 1, -1], [1, 2**70], [BIG, 1j]])
+def test_no_integer_is_rounded(cls, values):
+    for column in [values, np.array(values, object)]:
+        with pytest.raises(ValueError, match="which would be rounded"):
+            cls.from_coo([0, 1], [1, 2], column)
+
+
+@each_class
+def test_integers_that_fit_are_kept(cls):
+    for values in [
+        [BIG, 1],
+        [2**53, 0.5],
+        [2**63, 2**64 - 2**11],
+        [True, 2.5],
+        [np.True_, 2.5],
+        [3, np.nan],
+    ]:
+        for column in [values, np.array(values, object)]:
+            G = cls.from_coo([0, 1], [1, 2], column)
+            got = [G.matrix[0, 1].new().value, G.matrix[1, 2].new().value]
+            np.testing.assert_equal(got, values)
+
+
+def test_errors_name_the_column():
+    pd = pytest.importorskip("pandas")
+    df = pd.DataFrame({"from": ["a", None], "to": ["b", "c"], "w": pd.array([BIG, None], "Int64")})
+    with pytest.raises(
+        ValueError, match=r"source \(the column 'from'\) has no label at position 1"
+    ):
+        Graph.from_edges(df["from"], df["to"])
+    with pytest.raises(ValueError, match=r"values \(the column 'w'\) has <NA> at position 1"):
+        Graph.from_edges(df["to"], df["to"], df["w"])
+    with pytest.raises(TypeError, match=r"values \(the column 'to'\) must be numbers; got 'b'"):
+        Graph.from_edges(df["to"], df["to"], df["to"])

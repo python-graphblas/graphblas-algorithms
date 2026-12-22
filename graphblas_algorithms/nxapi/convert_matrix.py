@@ -32,28 +32,15 @@ def from_pandas_edgelist(
         raise NetworkXError(f"Invalid edge_attr argument: No columns found with name: {names}")
     if len(names) > 1:
         raise NotImplementedError(
-            f"A GraphBLAS matrix holds one value for each edge, not several: {list(names)}"
+            f"A GraphBLAS graph holds one value for each edge. Pass one name of {list(names)} as "
+            "`edge_attr`, or None"
         )
     [name] = names
     try:
         values = df[name]
     except (KeyError, TypeError) as err:
         raise NetworkXError(f"Invalid edge_attr argument: {edge_attr}") from err
-    if _has_gaps(values):
-        raise NotImplementedError(f"The column {name!r} lacks a value for some edge")
     return make_graph(cls.from_edges, df[source], df[target], values, weight=name)
-
-
-def _has_gaps(values):
-    """Whether a column has a missing value that NumPy would turn into NaN, such as `pd.NA`."""
-    if isinstance(getattr(values, "dtype", None), np.dtype | None):
-        return False
-    array = np.asarray(values)
-    return (
-        array.dtype.kind == "f"
-        and np.isnan(array).any()
-        and not all(isinstance(value, float | np.floating) for value in values)
-    )
 
 
 def from_scipy_sparse_array(A, parallel_edges=False, create_using=None, edge_attribute="weight"):
@@ -81,7 +68,7 @@ def from_numpy_array(
     if n != m:
         raise NetworkXError(f"Adjacency matrix not square: nx,ny={A.shape}")
     if A.dtype.kind not in "biufc":
-        raise NotImplementedError(f"The values of edges must be numbers; got {A.dtype}")
+        raise NotImplementedError(f"The array must be of numbers; got the type {A.dtype}")
     if nodelist is not None and len(nodelist) != n:
         raise ValueError("nodelist must have the same length as A.shape[0]")
     is_edge = A == A if nonedge != nonedge else A != nonedge  # noqa: PLR0124, SIM300 (NaN)

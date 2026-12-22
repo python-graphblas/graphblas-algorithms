@@ -91,7 +91,8 @@ def test_from_pandas_edgelist_with_missing_values():
     for dtype in ["Int64", "Float64"]:
         _same(nx.from_pandas_edgelist, df.assign(w=pd.array([1, 2, 3], dtype=dtype)), edge_attr="w")
         gap = df.assign(w=pd.array([1, None, 3], dtype=dtype))
-        G = _left_to_networkx(nx.from_pandas_edgelist, gap, edge_attr="w", reason="lacks a value")
+        reason = "values (the column 'w') has <NA> at position 1. Drop"
+        G = _left_to_networkx(nx.from_pandas_edgelist, gap, edge_attr="w", reason=reason)
         assert G[1][2]["w"] is pd.NA
     G = nx.from_pandas_edgelist(df.assign(w=[1, np.nan, 3]), edge_attr="w", backend="graphblas")
     assert np.isnan(G[1][2]["w"])
@@ -109,11 +110,12 @@ def test_from_pandas_edgelist_errors():
 @pytest.mark.parametrize(
     ("column", "options", "reason"),
     [
-        ([1, 2], {"edge_attr": ["w", "source"]}, "one value for each edge"),
-        ([1, 2], {"create_using": nx.MultiGraph}, "must be the class"),
-        (["x", "y"], {"edge_attr": "w"}, "must be numbers"),
-        ([1, 2**70], {"edge_attr": "w"}, "must be numbers"),
-        ([None, "a"], {"target": "w"}, "a missing value"),
+        ([1, 2], {"edge_attr": ["w", "source"]}, "Pass one name of ['w', 'source'] as `edge_attr`"),
+        ([1, 2], {"create_using": nx.MultiGraph}, "Pass the class `nx.Graph` or `nx.DiGraph`"),
+        (["x", "y"], {"edge_attr": "w"}, "(the column 'w') must be numbers; got 'x'"),
+        ([1, None], {"edge_attr": "w"}, "(the column 'w') has None at position 1"),
+        ([2**53 + 1, 0.5], {"edge_attr": "w"}, "(the column 'w') has the integer 9007199254740993"),
+        ([None, "a"], {"target": "w"}, "target (the column 'w') has no label at position 0"),
     ],
 )
 def test_from_pandas_edgelist_leaves_the_rest_to_networkx(column, options, reason):
@@ -127,7 +129,7 @@ def test_a_graph_to_fill_is_filled_by_networkx():
     df = pd.DataFrame({"source": [0], "target": [1]})
     G = nx.DiGraph([(7, 8)])
     result = _left_to_networkx(
-        nx.from_pandas_edgelist, df, create_using=G, reason="fills a graph that is given"
+        nx.from_pandas_edgelist, df, create_using=G, reason="a graph that is given cannot be filled"
     )
     assert result is G
     assert list(G.edges) == [(0, 1)]
@@ -191,7 +193,7 @@ def test_from_numpy_array_errors():
     with pytest.raises(ValueError, match="same length"):
         nx.from_numpy_array(np.ones((2, 2)), nodelist=[0], backend="graphblas")
     pairs = np.ones((2, 2), [("a", int), ("b", int)])
-    _left_to_networkx(nx.from_numpy_array, pairs, reason="must be numbers")
+    _left_to_networkx(nx.from_numpy_array, pairs, reason="must be of numbers")
     _left_to_networkx(nx.from_numpy_array, np.ones((2, 2)), nodelist=[5, 5], reason="more than one")
 
 
