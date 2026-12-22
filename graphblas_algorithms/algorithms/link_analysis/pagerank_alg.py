@@ -380,6 +380,8 @@ def google_matrix(
     to 1, and a missing entry is 0. It has all `n**2` entries unless `personalization` is given.
     `pagerank` finds its answer without it.
 
+    Both Vectors are in the row order of `G`, also with a `nodelist`.
+
     Parameters
     ----------
     personalization : Vector, optional
@@ -395,7 +397,7 @@ def google_matrix(
     Raises
     ------
     ZeroDivisionError
-        If the values of `personalization` add up to 0.
+        If the values of `personalization` add up to 0, or those of `dangling` where it is used.
     """
     A = G._A
     ids = G.list_to_ids(nodelist)
