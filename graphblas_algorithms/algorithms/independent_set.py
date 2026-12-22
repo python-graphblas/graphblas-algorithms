@@ -70,8 +70,8 @@ def greedy_color(G, *, largest_first=True, seed=None):
         order = np.argsort(without - 2 * with_loop, kind="stable")  # a loop has two ends
     else:
         order = np.random.default_rng(seed).permutation(len(G))
-    # One node at a time. Coloring all at once whose earlier neighbors are done is no faster on most
-    # graphs, and a thousand times slower on a long path.
+    # One node at a time. Rounds that color every node whose earlier neighbors are done are no faster
+    # on most graphs, and a thousand times slower on a long path.
     indptr, indices, _ = G._A.to_csr()
     color = [-1] * len(G)
     rows = zip(order.tolist(), indptr[order].tolist(), indptr[order + 1].tolist(), strict=True)
