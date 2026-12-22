@@ -10,15 +10,11 @@ from .graph import Graph, _from_networkx
 def to_graph(G, weight=None, dtype=None, node_attrs=()):
     """`G` as the functions of `nxapi` read it: with its values only if `weight` names them.
 
-    `G` is a graph of this package or of NetworkX, or the Matrix of a directed graph.
+    `G` is a graph of this package or of NetworkX.
     """
     if not isinstance(G, Graph):
-        import networkx as nx
-
-        if isinstance(G, nx.Graph):
-            cls = DiGraph if G.is_directed() else Graph
-            return cls.from_networkx(G, weight=weight, dtype=dtype, node_attrs=node_attrs)
-        G = DiGraph(G)
+        cls = DiGraph if G.is_directed() else Graph
+        return cls.from_networkx(G, weight=weight, dtype=dtype, node_attrs=node_attrs)
     G = _utils.drop_unrequested_values(G, weight)
     if (
         dtype is not None

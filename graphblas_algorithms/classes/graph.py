@@ -9,10 +9,10 @@ from ._adjacency import Adjacency, Nodes
 
 
 def to_undirected_graph(G, weight=None, dtype=None, node_attrs=()):
-    """`to_graph` for an undirected graph, or the Matrix of one."""
+    """`to_graph` for an undirected graph."""
     from .digraph import to_graph
 
-    G = to_graph(Graph(G) if isinstance(G, Matrix) else G, weight, dtype, node_attrs)
+    G = to_graph(G, weight, dtype, node_attrs)
     if G.is_directed():
         raise TypeError("Expected an undirected graph")
     return G
