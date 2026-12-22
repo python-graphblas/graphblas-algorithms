@@ -1,5 +1,5 @@
 from .assortativity import *
-from .bipartite import is_bipartite
+from .bipartite import is_bipartite, projected_graph
 from .boundary import *
 from .bridges import *
 from .centrality import *

@@ -1,6 +1,8 @@
 from graphblas import binary, dtypes, monoid, select, unary
 from graphblas.semiring import any_times, plus_times
 
+from ._helpers import as_graph
+
 __all__ = ["constraint", "effective_size", "mutual_weight"]
 
 
@@ -9,6 +11,7 @@ def mutual_weight(G, u, v):
 
     An edge or node that is not there adds 0. So an undirected edge's weight counts twice.
     """
+    G = as_graph(G)
     key_to_id = G._key_to_id
     if u not in key_to_id or v not in key_to_id:
         return 0
@@ -24,7 +27,7 @@ def _ties(G, mask):
     A tie is the weight between two nodes in both directions. The rows of a node whose only tie is
     to itself, and of one not in `mask`, are left out of the last matrix.
     """
-    A = G._A if G._weight is not None else unary.one(G._A).new()
+    A = G._A
     if G.is_directed():
         ties = binary.plus[dtypes.FP64](A | A.T).new()
     else:
@@ -43,6 +46,7 @@ def constraint(G, *, mask=None):
     This is Burt's constraint. The direction of an edge does not matter. An entry is missing for a
     node with no ties to others.
     """
+    G = as_graph(G)
     _, shares, rows = _ties(G, mask)
     indirect = plus_times(rows @ shares).new(mask=rows.S)
     both = binary.plus(rows | indirect).new()
@@ -56,6 +60,7 @@ def effective_size(G, *, mask=None):
     all are, without weights. The direction of an edge does not matter. An entry is missing for a
     node with no ties to others.
     """
+    G = as_graph(G)
     ties, _, rows = _ties(G, mask)
     strongest = ties.reduce_rowwise(monoid.max).new()
     relative = any_times(unary.minv(strongest).new().diag() @ ties).new()
