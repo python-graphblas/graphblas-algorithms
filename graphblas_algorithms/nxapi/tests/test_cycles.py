@@ -8,6 +8,7 @@ from graphblas import Matrix
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms import cycles
+from graphblas_algorithms.interface import Dispatcher
 
 
 @pytest.mark.parametrize(
@@ -119,6 +120,18 @@ def test_find_cycle_with_wrong_arguments():
         nx.find_cycle(G, orientation="sideways")
     with pytest.raises(nx.NetworkXError, match="Node 7 is not in the graph"):
         nx.find_cycle(G, 7)
+
+
+def test_networkx_looks_for_a_cycle_where_there_are_several():
+    def is_left(G, orientation):
+        return Dispatcher.should_run("find_cycle", (G, None, orientation), {}) is not True
+
+    several, one = nx.complete_graph(4), nx.cycle_graph(5)
+    for orientation in [None, "original", "reverse", "ignore"]:
+        assert is_left(several, orientation)
+        assert is_left(nx.DiGraph(several), orientation) == (orientation == "ignore")
+        for G in [one, nx.DiGraph([(0, 1), (0, 2), (1, 2)]), nx.Graph()]:
+            assert not is_left(G, orientation)
 
 
 def test_the_library_s_find_cycle():

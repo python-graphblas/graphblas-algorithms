@@ -629,7 +629,8 @@ def vector_to_nodemap(self, v, *, mask=None, fill_value=None, values_are_keys=Fa
 
     _check_size(self, v)
     if mask is not None:
-        if fill_value is not None and v.nvals < mask.parent.nvals:
+        if fill_value is not None:
+            v = v.dup()  # not into the caller's
             v(mask, binary.first) << fill_value
         fill_value = None
     id_to_key = self.id_to_key  # not `self` in the closure: the answer must not hold the graph
