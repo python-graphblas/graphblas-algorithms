@@ -107,6 +107,7 @@ _ADDITIONAL_DOCS = {
         "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
         "`sort_neighbors` is left to NetworkX."
     ),
+    "bipartite_average_clustering": "Directed graphs are not supported.",
     "butterflies": "Self-loops are ignored.",
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
@@ -139,7 +140,9 @@ _ADDITIONAL_DOCS = {
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
+    "latapy_clustering": "Directed graphs are not supported.",
     "negative_edge_cycle": _PATH_OVERFLOW,
+    "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
     "periphery": _USEBOUNDS,
     "radius": _USEBOUNDS,
     "robins_alexander_clustering": "Self-loops are ignored. Directed graphs are not supported.",

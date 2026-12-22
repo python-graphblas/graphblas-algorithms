@@ -131,9 +131,13 @@ graphblas_algorithms.nxapi
 │   │   ├── is_bipartite
 │   │   ├── is_bipartite_node_set
 │   │   └── sets
-│   └── cluster
-│       ├── butterflies
-│       └── robins_alexander_clustering
+│   ├── cluster
+│   │   ├── average_clustering (bipartite_average_clustering)
+│   │   ├── butterflies
+│   │   ├── latapy_clustering
+│   │   └── robins_alexander_clustering
+│   └── redundancy
+│       └── node_redundancy
 ├── boundary
 │   ├── edge_boundary
 │   └── node_boundary

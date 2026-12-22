@@ -116,3 +116,40 @@ def test_butterflies_of_some_nodes():
     assert nxapi.bipartite.butterflies(G, 1) == {1: 3}
     with pytest.raises(nx.NetworkXNotImplemented):
         nxapi.bipartite.butterflies(native(nx.DiGraph([(0, 1)])))
+
+
+OVERLAPPING = {
+    "K(2, 3) and a path": nx.Graph(
+        [(0, 5), (0, 6), (0, 7), (1, 5), (1, 6), (1, 7), (2, 7), (2, 8), (3, 8)]
+    ),
+    "a 6-cycle with a chord": nx.Graph([(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0), (0, 3)]),
+    "isolated nodes": nx.empty_graph(2),
+}
+
+
+@pytest.mark.parametrize("block_size", [1, 2**23])
+@pytest.mark.parametrize("G", OVERLAPPING.values(), ids=OVERLAPPING)
+def test_overlapping_neighborhoods(G, block_size, monkeypatch):
+    monkeypatch.setattr(cluster, "_BLOCK_SIZE", block_size)
+    some = list(G)[::-2]
+    pairs = [v for v in G if G.degree(v) > 1]
+    H = native(G)
+    for mode in ["dot", "min", "max"]:
+        for nodes in [None, some, some * 2]:
+            for func in [bipartite.clustering, bipartite.average_clustering]:
+                assert func(H, nodes, mode) == pytest.approx(func(G, nodes, mode))
+    for nodes in [pairs, pairs[:1], []]:
+        expected = bipartite.node_redundancy(G, nodes)
+        assert bipartite.node_redundancy(H, nodes) == pytest.approx(expected)
+
+
+def test_overlapping_neighborhoods_errors():
+    G = native(nx.path_graph(3))
+    with pytest.raises(nx.NetworkXError, match="Mode"):
+        bipartite.latapy_clustering(G, mode="other")
+    with pytest.raises(nx.NetworkXError, match="not bipartite"):
+        bipartite.average_clustering(native(nx.cycle_graph(3)))
+    with pytest.raises(KeyError):
+        bipartite.latapy_clustering(G, [99])
+    with pytest.raises(nx.NetworkXError, match="fewer than two neighbors"):
+        bipartite.node_redundancy(G)
