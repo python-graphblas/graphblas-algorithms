@@ -66,7 +66,8 @@ class Graph:
         takes each edge in one direction.
 
         `id_to_key` lists the nodes' labels in row order, and `key_to_id` maps each label to its
-        row; give either. With neither, a node's label is its row number.
+        row; give either. With neither, a node's label is its row number. The nodes of the graph are
+        in the order of the rows, whatever the order of `key_to_id`.
 
         What is computed from the Matrix is kept for later calls, so call `clear_cache` after
         changing its entries. Do not change its size.
@@ -99,8 +100,9 @@ class Graph:
         return self.__dict__ | {"_cache": {}}
 
     def __setstate__(self, state):
-        # The first two are for a graph that was pickled before graphs had them.
+        # An older pickle may lack the first two, and have its labels out of row order.
         self.__dict__.update({"_weight": "weight", "_node_attrs": {}} | state)
+        self._key_to_id, _ = _utils.label_rows(self._A.nrows, self._key_to_id, None)
 
     def __str__(self):
         named = f" named {self.name!r}" if self.name else ""

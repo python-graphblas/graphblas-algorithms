@@ -83,3 +83,11 @@ def test_a_graph_pickled_by_an_old_release():
     G = pickle.loads(pickle.dumps(G))  # noqa: S301 (its own bytes)
     assert G._weight == "weight"
     assert G.to_networkx().size("weight") == 11
+
+
+def test_a_pickle_with_labels_out_of_row_order():
+    """A graph could have them before its nodes were in the order of its rows."""
+    G = DiGraph(Matrix.from_coo([0, 0], [1, 2], 1, nrows=3, ncols=3))
+    G.__setstate__(G.__getstate__() | {"_key_to_id": {"c": 2, "a": 0, "b": 1}})
+    assert list(G) == ["a", "b", "c"]
+    assert set(G.edges) == {("a", "b"), ("a", "c")}

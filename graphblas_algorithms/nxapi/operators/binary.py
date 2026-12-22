@@ -25,7 +25,7 @@ def _data_kept(*, join=False):
     """
 
     def hook(bound):
-        graphs = [bound["G"], bound["H"]]
+        graphs = bound["graphs"] if "graphs" in bound else [bound["G"], bound["H"]]
         if any(isinstance(G, Graph) for G in graphs):
             return None
         kinds = {
