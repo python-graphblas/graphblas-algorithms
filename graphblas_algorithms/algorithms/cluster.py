@@ -344,10 +344,7 @@ def generalized_degree(G, *, mask=None):
     A = G.get_property("offdiag")
     Tri = Matrix(int, A.nrows, A.ncols, name="Tri")
     if mask is not None:
-        if mask.structure and not mask.value:
-            v_mask = mask.parent
-        else:
-            v_mask = mask.new()  # Not covered
+        v_mask = mask.new()  # not `mask.parent`, which a complemented mask does not stand for
         Tri << binary.pair(v_mask & A)  # Mask out rows
         Tri(Tri.S) << 0
     else:
