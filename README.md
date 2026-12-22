@@ -368,6 +368,10 @@ graphblas_algorithms.nxapi
 │   └── within_inter_cluster
 ├── lowest_common_ancestors
 │   └── lowest_common_ancestor
+├── matching
+│   ├── is_matching
+│   ├── is_maximal_matching
+│   └── is_perfect_matching
 ├── moral
 │   └── moral_graph
 ├── operators
