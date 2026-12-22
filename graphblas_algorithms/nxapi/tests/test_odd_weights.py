@@ -49,7 +49,7 @@ def test_bellman_ford_and_floyd_warshall(weights, cls):
                 assert path == outcome(nx.bellman_ford_path, G, 0, u)
 
 
-@pytest.mark.parametrize("weights", [[-INF, 1.0, 5.0], [-INF, -INF, 2.0], [-INF, 1e20, 3e19]])
+@pytest.mark.parametrize("weights", [[-INF, 1.0, 5.0], [-INF, -INF, 2.0], [-INF, 1e308, 1e308]])
 def test_a_weight_of_minus_inf_makes_any_cycle_negative(weights):
     """NetworkX finds some of these cycles only, depending on where its search starts."""
     path = [(0, 1, weights[0]), (1, 2, weights[1])]
@@ -62,6 +62,15 @@ def test_a_weight_of_minus_inf_makes_any_cycle_negative(weights):
         assert nx.negative_edge_cycle(G.to_undirected(), backend="graphblas") is True
     G.add_edge(2, 0, weight=INF)  # no path takes it
     assert nx.negative_edge_cycle(G, backend="graphblas") is False
+
+
+def test_a_cycle_past_a_weight_of_minus_inf():
+    """Its weights add up to 1.7, also beside weights that they would round away in."""
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, -INF), (1, 2, 1.9), (2, 3, -2.1), (3, 1, 1.9), (4, 5, 1e16)])
+    assert nx.negative_edge_cycle(G, backend="graphblas") is False
+    G.add_edge(3, 1, weight=0.1)
+    assert nx.negative_edge_cycle(G, backend="graphblas") is True
 
 
 def test_a_weight_of_nan_is_no_edge_to_the_other_names():

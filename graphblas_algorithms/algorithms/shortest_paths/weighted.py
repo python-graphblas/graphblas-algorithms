@@ -5,6 +5,7 @@ from graphblas.semiring import any_pair, min_plus
 
 from .._bfs import walk, walk_each
 from .._helpers import checked_sum_type
+from ..components._labels import strong_component_labels
 from ..exceptions import NoPath, Unbounded
 
 __all__ = [
@@ -457,10 +458,13 @@ def negative_edge_cycle(G):
         return True
     A, degrees = G.get_properties("offdiag total_degrees-")
     if G.get_property("min_element-").get() == -np.inf:
-        # A length of -inf gets no shorter. This weight is less than the others can make up for.
-        others = unary.abs(select.valuegt(A, -np.inf)).new().reduce_scalar().get(0)
-        A = A.dup()
-        A(select.valueeq(A, -np.inf).new().S) << -2 * others - 1
+        # A length of -inf gets no shorter, so look for a cycle through such an edge first. If
+        # there is none, no cycle has one.
+        tails, heads, _ = select.valueeq(A, -np.inf).new().to_coo(values=False)
+        labels = strong_component_labels(A)
+        if (labels[tails] == labels[heads]).any():
+            return True
+        return negative_edge_cycle(type(G)(select.valuegt(A, -np.inf).new(), weight=G._weight))
     dtype = _length_dtype(G, A)
     n = A.nrows
     # Begin from every node that has edges
