@@ -1,6 +1,10 @@
 import numpy as np
 from graphblas import Matrix, binary, select
 from graphblas.semiring import any_second
+from scipy.sparse import csr_array
+from scipy.sparse.csgraph import breadth_first_order, connected_components
+
+from ..components._labels import smallest_ids
 
 __all__ = ["maximum_spanning_forest", "minimum_spanning_forest", "minimum_spanning_forests"]
 
@@ -36,11 +40,15 @@ def minimum_spanning_forests(G, groups, *, ignore_nan=False):
 
     Returns
     -------
-    group, source, target : arrays
-        For each edge of each forest, the row of its group and the ids of its two nodes. A
-        forest uses only edges between nodes of its group.
+    Matrix
+        The forest of group `i` is row `i`, as each node's parent, given by its row number. A tree
+        hangs from its node of smallest row number, which is its own parent. The other entries are
+        the edges, all between nodes of the group:
+        `group, node, parent = forests.to_coo(); edges = node != parent`.
     """
     n = len(G)
+    if groups.ncols != n:
+        raise ValueError(f"groups needs a column for each of the {n} nodes; got {groups.ncols}")
     rows, cols, rank = _ranked_edges(G, ignore_nan)
     R = _symmetric(n, rows, cols, rank)
     group, node, _ = groups.to_coo(values=False)
@@ -65,12 +73,24 @@ def minimum_spanning_forests(G, groups, *, ignore_nan=False):
         once = us < vs
         us, vs = us[once].astype(np.int64), vs[once]
         chosen = _forest(us, vs, rank[once], count)
-        us, vs = us[chosen] + lo, vs[chosen] + lo
-        found.append((group[us], node[us], node[vs]))
+        found.append((us[chosen] + lo, vs[chosen] + lo))
         start = stop
-    if not found:
-        return tuple(np.empty((3, 0), np.int64))
-    return tuple(np.concatenate(arrays) for arrays in zip(*found, strict=True))
+    us, vs = np.hstack(found) if found else np.empty((2, 0), np.int64)
+    parent = node[_parents(us, vs, len(node))]
+    return Matrix.from_coo(
+        group, node, parent, nrows=groups.nrows, ncols=n, name="minimum_spanning_forests"
+    )
+
+
+def _parents(us, vs, n):
+    """Each node's parent in the forest of edges `us[i]`-`vs[i]`, a root being its own."""
+    edges = csr_array((np.ones(len(us)), (us, vs)), shape=(n, n))
+    count, number = connected_components(edges, directed=False)
+    # A walk from an extra node, `n`, that is joined to the root of each tree
+    rows, cols = np.r_[us, np.full(count, n)], np.r_[vs, smallest_ids(count, number)]
+    joined = csr_array((np.ones(len(rows)), (rows, cols)), shape=(n + 1, n + 1))
+    parent = breadth_first_order(joined, n, directed=False)[1][:n]
+    return np.where(parent == n, np.arange(n), parent)
 
 
 def _symmetric(n, rows, cols, values):
@@ -86,6 +106,8 @@ def _spanning_forest(G, rows, cols, rank):
 
 def _ranked_edges(G, ignore_nan, *, maximum=False):
     """The two ends of each edge but self-loops, and its place in the order to prefer them."""
+    if G.is_directed():
+        raise TypeError("Expected an undirected graph; got a directed one")
     rows, cols, weights = select.triu(G._A, 1).new().to_coo()
     if weights.dtype.kind == "c":
         raise TypeError("Complex edge weights have no order")

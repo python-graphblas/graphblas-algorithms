@@ -107,7 +107,11 @@ def test_forests_of_groups(seed):
     groups[3] = False
     row, col = groups.nonzero()
     B = Matrix.from_coo(row, col, False, nrows=12, ncols=len(G))
-    group, source, target = ga.algorithms.minimum_spanning_forests(H, B)
+    forests = ga.algorithms.minimum_spanning_forests(H, B)
+    group, node, parent = forests.to_coo()
+    assert np.array_equal(forests.to_dense(-1) >= 0, groups)  # an entry for each member
+    edges = node != parent
+    group, source, target = group[edges], node[edges], parent[edges]
     for i in range(12):
         S = G.subgraph(H.list_to_keys(np.flatnonzero(groups[i]).tolist()))
         us, vs = (H.list_to_keys(x[group == i].tolist()) for x in (source, target))
@@ -117,9 +121,36 @@ def test_forests_of_groups(seed):
         expected = nx.minimum_spanning_tree(S)
         assert T.size() == expected.size()
         assert T.size("weight") == expected.size("weight")
+        roots = set(np.flatnonzero(forests[i, :].new().to_dense(-1) == np.arange(len(G))).tolist())
+        trees = [H.list_to_ids(tree) for tree in nx.connected_components(S)] if len(S) else []
+        assert roots == {int(min(ids)) for ids in trees}
 
 
-def test_no_groups():
+def test_a_forest_as_parents():
+    G = ga.Graph.from_networkx(nx.Graph([(3, 1), (1, 2), (2, 0), (4, 5)]))
+    nodes = G.list_to_ids([0, 1, 2, 3, 4])
+    B = Matrix.from_coo(np.repeat([0, 1], [5, 2]), np.r_[nodes, nodes[:2]], True, nrows=3, ncols=6)
+    forests = ga.algorithms.minimum_spanning_forests(G, B)
+    assert forests.shape == (3, 6)
+    first, second, third = (G.vector_to_dict(forests[i, :].new()) for i in range(3))
+    key = {i: node for node, i in G._key_to_id.items()}
+    assert {node: key[p] for node, p in first.items()} == {3: 3, 1: 3, 2: 1, 0: 2, 4: 4}
+    assert {node: key[p] for node, p in second.items()} == {0: 0, 1: 1}
+    assert third == {}
+
+
+def test_groups_of_another_shape():
     G = ga.Graph.from_networkx(nx.path_graph(3))
-    arrays = ga.algorithms.minimum_spanning_forests(G, Matrix(bool, 0, 3))
-    assert [len(x) for x in arrays] == [0, 0, 0]
+    assert ga.algorithms.minimum_spanning_forests(G, Matrix(bool, 0, 3)).shape == (0, 3)
+    with pytest.raises(ValueError, match="each of the 3 nodes; got 4"):
+        ga.algorithms.minimum_spanning_forests(G, Matrix(bool, 1, 4))
+
+
+def test_a_directed_graph_has_no_spanning_forest():
+    G = ga.DiGraph.from_networkx(nx.DiGraph([(1, 0)]))
+    with pytest.raises(TypeError, match="undirected"):
+        ga.algorithms.minimum_spanning_forest(G)
+    with pytest.raises(TypeError, match="undirected"):
+        ga.algorithms.maximum_spanning_forest(G)
+    with pytest.raises(TypeError, match="undirected"):
+        ga.algorithms.minimum_spanning_forests(G, Matrix(bool, 1, 2))
