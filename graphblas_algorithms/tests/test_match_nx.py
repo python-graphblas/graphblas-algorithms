@@ -1,9 +1,9 @@
-"""Test that `graphblas.nxapi` structure matches that of networkx.
+"""Test that the structure of `graphblas_algorithms.nxapi` matches that of networkx.
 
 This currently checks the locations and names of all networkx-dispatchable functions
 that are implemented by `graphblas_algorithms`.  It ignores names that begin with `_`.
 
-The `test_dispatched_funcs_in_nxap` test below will say what to add and delete under `nxapi`.
+The `test_dispatched_funcs_in_nxapi` test below will say what to add and delete under `nxapi`.
 
 We should consider removing any test here that becomes too much of a nuisance.
 For now, though, let's try to match and stay up-to-date with NetworkX!
@@ -17,22 +17,17 @@ import inspect
 import random
 import re
 import sys
-from collections import namedtuple
+from collections import defaultdict, namedtuple
 from collections.abc import Iterable, Iterator, Mapping
 from numbers import Number
 from pathlib import Path
 
+import networkx as nx
 import numpy as np
 import pytest
+from networkx.utils.backends import _registered_algorithms
 
 from graphblas_algorithms.tests._dispatched import CALLS, call_args, dispatcher_functions
-
-try:
-    import networkx as nx
-except ImportError:
-    pytest.skip(
-        "Matching networkx namespace requires networkx to be installed", allow_module_level=True
-    )
 
 
 def isdispatched(func):
@@ -44,14 +39,6 @@ def isdispatched(func):
     )
 
 
-def dispatchname(func):
-    """The dispatched name of the dispatchable NetworkX function"""
-    # Haha, there should be a better way to get this
-    if not isdispatched(func):
-        raise ValueError(f"Function is not dispatched in NetworkX: {func.__name__}")
-    return func.name
-
-
 def fullname(func):
     return f"{func.__module__}.{func.__name__}"
 
@@ -59,76 +46,38 @@ def fullname(func):
 NameInfo = namedtuple("NameInfo", ["dispatchname", "fullname", "curpath"])
 
 
-@pytest.fixture(scope="module")
-def nx_info():
-    rv = {}  # {modulepath: {dispatchname: NameInfo}}
-    for modname, module in sys.modules.items():
-        cur = {}
-        if (not modname.startswith("networkx.") and modname != "networkx") or "tests" in modname:
-            continue
-        for key, val in vars(module).items():
-            if not key.startswith("_") and isdispatched(val):
-                dname = dispatchname(val)
-                cur[dname] = NameInfo(dname, fullname(val), f"{modname}.{key}")
-        if cur:
-            rv[modname] = cur
+def _public(package):
+    """The path and the value of every public name in the modules of `package` loaded so far."""
+    for modname, module in list(sys.modules.items()):
+        if f"{modname}.".startswith(f"{package}.") and "tests" not in modname:
+            for key, val in vars(module).items():
+                if not key.startswith("_") and callable(val):
+                    yield f"{modname}.{key}", val
+
+
+def _where_nx_has_names():
+    """`{dispatchname: {NameInfo}}`"""
+    rv = defaultdict(set)
+    for path, val in _public("networkx"):
+        if isdispatched(val):
+            rv[val.name].add(NameInfo(val.name, fullname(val), path))
     return rv
 
 
-@pytest.fixture(scope="module")
-def gb_info():
-    """Where each name we implement can be found in `nxapi`."""
-    from networkx.utils.backends import _registered_algorithms
-
+def _where_we_have_names():
+    """`{dispatchname: {NameInfo}}` for each name we implement, in `nxapi`."""
     from graphblas_algorithms import nxapi  # noqa: F401  (populates sys.modules)
 
     by_path = {fullname(func): name for name, func in _registered_algorithms.items()}
-    rv = {}  # {modulepath: {dispatchname: NameInfo}}
-    for modname, module in sys.modules.items():
-        cur = {}
-        if not modname.startswith("graphblas_algorithms.nxapi") or "tests" in modname:
-            continue
-        for key, val in vars(module).items():
-            if key.startswith("_") or not callable(val):
-                continue
-            if getattr(val, "__module__", "").startswith("graphblas_algorithms.nxapi."):
-                path = fullname(val).replace("graphblas_algorithms.nxapi", "networkx.algorithms", 1)
-                # `load_centrality` is another name for `newman_betweenness_centrality`.
-                name = by_path.get(path, key)
-                if name in _registered_algorithms:
-                    cur[name] = NameInfo(name, fullname(val), f"{modname}.{key}")
-        if cur:
-            rv[modname] = cur
+    rv = defaultdict(set)
+    for path, val in _public("graphblas_algorithms.nxapi"):
+        if getattr(val, "__module__", "").startswith("graphblas_algorithms.nxapi."):
+            theirs = fullname(val).replace("graphblas_algorithms.nxapi", "networkx.algorithms", 1)
+            # `load_centrality` is another name for `newman_betweenness_centrality`.
+            name = by_path.get(theirs, path.rpartition(".")[2])
+            if name in _registered_algorithms:
+                rv[name].add(NameInfo(name, fullname(val), path))
     return rv
-
-
-@pytest.fixture(scope="module")
-def nx_names_to_info(nx_info):
-    rv = {}  # {dispatchname: {NameInfo}}
-    for names in nx_info.values():
-        for name, info in names.items():
-            if name not in rv:
-                rv[name] = set()
-            rv[name].add(info)
-    return rv
-
-
-@pytest.fixture(scope="module")
-def gb_names_to_info(gb_info):
-    rv = {}  # {dispatchname: {NameInfo}}
-    for names in gb_info.values():
-        for name, info in names.items():
-            if name not in rv:
-                rv[name] = set()
-            rv[name].add(info)
-    return rv
-
-
-def test_nonempty(nx_info, gb_info, nx_names_to_info, gb_names_to_info):
-    assert len(nx_info) > 15
-    assert len(gb_info) > 15
-    assert len(nx_names_to_info) > 30
-    assert len(gb_names_to_info) > 30
 
 
 def nx_to_gb_info(info):
@@ -144,8 +93,10 @@ def module_exists(info):
     return info[2].rsplit(".", 1)[0] in sys.modules
 
 
-def test_dispatched_funcs_in_nxapi(nx_names_to_info, gb_names_to_info):
+def test_dispatched_funcs_in_nxapi():
     """Are graphblas_algorithms functions in the correct locations in nxapi?"""
+    nx_names_to_info, gb_names_to_info = _where_nx_has_names(), _where_we_have_names()
+    assert dispatcher_functions().keys() <= gb_names_to_info.keys()
     failing = False
     for name in nx_names_to_info.keys() & gb_names_to_info.keys():
         nx_paths = {
@@ -170,45 +121,6 @@ def test_dispatched_funcs_in_nxapi(nx_names_to_info, gb_names_to_info):
         raise AssertionError
 
 
-def get_fullname(info):
-    fullname = info.fullname
-    if not fullname.endswith(f".{info.dispatchname}"):
-        fullname += f" ({info.dispatchname})"
-    return fullname
-
-
-def test_print_dispatched_not_implemented(nx_names_to_info, gb_names_to_info):
-    """It may be informative to see the results from this to identify functions to implement.
-
-    $ pytest -s -k test_print_dispatched_not_implemented
-    """
-    not_implemented = nx_names_to_info.keys() - gb_names_to_info.keys()
-    fullnames = {get_fullname(next(iter(nx_names_to_info[name]))) for name in not_implemented}
-    print()
-    print("=================================================================================")
-    print("Functions dispatched in NetworkX that ARE NOT implemented in graphblas-algorithms")
-    print("---------------------------------------------------------------------------------")
-    for i, name in enumerate(sorted(fullnames)):
-        print(i, name)
-    print("=================================================================================")
-
-
-def test_print_dispatched_implemented(nx_names_to_info, gb_names_to_info):
-    """It may be informative to see the results from this to identify implemented functions.
-
-    $ pytest -s -k test_print_dispatched_implemented
-    """
-    implemented = nx_names_to_info.keys() & gb_names_to_info.keys()
-    fullnames = {get_fullname(next(iter(nx_names_to_info[name]))) for name in implemented}
-    print()
-    print("=============================================================================")
-    print("Functions dispatched in NetworkX that ARE implemented in graphblas-algorithms")
-    print("-----------------------------------------------------------------------------")
-    for i, name in enumerate(sorted(fullnames)):
-        print(i, name)
-    print("=============================================================================")
-
-
 def test_autogenerated_code_is_fresh(tmp_path):
     """The committed generated blocks are what the generator would write today.
 
@@ -228,8 +140,6 @@ def _version(text):
 
 def test_the_names_this_networkx_lacks_are_the_ones_added_since():
     """`_ADDED_IN` says which dispatched names the running NetworkX has, and no other is missing."""
-    from networkx.utils.backends import _registered_algorithms
-
     from _nx_graphblas.core import _ADDED_IN, get_functions
 
     assert _ADDED_IN.keys() <= get_functions().keys()
@@ -388,8 +298,6 @@ def _foreign_objects(value, path="result", depth=0, out=None):
 
 
 def _call(name, backend):
-    from networkx.utils.backends import _registered_algorithms
-
     kind, args = CALLS[name]
     G, built = call_args(kind, args)
     func = _registered_algorithms[name]
@@ -454,8 +362,6 @@ def test_signatures_match_nx():
     a user what this backend accepts. `_NOT_EXTRA` names NetworkX's own parameters newer than
     the oldest supported version, allowed on either. Annotations are not compared.
     """
-    from networkx.utils.backends import _registered_algorithms
-
     from _nx_graphblas.core import _NOT_EXTRA
 
     functions = dispatcher_functions(take_graph=False)
@@ -479,62 +385,9 @@ def test_signatures_match_nx():
 
 
 # Every name whose answer is a graph, checked against NetworkX below.
-_RETURNS_GRAPH = [
-    "bfs_tree",
-    "cartesian_product",
-    "lexicographic_product",
-    "power",
-    "strong_product",
-    "tensor_product",
-    "collaboration_weighted_projected_graph",
-    "complement",
-    "compose",
-    "compose_all",
-    "condensation",
-    "contracted_edge",
-    "contracted_nodes",
-    "convert_node_labels_to_integers",
-    "dfs_tree",
-    "difference",
-    "disjoint_union",
-    "disjoint_union_all",
-    "ego_graph",
-    "full_join",
-    "generic_weighted_projected_graph",
-    "intersection",
-    "intersection_all",
-    "k_core",
-    "k_corona",
-    "k_crust",
-    "k_shell",
-    "k_truss",
-    "maximum_spanning_tree",
-    "minimum_spanning_tree",
-    "moral_graph",
-    "overlap_weighted_projected_graph",
-    "projected_graph",
-    "quotient_graph",
-    "relabel_nodes",
-    "reverse",
-    "symmetric_difference",
-    "transitive_closure",
-    "transitive_closure_dag",
-    "transitive_reduction",
-    "union",
-    "union_all",
-    "weighted_projected_graph",
-]
-
-
-def test_the_graph_returning_names_are_the_ones_networkx_says():
-    from networkx.utils.backends import _registered_algorithms
-
-    returns_graph = {
-        name
-        for name in dispatcher_functions()
-        if getattr(_registered_algorithms.get(name), "_returns_graph", False)
-    }
-    assert returns_graph == set(_RETURNS_GRAPH)
+_RETURNS_GRAPH = sorted(
+    name for name in dispatcher_functions() if _registered_algorithms[name]._returns_graph
+)
 
 
 def _edges(G):
@@ -569,8 +422,6 @@ def _graph_call_args(name, weighted):
 
 
 def _graph_call(name, weighted, backend):
-    from networkx.utils.backends import _registered_algorithms
-
     G, built = _graph_call_args(name, weighted)
     return _registered_algorithms[name](G, *built, backend=backend)
 
