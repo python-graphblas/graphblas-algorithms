@@ -17,12 +17,14 @@ _NOT_EXTRA = {
     ("adjacency_matrix", "format"),
     ("closeness_centrality", "sp"),
     ("hits", "method"),
+    ("rich_club_coefficient", "n_samples"),
 }
 
 # Dispatched names newer than the oldest supported NetworkX, with the release that added each.
 # The generated files list them on every version, so they do not depend on which NetworkX ran
 # the generators; an older NetworkX never asks this backend for a name it does not have.
 _ADDED_IN = {
+    "butterflies": "3.7",
     "is_cover": "3.7",
     "overlapping_modularity": "3.7",
 }
@@ -30,37 +32,12 @@ _ADDED_IN = {
 # Docs for parameters beyond NetworkX's signature, keyed by ("function", "parameter") or by
 # "parameter" alone; the specific key wins. The generator appends the live default.
 _PARAM_DOCS = {
-    ("betweenness_centrality", "chunksize"): (
-        "chunksize : int or str, optional",
-        (
-            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 64 '
-            "bytes a node per source); a wider batch is faster and holds more memory."
-        ),
-    ),
-    ("betweenness_centrality_subset", "chunksize"): (
-        "chunksize : int or str, optional",
-        (
-            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 64 '
-            "bytes a node per source); a wider batch is faster and holds more memory."
-        ),
-    ),
-    ("edge_betweenness_centrality", "chunksize"): (
-        "chunksize : int or str, optional",
-        (
-            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 128 '
-            "bytes a node per source); a wider batch is faster and holds more memory."
-        ),
-    ),
-    ("edge_betweenness_centrality_subset", "chunksize"): (
-        "chunksize : int or str, optional",
-        (
-            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 128 '
-            "bytes a node per source); a wider batch is faster and holds more memory."
-        ),
-    ),
     "chunksize": (
         "chunksize : int or str, optional",
-        "Split the computation into chunks; may specify size as string or number of rows.",
+        (
+            'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses '
+            "less memory, None means all."
+        ),
     ),
 }
 
@@ -83,6 +60,11 @@ _USEBOUNDS = (
     "weights or with integer weights, and never elsewhere."
 )
 
+_ISOLATED = (
+    "A node with no neighbor but itself, in either direction, is isolated and gets nan,\n"
+    "whether or not ``nodes`` is given."
+)
+
 _CHANGES = "A change to the graph while the result is being read is not noticed."
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
@@ -95,33 +77,37 @@ _ADDITIONAL_DOCS = {
     ),
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
-    "betweenness_centrality": (
-        "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX."
-    ),
-    "betweenness_centrality_subset": "Unweighted: a call with `weight` is left to NetworkX.",
+    "betweenness_centrality": "``weight`` is not supported.",
+    "betweenness_centrality_subset": "``weight`` is not supported.",
     "bfs_edges": (
-        "A breadth-first tree that may differ from NetworkX's, as may the order: a node's parent\n"
-        "is its neighbor on the level above first in node order, and each level comes by parent,\n"
-        "then child, in node order. `sort_neighbors` is left to NetworkX."
+        "Where a node could have several parents, the first of them in node order is used, so the\n"
+        "tree and the order of its edges may differ from NetworkX's. With ``sort_neighbors`` both\n"
+        "are the same as NetworkX's, but the search is slower."
     ),
+    "bfs_layers": "The nodes of a layer may come in another order than NetworkX's.",
     "bfs_successors": (
-        "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
-        "`sort_neighbors` is left to NetworkX."
+        "The children are those of the ``bfs_edges`` tree, which may differ from NetworkX's\n"
+        "unless ``sort_neighbors`` is given."
     ),
+    "bipartite_average_clustering": "Directed graphs are not supported.",
+    "butterflies": "Self-loops are ignored.",
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
+    "constraint": _ISOLATED,
     "color": "Returns a two-coloring that may differ from NetworkX's.",
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _USEBOUNDS,
     "edge_betweenness_centrality": (
-        "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX.\n"
-        "The edges come by their first ends in node order, then by their second ends in node\n"
-        "order, which may differ from the order of `G.edges()`."
+        "``weight`` is not supported. The edges may come in a different order from ``G.edges()``."
     ),
     "edge_betweenness_centrality_subset": (
-        "Unweighted: a call with `weight` is left to NetworkX. Each edge's score is its share\n"
-        "of the shortest paths, which NetworkX sometimes splits equally among a node's edges.\n"
-        "The edges may come in a different order from `G.edges()`."
+        "``weight`` is not supported. Each edge's score is its share of the shortest paths, which\n"
+        "NetworkX sometimes splits equally among a node's edges."
+    ),
+    "effective_size": (
+        f"{_ISOLATED}\n"
+        "Without ``nodes``, NetworkX 3.7 and earlier normalize the weights of a weighted or\n"
+        "directed graph wrongly, so values differ."
     ),
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
@@ -133,15 +119,19 @@ _ADDITIONAL_DOCS = {
     "eulerian_path": "Returns a path that may differ from NetworkX's.",
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
-    "group_closeness_centrality": "Unweighted: a call with `weight` is left to NetworkX.",
+    "group_closeness_centrality": "``weight`` is not supported.",
     "harmonic_centrality": _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
-        'iteration does not converge. `method="svd"` is left to NetworkX.'
+        "iteration does not converge."
     ),
+    "latapy_clustering": "Directed graphs are not supported.",
     "negative_edge_cycle": _PATH_OVERFLOW,
+    "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
     "periphery": _USEBOUNDS,
     "radius": _USEBOUNDS,
+    "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
+    "robins_alexander_clustering": "Self-loops are ignored. Directed graphs are not supported.",
     "simrank_similarity": 'A NetworkX graph with an edge "weight" other than 1 is not supported.',
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "topological_generations": _CHANGES,

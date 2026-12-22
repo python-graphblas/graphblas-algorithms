@@ -9,17 +9,16 @@ over a wrapper's arguments to read.
 """
 
 import inspect
+import math
 import warnings
 
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Matrix, dtypes, unary
+from graphblas import Matrix, dtypes
 
 from graphblas_algorithms.classes import DiGraph, Graph
 from graphblas_algorithms.classes._utils import drop_unrequested_values
-from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
-from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.interface import Dispatcher
 from graphblas_algorithms.nxapi.cluster import average_clustering as nxapi_average_clustering
 from graphblas_algorithms.nxapi.link_analysis import pagerank as nxapi_pagerank
@@ -96,6 +95,8 @@ def _comparable(value, depth=0):
         return str(value.dtype), value.toarray().tolist()
     if hasattr(value, "items") and not isinstance(value, str):
         return {key: _comparable(val, depth + 1) for key, val in value.items()}
+    if isinstance(value, float) and math.isnan(value):
+        return "float", "nan"  # nan is not equal to itself, so compare it by name
     if isinstance(value, str | bytes) or not hasattr(value, "__iter__"):
         return type(value).__name__, value
     return [_comparable(item, depth + 1) for item in value]
@@ -264,6 +265,19 @@ def test_a_call_naming_weight_reads_no_values_from_a_graph_converted_for_another
     assert _agrees(got, expected), f"{got} against {expected}"
 
 
+@pytest.mark.parametrize(
+    "view",
+    [nx.subgraph_view, lambda G: G.subgraph([0, 1, 2]), lambda G: G.reverse(copy=False)],
+    ids=["subgraph_view", "subgraph", "reverse"],
+)
+def test_a_view_is_converted_again_after_the_graph_under_it_changes(view):
+    G = nx.DiGraph([(0, 1), (1, 2)])
+    V = view(G)
+    assert nx.overall_reciprocity(V, backend="graphblas") == 0
+    G.add_edge(1, 0)
+    assert nx.overall_reciprocity(V, backend="graphblas") == pytest.approx(2 / 3)
+
+
 def test_reverse_keeps_the_data_after_a_conversion_that_carried_none():
     """NetworkX 3.6.1 asks for no edge data on `reverse`, so a structural conversion is served."""
 
@@ -322,7 +336,9 @@ def _helper_calls():
 def test_every_dispatched_wrapper_converts_through_one_of_the_three_helpers():
     """The invariant binds at the helpers, so a wrapper that skips them escapes it."""
     calls, _ = _helper_calls()
-    escapes = sorted(name for name in dispatcher_functions() if not calls.get(name))
+    escapes = sorted(
+        name for name, func in dispatcher_functions().items() if not calls.get(func.__name__)
+    )
     assert not escapes, f"dispatched wrappers that convert without a helper: {escapes}"
 
 
@@ -377,46 +393,51 @@ def _valued_matrix():
     return Matrix.from_coo(rows, columns, values, nrows=3, ncols=3)
 
 
-def _from_a_valued_matrix(**kwargs):
-    return DiGraph(_valued_matrix(), **kwargs)
-
-
 def _valued_nx_graph():
     G = nx.DiGraph()
     G.add_weighted_edges_from(_VALUED_EDGES)
     return G
 
 
-@pytest.mark.parametrize("weight", [None, "weight"])
-def test_a_graph_built_from_a_matrix_without_weight_is_unweighted(weight):
-    """No attribute names its values, so no call reads them, as `to_networkx` writes none."""
-    expected = nx.pagerank(_valued_nx_graph(), weight=None)
-    got = nx.pagerank(_from_a_valued_matrix(), weight=weight)
+@pytest.mark.parametrize("weight", [None, "weight", "cost"])
+@pytest.mark.parametrize("build", [DiGraph, lambda A: A], ids=["graph", "raw matrix"])
+def test_a_matrix_holds_the_weight_attribute(build, weight):
+    expected = nx.pagerank(_valued_nx_graph(), weight=weight)
+    got = nxapi_pagerank(build(_valued_matrix()), weight=weight)
     assert dict(got) == pytest.approx(expected)
-
-
-@pytest.mark.parametrize("weight", [None, "weight"])
-def test_a_matrix_passed_to_a_wrapper_is_unweighted(weight):
-    """A raw Matrix is read as a graph built from it without `weight=`, whatever a call names."""
-    expected = nx.pagerank(_valued_nx_graph(), weight=None)
-    got = nxapi_pagerank(_valued_matrix(), weight=weight)
-    assert dict(got) == pytest.approx(expected)
-
-
-@pytest.mark.parametrize("helper", [to_graph, to_directed_graph, to_undirected_graph])
-@pytest.mark.parametrize("weight", [None, "weight"])
-def test_each_conversion_helper_drops_a_raw_matrix_s_values(helper, weight):
-    A = _valued_matrix()
-    A = A.ewise_add(A.T).new()  # symmetric, for the undirected helper
-    expected = A.apply(unary.one).new(dtype=dtypes.INT64)
-    assert helper(A, weight=weight)._A.isequal(expected, check_dtype=True)
 
 
 @pytest.mark.parametrize("weight", [None, "weight", "cost"])
-def test_a_graph_built_from_a_matrix_with_weight_lends_its_values_to_that_name(weight):
-    expected = nx.pagerank(_valued_nx_graph(), weight=weight)
-    got = nx.pagerank(_from_a_valued_matrix(weight="weight"), weight=weight)
-    assert dict(got) == pytest.approx(expected)
+def test_a_matrix_may_hold_another_attribute_or_only_structure(weight):
+    G = nx.DiGraph()
+    G.add_weighted_edges_from(_VALUED_EDGES, weight="cost")
+    got = nx.pagerank(DiGraph(_valued_matrix(), weight="cost"), weight=weight)
+    assert dict(got) == pytest.approx(nx.pagerank(G, weight=weight))
+    got = nx.pagerank(DiGraph(_valued_matrix(), weight=None), weight=weight)
+    assert dict(got) == pytest.approx(nx.pagerank(G, weight=None))
+
+
+def test_bool_weights_count_as_zero_and_one():
+    G = nx.Graph([(0, 1, {"weight": True}), (1, 2, {"weight": True}), (0, 2, {"weight": False})])
+    A = Matrix.from_coo([0, 1, 1, 2, 0, 2], [1, 0, 2, 1, 2, 0], [True] * 4 + [False] * 2)
+    for H in (Graph.from_networkx(G, weight="weight"), Graph(A, weight="weight")):
+        assert dict(nx.pagerank(H)) == pytest.approx(nx.pagerank(G))
+        assert nx.volume(H, [0, 1], "weight") == nx.volume(G, [0, 1], "weight") == 3
+        assert drop_unrequested_values(H, "weight")._A[0, 2].new() == 0
+        laplacian = nx.laplacian_matrix(H).toarray()
+        assert (laplacian == nx.laplacian_matrix(G).toarray().astype(int)).all()
+
+
+def test_a_bool_matrix_is_unweighted_unless_weight_names_it():
+    A = Matrix.from_coo([0, 1, 1, 2, 0, 2], [1, 0, 2, 1, 2, 0], [True] * 4 + [False] * 2)
+    G = Graph(A)
+    assert G._A is A
+    assert dict(nx.pagerank(G)) == pytest.approx(nx.pagerank(nx.complete_graph(3)))
+    assert all(not data for _u, _v, data in G.to_networkx().edges(data=True))
+    # so it goes together with an unweighted conversion
+    other = Graph.from_networkx(nx.Graph([("a", "b")]))
+    assert nx.union(G, other)._A.nvals == nx.compose(G, other)._A.nvals == 8
+    assert nx.full_join(G, other)._A.nvals == 20
 
 
 def test_a_graph_of_integer_ones_is_not_copied():
@@ -464,13 +485,13 @@ def bfs_calls(monkeypatch):
     from graphblas_algorithms.algorithms.shortest_paths import weighted
 
     seen = []
-    real = weighted._bfs_level
+    real = weighted.walk
 
     def spy(*args, **kwargs):
-        seen.append(args[1])
+        seen.extend(args[1])
         return real(*args, **kwargs)
 
-    monkeypatch.setattr(weighted, "_bfs_level", spy)
+    monkeypatch.setattr(weighted, "walk", spy)
     return seen
 
 

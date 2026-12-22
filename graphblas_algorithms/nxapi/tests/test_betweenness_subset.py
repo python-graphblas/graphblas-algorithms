@@ -9,9 +9,6 @@ import itertools
 import networkx as nx
 import pytest
 
-from graphblas_algorithms import nxapi
-from graphblas_algorithms.interface import Dispatcher
-
 from .test_betweenness import GRAPHS, assert_matches
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
@@ -110,16 +107,3 @@ def test_sources_count_as_often_as_listed_and_absent_targets_are_skipped(name):
         assert_matches(got, expected(name, G, sources, targets))
     with pytest.raises(KeyError):
         func(G, ["absent"], [4], backend="graphblas")
-
-
-@pytest.mark.parametrize("name", NAMES)
-def test_declines_weight(name):
-    G = nx.cycle_graph(5)
-    nx.set_edge_attributes(G, 2.0, "weight")
-    for args, kwargs in [(([0], [2]), {"weight": "weight"}), (([0], [2], False, "weight"), {})]:
-        reason = Dispatcher.can_run(name, (G, *args), kwargs)
-        assert isinstance(reason, str)
-        with pytest.raises(NotImplementedError) as direct:
-            getattr(nxapi, name)(G, *args, **kwargs)
-        assert str(direct.value) == reason
-    assert Dispatcher.can_run(name, (G, [0], [2]), {"weight": None}) is True
