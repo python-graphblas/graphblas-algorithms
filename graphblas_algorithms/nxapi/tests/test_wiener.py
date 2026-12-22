@@ -77,6 +77,11 @@ def test_a_directed_graphs_integer_lengths_are_summed_exactly():
     got = nx.wiener_index(G, weight="weight", backend="graphblas")
     assert_same(got, nx.wiener_index(G, weight="weight"))
     G = nx.DiGraph(weighted(nx.path_graph(60), [2**53] * 59))
+    assert_same(
+        nx.wiener_index(G, weight="weight", backend="graphblas"),
+        nx.wiener_index(G, weight="weight"),
+    )
+    G = nx.DiGraph(weighted(nx.path_graph(60), [2**53 + 1] + [2**53] * 58))
     with pytest.raises(OverflowError):
         nx.wiener_index(G, weight="weight", backend="graphblas")
 

@@ -42,7 +42,8 @@ def checked_sum_type(G, kind, *, count=1):
     OverflowError when the bound for `kind` reaches it:
     - "path": a length is a walk of at most `n` edges, and two lengths may be added, so `n`
       times the heaviest absolute value off the diagonal must stay below 2**62;
-    - "sum": the absolute values, each counted up to `count` times, must sum to less than 2**63.
+    - "sum": the absolute values, each counted up to `count` times, must sum to less than 2**63;
+    - "pair": only two values are added or subtracted, so each must be below 2**62 in size.
     Other values are added in their own type, and never raise.
     """
     A = G._A
@@ -55,6 +56,14 @@ def checked_sum_type(G, kind, *, count=1):
             raise OverflowError(
                 f"integer edge weights up to {heaviest} on {A.nrows} nodes could make a path "
                 f"length reach 2**63, {_ADVICE}"
+            )
+    elif kind == "pair":
+        least, greatest = G.get_properties("min_element+ max_element+")
+        heaviest = max(-least.get(0), greatest.get(0))
+        if heaviest >= 2**62:
+            raise OverflowError(
+                f"integer edge weights up to {heaviest} could differ by 2**63 or more, which "
+                "64-bit integers cannot hold. Convert the weights to float."
             )
     else:
         least, greatest = G.get_properties("min_element+ max_element+")

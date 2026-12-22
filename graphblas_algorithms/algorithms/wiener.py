@@ -9,6 +9,7 @@ from ._bfs import walk
 from ._helpers import _ADVICE, undirected_degrees
 from .exceptions import PointlessConcept
 from .shortest_paths._distance_batches import distance_batches
+from .shortest_paths._hop_counts import equal_weight, hop_counts, total_hops
 
 __all__ = ["gutman_index", "hyper_wiener_index", "schultz_index", "wiener_index"]
 
@@ -21,6 +22,9 @@ def wiener_index(G):
     """
     if not _connected(G):
         return math.inf
+    if (weight := equal_weight(G)) is not None:
+        total = total_hops(G) * weight
+        return total if G.is_directed() else total / 2
     if not G.is_directed():
         return _total(G, lambda ids, D: _sum(D)) / 2
     total = 0
@@ -39,6 +43,9 @@ def hyper_wiener_index(G):
     """
     if not _connected(G):
         return math.inf
+    if (weight := equal_weight(G)) is not None:
+        lengths = ((d * float(weight), int(counts.sum())) for d, _, counts in hop_counts(G))
+        return sum(count * (d + d * d) for d, count in lengths) / 2
     return _total(G, lambda ids, D: _sum(D) + _sum(binary.times(D & D).new())) / 2
 
 
