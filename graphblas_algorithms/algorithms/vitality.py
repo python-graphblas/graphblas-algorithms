@@ -23,8 +23,8 @@ def closeness_vitality(G, nodes=None, *, wiener_index=None):
     others need to reach each other gives `-inf`. If `G` itself is not connected the result is
     `inf` where removing the node connects it, and NaN elsewhere.
 
-    Fastest where every edge weighs the same. Otherwise it takes a Wiener index for each node that
-    can go without disconnecting the rest.
+    Unequal weights are slow, tens of times slower than equal ones: they take a Wiener index for
+    each node that can go without disconnecting the rest.
     """
     n = len(G)
     ids = np.arange(n) if nodes is None else np.asarray(G.list_to_ids(nodes), np.int64)
