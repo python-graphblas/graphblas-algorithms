@@ -124,6 +124,13 @@ OVERLAPPING = {
     ),
     "a 6-cycle with a chord": nx.Graph([(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0), (0, 3)]),
     "isolated nodes": nx.empty_graph(2),
+    "directed": nx.DiGraph(
+        [(0, 5), (0, 6), (0, 7), (5, 0), (5, 1), (6, 1), (6, 2), (7, 0), (1, 6), (1, 7), (2, 5)]
+    ),
+    # 5 and 6 share only 0, which does not join them for 0 itself; 7 shares nothing with them
+    "directed, back to the node": nx.DiGraph(
+        [(0, 5), (0, 6), (0, 7), (5, 0), (6, 0), (7, 1), (1, 5), (1, 6), (1, 7)]
+    ),
 }
 
 
@@ -132,7 +139,7 @@ OVERLAPPING = {
 def test_overlapping_neighborhoods(G, block_size, monkeypatch):
     monkeypatch.setattr(cluster, "_BLOCK_SIZE", block_size)
     some = list(G)[::-2]
-    pairs = [v for v in G if G.degree(v) > 1]
+    pairs = [v for v in G if len(G[v]) > 1]
     H = native(G)
     for mode in ["dot", "min", "max"]:
         for nodes in [None, some, some * 2]:
@@ -141,6 +148,20 @@ def test_overlapping_neighborhoods(G, block_size, monkeypatch):
     for nodes in [pairs, pairs[:1], []]:
         expected = bipartite.node_redundancy(G, nodes)
         assert bipartite.node_redundancy(H, nodes) == pytest.approx(expected)
+
+
+def test_a_node_two_steps_away_without_successors():
+    """It has nothing to share, and NetworkX divides by the number of its successors."""
+    G = nx.DiGraph([(0, 5), (0, 6), (5, 1), (5, 2), (2, 6)])
+    H = native(G)
+    for mode in ["dot", "max"]:
+        expected = bipartite.latapy_clustering(G, mode=mode)
+        assert expected[0] == 0.25
+        assert bipartite.latapy_clustering(H, mode=mode) == pytest.approx(expected)
+    for graph in [G, H]:
+        with pytest.raises(ZeroDivisionError):
+            bipartite.latapy_clustering(graph, mode="min")
+        assert bipartite.latapy_clustering(graph, [2, 6], mode="min") == {2: 0, 6: 0}
 
 
 def test_overlapping_neighborhoods_errors():

@@ -99,7 +99,6 @@ _ADDITIONAL_DOCS = {
         "The tree is the one ``bfs_edges`` gives, which may differ from NetworkX's unless\n"
         "``sort_neighbors`` is given."
     ),
-    "bipartite_average_clustering": "Directed graphs are not supported.",
     "butterflies": "Self-loops are ignored.",
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
@@ -135,8 +134,7 @@ _ADDITIONAL_DOCS = {
     "harmonic_centrality": _NEGATIVE_EDGES,
     "hits": "On a graph with no edges every score is 0.0, where NetworkX does not converge.",
     "kosaraju_strongly_connected_components": "``source`` is not supported.",
-    "latapy_clustering": "Directed graphs are not supported.",
-    "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
+    "node_redundancy": "Self-loops are ignored.",
     "periphery": _USEBOUNDS,
     "predecessor": "The predecessors of a node are listed in node order.",
     "radius": _USEBOUNDS,

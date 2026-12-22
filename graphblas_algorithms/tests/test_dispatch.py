@@ -278,12 +278,6 @@ def test_reciprocity_declines_an_undirected_graph_networkx_serves():
         assert Dispatcher.can_run(name, (directed,), {}) is True
 
 
-def test_square_clustering_declines_a_directed_graph():
-    directed = nx.path_graph(4, create_using=nx.DiGraph)
-    assert isinstance(Dispatcher.can_run("square_clustering", (directed,), {}), str)
-    assert Dispatcher.can_run("square_clustering", (nx.path_graph(4),), {}) is True
-
-
 def test_bethe_hessian_matrix_declines_a_weighted_graph():
     """NetworkX reads `weight` but declares no edge attribute, so the weights never arrive."""
     weighted = nx.Graph()
