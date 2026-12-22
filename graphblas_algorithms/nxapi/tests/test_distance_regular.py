@@ -22,7 +22,7 @@ def outcome(name, G, backend):
         (nx.petersen_graph(), ([3, 2], [1, 1])),
         (nx.hypercube_graph(4), ([4, 3, 2, 1], [1, 2, 3, 4])),
         (nx.dodecahedral_graph(), ([3, 2, 1, 1, 1], [1, 1, 1, 2, 3])),
-        # NetworkX says no from 26 nodes: it applies a bound on the diameter that needs degree 3.
+        # NetworkX says no from 26 nodes: it applies a bound on the diameter that fails for cycles.
         (nx.cycle_graph(26), ([2] + [1] * 12, [1] * 12 + [2])),
     ],
 )
