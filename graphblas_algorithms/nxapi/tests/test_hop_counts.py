@@ -62,16 +62,22 @@ def test_counts_are_those_of_networkx_lengths(name, sources, walk):
     assert got == expected
 
 
-def test_a_long_path_is_left_to_scipy(monkeypatch):
-    """A level costs the same however few nodes it has, and here there would be 3000."""
-    searches = []
+@pytest.fixture
+def searches(monkeypatch):
+    """The numbers of sources that SciPy is given."""
+    given = []
     dijkstra = sp.sparse.csgraph.dijkstra
 
     def spy(A, *, indices, **kwargs):
-        searches.append(len(indices))
+        given.append(len(indices))
         return dijkstra(A, indices=indices, **kwargs)
 
     monkeypatch.setattr(sp.sparse.csgraph, "dijkstra", spy)
+    return given
+
+
+def test_a_long_path_is_left_to_scipy(searches):
+    """A level costs the same however few nodes it has, and here there would be 3000."""
     G = nx.compose(nx.barabasi_albert_graph(200, 4, seed=1), nx.path_graph(range(199, 3000)))
     got = nx.harmonic_centrality(G, sources=[0, 2999], backend="graphblas")
     assert got == pytest.approx(nx.harmonic_centrality(G, sources=[0, 2999]))
@@ -99,9 +105,18 @@ def walks(monkeypatch):
 def test_a_batch_given_up_on_bits_is_walked_in_parts(monkeypatch, walks):
     """There is room for the lengths from fewer sources than fit in a batch of bits."""
     monkeypatch.setattr(_hop_counts, "_LENGTHS", 300 * 100)
+    monkeypatch.setattr(_hop_counts, "_NODES_PER_LEVEL", 1)  # never SciPy
     G = ga.Graph.from_networkx(nx.path_graph(300))
     assert _hop_counts.total_hops(G) == 301 * 300 * 299 // 3
     assert walks == [(100, 300)] * 3
+
+
+def test_a_deep_graph_is_walked_once_before_scipy(monkeypatch, walks, searches):
+    monkeypatch.setattr(_hop_counts, "_LENGTHS", 300 * 100)
+    G = ga.Graph.from_networkx(nx.path_graph(300))
+    assert _hop_counts.total_hops(G) == 301 * 300 * 299 // 3
+    assert walks == [(100, 300)]
+    assert searches == [100] * 3
 
 
 @pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
