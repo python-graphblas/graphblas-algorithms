@@ -17,6 +17,7 @@ _NOT_EXTRA = {
     ("adjacency_matrix", "format"),
     ("closeness_centrality", "sp"),
     ("hits", "method"),
+    ("rich_club_coefficient", "n_samples"),
 }
 
 # Dispatched names newer than the oldest supported NetworkX, with the release that added each.
@@ -137,6 +138,7 @@ _ADDITIONAL_DOCS = {
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _USEBOUNDS,
     "radius": _USEBOUNDS,
+    "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES,
