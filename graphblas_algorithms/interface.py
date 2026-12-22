@@ -281,6 +281,8 @@ class Dispatcher:
 
     mod = nxapi.structuralholes
     # =========================
+    constraint = mod.constraint
+    effective_size = mod.effective_size
     mutual_weight = mod.mutual_weight
 
     mod = nxapi.tournament
@@ -306,6 +308,7 @@ class Dispatcher:
     mod = nxapi.triads
     # ================
     is_triad = mod.is_triad
+    triadic_census = mod.triadic_census
 
     mod = nxapi.wiener
     # ================
@@ -457,6 +460,13 @@ class Dispatcher:
                 "NetworkX divides the paths through a node that is not a target equally among its "
                 "incoming edges, not by the number of paths each carries"
             ),
+            **{
+                key(f"test_structuralholes.py:test_constraint_isolated_node_with_selfloop{name}"): (
+                    "a node with no edge but a self-loop is isolated, as NetworkX has it without "
+                    "`nodes`"
+                )
+                for name in ["_using_nodes_kwarg", "_weighted_using_nodes_kwarg"]
+            },
         }
         if nx.__version__.startswith("3.6"):
             xfail[key("test_distance_measures.py:TestDistance.test_eccentricity")] = (
