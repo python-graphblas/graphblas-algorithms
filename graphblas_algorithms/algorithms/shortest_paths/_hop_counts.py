@@ -10,6 +10,8 @@ from graphblas.semiring import any_pair, bor_band
 from .._bfs import _adjacency, _visited
 
 _ALL_BITS = np.uint64(2**64 - 1)
+_MOST_WORDS = 32
+_CAN_COUNT_BITS = hasattr(np, "bitwise_count")  # new in NumPy 2.0
 
 
 def equal_weight(G):
@@ -38,29 +40,38 @@ def hop_counts(G, sources=None, *, reverse=False):
     ids = np.arange(n, dtype=np.uint64) if sources is None else sources
     # A walk gathers from the nodes a step before, so its matrix is the transpose.
     A = _adjacency(G, transpose=not reverse)
-    words = min(max(2**23 // max(n, 1), 1), 32)
+    # Up to 64 MiB of bits, and of what the frontier walk has seen.
+    full = 64 * min(max(2**23 // max(n, 1), 1), _MOST_WORDS)
+    rows = max(2**26 // max(n, 1), 64)
+    # Measured, a word of bits costs an eighth of an entry of a frontier if its kernel is compiled.
+    compiled = gb.ss.config["jit_c_control"] == "on"
+    words_per_entry = 8 if compiled else 0.8
+    # A first batch of 64 shows how deep and how wide the walks go, unless one batch does it all.
+    size = full if compiled and len(ids) <= full else 64
     P = None
-    use_bits = True
+    use_bits = _CAN_COUNT_BITS
     start = 0
     while start < len(ids):
-        # A first batch of 64 shows how deep and how wide the walks go.
-        size = 64 if start == 0 else 64 * words if use_bits else max(1, min(2**26 // n, 512))
         batch = ids[start : start + size]
         start += size
         if use_bits and P is None:
             P = _with_diagonal(A)
         levels = (
-            _bit_levels(P, batch) if use_bits else _sparse_levels(_adjacency(G, reverse), batch)
+            _bit_levels(P, batch) if use_bits else _frontier_levels(_adjacency(G, reverse), batch)
         )
         depth, pairs = 0, len(batch)
         for depth, counts in levels:
             pairs += int(counts.sum())
             yield depth, counts
         # A level of the bit walk costs a word per edge for each 64 sources, reached or not. The
-        # sparse walk costs a pass over the edges of each node a source reaches, in all.
-        # Measured, a word costs an eighth of an entry when its kernel is compiled.
-        ratio = 8 if gb.ss.config["jit_c_control"] == "on" else 0.8
-        use_bits = depth * n * len(batch) <= 64 * ratio * pairs
+        # frontier walk costs, over all its levels, the edges of each node that a source reaches.
+        use_bits = use_bits and depth * n * len(batch) <= 64 * words_per_entry * pairs
+        size = full if use_bits else rows
+
+
+def total_hops(G):
+    """The number of steps between every ordered pair of nodes with a path, added up, as an int."""
+    return sum(d * int(counts.sum()) for d, counts in hop_counts(G))
 
 
 def _with_diagonal(A):
@@ -95,7 +106,7 @@ def _bit_levels(P, ids):
         before = now
 
 
-def _sparse_levels(A, ids):
+def _frontier_levels(A, ids):
     """The levels of a walk from all of `ids`, a row for each source, along `A`'s edges."""
     n = A.nrows
     frontier = Matrix.from_coo(np.arange(len(ids)), ids, True, nrows=len(ids), ncols=n)

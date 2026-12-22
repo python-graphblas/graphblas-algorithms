@@ -3,6 +3,7 @@ from graphblas import monoid
 from .._bfs import _bfs_plain
 from ..exceptions import NoPath, PointlessConcept
 from ._distance_batches import distance_batches
+from ._hop_counts import equal_weight, total_hops
 from .unweighted import bidirectional_shortest_path_length
 
 __all__ = ["average_shortest_path_length", "has_path"]
@@ -33,6 +34,8 @@ def average_shortest_path_length(G):
     directions = (False, True) if G.is_directed() else (False,)
     if any(_bfs_plain(G, source, transpose=t).nvals < n for t in directions):
         raise NoPath("Graph is not connected.")
+    if (weight := equal_weight(G)) is not None:
+        return total_hops(G) * weight / (n * (n - 1))
     # Lengths in floats, as the mean is: integer lengths, and their sum, can pass 2**63.
     batches = distance_batches(G, dtype=float)
     total = sum(D.reduce_scalar(monoid.plus).get(0) for _ids, D in batches)
