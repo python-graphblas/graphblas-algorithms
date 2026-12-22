@@ -148,15 +148,11 @@ _ADDITIONAL_DOCS = {
     ),
     "local_bridges": _ORDER,
     "local_reaching_centrality": _UNWEIGHTED,
-    "boruvka_mst_edges": _join(
-        _WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED
-    ),
+    "boruvka_mst_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED),
     "kruskal_mst_edges": _join(
         _WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED, "``partition`` is not supported."
     ),
-    "prim_mst_edges": _join(
-        _WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED
-    ),
+    "prim_mst_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED),
     "maximum_spanning_edges": _join(_WITH_DATA, _ONE_MAXIMUM, _ORDER),
     "maximum_spanning_tree": _join(_EDGE_DATA, _ONE_MAXIMUM),
     "minimum_spanning_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER),
