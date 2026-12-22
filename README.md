@@ -112,7 +112,13 @@ T5.to_networkx()
 ```
 
 A `ga.Graph` can also be read as it is. It has `nodes`, `edges`, `adj`, `degree` and the other
-attributes and methods that read a `nx.Graph`, but none that change one.
+attributes and methods that read a `nx.Graph`, but none that change one. Its nodes can have
+attributes, which NetworkX's functions set and read:
+
+```python
+nx.set_node_attributes(T5, nx.pagerank(T5), "rank")
+T5.nodes[0]["rank"]
+```
 
 Note that even with the conversions to and from `ga.Graph`, this example still runs 10x
 faster than using the native NetworkX k-truss implementation. Speed improvements scale
@@ -154,14 +160,19 @@ graphblas_algorithms.nxapi
 │   ├── connectivity
 │   │   └── average_degree_connectivity
 │   ├── correlation
+│   │   ├── attribute_assortativity_coefficient
 │   │   ├── degree_assortativity_coefficient
-│   │   └── degree_pearson_correlation_coefficient
+│   │   ├── degree_pearson_correlation_coefficient
+│   │   └── numeric_assortativity_coefficient
 │   ├── mixing
+│   │   ├── attribute_mixing_dict
+│   │   ├── attribute_mixing_matrix
 │   │   ├── degree_mixing_dict
 │   │   └── degree_mixing_matrix
 │   ├── neighbor_degree
 │   │   └── average_neighbor_degree
 │   └── pairs
+│       ├── node_attribute_xy
 │       └── node_degree_xy
 ├── bipartite
 │   ├── basic
@@ -217,7 +228,10 @@ graphblas_algorithms.nxapi
 │       └── local_reaching_centrality
 ├── classes
 │   └── function
-│       └── number_of_selfloops
+│       ├── get_node_attributes
+│       ├── number_of_selfloops
+│       ├── remove_node_attributes
+│       └── set_node_attributes
 ├── cluster
 │   ├── average_clustering
 │   ├── clustering
@@ -231,6 +245,7 @@ graphblas_algorithms.nxapi
 │   │   └── is_partition
 │   └── quality
 │       ├── inter_community_edges
+│       ├── inter_community_non_edges
 │       ├── intra_community_edges
 │       ├── modularity
 │       ├── overlapping_modularity
@@ -253,6 +268,7 @@ graphblas_algorithms.nxapi
 │   ├── semiconnected
 │   │   └── is_semiconnected
 │   ├── strongly_connected
+│   │   ├── condensation
 │   │   ├── is_strongly_connected
 │   │   ├── kosaraju_strongly_connected_components
 │   │   ├── number_strongly_connected_components
@@ -289,7 +305,10 @@ graphblas_algorithms.nxapi
 │   ├── is_aperiodic
 │   ├── is_directed_acyclic_graph
 │   ├── topological_generations
-│   └── topological_sort
+│   ├── topological_sort
+│   ├── transitive_closure
+│   ├── transitive_closure_dag
+│   └── transitive_reduction
 ├── distance_measures
 │   ├── center
 │   ├── diameter
@@ -351,6 +370,8 @@ graphblas_algorithms.nxapi
 │   └── resource_allocation_index
 ├── lowest_common_ancestors
 │   └── lowest_common_ancestor
+├── moral
+│   └── moral_graph
 ├── operators
 │   ├── binary
 │   │   ├── compose
@@ -438,6 +459,8 @@ graphblas_algorithms.nxapi
 │   └── triadic_census
 ├── vitality
 │   └── closeness_vitality
+├── walks
+│   └── number_of_walks
 └── wiener
     ├── gutman_index
     ├── hyper_wiener_index

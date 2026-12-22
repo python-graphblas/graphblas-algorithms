@@ -1,7 +1,6 @@
 from graphblas import select
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes import Graph
 from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
@@ -39,10 +38,7 @@ def _edges(kernel, G, weight, data, ignore_nan):
 
 
 def _tree(kernel, G, weight, ignore_nan):
-    F = _forest(kernel, G, weight, ignore_nan)
-    rv = Graph(F, key_to_id=G._key_to_id, weight=G._weight)
-    rv.graph.update(G.graph)
-    return rv
+    return G.subgraph_of(_forest(kernel, G, weight, ignore_nan))
 
 
 @not_implemented_for("directed")

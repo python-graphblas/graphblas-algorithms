@@ -19,8 +19,8 @@ def dispatcher_functions():
 _SQUARE = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (1, 3)]
 _CYCLE = [(0, 1), (1, 2), (2, 3), (3, 0)]  # bipartite and Eulerian
 _DAG = [(0, 1), (0, 2), (1, 3), (2, 3)]
-_DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag"}
-_UNWEIGHTED_KINDS = {"plain", "plain directed"}
+_DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag", "plain dag"}
+_UNWEIGHTED_KINDS = {"plain", "plain directed", "plain dag"}
 
 # Placeholders for the second graph a binary operator takes, replaced when the call is made.
 SECOND = "<the second graph, over the same nodes>"
@@ -35,7 +35,7 @@ def make_graph(kind, *, shift=0, drop=0, label="first"):
         edges = _SQUARE  # exactly one edge per pair, which is what a tournament is
     elif kind == "cycle":
         edges = _CYCLE
-    elif kind == "dag":
+    elif kind in {"dag", "plain dag"}:
         edges = _DAG
     elif kind in _DIRECTED_KINDS:
         edges = _SQUARE + [(v, u) for u, v in _SQUARE]
@@ -81,6 +81,9 @@ CALLS = {
     "ancestors": ("dag", (3,)),
     "articulation_points": ("undirected", ()),
     "attracting_components": ("dag", ()),
+    "attribute_assortativity_coefficient": ("undirected", ("colour",)),
+    "attribute_mixing_dict": ("undirected", ("colour",)),
+    "attribute_mixing_matrix": ("undirected", ("colour",)),
     "average_clustering": ("undirected", ()),
     "average_degree_connectivity": ("undirected", ()),
     "average_neighbor_degree": ("undirected", ()),
@@ -114,6 +117,7 @@ CALLS = {
     # Unweighted: the complement's new edges would have no weight to carry.
     "complement": ("plain", ()),
     "compose": ("undirected", (SECOND,)),
+    "condensation": ("directed", ()),
     "conductance": ("undirected", ([0, 1], [2, 3])),
     "connected_components": ("undirected", ()),
     "constraint": ("undirected", ()),
@@ -155,6 +159,7 @@ CALLS = {
     # Unweighted: the backend declines a full_join with edge data (NetworkX builds it).
     "full_join": ("plain", (SECOND_DISJOINT,)),
     "generalized_degree": ("undirected", ()),
+    "get_node_attributes": ("undirected", ("colour",)),
     "girth": ("undirected", ()),
     "global_efficiency": ("undirected", ()),
     "global_reaching_centrality": ("directed", ()),
@@ -174,6 +179,7 @@ CALLS = {
     "hyper_wiener_index": ("undirected", ()),
     "in_degree_centrality": ("directed", ()),
     "inter_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
+    "inter_community_non_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "intersection": ("plain", (SECOND,)),
     "intersection_array": ("cycle", ()),
     "intra_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
@@ -228,9 +234,11 @@ CALLS = {
     "mixing_expansion": ("undirected", ([0, 1], [2, 3])),
     "modularity": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "modularity_matrix": ("undirected", ()),
+    "moral_graph": ("plain dag", ()),
     "multi_source_dijkstra_path_length": ("undirected", ([0, 2],)),
     "mutual_weight": ("directed", (0, 1)),
     "negative_edge_cycle": ("undirected", ()),
+    "node_attribute_xy": ("undirected", ("colour",)),
     "node_boundary": ("undirected", ([0, 1], [2, 3])),
     "newman_betweenness_centrality": ("undirected", ()),
     "node_connected_component": ("undirected", (0,)),
@@ -242,9 +250,11 @@ CALLS = {
     "number_attracting_components": ("dag", ()),
     "number_connected_components": ("undirected", ()),
     "number_of_isolates": ("undirected", ()),
+    "number_of_walks": ("directed", (3,)),
     "number_of_selfloops": ("undirected", ()),
     "number_strongly_connected_components": ("dag", ()),
     "number_weakly_connected_components": ("directed", ()),
+    "numeric_assortativity_coefficient": ("undirected", ("size", [])),
     "onion_layers": ("undirected", ()),
     "out_degree_centrality": ("directed", ()),
     "overall_reciprocity": ("directed", ()),
@@ -256,6 +266,7 @@ CALLS = {
     "preferential_attachment": ("undirected", ([(0, 1), (0, 4)],)),
     "radius": ("tournament", ()),
     "reciprocity": ("directed", ()),
+    "remove_node_attributes": ("undirected", ("colour",)),
     "resource_allocation_index": ("undirected", ([(0, 1), (0, 4)],)),
     "rich_club_coefficient": ("undirected", (False,)),  # `normalized=True` is not supported
     # Unweighted: NetworkX 3.6.1 does not ask for `reverse`'s edge data, so a weighted graph
@@ -265,6 +276,7 @@ CALLS = {
     "s_metric": ("undirected", ()),
     "schultz_index": ("undirected", ()),
     "score_sequence": ("tournament", ()),
+    "set_node_attributes": ("undirected", ("red", "colour")),
     "sets": ("cycle", ()),
     "simrank_similarity": ("plain", ()),
     "shortest_path": ("undirected", (0,)),
@@ -280,6 +292,9 @@ CALLS = {
     "topological_generations": ("dag", ()),
     "topological_sort": ("dag", ()),
     "tournament_matrix": ("tournament", ()),
+    "transitive_closure": ("dag", ()),
+    "transitive_closure_dag": ("dag", ()),
+    "transitive_reduction": ("dag", ()),
     "transitivity": ("undirected", ()),
     "triadic_census": ("directed", ()),
     "triangles": ("undirected", ()),

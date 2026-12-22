@@ -156,8 +156,6 @@ _UNWEIGHTED_CALLS = {
 def test_an_unweighted_call_after_a_weighted_one_gets_the_unweighted_answer(name):
     args, kwargs = _UNWEIGHTED_CALLS[name]
     G = _weighted_digraph()
-    if name == "square_clustering":  # undirected only here
-        G = G.to_undirected()
     expected = _comparable(_registered(name)(G.copy(), *args, **kwargs))
     nx.adjacency_matrix(G, backend="graphblas")  # caches a weighted conversion on G
     got = _comparable(_registered(name)(G, *args, backend="graphblas", **kwargs))
@@ -336,8 +334,11 @@ def _helper_calls():
 def test_every_dispatched_wrapper_converts_through_one_of_the_three_helpers():
     """The invariant binds at the helpers, so a wrapper that skips them escapes it."""
     calls, _ = _helper_calls()
+    only_nodes = {"get_node_attributes", "remove_node_attributes", "set_node_attributes"}
     escapes = sorted(
-        name for name, func in dispatcher_functions().items() if not calls.get(func.__name__)
+        name
+        for name, func in dispatcher_functions().items()
+        if not calls.get(func.__name__) and name not in only_nodes
     )
     assert not escapes, f"dispatched wrappers that convert without a helper: {escapes}"
 
@@ -348,9 +349,10 @@ def test_the_preserve_set_is_the_one_networkx_asks_for():
     `preserve_edge_attrs` True means "carry every edge attribute", unless the name has a
     `weight` parameter for the caller to say which; a string names the parameter that decides
     (`edge_boundary`'s `data`). The dict form is a request for `weight` by name (`hits`,
-    `tournament_matrix`). `reverse` is added: 3.6.1 declares no preserving although its result
-    keeps the edge data. The spanning tree names are added too: they pick edges by `weight`, and
-    give each with all its data.
+    `tournament_matrix`). `reverse` and `moral_graph` are added: their results keep the edge
+    data, which NetworkX declares for `reverse` only from 3.7 and not for `moral_graph`. The
+    spanning tree names are added too: they pick edges by `weight`, and give each with all its
+    data.
     """
     from networkx.utils.backends import _registered_algorithms as registry
 
@@ -363,7 +365,7 @@ def test_the_preserve_set_is_the_one_networkx_asks_for():
         if "weight" not in inspect.signature(func.orig_func).parameters:
             declared.add(name)
     spanning = {f"{m}imum_spanning_{kind}" for m in ("max", "min") for kind in ("edges", "tree")}
-    assert _helper_calls()[1] == declared | {"reverse"} | spanning
+    assert _helper_calls()[1] == declared | {"moral_graph", "reverse"} | spanning
 
 
 def test_the_structural_twin_is_reused_and_leaves_the_weighted_graph_alone():

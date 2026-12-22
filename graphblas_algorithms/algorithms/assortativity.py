@@ -7,10 +7,13 @@ from graphblas.semiring import plus_pair, plus_second, plus_times
 from ._helpers import checked_sum_type, float_type, undirected_degrees
 
 __all__ = [
+    "attribute_assortativity_coefficient",
+    "attribute_mixing",
     "average_degree_connectivity",
     "average_neighbor_degree",
     "degree_assortativity_coefficient",
     "degree_mixing",
+    "numeric_assortativity_coefficient",
 ]
 
 
@@ -90,6 +93,47 @@ def average_degree_connectivity(G, source="in+out", target="in+out", *, weighted
     )
 
 
+def _mixing(G, x_ids, x, y_ids, y):
+    """Count the edges from the nodes `x_ids` to the nodes `y_ids` by the values `x` and `y` there.
+
+    Returns the values at the ends of these edges in increasing order, and a Matrix of the counts.
+    """
+    both = x if x is y else np.concatenate([x, y])  # sort them once if they are the same
+    values, codes = np.unique(both, return_inverse=True)
+    n = len(G)
+    starts = Matrix.from_coo(codes[: x.size], x_ids, True, nrows=values.size, ncols=n)
+    ends = Matrix.from_coo(y_ids, codes[both.size - y.size :], True, nrows=n, ncols=values.size)
+    counts = plus_pair[dtypes.INT64](G._A @ ends).new()
+    counts = plus_second[dtypes.INT64](starts @ counts).new()
+    rows, cols, _ = counts.to_coo(values=False)
+    present = np.union1d(rows, cols)
+    return values[present], counts[present, present].new(name="mixing")
+
+
+def _correlation(values, counts, rounding=0):
+    """The correlation between the values at the two ends of an edge, given what `_mixing` does.
+
+    Values that differ by at most `rounding` times the greatest count as the same.
+    """
+    if values.dtype.kind == "c":
+        raise TypeError("The values must be real numbers, not complex")
+    rows, cols, counts = counts.to_coo()
+    if counts.size == 0:
+        return math.nan
+    share = counts / counts.sum()
+    if values.dtype.kind in "iu" and values.size:
+        # A float cannot tell 2**53 from 2**53 + 1; unsigned, no difference can overflow
+        values = (values.astype(np.uint64) - values.min().astype(np.uint64)).astype(float)
+    values = values.astype(float)
+    deviations = []
+    for ends in [values[rows], values[cols]]:
+        if np.ptp(ends) <= rounding * np.abs(ends).max():
+            return math.nan
+        deviations.append(ends - share @ ends)
+    dx, dy = deviations
+    return float(share @ (dx * dy) / math.sqrt((share @ dx**2) * (share @ dy**2)))
+
+
 def degree_mixing(G, x="out", y="in", *, weighted=False, nodes=None):
     """How many edges go from a node of one degree to a node of another, for each two degrees.
 
@@ -99,19 +143,10 @@ def degree_mixing(G, x="out", y="in", *, weighted=False, nodes=None):
     edge counts once in each direction, and a self-loop once. With `nodes`, count only the edges
     between them.
     """
-    n = len(G)
-    ids = np.arange(n) if nodes is None else G.list_to_ids(nodes)
-    k = ids.size
+    ids = np.arange(len(G)) if nodes is None else G.list_to_ids(nodes)
     kinds = [x, y] if G.is_directed() and x != y else [x]
     degrees = [_degrees(G, kind, weighted=weighted).to_dense(fill_value=0)[ids] for kind in kinds]
-    degrees, codes = np.unique(np.concatenate(degrees), return_inverse=True)
-    starts = Matrix.from_coo(codes[:k], ids, True, nrows=degrees.size, ncols=n)
-    ends = Matrix.from_coo(ids, codes[-k:], True, nrows=n, ncols=degrees.size)
-    counts = plus_pair[dtypes.INT64](G._A @ ends).new()
-    counts = plus_second[dtypes.INT64](starts @ counts).new()
-    rows, cols, _ = counts.to_coo(values=False)
-    present = np.union1d(rows, cols)
-    return degrees[present], counts[present, present].new(name="degree_mixing")
+    return _mixing(G, ids, degrees[0], ids, degrees[-1])
 
 
 def degree_assortativity_coefficient(G, x="out", y="in", *, weighted=False, nodes=None):
@@ -121,17 +156,45 @@ def degree_assortativity_coefficient(G, x="out", y="in", *, weighted=False, node
     start, or all end, at nodes of one degree. The arguments are as in `degree_mixing`.
     """
     degrees, counts = degree_mixing(G, x, y, weighted=weighted, nodes=nodes)
-    if degrees.dtype.kind == "c":
-        raise TypeError("The edge weights must be real numbers, not complex")
-    rows, cols, counts = counts.to_coo()
-    if counts.size == 0:
-        return math.nan
-    share = counts / counts.sum()
-    deviations = []
-    for ends in [degrees[rows], degrees[cols]]:
-        # Weighted degrees that should be equal may differ by rounding
-        if np.ptp(ends) <= 1e-12 * np.abs(ends).max():
-            return math.nan
-        deviations.append(ends - share @ ends)
-    dx, dy = deviations
-    return float(share @ (dx * dy) / math.sqrt((share @ dx**2) * (share @ dy**2)))
+    # Sums of weights that should be equal may differ by rounding
+    return _correlation(degrees, counts, rounding=1e-12 if weighted else 0)
+
+
+def attribute_mixing(G, groups, nodes=None):
+    """How many edges go from a node of one group to a node of another, for each two groups.
+
+    `groups` is a Vector with a number for each node, which says what group it is in. Returns the
+    groups in increasing order, and a Matrix with the number of edges from nodes in the group of
+    the row to nodes in the group of the column. An undirected edge counts once in each direction,
+    and a self-loop once. With `nodes`, count only the edges that start at one of them. An edge
+    of a node with no group is not counted.
+    """
+    y_ids, y = groups.to_coo()
+    x_ids, x = y_ids, y
+    if nodes is not None:
+        chosen = np.isin(y_ids, G.list_to_ids(nodes))
+        x_ids, x = y_ids[chosen], y[chosen]
+    return _mixing(G, x_ids, x, y_ids, y)
+
+
+def attribute_assortativity_coefficient(G, groups, nodes=None):
+    """How much more often an edge joins two nodes of one group than it would by chance.
+
+    It is 1 if every edge does, 0 if as many do as by chance, and nan if there is one group. The
+    arguments are as in `attribute_mixing`.
+    """
+    _, counts = attribute_mixing(G, groups, nodes)
+    share = counts.apply(binary.truediv, right=max(counts.reduce_scalar().get(0), 1)).new()
+    same = share.diag().reduce().get(0.0)
+    by_chance = plus_times(share.reduce_columnwise() @ share.reduce_rowwise()).get(0.0)
+    return math.nan if by_chance == 1 else (same - by_chance) / (1 - by_chance)
+
+
+def numeric_assortativity_coefficient(G, values, nodes=None):
+    """The correlation between the values at the two ends of an edge, from -1 to 1.
+
+    `values` is a Vector with a real number for each node. The result is nan if all edges start,
+    or all end, at nodes with one value. With `nodes`, count only the edges that start at one of
+    them. An edge of a node with no value is not counted.
+    """
+    return _correlation(*attribute_mixing(G, values, nodes))

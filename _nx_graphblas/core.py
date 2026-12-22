@@ -62,6 +62,7 @@ _ISOLATED = (
     "whether or not ``nodes`` is given."
 )
 
+_ADDED_EDGES = "In a graph with weights, the edges it adds have a weight of 1."
 _CHANGES = "A change to the graph while the result is being read is not noticed."
 
 _CONSTANT_DEGREE = "The result is nan if all edges start, or all end, at nodes of the same degree."
@@ -69,12 +70,17 @@ _ROUNDED_DEGREES = (
     "With float weights, rounding can make equal weighted degrees count as different."
 )
 
+_BARE_EDGES = "An edge without data weighs 1 in the result when the other graph is weighted."
+
 _ONE_PATH = "Where there are several shortest paths, the one returned may differ from NetworkX's."
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
     "all_pairs_shortest_path": _ONE_PATH,
+    "attribute_mixing_matrix": (
+        "Without ``mapping``, the values are in the order in which they first occur in the nodes."
+    ),
     "average_shortest_path_length": (
         '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\n'
         "Negative edges are allowed when there is no negative cycle."
@@ -99,7 +105,6 @@ _ADDITIONAL_DOCS = {
         "The tree is the one ``bfs_edges`` gives, which may differ from NetworkX's unless\n"
         "``sort_neighbors`` is given."
     ),
-    "bipartite_average_clustering": "Directed graphs are not supported.",
     "butterflies": "Self-loops are ignored.",
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
@@ -131,14 +136,12 @@ _ADDITIONAL_DOCS = {
     ),
     "eulerian_circuit": "Returns a circuit that may differ from NetworkX's.",
     "eulerian_path": "Returns a path that may differ from NetworkX's.",
-    "global_reaching_centrality": "``weight`` is not supported.",
     "group_closeness_centrality": "``weight`` is not supported.",
     "harmonic_centrality": _NEGATIVE_EDGES,
     "hits": "On a graph with no edges every score is 0.0, where NetworkX does not converge.",
     "kosaraju_strongly_connected_components": "``source`` is not supported.",
-    "latapy_clustering": "Directed graphs are not supported.",
-    "local_reaching_centrality": "``weight`` is not supported.",
-    "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
+    "moral_graph": _ADDED_EDGES,
+    "node_redundancy": "Self-loops are ignored.",
     "periphery": _USEBOUNDS,
     "predecessor": "The predecessors of a node are listed in node order.",
     "radius": _USEBOUNDS,
@@ -149,9 +152,10 @@ _ADDITIONAL_DOCS = {
     "single_target_shortest_path": _ONE_PATH,
     "topological_generations": _CHANGES,
     "topological_sort": _CHANGES,
+    "transitive_closure": _ADDED_EDGES,
+    "transitive_closure_dag": _ADDED_EDGES,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES,
-    "newman_betweenness_centrality": "``weight`` is not supported.",
     "all_pairs_dijkstra_path_length": _NEGATIVE_EDGES,
     "degree_assortativity_coefficient": _CONSTANT_DEGREE,
     "degree_mixing_dict": f"The degrees are in increasing order. {_ROUNDED_DEGREES}",
@@ -168,10 +172,18 @@ _ADDITIONAL_DOCS = {
     "node_degree_xy": f"The pairs are in increasing order. {_ROUNDED_DEGREES}",
     "simrank_similarity": 'A NetworkX graph with an edge "weight" other than 1 is not supported.',
     "single_source_dijkstra_path_length": _NEGATIVE_EDGES,
+    "global_reaching_centrality": "``weight`` is not supported.",
+    "local_reaching_centrality": "``weight`` is not supported.",
+    "number_of_walks": "A count that does not fit a 64-bit integer raises OverflowError.",
+    "newman_betweenness_centrality": "``weight`` is not supported.",
+    "compose": _BARE_EDGES,
+    "condensation": "The components may be numbered in another order than NetworkX's.",
+    "disjoint_union": _BARE_EDGES,
+    "full_join": _BARE_EDGES,
+    "union": _BARE_EDGES,
 }
 
 # A graph these names return is rebuilt from one matrix, which holds its values in one type.
-# full_join rebuilds its inputs too, but leaves a weighted graph to NetworkX.
 _ONE_WEIGHT_TYPE = (
     "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n"
     "`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\n"
@@ -182,6 +194,7 @@ for _name in (
     "compose",
     "disjoint_union",
     "ego_graph",
+    "full_join",
     "k_core",
     "k_corona",
     "k_crust",

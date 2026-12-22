@@ -1,7 +1,7 @@
 """Breadth-first search: the walks that every algorithm needing one shares."""
 
 import numpy as np
-from graphblas import Matrix, Vector, binary, replace, semiring
+from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring
 from graphblas.semiring import any_pair
 
 # While a level has at most this many edges, a loop in Python takes less time than the calls to
@@ -51,7 +51,9 @@ def _directions(G, direction):
     return [(AT, A)] if direction == "in" else [(A, AT), (AT, A)]
 
 
-def walk(G, sources, *, target=None, max_level=None, direction="out", with_parent=False):
+def walk(
+    G, sources, *, target=None, max_level=None, direction="out", with_parent=False, resume=None
+):
     """Walk breadth first from the ids `sources` and return `(level, parent)`.
 
     `level` holds the number of edges from the nearest source to each node reached. `parent`,
@@ -59,15 +61,24 @@ def walk(G, sources, *, target=None, max_level=None, direction="out", with_paren
     if there are several, and the node itself for a source. `direction` is the edges to follow:
     "out", "in" or "both". The walk stops after the level that reaches the id `target`, and takes
     another only while the last is below `max_level`, as NetworkX's walks do: 1.5 allows two.
+    `resume` is what an earlier call returned, to go on from its last level; it is changed.
     """
     n = G._A.nrows
     if max_level is None:
         max_level = n
     directions = _directions(G, direction)
-    level = _visited(Vector.from_coo(sources, 0, dtype=int, size=n, name="bfs_level"))
-    parent = None
+    if resume is None:
+        depth = 0
+        level = _visited(Vector.from_coo(sources, 0, dtype=int, size=n, name="bfs_level"))
+        parent = None
+        if with_parent:
+            parent = Vector.from_coo(sources, sources, dtype=int, size=n, name="bfs_parent")
+            _visited(parent)
+    else:
+        level, parent = resume
+        depth = level.reduce(monoid.max).get()
+        sources = select.valueeq(level, depth).new().to_coo(values=False)[0]
     if with_parent:
-        parent = _visited(Vector.from_coo(sources, sources, dtype=int, size=n, name="bfs_parent"))
         # "secondi" is the frontier node's own id
         step, either, dtype = semiring.ss.min_secondi, binary.min, int
     else:
@@ -78,7 +89,6 @@ def walk(G, sources, *, target=None, max_level=None, direction="out", with_paren
     pull_from = max(_PULL_SHARE * n, _FEW_NODES)
     csrs = None
     saved_up = 0  # small levels taken in GraphBLAS since the last change to Python
-    depth = 0
     while (
         depth < max_level and (size := frontier.nvals) and (target is None or target not in level)
     ):

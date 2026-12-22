@@ -22,6 +22,7 @@ from .isomorphism import *
 from .link_analysis import *
 from .link_prediction import *
 from .lowest_common_ancestors import *
+from .moral import *
 from .operators import *
 from .reciprocity import *
 from .regular import *
@@ -33,8 +34,10 @@ from .simple_paths import *
 from .smetric import *
 from .structuralholes import *
 from .tournament import *
+from .transitive import *
 from .traversal import *
 from .tree import *
 from .triads import *
 from .vitality import *
+from .walks import *
 from .wiener import *

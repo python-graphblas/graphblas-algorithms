@@ -24,6 +24,7 @@ from .linalg import *
 from .link_analysis import *
 from .link_prediction import *
 from .lowest_common_ancestors import *
+from .moral import *
 from .operators import *
 from .reciprocity import *
 from .regular import *
@@ -38,6 +39,7 @@ from .tree import *
 from .triads import *
 from .tournament import is_tournament
 from .vitality import *
+from .walks import *
 from .wiener import *
 
 from . import bipartite

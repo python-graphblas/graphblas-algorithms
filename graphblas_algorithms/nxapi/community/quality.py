@@ -30,6 +30,17 @@ def inter_community_edges(G, partition):
     return algorithms.inter_community_edges(G, S)
 
 
+def inter_community_non_edges(G, partition):
+    G = to_graph(G)
+    partition = list(partition.values() if isinstance(partition, dict) else partition)
+    edges = inter_community_edges(G, partition)
+    sizes = [len(block) for block in partition]
+    pairs = sum(sizes) ** 2 - sum(size**2 for size in sizes)
+    if not G.is_directed():
+        pairs //= 2
+    return pairs - edges
+
+
 def modularity(G, communities, weight="weight", resolution=1):
     G = to_graph(G, weight=weight)
     if not isinstance(communities, list):
