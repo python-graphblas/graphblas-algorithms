@@ -4,6 +4,7 @@ from itertools import pairwise
 import networkx as nx
 import numpy as np
 import pytest
+from graphblas import Matrix
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms import cycles
@@ -118,3 +119,13 @@ def test_find_cycle_with_wrong_arguments():
         nx.find_cycle(G, orientation="sideways")
     with pytest.raises(nx.NetworkXError, match="Node 7 is not in the graph"):
         nx.find_cycle(G, 7)
+
+
+def test_the_library_s_find_cycle():
+    A = Matrix.from_coo([0, 1, 2, 3], [1, 2, 1, 3], 1)
+    for direction in ["out", "in", "both"]:
+        assert sorted(ga.find_cycle(A, [0, 2], direction=direction)) == [1, 2]
+    assert ga.find_cycle(A, [0], direction="in") == []
+    assert ga.find_cycle(A.T, [3]) == [3]
+    with pytest.raises(ValueError, match="got 'sideways'"):
+        ga.find_cycle(A, direction="sideways")

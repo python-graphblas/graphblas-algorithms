@@ -5,7 +5,7 @@ from graphblas import Matrix, binary, dtypes, monoid, select
 from graphblas.semiring import plus_pair
 
 from ._bfs import walk
-from ._helpers import as_undirected_graph
+from ._helpers import as_graph, as_undirected_graph
 from .cluster import total_triangles
 from .components import _labels
 from .traversal.depth_first_search import _walk_all
@@ -91,12 +91,17 @@ def find_cycle(G, sources=None, *, direction="out"):
 
     Parameters
     ----------
+    G : Graph, DiGraph or Matrix
+        Weights are not read.
     sources : list, optional
         Labels of nodes. Only what can be reached from them is searched. By default it is all.
     direction : {"out", "in", "both"}
         Which edges of a directed graph lead on: those out of a node, those into it, or both. With
         "both", the edges both ways between two nodes are a cycle.
     """
+    if direction not in {"out", "in", "both"}:
+        raise ValueError(f'direction must be "out", "in" or "both"; got {direction!r}')
+    G = as_graph(G, values=False)
     ids = np.arange(len(G)) if sources is None else G.list_to_ids(sources).astype(np.int64)
     if not G.is_directed() or direction == "both":
         cycle = _cycle_off_a_tree(G, ids)
