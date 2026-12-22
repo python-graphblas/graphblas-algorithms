@@ -1,15 +1,27 @@
 import numpy as np
-from graphblas import Matrix, Vector, binary, monoid, unary
+from graphblas import Matrix, Vector, binary, monoid, select, unary
 from graphblas.core.matrix import TransposedMatrix
 from graphblas.core.utils import output_type
-from graphblas.semiring import plus_second, plus_times
+from graphblas.semiring import (
+    any_second,
+    any_times,
+    any_truediv,
+    plus_first,
+    plus_second,
+    plus_times,
+)
 
 from graphblas_algorithms import Graph
 
 from .._helpers import as_graph, check_real
 from ..exceptions import ConvergenceFailure
 
-__all__ = ["google_matrix", "pagerank", "personalized_pagerank"]
+__all__ = [
+    "google_matrix",
+    "pagerank",
+    "personalized_pagerank",
+    "personalized_pagerank_push",
+]
 
 
 def nonzero_out_weight_sums(A):
@@ -132,11 +144,39 @@ def pagerank(
     raise ConvergenceFailure(max_iter, change, x)
 
 
+def _seed_columns(G, seeds):
+    """A column for each seed, or each row of a `seeds` Matrix, that sums to 1."""
+    if output_type(seeds) is Vector:
+        raise TypeError(
+            "seeds must be a list of nodes or a Matrix with a row for each set of seeds. "
+            "For one set, pass the Vector to `pagerank` as `personalization`"
+        )
+    if isinstance(seeds, TransposedMatrix):
+        seeds = seeds.new()
+    if output_type(seeds) is Matrix:
+        check_real(seeds, "seeds")
+        if seeds.nvals and seeds.reduce_scalar(monoid.min).new().get(0) < 0:
+            raise ValueError("The weights of the seeds must not be negative")
+        sums = seeds.reduce_rowwise(monoid.plus[float]).new().select("!=", 0).new()
+        if sums.nvals < seeds.nrows:
+            raise ZeroDivisionError("a row of seeds sums to 0")
+        scale = (1.0 / sums).new()
+        _, factors = scale.to_coo(indices=False)
+        if not ((factors > 0) & (factors < np.inf)).all():  # NaN fails both
+            raise ValueError("Each row of seeds must have a finite sum, not below 1e-308")
+        return plus_times[float](seeds.T @ scale.diag()).new(name="seeds")
+    ids = G.list_to_ids(seeds)
+    return Matrix.from_coo(
+        ids, np.arange(len(ids)), 1.0, nrows=len(G), ncols=len(ids), name="seeds"
+    )
+
+
 def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
     """The PageRank around each of many seeds, computed together.
 
     Row `i` of the result is `pagerank` with every jump, a dangling node's too, going back to
-    `seeds[i]`: a measure of how near each node is to that seed.
+    `seeds[i]`: a measure of how near each node is to that seed. In a graph of more than about ten
+    million edges, `personalized_pagerank_push` finds the nodes nearest to each seed much sooner.
 
     Parameters
     ----------
@@ -154,8 +194,8 @@ def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
     Returns
     -------
     Matrix
-        A float for every node, in a row for each seed. Each row sums to 1. Two matrices of this
-        size are held at once, 16 bytes for every seed and node, so pass many seeds in parts.
+        A float for every node, in a row for each seed. Each row sums to 1. Three matrices of
+        this size are in use at once, 24 bytes for every seed and node, so pass many seeds in parts.
 
     Raises
     ------
@@ -164,28 +204,11 @@ def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
     ZeroDivisionError
         If a row of a `seeds` Matrix sums to 0.
     """
-    if output_type(seeds) is Vector:
-        raise TypeError(
-            "seeds must be a list of nodes or a Matrix with a row for each set of seeds. "
-            "For one set, pass the Vector to `pagerank` as `personalization`"
-        )
-    if isinstance(seeds, TransposedMatrix):
-        seeds = seeds.new()
     G = as_graph(G)
     n = len(G)
     # A row for each node while it runs, so that the ranks an edge moves lie side by side. With a
     # row for each seed this takes no less time than one seed after another.
-    if output_type(seeds) is Matrix:
-        check_real(seeds, "seeds")
-        if seeds.reduce_scalar(monoid.min).get(0) < 0:
-            raise ValueError("seeds must not be negative")
-        sums = seeds.reduce_rowwise(monoid.plus[float]).new().select("!=", 0).new()
-        if sums.nvals < seeds.nrows:
-            raise ZeroDivisionError("a row of seeds sums to 0")
-        P = plus_times[float](seeds.T @ (1.0 / sums).new().diag()).new(name="seeds")
-    else:
-        ids = G.list_to_ids(seeds)
-        P = Matrix.from_coo(ids, np.arange(len(ids)), 1.0, nrows=n, ncols=len(ids), name="seeds")
+    P = _seed_columns(G, seeds)
     if 0 in P.shape:
         return Matrix(float, P.ncols, n, name="personalized_pagerank")
     X = Matrix(float, n, P.ncols)
@@ -213,6 +236,133 @@ def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
     if tol is None or (change is not None and change < tol):
         return X
     raise ConvergenceFailure(max_iter, change, X)
+
+
+def _push_flow(G):
+    """What `personalized_pagerank_push` reads of a graph, kept on it for the next call.
+
+    `(share, unit, ends)`: a diagonal of one over each node's sum of out-weights, the mean weight,
+    and the nodes that send nothing, or None. `share` counts those as having one mean edge.
+    """
+    if G.get_property("iso_value"):
+        sums, unit = G.get_property("row_degrees+").dup(float), 1.0
+    else:
+        sums = G._cacheit("out_weight_sums", nonzero_out_weight_sums, G._A)
+        unit = sums.reduce().get(0) / G._A.nvals if sums.nvals else 1.0
+    ends = None
+    if sums.nvals < sums.size:
+        ends = Vector(bool, sums.size, name="ends")
+        ends(~sums.S)[:] = True
+        sums = sums.dup()
+        sums(ends.S)[:] = unit
+    share = (1.0 / sums).new()
+    if not np.isfinite(unit) or not np.isfinite(share.reduce(monoid.max).get(0)):
+        raise ValueError(
+            "The weights and their sum must be finite, and those of a node must sum to 0 or to "
+            "more than 1e-308"
+        )
+    return share.diag(name="share"), unit, ends
+
+
+def _rows(A, which):
+    """`A` with only the rows that `which` has an entry for."""
+    return any_second[A.dtype](which.diag() @ A).new(name=A.name)
+
+
+def personalized_pagerank_push(G, seeds, epsilon=1e-5, *, alpha=0.85):
+    """The nodes near each of many seeds in a large graph, ranked by an approximate PageRank.
+
+    `personalized_pagerank` without the nodes that would get next to nothing. The time and memory
+    for a seed depend on `epsilon` and little on the size of the graph. In a graph of less than
+    about ten million edges, `personalized_pagerank` is likely to be as fast, and is more exact.
+
+    Parameters
+    ----------
+    G : Graph, DiGraph or Matrix
+        As for `pagerank`, with no weight that is negative or not finite.
+    seeds : list of nodes, or Matrix
+        As for `personalized_pagerank`.
+    epsilon : float
+        A node passes its rank on until less than `epsilon` for each of its out-edges is left. A
+        tenth of it reaches further, in up to ten times the time and memory.
+    alpha : float
+        The chance of following an edge, at least 0 and less than 1.
+
+    Returns
+    -------
+    Matrix
+        A row for each seed and a column for each node. No entry is above its exact value, and a
+        missing one is a node that was not reached. About 40 bytes for each entry are in
+        use while it is computed, so pass many seeds in parts.
+
+    Notes
+    -----
+    What the sum of a row lacks of 1 is the total error of the row. On a social network that is
+    often a half, though most of the nodes nearest to the seed are found.
+
+    On an undirected graph where every seed has an edge, each entry is short by less than
+    `epsilon` times the degree of its node. On a directed graph no such bound holds: a node that
+    many others point to can be short by far more, and only the sum of the row tells.
+
+    The degree is the number of out-edges or, in a weighted graph, the sum of their weights over
+    the mean weight of the graph, so that the scale of the weights does not matter.
+
+    For one seed, the degrees of the nodes that pass their rank on, each counted every time it
+    does, sum to at most `1 / (epsilon * (1 - alpha))`. That bounds the work, whatever the graph.
+
+    References
+    ----------
+    R. Andersen, F. Chung and K. Lang, "Local Graph Partitioning using PageRank Vectors", 2006.
+    """
+    if not epsilon > 0:
+        raise ValueError(f"epsilon must be greater than 0; got {epsilon}")
+    if not 0 <= alpha < 1:
+        raise ValueError(f"alpha must be at least 0 and less than 1; got {alpha}")
+    G = as_graph(G)
+    check_real(G._A, "The edge weights")
+    if G.get_property("has_negative_edges+"):
+        raise ValueError("The weights must not be negative")
+    P = _seed_columns(G, seeds).T.new(name="seeds")
+    k, n = P.shape
+    if k == 0 or n == 0:
+        return Matrix(float, k, n, name="personalized_pagerank_push")
+    share, unit, ends = G._cacheit("push_flow", _push_flow, G)
+    semiring = plus_first[float] if G.get_property("iso_value") else plus_times[float]
+    threshold = epsilon / unit
+    if threshold < np.finfo(float).tiny:
+        # Rounding would keep what is left from ever falling below it
+        raise ValueError(f"epsilon={epsilon} is too small for weights of about {unit}")
+
+    # Ranks are held over the node's sum of out-weights, so that one threshold serves all nodes
+    # and an edge carries its weight times what its node holds.
+    P << any_times(P @ share)
+    left = P.dup(name="left")
+    done = Matrix(float, k, n)
+    active = k
+    while True:
+        front = select.valuege(left, threshold).new(name="front")
+        if front.nvals == 0:
+            break
+        busy = front.reduce_rowwise(monoid.any).new(name="busy")
+        if 2 * busy.nvals < active:
+            # Most seeds finish early; without their rows the later steps are cheap.
+            idle = Vector(bool, k)
+            idle(~busy.S)[:] = True
+            done(binary.plus) << _rows(left, idle)
+            left = _rows(left, busy)
+            active = busy.nvals
+        done(binary.plus) << front
+        left << select.valuelt(left, threshold)
+        front << alpha * front
+        left(binary.plus) << any_times(semiring(front @ G._A).new() @ share)
+        if ends is not None:
+            back = plus_first[float](front @ ends).new()
+            back << unit * back
+            left(binary.plus) << any_times(back.diag() @ P)
+    done(binary.plus) << left
+    return any_truediv[float](((1 - alpha) * done).new() @ share).new(
+        name="personalized_pagerank_push"
+    )
 
 
 def google_matrix(
