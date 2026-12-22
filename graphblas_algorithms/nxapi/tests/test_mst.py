@@ -1,4 +1,5 @@
 import math
+from functools import partial
 
 import networkx as nx
 import numpy as np
@@ -192,7 +193,64 @@ def test_a_directed_graph_has_no_spanning_forest():
         ga.algorithms.minimum_spanning_forests(G, Matrix(bool, 1, 2))
 
 
-@pytest.mark.parametrize("func", [nx.minimum_spanning_edges, nx.maximum_spanning_edges])
+BY_ALGORITHM = pytest.mark.parametrize("name", ["boruvka", "kruskal", "prim"])
+
+
+@BY_ALGORITHM
+@pytest.mark.parametrize("minimum", [True, False])
+@pytest.mark.parametrize("seed", range(20))
+def test_each_algorithm_by_name(name, minimum, seed):
+    func = getattr(nx.tree.mst, f"{name}_mst_edges")
+    G = random_graph(seed, distinct=True)
+    expected = as_dict(func(G, minimum, backend="networkx"))
+    H = ga.Graph.from_networkx(G, weight="weight")
+    assert as_dict(func(H, minimum)) == expected
+    assert as_dict(func(G, minimum, backend="graphblas")) == expected
+    assert set(map(frozenset, func(H, minimum, data=False))) == expected.keys()
+
+
+@BY_ALGORITHM
+def test_weights_that_some_edges_lack(name):
+    """An edge without a weight counts as 1, where the call asks for no data."""
+    func = getattr(nx.tree.mst, f"{name}_mst_edges")
+    G = nx.Graph([(5, 3, {"weight": 0.5}), (3, 7, {}), (7, 5, {"weight": 2})])
+    result = func(G, True, data=False, backend="graphblas")
+    assert {frozenset(edge) for edge in result} == {frozenset((5, 3)), frozenset((3, 7))}
+
+
+@BY_ALGORITHM
+def test_by_name_nan(name):
+    func = getattr(nx.tree.mst, f"{name}_mst_edges")
+    G = ga.Graph.from_networkx(nx.Graph([(0, 1, {"weight": math.nan})]), weight="weight")
+    with pytest.raises(ValueError, match="NaN found"):
+        list(func(G, True))
+    assert list(func(G, True, ignore_nan=True)) == []
+
+
+@BY_ALGORITHM
+def test_by_name_declines_directed_graphs(name):
+    func = getattr(nx.tree.mst, f"{name}_mst_edges")
+    G = ga.DiGraph.from_networkx(nx.DiGraph([(0, 1)]))
+    with pytest.raises(NotImplementedError):
+        list(func(G, True))
+
+
+def test_kruskal_declines_partition():
+    G = ga.Graph.from_networkx(nx.path_graph(3))
+    with pytest.raises(NotImplementedError):
+        list(nx.tree.mst.kruskal_mst_edges(G, True, partition="p"))
+
+
+@pytest.mark.parametrize(
+    "func",
+    [
+        nx.minimum_spanning_edges,
+        nx.maximum_spanning_edges,
+        partial(nx.tree.mst.boruvka_mst_edges, minimum=True),
+        partial(nx.tree.mst.kruskal_mst_edges, minimum=True),
+        partial(nx.tree.mst.prim_mst_edges, minimum=True),
+    ],
+)
 @pytest.mark.parametrize("data", ["weight", "color", 1])
 def test_any_true_data_gives_all_the_data(func, data):
     G = nx.Graph([(0, 1, {"weight": 2, "color": 5}), (1, 2, {})])
