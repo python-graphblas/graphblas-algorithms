@@ -125,12 +125,15 @@ dispatch pattern shown above.
 ```
 graphblas_algorithms.nxapi
 ├── bipartite
-│   └── basic
-│       ├── color
-│       ├── density
-│       ├── is_bipartite
-│       ├── is_bipartite_node_set
-│       └── sets
+│   ├── basic
+│   │   ├── color
+│   │   ├── density
+│   │   ├── is_bipartite
+│   │   ├── is_bipartite_node_set
+│   │   └── sets
+│   └── cluster
+│       ├── butterflies
+│       └── robins_alexander_clustering
 ├── boundary
 │   ├── edge_boundary
 │   └── node_boundary
