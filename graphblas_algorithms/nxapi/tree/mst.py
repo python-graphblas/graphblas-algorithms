@@ -20,6 +20,16 @@ def _check(algorithm):
         raise ValueError(f"{algorithm} is not a valid choice for an algorithm.")
 
 
+def _data_is_a_bool(bound):
+    """NetworkX takes another true `data` for the one attribute to convert, but returns them all."""
+    import networkx as nx
+
+    data = bound["data"]
+    if data and data is not True and not callable(data) and isinstance(bound["G"], nx.Graph):
+        return "NetworkX hands over the edge data that the result needs only for `data=True`"
+    return None
+
+
 def _forest(kernel, G, weight, ignore_nan):
     """The edges `kernel` picks by `weight`, with the values that `G` holds."""
     F = kernel(to_undirected_graph(G, weight=weight), ignore_nan=ignore_nan)
@@ -49,7 +59,7 @@ def _undirected(bound):
         return "directed graphs are not supported"
     if bound.get("partition") is not None:
         return "`partition` is not supported"
-    return None
+    return _data_is_a_bool(bound)
 
 
 @can_run(_undirected)
@@ -78,6 +88,7 @@ def _tree(kernel, G, weight, ignore_nan):
     return G.subgraph_of(_forest(kernel, G, weight, ignore_nan))
 
 
+@can_run(_data_is_a_bool)
 @not_implemented_for("directed")
 def minimum_spanning_edges(
     G, algorithm="kruskal", weight="weight", keys=True, data=True, ignore_nan=False
@@ -87,6 +98,7 @@ def minimum_spanning_edges(
     return _edges(algorithms.minimum_spanning_forest, G, weight, data, ignore_nan)
 
 
+@can_run(_data_is_a_bool)
 @not_implemented_for("directed")
 def maximum_spanning_edges(
     G, algorithm="kruskal", weight="weight", keys=True, data=True, ignore_nan=False

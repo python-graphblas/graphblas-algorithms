@@ -1,4 +1,5 @@
 import math
+from functools import partial
 
 import networkx as nx
 import numpy as np
@@ -238,3 +239,23 @@ def test_kruskal_declines_partition():
     G = ga.Graph.from_networkx(nx.path_graph(3))
     with pytest.raises(NotImplementedError):
         list(nx.tree.mst.kruskal_mst_edges(G, True, partition="p"))
+
+
+@pytest.mark.parametrize(
+    "func",
+    [
+        nx.minimum_spanning_edges,
+        nx.maximum_spanning_edges,
+        partial(nx.tree.mst.boruvka_mst_edges, minimum=True),
+        partial(nx.tree.mst.kruskal_mst_edges, minimum=True),
+        partial(nx.tree.mst.prim_mst_edges, minimum=True),
+    ],
+)
+@pytest.mark.parametrize("data", ["weight", "color", 1])
+def test_any_true_data_gives_all_the_data(func, data):
+    G = nx.Graph([(0, 1, {"weight": 2, "color": 5}), (1, 2, {})])
+    with pytest.raises(NotImplementedError, match="given arguments"):
+        func(G, data=data, backend="graphblas")
+    G = nx.Graph([(0, 1, {"weight": 2}), (1, 2, {"weight": 3})])
+    H = ga.Graph.from_networkx(G, weight="weight")
+    assert sorted(func(H, data=data)) == [(0, 1, {"weight": 2}), (1, 2, {"weight": 3})]
