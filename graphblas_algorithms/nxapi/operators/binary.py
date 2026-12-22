@@ -1,6 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
+from graphblas_algorithms.classes.graph import Graph
 
 from .._utils import can_run
 from ..exception import NetworkXError
@@ -94,10 +95,10 @@ def _without_edge_data(bound):
     if bound["G"].is_directed() != bound["H"].is_directed():
         return None  # refused below as NetworkX refuses it, edge data or not
     for graph in (bound["G"], bound["H"]):
-        if hasattr(graph, "_adj"):
-            has_data = any(data for nbrs in graph._adj.values() for data in nbrs.values())
-        else:
+        if isinstance(graph, Graph):
             has_data = graph._weight is not None and graph._A.nvals > 0
+        else:
+            has_data = any(data for nbrs in graph._adj.values() for data in nbrs.values())
         if has_data:
             return "full_join with edge data mixes bare and weighted edges; networkx serves it"
     return None
