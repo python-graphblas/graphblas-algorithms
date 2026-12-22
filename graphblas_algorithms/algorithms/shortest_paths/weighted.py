@@ -97,6 +97,18 @@ def _suits_dijkstra(G):
     return A.nrows * G.get_property("max_element+").get(0) < limit
 
 
+def _is_long(rounds, changed, found):
+    """Whether to leave a search to SciPy's Dijkstra, which has to begin again.
+
+    Not if the last round changed few of the lengths found so far, as the search is then most often
+    all but done: at round 32, mostly under 3% on a web graph, and 8% or more on a grid. A path can
+    look the same for ever, so there is an end to it.
+    """
+    if rounds < _MOST_ROUNDS:
+        return False
+    return changed.nvals > 0.03 * found.nvals or rounds >= 2 * _MOST_ROUNDS
+
+
 def _to_scipy(G):
     n = G._A.nrows
     indptr, indices, weights = G._A.to_csr()
@@ -168,6 +180,23 @@ def _dijkstra_by_part(G, src_ids, cutoff, **options):
             yield batch, nodes[i:j], _dijkstra(A_part, place[src_ids[batch]] - i, cutoff, **options)
 
 
+def _tails_of_minus_inf(G):
+    """The tails of the edges of -inf that are on a cycle, which no search finds to be negative.
+
+    A length of -inf gets no shorter. A cycle that has an edge of inf too adds up to nothing.
+    """
+
+    def compute():
+        A = G.get_property("offdiag")
+        if A.dtype.np_type.kind != "f" or G.get_property("min_element-").get() != -np.inf:
+            return np.empty(0, np.uint64)
+        tails, heads, _ = select.valueeq(A, -np.inf).new().to_coo(values=False)
+        labels = strong_component_labels(select.valuelt(A, np.inf).new())
+        return tails[labels[tails] == labels[heads]]
+
+    return G._cacheit("tails_of_minus_inf", compute)
+
+
 def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
     """Lengths from the nearest of `sources`; with `target`, only its own is sure to be least."""
     # No need for `is_weighted=` keyword, b/c this is assumed to be weighted (I think)
@@ -208,7 +237,7 @@ def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
     mask = Vector(bool, n, name="mask")
     one = unary.one[bool]
     for i in range(n - 1):
-        if i == _MOST_ROUNDS and _suits_dijkstra(G):
+        if _is_long(i, cur, d) and _suits_dijkstra(G):
             lengths = _dijkstra(_to_scipy(G), src_ids, cutoff, min_only=True)
             ids = np.flatnonzero(lengths < np.inf)
             return Vector.from_coo(ids, lengths[ids], dtype, size=n, name=name)
@@ -247,6 +276,9 @@ def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
         cur << select.valuelt(diag, 0)
         if any_pair(d @ cur):
             raise Unbounded("Negative cycle detected.")
+    ends = _tails_of_minus_inf(G)
+    if len(ends) and select.valuelt(d[ends].new(), np.inf).new().nvals:
+        raise Unbounded("Negative cycle detected.")
     if final_cutoff is not None:
         within = select.valuele(d, final_cutoff).new(name=name)
         within(binary.first)[src_ids] << d[src_ids]  # a source is always within
@@ -283,9 +315,9 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
     if nodes is None:
         ids = np.arange(n)
         # TODO: `D = Vector.from_scalar(0, n, dtype).diag()`
-        D = Vector(dtype, n, name="bellman_ford_path_lengths_vector")
+        D = Vector(dtype, n, name="zeros")
         D << 0
-        D = D.diag(name="bellman_ford_path_lengths")
+        D = D.diag(name="shortest_path_lengths")
     else:
         ids = G.list_to_ids(nodes)
         D = Matrix.from_coo(
@@ -295,7 +327,7 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
             dtype,
             nrows=len(ids),
             ncols=n,
-            name="bellman_ford_path_lengths",
+            name="shortest_path_lengths",
         )
     Cur = D.dup(name="Cur")
     Mask = Matrix(bool, D.nrows, D.ncols, name="Mask")
@@ -307,7 +339,7 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
     is_float = A.dtype.np_type.kind == "f"
     is_exact = D.dtype == "FP64" or (D.dtype == "INT64" and not is_float)
     for i in range(n - 1):
-        if i == _MOST_ROUNDS and is_exact and _suits_dijkstra(G):
+        if _is_long(i, Cur, D) and is_exact and _suits_dijkstra(G):
             D = _dijkstra_each(G, ids, cutoff, dtype, D.name)
             break
         Cur << min_plus[dtype](Cur @ A)
@@ -333,6 +365,9 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
         cur = select.valuelt(diag, 0)
         if any_pair(D @ cur).nvals > 0:
             raise Unbounded("Negative cycle detected.")
+    ends = _tails_of_minus_inf(G)
+    if len(ends) and select.valuelt(D[:, ends].new(), np.inf).new().nvals:
+        raise Unbounded("Negative cycle detected.")
     if cutoff is not None and Sources is not None:
         # As in `_bellman_ford_path_length`, not before the end with a negative edge
         Within = select.valuele(D, cutoff).new(name=D.name)
@@ -486,8 +521,7 @@ def _from_dijkstra(lengths, parents, src_ids, dtype):
     parents = parents.astype(np.int64)
     parents[src_ids] = src_ids
     lengths[parents < 0] = 0  # not inf, which has no integer
-    # Not cut to FP32, in which adding an edge could then miss the next length
-    return lengths if dtype.kind == "f" else lengths.astype(dtype), parents
+    return lengths.astype(dtype, copy=False), parents
 
 
 def _paths_from(names, src_ids, lengths, parents, cutoff):
@@ -520,11 +554,7 @@ def negative_edge_cycle(G):
         return True
     A, degrees = G.get_properties("offdiag total_degrees-")
     if G.get_property("min_element-").get() == -np.inf:
-        # A length of -inf gets no shorter, so look for a cycle through such an edge first. If
-        # there is none, no cycle has one.
-        tails, heads, _ = select.valueeq(A, -np.inf).new().to_coo(values=False)
-        labels = strong_component_labels(A)
-        if (labels[tails] == labels[heads]).any():
+        if len(_tails_of_minus_inf(G)):
             return True
         return negative_edge_cycle(G._of(select.valuegt(A, -np.inf).new(), G._weight))
     dtype = _length_dtype(G, A)

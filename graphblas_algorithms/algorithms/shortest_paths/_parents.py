@@ -38,7 +38,9 @@ def find_parents(edges, lengths, reached, sources, *, is_counted=False):
             left = sources[parents[sources] < 0]
             some = np.flatnonzero((parents[tails] >= 0) & (parents[heads] < 0))
             excess = lengths[tails[some]] + weights[some] - lengths[heads[some]]
-            best = np.nanargmin(np.concatenate([-lengths[left], excess]))
+            excess = np.concatenate([-lengths[left], excess])
+            excess[np.isnan(excess)] = np.inf  # inf after -inf: any such edge will do
+            best = np.argmin(excess)
             if best < len(left):
                 parents[left[best]] = left[best]
             else:

@@ -8,6 +8,7 @@ from graphblas import Matrix
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms import cycles
+from graphblas_algorithms.interface import Dispatcher
 
 
 @pytest.mark.parametrize(
@@ -119,6 +120,28 @@ def test_find_cycle_with_wrong_arguments():
         nx.find_cycle(G, orientation="sideways")
     with pytest.raises(nx.NetworkXError, match="Node 7 is not in the graph"):
         nx.find_cycle(G, 7)
+
+
+def test_networkx_looks_for_a_cycle_where_it_soon_meets_one():
+    def is_left(G, source=None, orientation=None):
+        return Dispatcher.should_run("find_cycle", (G, source, orientation), {}) is not True
+
+    loop, ladder = nx.Graph([(0, 1), (1, 1)]), nx.ladder_graph(100)
+    for orientation in [None, "original", "reverse", "ignore"]:
+        assert is_left(nx.complete_graph(4), None, orientation)
+        assert is_left(loop, None, orientation)
+        assert not is_left(ladder, None, orientation)  # it walks along one side first
+        for G in [nx.DiGraph([(0, 1), (2, 1), (0, 2)]), nx.DiGraph([(0, 1), (1, 0)])]:
+            assert is_left(G, None, orientation) == (orientation == "ignore")
+    for G in [nx.path_graph(5), nx.Graph()]:
+        assert not is_left(G)
+    late = nx.empty_graph(100)  # its only cycle is behind many nodes without edges
+    late.add_edges_from([(97, 98), (98, 99), (99, 97)])
+    assert not is_left(late)
+    assert is_left(late, 98)
+    assert is_left(nx.complete_graph(4), 2)
+    for source in [7, [0, 1], iter([0])]:  # a node that is not there, and several
+        assert not is_left(nx.complete_graph(4), source)
 
 
 def test_the_library_s_find_cycle():

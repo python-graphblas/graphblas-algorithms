@@ -36,7 +36,7 @@ def distance_from(G, sources, *, weighted=True, cutoff=None):
     Vector
         The distances, 0 for a source, with no entry for a node that is not reached. They are
         integers if `weighted` is False, the weights are integers or no edge joins two nodes, and
-        otherwise of the weights' type.
+        FP64 otherwise.
 
     Raises
     ------
@@ -93,8 +93,8 @@ def shortest_path_lengths(G, nodes=None, *, weighted=True, cutoff=None, dtype=No
         Leave out the lengths greater than this. Without it, a connected graph fills the matrix:
         `n**2` lengths if `nodes` is not given.
     dtype : optional
-        The type to add in, by default as for `distance_from`. A float type never raises
-        OverflowError.
+        The type to add in, and to compare with `cutoff`; by default as for `distance_from`. A
+        float type never raises OverflowError.
 
     Returns
     -------

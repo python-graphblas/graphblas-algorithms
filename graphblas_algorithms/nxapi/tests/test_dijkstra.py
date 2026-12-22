@@ -177,6 +177,39 @@ def test_lengths_in_a_dtype_that_cuts_the_weights(monkeypatch):
         assert D[0, :].new().to_coo()[1].tolist() == [0, 1, 2, 3, 4]
 
 
+@pytest.mark.parametrize(
+    ("leaves", "tail", "rounds"),
+    [(0, 40, 4), (200, 6, None), (200, 40, 8)],
+    ids=["a path", "all but done", "with a long tail"],
+)
+@pytest.mark.parametrize("sources", [None, [0], [0, 1]])
+def test_a_search_that_is_all_but_done_goes_on(monkeypatch, leaves, tail, rounds, sources):
+    """SciPy's Dijkstra begins again, so it takes over later, or not at all."""
+    G = nx.path_graph(tail + 1)
+    G.add_edges_from((0, f"leaf {i}") for i in range(leaves))
+    for i, (_, _, data) in enumerate(G.edges(data=True)):
+        data["weight"] = 1.0 + i % 3
+    H = ga.Graph.from_networkx(G, weight="weight")
+    module = ga.algorithms.shortest_paths.weighted
+    is_long, changed_over = module._is_long, []
+
+    def spy(i, *args):
+        if is_long(i, *args):
+            changed_over.append(i)
+            return True
+        return False
+
+    monkeypatch.setattr(module, "_MOST_ROUNDS", 4)
+    monkeypatch.setattr(module, "_is_long", spy)
+    if sources is None:
+        got = {0: dict(nx.single_source_dijkstra_path_length(H, 0))}
+    else:
+        D = ga.shortest_path_lengths(H, sources)
+        got = {u: dict(H.vector_to_nodemap(D[i, :].new())) for i, u in enumerate(sources)}
+    assert got == {u: nx.single_source_dijkstra_path_length(G, u) for u in got}
+    assert changed_over == ([] if rounds is None else [rounds])
+
+
 def test_errors():
     G = nx.DiGraph()
     G.add_weighted_edges_from([(0, 1, 1), (1, 2, -3), (2, 0, 1)])
