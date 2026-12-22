@@ -173,6 +173,10 @@ graphblas_algorithms.nxapi
 ├── boundary
 │   ├── edge_boundary
 │   └── node_boundary
+├── bridges
+│   ├── bridges
+│   ├── has_bridges
+│   └── local_bridges
 ├── centrality
 │   ├── betweenness
 │   │   ├── betweenness_centrality
@@ -195,8 +199,10 @@ graphblas_algorithms.nxapi
 │   │   └── group_out_degree_centrality
 │   ├── harmonic
 │   │   └── harmonic_centrality
-│   └── katz
-│       └── katz_centrality
+│   ├── katz
+│   │   └── katz_centrality
+│   └── laplacian
+│       └── laplacian_centrality
 ├── classes
 │   └── function
 │       ├── get_node_attributes
@@ -224,6 +230,11 @@ graphblas_algorithms.nxapi
 │   │   ├── attracting_components
 │   │   ├── is_attracting_component
 │   │   └── number_attracting_components
+│   ├── biconnected
+│   │   ├── articulation_points
+│   │   ├── biconnected_component_edges
+│   │   ├── biconnected_components
+│   │   └── is_biconnected
 │   ├── connected
 │   │   ├── connected_components
 │   │   ├── is_connected
@@ -374,6 +385,8 @@ graphblas_algorithms.nxapi
 │       ├── bellman_ford_path_length
 │       ├── negative_edge_cycle
 │       └── single_source_bellman_ford_path_length
+├── similarity
+│   └── simrank_similarity
 ├── simple_paths
 │   └── is_simple_path
 ├── smetric
