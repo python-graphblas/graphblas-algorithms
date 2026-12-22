@@ -457,6 +457,8 @@ graphblas_algorithms.nxapi
 ├── triads
 │   ├── is_triad
 │   └── triadic_census
+├── vitality
+│   └── closeness_vitality
 ├── walks
 │   └── number_of_walks
 └── wiener
