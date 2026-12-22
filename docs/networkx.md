@@ -85,12 +85,12 @@ not checked. See [Graphs](library.md#graphs).
 
 Other ways to a graph:
 
-| You have             | Use                                                                               |
-| -------------------- | --------------------------------------------------------------------------------- |
-| a pandas edge list   | `ga.DiGraph.from_coo(df["source"], df["target"], df["weight"])`                   |
-| a SciPy sparse array | `ga.DiGraph(gb.io.from_scipy_sparse(S))`                                          |
-| a Matrix Market file | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                           |
-| an `nx.Graph`        | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph` |
+| You have             | Use                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| a pandas edge list   | `ga.DiGraph.from_coo(df["source"], df["target"], df["weight"])`, if nodes are numbered |
+| a SciPy sparse array | `ga.DiGraph(gb.io.from_scipy_sparse(S))`                                               |
+| a Matrix Market file | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                                |
+| an `nx.Graph`        | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph`      |
 
 Edges in a text file, or between names? See [From a file to an answer](library.md#from-a-file-to-an-answer).
 The graph made there works here too.
@@ -139,17 +139,17 @@ An error for a GraphBLAS graph is deliberate: converting it to an `nx.Graph` can
 than the call you made. If you want that anyway, say so for one call, or for all of them:
 
 ```pycon
->>> nx.greedy_color(U)
+>>> nx.is_planar(U)
 Traceback (most recent call last):
-NotImplementedError: 'greedy_color' is not implemented by ['graphblas'] backends. ...
+NotImplementedError: 'is_planar' is not implemented by ['graphblas'] backends. ...
 ```
 
 ```pycon
->>> nx.greedy_color(U, backend="networkx")
-{'bob': 0, 'ann': 1, 'cat': 1, 'dan': 0, 'eve': 1}
+>>> nx.is_planar(U, backend="networkx")
+True
 >>> nx.config.fallback_to_nx = True
->>> nx.greedy_color(U)
-{'bob': 0, 'ann': 1, 'cat': 1, 'dan': 0, 'eve': 1}
+>>> nx.is_planar(U)
+True
 ```
 
 [Algorithms](algorithms.md) lists what is supported, and which arguments are not. Multigraphs are

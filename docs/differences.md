@@ -89,8 +89,8 @@ paths found`. A negative cycle is an error in both.
 ## Graphs that keep their data
 
 A matrix holds one number for each edge. So a function that returns your graph, or part of it, is not
-run by this backend when the graph has data it would lose: a second edge attribute, or weights that are
-not numbers. Node attributes are kept. NetworkX runs it instead, or you get
+run by this backend when the graph has data it would lose: a second edge attribute, a weight on only
+some of the edges, or weights that are not numbers. Node attributes are kept. NetworkX runs it instead, or you get
 `NotImplementedError` if you asked for this backend by name.
 
 Weights that do come back share one type. Integers mixed with floats come back as floats, so an integer
