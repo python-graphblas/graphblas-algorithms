@@ -54,7 +54,7 @@ _PARAM_DOCS = {
     ("edge_betweenness_centrality_subset", "chunksize"): (
         "chunksize : int or str, optional",
         (
-            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 160 '
+            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 128 '
             "bytes a node per source); a wider batch is faster and holds more memory."
         ),
     ),
@@ -78,7 +78,6 @@ _NEGATIVE_EDGES = (
     'NetworkX\'s Dijkstra raises "Contradictory paths found".'
 )
 
-<<<<<<< HEAD
 # The Wiener index and its relatives sum lengths, or terms of them, over each node's targets.
 _LENGTH_SUM_OVERFLOW = (
     "Raises OverflowError rather than add integer weights where the number of nodes times the\n"
@@ -86,17 +85,9 @@ _LENGTH_SUM_OVERFLOW = (
     "reach 2**63."
 )
 
-_ECCENTRICITY_BOUNDS = (
-    "`usebounds` bounds the eccentricities on an undirected graph whose lengths are integers;\n"
-    "elsewhere every one is computed. The null graph is left to NetworkX.\n"
-    + _NEGATIVE_EDGES
-    + "\n"
-    + _PATH_OVERFLOW
-=======
 _USEBOUNDS = (
     "`usebounds` makes no difference: bounds are always used on an undirected graph without\n"
     "weights or with integer weights, and never elsewhere."
->>>>>>> land/13
 )
 
 _CORE_SUBGRAPH = (
@@ -129,25 +120,17 @@ _ADDITIONAL_DOCS = {
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
     "cut_size": _SUM_OVERFLOW + ".",
-<<<<<<< HEAD
-    "diameter": _ECCENTRICITY_BOUNDS,
-    "eccentricity": "A precomputed `sp`, and the null graph, are left to NetworkX.\n"
-    + _NEGATIVE_EDGES
-    + "\n"
-    + _PATH_OVERFLOW,
+    "diameter": _USEBOUNDS,
     "edge_betweenness_centrality": (
         "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX.\n"
         "The edges come by their first ends in node order, then by their second ends in node\n"
         "order, which may differ from the order of `G.edges()`."
     ),
     "edge_betweenness_centrality_subset": (
-        "Unweighted: a call with `weight` is left to NetworkX. The edges come by their first ends\n"
-        "in node order, then by their second ends in node order, which may differ from the order\n"
-        "of `G.edges()`."
+        "Unweighted: a call with `weight` is left to NetworkX. Each edge's score is its share\n"
+        "of the shortest paths, which NetworkX sometimes splits equally among a node's edges.\n"
+        "The edges may come in a different order from `G.edges()`."
     ),
-=======
-    "diameter": _USEBOUNDS,
->>>>>>> land/13
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
         'cycle is answered where NetworkX\'s Dijkstra raises "Contradictory paths found", and the\n'
@@ -175,15 +158,10 @@ _ADDITIONAL_DOCS = {
         "memory stays bounded."
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
-<<<<<<< HEAD
-    "periphery": _ECCENTRICITY_BOUNDS,
-    "radius": _ECCENTRICITY_BOUNDS,
-    "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
-    + _LENGTH_SUM_OVERFLOW,
-=======
     "periphery": _USEBOUNDS,
     "radius": _USEBOUNDS,
->>>>>>> land/13
+    "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
+    + _LENGTH_SUM_OVERFLOW,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES + "\n" + _LENGTH_SUM_OVERFLOW,
