@@ -5,6 +5,8 @@ class GraphBlasAlgorithmException(Exception):
 class ConvergenceFailure(GraphBlasAlgorithmException):
     """An iteration took `max_iter` steps and its last change was still not below `tol`.
 
+    Or it came to a stop at something that is not an answer, such as all zeros.
+
     `iterations` is the number of steps taken, `change` the size of the last one, and `result`
     what the function would have returned had it stopped there. The last two may be None.
     """
@@ -35,6 +37,10 @@ class NoPath(GraphBlasAlgorithmException):
 
 
 class NotBipartite(GraphBlasAlgorithmException):
+    pass
+
+
+class NotIndependent(GraphBlasAlgorithmException):
     pass
 
 

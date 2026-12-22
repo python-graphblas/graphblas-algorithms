@@ -27,8 +27,9 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=Non
     ----------
     G : Graph, DiGraph or Matrix
         The vector of a node is made from those of the nodes it points to, by the weights of its
-        edges, which must be finite and not negative. Pass `A.T` to go by the nodes that point to
-        it.
+        edges, which must be finite and not negative. Pass `G.matrix.T` to go by the nodes that
+        point to it. With edges from diseases to genes, `G` compares diseases by their genes, and
+        `G.matrix.T` compares genes by their diseases.
     dim : int
         The length of a vector. The noise in the similarity of two nodes is about `1 / sqrt(dim)`.
     step_weights : sequence of float
@@ -47,6 +48,9 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=Non
 
     Notes
     -----
+    With `X = fast_random_projection(G).to_dense()`, the ten nodes most like the one in row `i`,
+    itself included, are in rows `np.argsort(-(X @ X[i]))[:10]`. If row `i` is all 0, none is.
+
     Every node starts with random signs. In each step it takes the mean of its neighbors' vectors,
     and the mean over all edges is taken off, which is what every node would drift to. That also
     removes most of what popular nodes share, so to guess the next edge of a network, where
@@ -54,8 +58,8 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=Non
     some walk is that long.
 
     A truncated SVD of the adjacency matrix with as many columns finds similar nodes somewhat
-    better, and groups with many edges to the outside much better, but takes 20 times as long or
-    more. More steps or a larger `dim` make up for some of that.
+    better, and groups with many edges to the outside much better, but takes about ten times as
+    long. More steps or a larger `dim` make up for some of that.
 
     The method is that of the paper below, with two differences. It takes the mean off, where the
     paper scales the start by a power of the degrees that has to be tuned. And it scales the

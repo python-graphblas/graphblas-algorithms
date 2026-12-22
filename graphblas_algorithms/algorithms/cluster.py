@@ -33,6 +33,7 @@ def _scaled(G, *matrices):
 
 def single_triangle(G, node, *, weighted=False):
     """`triangles` of the node labeled `node`, as a number."""
+    G = as_undirected_graph(G)
     index = G._key_to_id[node]
     r = G._A[index, :].new()
     # Pretty much all the time is spent here taking TRIL, which is used to ignore self-edges
@@ -58,6 +59,7 @@ def triangles(G, *, weighted=False, mask=None):
     the graph. `mask`, such as `v.S`, says which nodes to look at; by default all. Self-loops are
     ignored.
     """
+    G = as_undirected_graph(G)
     L, U = G.get_properties("L- U-")
     if weighted:
         L, U = _scaled(G, L, U)
@@ -107,6 +109,7 @@ def edge_triangles(G):
 
 def total_triangles(G):
     """The number of triangles in an undirected graph. Self-loops are ignored."""
+    G = as_undirected_graph(G, values=False)
     # We use SandiaDot method, because it's usually the fastest on large graphs.
     # For smaller graphs, Sandia method is usually faster: plus_pair(L @ L).new(mask=L.S)
     L, U = G.get_properties("L- U-")
@@ -205,7 +208,9 @@ def average_clustering(G, *, count_zeros=True, weighted=False, mask=None):
         # A triangle with an edge of weight 0 leaves an explicit 0
         return val / select.valuene(c, 0).new().nvals
     if mask is not None:
-        return val / mask.parent.nvals
+        seen = Vector(bool, c.size)
+        seen(mask) << True
+        return val / seen.nvals
     return val / c.size
 
 
@@ -334,6 +339,7 @@ def generalized_degree(G, *, mask=None):
     the number of its edges that are in exactly `k` triangles, and a missing one is 0. `mask`, such
     as `v.S`, says which nodes to look at; by default all. Self-loops are ignored.
     """
+    G = as_undirected_graph(G, values=False)
     # Not benchmarked or optimized
     A = G.get_property("offdiag")
     Tri = Matrix(int, A.nrows, A.ncols, name="Tri")

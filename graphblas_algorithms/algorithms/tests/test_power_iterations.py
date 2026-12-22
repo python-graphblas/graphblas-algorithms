@@ -1,0 +1,142 @@
+"""hits, eigenvector_centrality and katz_centrality against the equations they solve."""
+
+import numpy as np
+import pytest
+from graphblas import Matrix, Vector, unary
+
+import graphblas_algorithms as ga
+from graphblas_algorithms.algorithms.exceptions import ConvergenceFailure
+
+SOLVERS = [ga.hits, ga.eigenvector_centrality, ga.katz_centrality, ga.pagerank]
+each_solver = pytest.mark.parametrize("solve", SOLVERS, ids=lambda func: func.__name__)
+
+
+def dense_graph(seed, n=12):
+    rng = np.random.default_rng(seed)
+    A = np.where(rng.random((n, n)) < 0.4, rng.integers(1, 5, (n, n)) / 4, 0)
+    A[np.arange(n), np.arange(1, n + 1) % n] = 1  # strongly connected
+    A[0, 0] = 1  # and aperiodic
+    return A
+
+
+def as_matrix(A):
+    return Matrix.from_dense(A, missing_value=0)
+
+
+def values(result):
+    """The values of all nodes, or of the hubs: those are what `hits` compares."""
+    return (result.hubs if isinstance(result, tuple) else result).to_dense(0.0)
+
+
+def largest_eigenvector(A):
+    w, V = np.linalg.eig(A)
+    return np.abs(V[:, np.argmax(w.real)].real)
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_the_answers(seed):
+    A = dense_graph(seed)
+    M = as_matrix(A)
+    x = ga.eigenvector_centrality(M, tol=1e-12)
+    assert values(x) == pytest.approx(largest_eigenvector(A.T), abs=1e-9)
+
+    hubs, authorities = scores = ga.hits(M, tol=1e-12)
+    assert scores.hubs is hubs
+    assert scores.authorities is authorities
+    for got, B in [(hubs, A @ A.T), (authorities, A.T @ A)]:
+        expected = largest_eigenvector(B)
+        assert got.to_dense(0.0) == pytest.approx(expected / expected.sum(), abs=1e-9)
+    assert max(ga.hits(M, normalized=False).hubs.to_dense(0.0)) == 1
+
+    alpha = 0.5 / np.abs(np.linalg.eigvals(A)).max()
+    beta = np.arange(1.0, len(A) + 1)
+    expected = np.linalg.solve(np.eye(len(A)) - alpha * A.T, beta)
+    got = ga.katz_centrality(M, alpha, Vector.from_dense(beta), tol=1e-13, normalized=False)
+    assert values(got) == pytest.approx(expected, rel=1e-10)
+
+
+def steps_needed(solve, G, **kwargs):
+    for steps in range(1, 1000):
+        try:
+            solve(G, max_iter=steps, **kwargs)
+        except ConvergenceFailure:
+            continue
+        return steps
+    raise AssertionError("no convergence")
+
+
+@each_solver
+def test_tol_means_the_same_for_a_graph_of_any_size(solve):
+    A = dense_graph(1)
+    kwargs = {"alpha": 0.1} if solve is ga.katz_centrality else {}
+    copies = np.kron(np.eye(30), A)  # 30 graphs side by side
+    steps = steps_needed(solve, as_matrix(A), **kwargs)
+    assert steps_needed(solve, as_matrix(copies), **kwargs) == steps
+    if solve is ga.katz_centrality:
+        assert steps_needed(solve, as_matrix(A), beta=1000.0, **kwargs) == steps
+
+
+@each_solver
+def test_tol_is_a_share_of_the_sum(solve):
+    M = as_matrix(dense_graph(2))
+    kwargs = {"normalized": False} if solve in {ga.hits, ga.katz_centrality} else {}
+    before, after = (values(solve(M, max_iter=k, tol=None, **kwargs)) for k in (3, 4))
+    share = np.abs(after - before).sum() / np.abs(after).sum()
+    assert values(solve(M, max_iter=4, tol=share * 1.001, **kwargs)) == pytest.approx(after)
+    with pytest.raises(ConvergenceFailure, match="in 4 iterations") as info:
+        solve(M, max_iter=4, tol=share * 0.999, **kwargs)
+    assert info.value.change == pytest.approx(share)
+    assert values(info.value.result) == pytest.approx(after)
+
+
+@each_solver
+def test_what_goes_in(solve):
+    A = as_matrix(dense_graph(3))
+    ones = unary.one(A).new()
+    # A graph without weights counts every edge as 1, whatever its Matrix holds.
+    got = solve(ga.DiGraph(A, weight=None))
+    assert values(got) == pytest.approx(values(solve(ones)))
+    with pytest.raises(TypeError, match="must be real numbers"):
+        solve(A.dup(complex))
+    empty = solve(Matrix(float, 0, 0))
+    assert values(empty).size == 0
+
+
+def test_a_graph_without_edges():
+    M = Matrix(float, 3, 3)
+    hubs, authorities = ga.hits(M)
+    assert hubs.nvals == authorities.nvals == 0
+    assert values(ga.eigenvector_centrality(M)) == pytest.approx(3**-0.5)
+    assert values(ga.katz_centrality(M)) == pytest.approx(3**-0.5)
+
+
+def test_a_start_with_missing_entries():
+    M = Matrix.from_coo([0, 1], [1, 0], 1.0, nrows=3, ncols=3)
+    start = Vector.from_coo([0], [2.0], size=3)
+    x = ga.eigenvector_centrality(M, nstart=start)
+    assert x.nvals == 3
+    assert values(x) == pytest.approx([0.5**0.5, 0.5**0.5, 0], abs=1e-5)
+    assert start.nvals == 1
+
+
+@pytest.mark.parametrize("tol", [1e-6, None])
+def test_values_that_cancel_out_are_no_answer(tol):
+    cycle = Matrix.from_coo([0, 1, 2], [1, 2, 0], -1.0)
+    with pytest.raises(ConvergenceFailure) as info:
+        ga.eigenvector_centrality(cycle, tol=tol, max_iter=5)
+    assert not values(info.value.result).any()
+    opposite = Matrix.from_coo([0, 1], [2, 2], [1.0, -1.0], nrows=3, ncols=3)
+    with pytest.raises(ConvergenceFailure) as info:
+        ga.hits(opposite, tol=tol, max_iter=5)
+    assert not values(info.value.result).any()
+    # No weight cancels another here, and Katz centrality with a beta of 0 is 0.
+    assert values(ga.eigenvector_centrality(unary.abs(cycle).new(), tol=tol)).all()
+    assert not values(ga.katz_centrality(cycle, beta=0.0, tol=tol, max_iter=5)).any()
+
+
+@pytest.mark.parametrize("solve", [ga.hits, ga.eigenvector_centrality])
+def test_a_start_of_zeros_is_refused(solve):
+    M = as_matrix(dense_graph(0))
+    for start in [Vector.from_dense(np.zeros(12)), Vector(float, 12)]:
+        with pytest.raises(ga.exceptions.GraphBlasAlgorithmException, match=r"zero|sum to 0"):
+            solve(M, nstart=start)

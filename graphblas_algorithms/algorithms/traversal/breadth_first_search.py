@@ -117,6 +117,20 @@ def _places(G, nodes):
     return places
 
 
+def _tree_graph(G, nodes, parents):
+    """The edges from `parents` to `nodes`, ids of `G`, as a DiGraph of `nodes` in that order.
+
+    A node that is its own parent has none.
+    """
+    k = len(nodes)
+    children = np.flatnonzero(nodes != parents)
+    A = Matrix.from_coo(
+        _places(G, nodes)[parents[children]], children, True, dtype=bool, nrows=k, ncols=k
+    )
+    names = G.keys_by_id()[nodes].tolist()
+    return DiGraph(A, key_to_id=dict(zip(names, range(k), strict=True)))
+
+
 def bfs_edges(G, source, *, reverse=False, depth_limit=None, sort_neighbors=None):
     """Yield the edges of a breadth-first tree from `source`, level by level.
 
@@ -161,12 +175,11 @@ def bfs_successors(G, source, *, depth_limit=None, sort_neighbors=None):
 
 
 def bfs_tree(G, source, *, reverse=False, depth_limit=None, sort_neighbors=None):
-    """The tree of `bfs_edges` as a DiGraph, with its nodes in the order of the walk."""
-    nodes, parents = _tree(G, source, depth_limit, sort_neighbors, reverse=reverse)
-    k = len(nodes)
-    A = Matrix.from_coo(_places(G, nodes)[parents[1:]], np.arange(1, k), True, nrows=k, ncols=k)
-    names = G.keys_by_id()[nodes].tolist()
-    return DiGraph(A, key_to_id=dict(zip(names, range(k), strict=True)))
+    """The tree of `bfs_edges` as a DiGraph, with its nodes in the order of the walk.
+
+    Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
+    """
+    return _tree_graph(G, *_tree(G, source, depth_limit, sort_neighbors, reverse=reverse))
 
 
 def bfs_labeled_edges(G, sources):

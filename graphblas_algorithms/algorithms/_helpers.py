@@ -1,5 +1,5 @@
 import numpy as np
-from graphblas import Matrix, binary, dtypes, monoid, select, unary
+from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
 from graphblas.core.matrix import TransposedMatrix
 from graphblas.core.utils import output_type
 from scipy.sparse import csr_array
@@ -28,12 +28,16 @@ def as_graph(G, *, values=True):
     return drop_unrequested_values(G, G._weight) if values else G
 
 
-def as_undirected_graph(G, *, values=True):
-    """`as_graph` for an algorithm that has no meaning on directed graphs."""
+def as_undirected_graph(G, *, values=True, directed=None):
+    """`as_graph` for an algorithm that has no meaning on directed graphs.
+
+    `directed` names the function for those, if there is one.
+    """
     if output_type(G) in {Matrix, TransposedMatrix} or isinstance(G, DiGraph):
         raise TypeError(
             "Expected an undirected graph. Pass Graph(A) if the matrix A is symmetric, or "
             "DiGraph(A).to_undirected() to ignore the direction of the edges"
+            + (f". For a directed graph there is {directed}" if directed else "")
         )
     return as_graph(G, values=values)
 
@@ -61,15 +65,29 @@ def normalize(x, how):
     return x
 
 
-def is_converged(xprev, x, tol):
-    """Check convergence, L1 norm: err = sum(abs(xprev - x)); err < N * tol
+def is_zero(x):
+    """Whether `x` has no value but 0."""
+    return (x @ x).get(0) == 0
 
-    This modifies `xprev`.
+
+class TotalChange(float):
+    """A `tol` to compare the change itself with, as NetworkX does, and not its share of the sum."""
+
+
+def step_change(xprev, x, tol):
+    """The sum of `abs(xprev - x)`, over that of `abs(x)` unless `tol` is a TotalChange.
+
+    The share means the same for a graph of any size, however the values are scaled. This modifies
+    `xprev`.
     """
     xprev << binary.minus(xprev | x)
     xprev << unary.abs(xprev)
-    err = xprev.reduce().get(0)
-    return err < xprev.size * tol
+    change = xprev.reduce().get(0)
+    if change == 0 or isinstance(tol, TotalChange):
+        return change
+    xprev << unary.abs(x)
+    total = xprev.reduce().get(0)
+    return change / total if total else float("inf")
 
 
 def checked_sum_type(G, kind, *, count=1):
@@ -159,7 +177,13 @@ def as_set(S):
     False in a BOOL Vector is for a node not in the set, as in `(core_number(G) >= 3).new()`. Any
     other value, a distance of 0 for one, is for a node in it. `S` may be a Matrix of many sets.
     """
-    if S is None or S.dtype != dtypes.BOOL:
+    if S is None:
+        return S
+    if output_type(S) not in {Vector, Matrix, TransposedMatrix}:
+        raise TypeError(
+            f"Expected a set of nodes as a Vector, G.list_to_vector(nodes); got {type(S)}"
+        )
+    if S.dtype != dtypes.BOOL:
         return S
     return select.valuene(S, False).new()  # not a mask, which `S.T` does not have
 

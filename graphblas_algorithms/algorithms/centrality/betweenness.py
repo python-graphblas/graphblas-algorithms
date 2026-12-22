@@ -23,7 +23,7 @@ __all__ = ["betweenness_centrality", "edge_betweenness_centrality"]
 _BYTES_PER_PAIR = 64
 _EDGE_BYTES_PER_PAIR = 128
 # By weight a pair also has its length, and about one edge on a shortest path to it.
-_WEIGHTED_BYTES_PER_PAIR = 512
+_WEIGHTED_BYTES_PER_PAIR = 640
 
 
 def betweenness_centrality(
@@ -37,9 +37,14 @@ def betweenness_centrality(
     source at once: a wider batch makes fewer, larger multiplies.
 
     With `weighted` a path is as long as the sum of its weights. No cycle may have weight 0, and an
-    edge of weight inf or NaN is not used. Paths are equally long only if their sums, added from the
-    source on, are equal to the last bit. This is slow where shortest paths have many edges, as on
-    a road network.
+    edge of weight inf or NaN is not used. Paths are equally long only if their sums, added in FP64
+    from the source on, are equal to the last bit.
+
+    For an estimate in `k / n` of the time, give a random sample of `k` of the `n` nodes, such as
+    `sources=random.sample(list(G), k)`, and multiply the result by `n / k`. It is right on
+    average, and four times the `k` halves the error. Divide by `(n - 1) * (n - 2)`, for either kind
+    of graph, for the share of all pairs that NetworkX gives by default, or by `n * (n - 1)` with
+    `endpoints`.
     """
     if weighted and equal_weight(G) is None:
         batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
@@ -68,7 +73,8 @@ def edge_betweenness_centrality(G, sources=None, *, weighted=False, chunksize="2
     fraction of shortest `s`-`t` paths that take the edge; a self-loop, or an edge on no
     shortest path, has no entry or 0.0. An undirected graph's matrix is symmetric, each entry
     summing the paths that take the edge either way. `sources`, `weighted` and `chunksize` are as
-    for `betweenness_centrality`.
+    for `betweenness_centrality`, and so is an estimate from a sample; the share of all pairs is
+    the result divided by `n * (n - 1)`.
     """
     if weighted and equal_weight(G) is None:
         batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)

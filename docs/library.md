@@ -12,21 +12,15 @@ Say `edges.txt` has a line for each edge, with the names of its two ends. Who ha
 >>> import numpy as np
 >>> import graphblas_algorithms as ga
 >>> file = io.StringIO("ann bob\nbob cat\ndan bob\n")  # or "edges.txt"
->>> edges = np.loadtxt(file, dtype=str)
-```
-
-A graph wants numbers, so number the names. Then make the graph and call the algorithm:
-
-```pycon
->>> names, rows = np.unique(edges, return_inverse=True)
->>> source, target = rows.reshape(edges.shape).T
->>> G = ga.DiGraph.from_coo(source, target, id_to_key=names)
+>>> source, target = np.loadtxt(file, dtype=str, ndmin=2).T
+>>> G = ga.DiGraph.from_edges(source, target)
 >>> ranks = ga.pagerank(G)
 ```
 
-`ranks` has a value for each node, in the order of `names`. The best two:
+`ranks` has a value for each node, in the order of `list(G)`. The best two:
 
 ```pycon
+>>> names = list(G)
 >>> ranks = ranks.to_dense()
 >>> for i in np.argsort(-ranks)[:2]:
 ...     print(names[i], round(ranks[i], 3))
@@ -34,16 +28,17 @@ cat 0.412
 bob 0.338
 ```
 
-If the nodes in your file are already numbered from 0, you need only these lines:
+If the nodes in your file are already numbered from 0, use `from_coo`, which is faster:
 
 ```pycon
 >>> file = io.StringIO("0 1\n1 2\n3 1\n")  # or "edges.txt"
->>> source, target = np.loadtxt(file, dtype=int).T
+>>> source, target = np.loadtxt(file, dtype=int, ndmin=2).T
 >>> ranks = ga.pagerank(ga.DiGraph.from_coo(source, target))
 ```
 
-For edges in a pandas `DataFrame`, `rows, names = pd.factorize(pd.concat([df["source"], df["target"]]))`
-numbers the names, and `source, target = rows.reshape(2, -1)`.
+`from_edges` also takes the columns of a pandas `DataFrame`:
+`ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])`. Its labels may be names, or ids that
+are not row numbers. If some nodes have no edge, list all of the nodes with `nodes=`.
 
 ## Graphs
 
@@ -69,17 +64,18 @@ If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` t
 >>> G = ga.DiGraph(A)
 ```
 
-`ga.Graph(A)` needs a symmetric matrix. That is not checked, and a matrix that lists each edge once
-gives wrong answers, so add the transpose first: `gb.binary.max(A | A.T).new()`.
+`ga.Graph(A)` refuses a matrix that is not symmetric. If yours lists each edge once,
+`ga.DiGraph(A).to_undirected()` makes an undirected graph of it.
 
 The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank` and the
 Bellman-Ford functions. Others count edges unless you ask, with `weighted=True` or `is_weighted=True`:
-`ga.clustering(U, weighted=True)`. If your values mean something else, say `ga.DiGraph(A, weight=None)`.
-A bool matrix only says which edges exist, so its graph has no weights.
+`ga.clustering(U, weighted=True)`. If your values mean something else, say `ga.DiGraph(A, weight=None)`:
+then each edge counts 1. A bool matrix only says which edges exist, so its graph has no weights either.
 
-The graph holds your matrix, not a copy, as `G.matrix`. It also remembers what it learns about the
-matrix, such as degrees and triangular halves, so that the next algorithm need not find it again. If
-you change an entry of the matrix, call `G.clear_cache()`.
+The graph holds your matrix, not a copy, as `G.matrix`. Without weights it holds a matrix of ones
+instead. It also remembers what it learns about the matrix, such as degrees and triangular halves, so
+that the next algorithm need not find it again. If you change an entry of `G.matrix`, call
+`G.clear_cache()`.
 
 ## Results
 
@@ -127,12 +123,15 @@ leave the 2-core:
 
 Or take results elsewhere:
 
-| You want                       | Use                                                    |
-| ------------------------------ | ------------------------------------------------------ |
-| NumPy arrays                   | `v.to_dense(fill_value=0)`, or `v.to_coo()`            |
-| a value for each node, by name | `G.vector_to_nodemap(v)`, which acts like a dictionary |
-| a SciPy sparse array           | `gb.io.to_scipy_sparse(G.matrix)`                      |
-| a pandas `Series`, by name     | `pd.Series(dict(G.vector_to_nodemap(v)))`              |
+| You want                          | Use                                         |
+| --------------------------------- | ------------------------------------------- |
+| NumPy arrays                      | `v.to_dense(fill_value=0)`, or `v.to_coo()` |
+| a dictionary by name              | `G.vector_to_dict(v)`                       |
+| a pandas `Series` by name         | `pd.Series(G.vector_to_dict(v))`            |
+| a new column for a table of nodes | `df["name"].map(G.vector_to_dict(v))`       |
+| the edges of a graph, as arrays   | `G.matrix.to_coo()`                         |
+| a SciPy sparse array of them      | `gb.io.to_scipy_sparse(G.matrix)`           |
+| a pandas table of them            | `nx.to_pandas_edgelist(G)`, with NetworkX   |
 
 Other results are what you would expect: a number, `True` or `False`, or another graph.
 
@@ -151,8 +150,8 @@ graph it came from.
 
 ## Names for nodes
 
-Algorithms take and return node numbers unless the graph has names. List them in node order, as above, and
-arguments such as a source node are then names too:
+`from_edges` makes a graph with names. With `from_coo` or a matrix, list them in node order as
+`id_to_key`. An argument such as a source node is then a name:
 
 ```pycon
 >>> G = ga.DiGraph(A, id_to_key=["ann", "bob", "cat", "dan"])
@@ -171,23 +170,64 @@ The graph translates it, and translates names into a vector for an algorithm tha
 {0: 1.0, 3: 3.0}
 ```
 
+`G.list_to_ids` gives the rows of some names, to look them up in `G.matrix` or in a result that is a
+`Matrix`, and `list(G)[i]` is the name of row `i`:
+
+```pycon
+>>> ann, cat = G.list_to_ids(["ann", "cat"])
+>>> G.matrix[ann, cat].new().get()
+1.0
+```
+
+A result with a value for each edge or pair is a `Matrix`. This makes a table with names of it. A
+symmetric result has each pair twice, and `gb.select.triu` keeps one of the two:
+
+```pycon
+>>> N = ga.Graph.from_edges(["ann", "ann", "bob", "cat"], ["bob", "cat", "cat", "dan"])
+>>> truss = ga.truss_number(N)
+>>> rows, cols, values = gb.select.triu(truss).new().to_coo()
+>>> list(zip(N.list_to_keys(rows), N.list_to_keys(cols), values.tolist()))
+[('ann', 'bob', 3), ('ann', 'cat', 3), ('bob', 'cat', 3), ('cat', 'dan', 2)]
+```
+
+For pandas, that is `pd.DataFrame({"a": N.list_to_keys(rows), "b": N.list_to_keys(cols), "truss": values})`.
+Leave `triu` out if the result is not symmetric, or it drops entries that you need. With `top_k`,
+`ga.node_similarity` gives each node a row with the nodes most like it, and `a` can be in the row of `b` without
+`b` in the row of `a`.
+To look up a few values, `N.matrix_to_nodenodemap(truss)["cat"]["dan"]` does. If the result has a row for
+each seed or source, as from `ga.personalized_pagerank`, row `i` is for `seeds[i]`.
+
+A shortest route comes back as names. It is the shortest by weight, or by the number of edges if the
+graph has no weights. There is no `ga.shortest_path` or `ga.dijkstra_path`; this one does for both:
+
+```pycon
+>>> ga.bellman_ford_path(G, "dan", "bob")
+['dan', 'cat', 'ann', 'bob']
+```
+
 ## Only in the library
 
 You cannot call these through NetworkX, which has no such function or one that works differently.
 
 | Function                                                                                                 | What it finds                                                    |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| [`ga.personalized_pagerank`](reference/centrality.md#link-analysis)                                      | The PageRank around each of many seeds                           |
+| [`ga.personalized_pagerank`, `ga.personalized_pagerank_push`](reference/centrality.md#link-analysis)     | The PageRank around each of many seeds; `_push` for large graphs |
 | [`ga.node_similarity`](reference/links.md#similar-nodes)                                                 | The nodes most like each node, by the neighbors they share       |
+| [`ga.project`](reference/links.md#similar-nodes)                                                         | Which nodes on one side share a neighbor, as a graph             |
+| [`ga.harmonic_centrality_approx`](reference/centrality.md#centrality)                                    | How close each node is to the others, estimated from a sample    |
 | [`ga.component_labels`](reference/components.md#components)                                              | The component of each node                                       |
 | [`ga.label_propagation`](reference/clustering.md#communities)                                            | Communities, quickly                                             |
-| [`ga.bfs`](reference/components.md#breadth-first-search)                                                 | The level and the parent of each node in a breadth-first search  |
+| [`ga.fast_random_projection`](reference/links.md#vectors-for-nodes)                                      | A vector for each node, to compare, search or learn from         |
+| [`ga.bfs`](reference/components.md#searches)                                                             | The level and the parent of each node in a breadth-first search  |
 | [`ga.nearest_source`](reference/paths.md#shortest-paths)                                                 | Which of several nodes each node is nearest to, and how far away |
+| [`ga.effective_resistance`](reference/paths.md#effective-resistance)                                     | How far apart two nodes are when every path between them counts  |
 | [`ga.contract`](reference/structure.md#contraction)                                                      | The graph between groups of nodes                                |
+| [`ga.rewire`](reference/structure.md#random-graphs)                                                      | A random graph with the same degrees, to compare with            |
 | [`ga.truss_number`](reference/clustering.md#cores-and-trusses)                                           | The largest k-truss that holds each edge                         |
 | [`ga.maximal_independent_set`, `ga.greedy_color`](reference/structure.md#independent-sets-and-colorings) | Nodes with no edge between them                                  |
 
-Many of them, and `ga.pagerank`, take a plain `Matrix` as well as a graph.
+Many of them, and `ga.pagerank`, take a plain `Matrix` as well as a graph. To estimate
+`ga.betweenness_centrality` on a large graph, give it a sample of the nodes as `sources`.
 
 They fit together. Find communities, see how good they are, and how they connect:
 
@@ -195,20 +235,38 @@ They fit together. Find communities, see how good they are, and how they connect
 >>> source = [0, 0, 1, 2, 3, 3, 4]
 >>> target = [1, 2, 2, 3, 4, 5, 5]
 >>> G = ga.Graph.from_coo(source, target)
->>> labels = ga.label_propagation(G)
+>>> labels = ga.label_propagation(G, seed=0)
 >>> labels.to_dense()
-array([0, 0, 0, 2, 2, 2])
+array([0, 0, 0, 3, 3, 3])
 >>> round(ga.modularity(G, labels), 3)
 0.357
 >>> between = ga.contract(G, labels)
 >>> between.matrix.to_dense(fill_value=0)
 array([[3, 1],
        [1, 3]])
+>>> list(between)
+[0, 3]
 ```
 
-`ga.pagerank` also stops at a different point from `nx.pagerank`: when a step changes the ranks by less
-than `tol` in total. NetworkX multiplies `tol` by the number of nodes, so on a large graph it stops
-sooner, with less accurate ranks. `tol=None` takes exactly `max_iter` steps.
+The nodes of `between` are the labels, so its row 1 is for the group with label 3. If the nodes of `G`
+have names, `G.list_to_keys(np.flatnonzero(labels.to_dense() == 3))` gives those of the nodes in that group.
+
+Look at the modularity. If groups stand out little, as in many social networks, one community can take most
+of the nodes, and the modularity is near 0. Then try
+`nx.community.louvain_communities(G.to_networkx())`, which is slower.
+
+Which nodes are most like node 0, going by the neighbors they share? `top_k=2` keeps the best two:
+
+```pycon
+>>> similar = ga.node_similarity(G, top_k=2, nodes=[0])
+>>> G.vector_to_nodemap(similar[0, :].new())
+{1: 0.3333333333333333, 2: 0.25}
+```
+
+`ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` stop when a step changes
+the values by less than `tol` times their sum, so `tol` means the same for a graph of any size. NetworkX
+multiplies `tol` by the number of nodes for all but `hits`, so on a large graph it stops sooner, with
+less accurate values. `tol=None` takes exactly `max_iter` steps.
 
 ## With NetworkX
 

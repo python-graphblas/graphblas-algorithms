@@ -52,16 +52,17 @@ def all_pairs_shortest_path_length(G, cutoff=None, *, nodes=None):
     return walk_each(G, G.list_to_ids(nodes), max_level=cutoff)[0]
 
 
-def _paths(names, nodes, parents, *, toward):
-    """Each node's path from `nodes[0]`, or with `toward` its path to it, by node.
+def paths_in_trees(names, nodes, parents, *, roots=1, toward=False):
+    """Each node's path from the root of its tree, or with `toward` its path to it, by node.
 
-    `names` holds every node by id; `nodes` and `parents` are ids in the order of a walk.
+    `names` holds every node by id. `nodes` holds the ids of the first `roots` nodes, which are
+    the roots, and then of the others, each after its parent. `parents` is in the same order.
     """
     places = np.empty(len(names), np.int64)
     places[nodes] = np.arange(len(nodes))
     nodes = names[nodes].tolist()
-    paths = [nodes[:1]]
-    for node, i in zip(nodes[1:], places[parents[1:]].tolist(), strict=True):
+    paths = [[node] for node in nodes[:roots]]
+    for node, i in zip(nodes[roots:], places[parents[roots:]].tolist(), strict=True):
         paths.append([node, *paths[i]] if toward else [*paths[i], node])
     return dict(zip(nodes, paths, strict=True))
 
@@ -70,7 +71,7 @@ def _paths_of_one(G, node, cutoff, direction):
     index = G._key_to_id[node]
     level, parent = walk(G, [index], max_level=cutoff, direction=direction, with_parent=True)
     _starts, nodes, parents = by_level(level, parent)
-    return _paths(G.keys_by_id(), nodes, parents, toward=direction == "in")
+    return paths_in_trees(G.keys_by_id(), nodes, parents, toward=direction == "in")
 
 
 def single_source_shortest_path(G, source, cutoff=None):
@@ -101,15 +102,12 @@ def all_pairs_shortest_path(G, cutoff=None):
         parents = parents.to_csr()[2]
         for source, (i, j) in zip(batch.tolist(), pairwise(starts.tolist()), strict=True):
             order = np.argsort(levels[i:j], kind="stable")
-            paths = _paths(names, nodes[i:j][order], parents[i:j][order], toward=False)
+            paths = paths_in_trees(names, nodes[i:j][order], parents[i:j][order])
             yield names[source], paths
 
 
 def bidirectional_shortest_path(G, source, target):
     """A shortest path from `source` to `target`, as a list of nodes. Raises NoPath if none."""
-    # TODO: have this raise NodeNotFound?
-    if source not in G or target not in G:
-        raise KeyError(f"Either source {source} or target {target} is not in G")  # NodeNotFound
     src, dst = G._key_to_id[source], G._key_to_id[target]
     # Search from both ends, the one with fewer nodes to go on from first. In a network where
     # everything is near, the two meet after reaching few of the nodes.
@@ -132,7 +130,7 @@ def bidirectional_shortest_path(G, source, target):
         reached(frontier.S) << frontier
         middle = binary.pair(from_src & to_dst).new().to_coo(values=False)[0]
     if len(middle) > 0:
-        ids = _follow(from_src.get, int(middle[0]))[::-1] + _follow(to_dst.get, int(middle[0]))[1:]
+        ids = follow(from_src.get, int(middle[0]))[::-1] + follow(to_dst.get, int(middle[0]))[1:]
     else:
         # The ends are far apart, and one search handles many small levels faster.
         parent = walk(G, [src], target=dst, with_parent=True)[1]
@@ -141,11 +139,11 @@ def bidirectional_shortest_path(G, source, target):
         ids, parents = parent.to_coo()
         parent_of = np.empty(n, np.int64)
         parent_of[ids] = parents
-        ids = _follow(memoryview(parent_of).__getitem__, dst)[::-1]
+        ids = follow(memoryview(parent_of).__getitem__, dst)[::-1]
     return G.list_to_keys(ids)
 
 
-def _follow(parent_of, node):
+def follow(parent_of, node):
     """The ids from `node` up to the node that is its own parent."""
     ids = [node]
     while (parent := parent_of(node)) != node:
@@ -167,14 +165,23 @@ def predecessor(G, source, cutoff=None):
     rows, heads, _ = G._A[ids, :].new().to_coo(values=False)
     tails = ids[rows]
     keep = level_of[tails] + 1 == level_of[heads]
+    return by_nearest(G, ids, levels, tails[keep], heads[keep])
+
+
+def by_nearest(G, ids, lengths, tails, heads):
+    """`(predecessors, length)`, dicts by node, the nearest first.
+
+    `lengths` has the length to each of `ids`, the nodes reached. `tails` and `heads` are the
+    edges on shortest paths.
+    """
     # A row for each node, with its predecessors
-    into = Matrix.from_coo(heads[keep], tails[keep], True, nrows=len(G), ncols=len(G))
-    order = np.argsort(levels, kind="stable")
+    into = Matrix.from_coo(heads, tails, True, nrows=len(G), ncols=len(G))
+    order = np.argsort(lengths, kind="stable")
     starts, preds, _ = into[ids[order], :].new().to_csr()
     keys = G.keys_by_id()
     nodes, preds = keys[ids[order]].tolist(), keys[preds].tolist()
     preds = [preds[i:j] for i, j in pairwise(starts.tolist())]
     return (
         dict(zip(nodes, preds, strict=True)),
-        dict(zip(nodes, levels[order].tolist(), strict=True)),
+        dict(zip(nodes, lengths[order].tolist(), strict=True)),
     )

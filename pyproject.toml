@@ -57,9 +57,9 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Physics",
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
-# python-graphblas converts a NetworkX graph through a scipy sparse array. 1.11.2 is the scipy
-# floor NetworkX 3.6.1 declares, above python-graphblas's own.
-dependencies = ["python-graphblas >=2026.11.0", "scipy >=1.11.2"]
+# NumPy 1 stores an edge weight that does not fit in the integer type asked for as another number,
+# and NumPy 2 raises. SciPy 1.13 is the first that works with NumPy 2.
+dependencies = ["python-graphblas >=2026.11.0", "numpy >=2.0", "scipy >=1.13"]
 
 [project.entry-points."networkx.backends"]
 graphblas = "graphblas_algorithms.interface:Dispatcher"
@@ -74,7 +74,7 @@ repository = "https://github.com/python-graphblas/graphblas-algorithms"
 changelog = "https://github.com/python-graphblas/graphblas-algorithms/releases"
 
 [project.optional-dependencies]
-test = ["pytest", "pytest-xdist", "networkx >=3.6", "scipy >=1.11.2"]
+test = ["pytest", "pytest-xdist", "networkx >=3.6", "pandas >=2.2.2"]
 docs = [
   # Zensical is in beta, so a new minor version waits until someone has read its release notes.
   "zensical ~=0.1.7",
@@ -122,8 +122,8 @@ addopts = [
 ]
 
 [tool.codespell]
-# "THIRDPARTY" is an isort section name and "coo" is a scipy sparse format.
-ignore-words-list = "thirdparty,coo"
+# "THIRDPARTY" is an isort section name, "coo" a scipy sparse format and "mis" a networkx module.
+ignore-words-list = "thirdparty,coo,mis"
 
 [tool.coverage.run]
 branch = true
@@ -240,6 +240,7 @@ ignore = [
 "graphblas_algorithms/interface.py" = ["PIE794"] # Allow us to use `mod = nxapi.<module>` repeatedly
 "graphblas_algorithms/nxapi/exception.py" = ["F401"] # Allow unused imports (w/o defining `__all__`)
 # A002: `format` shadows the builtin, but it is the name NetworkX gives the argument.
+"graphblas_algorithms/nxapi/convert_matrix.py" = ["A002"]
 "graphblas_algorithms/nxapi/linalg/graphmatrix.py" = ["A002"]
 "scripts/*.py" = [
   "INP001", # Not a package

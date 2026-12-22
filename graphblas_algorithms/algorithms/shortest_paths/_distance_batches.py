@@ -42,6 +42,4 @@ def reverse(G):
     """`G` with every edge turned round, over its cached transpose; an undirected `G` itself."""
     if not G.is_directed():
         return G
-    return G._cacheit(
-        "reverse", lambda: type(G)(G.get_property("AT"), key_to_id=G._key_to_id, weight=G._weight)
-    )
+    return G._cacheit("reverse", lambda: G._of(G.get_property("AT"), G._weight, G._key_to_id))

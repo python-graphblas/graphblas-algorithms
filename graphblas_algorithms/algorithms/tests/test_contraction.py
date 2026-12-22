@@ -79,3 +79,16 @@ def test_a_matrix_and_labels_that_are_missing_or_wrong():
         ga.contract(A, Vector.from_dense([0, 1]))
     with pytest.raises(TypeError):
         ga.contract(A, [0, 0, 1])
+
+
+def test_contracted_nodes_keeps_the_first_weight():
+    A = Matrix.from_coo([0, 1, 1, 2], [2, 0, 2, 1], [5, 6, 7, 8], nrows=4, ncols=4)
+    result = ga.contracted_nodes(A, 0, 1)
+    assert type(result) is ga.DiGraph
+    assert _edges(result) == {(0, 0): 6, (0, 2): 5, (2, 0): 8}
+    assert _edges(ga.contracted_nodes(A, 0, 1, self_loops=False)) == {(0, 2): 5, (2, 0): 8}
+    assert result.id_to_key == [0, 2, 3]
+    with pytest.raises(ValueError, match="into itself"):
+        ga.contracted_nodes(A, 1, 1)
+    with pytest.raises(KeyError):
+        ga.contracted_nodes(A, 0, 9)

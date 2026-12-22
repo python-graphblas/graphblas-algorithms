@@ -3,6 +3,8 @@ from graphblas.semiring import any_pair
 
 from graphblas_algorithms.classes import Graph
 
+from ._helpers import as_graph
+
 __all__ = ["moral_graph"]
 
 
@@ -12,6 +14,7 @@ def moral_graph(G):
     An edge keeps its weight, and one added between two parents has a weight of 1. Where edges
     go both ways between two nodes, the weight is that of the edge from the later one.
     """
+    G = as_graph(G)
     A = G._A
     AT = G.get_property("AT")
     # The lower triangle, where each entry of `A` is an edge from the later of its nodes.
@@ -19,7 +22,7 @@ def moral_graph(G):
     parents = select.tril(any_pair[bool](A @ AT), -1).new()
     lower(~lower.S) << parents.apply(binary.pair, right=1).new(lower.dtype)
     M = binary.first(lower | lower.T).new(name="moral_graph")
-    rv = Graph(M, key_to_id=G._key_to_id, weight=G._weight)
+    rv = Graph._of(M, G._weight, G._key_to_id)
     rv.graph.update(G.graph)
     rv._node_attrs = G._copied_node_attrs()
     return rv

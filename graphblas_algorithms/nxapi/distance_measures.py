@@ -2,11 +2,21 @@ import math
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
+from graphblas_algorithms.classes.graph import Graph, to_undirected_graph
+from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import nbunch_keys
+from ._utils import can_run, nbunch_keys
 from .exception import NetworkXError, NetworkXPointlessConcept
 
-__all__ = ["center", "diameter", "eccentricity", "harmonic_diameter", "periphery", "radius"]
+__all__ = [
+    "center",
+    "diameter",
+    "eccentricity",
+    "harmonic_diameter",
+    "periphery",
+    "radius",
+    "resistance_distance",
+]
 
 # `usebounds` is not read: the algorithms use bounds whenever they are exact.
 
@@ -93,3 +103,61 @@ def harmonic_diameter(G, sp=None, *, weight=None):
     if total := sum(1 / d for key in G for d in _lengths_from(sp, key).values() if d != 0):
         return n * (n - 1) / total
     return math.inf if n > 1 else math.nan
+
+
+def _needs_positive_weights(bound):
+    """NetworkX also answers for negative resistances, which have no meaning here."""
+    G, weight = bound["G"], bound["weight"]
+    if weight is None or isinstance(G, Graph) and G._weight != weight:
+        return None
+    if isinstance(G, Graph):
+        weights = G._A.to_coo(rows=False, columns=False)[2].tolist()
+    else:
+        weights = [data.get(weight, 1) for *_, data in G.edges(data=True)]
+    try:
+        # Of a resistance of 0, NetworkX's error is raised below.
+        usable = all(0 < w < math.inf or bound["invert_weight"] and w == 0 for w in weights)
+    except TypeError:  # complex numbers have no order
+        usable = False
+    if usable:
+        return None
+    return "resistance_distance needs weights that are positive and finite"
+
+
+@can_run(_needs_positive_weights)
+@not_implemented_for("directed")
+def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=True):
+    G = to_undirected_graph(G, weight=weight)
+    if len(G) == 0:
+        raise NetworkXError("Graph G must contain at least one node.")
+    if not algorithms.is_connected(G):
+        raise NetworkXError("Graph G must be strongly connected.")
+    if nodeA is not None and nodeA not in G:
+        raise NetworkXError("Node A is not in graph G.")
+    if nodeB is not None and nodeB not in G:
+        raise NetworkXError("Node B is not in graph G.")
+    weighted = weight is not None
+    if weighted and invert_weight and (G._A.to_coo(rows=False, columns=False)[2] == 0).any():
+        raise ZeroDivisionError("division by zero")
+    options = {"weighted": weighted, "conductance": not invert_weight}
+    if nodeA is not None and nodeB is not None:
+        # In exact arithmetic it takes no more steps than nodes. Rounding can take many more, or
+        # never get there, if weights differ by many orders of magnitude.
+        dense_fits = len(G) <= 10_000  # in about 4 GiB
+        options["max_iter"] = (2 if dense_fits else 10) * len(G) + 100
+        try:
+            pair = [(nodeA, nodeB)]
+            return algorithms.effective_resistance(G, pair, tol=1e-12, **options).get(0)
+        except algorithms.exceptions.ConvergenceFailure:
+            if not dense_fits:
+                raise
+            del options["max_iter"]
+    R = algorithms.all_pairs_effective_resistance(G, **options)
+    if nodeA is not None and nodeB is not None:
+        return R.get(*G.list_to_ids([nodeA, nodeB]))
+    if nodeA is None and nodeB is None:
+        keys = G.id_to_key
+        rows = R.to_dense().tolist()
+        return {key: dict(zip(keys, row, strict=True)) for key, row in zip(keys, rows, strict=True)}
+    node = nodeB if nodeA is None else nodeA
+    return G.vector_to_dict(R[G._key_to_id[node], :].new())

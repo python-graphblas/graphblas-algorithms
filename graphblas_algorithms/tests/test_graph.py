@@ -1,10 +1,21 @@
 """Building a Graph or DiGraph from a Matrix or from arrays of edges, and its labels."""
 
+import copy
+import sys
+
+import networkx as nx
 import numpy as np
 import pytest
 from graphblas import Matrix, Vector, binary
+from graphblas.io import to_scipy_sparse
 
-from graphblas_algorithms import DiGraph, Graph, connected_components, triangles
+from graphblas_algorithms import (
+    DiGraph,
+    Graph,
+    algorithms,
+    connected_components,
+    triangles,
+)
 
 each_class = pytest.mark.parametrize("cls", [Graph, DiGraph])
 
@@ -50,7 +61,7 @@ def test_every_node_needs_a_label_of_its_own(cls):
             cls(A, id_to_key=labels)
         with pytest.raises(ValueError, match="for 3 nodes"):
             cls(A, key_to_id={label: i for i, label in enumerate(labels)})
-    with pytest.raises(ValueError, match="more than once"):
+    with pytest.raises(ValueError, match="'ada' is given to more than one node"):
         cls(A, id_to_key=["ada", "bo", "ada"])
     with pytest.raises(TypeError, match="not both"):
         cls(A, id_to_key=["ada", "bo", "cy"], key_to_id={"ada": 0, "bo": 1, "cy": 2})
@@ -172,3 +183,298 @@ def test_the_number_of_nodes(cls):
 def test_edges_that_make_no_sense_are_refused(cls, source, target, values, error, message):
     with pytest.raises(error, match=message):
         cls.from_coo(source, target, values, n=3)
+
+
+NAN, INF = float("nan"), float("inf")
+
+
+@pytest.mark.parametrize(
+    ("there", "back"),
+    [(5.0, 7.0), (NAN, 1.0), (INF, -INF), (2**60, 2**60 + 1), (1j, -1j), (1.0, 1.001)],
+)
+def test_undirected_graph_refuses_two_weights_for_one_edge(there, back):
+    A = Matrix.from_coo([0, 1, 2, 1], [1, 0, 1, 2], [there, back, 1, 1])
+    with pytest.raises(ValueError, match=r"must be symmetric, but A\[0, 1\] is .* and A\[1, 0\]"):
+        Graph(A)
+    # Without weights only the structure matters.
+    assert Graph(A, weight=None).number_of_edges() == 2
+
+
+@pytest.mark.parametrize("weight", ["weight", None])
+@pytest.mark.parametrize("dtype", [bool, int, float])
+def test_undirected_graph_refuses_edges_in_one_direction(weight, dtype):
+    A = Matrix.from_coo([0, 1, 1], [1, 0, 2], 1, nrows=3, ncols=3, dtype=dtype)
+    with pytest.raises(ValueError, match=r"A\[1, 2\] is an edge and A\[2, 1\] is not"):
+        Graph(A, weight=weight)
+    assert DiGraph(A, weight=weight).number_of_edges() == 3
+    assert DiGraph(A, weight=weight).to_undirected().number_of_edges() == 2
+    assert Graph(A, weight=weight, assume_symmetric=True).matrix.nvals == 3
+
+
+def test_a_matrix_symmetric_up_to_rounding():
+    S = np.array([[0, 1.1, 2.3], [1.1, 0, 0.7], [2.3, 0.7, NAN]])
+    scale = np.sqrt([3.0, 7.0, 11.0])
+    N = S / scale[:, None] / scale
+    assert (N[:2] != N.T[:2]).any()
+    A = Matrix.from_dense(N, missing_value=0)
+    assert Graph(A).matrix is A
+    assert Graph(Matrix(float, 0, 0)).number_of_nodes() == 0
+
+
+@pytest.mark.parametrize(
+    ("dtype", "there", "back", "same"),
+    [
+        ("float64", 1.0, 1 + 1e-13, True),
+        ("float64", 1700000000.0, 1700010000.0, False),  # two times, almost three hours apart
+        ("float32", 1.0, 1.000002, True),
+        ("float32", 1.0, 1.001, False),
+        ("complex128", 1j, 1j + 1e-6, False),
+    ],
+)
+def test_how_far_apart_two_directions_may_be(dtype, there, back, same):
+    A = Matrix.from_coo([0, 1], [1, 0], np.array([there, back], dtype))
+    if same:
+        assert Graph(A).matrix is A
+    else:
+        with pytest.raises(ValueError, match="must be symmetric"):
+            Graph(A)
+
+
+def test_graphs_made_of_a_symmetric_one_are_not_checked_again(monkeypatch):
+    """Each check transposes the matrix, and some functions make many graphs."""
+    G = nx.Graph([("a", "b"), ("b", "c"), ("c", "c")])
+    H = Graph.from_networkx(G)
+    monkeypatch.setattr("graphblas_algorithms.classes._utils.check_symmetric", None)
+    assert Graph.from_coo([0, 1], [1, 2], [1.0, 2.0]).to_networkx().size() == 2
+    assert nx.k_core(H.subgraph("ab"), 1).to_networkx().size() == 1
+    assert nx.complement(H).to_networkx().size() == 1
+    assert nx.compose(H, nx.disjoint_union(H, H)).number_of_nodes() == 9
+    assert nx.symmetric_difference(H, H).to_networkx().size() == 0
+    assert DiGraph.from_networkx(nx.DiGraph(G)).to_undirected().to_networkx().size() == 3
+
+
+@pytest.fixture(params=["with pandas", "without pandas"])
+def numbering(request, monkeypatch):
+    """`from_edges` numbers labels with pandas if the caller has it loaded."""
+    if request.param == "with pandas":
+        pytest.importorskip("pandas")
+    else:
+        monkeypatch.delitem(sys.modules, "pandas", raising=False)
+
+
+@pytest.mark.usefixtures("numbering")
+@pytest.mark.parametrize(
+    "labels",
+    [
+        [3, 1, 3, 2, 1, 0],
+        np.array([10**12, 7, 7, 3, 10**12, 5]),
+        np.array(["b", "a", "b", "ccc", "a", "d"]),
+        [1, "a", 1.0, (0, 1), "b", True],
+        [0.5, float("inf"), 0.5, -1.0, 2, 3],
+        ["a", b"a", frozenset([1]), 2**80, "a", 1j],
+    ],
+)
+def test_labels_are_numbered_as_a_dict_would(labels):
+    expected = list(dict.fromkeys(labels[k] for k in (0, 3, 1, 4, 2, 5)))
+    G = DiGraph.from_edges(labels[:3], labels[3:])
+    assert list(G) == expected
+    assert set(G.edges) == set(zip(labels[:3], labels[3:], strict=True))
+    assert not any(isinstance(node, np.generic) for node in G)
+
+
+@pytest.mark.usefixtures("numbering")
+@each_class
+def test_from_edges_numbers_the_labels_as_they_appear(cls):
+    source, target = ["b", "a", "b", 7], ["a", "c", "a", "b"]
+    weight = [1.0, 2.0, 1.0, 5.0]
+    G = cls.from_edges(source, np.array(target), weight)
+    assert list(G) == ["b", "a", "c", 7]
+    H = nx.DiGraph() if cls is DiGraph else nx.Graph()
+    H.add_weighted_edges_from(zip(source, target, weight, strict=True))
+    assert list(H) == list(G)
+    assert dict(H.adj) == {node: dict(nbrs) for node, nbrs in G.adj.items()}
+    assert "d" not in G
+    assert len(G) == 4
+
+
+@each_class
+def test_from_edges_takes_every_node(cls):
+    G = cls.from_edges(["a", "b"], ["b", "c"], nodes=np.array(["x", "c", "b", "a"]))
+    assert list(G) == ["x", "c", "b", "a"]
+    assert G.matrix.nvals == (2 if cls is DiGraph else 4)
+    assert G.matrix.get(3, 2)
+    assert list(cls.from_edges([], [], nodes=["a"])) == ["a"]
+    assert len(cls.from_edges([], [])) == 0
+    with pytest.raises(ValueError, match="An edge has the node 'c', which is not in `nodes`"):
+        cls.from_edges(["a", "b"], ["b", "c"], nodes=["a", "b"])
+    with pytest.raises(ValueError, match="label 'a' is given to more than one node"):
+        cls.from_edges(["a"], ["b"], nodes=["a", "b", "a"])
+
+
+@each_class
+def test_from_edges_numbers_are_labels(cls):
+    G = cls.from_edges(np.array([10**12, 7]), np.array([7, 3]), name="ids")
+    assert list(G) == [10**12, 7, 3]
+    assert [type(node) for node in G] == [int] * 3
+    assert G.name == "ids"
+    with pytest.raises(TypeError, match="use `from_edges`"):
+        cls.from_coo(["a"], ["b"])
+
+
+@each_class
+def test_from_edges_combines_an_edge_given_twice(cls):
+    with pytest.raises(ValueError, match="more than once with different values"):
+        cls.from_edges("aa", "bb", [1, 2])
+    assert cls.from_edges("aa", "bb", [1, 2], dup_op=binary.plus).matrix[0, 1].new() == 3
+
+
+@pytest.mark.usefixtures("numbering")
+@each_class
+@pytest.mark.parametrize("missing", [None, NAN, np.datetime64("NaT")])
+def test_from_edges_refuses_a_missing_label(cls, missing):
+    with pytest.raises(ValueError, match="target has no label at position 1"):
+        cls.from_edges(["a", "b"], ["b", missing])
+    with pytest.raises(ValueError, match="nodes has a missing value"):
+        cls.from_edges(["a"], ["b"], nodes=["a", "b", missing])
+    with pytest.raises(ValueError, match="2 sources and 1 targets"):
+        cls.from_edges(["a", "b"], ["b"])
+
+
+def test_from_edges_with_columns_of_a_dataframe():
+    pd = pytest.importorskip("pandas")
+    df = pd.DataFrame({"a": ["x", "y"], "b": ["y", "z"], "w": [1.5, 2.5]}, index=[5, 0])
+    G = DiGraph.from_edges(df["a"], df["b"], df["w"])
+    assert list(G.edges(data="weight")) == [("x", "y", 1.5), ("y", "z", 2.5)]
+    with pytest.raises(ValueError, match="source has no label at position 1"):
+        DiGraph.from_edges(pd.array(["a", pd.NA], dtype="string"), ["b", "c"])
+
+
+@each_class
+def test_labels_that_are_no_sequence_are_refused(cls):
+    pd = pytest.importorskip("pandas")
+    df = pd.DataFrame({"a": ["x"], "b": ["y"]})
+    for labels in [{"x": 0}, {"x"}]:
+        with pytest.raises(TypeError, match="source must be a sequence of labels"):
+            cls.from_edges(labels, ["y"])
+        with pytest.raises(TypeError, match="nodes must be a sequence of labels"):
+            cls.from_edges(["x"], ["x"], nodes=labels)
+    with pytest.raises(ValueError, match=r"target must have 1 dimension; got 2.*df\['name'\]"):
+        cls.from_edges(df["a"], df[["b"]])
+    with pytest.raises(TypeError, match="the labels of all nodes as `nodes`"):
+        cls.from_edges(["x"], ["y"], id_to_key=["x", "y"])
+
+
+@each_class
+@pytest.mark.parametrize("labels", [{0: "ada", 1: "bo"}, {"ada", "bo"}])
+def test_id_to_key_must_be_a_sequence(cls, labels):
+    with pytest.raises(TypeError, match="id_to_key must be a sequence of labels"):
+        cls.from_coo([0], [1], id_to_key=labels)
+    with pytest.raises(TypeError, match="id_to_key must be a sequence of labels"):
+        cls(Matrix(float, 2, 2), id_to_key=labels)
+
+
+@each_class
+def test_values_that_are_no_numbers_are_refused(cls):
+    for values in [["5"], "5", np.array(["2026-01-01"], "M8[D]"), [None]]:
+        with pytest.raises(TypeError, match="values of edges must be numbers"):
+            cls.from_coo([0], [1], values)
+    assert cls.from_coo([0], [1], np.array([5], object)).matrix.dtype == int
+
+
+@each_class
+def test_a_graph_says_that_it_cannot_be_changed(cls):
+    G = cls.from_edges("ab", "bc")
+    for name in ["add_node", "add_edges_from", "remove_node", "clear", "copy"]:
+        assert not hasattr(G, name)
+        with pytest.raises(AttributeError, match=f"cannot be changed, so it has no `{name}`"):
+            getattr(G, name)
+    with pytest.raises(AttributeError, match="has no attribute 'colour_of'"):
+        G.colour_of  # noqa: B018
+    H = copy.deepcopy(G)
+    assert list(H.edges) == list(G.edges)
+    # NetworkX's readers fill the graph they are given.
+    with pytest.raises(AttributeError, match="from_edges"):
+        nx.from_edgelist([("a", "b")], create_using=cls)
+
+
+@each_class
+def test_what_is_no_matrix_gets_the_way_in_for_it(cls):
+    pd = pytest.importorskip("pandas")
+    A = Matrix.from_coo([0, 1], [1, 0], [2.0, 2.0])
+    for data, hint in [
+        (nx.path_graph(2), rf"use `ga.{cls.__name__}.from_networkx`"),
+        (pd.DataFrame({"a": ["x"], "b": ["y"]}), r"use `ga.\w+.from_edges` for the columns"),
+        (to_scipy_sparse(A), "use `graphblas.io.from_scipy_sparse`"),
+        (np.eye(2), r"use `graphblas.Matrix.from_dense\(a, missing_value=0\)`"),
+        (A.T, r"use `.new\(\)` to make one of a TransposedMatrix"),
+        (cls(A), "a graph already, whose Matrix is `G.matrix`"),
+        ([(0, 1)], "got list. Use `from_edges` .* `from_coo`"),
+    ]:
+        with pytest.raises(TypeError, match="wraps a graphblas.Matrix; .*" + hint):
+            cls(data)
+
+
+@each_class
+def test_key_to_id_must_be_a_mapping(cls):
+    for labels in [["a", "b", "c"], np.array(["a", "b", "c"])]:
+        with pytest.raises(TypeError, match="as `id_to_key`"):
+            cls(Matrix(float, 3, 3), key_to_id=labels)
+
+
+@each_class
+@pytest.mark.parametrize("rows", [[0.0, 1.0, 2.0], [2.0, 0.0, 1.0], np.arange(3)])
+def test_rows_that_are_equal_to_ints_become_ints(cls, rows):
+    given = dict(zip("abc", rows, strict=True))
+    G = cls(Matrix.from_coo([0, 1], [1, 0], 1, nrows=3, ncols=3), key_to_id=given)
+    assert all(type(row) is int for row in G._key_to_id.values())
+    assert {frozenset(edge) for edge in G.edges} == {frozenset(list(G)[:2])}
+    given.clear()  # the graph has a dict of its own
+    assert "a" in G
+
+
+@each_class
+def test_without_self_loops(cls):
+    G = cls.from_edges("aab", "abb", [1.0, 2.0, 3.0], nodes="bacd", name="G")
+    H = G.without_self_loops()
+    assert type(H) is cls
+    assert (list(H), H.name) == (list("bacd"), "G")
+    assert [(*sorted(edge), w) for *edge, w in H.edges(data="weight")] == [("a", "b", 2.0)]
+    assert G.number_of_edges() == 3
+    with pytest.raises(nx.NetworkXNotImplemented, match="without_self_loops"):
+        nx.core_number(G)
+    assert nx.core_number(H) == {"b": 1, "a": 1, "c": 0, "d": 0}
+
+
+@pytest.mark.parametrize("values", [[7, 7, 0, 0], [0.5, 0.5, 2.0, 2.0], [True, True, False, False]])
+@each_class
+def test_a_graph_without_a_weight_holds_ones(cls, values):
+    """However it is made, so that no algorithm can take what a Matrix held for weights."""
+    rows, cols = [0, 1, 1, 2], [1, 0, 2, 1]
+    A = Matrix.from_coo(rows, cols, values)
+    G = cls(A, weight=None)
+    old = copy.copy(G)
+    old.__setstate__(old.__getstate__() | {"_A": A})  # as pickled before
+    N = nx.path_graph(3, create_using=nx.DiGraph if G.is_directed() else nx.Graph)
+    made = [
+        G,
+        old,
+        cls.from_coo(rows, cols, values, weight=None),
+        cls.from_edges(rows, cols, values, weight=None),
+        cls.from_networkx(N, dtype=float),
+        DiGraph(A, weight=None).to_undirected(),
+        G.subgraph([0, 1]),
+        nx.compose(G, G),
+    ]
+    for H in made:
+        assert H.matrix.dtype == "INT64"
+        assert set(H.matrix.to_coo()[2].tolist()) == {1}
+    assert A.isequal(Matrix.from_coo(rows, cols, values), check_dtype=True)
+    lengths = algorithms.single_source_bellman_ford_path_length(G, 0)
+    assert lengths.to_coo()[1].tolist() == [0, 1, 2]
+
+
+def test_only_a_matrix_that_is_not_ones_is_replaced():
+    ones = Matrix.from_coo([0, 1], [1, 0], 1)
+    assert Graph(ones, weight=None).matrix is ones
+    weights = Matrix.from_coo([0, 1], [1, 0], [2, 2])
+    assert Graph(weights).matrix is weights

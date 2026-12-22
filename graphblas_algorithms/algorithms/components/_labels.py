@@ -49,6 +49,29 @@ def component_labels(A, *, directed=False):
         gp = gp_next
 
 
+def by_pieces(G, ids, size):
+    """Yield `(H, keep, part, sources)` for `size` of `ids` at a time, those of a piece together.
+
+    `H` is the part of `G` in the weak components that hold `ids[part]`, `G` itself if that is all.
+    No walk from them leaves it, so a search that costs every node it is given, reached or not, is
+    not given the rest. `keep` has the ids in `G` of the nodes of `H`, increasing, and `sources`
+    the ids in `H` of `ids[part]`.
+    """
+    labels = G._cacheit(
+        "component_labels", lambda: component_labels(G._A, directed=G.is_directed())
+    )
+    order = np.argsort(labels[ids], kind="stable")
+    for start in range(0, len(ids), size):
+        part = order[start : start + size]
+        held = np.zeros(len(labels), bool)
+        held[labels[ids[part]]] = True
+        keep = np.flatnonzero(held[labels])
+        H = G
+        if len(keep) < len(labels):
+            H = G._of(G._A[keep, keep].new(), G._weight)
+        yield H, keep, part, np.searchsorted(keep, ids[part]).astype(np.uint64)
+
+
 def strong_component_labels(A):
     """Each node's smallest node id in its strongly connected component, as an int64 array.
 

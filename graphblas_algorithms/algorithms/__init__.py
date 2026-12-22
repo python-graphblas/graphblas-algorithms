@@ -8,6 +8,7 @@ from .community import *
 from .components import *
 from .contraction import *
 from .core import *
+from .covering import *
 from .cuts import *
 from .cycles import *
 from .dag import *
@@ -25,11 +26,13 @@ from .isomorphism import *
 from .link_analysis import *
 from .link_prediction import *
 from .lowest_common_ancestors import *
+from .matching import *
 from .moral import *
 from .neighborhood import *
 from .operators import *
 from .reciprocity import *
 from .regular import *
+from .resistance import *
 from .richclub import *
 from .selfloops import *
 from .shortest_paths import *
@@ -37,6 +40,7 @@ from .similarity import *
 from .simple_paths import *
 from .smetric import *
 from .structuralholes import *
+from .swap import *
 from .tournament import *
 from .transitive import *
 from .traversal import *

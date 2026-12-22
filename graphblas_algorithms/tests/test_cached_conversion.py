@@ -106,7 +106,8 @@ def _answer(name, kind, args, kwargs, *, primed):
     """What a caller sees, on a fresh graph or on one an earlier weighted call converted."""
     G, built = call_args(kind, args)
     if primed:
-        nx.adjacency_matrix(G, backend="graphblas")  # caches a weighted conversion on G
+        for graph in G if isinstance(G, list) else [G]:
+            nx.adjacency_matrix(graph, backend="graphblas")  # caches a weighted conversion
     try:
         return _comparable(_registered(name)(G, *built, backend="graphblas", **kwargs))
     except Exception as exc:
@@ -368,7 +369,9 @@ def test_the_preserve_set_is_the_one_networkx_asks_for():
         if "weight" not in inspect.signature(func.orig_func).parameters:
             declared.add(name)
     spanning = {f"{m}imum_spanning_{kind}" for m in ("max", "min") for kind in ("edges", "tree")}
-    assert _helper_calls()[1] == declared | {"moral_graph", "reverse"} | spanning | _ASKS
+    spanning |= {f"{name}_mst_edges" for name in ("boruvka", "kruskal", "prim")}
+    kept = {"cartesian_product", "lexicographic_product"}  # for graphs of this backend
+    assert _helper_calls()[1] == declared | {"moral_graph", "reverse"} | spanning | _ASKS | kept
 
 
 def test_the_structural_twin_is_reused_and_leaves_the_weighted_graph_alone():
@@ -438,7 +441,6 @@ def test_bool_weights_count_as_zero_and_one():
 def test_a_bool_matrix_is_unweighted_unless_weight_names_it():
     A = Matrix.from_coo([0, 1, 1, 2, 0, 2], [1, 0, 2, 1, 2, 0], [True] * 4 + [False] * 2)
     G = Graph(A)
-    assert G._A is A
     assert dict(nx.pagerank(G)) == pytest.approx(nx.pagerank(nx.complete_graph(3)))
     assert all(not data for _u, _v, data in G.to_networkx().edges(data=True))
     # so it goes together with an unweighted conversion

@@ -2,6 +2,7 @@ import numpy as np
 from graphblas import Matrix, dtypes, monoid
 from graphblas.semiring import plus_pair
 
+from ._helpers import as_undirected_graph
 from .exceptions import GraphBlasAlgorithmException
 from .regular import is_regular
 
@@ -56,6 +57,7 @@ def intersection_array(G):
 
     Raises NotDistanceRegular if `G` is not distance-regular. This walks from every node.
     """
+    G = as_undirected_graph(G)
     if not is_regular(G):
         raise NotDistanceRegular("Graph is not distance regular.")
     A = G.get_property("offdiag")
@@ -77,6 +79,7 @@ def intersection_array(G):
 
 def is_distance_regular(G):
     """Whether `G` is distance-regular; see `intersection_array`."""
+    G = as_undirected_graph(G)
     try:
         intersection_array(G)
     except NotDistanceRegular:
@@ -86,6 +89,7 @@ def is_distance_regular(G):
 
 def is_strongly_regular(G):
     """Whether `G` is distance-regular with a diameter of 2."""
+    G = as_undirected_graph(G)
     try:
         b, _ = intersection_array(G)
     except NotDistanceRegular:

@@ -122,7 +122,7 @@ class DiGraph(Graph):
         B = binary.first(L & U.T if reciprocal else L | U.T).new()
         B = binary.any(B | B.T).new(name=name)
         # NetworkX keeps the edge data and the graph attributes here.
-        rv = Graph(B, key_to_id=self._key_to_id, weight=self._weight)
+        rv = Graph._of(B, self._weight, self._key_to_id)
         rv.graph.update(deepcopy(self.graph))
         rv._node_attrs = self._copied_node_attrs()
         return rv
@@ -137,7 +137,7 @@ class DiGraph(Graph):
         # `__init__` refuses a TransposedMatrix, so `copy=False` gets a copy too; a backend
         # graph has no way to mutate its edges, so a caller cannot tell the two apart.
         A = self._A.T.new()
-        rv = type(self)(A, key_to_id=self._key_to_id, weight=self._weight)
+        rv = self._of(A, self._weight, self._key_to_id)
         rv.graph.update(deepcopy(self.graph))
         rv._node_attrs = self._copied_node_attrs()
         return rv
