@@ -34,6 +34,7 @@ _functions = (
     "adamic_adar_index",
     "adjacency_matrix",
     "all_pairs_bellman_ford_path_length",
+    "all_pairs_dijkstra_path_length",
     "all_pairs_shortest_path",
     "all_pairs_shortest_path_length",
     "ancestors",
@@ -77,6 +78,7 @@ _functions = (
     "descendants_at_distance",
     "diameter",
     "difference",
+    "dijkstra_path_length",
     "directed_modularity_matrix",
     "disjoint_union",
     "eccentricity",
@@ -165,6 +167,7 @@ _functions = (
     "mixing_expansion",
     "modularity",
     "modularity_matrix",
+    "multi_source_dijkstra_path_length",
     "mutual_weight",
     "negative_edge_cycle",
     "node_boundary",
@@ -200,6 +203,7 @@ _functions = (
     "shortest_path",
     "simrank_similarity",
     "single_source_bellman_ford_path_length",
+    "single_source_dijkstra_path_length",
     "single_source_shortest_path",
     "single_source_shortest_path_length",
     "single_target_shortest_path",
@@ -225,6 +229,9 @@ _extra_parameters = {
     "all_pairs_bellman_ford_path_length": {
         "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller uses less memory. ``None`` takes all at once. Default ``"10 MiB"``.',
     },
+    "all_pairs_dijkstra_path_length": {
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller uses less memory. ``None`` takes all at once. Default ``"10 MiB"``.',
+    },
     "all_pairs_shortest_path_length": {
         "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller uses less memory. ``None`` takes all at once. Default ``"10 MiB"``.',
     },
@@ -248,6 +255,7 @@ _extra_parameters = {
 
 _additional_docs = {
     # BEGIN: additional_docs
+    "all_pairs_dijkstra_path_length": "Negative edge weights are allowed, but not negative cycles.",
     "all_pairs_shortest_path": "Among several shortest paths, the one returned may differ from NetworkX's.",
     "average_shortest_path_length": "Negative edge weights are allowed, but not negative cycles.",
     "bellman_ford_path": "Among several shortest paths, the one returned may differ from NetworkX's.",
@@ -268,6 +276,7 @@ _additional_docs = {
     "constraint": "Only a node with no neighbor but itself gets nan, with or without ``nodes``.",
     "dag_longest_path": "Among several longest paths, the one returned may differ from NetworkX's.",
     "diameter": "Negative edge weights are allowed, but not negative cycles.",
+    "dijkstra_path_length": "Negative edge weights are allowed, but not negative cycles.",
     "eccentricity": "Negative edge weights are allowed, but not negative cycles.",
     "edge_betweenness_centrality": "``weight`` is not supported.",
     "edge_betweenness_centrality_subset": "``weight`` is not supported.\n\nScores can differ from NetworkX's, which are not always the edge's share of the shortest paths.",
@@ -286,6 +295,7 @@ _additional_docs = {
     "laplacian_centrality": "Directed graphs are not supported.\n\nWith negative weights, values differ from NetworkX's.",
     "latapy_clustering": "Directed graphs are not supported.",
     "local_bridges": "Edges may come in a different order from NetworkX's.",
+    "multi_source_dijkstra_path_length": "Negative edge weights are allowed, but not negative cycles.",
     "node_redundancy": "Directed graphs are not supported.",
     "overall_reciprocity": "Only directed graphs are supported.",
     "periphery": "Negative edge weights are allowed, but not negative cycles.",
@@ -294,6 +304,7 @@ _additional_docs = {
     "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
     "shortest_path": "``weight`` is not supported.\n\nAmong several shortest paths, the one returned may differ from NetworkX's.",
     "simrank_similarity": "Weighted NetworkX graphs are not supported.",
+    "single_source_dijkstra_path_length": "Negative edge weights are allowed, but not negative cycles.",
     "single_source_shortest_path": "Among several shortest paths, the one returned may differ from NetworkX's.",
     "single_target_shortest_path": "Among several shortest paths, the one returned may differ from NetworkX's.",
     "square_clustering": "Directed graphs are not supported.",

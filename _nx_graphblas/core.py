@@ -58,6 +58,7 @@ _EDGE_ORDER_AND_DIRECTION = "The order and direction of the edges may differ fro
 # Notes NetworkX shows under its own documentation of a function: what is not supported, and
 # results that visibly differ. They are reStructuredText, with a blank line between two points.
 _ADDITIONAL_DOCS = {
+    "all_pairs_dijkstra_path_length": _NEGATIVE,
     "all_pairs_shortest_path": _ONE_PATH,
     "average_shortest_path_length": _NEGATIVE,
     "bellman_ford_path": _ONE_PATH,
@@ -82,6 +83,7 @@ _ADDITIONAL_DOCS = {
         "Among several longest paths, the one returned may differ from NetworkX's."
     ),
     "diameter": _NEGATIVE,
+    "dijkstra_path_length": _NEGATIVE,
     "eccentricity": _NEGATIVE,
     "edge_betweenness_centrality": _UNWEIGHTED,
     "edge_betweenness_centrality_subset": (
@@ -110,6 +112,7 @@ _ADDITIONAL_DOCS = {
     ),
     "latapy_clustering": _UNDIRECTED_ONLY,
     "local_bridges": _EDGE_ORDER,
+    "multi_source_dijkstra_path_length": _NEGATIVE,
     "node_redundancy": _UNDIRECTED_ONLY,
     "overall_reciprocity": "Only directed graphs are supported.",
     "periphery": _NEGATIVE,
@@ -118,6 +121,7 @@ _ADDITIONAL_DOCS = {
     "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
     "shortest_path": _UNWEIGHTED + "\n\n" + _ONE_PATH,
     "simrank_similarity": _NO_WEIGHTED_NX,
+    "single_source_dijkstra_path_length": _NEGATIVE,
     "single_source_shortest_path": _ONE_PATH,
     "single_target_shortest_path": _ONE_PATH,
     "square_clustering": _UNDIRECTED_ONLY,
