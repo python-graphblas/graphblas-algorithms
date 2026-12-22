@@ -20,9 +20,9 @@ GRAPHS = {
 }
 
 
-@pytest.fixture(params=["chosen", "bits", "frontier"])
+@pytest.fixture(params=["chosen", "bits", "frontier", "scipy"])
 def walk(request, monkeypatch):
-    """Let the walk be chosen, or have every batch take one of the two."""
+    """Let the walk be chosen, or have every batch take one of the three."""
     monkeypatch.setattr(_hop_counts, "_MOST_WORDS", 1)
     monkeypatch.setattr(_hop_counts, "_PATIENCE", 5)
     if request.param == "bits":
@@ -31,8 +31,11 @@ def walk(request, monkeypatch):
             "_frontier_levels",
             lambda A, ids: _hop_counts._bit_levels(_hop_counts._with_diagonal(A.T.new()), ids),
         )
-    elif request.param == "frontier":
+    elif request.param != "chosen":
         monkeypatch.setattr(_hop_counts, "_CAN_COUNT_BITS", False)
+        monkeypatch.setattr(_hop_counts, "_PATIENCE", 1)
+        monkeypatch.setattr(_hop_counts, "_SMALL_LEVEL", 0 if request.param == "frontier" else 1e9)
+        monkeypatch.setattr(_hop_counts, "_LENGTHS", 300)  # a source or two at once
 
 
 @pytest.mark.parametrize("name", GRAPHS)
@@ -54,8 +57,24 @@ def test_counts_are_those_of_networkx_lengths(name, reverse, sources, walk):
     got = collections.Counter()
     for d, where, counts in hop_counts(cls.from_networkx(G), ids, reverse=reverse):
         nodes = np.arange(len(G))[where]
-        got.update({(v, d): c for v, c in zip(nodes.tolist(), counts.tolist(), strict=True) if c})
+        steps = np.broadcast_to(d, counts.shape)
+        found = zip(nodes.tolist(), steps.tolist(), counts.tolist(), strict=True)
+        got.update({(v, d): c for v, d, c in found if c})
     assert got == expected
+
+
+def test_a_long_path_is_left_to_scipy(monkeypatch):
+    """A step costs the same however few nodes it finds, and here there would be 3000."""
+    calls = []
+    lengths_beyond = _hop_counts._lengths_beyond
+    monkeypatch.setattr(
+        _hop_counts, "_lengths_beyond", lambda *args: calls.append(args[0]) or lengths_beyond(*args)
+    )
+    G = nx.compose(nx.barabasi_albert_graph(200, 4, seed=1), nx.path_graph(range(199, 3000)))
+    got = nx.harmonic_centrality(G, sources=[0, 2999], backend="graphblas")
+    assert got == pytest.approx(nx.harmonic_centrality(G, sources=[0, 2999]))
+    assert calls == [_hop_counts._PATIENCE]
+    assert nx.wiener_index(nx.path_graph(3000), backend="graphblas") == 3001 * 3000 * 2999 // 6
 
 
 def test_a_batch_given_up_on_bits_is_walked_in_parts(monkeypatch):
