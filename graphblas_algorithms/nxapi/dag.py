@@ -7,7 +7,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from .exception import NetworkXError, NetworkXUnfeasible
+from .exception import NetworkXError, NetworkXPointlessConcept, NetworkXUnfeasible
 
 # NetworkX keeps `has_cycle` out of its top level.
 __all__ = [
@@ -15,6 +15,7 @@ __all__ = [
     "dag_longest_path",
     "dag_longest_path_length",
     "descendants",
+    "is_aperiodic",
     "is_directed_acyclic_graph",
     "topological_generations",
     "topological_sort",
@@ -103,3 +104,14 @@ def dag_longest_path_length(G, weight="weight", default_weight=1):
     G = to_directed_graph(G, weight=weight)
     lengths = _longest(algorithms.dag_longest_path_lengths, G, weight, default_weight)
     return lengths.reduce(monoid.max).get(0)
+
+
+def is_aperiodic(G):
+    G = to_graph(G)
+    if not G.is_directed():
+        raise NetworkXError("is_aperiodic not defined for undirected graphs")
+    if len(G) == 0:
+        raise NetworkXPointlessConcept("Graph has no nodes.")
+    if not algorithms.is_strongly_connected(G):
+        raise NetworkXError("Graph is not strongly connected.")
+    return algorithms.is_aperiodic(G)

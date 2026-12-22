@@ -3,14 +3,14 @@ from graphblas import monoid
 from .._bfs import walk
 from ..exceptions import NoPath, PointlessConcept
 from ._distance_batches import distance_batches
-from .unweighted import bidirectional_shortest_path_length
+from .unweighted import bidirectional_shortest_path
 
 __all__ = ["average_shortest_path_length", "has_path"]
 
 
 def has_path(G, source, target):
     try:
-        bidirectional_shortest_path_length(G, source, target)
+        bidirectional_shortest_path(G, source, target)
     except NoPath:
         return False
     return True

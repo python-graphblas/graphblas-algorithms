@@ -205,11 +205,22 @@ graphblas_algorithms.nxapi
 │       ├── overlapping_modularity
 │       └── partition_quality
 ├── components
+│   ├── attracting
+│   │   ├── attracting_components
+│   │   ├── is_attracting_component
+│   │   └── number_attracting_components
 │   ├── connected
 │   │   ├── connected_components
 │   │   ├── is_connected
 │   │   ├── node_connected_component
 │   │   └── number_connected_components
+│   ├── semiconnected
+│   │   └── is_semiconnected
+│   ├── strongly_connected
+│   │   ├── is_strongly_connected
+│   │   ├── kosaraju_strongly_connected_components
+│   │   ├── number_strongly_connected_components
+│   │   └── strongly_connected_components
 │   └── weakly_connected
 │       ├── is_weakly_connected
 │       ├── number_weakly_connected_components
@@ -231,12 +242,15 @@ graphblas_algorithms.nxapi
 │   ├── node_expansion
 │   ├── normalized_cut_size
 │   └── volume
+├── cycles
+│   └── girth
 ├── dag
 │   ├── ancestors
 │   ├── dag_longest_path
 │   ├── dag_longest_path_length
 │   ├── descendants
 │   ├── has_cycle
+│   ├── is_aperiodic
 │   ├── is_directed_acyclic_graph
 │   ├── topological_generations
 │   └── topological_sort
@@ -247,6 +261,10 @@ graphblas_algorithms.nxapi
 │   ├── harmonic_diameter
 │   ├── periphery
 │   └── radius
+├── distance_regular
+│   ├── intersection_array
+│   ├── is_distance_regular
+│   └── is_strongly_regular
 ├── dominating
 │   └── is_dominating_set
 ├── efficiency_measures
@@ -262,6 +280,8 @@ graphblas_algorithms.nxapi
 ├── generators
 │   └── ego
 │       └── ego_graph
+├── hierarchy
+│   └── flow_hierarchy
 ├── isolate
 │   ├── is_isolate
 │   ├── isolates
@@ -313,6 +333,8 @@ graphblas_algorithms.nxapi
 ├── regular
 │   ├── is_k_regular
 │   └── is_regular
+├── richclub
+│   └── rich_club_coefficient
 ├── shortest_paths
 │   ├── dense
 │   │   ├── floyd_warshall
@@ -320,10 +342,15 @@ graphblas_algorithms.nxapi
 │   │   └── floyd_warshall_predecessor_and_distance
 │   ├── generic
 │   │   ├── average_shortest_path_length
-│   │   └── has_path
+│   │   ├── has_path
+│   │   └── shortest_path
 │   ├── unweighted
+│   │   ├── all_pairs_shortest_path
 │   │   ├── all_pairs_shortest_path_length
+│   │   ├── predecessor
+│   │   ├── single_source_shortest_path
 │   │   ├── single_source_shortest_path_length
+│   │   ├── single_target_shortest_path
 │   │   └── single_target_shortest_path_length
 │   └── weighted
 │       ├── all_pairs_bellman_ford_path_length
@@ -344,11 +371,15 @@ graphblas_algorithms.nxapi
 │   ├── score_sequence
 │   └── tournament_matrix
 ├── traversal
-│   └── breadth_first_search
-│       ├── bfs_edges
-│       ├── bfs_layers
-│       ├── bfs_successors
-│       └── descendants_at_distance
+│   ├── breadth_first_search
+│   │   ├── bfs_edges
+│   │   ├── bfs_labeled_edges
+│   │   ├── bfs_layers
+│   │   ├── bfs_successors
+│   │   ├── bfs_tree
+│   │   └── descendants_at_distance
+│   └── edgebfs
+│       └── edge_bfs
 ├── tree
 │   └── recognition
 │       ├── is_arborescence
