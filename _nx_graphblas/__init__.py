@@ -165,25 +165,25 @@ _functions = (
 _extra_parameters = {
     # BEGIN: extra_parameters
     "all_pairs_bellman_ford_path_length": {
-        "chunksize : int or str, optional": 'Split the computation into chunks; may specify size as string or number of rows. Default "10 MiB"',
+        "chunksize : int or str, optional": 'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses less memory, None means all. Default "10 MiB"',
     },
     "all_pairs_shortest_path_length": {
-        "chunksize : int or str, optional": 'Split the computation into chunks; may specify size as string or number of rows. Default "10 MiB"',
+        "chunksize : int or str, optional": 'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses less memory, None means all. Default "10 MiB"',
     },
     "betweenness_centrality": {
-        "chunksize : int or str, optional": 'Sources walked together, as a count or a memory budget such as "1 GiB" (about 64 bytes a node per source); a wider batch is faster and holds more memory. Default "256 MiB"',
+        "chunksize : int or str, optional": 'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses less memory, None means all. Default "256 MiB"',
     },
     "betweenness_centrality_subset": {
-        "chunksize : int or str, optional": 'Sources walked together, as a count or a memory budget such as "1 GiB" (about 64 bytes a node per source); a wider batch is faster and holds more memory. Default "256 MiB"',
+        "chunksize : int or str, optional": 'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses less memory, None means all. Default "256 MiB"',
     },
     "edge_betweenness_centrality": {
-        "chunksize : int or str, optional": 'Sources walked together, as a count or a memory budget such as "1 GiB" (about 128 bytes a node per source); a wider batch is faster and holds more memory. Default "256 MiB"',
+        "chunksize : int or str, optional": 'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses less memory, None means all. Default "256 MiB"',
     },
     "edge_betweenness_centrality_subset": {
-        "chunksize : int or str, optional": 'Sources walked together, as a count or a memory budget such as "1 GiB" (about 128 bytes a node per source); a wider batch is faster and holds more memory. Default "256 MiB"',
+        "chunksize : int or str, optional": 'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses less memory, None means all. Default "256 MiB"',
     },
     "square_clustering": {
-        "chunksize : int or str, optional": 'Split the computation into chunks; may specify size as string or number of rows. Default "256 MiB"',
+        "chunksize : int or str, optional": 'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses less memory, None means all. Default "256 MiB"',
     },
     # END: extra_parameters
 }

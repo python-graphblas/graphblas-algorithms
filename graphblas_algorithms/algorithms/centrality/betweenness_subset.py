@@ -17,7 +17,7 @@ from .betweenness import (
 __all__ = ["betweenness_centrality_subset", "edge_betweenness_centrality_subset"]
 
 
-def betweenness_centrality_subset(G, sources, targets, *, chunksize=None):
+def betweenness_centrality_subset(G, sources, targets, *, chunksize="256 MiB"):
     """Unnormalized, unweighted betweenness over the paths from `sources` to `targets`.
 
     For each node `v`, the sum over sources `s` and targets `t` of the fraction of shortest
@@ -35,7 +35,7 @@ def betweenness_centrality_subset(G, sources, targets, *, chunksize=None):
     return result
 
 
-def edge_betweenness_centrality_subset(G, sources, targets, *, chunksize=None):
+def edge_betweenness_centrality_subset(G, sources, targets, *, chunksize="256 MiB"):
     """Unnormalized, unweighted edge betweenness over the paths from `sources` to `targets`.
 
     A Matrix as `edge_betweenness_centrality` returns, an edge no counted path takes having no

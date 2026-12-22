@@ -242,25 +242,25 @@ def batches(monkeypatch):
     return widths
 
 
-def test_the_kernel_bounds_its_default_batch(batches, monkeypatch):
+@pytest.mark.parametrize("name", ["betweenness_centrality", "edge_betweenness_centrality"])
+@pytest.mark.parametrize(
+    ("chunksize", "widths"),
+    [
+        ("all", [34]),
+        (None, [34]),
+        (10, [10, 10, 10, 4]),
+        ("1 GiB", [34]),
+        ("5 rows", [5] * 6 + [4]),
+    ],
+)
+def test_chunksize_bounds_a_batch(batches, name, chunksize, widths):
     from graphblas_algorithms.algorithms.centrality import betweenness
 
     G = nx.karate_club_graph()
-    monkeypatch.setattr(betweenness, "_BATCH_BUDGET", 5 * betweenness._BYTES_PER_PAIR * len(G))
-    got = algorithms.betweenness_centrality(to_graph(G))
-    assert batches == [5] * 6 + [4]
-    whole = algorithms.betweenness_centrality(to_graph(G), chunksize=len(G))
-    assert batches[-1] == len(G)
-    assert_matches(to_graph(G).vector_to_dict(got), to_graph(G).vector_to_dict(whole))
-
-
-@pytest.mark.parametrize(
-    ("chunksize", "widths"), [("all", [34]), (None, [34]), (10, [10, 10, 10, 4])]
-)
-def test_the_wrapper_passes_its_batch_through(batches, monkeypatch, chunksize, widths):
-    """Its own budget, not the kernel's: "all" is every source even where the kernel's is less."""
-    from graphblas_algorithms.algorithms.centrality import betweenness
-
-    monkeypatch.setattr(betweenness, "_BATCH_BUDGET", 5 * betweenness._BYTES_PER_PAIR * 34)
-    nxapi.betweenness_centrality(nx.karate_club_graph(), chunksize=chunksize)
-    assert batches == widths
+    if chunksize == "5 rows":
+        edges = name == "edge_betweenness_centrality"
+        pair = betweenness._EDGE_BYTES_PER_PAIR if edges else betweenness._BYTES_PER_PAIR
+        chunksize = f"{5 * pair * len(G)} B"
+    getattr(algorithms, name)(to_graph(G), chunksize=chunksize)
+    getattr(nxapi, name)(G, chunksize=chunksize)
+    assert batches == widths * 2
