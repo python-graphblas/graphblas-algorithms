@@ -103,7 +103,7 @@ def power(G, k):
         raise ValueError("k must be a positive integer")
     # As NetworkX, which stops where `k <= level`, a NaN `k` never stops
     level, _ = walk_each(G, None, max_level=None if isnan(k) else k)
-    A = unary.one[bool](select.valuene(level, 0).new()).new(name="power")
+    A = select.valuene(level, 0).new(name="power")
     return type(G)(A, key_to_id=G._key_to_id, weight=None, assume_symmetric=True)
 
 

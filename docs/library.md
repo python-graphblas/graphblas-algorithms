@@ -69,12 +69,13 @@ If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` t
 
 The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank` and the
 Bellman-Ford functions. Others count edges unless you ask, with `weighted=True` or `is_weighted=True`:
-`ga.clustering(U, weighted=True)`. If your values mean something else, say `ga.DiGraph(A, weight=None)`.
-A bool matrix only says which edges exist, so its graph has no weights.
+`ga.clustering(U, weighted=True)`. If your values mean something else, say `ga.DiGraph(A, weight=None)`:
+then each edge counts 1. A bool matrix only says which edges exist, so its graph has no weights either.
 
-The graph holds your matrix, not a copy, as `G.matrix`. It also remembers what it learns about the
-matrix, such as degrees and triangular halves, so that the next algorithm need not find it again. If
-you change an entry of the matrix, call `G.clear_cache()`.
+The graph holds your matrix, not a copy, as `G.matrix`. Without weights it holds a matrix of ones
+instead. It also remembers what it learns about the matrix, such as degrees and triangular halves, so
+that the next algorithm need not find it again. If you change an entry of `G.matrix`, call
+`G.clear_cache()`.
 
 ## Results
 
@@ -249,9 +250,10 @@ array([[3, 1],
 The nodes of `between` are the labels, so its row 1 is for the group with label 2. If the nodes of `G`
 have names, `G.list_to_keys(np.flatnonzero(labels.to_dense() == 2))` gives those of the nodes in that group.
 
-`ga.pagerank` also stops at a different point from `nx.pagerank`: when a step changes the ranks by less
-than `tol` in total. NetworkX multiplies `tol` by the number of nodes, so on a large graph it stops
-sooner, with less accurate ranks. `tol=None` takes exactly `max_iter` steps.
+`ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` stop when a step changes
+the values by less than `tol` times their sum, so `tol` means the same for a graph of any size. NetworkX
+multiplies `tol` by the number of nodes for all but `hits`, so on a large graph it stops sooner, with
+less accurate values. `tol=None` takes exactly `max_iter` steps.
 
 ## With NetworkX
 

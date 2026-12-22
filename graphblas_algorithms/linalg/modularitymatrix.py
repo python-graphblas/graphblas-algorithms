@@ -27,7 +27,7 @@ def modularity_matrix(G, nodelist=None, is_weighted=False, *, name="modularity_m
     result is a float Matrix with an entry for every two nodes that have edges, about `n**2` in all;
     a missing entry is 0. All are NaN if `k` adds up to 0. `nodelist` is as for `laplacian_matrix`.
     """
-    G = as_undirected_graph(G, values=is_weighted, directed="directed_modularity_matrix")
+    G = as_undirected_graph(G, directed="directed_modularity_matrix")
     k, A = _laplacian_helper(G, nodelist, is_weighted)
     return _modularity_matrix(A, k, k, name)
 

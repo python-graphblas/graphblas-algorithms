@@ -1,53 +1,87 @@
+from typing import NamedTuple
+
 from graphblas import Vector
 
-from .._helpers import is_converged, normalize
-from ..exceptions import ConvergenceFailure
+from .._helpers import as_graph, check_real, is_zero, normalize, step_change
+from ..exceptions import ConvergenceFailure, GraphBlasAlgorithmException
 
 __all__ = ["hits"]
 
 
-def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True):
+class Hits(NamedTuple):
+    """What `hits` returns."""
+
+    hubs: Vector
+    authorities: Vector
+
+
+def hits(G, max_iter=1000, tol=1e-6, nstart=None, normalized=True):
     """How good each node is as a hub, with edges to good authorities, and as an authority.
 
-    Returns `(hubs, authorities)`, two float Vectors in which a missing entry is 0. A node's hub
-    score is proportional to the sum of the authority scores that its edges lead to, times their
-    weights, and its authority score to the sum of the hub scores that its edges come from. Each
-    Vector adds up to 1, or has a greatest value of 1 if `normalized` is False. Both are empty if
-    the graph has no edges.
+    A node's hub score is proportional to the sum of the authority scores that its edges lead to,
+    times their weights, and its authority score to the sum of the hub scores that its edges come
+    from. In an undirected graph the two are the same.
 
-    The search starts from `nstart`, a Vector of hub scores, or from equal ones. Each step scales
-    the greatest hub score to 1. The search stops when a step changes the hub scores by less than
-    `tol` in total, and raises ConvergenceFailure if `max_iter` steps do not get there.
+    Parameters
+    ----------
+    G : Graph, DiGraph or Matrix
+        A Matrix is read as a directed graph, `G[i, j]` the weight of the edge i -> j.
+    max_iter : int
+    tol : float or None
+        Stop when the absolute changes of all hub scores in a step add up to less than this share
+        of the sum of their absolute values. None takes exactly `max_iter` steps.
+        Where paths are long, as on a road network, the scores may then still be far off, as each
+        step changes little: give a smaller `tol` and more steps there.
+    nstart : Vector, optional
+        The hub scores to start from. By default every node alike.
+    normalized : bool
+        Whether the scores of each kind add up to 1, or the greatest of them is 1.
+
+    Returns
+    -------
+    hubs, authorities : Vector
+        Floats, in which a missing entry is 0. Both are empty if the graph has no edges.
+
+    Raises
+    ------
+    ConvergenceFailure
+        If `max_iter` steps were not enough. Its `result` has the scores so far. Also if negative
+        weights cancel out until every score is 0.
     """
+    G = as_graph(G)
+    check_real(G._A, "The edge weights")
     N = len(G)
     h = Vector(float, N, name="h")
     a = Vector(float, N, name="a")
     if N == 0:
-        return h, a
+        return Hits(h, a)
     if nstart is None:
         h << 1.0 / N
     else:
         h << nstart
         denom = h.reduce().get(0)
+        if denom == 0:
+            raise GraphBlasAlgorithmException("nstart must not sum to 0")
         h *= 1.0 / denom
 
     # `AT @ h` is many times faster than `h @ A`; see `pagerank`
     A, AT = G.get_properties("A AT")
 
-    # Power iteration: make up to max_iter iterations
+    # Power iteration
     hprev = Vector(float, N, name="h_prev")
-    for _i in range(max_iter):
+    change = None
+    for _ in range(max_iter):
         hprev, h = h, hprev
         a << AT @ hprev
         h << A @ a
         normalize(h, "Linf")
-        if is_converged(hprev, h, tol / N):  # sum(abs(hprev - h)) < tol
-            break
-    else:
-        raise ConvergenceFailure(max_iter)
+        if tol is not None:
+            change = step_change(hprev, h, tol)
+            if change < tol:
+                break
     how = "L1" if normalized else "Linf"
-    normalize(h, how)
-    normalize(a, how)
-    h.name = "hits_h"
-    a.name = "hits_a"
-    return h, a
+    result = Hits(normalize(h, how), normalize(a, how))
+    cancelled = h.nvals > 0 and is_zero(h)  # without edges there are no entries
+    if (tol is None or change is not None and change < tol) and not cancelled:
+        return result
+    raise ConvergenceFailure(max_iter, change, result)

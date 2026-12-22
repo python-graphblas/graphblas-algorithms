@@ -1,3 +1,4 @@
+from .._helpers import as_graph
 from ..components._labels import component_labels, count_roots
 from ..cuts import _number_of_edges
 from ..exceptions import PointlessConcept
@@ -24,6 +25,7 @@ def is_tree(G):
     The direction of edges is ignored, but edges both ways between two nodes make a cycle. A
     self-loop is one too. Raises PointlessConcept if the graph has no nodes.
     """
+    G = as_graph(G)
     n = len(G)
     if n == 0:
         raise PointlessConcept("G has no nodes.")
@@ -35,6 +37,7 @@ def is_forest(G):
 
     What counts as a cycle is as for `is_tree`. Raises PointlessConcept if the graph has no nodes.
     """
+    G = as_graph(G)
     n = len(G)
     if n == 0:
         raise PointlessConcept("G has no nodes.")
@@ -50,6 +53,7 @@ def is_branching(G):
     Each tree's edges then all lead away from one node, its root. Raises PointlessConcept if the
     graph has no nodes.
     """
+    G = as_graph(G)
     return is_forest(G) and _in_degrees_at_most_one(G)
 
 
@@ -58,4 +62,5 @@ def is_arborescence(G):
 
     Raises PointlessConcept if the graph has no nodes.
     """
+    G = as_graph(G)
     return is_tree(G) and _in_degrees_at_most_one(G)

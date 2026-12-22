@@ -131,7 +131,7 @@ def overlapping_modularity(G, S, *, resolution=1, weighted=True):
     missing entry. Edges count by their values if `weighted`, else once each. A graph whose
     degrees add up to 0 has modularity 0.0.
     """
-    G = as_undirected_graph(G, values=weighted)
+    G = as_undirected_graph(G)
     S = as_memberships(S)
     shares = unary.minv(S.reduce_rowwise(monoid.plus[float]).new()).new()
     two_m, inside, sum_K2 = _undirected_terms(G, any_first(shares.diag() @ S).new(), weighted)
