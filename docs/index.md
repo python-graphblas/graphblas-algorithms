@@ -7,8 +7,8 @@ hide:
 # graphblas-algorithms
 
 Graph algorithms for Python, for graphs with millions of edges: PageRank, connected components,
-shortest paths, clustering and many more. Bring your edges as arrays, or keep your NetworkX code and
-let this package run it.
+shortest paths, clustering and many more. Bring your edges as a table or as arrays, or keep your NetworkX
+code and let this package run it.
 
 <div class="grid" markdown>
 
@@ -51,6 +51,27 @@ Give the two ends of each edge, and get a value for each node.
 
 The two meet: this second `G` works in both, so `nx.pagerank(G)` is a NetworkX call that never builds
 a NetworkX graph.
+
+## From a table to a table
+
+For edges in a pandas `DataFrame`, this is the shortest way. NetworkX's own function reads the table, and
+`backend="graphblas"` makes our graph of it. The calls that follow need no argument:
+
+```pycon
+>>> import pandas as pd
+>>> friends = pd.DataFrame(
+...     {"source": ["ann", "ann", "bob", "cat"], "target": ["bob", "cat", "cat", "dan"]}
+... )
+>>> G = nx.from_pandas_edgelist(friends, backend="graphblas")
+>>> pd.DataFrame({"pagerank": pd.Series(nx.pagerank(G)), "triangles": pd.Series(nx.triangles(G))})
+     pagerank  triangles
+ann  0.245...          1
+bob  0.245...          1
+cat  0.366...          1
+dan  0.141...          0
+```
+
+[Which way to make a graph](networkx.md#which-way-to-make-a-graph) compares it with the others.
 
 The algorithms are written as sparse linear algebra. They run on
 [python-graphblas](https://python-graphblas.readthedocs.io/), and through it on

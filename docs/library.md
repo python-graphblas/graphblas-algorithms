@@ -39,7 +39,7 @@ If the nodes in your file are already numbered from 0, use `from_coo`, which is 
 `from_edges` also takes the columns of a pandas `DataFrame`:
 `ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])`. Its labels may be names, or ids that
 are not row numbers. If some nodes have no edge, list all of the nodes with `nodes=`. If you know
-`nx.from_pandas_edgelist`, it can make [the same graph](networkx.md#without-a-networkx-graph).
+`nx.from_pandas_edgelist`, it can make [the same graph](networkx.md#from-a-table).
 
 ## Graphs
 
@@ -208,7 +208,7 @@ graph has no weights. There is no `ga.shortest_path` or `ga.dijkstra_path`; this
 
 ## Only in the library
 
-You cannot call these through NetworkX, which has no such function or one that works differently.
+NetworkX has no function like these, or one that takes or returns something else.
 
 | Function                                                                                                 | What it finds                                                    |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |

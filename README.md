@@ -44,6 +44,16 @@ change no code. See
 [Use it with NetworkX](https://python-graphblas.github.io/graphblas-algorithms/networkx/) and the
 [list of algorithms](https://python-graphblas.github.io/graphblas-algorithms/algorithms/).
 
+## From a table of edges
+
+```python
+import pandas as pd
+
+friends = pd.DataFrame({"source": ["ann", "ann", "bob"], "target": ["bob", "cat", "cat"]})
+G = nx.from_pandas_edgelist(friends, backend="graphblas")  # no nx.Graph is made
+ranks = pd.Series(nx.pagerank(G))
+```
+
 ## From arrays of edges
 
 ```python
