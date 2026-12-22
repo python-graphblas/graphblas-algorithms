@@ -9,7 +9,6 @@ from ..exception import (
     NetworkXNoPath,
     NetworkXPointlessConcept,
     NetworkXUnbounded,
-    NodeNotFound,
 )
 from . import unweighted, weighted
 
@@ -27,10 +26,8 @@ __all__ = [
 @should_run(not_one_pair)
 def has_path(G, source, target):
     G = to_graph(G)
-    try:
-        return algorithms.has_path(G, source, target)
-    except KeyError as e:
-        raise NodeNotFound(*e.args) from e
+    unweighted._check_ends(G, source, target)
+    return algorithms.has_path(G, source, target)
 
 
 _METHODS = {"unweighted", "dijkstra", "bellman-ford", "floyd-warshall", "floyd-warshall-numpy"}
