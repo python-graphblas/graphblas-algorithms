@@ -27,7 +27,6 @@ pytest-cov
 # NetworkX's image-comparison tests skip without it.
 pytest-mpl
 pytest-xdist
-setuptools
 # For benchmarking
 requests
 # For debugging
