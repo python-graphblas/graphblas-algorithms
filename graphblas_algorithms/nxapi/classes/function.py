@@ -1,8 +1,15 @@
+from graphblas_algorithms import algorithms
+from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import Graph
 
 from .._utils import can_run, should_run
 
-__all__ = ["get_node_attributes", "remove_node_attributes", "set_node_attributes"]
+__all__ = [
+    "get_node_attributes",
+    "number_of_selfloops",
+    "remove_node_attributes",
+    "set_node_attributes",
+]
 
 
 def _native_only(bound):
@@ -45,3 +52,9 @@ def remove_node_attributes(G, *attr_names, nbunch=None):
             column = G._node_attrs.get(name, {})
             for node in nbunch:
                 column.pop(node, None)
+
+
+@should_run(lambda bound: "NetworkX finds the self-loops with one lookup per node")
+def number_of_selfloops(G):
+    G = to_graph(G)
+    return algorithms.number_of_selfloops(G)

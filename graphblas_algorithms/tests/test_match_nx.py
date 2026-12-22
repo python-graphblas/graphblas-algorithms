@@ -88,12 +88,14 @@ def gb_info():
         if not modname.startswith("graphblas_algorithms.nxapi") or "tests" in modname:
             continue
         for key, val in vars(module).items():
-            if key.startswith("_") or key not in _registered_algorithms or not callable(val):
+            if key.startswith("_") or not callable(val):
                 continue
             if getattr(val, "__module__", "").startswith("graphblas_algorithms.nxapi."):
                 path = fullname(val).replace("graphblas_algorithms.nxapi", "networkx.algorithms", 1)
+                # `load_centrality` is another name for `newman_betweenness_centrality`.
                 name = by_path.get(path, key)
-                cur[name] = NameInfo(name, fullname(val), f"{modname}.{key}")
+                if name in _registered_algorithms:
+                    cur[name] = NameInfo(name, fullname(val), f"{modname}.{key}")
         if cur:
             rv[modname] = cur
     return rv
@@ -523,6 +525,8 @@ _RETURNS_GRAPH = [
     "k_crust",
     "k_shell",
     "k_truss",
+    "maximum_spanning_tree",
+    "minimum_spanning_tree",
     "reverse",
     "symmetric_difference",
     "union",

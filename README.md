@@ -219,11 +219,17 @@ graphblas_algorithms.nxapi
 │   │   └── harmonic_centrality
 │   ├── katz
 │   │   └── katz_centrality
-│   └── laplacian
-│       └── laplacian_centrality
+│   ├── laplacian
+│   │   └── laplacian_centrality
+│   ├── load
+│   │   └── newman_betweenness_centrality
+│   └── reaching
+│       ├── global_reaching_centrality
+│       └── local_reaching_centrality
 ├── classes
 │   └── function
 │       ├── get_node_attributes
+│       ├── number_of_selfloops
 │       ├── remove_node_attributes
 │       └── set_node_attributes
 ├── cluster
@@ -398,10 +404,14 @@ graphblas_algorithms.nxapi
 │   │   └── single_target_shortest_path_length
 │   └── weighted
 │       ├── all_pairs_bellman_ford_path_length
+│       ├── all_pairs_dijkstra_path_length
 │       ├── bellman_ford_path
 │       ├── bellman_ford_path_length
+│       ├── dijkstra_path_length
+│       ├── multi_source_dijkstra_path_length
 │       ├── negative_edge_cycle
-│       └── single_source_bellman_ford_path_length
+│       ├── single_source_bellman_ford_path_length
+│       └── single_source_dijkstra_path_length
 ├── similarity
 │   └── simrank_similarity
 ├── simple_paths
@@ -427,6 +437,11 @@ graphblas_algorithms.nxapi
 │   └── edgebfs
 │       └── edge_bfs
 ├── tree
+│   ├── mst
+│   │   ├── maximum_spanning_edges
+│   │   ├── maximum_spanning_tree
+│   │   ├── minimum_spanning_edges
+│   │   └── minimum_spanning_tree
 │   └── recognition
 │       ├── is_arborescence
 │       ├── is_branching
