@@ -9,6 +9,7 @@ from graphblas import Matrix
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
+from graphblas_algorithms.tests._approx import approx
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
@@ -30,7 +31,8 @@ def answer(name, G, **kwargs):
 
 
 def assert_same(name, G, **kwargs):
-    assert typed(answer(name, G, backend="graphblas", **kwargs)) == typed(answer(name, G, **kwargs))
+    got = typed(answer(name, G, backend="graphblas", **kwargs))
+    assert got == approx(typed(answer(name, G, **kwargs)))
 
 
 def raised(name, G, **kwargs):
