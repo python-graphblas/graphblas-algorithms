@@ -24,7 +24,7 @@ __all__ = [
 
 @not_implemented_for("directed")
 def triangles(G, nodes=None):
-    G = to_undirected_graph(G, dtype=bool)
+    G = to_undirected_graph(G)
     if nodes in G:
         return algorithms.single_triangle(G, nodes)
     keys = nbunch_keys(G, nodes)
@@ -36,7 +36,7 @@ def triangles(G, nodes=None):
 
 
 def transitivity(G):
-    G = to_graph(G, dtype=bool)  # directed or undirected
+    G = to_graph(G)  # directed or undirected
     if len(G) == 0:
         return 0
     return G._cacheit("transitivity", algorithms.transitivity, G)
