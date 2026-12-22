@@ -372,7 +372,7 @@ def test_the_null_graph_is_declined(name, cls):
     G = cls()
     reason = Dispatcher.can_run(name, (G,), {})
     assert isinstance(reason, str)
-    assert isinstance(Dispatcher.can_run(name, (ga.Graph.from_networkx(G),), {}), str)
+    assert isinstance(Dispatcher.can_run(name, (ga.DiGraph.from_networkx(G),), {}), str)
     assert Dispatcher.can_run(name, (nx.empty_graph(1, create_using=cls),), {}) is True
     with pytest.raises(NotImplementedError, match="null graph") as info:
         getattr(nxapi, name)(G)

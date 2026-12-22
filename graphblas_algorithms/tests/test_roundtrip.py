@@ -200,6 +200,16 @@ def test_inputs_that_disagree_about_the_weight_are_declined(name):
             getattr(Dispatcher, name)(A, B)
 
 
+def test_the_undirected_class_refuses_a_directed_graph():
+    """It kept the one-way edges, so `in_degree_centrality` gave the out-degrees."""
+    import graphblas_algorithms as ga
+
+    G = nx.DiGraph([(0, 1), (0, 2)])
+    with pytest.raises(TypeError, match=r"use DiGraph\.from_networkx"):
+        ga.Graph.from_networkx(G)
+    assert ga.Graph.from_networkx(nx.Graph(G))._A.nvals == 4
+
+
 def test_full_join_of_weighted_graphs_is_declined():
     """NetworkX gives the edges it adds no data, so the result has two kinds of edge."""
     A = weighted([(0, 1, 2.0)])
