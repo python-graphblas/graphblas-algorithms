@@ -1,7 +1,8 @@
 import networkx as nx
 import pytest
 
-from graphblas_algorithms.nxapi._utils import normalize_chunksize
+from graphblas_algorithms import Graph
+from graphblas_algorithms.nxapi._utils import nbunch_keys, normalize_chunksize
 
 
 def test_normalize_chunksize():
@@ -65,3 +66,10 @@ def test_the_chunked_names_answer_a_graph_with_no_edges(name, cls, nodes):
     assert dict(expected) == {
         k: dict(v) if hasattr(v, "items") else v for k, v in dict(got).items()
     }
+
+
+def test_nbunch_keys_keeps_a_repeat_once_when_asked():
+    G = Graph.from_networkx(nx.path_graph(3))
+    nbunch = [2, 0, 2, "absent", 0]
+    assert nbunch_keys(G, nbunch) == [2, 0, 2, 0]
+    assert nbunch_keys(G, nbunch, unique=True) == [2, 0]

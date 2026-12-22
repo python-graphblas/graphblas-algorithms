@@ -130,6 +130,8 @@ class NodeMap(MutableMapping):
 
 
 class VectorMap(MutableMapping):
+    """Counts by position; a position with no entry reads as 0, as in a `Counter`."""
+
     def __init__(self, v):
         self.vector = v
 
@@ -138,7 +140,7 @@ class VectorMap(MutableMapping):
         del self.vector[key]
 
     def __getitem__(self, key):
-        return self.vector.get(key)
+        return self.vector.get(key, 0)
 
     def __iter__(self):
         # Slow if we iterate over one; fast if we iterate over all
@@ -195,14 +197,16 @@ class VectorMap(MutableMapping):
 
 
 class VectorNodeMap(MutableMapping):
-    def __init__(self, A, *, key_to_id=None):
+    """The rows of `A` by node: those with entries, or those in the vector `rows` if given."""
+
+    def __init__(self, A, *, key_to_id=None, rows=None):
         self.matrix = A
         if key_to_id is None:
             self._key_to_id = {i: i for i in range(A.size)}
         else:
             self._key_to_id = key_to_id
         self._id_to_key = None
-        self._rows = None
+        self._rows = rows
 
     def _get_rows(self):
         if self._rows is None:
@@ -275,7 +279,11 @@ class VectorNodeMap(MutableMapping):
 
     def __eq__(self, other):
         if isinstance(other, VectorNodeMap):
-            return self.matrix.isequal(other.matrix) and self._key_to_id == other._key_to_id
+            return (
+                self.matrix.isequal(other.matrix)
+                and self._get_rows().isequal(other._get_rows())
+                and self._key_to_id == other._key_to_id
+            )
         return super().__eq__(other)
 
     def clear(self):

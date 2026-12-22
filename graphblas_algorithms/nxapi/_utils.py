@@ -181,3 +181,30 @@ def check_dense_nodelist(G, nodelist):
         raise NetworkXError(f"Nodes {missing} in nodelist is not in G")
     if len(nodeset) < len(nodelist):
         raise NetworkXError("nodelist contains duplicates.")
+
+
+def nbunch_keys(G, nbunch, *, unique=False):
+    """The members of `nbunch` that `G` has, by NetworkX's `nbunch_iter` rules; None for None.
+
+    A member `G` does not have is skipped. A non-iterable that is not a node, and an unhashable
+    member, raise NetworkXError. A string is a sequence of characters. With `unique`, a
+    repeated member is kept once, where it first appears.
+    """
+    if nbunch is None:
+        return None
+    if nbunch in G:
+        return [nbunch]
+    try:
+        iterator = iter(nbunch)
+    except TypeError:
+        raise NetworkXError(f"Node {nbunch} is not in the graph.") from None
+    key_to_id = G._key_to_id
+    keys = []
+    for node in iterator:
+        try:
+            present = node in key_to_id
+        except TypeError:
+            raise NetworkXError(f"Node {node} in sequence nbunch is not a valid node.") from None
+        if present:
+            keys.append(node)
+    return list(dict.fromkeys(keys)) if unique else keys
