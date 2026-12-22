@@ -72,8 +72,10 @@ If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` t
 `ga.Graph(A)` needs a symmetric matrix. That is not checked, and a matrix that lists each edge once
 gives wrong answers, so add the transpose first: `gb.binary.max(A | A.T).new()`.
 
-The values are the weights, and algorithms that can use weights do. If yours mean something else, say
-`ga.DiGraph(A, weight=None)`. A bool matrix only says which edges exist, so its graph has no weights.
+The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank` and the
+Bellman-Ford functions. Others count edges unless you ask, with `weighted=True` or `is_weighted=True`:
+`ga.clustering(U, weighted=True)`. If your values mean something else, say `ga.DiGraph(A, weight=None)`.
+A bool matrix only says which edges exist, so its graph has no weights.
 
 The graph holds your matrix, not a copy, as `G.matrix`. It also remembers what it learns about the
 matrix, such as degrees and triangular halves, so that the next algorithm need not find it again. If
@@ -83,8 +85,9 @@ you change an entry of the matrix, call `G.clear_cache()`.
 
 A value for each node is a `Vector` indexed by node number, and a value for each pair is a
 `Matrix`. New to these? Start with the
-[python-graphblas primer](https://python-graphblas.readthedocs.io/en/stable/getting_started/primer.html). **A missing entry means there is nothing to say about that node**: no triangles, not
-reachable, not in the set.
+[python-graphblas primer](https://python-graphblas.readthedocs.io/en/stable/getting_started/primer.html).
+**A missing entry means there is nothing to say about that node**: no triangles, not reachable, not in
+the set.
 
 ```pycon
 >>> ga.triangles(U).to_dict()
@@ -113,7 +116,16 @@ array([0, 2], dtype=uint64)
 (array([0, 1], dtype=uint64), array([1, 0], dtype=uint64), array([1., 4.]))
 ```
 
-Or take them elsewhere:
+An algorithm that takes a set of nodes takes a vector with a value for each node in the set. A
+comparison is such a set too, because `False` means that a node is not in it. The number of edges that
+leave the 2-core:
+
+```pycon
+>>> ga.cut_size(U, ga.core_number(U) >= 2)
+1
+```
+
+Or take results elsewhere:
 
 | You want                       | Use                                                    |
 | ------------------------------ | ------------------------------------------------------ |
@@ -149,8 +161,8 @@ arguments such as a source node are then names too:
 {0: 0, 1: 1, 2: 1}
 ```
 
-A name that is not in the graph raises `KeyError`. The result is still a vector of node numbers. The graph translates it, and translates names into a
-vector for an algorithm that takes one:
+A name that is not in the graph raises `KeyError`. The result is still a vector indexed by node number.
+The graph translates it, and translates names into a vector for an algorithm that takes one:
 
 ```pycon
 >>> G.vector_to_nodemap(lengths)
@@ -162,7 +174,6 @@ vector for an algorithm that takes one:
 ## Only in the library
 
 You cannot call these through NetworkX, which has no such function or one that works differently.
-Each answers for the whole graph at once.
 
 | Function                                                                                                 | What it finds                                                    |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
