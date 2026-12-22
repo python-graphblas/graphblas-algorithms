@@ -223,10 +223,11 @@ def test_the_attribute_parameters_are_the_ones_the_signatures_name():
 
     Two parameters are spelled like one and are not: `descendants_at_distance` counts hops, and
     `edge_boundary`'s `data` is a real bool. `ego_graph`'s `distance` is one NetworkX does not
-    declare.
+    declare. The spanning trees keep all the data, and read a `weight` that names none of it as 1.
     """
     expected = _attribute_parameters_by_signature()
     del expected["descendants_at_distance"], expected["edge_boundary"]
+    del expected["maximum_spanning_tree"], expected["minimum_spanning_tree"]
     derived = {
         name: _declared(name).attribute_parameters
         for name in dispatcher_functions()
