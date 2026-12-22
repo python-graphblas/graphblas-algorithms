@@ -1,5 +1,9 @@
 """The graph operators against NetworkX's answer to the same call."""
 
+import itertools
+from functools import partial
+
+import numpy as np
 import pytest
 
 from graphblas_algorithms.classes import Graph
@@ -270,3 +274,85 @@ def test_disjoint_union_numbers_the_nodes_in_their_order():
     assert summarize(Dispatcher.convert_to_nx(shuffled)) == summarize(H)
     got = nx.disjoint_union(Graph.from_networkx(G), shuffled)
     assert summarize(Dispatcher.convert_to_nx(got)) == summarize(nx.disjoint_union(G, H))
+
+
+def shuffled(G):
+    """`convert(G)` with ids that do not follow the order of the nodes."""
+    C = convert(G, "G")
+    n = len(C)
+    old = np.random.default_rng(n).permutation(n)  # the old id at each new one
+    new = np.argsort(old)
+    rv = type(C)(
+        C._A[old, old].new(),
+        key_to_id={key: int(new[i]) for key, i in C._key_to_id.items()},
+        weight=C._weight,
+    )
+    rv.graph.update(C.graph)
+    return rv
+
+
+def several(directed, weight, *, disjoint):
+    """Three graphs; unless `disjoint`, each shares nodes and edges with the one before."""
+    rv = []
+    for i in range(3):
+        step = 10 * i if disjoint else i
+        edges = [(step, step + 1, i + 1), (step + 2, step + 1, i + 4), (step + 2, step + 2, i + 7)]
+        rv.append(build(edges, [step + 5], directed, weight, name=i, **{f"only{i}": i}))
+    return rv
+
+
+@pytest.mark.parametrize("directed", [False, True], ids=["undirected", "directed"])
+@pytest.mark.parametrize("weight", [None, "weight"], ids=["plain", "weighted"])
+@pytest.mark.parametrize(
+    "name", ["compose_all", "union_all", "disjoint_union_all", "intersection_all"]
+)
+def test_operator_on_many_graphs_matches_networkx(name, weight, directed):
+    graphs = several(directed, weight, disjoint=name == "union_all")
+    expected = outcome(lambda: getattr(nx, name)(graphs, backend="networkx"))
+    assert not isinstance(expected, str)
+    converted = [convert(G, name) for G in graphs]
+    assert outcome(lambda: getattr(Dispatcher, name)(converted)) == expected
+    by_shuffled_ids = [shuffled(G) for G in graphs]
+    assert outcome(lambda: getattr(Dispatcher, name)(by_shuffled_ids)) == expected
+
+
+@pytest.mark.parametrize(
+    "rename", [("a-",), ("a-", "b-", "c-"), (None, "x"), itertools.count()], ids=repr
+)
+def test_union_all_renames_as_networkx_does(rename):
+    graphs = several(False, "weight", disjoint=False)
+    converted = [shuffled(G) for G in graphs]
+    if isinstance(rename, itertools.count):
+        rename, again = itertools.count(), itertools.count()
+    else:
+        again = rename
+    expected = outcome(lambda: nx.union_all(graphs, rename=again, backend="networkx"))
+    assert outcome(lambda: Dispatcher.union_all(converted, rename=rename)) == expected
+
+
+@pytest.mark.parametrize(
+    "name", ["compose_all", "union_all", "disjoint_union_all", "intersection_all"]
+)
+def test_operator_on_many_graphs_raises_as_networkx_does(name):
+    mixed = [nx.path_graph(2), nx.DiGraph([(5, 6)])]
+    for graphs in [[], mixed]:
+        converted = [convert(G, name) for G in graphs]
+        expected = outcome(partial(getattr(nx, name), graphs, backend="networkx"))
+        assert outcome(partial(getattr(nx, name), converted, backend="graphblas")) == expected
+        assert expected.startswith("raises")
+
+
+def test_bare_edges_of_a_weighted_result_weigh_1_wherever_they_come():
+    """A bare graph's edge never replaces the value another graph gave that edge."""
+    weighted = build([(0, 1, 7)], (), False, "weight")
+    bare = build([(0, 1, None), (1, 2, None)], (), False, None)
+    for graphs in ([weighted, bare], [bare, weighted]):
+        result = Dispatcher.compose_all([convert(G, "compose_all") for G in graphs])
+        assert result.to_networkx()[0][1]["weight"] == 7
+        assert result.to_networkx()[1][2]["weight"] == 1
+
+
+def test_a_list_of_native_graphs_needs_no_backend_argument():
+    G = Graph.from_networkx(nx.path_graph(2))
+    H = Graph.from_networkx(nx.path_graph([2, 3]))
+    assert sorted(nx.union_all([G, H]).edges) == [(0, 1), (2, 3)]

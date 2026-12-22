@@ -13,9 +13,9 @@ __all__ = [
 ]
 
 
-def _check_kinds(G, H):
-    """Refuse a directed graph with an undirected one."""
-    if G.is_directed() != H.is_directed():
+def _check_kinds(first, *others):
+    """Refuse directed graphs with undirected ones."""
+    if any(G.is_directed() != first.is_directed() for G in others):
         raise GraphBlasAlgorithmException("All graphs must be directed or undirected.")
 
 
@@ -48,26 +48,26 @@ def _aligned(G, H):
     return H._A[ids, ids].new()
 
 
-def _merge_attrs(rv, G, H):
-    """Give `rv` both inputs' graph and node attributes; as in NetworkX, `H`'s win a clash."""
-    for graph in (G, H):
+def _merge_attrs(rv, graphs):
+    """Give `rv` the inputs' graph and node attributes; as in NetworkX, the last wins a clash."""
+    for graph in graphs:
         rv.graph.update(graph.graph)
         for name, column in graph._node_attrs.items():
             rv._node_attrs.setdefault(name, {}).update(column)
     return rv
 
 
-def _shared_weight(G, H, name):
+def _shared_weight(graphs, name):
     """The edge attribute the result of `name` carries, or a refusal.
 
-    Where one graph is weighted and the other is not, the result is weighted, and each bare
+    Where one graph is weighted and another is not, the result is weighted, and each bare
     edge weighs 1, as NetworkX reads an edge without data. One matrix cannot hold two
     attributes.
     """
     # a graph with no edges has no weight to disagree about
-    weights = {graph._weight for graph in (G, H) if graph._A.nvals} - {None}
+    weights = {graph._weight for graph in graphs if graph._A.nvals} - {None}
     if len(weights) > 1:
-        first, second = sorted(weights, key=repr)
+        first, second, *_ = sorted(weights, key=repr)
         raise NotImplementedError(
             f"{name} of graphs weighted by {first!r} and by {second!r} would need two values "
             "on an edge of one matrix"
@@ -75,11 +75,12 @@ def _shared_weight(G, H, name):
     return weights.pop() if weights else None
 
 
-def _weighed(G, H, weight):
+def _weighed(G, graphs, weight):
     """`G`'s matrix, with 1 on each edge if the result is weighted and `G` is bare."""
     if weight is None or G._weight is not None or not G._A.nvals:
         return G._A
-    return unary.one(G._A).new(dtype=H._A.dtype)
+    dtype = next(H._A.dtype for H in graphs if H._weight is not None and H._A.nvals)
+    return unary.one(G._A).new(dtype=dtype)
 
 
 def _result_dtype(A, B):
@@ -101,16 +102,16 @@ def union(G, H, rename=(), *, name="union"):
             "Use `rename` to specify prefixes for the graphs or use\n"
             "disjoint_union(G1, G2, ..., GN)."
         )
-    weight = _shared_weight(G, H, name)
-    A = _weighed(G, H, weight)
-    B = _weighed(H, G, weight)
+    weight = _shared_weight((G, H), name)
+    A = _weighed(G, (G, H), weight)
+    B = _weighed(H, (G, H), weight)
     C = Matrix(_result_dtype(A, B), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
     C[: A.nrows, : A.ncols] = A
     C[A.nrows :, A.ncols :] = B
     key_to_id = dict(G._key_to_id)
     n = len(G)
     key_to_id.update((key, n + val) for key, val in H._key_to_id.items())
-    return _merge_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
+    return _merge_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), (G, H))
 
 
 def disjoint_union(G, H, *, name="disjoint_union"):
@@ -158,9 +159,9 @@ def symmetric_difference(G, H, *, name="symmetric_difference"):
 
 def compose(G, H, *, name="compose"):
     _check_kinds(G, H)
-    weight = _shared_weight(G, H, "compose")
-    A = _weighed(G, H, weight)
-    B = _weighed(H, G, weight)
+    weight = _shared_weight((G, H), "compose")
+    A = _weighed(G, (G, H), weight)
+    B = _weighed(H, (G, H), weight)
     # G's nodes keep their ids, and H's other nodes follow
     key_to_id = dict(G._key_to_id)
     for key in H._key_to_id:
@@ -173,7 +174,7 @@ def compose(G, H, *, name="compose"):
         # An edge in both graphs takes H's value, as in NetworkX, unless H's edge is bare.
         bare = weight is not None and H._weight is None
         C[h_ids, h_ids](accum=binary.first if bare else binary.second) << B
-    return _merge_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
+    return _merge_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), (G, H))
 
 
 def full_join(G, H, rename=(), *, name="full_join"):

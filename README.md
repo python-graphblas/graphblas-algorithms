@@ -371,6 +371,11 @@ graphblas_algorithms.nxapi
 ├── moral
 │   └── moral_graph
 ├── operators
+│   ├── all
+│   │   ├── compose_all
+│   │   ├── disjoint_union_all
+│   │   ├── intersection_all
+│   │   └── union_all
 │   ├── binary
 │   │   ├── compose
 │   │   ├── difference
