@@ -135,10 +135,9 @@ def test_random_graphs_with_shuffled_ids(seed, directed):
     [(nx.Graph, "connected_components"), (nx.DiGraph, "weakly_connected_components")],
 )
 def test_ids_that_do_not_follow_the_node_order(cls, name):
-    # `union` lists the second graph's nodes first and numbers them last.
-    U = nx.union(backend(cls([(0, 1), (2, 3)])), backend(cls([("x", "y"), ("z", "z")])))
-    assert list(U._key_to_id.values()) != sorted(U._key_to_id.values())
-    assert answer(name, U) == [{0, 1}, {2, 3}, {"x", "y"}, {"z"}]
+    G = backend(cls([(0, 1), (2, 3)]))
+    G = type(G)(G.matrix, key_to_id={"d": 3, "b": 1, "c": 2, "a": 0})
+    assert answer(name, G) == [{"a", "b"}, {"c", "d"}]
 
 
 @pytest.mark.parametrize("directed", [False, True])
