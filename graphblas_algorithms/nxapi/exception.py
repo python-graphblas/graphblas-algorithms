@@ -26,6 +26,9 @@ except ImportError:
     class NetworkXUnbounded(Exception):
         pass
 
+    class NetworkXUnfeasible(Exception):
+        pass
+
     class NodeNotFound(Exception):
         pass
 
@@ -42,6 +45,7 @@ else:
         NetworkXNotImplemented,
         NetworkXPointlessConcept,
         NetworkXUnbounded,
+        NetworkXUnfeasible,
         NodeNotFound,
         PowerIterationFailedConvergence,
     )

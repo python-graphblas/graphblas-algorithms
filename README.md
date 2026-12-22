@@ -204,7 +204,13 @@ graphblas_algorithms.nxapi
 │   └── volume
 ├── dag
 │   ├── ancestors
-│   └── descendants
+│   ├── dag_longest_path
+│   ├── dag_longest_path_length
+│   ├── descendants
+│   ├── has_cycle
+│   ├── is_directed_acyclic_graph
+│   ├── topological_generations
+│   └── topological_sort
 ├── distance_measures
 │   ├── center
 │   ├── diameter
