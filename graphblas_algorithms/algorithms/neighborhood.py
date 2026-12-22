@@ -179,9 +179,13 @@ def _compare(B, BT, ids, sizes, method, top_k=None, *, name):
     chunks = []
     for start, stop in _chunks(np.minimum(pairs.to_dense(0), n)):
         not_itself = ~itself[start:stop, :].new().S
-        C = semiring(B[start:stop, :].new() @ BT).new(mask=not_itself)
+        C = semiring(B[start:stop, :].new() @ BT)
         if method in {"jaccard", "overlap"}:
+            C = C.new()  # without the mask, which gives it unsorted, and the ratio would sort it
+            C(not_itself, replace=True) << C
             C = _relative(C, row_sizes[start:stop].new(), sizes, method)
+        else:
+            C = C.new(mask=not_itself)
         chunks.append(C if top_k is None else _largest(C, top_k))
     if not chunks:
         return Matrix({None: bool, "shared": int}.get(method, float), B.nrows, n, name=name)
