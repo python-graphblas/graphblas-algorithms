@@ -143,11 +143,14 @@ def _dijkstra_by_part(G, src_ids, cutoff, **options):
     sizes = np.bincount(component)
     windows, part = np.unique((np.cumsum(sizes) - sizes) // _LEAST_NODES, return_inverse=True)
     part = part[component]
-    nodes = np.argsort(part, kind="stable")
+    has_source = np.zeros(len(windows), bool)
+    has_source[part[src_ids]] = True
+    nodes = np.flatnonzero(has_source[part])
+    nodes = nodes[np.argsort(part[nodes], kind="stable")]
     rows = np.argsort(part[src_ids], kind="stable")
     if len(windows) > 1:
         A = A[nodes][:, nodes]
-    place = np.empty(len(nodes), np.int64)
+    place = np.empty(len(part), np.int64)
     place[nodes] = np.arange(len(nodes))
     ends = np.arange(len(windows) + 1)
     node_ends = np.searchsorted(part[nodes], ends).tolist()
