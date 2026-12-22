@@ -15,12 +15,10 @@ import warnings
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Matrix, dtypes, unary
+from graphblas import Matrix, dtypes
 
 from graphblas_algorithms.classes import DiGraph, Graph
 from graphblas_algorithms.classes._utils import drop_unrequested_values
-from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
-from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.interface import Dispatcher
 from graphblas_algorithms.nxapi.cluster import average_clustering as nxapi_average_clustering
 from graphblas_algorithms.nxapi.link_analysis import pagerank as nxapi_pagerank
