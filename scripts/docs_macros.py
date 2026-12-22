@@ -37,7 +37,7 @@ REFERENCE = {
     },
     "components": {
         "components": "Components",
-        "traversal": "Breadth-first search",
+        "traversal": "Searches",
         "dag": "Directed acyclic graphs",
         "transitive": "Transitive closure and reduction",
         "moral": "Moral graphs",

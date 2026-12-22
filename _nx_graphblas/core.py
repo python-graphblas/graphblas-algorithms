@@ -55,10 +55,12 @@ _NODES = "values may differ from NetworkX's, which can depend on whether ``nodes
 _ORDER = "Results may be in a different order from NetworkX's."
 _ROUNDED = "With float weights, degrees that differ only by rounding may be counted apart."
 _EDGE_ORDER = "The order and direction of the edges may differ from NetworkX's."
-_BFS = (
+_SEARCH_TREE = (
     "The tree and the order of its edges may differ from NetworkX's, unless ``sort_neighbors`` "
     "is given."
 )
+_SEARCH_ORDER = "The order may differ from NetworkX's, unless ``sort_neighbors`` is given."
+_DEPTH_FIRST = "With ``depth_limit``, the nodes that are reached may differ too."
 _ONE_PATH = "Among several shortest paths, the one returned may differ from NetworkX's."
 _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may differ from NetworkX's."
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
@@ -86,13 +88,13 @@ _ADDITIONAL_DOCS = {
     "bethe_hessian_matrix": _NO_WEIGHTED_NX,
     "betweenness_centrality": _ZERO_CYCLES,
     "betweenness_centrality_subset": _ZERO_CYCLES,
-    "bfs_edges": _BFS,
+    "bfs_edges": _SEARCH_TREE,
     "bfs_labeled_edges": (
         "The order of the edges, and which are labeled tree or forward, may differ from NetworkX's."
     ),
     "bfs_layers": "Nodes of the same layer may be in a different order from NetworkX's.",
-    "bfs_successors": _BFS,
-    "bfs_tree": _BFS,
+    "bfs_successors": _SEARCH_TREE,
+    "bfs_tree": _SEARCH_TREE,
     "biconnected_component_edges": _EDGE_ORDER,
     "biconnected_components": _ORDER,
     "bridges": _ORDER,
@@ -108,6 +110,13 @@ _ADDITIONAL_DOCS = {
     "degree_mixing_matrix": _join(
         "Without ``mapping``, the degrees are in increasing order.", _ROUNDED
     ),
+    "dfs_edges": _SEARCH_TREE + " " + _DEPTH_FIRST,
+    "dfs_labeled_edges": _SEARCH_ORDER + " " + _DEPTH_FIRST,
+    "dfs_postorder_nodes": _SEARCH_ORDER + " " + _DEPTH_FIRST,
+    "dfs_predecessors": _SEARCH_TREE + " " + _DEPTH_FIRST,
+    "dfs_preorder_nodes": _SEARCH_ORDER + " " + _DEPTH_FIRST,
+    "dfs_successors": _SEARCH_TREE + " " + _DEPTH_FIRST,
+    "dfs_tree": _SEARCH_TREE + " " + _DEPTH_FIRST,
     "diameter": _NEGATIVE,
     "dijkstra_path_length": _NEGATIVE,
     "disjoint_union": _join(_EDGE_DATA, _BARE_EDGES),
