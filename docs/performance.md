@@ -39,8 +39,8 @@ If you run several processes at once, limit each one. Otherwise they compete for
 ## The JIT
 
 SuiteSparse ships with fast kernels for common operations and data types. For the rest it can
-compile one with your C compiler, or run a generic kernel that is often several times slower. It
-does not compile unless you ask:
+compile one with your C compiler, or run a generic kernel, which is slower. It does not compile unless
+you ask:
 
 ```pycon
 >>> gb.ss.config["jit_c_control"] = "on"
@@ -72,9 +72,6 @@ An algorithm often needs something derived from the matrix: its degrees, its upp
 whether it has self-loops. The graph keeps these once computed, so the second call on a graph can be
 much cheaper than the first, and the graph takes more memory than its matrix. Reuse the graph object
 to benefit; drop it to free the memory.
-
-This is also why you must call `G.clear_cache()` if you change an entry of the matrix that a graph is
-using.
 
 ## Memory and `chunksize`
 

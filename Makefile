@@ -1,12 +1,12 @@
-.PHONY: all help plugin-info readme check lint test test-nx docs docs-serve docs-test docs-branch clean
+.PHONY: all help plugin-info check lint test test-nx docs docs-serve docs-test docs-branch clean
 
 # Import the package from this checkout, also in a git worktree when another one is installed.
 export PYTHONPATH := $(CURDIR)$(if $(PYTHONPATH),:$(PYTHONPATH))
 
-all: readme plugin-info
+all: plugin-info
 
 help:
-	@echo "make          regenerate the README tree and the plugin info"
+	@echo "make          regenerate the plugin info"
 	@echo "make check    check that our functions match NetworkX's names and signatures"
 	@echo "make test     run this package's tests"
 	@echo "make test-nx  run NetworkX's tests through this backend"
@@ -16,9 +16,6 @@ help:
 
 plugin-info:
 	python _nx_graphblas/__init__.py
-
-readme:
-	python scripts/maketree.py
 
 check:
 	pytest graphblas_algorithms/tests/test_match_nx.py -v
@@ -39,7 +36,7 @@ docs:
 docs-serve:
 	zensical serve
 
-# Run the examples in docs/.
+# Run the examples in README.md and docs/.
 docs-test:
 	python scripts/check_docs.py
 

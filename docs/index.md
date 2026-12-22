@@ -6,10 +6,9 @@ hide:
 
 # graphblas-algorithms
 
-Graph algorithms written as sparse linear algebra, in Python. They run on
-[python-graphblas](https://python-graphblas.readthedocs.io/), and through it on
-[SuiteSparse:GraphBLAS](https://github.com/DrTimothyAldenDavis/GraphBLAS), a multithreaded C
-library. There are two ways in.
+Graph algorithms for Python, for graphs with millions of edges: PageRank, connected components,
+shortest paths, clustering and many more. Bring your edges as arrays, or keep your NetworkX code and
+let this package run it.
 
 <div class="grid" markdown>
 
@@ -17,7 +16,7 @@ library. There are two ways in.
 
 ## From NetworkX
 
-Keep your NetworkX code, and let this package run it.
+Add an argument to a call you already make.
 
 ```pycon
 >>> import networkx as nx
@@ -33,9 +32,9 @@ Keep your NetworkX code, and let this package run it.
 
 <div markdown>
 
-## From GraphBLAS
+## From arrays of edges
 
-Pass arrays of edges or a matrix, get a `Vector` or `Matrix` back.
+Give the two ends of each edge, and get a value for each node.
 
 ```pycon
 >>> import graphblas_algorithms as ga
@@ -50,15 +49,20 @@ Pass arrays of edges or a matrix, get a `Vector` or `Matrix` back.
 
 </div>
 
-The two meet: `G` works in both, so `nx.pagerank(G)` is a NetworkX call that never builds a NetworkX
-graph.
+The two meet: this second `G` works in both, so `nx.pagerank(G)` is a NetworkX call that never builds
+a NetworkX graph.
+
+The algorithms are written as sparse linear algebra. They run on
+[python-graphblas](https://python-graphblas.readthedocs.io/), and through it on
+[SuiteSparse:GraphBLAS](https://github.com/DrTimothyAldenDavis/GraphBLAS), a multithreaded C
+library. You do not need to know either to use them.
 
 ## Next
 
 - [Install](install.md) with conda or pip.
 - [From a file to an answer](library.md#from-a-file-to-an-answer): PageRank on an edge list, start to
   finish.
-- [Algorithms](algorithms.md): the NetworkX functions this package implements.
+- [Algorithms](algorithms.md): the NetworkX functions this package implements, more than 200 of them.
 - [Differences from NetworkX](differences.md): worth reading before you rely on it.
 - [Contributing](contributing.md): you do not need to know GraphBLAS to start.
 - Missing an algorithm, or found a bug?

@@ -74,13 +74,7 @@ repository = "https://github.com/python-graphblas/graphblas-algorithms"
 changelog = "https://github.com/python-graphblas/graphblas-algorithms/releases"
 
 [project.optional-dependencies]
-test = [
-  "pytest",
-  "pytest-xdist",
-  "networkx >=3.6",
-  "rich",           # scripts/maketree.py, which the generated-code freshness test runs
-  "scipy >=1.11.2",
-]
+test = ["pytest", "pytest-xdist", "networkx >=3.6", "scipy >=1.11.2"]
 docs = [
   # Zensical is in beta, so a new minor version waits until someone has read its release notes.
   "zensical ~=0.1.7",

@@ -21,9 +21,9 @@ nav = [
   { "Guide" = [
     { "Install" = "install.md" },
     { "Use it with NetworkX" = "networkx.md" },
+    { "Differences from NetworkX" = "differences.md" },
     { "Use it as a library" = "library.md" },
     { "Performance" = "performance.md" },
-    { "Differences from NetworkX" = "differences.md" },
   ] },
   { "Algorithms" = "algorithms.md" },
   { "API reference" = [

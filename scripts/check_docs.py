@@ -4,7 +4,7 @@
 Every fenced `pycon` block is a doctest, and every `python` block is executed. The blocks of one
 page share a namespace and run in order, in a process of their own, so each page works by itself.
 
-    python scripts/check_docs.py                  # every page under docs/
+    python scripts/check_docs.py                  # README.md and every page under docs/
     python scripts/check_docs.py docs/library.md
 """
 
@@ -46,7 +46,7 @@ def main(paths):
     if len(paths) == 1:
         return check(Path(paths[0]))
     ok = True
-    for path in paths or sorted((ROOT / "docs").rglob("*.md")):
+    for path in paths or [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]:
         if BLOCK.search(Path(path).read_text(encoding="utf-8")):
             command = [sys.executable, "-W", "ignore::UserWarning", __file__, path]
             ok &= subprocess.run(command, check=False).returncode == 0  # noqa: S603
