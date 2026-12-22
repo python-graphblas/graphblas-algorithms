@@ -80,17 +80,23 @@ def _join(*notes):
     return "\n\n".join(notes)
 
 
+_CONTRACTED = _join(
+    _EDGE_DATA,
+    "``copy=False`` is not supported. If two edges become one, ``store_contraction_as`` does not "
+    "keep the data of the second.",
+    "A new self-loop may take its data from another edge than in NetworkX.",
+)
+
+
 # Notes NetworkX shows under its own documentation of a function: what is not supported, and
 # results that visibly differ. They are reStructuredText, with a blank line between two points.
 # Leave out what NetworkX does too, and what an error message says when it happens.
 _ADDITIONAL_DOCS = {
-    "all_pairs_all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
     "all_pairs_bellman_ford_path": _join(_ONE_PATH, _ORDER),
     "all_pairs_dijkstra": _join(_ONE_PATH, _NEGATIVE, _ORDER),
     "all_pairs_dijkstra_path": _join(_ONE_PATH, _NEGATIVE, _ORDER),
     "all_pairs_dijkstra_path_length": _NEGATIVE,
     "all_pairs_shortest_path": _ONE_PATH,
-    "all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
     "articulation_points": _ORDER,
     "attracting_components": _ORDER,
     "attribute_mixing_matrix": (
@@ -98,7 +104,6 @@ _ADDITIONAL_DOCS = {
     ),
     "average_shortest_path_length": _NEGATIVE,
     "bellman_ford_path": _ONE_PATH,
-    "bellman_ford_predecessor_and_distance": _PREDECESSORS,
     "bethe_hessian_matrix": _NO_WEIGHTED_NX,
     "bethe_hessian_spectrum": _NO_WEIGHTED_NX,
     "betweenness_centrality": _ZERO_CYCLES,
@@ -113,7 +118,6 @@ _ADDITIONAL_DOCS = {
     "biconnected_component_edges": _EDGE_ORDER,
     "biconnected_components": _ORDER,
     "bidirectional_dijkstra": _join(_ONE_PATH, _NEGATIVE),
-    "bidirectional_shortest_path": _ONE_PATH,
     "bridges": _ORDER,
     "center": _NEGATIVE,
     "closeness_centrality": _NEGATIVE,
@@ -124,6 +128,8 @@ _ADDITIONAL_DOCS = {
     "compose_all": _join(_EDGE_DATA, _BARE_EDGES),
     "condensation": "The components may be numbered in a different order from NetworkX's.",
     "constraint": f"If the graph is directed or has self-loops, {_NODES}",
+    "contracted_edge": _CONTRACTED,
+    "contracted_nodes": _CONTRACTED,
     "dag_longest_path": "Among several longest paths, the one returned may differ from NetworkX's.",
     "degree_mixing_dict": _ROUNDED,
     "degree_mixing_matrix": _join(
@@ -139,7 +145,6 @@ _ADDITIONAL_DOCS = {
     "diameter": _NEGATIVE,
     "dijkstra_path": _join(_ONE_PATH, _NEGATIVE),
     "dijkstra_path_length": _NEGATIVE,
-    "dijkstra_predecessor_and_distance": _join(_PREDECESSORS, _NEGATIVE),
     "lexicographic_product": _join(_NATIVE_DATA, _BARE_EDGES),
     "strong_product": _join(
         _NO_DATA, "``graphblas_algorithms.strong_product`` ignores the weights."
@@ -206,6 +211,11 @@ _ADDITIONAL_DOCS = {
     "node_redundancy": _LOOPS_IGNORED,
     "periphery": _NEGATIVE,
     "predecessor": _PREDECESSORS,
+    "quotient_graph": _join(
+        "``edge_relation``, ``edge_data`` and ``create_using`` are not supported.",
+        "NetworkX graphs with node data, or edge data other than ``weight``, are not supported "
+        "unless ``node_data`` is given.",
+    ),
     "radius": _NEGATIVE,
     "reverse": _EDGE_DATA,
     "relabel_nodes": (
@@ -217,7 +227,6 @@ _ADDITIONAL_DOCS = {
     "shortest_path": _join(_ONE_PATH, _NEGATIVE),
     "shortest_path_length": _NEGATIVE,
     "simrank_similarity": _NO_WEIGHTED_NX,
-    "single_source_all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
     "single_source_bellman_ford": _ONE_PATH,
     "single_source_bellman_ford_path": _ONE_PATH,
     "single_source_dijkstra": _join(_ONE_PATH, _NEGATIVE),
@@ -238,6 +247,12 @@ _ADDITIONAL_DOCS = {
     "union": _join(_EDGE_DATA, _BARE_EDGES),
     "union_all": _join(_EDGE_DATA, _BARE_EDGES),
     "wiener_index": _NEGATIVE,
+    "all_pairs_all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
+    "all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
+    "bellman_ford_predecessor_and_distance": _PREDECESSORS,
+    "bidirectional_shortest_path": _ONE_PATH,
+    "dijkstra_predecessor_and_distance": _join(_PREDECESSORS, _NEGATIVE),
+    "single_source_all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
 }
 
 
