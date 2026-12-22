@@ -418,10 +418,19 @@ def _call(name, backend):
 
     kind, args = CALLS[name]
     G, built = call_args(kind, args)
-    rv = _registered_algorithms[name](G, *built, backend=backend)
+    func = _registered_algorithms[name]
+    if func.mutates_input and backend == "graphblas":
+        G = _native(G)  # a NetworkX graph is refused: only its conversion would be changed
+    rv = func(G, *built, backend=backend)
     if isinstance(rv, Iterator):
         rv = list(rv)
     return rv
+
+
+def _native(G):
+    from graphblas_algorithms.interface import Dispatcher
+
+    return Dispatcher.convert_from_nx(G)
 
 
 def _as_networkx(value):

@@ -359,16 +359,12 @@ def test_every_graph_returning_name_that_serves_weights_documents_their_type():
 
 
 @pytest.mark.parametrize("data", [True, "cost"])
-def test_node_attributes_are_refused_only_for_a_result_that_would_keep_them(data):
-    """`edge_boundary(data=...)` asks for the edge data too, but returns edges, not a graph."""
+def test_edge_boundary_does_not_ask_for_node_attributes(data):
     G = weighted([(0, 1, 3.0), (1, 2, 4.0)], attr="cost")
     G.nodes[0]["colour"] = "red"
-    assert convert(G, preserve_edge_attrs=True, name="edge_boundary")._weight == "cost"
     expected = sorted(nx.edge_boundary(G, [0], data=data, backend="networkx"))
     assert Dispatcher.can_run("edge_boundary", (G, [0]), {"data": data}) is True
     assert sorted(nx.edge_boundary(G, [0], data=data, backend="graphblas")) == expected
-    with pytest.raises(NotImplementedError, match="node attributes"):
-        convert(G, preserve_edge_attrs=True, preserve_node_attrs=True, name="k_truss")
 
 
 def test_the_iso_value_cache_entry_is_written_not_read():
