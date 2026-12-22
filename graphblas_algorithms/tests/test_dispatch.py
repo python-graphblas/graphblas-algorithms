@@ -329,8 +329,12 @@ def every_kind_of_data():
 def operands(name, build):
     """`name`'s arguments with `build()` as the graph, plus what else the name needs."""
     G = build()
-    if name == "reverse":
+    if name in {"moral_graph", "reverse"}:
         return (G.to_directed(),)
+    if name in {"transitive_closure_dag", "transitive_reduction"}:
+        G = G.to_directed()
+        G.remove_edges_from([(u, v) for u, v in G.edges if u > v])
+        return (G,)
     if name in {"disjoint_union", "full_join", "union"}:
         return (G, nx.relabel_nodes(build(), lambda node: f"b{node}"))
     if name in {"compose", "difference", "intersection", "symmetric_difference"}:
@@ -347,7 +351,14 @@ def operands(name, build):
 GRAPH_RETURNING = tuple(
     name for name in sorted(dispatcher_functions()) if _registered_algorithms[name]._returns_graph
 )
-KEEPS_NO_DATA = {"bfs_tree", "complement", "difference", "intersection", "symmetric_difference"}
+KEEPS_NO_DATA = {
+    "bfs_tree",
+    "complement",
+    "difference",
+    "intersection",
+    "symmetric_difference",
+    "transitive_reduction",
+}
 KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA)
 
 
