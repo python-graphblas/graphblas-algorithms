@@ -1,6 +1,7 @@
 from graphblas import Matrix, Vector, binary, monoid, select, unary
 from graphblas.semiring import plus_times
 
+from ._helpers import as_graph
 from .exceptions import ConvergenceFailure
 
 __all__ = ["simrank_similarity"]
@@ -15,6 +16,7 @@ def simrank_similarity(G, *, importance_factor=0.9, tol=1e-4, max_iter=1000):
     connected graph it can be full. Stops when no entry `x` changes by more than
     `tol + 1e-5 * abs(x)`, and raises ConvergenceFailure if that takes more than `max_iter` steps.
     """
+    G = as_graph(G)
     A = G._A
     n = A.nrows
     into = A.reduce_columnwise(monoid.plus[float]).new(name="into")

@@ -1,7 +1,7 @@
 import numpy as np
 from graphblas import binary, select
 
-from ._helpers import checked_sum_type
+from ._helpers import as_graph, checked_sum_type
 
 __all__ = ["is_tournament", "score_sequence", "tournament_matrix"]
 
@@ -11,6 +11,7 @@ def is_tournament(G):
 
     No node may have an edge to itself.
     """
+    G = as_graph(G)
     A = G._A
     if A.nvals != A.nrows * (A.ncols - 1) // 2 or G.get_property("has_self_edges"):
         return False
@@ -24,6 +25,7 @@ def score_sequence(G):
 
     An integer NumPy array, not a Vector, as the places in it are not those of the nodes.
     """
+    G = as_graph(G)
     degrees = G.get_property("row_degrees+")
     _, values = degrees.to_coo(indices=False, sort=False)
     values.sort()
@@ -37,6 +39,7 @@ def tournament_matrix(G):
 
     Raises OverflowError if an integer weight is 2**62 or more in size.
     """
+    G = as_graph(G)
     A = G._A
     minus = binary.minus[checked_sum_type(G, "pair")]
     return A.ewise_union(A.T, minus, 0, 0).new(name="tournament_matrix")
