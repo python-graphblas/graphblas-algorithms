@@ -210,8 +210,11 @@ graphblas_algorithms.nxapi
 │   │   └── katz_centrality
 │   ├── laplacian
 │   │   └── laplacian_centrality
-│   └── load
-│       └── newman_betweenness_centrality
+│   ├── load
+│   │   └── newman_betweenness_centrality
+│   └── reaching
+│       ├── global_reaching_centrality
+│       └── local_reaching_centrality
 ├── classes
 │   └── function
 │       └── number_of_selfloops
