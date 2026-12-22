@@ -8,7 +8,7 @@ from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import should_run
+from ._utils import adds_bare_edges, should_run
 from .exception import NetworkXError, NetworkXPointlessConcept, NetworkXUnfeasible
 
 # NetworkX keeps `has_cycle` out of its top level.
@@ -122,12 +122,6 @@ def is_aperiodic(G):
     return algorithms.is_aperiodic(G)
 
 
-def _has_edge_data(bound):
-    if any(data for _, _, data in bound["G"].edges(data=True)):
-        return "the edges it adds would get a weight of 1, where NetworkX gives them no data"
-    return None
-
-
 def _with_closure(G, R):
     """`G` with an edge for each entry of `R`, of weight 1 where `G` has none."""
     A = unary.one[G._A.dtype](R).new(name=R.name)
@@ -137,7 +131,7 @@ def _with_closure(G, R):
     return rv
 
 
-@should_run(_has_edge_data)
+@should_run(adds_bare_edges)
 def transitive_closure(G, reflexive=False):
     G = to_graph(G, weight=PRESERVE)
     if reflexive not in {None, True, False}:
@@ -148,7 +142,7 @@ def transitive_closure(G, reflexive=False):
     return _with_closure(G, R)
 
 
-@should_run(_has_edge_data)
+@should_run(adds_bare_edges)
 @not_implemented_for("undirected")
 def transitive_closure_dag(G, topo_order=None):
     # `topo_order` saves NetworkX a sort.
