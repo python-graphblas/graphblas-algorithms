@@ -68,10 +68,10 @@ answer depends on what was called before, suspect the cached properties: compare
    errors, and what it does with self-loops, directed graphs, isolated nodes and an empty graph.
    Multigraphs are declined for every function before your code is called.
 2. Write the algorithm in `algorithms/` and the wrapper in `nxapi/`. List both in their module's
-   `__all__` and star-import both modules in the packages' `__init__.py`. Add each new package
-   directory to `packages` in `pyproject.toml`. Every public function in an `nxapi` module is
-   offered to NetworkX by its name, so start a helper's name with `_`. If NetworkX registers the
-   function under another name, set `_dispatch_name` on it, as `nxapi/bipartite/cluster.py` does.
+   `__all__` and star-import both modules in the packages' `__init__.py`. A new directory needs an
+   `__init__.py`. Every public function in an `nxapi` module is offered to NetworkX by its name, so
+   start a helper's name with `_`. If NetworkX registers the function under another name, set
+   `_dispatch_name` on it, as `nxapi/bipartite/cluster.py` does.
 3. Add a call to `CALLS` in `graphblas_algorithms/tests/_dispatched.py`. The tests that walk every
    function use it.
 4. Run `make all` and commit what it changes with your code, such as the tree in `README.md` and

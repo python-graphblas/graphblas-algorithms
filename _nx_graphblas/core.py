@@ -44,6 +44,7 @@ _PARAM_DOCS = {
 _NEGATIVE = "Negative edge weights are allowed, but not negative cycles."
 _UNWEIGHTED = "``weight`` is not supported."
 _UNDIRECTED_ONLY = "Directed graphs are not supported."
+_NO_WEIGHTED_NX = "Weighted NetworkX graphs are not supported."
 _ONLY_ISOLATED = "Only a node with no neighbor but itself gets nan, with or without ``nodes``."
 _BFS = (
     "The tree and the order of its edges may differ from NetworkX's, unless ``sort_neighbors`` "
@@ -60,7 +61,7 @@ _ADDITIONAL_DOCS = {
     "all_pairs_shortest_path": _ONE_PATH,
     "average_shortest_path_length": _NEGATIVE,
     "bellman_ford_path": _ONE_PATH,
-    "bethe_hessian_matrix": "Weighted NetworkX graphs are not supported.",
+    "bethe_hessian_matrix": _NO_WEIGHTED_NX,
     "betweenness_centrality": _UNWEIGHTED,
     "betweenness_centrality_subset": _UNWEIGHTED,
     "bfs_edges": _BFS,
@@ -104,6 +105,9 @@ _ADDITIONAL_DOCS = {
     "harmonic_centrality": _NEGATIVE,
     "harmonic_diameter": _NEGATIVE,
     "kosaraju_strongly_connected_components": "``source`` is not supported.",
+    "laplacian_centrality": (
+        _UNDIRECTED_ONLY + "\n\nWith negative weights, values differ from NetworkX's."
+    ),
     "latapy_clustering": _UNDIRECTED_ONLY,
     "local_bridges": _EDGE_ORDER,
     "node_redundancy": _UNDIRECTED_ONLY,
@@ -113,6 +117,7 @@ _ADDITIONAL_DOCS = {
     "radius": _NEGATIVE,
     "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
     "shortest_path": _UNWEIGHTED + "\n\n" + _ONE_PATH,
+    "simrank_similarity": _NO_WEIGHTED_NX,
     "single_source_shortest_path": _ONE_PATH,
     "single_target_shortest_path": _ONE_PATH,
     "square_clustering": _UNDIRECTED_ONLY,
