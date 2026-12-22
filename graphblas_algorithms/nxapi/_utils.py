@@ -147,6 +147,25 @@ def can_run(hook):
     return decorator
 
 
+def should_run(hook):
+    """Give the decorated wrapper `hook` as its rule in `Dispatcher.should_run`.
+
+    `hook(bound)` gets the arguments as `can_run`'s hook does. It returns why a conversion would
+    cost more than it saves, which leaves the call to NetworkX, or None to serve it.
+    """
+
+    def decorator(func):
+        func._should_run = hook
+        return func
+
+    return decorator
+
+
+def only_degrees(bound):
+    """The `should_run` rule of a function that reads nothing but the nodes' degrees."""
+    return "NetworkX has the degrees at hand, as the lengths of dicts"
+
+
 def check_nodelist(G, nodelist, *, null_graph=True):
     """Refuse what NetworkX's `to_scipy_sparse_array` refuses, in the order it checks.
 
