@@ -22,7 +22,8 @@ __all__ = [
 # is not done after this many follows long paths, as on a road network, and SciPy's Dijkstra
 # finds those much sooner.
 _MOST_ROUNDS = 32
-_PAIRS = 2**22  # of a source and a node, whose lengths Dijkstra finds at once, 8 bytes each
+# How many lengths Dijkstra finds at a time: 32 MiB, as it gives one for every node, reached or not
+_MOST_LENGTHS = 2**22
 
 
 def _length_dtype(G, A, dtype=None):
@@ -85,9 +86,9 @@ def _suits_dijkstra(G):
     A = G._A
     if G.get_property("has_negative_edges+") or A.nvals >= 2**31:
         return False
-    greatest = G.get_property("max_element+").get(0)
     # It adds in FP64, which is exact for integers below 2**53, and has inf for "not reached".
-    return greatest < np.inf if A.dtype.np_type.kind == "f" else A.nrows * greatest < 2**53
+    limit = np.inf if A.dtype.np_type.kind == "f" else 2**53
+    return A.nrows * G.get_property("max_element+").get(0) < limit
 
 
 def _to_scipy(G):
@@ -98,30 +99,24 @@ def _to_scipy(G):
     )
 
 
-def _dijkstra(G, src_ids, cutoff=None):
-    """Each node's length from the nearest of `src_ids`, inf if not reached, and its predecessor."""
-    lengths, predecessors, _ = sp.sparse.csgraph.dijkstra(
-        _to_scipy(G),
+def _dijkstra(A, src_ids, cutoff=None, **options):
+    """SciPy's lengths over `A` from each of `src_ids` to every node, inf if not reached."""
+    return sp.sparse.csgraph.dijkstra(
+        A,
         indices=src_ids.astype(np.int32),
-        min_only=True,
-        return_predecessors=True,
         limit=np.inf if cutoff is None else cutoff,
+        **options,
     )
-    return lengths, predecessors
 
 
 def _dijkstra_each(G, src_ids, cutoff, dtype, name):
     """The lengths from each of `src_ids`, a row for each. A node not reached has no entry."""
     A = _to_scipy(G)
-    size = max(1, _PAIRS // A.shape[0])
+    size = max(1, _MOST_LENGTHS // A.shape[0])
     tiles = []
     for start in range(0, len(src_ids), size):
-        lengths = sp.sparse.csgraph.dijkstra(
-            A,
-            indices=src_ids[start : start + size].astype(np.int32),
-            limit=np.inf if cutoff is None else cutoff,
-        )
-        tiles.append([select.valuelt(Matrix.from_dense(lengths), np.inf).new(dtype)])
+        lengths = Matrix.from_dense(_dijkstra(A, src_ids[start : start + size], cutoff))
+        tiles.append([select.valuelt(lengths, np.inf).new(dtype)])
     return gb.ss.concat(tiles, name=name)
 
 
@@ -168,7 +163,7 @@ def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
     one = unary.one[bool]
     for i in range(n - 1):
         if i == _MOST_ROUNDS and _suits_dijkstra(G):
-            lengths, _ = _dijkstra(G, src_ids, cutoff)
+            lengths = _dijkstra(_to_scipy(G), src_ids, cutoff, min_only=True)
             ids = np.flatnonzero(lengths < np.inf)
             return Vector.from_coo(ids, lengths[ids], dtype, size=n, name=name)
         # This is a slightly modified Bellman-Ford algorithm.
@@ -376,7 +371,7 @@ def bellman_ford_path(G, source, target):
     dtype = _length_dtype(G, A)
     if _suits_dijkstra(G):
         # Finding the parents below takes longer than this on any graph.
-        _, predecessors = _dijkstra(G, np.array([src_id]))
+        _, predecessors = _dijkstra(_to_scipy(G), np.array(src_id), return_predecessors=True)
         path = [dst_id]
         while path[-1] != src_id:
             if (node := int(predecessors[path[-1]])) < 0:

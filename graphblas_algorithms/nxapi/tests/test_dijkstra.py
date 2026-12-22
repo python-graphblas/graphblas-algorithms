@@ -42,7 +42,7 @@ def rounds(request, monkeypatch):
     """How many rounds a search takes before SciPy's Dijkstra takes over."""
     module = ga.algorithms.shortest_paths.weighted
     monkeypatch.setattr(module, "_MOST_ROUNDS", request.param)
-    monkeypatch.setattr(module, "_PAIRS", 30)  # so that a few sources take several parts
+    monkeypatch.setattr(module, "_MOST_LENGTHS", 30)  # so that a few sources take several parts
 
 
 @pytest.mark.usefixtures("rounds")
@@ -96,6 +96,21 @@ def test_integers_too_large_for_a_float_stay_exact():
     assert nx.dijkstra_path_length(H, 0, 3) == 2**54 + 1
 
 
+@pytest.mark.usefixtures("rounds")
+def test_a_sum_that_overflows_is_an_infinite_length():
+    """The node is reached all the same."""
+    G = nx.path_graph(40)
+    nx.set_edge_attributes(G, {(u, v): 1e308 if u else 1.0 for u, v in G.edges}, "weight")
+    G.add_node("apart")
+    H = ga.Graph.from_networkx(G, weight="weight")
+    want = dict(nx.all_pairs_dijkstra_path_length(G))
+    assert {u: dict(d) for u, d in nx.all_pairs_dijkstra_path_length(H)} == want
+    assert dict(nx.single_source_dijkstra_path_length(H, 0)) == want[0]
+    assert nx.dijkstra_path_length(H, 0, 39) == INF
+    with pytest.raises(nx.NetworkXNoPath):
+        nx.dijkstra_path_length(H, 0, "apart")
+
+
 def test_a_long_path():
     """Past the rounds of Bellman-Ford, with the numbers the default allows."""
     G = nx.path_graph(300)
@@ -137,11 +152,11 @@ def test_batched_lengths_are_the_same_to_the_last_bit(monkeypatch, dtype, cutoff
         _, H = random_graph(seed, [1, 2, 3] if dtype == "INT64" else [0.1, 0.2, 0.3, 0.7])
         H = type(H)(H._A.dup(dtype), key_to_id=H._key_to_id, weight="weight")
         sources = [*H][::-2] * 2
-        for options in ({}, {"nodes": sources}, {"nodes": [*H][:1], "expand_output": True}):
+        for nodes in (None, sources):
             results = []
             for rounds in (1, 1000):
                 monkeypatch.setattr(module, "_MOST_ROUNDS", rounds)
-                results.append(module.bellman_ford_path_lengths(H, cutoff=cutoff, **options))
+                results.append(module.bellman_ford_path_lengths(H, nodes, cutoff=cutoff))
             assert results[0].isequal(results[1], check_dtype=True)
 
 
