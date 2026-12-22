@@ -1,0 +1,96 @@
+import math
+
+import networkx as nx
+import numpy as np
+import pytest
+
+import graphblas_algorithms as ga
+
+pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+
+MAXIMUM = pytest.mark.parametrize("m", ["maximum", "minimum"])
+
+
+def functions(m):
+    return getattr(nx, f"{m}_spanning_edges"), getattr(nx, f"{m}_spanning_tree")
+
+
+def random_graph(seed, *, distinct):
+    rng = np.random.default_rng(seed)
+    n = int(rng.integers(1, 40))
+    G = nx.Graph(name="random")
+    G.add_nodes_from(rng.permutation(n).tolist())
+    G.add_edges_from(rng.integers(0, n, (int(rng.integers(0, 3 * n)), 2)).tolist())
+    weights = rng.permutation(G.size()) if distinct else rng.integers(-2, 3, G.size())
+    for (_, _, data), weight in zip(G.edges(data=True), weights.tolist(), strict=True):
+        data["weight"] = weight / 2 if seed % 2 else weight
+    return G
+
+
+def as_dict(edges):
+    return {frozenset((u, v)): data for u, v, data in edges}
+
+
+@MAXIMUM
+@pytest.mark.parametrize("seed", range(30))
+def test_distinct_weights_have_one_forest(m, seed):
+    G = random_graph(seed, distinct=True)
+    H = ga.Graph.from_networkx(G, weight="weight")
+    spanning_edges, spanning_tree = functions(m)
+    expected = as_dict(spanning_edges(G))
+    assert as_dict(spanning_edges(H)) == expected
+    assert set(map(frozenset, spanning_edges(H, data=False))) == expected.keys()
+    T = spanning_tree(H).to_networkx()
+    assert as_dict(T.edges(data=True)) == expected
+    assert set(T) == set(G)
+
+
+@MAXIMUM
+@pytest.mark.parametrize("weight", ["weight", "other", None])
+@pytest.mark.parametrize("seed", range(20))
+def test_ties(m, seed, weight):
+    """Any forest of the best total will do, and it keeps the data whatever `weight` is."""
+    G = random_graph(seed, distinct=False)
+    T = functions(m)[1](ga.Graph.from_networkx(G, weight="weight"), weight=weight).to_networkx()
+    expected = functions(m)[1](G, weight=weight)
+    assert nx.is_forest(T)
+    assert T.size() == expected.size()
+    assert T.size(weight) == expected.size(weight)
+    assert all(G.edges[u, v] == data for u, v, data in T.edges(data=True))
+
+
+def test_nan():
+    G = nx.cycle_graph(4)
+    nx.set_edge_attributes(G, 1.0, "weight")
+    G[1][2]["weight"] = math.nan
+    H = ga.Graph.from_networkx(G, weight="weight")
+    with pytest.raises(ValueError, match=r"NaN found as an edge weight. Edge \(1, 2"):
+        nx.minimum_spanning_tree(H)
+    T = nx.minimum_spanning_tree(H, ignore_nan=True)
+    assert set(map(frozenset, T.to_networkx().edges)) == {
+        frozenset(edge) for edge in [(0, 1), (2, 3), (3, 0)]
+    }
+
+
+def test_errors():
+    G = ga.Graph.from_networkx(nx.path_graph(3))
+    for func in functions("minimum"):
+        with pytest.raises(ValueError, match="not a valid choice"):
+            func(G, algorithm="random")
+        with pytest.raises(nx.NetworkXNotImplemented):
+            func(ga.DiGraph.from_networkx(nx.DiGraph([(0, 1)])))
+
+
+@pytest.mark.parametrize("n", [0, 1, 3])
+def test_no_edges(n):
+    G = ga.Graph.from_networkx(nx.empty_graph(n))
+    assert list(nx.minimum_spanning_edges(G)) == []
+    assert len(nx.minimum_spanning_tree(G)) == n
+    assert ga.algorithms.minimum_spanning_forest(G).nvals == 0
+
+
+def test_the_forest_as_a_matrix():
+    G = ga.Graph.from_networkx(nx.Graph([(0, 1), (1, 2), (2, 0), (3, 4)]))
+    F = ga.algorithms.minimum_spanning_forest(G)
+    assert F.isequal(F.T.new())
+    assert F.nvals == 6

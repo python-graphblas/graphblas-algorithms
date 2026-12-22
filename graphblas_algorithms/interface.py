@@ -307,6 +307,10 @@ class Dispatcher:
 
     mod = nxapi.tree
     # ==============
+    maximum_spanning_edges = mod.mst.maximum_spanning_edges
+    maximum_spanning_tree = mod.mst.maximum_spanning_tree
+    minimum_spanning_edges = mod.mst.minimum_spanning_edges
+    minimum_spanning_tree = mod.mst.minimum_spanning_tree
     is_arborescence = mod.recognition.is_arborescence
     is_branching = mod.recognition.is_branching
     is_forest = mod.recognition.is_forest
