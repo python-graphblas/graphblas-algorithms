@@ -69,7 +69,7 @@ def contracted_nodes(G, u, v, *, self_loops=True):
     Returns
     -------
     Graph or DiGraph
-        Undirected if `G` is.
+        Undirected if `G` is. Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
     G = as_graph(G, values=False)
     i, j = G.list_to_ids([u, v]).tolist()
