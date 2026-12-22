@@ -1,4 +1,5 @@
 from ..algorithms._bfs import walk
+from ..algorithms._helpers import as_graph
 from ..algorithms.shortest_paths.weighted import single_source_bellman_ford_path_length
 
 __all__ = ["ego_graph"]
@@ -12,6 +13,7 @@ def ego_graph(G, n, radius=1, center=True, undirected=False, is_weighted=False):
     directed either way. It keeps the labels and weights of `G`. With `center=False`, `n` is left
     out. Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_graph(G)
     if is_weighted:
         searched = G.to_undirected() if undirected and G.is_directed() else G
         v = single_source_bellman_ford_path_length(searched, n, cutoff=radius)

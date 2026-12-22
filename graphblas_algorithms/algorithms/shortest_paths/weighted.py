@@ -7,7 +7,7 @@ from graphblas import Matrix, Vector, binary, dtypes, monoid, replace, select, u
 from graphblas.semiring import any_pair, min_plus
 
 from .._bfs import walk, walk_each
-from .._helpers import checked_sum_type
+from .._helpers import as_graph, checked_sum_type
 from ..components._labels import component_numbers, strong_component_labels, weak_labels
 from ..exceptions import NoPath, Unbounded
 from ._hop_counts import equal_weight
@@ -303,6 +303,7 @@ def single_source_bellman_ford_path_length(
     an undirected graph is such a cycle. Edges with a weight of NaN are not used. Raises
     OverflowError if integer weights are so large that a length could reach 2**63.
     """
+    G = as_graph(G)
     return _bellman_ford_path_length(G, [source], cutoff=cutoff, name=name)
 
 
@@ -312,6 +313,7 @@ def bellman_ford_path_length(G, source, target):
     Raises NoPath if there is no path. What `single_source_bellman_ford_path_length` says of
     negative, NaN and large weights holds here too.
     """
+    G = as_graph(G)
     d = _bellman_ford_path_length(G, [source], target, name="bellman_ford_path_length")
     length = d.get(G._key_to_id[target])
     if length is None:
@@ -324,6 +326,7 @@ def multi_source_bellman_ford_path_length(G, sources, *, cutoff=None):
 
     A Vector with no entry for a node that is not reached, or is farther than `cutoff`.
     """
+    G = as_graph(G)
     return _bellman_ford_path_length(G, sources, cutoff=cutoff, name="multi_source_path_length")
 
 
@@ -344,6 +347,7 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
     cutoff : number, optional
         Leave out the lengths greater than this. A node's length to itself is always there.
     """
+    G = as_graph(G)
     # Same algorithms as in `single_source_bellman_ford_path_length`, but with
     # `Cur` as a Matrix with each row corresponding to a source node.
     G = without_nan(G)
@@ -437,6 +441,7 @@ def lengths_and_paths(G, sources, *, cutoff=None):
 
     They are for each node that a path no longer than `cutoff` reaches, and for the sources.
     """
+    G = as_graph(G)
     G = without_nan(G)
     src_ids = np.unique(G.list_to_ids(sources))
     lengths, parents = _search(G, src_ids, cutoff)
@@ -449,6 +454,7 @@ def all_pairs_lengths_and_paths(G, *, cutoff=None):
 
     The nodes come in their order in a connected graph, and else may come by component.
     """
+    G = as_graph(G)
     G = without_nan(G)
     n = len(G)
     keys, names = list(G), G.keys_by_id()
@@ -496,6 +502,7 @@ def _without_negative_weights(G):
 
 def length_and_path(G, sources, target, *, cutoff=None):
     """`(length, path)` to `target` from the nearest of `sources`. Raises NoPath if none."""
+    G = as_graph(G)
     G = without_nan(G)
     src_ids = np.unique(G.list_to_ids(sources))
     dst_id = G._key_to_id[target]
@@ -513,6 +520,7 @@ def predecessor_and_length(G, source, *, cutoff=None):
     The predecessors of a node are all the nodes before it on a shortest path from `source`. With
     edges of weight 0 they can go round in a cycle. `cutoff` is the greatest length to give.
     """
+    G = as_graph(G)
     G = without_nan(G)
     if (weight := equal_weight(G)) is not None:
         most = _most_edges(_limit(cutoff), weight, len(G))
@@ -535,6 +543,7 @@ def predecessor_and_length(G, source, *, cutoff=None):
 
 def bellman_ford_path(G, source, target):
     """A shortest path from `source` to `target`, as a list of nodes. Raises NoPath if none."""
+    G = as_graph(G)
     G = without_nan(G)
     if equal_weight(G) is not None:
         return bidirectional_shortest_path(G, source, target)
@@ -608,6 +617,7 @@ def negative_edge_cycle(G):
     negative edge of an undirected graph, which can be walked back and forth. Edges with a weight of
     NaN or inf are not used.
     """
+    G = as_graph(G)
     # TODO: use a heuristic to try to stop early
     G = without_nan_and_inf(G)
     if G.get_property("has_negative_diagonal"):

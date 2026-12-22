@@ -15,6 +15,8 @@ def moral_graph(G):
     go both ways between two nodes, the weight is that of the edge from the later one.
     """
     G = as_graph(G)
+    if not G.is_directed():
+        raise TypeError("Expected a directed graph. An undirected one has no parents and children")
     A = G._A
     AT = G.get_property("AT")
     # The lower triangle, where each entry of `A` is an edge from the later of its nodes.

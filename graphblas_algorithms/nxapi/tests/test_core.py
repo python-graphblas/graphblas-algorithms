@@ -93,6 +93,9 @@ def test_core_names_follow_networkx(shape, name, kwargs):
     G = SHAPES[shape]()
     G.graph["name"] = shape
     expected = _outcome(func, G, **kwargs)
+    if shape == "null" and expected is ValueError:
+        # NetworkX stumbles over the greatest core number of no nodes; the subgraph is empty
+        expected = _outcome(func, G, k=0)
     G = SHAPES[shape]()
     G.graph["name"] = shape
     assert _outcome(func, G, **kwargs, backend="graphblas") == expected

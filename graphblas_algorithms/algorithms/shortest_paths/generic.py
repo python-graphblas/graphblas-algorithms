@@ -1,5 +1,6 @@
 from graphblas import monoid
 
+from .._helpers import as_graph
 from ..exceptions import NoPath, PointlessConcept
 from ._distance_batches import distance_batches, every_pair_has_a_length
 from ._hop_counts import equal_weight, total_hops
@@ -16,6 +17,7 @@ __all__ = [
 
 def has_path(G, source, target):
     """Whether `target` can be reached from `source`, both labels. A node reaches itself."""
+    G = as_graph(G)
     try:
         bidirectional_shortest_path(G, source, target)
     except NoPath:
@@ -28,6 +30,7 @@ def average_shortest_path_length(G):
 
     Raises NoPath, before any length is found, unless every node reaches every node.
     """
+    G = as_graph(G)
     n = len(G)
     if n == 0:
         raise PointlessConcept(
@@ -51,6 +54,7 @@ def all_shortest_paths(G, source, target, *, weighted=False):
     No path has a node twice, which matters only where edges of weight 0 make a cycle. Raises
     NoPath if there is no path.
     """
+    G = as_graph(G)
     preds, _ = (predecessor_and_length if weighted else predecessor)(G, source)
     if target not in preds:
         raise NoPath(f"Target {target} cannot be reached from given sources")
@@ -62,6 +66,7 @@ def single_source_all_shortest_paths(G, source, *, weighted=False):
 
     `paths` is the list of what `all_shortest_paths` yields.
     """
+    G = as_graph(G)
     preds, _ = (predecessor_and_length if weighted else predecessor)(G, source)
     for node in preds:
         yield node, list(paths_back(preds, source, node))

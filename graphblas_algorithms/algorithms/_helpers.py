@@ -172,6 +172,16 @@ def float_type(x):
     return dtypes.FC64 if x.dtype.np_type.kind == "c" else dtypes.FP64
 
 
+def as_ids(ids):
+    """`ids`, the row number of a node or of several, as an array. Raises TypeError for labels."""
+    rv = np.asarray(ids)
+    if rv.size == 0:
+        return rv.astype(np.uint64)
+    if rv.dtype.kind not in "iu":
+        raise TypeError(f"Expected row numbers, as from G.list_to_ids(nodes); got {rv.item(0)!r}")
+    return rv
+
+
 def as_set(S):
     """`S`, a Vector or None, with an entry for each node of the set that it stands for.
 

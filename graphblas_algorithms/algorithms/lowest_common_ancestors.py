@@ -2,6 +2,7 @@ from graphblas import binary, replace
 from graphblas.semiring import any_pair
 
 from ._bfs import walk
+from ._helpers import as_graph
 from .exceptions import Unbounded
 
 __all__ = ["lowest_common_ancestor"]
@@ -15,6 +16,7 @@ def lowest_common_ancestor(G, node1, node2, default=None):
     is no common ancestor, `default`. The graph should have no cycles: this raises Unbounded if they
     leave no node that qualifies, and a node with a self-loop never does.
     """
+    G = as_graph(G)
     common_ancestors, other_ancestors = (
         walk(G, [G._key_to_id[node]], direction="in")[0] for node in (node1, node2)
     )

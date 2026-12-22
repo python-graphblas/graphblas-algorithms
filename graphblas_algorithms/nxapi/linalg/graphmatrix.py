@@ -7,7 +7,7 @@ from graphblas_algorithms.classes._utils import check_fits
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import Graph
 
-from .._utils import can_run, check_nodelist, no_other_edges, should_run
+from .._utils import can_run, check_nodelist, no_other_edges, should_run, to_scipy_sparse
 from ..exception import NetworkXError
 
 __all__ = ["adjacency_matrix", "incidence_matrix"]
@@ -17,8 +17,9 @@ def adjacency_matrix(G, nodelist=None, dtype=None, weight="weight", *, format="c
     G = to_graph(G, weight=weight, dtype=dtype)
     check_nodelist(G, nodelist)
     rv = linalg.adjacency_matrix(G, nodelist, dtype=dtype)
+    rv = to_scipy_sparse(rv) if dtype is None else gb_io.to_scipy_sparse(rv)
     try:
-        return gb_io.to_scipy_sparse(rv).asformat(format)
+        return rv.asformat(format)
     except ValueError as err:
         raise NetworkXError(f"Unknown sparse matrix format: {format}") from err
 

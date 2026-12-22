@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, replace, select, unary
 from graphblas.semiring import any_pair, plus_first, plus_pair, plus_second, plus_times
 
-from ._helpers import as_undirected_graph
+from ._helpers import as_graph, as_ids, as_undirected_graph
 
 __all__ = [
     "average_clustering",
@@ -122,6 +122,7 @@ def transitivity(G):
     In a directed graph a pair is an edge `u -> v` and then another, `u -> w`, and the edge `v -> w`
     closes it. Self-loops are ignored. It is 0 if nothing is closed.
     """
+    G = as_graph(G)
     if G.is_directed():
         A = G.get_property("offdiag")
         closed = plus_pair(A @ A.T).new(mask=A.S).reduce_scalar().get(0)
@@ -141,6 +142,7 @@ def clustering(G, *, weighted=False, mask=None):
     cube root of the product of its weights, each divided by the greatest in the graph. `mask`,
     such as `v.S`, says which nodes to look at; by default all. Self-loops are ignored.
     """
+    G = as_graph(G)
     if not G.is_directed():
         tri = 2 * triangles(G, weighted=weighted, mask=mask)
         degrees = G.get_property("degrees-")
@@ -163,6 +165,7 @@ def clustering(G, *, weighted=False, mask=None):
 
 def single_clustering(G, node, *, weighted=False):
     """`clustering` of the node labeled `node`, as a number."""
+    G = as_graph(G)
     if not G.is_directed():
         tri = 2 * single_triangle(G, node, weighted=weighted)
         if tri == 0:
@@ -202,6 +205,7 @@ def average_clustering(G, *, count_zeros=True, weighted=False, mask=None):
     `count_zeros=False` leaves out the nodes where it is 0. `weighted` and `mask` are as for
     `clustering`. Raises ZeroDivisionError if no node is left to take the mean of.
     """
+    G = as_graph(G)
     c = clustering(G, weighted=weighted, mask=mask)
     val = c.reduce().get(0)
     if not count_zeros:
@@ -223,7 +227,9 @@ def _offdiag_transpose(G):
 
 
 def single_square_clustering(G, idx):
-    """`square_clustering` of one node, as a number."""
+    """`square_clustering` of one node, given by its row number, as a number."""
+    G = as_graph(G)
+    idx = int(as_ids(idx))
     A, degrees = G.get_properties("offdiag degrees-")  # a square has four distinct nodes
     deg = degrees.get(idx, 0)
     if deg <= 1:
@@ -251,7 +257,7 @@ def single_square_clustering(G, idx):
     denom -= deg * (deg - 1)
     # (3) The main contribution to the denominator: degrees[u] + degrees[w] for each u-w combo.
     # This is the only positive term.
-    denom += plus_second(v @ degrees).value * (deg - 1)  # edges, not their values
+    denom += plus_second[degrees.dtype](v @ degrees).value * (deg - 1)  # edges, not their values
     # (4) Subtract the number of squares
     denom -= squares
     # And we're done!
@@ -264,6 +270,7 @@ def square_clustering(G, node_ids=None):
     In a directed graph the neighbors of a node are its successors, and the corner opposite a
     node has to be one or two steps from it.
     """
+    G = as_graph(G)
     # It may use a lot of memory, because we compute `P2 = A @ A.T`
     #
     # Pseudocode:
@@ -277,7 +284,7 @@ def square_clustering(G, node_ids=None):
     A, degrees = G.get_properties("offdiag degrees-")  # a square has four distinct nodes
     # P2 from https://arxiv.org/pdf/2007.11111.pdf; we'll also use it as scratch
     if node_ids is not None:
-        v = Vector.from_coo(node_ids, True, size=degrees.size)
+        v = Vector.from_coo(as_ids(node_ids), True, size=degrees.size)
         Asubset = binary.second(v & A).new(name="A_subset")
         AT = _offdiag_transpose(G)
     else:
@@ -366,6 +373,7 @@ def generalized_degree(G, *, mask=None):
 
 def single_generalized_degree(G, node):
     """`generalized_degree` of the node labeled `node`: its row, as a Vector."""
+    G = as_graph(G)
     # Not benchmarked or optimized
     index = G._key_to_id[node]
     v = Vector(bool, len(G))

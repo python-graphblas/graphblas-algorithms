@@ -3,7 +3,7 @@ from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring,
 
 from graphblas_algorithms import Graph
 
-from ._helpers import as_undirected_graph
+from ._helpers import as_graph, as_undirected_graph
 from .cluster import edge_triangles
 
 __all__ = [
@@ -55,6 +55,7 @@ def _peel(G):
 
 def core_number(G):
     """The largest k for which each node is in the k-core."""
+    G = as_graph(G)
     core, _layer = _peel(G)
     return Vector.from_dense(core, name="core_number")
 
@@ -64,6 +65,7 @@ def onion_layers(G):
 
     As for `core_number`, a node's degree in a directed graph counts its edges both in and out.
     """
+    G = as_graph(G)
     _core, layer = _peel(G)
     return Vector.from_dense(layer, name="onion_layers")
 
@@ -85,9 +87,10 @@ def k_core(G, k=None, core=None):
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_graph(G)
     ids, numbers = _numbers(G, core)
     if k is None:
-        k = numbers.max()
+        k = numbers.max(initial=0)
     return _induced(G, ids[numbers >= k])
 
 
@@ -96,9 +99,10 @@ def k_shell(G, k=None, core=None):
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_graph(G)
     ids, numbers = _numbers(G, core)
     if k is None:
-        k = numbers.max()
+        k = numbers.max(initial=0)
     return _induced(G, ids[numbers == k])
 
 
@@ -107,9 +111,10 @@ def k_crust(G, k=None, core=None):
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_graph(G)
     ids, numbers = _numbers(G, core)
     if k is None:
-        k = numbers.max() - 1
+        k = numbers.max(initial=0) - 1
     return _induced(G, ids[numbers <= k])
 
 
@@ -119,6 +124,7 @@ def k_corona(G, k, core=None):
     In a directed graph a node's neighbors are its successors. Row `i` of the subgraph's matrix is
     node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_graph(G)
     ids, numbers = _numbers(G, core)
     inside = Vector.from_coo(ids[numbers >= k], True, size=len(G))
     neighbors = semiring.plus_pair(G._A @ inside).new().to_dense(fill_value=0)

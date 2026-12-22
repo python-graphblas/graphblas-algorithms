@@ -1,5 +1,7 @@
 from graphblas import Matrix, binary
 
+from ._helpers import as_graph
+
 __all__ = ["is_simple_path"]
 
 
@@ -8,6 +10,7 @@ def is_simple_path(G, nodes):
 
     Each node needs an edge to the next. One node of the graph is a path; an empty list is not.
     """
+    G = as_graph(G)
     if len(nodes) == 0:
         return False
     if len(nodes) == 1:

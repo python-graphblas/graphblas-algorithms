@@ -3,6 +3,7 @@ from graphblas import Vector, binary, monoid, select
 from graphblas.dtypes import FP64, INT64
 from graphblas.semiring import plus_first, plus_pair, plus_second
 
+from .._helpers import as_graph, as_ids
 from ..cluster import _offdiag_transpose, total_triangles
 from ..exceptions import NotBipartite
 from .basic import is_bipartite
@@ -53,6 +54,7 @@ def butterflies(G):
 
     A self-loop is not part of any cycle.
     """
+    G = as_graph(G)
     result = np.zeros(len(G), np.int64)
     for u, order, B, L, W in _wedges(G):
         # k paths from u to w make k * (k - 1) / 2 cycles, and each middle node is in k - 1
@@ -71,6 +73,7 @@ def robins_alexander_clustering(G):
 
     It is 0 if there are no such paths. Self-loops are ignored.
     """
+    G = as_graph(G)
     A, degrees = G.get_properties("offdiag degrees-")
     # The middle edge u-v has d(u) - 1 edges at one end and d(v) - 1 at the other. They meet, and
     # so make no path, once for each triangle the edge is in. Each path is counted twice here.
@@ -120,11 +123,12 @@ def latapy_clustering(G, node_ids=None, *, mode="dot"):
     the neighbors are the successors, and "min" raises ZeroDivisionError if a node two steps away
     has none.
     """
+    G = as_graph(G)
     if not is_bipartite(G):
         raise NotBipartite("Graph is not bipartite")
     if mode not in {"dot", "min", "max"}:
         raise ValueError(f'`mode` must be "dot", "min" or "max", not {mode!r}')
-    node_ids = np.arange(len(G)) if node_ids is None else np.unique(node_ids).astype(np.int64)
+    node_ids = np.unique(as_ids(range(len(G)) if node_ids is None else node_ids)).astype(np.int64)
     degrees = G.get_property("degrees-").to_dense(0)
     result = [np.empty(0)]
     for ids, rows, cols, common in _shared_neighbors(G, node_ids, near=True):

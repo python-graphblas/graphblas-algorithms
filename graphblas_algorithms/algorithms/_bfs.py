@@ -227,7 +227,8 @@ def by_level(level, values=None):
     ids, levels = level.to_coo()
     values = True if values is None else values.to_coo(indices=False)[1]
     # GraphBLAS sorts by row faster than NumPy sorts
-    return Matrix.from_coo(levels, ids, values, ncols=level.size).to_csr()
+    nrows = int(levels.max(initial=-1)) + 1
+    return Matrix.from_coo(levels, ids, values, nrows=nrows, ncols=level.size).to_csr()
 
 
 def walk_each(G, sources, *, max_level=None, with_parent=False, dtype=int):

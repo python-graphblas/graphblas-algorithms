@@ -4,6 +4,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, replace, semiring
 
 from .._bfs import _directions, _visited, by_level, walk, walk_each
+from .._helpers import as_graph
 from ..exceptions import NoPath
 
 __all__ = [
@@ -29,6 +30,7 @@ def single_source_shortest_path_length(G, source, cutoff=None):
     An integer Vector, 0 at `source`. A node has no entry if it is not reached, or only by more than
     `cutoff` edges.
     """
+    G = as_graph(G)
     return walk(G, [G._key_to_id[source]], max_level=cutoff)[0]
 
 
@@ -38,6 +40,7 @@ def single_target_shortest_path_length(G, target, cutoff=None):
     An integer Vector, 0 at `target`. A node has no entry if it does not reach `target`, or only by
     more than `cutoff` edges.
     """
+    G = as_graph(G)
     return walk(G, [G._key_to_id[target]], max_level=cutoff, direction="in")[0]
 
 
@@ -49,6 +52,7 @@ def all_pairs_shortest_path_length(G, cutoff=None, *, nodes=None):
     a list of labels, or by default in row order. Without a `cutoff` or `nodes`, a connected graph
     fills all `n**2` entries.
     """
+    G = as_graph(G)
     return walk_each(G, G.list_to_ids(nodes), max_level=cutoff)[0]
 
 
@@ -79,11 +83,13 @@ def single_source_shortest_path(G, source, cutoff=None):
 
     The nodes are in order of distance. `cutoff` is the most edges a path may have.
     """
+    G = as_graph(G)
     return _paths_of_one(G, source, cutoff, "out")
 
 
 def single_target_shortest_path(G, target, cutoff=None):
     """A shortest path to `target` from each node that reaches it: a dict of lists of nodes."""
+    G = as_graph(G)
     return _paths_of_one(G, target, cutoff, "in")
 
 
@@ -92,6 +98,7 @@ def all_pairs_shortest_path(G, cutoff=None):
 
     The searches run many at a time, which is faster than one by one.
     """
+    G = as_graph(G)
     names = G.keys_by_id()
     ids = np.arange(len(G), dtype=np.uint64)
     size = max(1, _PAIRS_PER_BATCH // max(len(G), 1))
@@ -108,6 +115,7 @@ def all_pairs_shortest_path(G, cutoff=None):
 
 def bidirectional_shortest_path(G, source, target):
     """A shortest path from `source` to `target`, as a list of nodes. Raises NoPath if none."""
+    G = as_graph(G)
     src, dst = G._key_to_id[source], G._key_to_id[target]
     # Search from both ends, the one with fewer nodes to go on from first. In a network where
     # everything is near, the two meet after reaching few of the nodes.
@@ -158,6 +166,7 @@ def predecessor(G, source, cutoff=None):
     The predecessors of a node are all the nodes before it on a shortest path from `source`,
     and its level is the number of edges on one.
     """
+    G = as_graph(G)
     level = walk(G, [G._key_to_id[source]], max_level=cutoff)[0]
     ids, levels = level.to_coo()
     level_of = np.full(len(G), -2)  # -2: not reached

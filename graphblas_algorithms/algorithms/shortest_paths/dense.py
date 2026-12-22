@@ -1,6 +1,7 @@
 import numpy as np
 from graphblas import Matrix
 
+from .._helpers import as_graph
 from ._hop_counts import equal_weight
 from ._parents import find_parents
 from .unweighted import all_pairs_shortest_path_length
@@ -17,6 +18,7 @@ def floyd_warshall(G, is_weighted=False, *, dtype=None):
 
     `dtype` is the distances' dtype, as in `bellman_ford_path_lengths`.
     """
+    G = as_graph(G)
     if is_weighted:
         return bellman_ford_path_lengths(G, dtype=dtype)
     return all_pairs_shortest_path_length(G)
@@ -28,6 +30,7 @@ def floyd_warshall_predecessor_and_distance(G, is_weighted=False):
     `P[u, v]` is the node before `v` on a shortest path from `u`. As in NetworkX, `P[u, u]` is
     `u` if `u` has a self-loop, and is missing otherwise.
     """
+    G = as_graph(G)
     D = floyd_warshall(G, is_weighted)
     n = D.nrows
     rows, cols, weights = G.get_property("offdiag").to_coo()

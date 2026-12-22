@@ -3,9 +3,8 @@ from graphblas import Vector
 from graphblas.semiring import max_plus, plus_pair
 
 from ._bfs import walk
-from ._helpers import checked_sum_type
-from .exceptions import Unbounded
-from .shortest_paths.unweighted import single_source_shortest_path_length
+from ._helpers import as_graph, checked_sum_type
+from .exceptions import GraphBlasAlgorithmException, PointlessConcept, Unbounded
 
 __all__ = [
     "ancestors",
@@ -24,6 +23,7 @@ def descendants(G, source):
     An integer Vector with an entry for each of them: the fewest edges on a path to it. The graph
     may have cycles.
     """
+    G = as_graph(G)
     index = G._key_to_id[source]
     rv, _ = walk(G, [index])
     del rv[index]
@@ -36,6 +36,7 @@ def ancestors(G, source):
     An integer Vector with an entry for each of them: the fewest edges on a path from it. The graph
     may have cycles.
     """
+    G = as_graph(G)
     index = G._key_to_id[source]
     rv, _ = walk(G, [index], direction="in")
     del rv[index]
@@ -127,11 +128,13 @@ def topological_generations(G):
     Every edge goes from a lower generation to a higher one, so sorting the nodes by generation
     is a topological sort. A node on a cycle, or after one, has no entry.
     """
+    G = as_graph(G)
     return G._cacheit("topological_generations", _by_generation, G).dup()
 
 
 def is_acyclic(G):
     """Whether this directed graph has no cycle; a self-loop is a cycle."""
+    G = as_graph(G)
     return G._cacheit("topological_generations", _by_generation, G).nvals == len(G)
 
 
@@ -141,6 +144,7 @@ def dag_longest_path_lengths(G):
     A path may start anywhere, and a node alone is a path of weight 0. Raises Unbounded if the
     graph has a cycle.
     """
+    G = as_graph(G)
     generation, length = _peel(G, checked_sum_type(G, "path"))
     if (generation < 0).any():
         raise Unbounded("The graph has a cycle.")
@@ -152,6 +156,7 @@ def dag_longest_path(G):
 
     Raises Unbounded if the graph has a cycle.
     """
+    G = as_graph(G)
     length = dag_longest_path_lengths(G).to_dense()
     if len(length) == 0:
         return []
@@ -171,10 +176,20 @@ def dag_longest_path(G):
 
 
 def is_aperiodic(G):
-    """Whether no number above 1 divides the length of every cycle of a strongly connected graph."""
+    """Whether no number above 1 divides the length of every cycle of a strongly connected graph.
+
+    Raises PointlessConcept if there are no nodes, and GraphBlasAlgorithmException if the graph is
+    not strongly connected.
+    """
+    G = as_graph(G)
+    if len(G) == 0:
+        raise PointlessConcept("Graph has no nodes.")
+    level, back = (walk(G, [0], direction=direction)[0] for direction in ("out", "in"))
+    if level.nvals < level.size or back.nvals < back.size:
+        raise GraphBlasAlgorithmException("Graph is not strongly connected.")
     # All walks between two nodes have the same length modulo the period. So the period is what
     # divides, for every edge, the difference between a walk along it and the shortest one.
-    level = single_source_shortest_path_length(G, next(iter(G))).to_dense()
+    level = level.to_dense()
     rows, cols, _ = G._A.to_coo(values=False)
     period = np.gcd.reduce(level[rows] + 1 - level[cols])  # 0 for a node with no cycle
     return period.item() == 1

@@ -1,5 +1,6 @@
 """Empty graphs, missing paths and the other small cases of the library."""
 
+import networkx as nx
 import pytest
 from graphblas import Vector
 
@@ -55,3 +56,30 @@ def test_vector_to_nodemap_fills_the_nodes_of_any_mask(kind, filled):
     expected = dict.fromkeys(filled, 0) | {2: 7, 3: 8}
     assert G.vector_to_nodemap(v, mask=mask, fill_value=0) == expected
     assert v.nvals == 2
+
+
+@pytest.mark.parametrize(
+    ("name", "args"),
+    [
+        ("adamic_adar_index", (["a"], ["b"])),
+        ("jaccard_coefficient", ("a", ["b"])),
+        ("preferential_attachment", ("a", "b")),
+        ("single_square_clustering", ("a",)),
+        ("square_clustering", (["a", "b"],)),
+    ],
+)
+def test_labels_where_row_numbers_are_wanted(name, args):
+    G = ga.Graph.from_networkx(nx.path_graph(["a", "b", "c"]))
+    with pytest.raises(TypeError, match=r"Expected row numbers.*got 'a'"):
+        getattr(ga, name)(G, *args)
+
+
+def test_walks_from_no_nodes():
+    assert [part.size for part in ga.bfs_labeled_edges(PATH, [])] == [0, 0, 0]
+    assert [part.size for part in ga.edge_bfs(PATH, [])] == [0, 0, 0]
+
+
+def test_a_group_is_a_vector_or_labels():
+    S = Vector.from_coo([1], True, size=3)
+    for name in ["group_degree_centrality", "group_closeness_centrality"]:
+        assert getattr(ga, name)(PATH, S) == getattr(ga, name)(PATH, [1]) == 1

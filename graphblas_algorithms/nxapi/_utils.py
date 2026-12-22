@@ -3,7 +3,8 @@ import inspect
 from itertools import pairwise
 from math import ceil
 
-from graphblas import binary
+from graphblas import Matrix, binary
+from graphblas import io as gb_io
 
 from graphblas_algorithms.algorithms.components._labels import largest_piece
 from graphblas_algorithms.classes.digraph import DiGraph
@@ -196,6 +197,11 @@ def undeclared_weight(bound):
     if not isinstance(G, Graph) and any(w != 1 for *_, w in G.edges(data="weight", default=1)):
         return "NetworkX does not pass the weights of this graph to a backend"
     return None
+
+
+def to_scipy_sparse(A):
+    """`A` as a SciPy array: of floats if it has no edges, as NetworkX's is."""
+    return gb_io.to_scipy_sparse(A if A.nvals else Matrix(float, *A.shape))
 
 
 def check_nodelist(G, nodelist):

@@ -211,8 +211,8 @@ def edge_values(A, weight):
 
 
 def _holds_ones(A):
-    """Whether `A` has no entries, or SuiteSparse knows that all of them are the integer 1."""
-    return not A.nvals or A.dtype == dtypes.INT64 and A.ss.is_iso and A.ss.iso_value == 1
+    """Whether `A` is INT64 and SuiteSparse knows that all its entries are 1, or it has none."""
+    return A.dtype == dtypes.INT64 and (not A.nvals or A.ss.is_iso and A.ss.iso_value == 1)
 
 
 def check_fits(values, dtype):
@@ -682,7 +682,8 @@ def list_to_ids(self, nodes):
         ids = self._key_to_id.ids_of(nodes)
         if ids is not None and len(ids) == len(nodes):
             return ids
-    return np.fromiter(map(self._key_to_id.__getitem__, nodes), np.uint64)
+    # By way of a list, which is faster than `np.fromiter`
+    return np.array(list(map(self._key_to_id.__getitem__, nodes)), np.uint64)
 
 
 def keys_by_id(self):
