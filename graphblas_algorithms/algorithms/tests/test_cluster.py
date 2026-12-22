@@ -1,5 +1,8 @@
 import graphblas as gb
+import networkx as nx
+import pytest
 
+import graphblas_algorithms as ga
 from graphblas_algorithms import Graph
 from graphblas_algorithms.algorithms import cluster
 
@@ -51,3 +54,32 @@ def test_triangles_full():
     assert cluster.average_clustering(G2) == 1
     assert cluster.average_clustering(G, mask=mask.S) == 1
     assert cluster.average_clustering(G2, mask=mask.S) == 1
+
+
+@pytest.mark.parametrize("directed", [False, True])
+@pytest.mark.parametrize("weight", [None, "weight"])
+def test_one_name_takes_both_kinds_of_graph(directed, weight):
+    G = nx.gnp_random_graph(12, 0.35, seed=4, directed=directed)
+    for u, v in G.edges:
+        G[u][v]["weight"] = 1 + (3 * u + v) % 5
+    G.add_edge(0, 0, weight=9)
+    H = (ga.DiGraph if directed else ga.Graph).from_networkx(G, weight=weight)
+    weighted = weight is not None
+    expected = nx.clustering(G, weight=weight)
+    mask = gb.Vector.from_coo([1, 2, 5], True, size=12)
+
+    values = ga.clustering(H, weighted=weighted)
+    assert values.to_dense(0.0).tolist() == pytest.approx(list(expected.values()))
+    values = ga.clustering(H, weighted=weighted, mask=mask.S)
+    assert set(values.to_coo(values=False)[0]) <= {1, 2, 5}
+    assert values.get(2, 0.0) == pytest.approx(expected[2])
+    for node in G:
+        got = ga.single_clustering(H, node, weighted=weighted)
+        assert got == pytest.approx(expected[node])
+    assert ga.average_clustering(H, weighted=weighted) == pytest.approx(
+        nx.average_clustering(G, weight=weight)
+    )
+    assert ga.average_clustering(H, weighted=weighted, mask=mask.S) == pytest.approx(
+        nx.average_clustering(G, [1, 2, 5], weight=weight)
+    )
+    assert ga.transitivity(H) == pytest.approx(nx.transitivity(G))
