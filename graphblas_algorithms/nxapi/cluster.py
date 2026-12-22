@@ -10,7 +10,7 @@ from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.classes.nodemap import NodeNodeMap
 from graphblas_algorithms.utils import normalize_chunksize, not_implemented_for
 
-from ._utils import can_run, nbunch_keys
+from ._utils import nbunch_keys
 
 __all__ = [
     "average_clustering",
@@ -87,9 +87,9 @@ def average_clustering(G, nodes=None, weight=None, count_zeros=True):
 
 
 def _square_clustering_split(G, node_ids=None, *, chunksize):
-    # Rows of `A @ A` differ widely in size, so a chunk takes as many as may hold what
-    # `chunksize` dense rows do. A row has at most one entry per walk of length two.
-    A, degrees = G.get_properties("offdiag degrees-")
+    # Rows of `A @ A.T` differ widely in size, so a chunk takes as many as may hold what
+    # `chunksize` dense rows do. A row has at most one entry per edge into each neighbor.
+    A, degrees = G.get_properties("offdiag column_degrees-")
     row_sizes = np.minimum(plus_second(A @ degrees).new().to_dense(0), len(G))
     ids = np.arange(len(G)) if node_ids is None else node_ids
     chunk = np.cumsum(row_sizes[ids]) // (chunksize * len(G))
@@ -101,18 +101,10 @@ def _square_clustering_split(G, node_ids=None, *, chunksize):
     return result
 
 
-def _undirected_only(bound):
-    # The kernel reads the undirected `degrees-` property; NetworkX answers a directed graph.
-    if bound["G"].is_directed():
-        return "square_clustering is undirected-only here; networkx serves directed graphs"
-    return None
-
-
-@can_run(_undirected_only)
 def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
     # The kernel computes `A @ A`, which can be nearly dense, so it is split into chunks of rows
     # that stay near `chunksize`.
-    G = to_undirected_graph(G)
+    G = to_graph(G)
     if nodes in G:
         return algorithms.single_square_clustering(G, G._key_to_id[nodes])
     keys = nbunch_keys(G, nodes, unique=True)  # no chunk computes a repeat

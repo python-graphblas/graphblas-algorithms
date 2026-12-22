@@ -55,7 +55,8 @@ CHUNKED = [
     ("all_pairs_shortest_path_length", "DiGraph"),
     ("all_pairs_bellman_ford_path_length", "Graph"),
     ("all_pairs_bellman_ford_path_length", "DiGraph"),
-    ("square_clustering", "Graph"),  # declined for a DiGraph
+    ("square_clustering", "Graph"),
+    ("square_clustering", "DiGraph"),
 ]
 
 
