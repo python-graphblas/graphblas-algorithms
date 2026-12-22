@@ -86,9 +86,6 @@ _ADDITIONAL_DOCS = {
     ),
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
-    "common_neighbor_centrality": (
-        "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
-    ),
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _USEBOUNDS,
     "ego_graph": (
