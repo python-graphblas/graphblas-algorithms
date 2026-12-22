@@ -6,6 +6,8 @@ import numpy as np
 from graphblas import Matrix, Vector, binary
 from graphblas.dtypes import INT64
 from graphblas.semiring import min_second
+from scipy.sparse import csr_array
+from scipy.sparse.csgraph import connected_components
 
 # SECOND never reads `A`'s values. Typed INT64, since a float `A` would otherwise give
 # min_second[FP64], which SuiteSparse runs on INT64 labels in its slow generic kernel.
@@ -46,6 +48,28 @@ def component_labels(A, *, directed=False):
         gp = gp_next
 
 
+def strong_component_labels(A):
+    """Each node's smallest node id in its strongly connected component, as an int64 array.
+
+    SciPy's walk is linear in the nodes and edges whatever their shape. Values are ignored.
+    """
+    n = A.nrows
+    indptr, indices, _ = A.to_csr()
+    # SciPy takes no other type of index, and no values are read.
+    arrays = np.ones(len(indices)), indices.astype(np.int32), indptr.astype(np.int32)
+    count, number = connected_components(csr_array(arrays, (n, n)), connection="strong")
+    ids = np.arange(n)
+    smallest = np.empty(count, np.int64)
+    smallest[number[::-1]] = ids[::-1]  # the last assignment to a place is the one that stays
+    return smallest[number]
+
+
+def component_numbers(labels):
+    """Number the components from 0 by smallest node id: each node's number, and how many."""
+    roots = labels == np.arange(len(labels))
+    return (np.cumsum(roots) - 1)[labels], int(np.count_nonzero(roots))
+
+
 def count_roots(labels):
     return int(np.count_nonzero(labels == np.arange(len(labels))))
 
@@ -55,15 +79,7 @@ def node_sets(G, labels):
     if len(labels) == 0:
         return
     order = np.argsort(labels, kind="stable")
-    keys = G._cacheit("keys_by_id", _keys_by_id, G)[order].tolist()
+    keys = G.keys_by_id()[order].tolist()
     changes = np.flatnonzero(np.diff(labels[order])) + 1
     for start, stop in pairwise([0, *changes.tolist(), len(labels)]):
         yield set(keys[start:stop])
-
-
-def _keys_by_id(G):
-    key_to_id = G._key_to_id
-    n = len(key_to_id)
-    keys = np.empty(n, object)
-    keys[np.fromiter(key_to_id.values(), np.int64, n)] = np.fromiter(key_to_id, object, n)
-    return keys
