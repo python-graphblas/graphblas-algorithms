@@ -8,7 +8,6 @@ __all__ = ["is_matching", "is_maximal_matching", "is_perfect_matching"]
 
 
 def _check(func, G, matching):
-    G = to_graph(G)
     if isinstance(matching, dict):
         from networkx.algorithms.matching import matching_dict_to_set
 
@@ -21,14 +20,17 @@ def _check(func, G, matching):
 
 @should_run(no_other_edges)
 def is_matching(G, matching):
+    G = to_graph(G)
     return _check(algorithms.is_matching, G, matching)
 
 
 @should_run(often_stops_early)
 def is_maximal_matching(G, matching):
+    G = to_graph(G)
     return _check(algorithms.is_maximal_matching, G, matching)
 
 
 @should_run(no_other_edges)
 def is_perfect_matching(G, matching):
+    G = to_graph(G)
     return _check(algorithms.is_perfect_matching, G, matching)
