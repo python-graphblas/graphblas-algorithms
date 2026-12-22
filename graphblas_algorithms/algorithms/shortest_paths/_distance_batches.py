@@ -1,15 +1,16 @@
 from .._bfs import walk
+from ..components._labels import largest_piece
 from ..exceptions import PointlessConcept
 from .weighted import bellman_ford_path_lengths, without_nan
 
-# A batch holds a length for every pair it reaches, up to `len(batch) * n` of them, so the
-# batch size is what bounds memory: about 64 bytes a pair at a breadth-first batch's peak.
+# A batch holds a length for every pair it reaches, for each source at most the nodes of the
+# largest component. Memory is about 64 bytes a pair at a breadth-first batch's peak.
 _BATCH_BUDGET = 1024**3
 _BYTES_PER_PAIR = 64
 
 
-def _batch_size(n):
-    return max(1, _BATCH_BUDGET // (_BYTES_PER_PAIR * max(n, 1)))
+def _batch_size(reached):
+    return max(1, _BATCH_BUDGET // (_BYTES_PER_PAIR * max(reached, 1)))
 
 
 def distance_batches(G, sources=None, *, dtype=None):
@@ -22,7 +23,7 @@ def distance_batches(G, sources=None, *, dtype=None):
     """
     if sources is None:
         sources = list(G)
-    size = _batch_size(len(G))
+    size = _batch_size(largest_piece(G))
     for start in range(0, len(sources), size):
         batch = sources[start : start + size]
         yield G.list_to_ids(batch), bellman_ford_path_lengths(G, batch, dtype=dtype)
