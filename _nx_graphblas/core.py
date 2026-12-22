@@ -57,7 +57,7 @@ _WITH_DATA = "With ``data``, edge data must be one numeric attribute, present on
 _NEGATIVE = "Directed graphs may have negative weights, but not negative cycles."
 _NEGATIVE_VALUES = "With negative weights, values may differ from NetworkX's."
 _LOOPS_IGNORED = "Self-loops are ignored."
-_OTHER_SEED = "The same ``seed`` gives different results from NetworkX's."
+_OTHER_SEED = "With the same ``seed``, results may differ from NetworkX's."
 _NODES = "values may differ from NetworkX's, which can depend on whether ``nodes`` is given."
 _ORDER = "Results may be in a different order from NetworkX's."
 _ROUNDED = "With float weights, degrees that differ only by rounding may be counted apart."
@@ -203,9 +203,11 @@ _ADDITIONAL_DOCS = {
     "generic_weighted_projected_graph": "``weight_function`` is not supported.",
     "get_edge_attributes": _EDGE_DATA,
     "global_reaching_centrality": _UNWEIGHTED,
-    "greedy_color": (
-        'Only ``"largest_first"`` and ``"random_sequential"`` are supported, and not '
-        "``interchange``. In a directed graph, nodes with an edge either way get different colors."
+    "greedy_color": _join(
+        '``strategy`` must be ``"largest_first"`` or ``"random_sequential"``, and '
+        "``interchange=True`` is not supported.",
+        "In a directed graph, nodes joined by an edge always get different colors. In NetworkX "
+        "they may share one.",
     ),
     "harmonic_centrality": _NEGATIVE,
     "harmonic_diameter": _NEGATIVE,
