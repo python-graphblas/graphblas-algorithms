@@ -92,6 +92,7 @@ CALLS = {
     "boundary_expansion": ("undirected", ([0, 1],)),
     # The tournament is the kind without an isolated node: eccentricity, and the names read
     # off it, raise on a graph in pieces.
+    "butterflies": ("cycle", ()),
     "center": ("tournament", ()),
     "closeness_centrality": ("undirected", ()),
     "clustering": ("undirected", ()),
@@ -205,6 +206,7 @@ CALLS = {
     # Unweighted: NetworkX 3.6.1 does not ask for `reverse`'s edge data, so a weighted graph
     # is declined there and answered on 3.7; the version is not what these tests are about.
     "reverse": ("plain directed", ()),
+    "robins_alexander_clustering": ("cycle", ()),
     "s_metric": ("undirected", ()),
     "schultz_index": ("undirected", ()),
     "score_sequence": ("tournament", ()),

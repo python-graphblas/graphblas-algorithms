@@ -3,6 +3,8 @@ import pytest
 from networkx.algorithms import bipartite
 
 import graphblas_algorithms as ga
+from graphblas_algorithms import nxapi
+from graphblas_algorithms.algorithms.bipartite import cluster
 
 
 def native(G):
@@ -79,3 +81,38 @@ def test_density(make):
     for nodes in [[3, 4], [0, 1]]:
         assert bipartite.density(native(G), nodes) == bipartite.density(G, nodes)
     assert bipartite.density(native(make()), []) == 0
+
+
+CLUSTERED = {
+    "K(3, 4)": nx.complete_bipartite_graph(3, 4),
+    "K5, not bipartite": nx.complete_graph(5),
+    "a wheel": nx.wheel_graph(7),
+    "triangles only": nx.disjoint_union(nx.cycle_graph(3), nx.cycle_graph(3)),
+    "weighted by 0": nx.Graph((u, v, {"weight": 0}) for u, v in nx.cycle_graph(4).edges),
+    "no edges": nx.empty_graph(4),
+    "null": nx.Graph(),
+}
+
+
+@pytest.mark.parametrize("block_size", [1, 2**23])
+@pytest.mark.parametrize("G", CLUSTERED.values(), ids=CLUSTERED)
+def test_four_cycles(G, block_size, monkeypatch):
+    monkeypatch.setattr(cluster, "_BLOCK_SIZE", block_size)
+    through = dict.fromkeys(G, 0)
+    for cycle in nx.simple_cycles(G, length_bound=4):
+        for node in cycle if len(cycle) == 4 else ():
+            through[node] += 1
+    expected = bipartite.robins_alexander_clustering(G)
+    looped = nx.Graph(G)
+    looped.add_edges_from((v, v) for v in list(G)[::2])
+    for H in [native(G), native(looped)]:
+        assert nxapi.bipartite.butterflies(H) == through
+        assert bipartite.robins_alexander_clustering(H) == pytest.approx(expected)
+
+
+def test_butterflies_of_some_nodes():
+    G = native(nx.complete_bipartite_graph(2, 3))
+    assert nxapi.bipartite.butterflies(G, [4, 0, "absent"]) == {4: 2, 0: 3}
+    assert nxapi.bipartite.butterflies(G, 1) == {1: 3}
+    with pytest.raises(nx.NetworkXNotImplemented):
+        nxapi.bipartite.butterflies(native(nx.DiGraph([(0, 1)])))
