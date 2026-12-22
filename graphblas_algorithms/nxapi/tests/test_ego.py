@@ -93,3 +93,14 @@ def test_a_negative_cycle_raises_what_networkx_raises(cls, edges, radius):
     with pytest.raises(ValueError, match="Contradictory paths") as ours:
         nx.ego_graph(G, 0, radius=radius, distance="weight", backend="graphblas")
     assert ours.value.args == theirs.value.args
+
+
+@pytest.mark.parametrize("distance", [None, "cost", "missing"])
+@pytest.mark.parametrize(
+    ("radius", "reached"), [(0, 1), (1.5, 2), (2.0, 3), (float("inf"), 6), (None, 6)]
+)
+def test_a_radius_may_be_a_float_or_none(radius, reached, distance):
+    G = nx.path_graph(6)
+    nx.set_edge_attributes(G, 1, "cost")
+    got = nx.ego_graph(G, 0, radius, distance=distance, backend="graphblas")
+    assert sorted(got) == list(range(reached))
