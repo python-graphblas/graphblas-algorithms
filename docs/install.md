@@ -17,8 +17,8 @@ it runs, and the wheels on PyPI are built without that. See [Performance](perfor
 
 !!! warning "These pages describe the next release"
 
-    The latest release is 2023.10.0, which is much older than what you read here. Until the next
-    one, install from GitHub:
+    The latest release is 2023.10.0, which is much older than what you read here: see
+    [What is new](changes.md). Until the next one, install from GitHub:
 
     ```bash
     pip install git+https://github.com/python-graphblas/graphblas-algorithms

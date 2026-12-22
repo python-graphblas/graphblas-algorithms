@@ -3,7 +3,7 @@ from graphblas import Matrix, Vector, binary, monoid, unary
 from graphblas.core.utils import output_type
 from graphblas.semiring import any_first, plus_pair, plus_second, plus_times
 
-from .._helpers import float_type
+from .._helpers import as_undirected_graph, float_type
 from .community_utils import as_memberships
 
 __all__ = [
@@ -131,6 +131,7 @@ def overlapping_modularity(G, S, *, resolution=1, weighted=True):
     missing entry. Edges count by their values if `weighted`, else once each. A graph whose
     degrees add up to 0 has modularity 0.0.
     """
+    G = as_undirected_graph(G)
     S = as_memberships(S)
     shares = unary.minv(S.reduce_rowwise(monoid.plus[float]).new()).new()
     two_m, inside, sum_K2 = _undirected_terms(G, any_first(shares.diag() @ S).new(), weighted)

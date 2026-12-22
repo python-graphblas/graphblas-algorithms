@@ -33,6 +33,7 @@ def _scaled(G, *matrices):
 
 def single_triangle(G, node, *, weighted=False):
     """`triangles` of the node labeled `node`, as a number."""
+    G = as_undirected_graph(G)
     index = G._key_to_id[node]
     r = G._A[index, :].new()
     # Pretty much all the time is spent here taking TRIL, which is used to ignore self-edges
@@ -58,7 +59,7 @@ def triangles(G, *, weighted=False, mask=None):
     the graph. `mask`, such as `v.S`, says which nodes to look at; by default all. Self-loops are
     ignored.
     """
-    G = as_undirected_graph(G, values=weighted)
+    G = as_undirected_graph(G)
     L, U = G.get_properties("L- U-")
     if weighted:
         L, U = _scaled(G, L, U)

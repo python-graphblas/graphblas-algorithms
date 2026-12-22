@@ -289,6 +289,8 @@ class Dispatcher:
             xfail[key("test_distance_measures.py:TestDistance.test_eccentricity")] = (
                 "raises on the null graph, as NetworkX 3.7 does"
             )
+            for name in ["test_K5", "test_random_seed"]:
+                xfail[key(f"test_mis.py:{name}")] = "returns a set, as NetworkX 3.7 does"
         for item in items:
             kset = set(item.keywords)
             # `test_foo[bar]` is marked by an entry naming it, or one naming `test_foo`.
