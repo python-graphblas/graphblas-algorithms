@@ -358,7 +358,7 @@ _additional_docs = {
     "predecessor": "The predecessors of a node may be in a different order from NetworkX's.",
     "radius": "Negative edge weights are allowed, but not negative cycles.",
     "reverse": "Edge data is limited to one numeric attribute, present on every edge.",
-    "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
+    "rich_club_coefficient": "A ``seed`` gives different random graphs from NetworkX's.",
     "robins_alexander_clustering": "Self-loops are ignored.",
     "shortest_path": "``weight`` is not supported.\n\nAmong several shortest paths, the one returned may differ from NetworkX's.",
     "simrank_similarity": "Weighted NetworkX graphs are not supported.",

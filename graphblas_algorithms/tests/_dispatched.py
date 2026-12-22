@@ -270,7 +270,8 @@ CALLS = {
     "reciprocity": ("directed", ()),
     "remove_node_attributes": ("undirected", ("colour",)),
     "resource_allocation_index": ("undirected", ([(0, 1), (0, 4)],)),
-    "rich_club_coefficient": ("undirected", (False,)),  # `normalized=True` is not supported
+    # Unnormalized: in NetworkX, too few swaps succeed on this graph
+    "rich_club_coefficient": ("undirected", (False,)),
     # Unweighted: NetworkX 3.6.1 does not ask for `reverse`'s edge data, so a weighted graph
     # is declined there and answered on 3.7; the version is not what these tests are about.
     "reverse": ("plain directed", ()),

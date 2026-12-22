@@ -231,6 +231,10 @@ class Dispatcher:
                 "NetworkX divides the paths through a node that is not a target equally among its "
                 "incoming edges, not by the number of paths each carries"
             ),
+            key("test_richclub.py:test_rich_club_zero_division_error"): (
+                "expects a seed whose one random graph has no edge between the two hubs, and that "
+                "seed makes another graph here"
+            ),
             **{
                 key(f"test_structuralholes.py:test_constraint_isolated_node_with_selfloop{name}"): (
                     "a node with no edge but a self-loop is isolated, as NetworkX has it without "

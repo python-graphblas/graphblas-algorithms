@@ -25,10 +25,48 @@ def test_rich_club_coefficient(G):
     assert result == pytest.approx(expected)
 
 
-def test_normalized_is_not_supported():
-    G = ga.Graph.from_networkx(nx.path_graph(4))
-    with pytest.raises(NotImplementedError, match="normalized=True"):
-        nxapi.rich_club_coefficient(G)
+def test_normalized():
+    """The two nodes of degree 3 are joined in 90 of the 110 graphs with these degrees."""
+    G = nx.Graph([(0, 1), (0, 2), (3, 4), (3, 5), (0, 3), (6, 7)])
+    H = ga.Graph.from_networkx(G)
+    result = nx.rich_club_coefficient(H, n_samples=100, seed=1)
+    assert result == pytest.approx({0: 1, 1: 110 / 90, 2: 110 / 90}, abs=0.15)
+
+
+def test_seed():
+    H = ga.Graph.from_networkx(nx.karate_club_graph(), weight=None)
+    results = [nx.rich_club_coefficient(H, n_samples=5, seed=seed) for seed in (1, 1, 2)]
+    assert results[0] == results[1] != results[2]
+
+
+@pytest.mark.parametrize("G", [nx.star_graph(5), nx.complete_graph(5)])
+def test_normalized_where_no_swap_is_possible(G):
+    """These are the only graphs with their degrees."""
+    result = nx.rich_club_coefficient(G, backend="graphblas")
+    assert result == dict.fromkeys(nx.rich_club_coefficient(G, normalized=False), 1)
+
+
+@pytest.mark.parametrize(
+    ("G", "kwargs", "match"),
+    [
+        (nx.Graph(), {}, "fewer than four nodes"),
+        (nx.complete_graph(3), {}, "fewer than four nodes"),
+        (nx.empty_graph(4), {}, "fewer than 2 edges"),
+        (nx.path_graph(4), {"Q": -1}, "Number of swaps"),
+        # Few graphs join the only two nodes of degree 3
+        (nx.Graph([*nx.cycle_graph(90).edges, (0, 45)]), {"seed": 1}, "failed at degree 2"),
+    ],
+)
+def test_normalized_errors(G, kwargs, match):
+    with pytest.raises(nx.NetworkXError, match=match):
+        nx.rich_club_coefficient(G, **kwargs, backend="graphblas")
+
+
+def test_no_samples():
+    H = ga.Graph.from_networkx(nx.path_graph(4))
+    with pytest.raises(ValueError, match="n_samples"):
+        nxapi.rich_club_coefficient(H, n_samples=0)
+    assert nxapi.rich_club_coefficient(H, normalized=False, n_samples=0)
 
 
 def test_errors():

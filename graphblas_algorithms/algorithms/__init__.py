@@ -36,6 +36,7 @@ from .similarity import *
 from .simple_paths import *
 from .smetric import *
 from .structuralholes import *
+from .swap import *
 from .tournament import *
 from .transitive import *
 from .traversal import *
