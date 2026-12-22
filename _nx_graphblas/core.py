@@ -140,15 +140,11 @@ _ADDITIONAL_DOCS = {
     "harmonic_centrality": _NEGATIVE_EDGES,
     "hits": "On a graph with no edges every score is 0.0, where NetworkX does not converge.",
     "kosaraju_strongly_connected_components": "``source`` is not supported.",
-    "latapy_clustering": "Directed graphs are not supported.",
-    "local_reaching_centrality": "``weight`` is not supported.",
-    "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
-    "number_of_walks": "A count that does not fit a 64-bit integer raises OverflowError.",
+    "moral_graph": _ADDED_EDGES,
+    "node_redundancy": "Self-loops are ignored.",
     "numeric_assortativity_coefficient": (
         "The result is nan if all edges start, or all end, at nodes with the same value."
     ),
-    "moral_graph": _ADDED_EDGES,
-    "node_redundancy": "Self-loops are ignored.",
     "periphery": _USEBOUNDS,
     "predecessor": "The predecessors of a node are listed in node order.",
     "radius": _USEBOUNDS,

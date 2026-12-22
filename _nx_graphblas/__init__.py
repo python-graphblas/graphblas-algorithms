@@ -328,7 +328,6 @@ _additional_docs = {
     "k_truss": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
     "kosaraju_strongly_connected_components": "``source`` is not supported.",
     "laplacian_centrality": "Directed graphs are not supported. With negative weights the values differ from\nNetworkX, which takes the absolute value of a weight where it removes an edge.",
-    "latapy_clustering": "Directed graphs are not supported.",
     "local_reaching_centrality": "``weight`` is not supported.",
     "moral_graph": "In a graph with weights, the edges it adds have a weight of 1.",
     "multi_source_dijkstra_path_length": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found". An edge\nwith a weight of NaN is not used.',
