@@ -1,4 +1,7 @@
-__all__ = ["mutual_weight"]
+from graphblas import binary, dtypes, monoid, select, unary
+from graphblas.semiring import any_times, plus_times
+
+__all__ = ["constraint", "effective_size", "mutual_weight"]
 
 
 def mutual_weight(G, u, v):
@@ -9,3 +12,50 @@ def mutual_weight(G, u, v):
     v = key_to_id[v]
     A = G._A
     return A.get(u, v, 0) + A.get(v, u, 0)
+
+
+def _ties(G, mask):
+    """The ties of `G`, the share of its node's total that each is, and the shares in `mask`.
+
+    A tie is the weight between two nodes in both directions. The rows of a node whose only tie is
+    to itself, and of one not in `mask`, are left out of the last matrix.
+    """
+    A = G._A if G._weight is not None else unary.one(G._A).new()
+    if G.is_directed():
+        ties = binary.plus[dtypes.FP64](A | A.T).new()
+    else:
+        ties = A.dup(dtype=dtypes.FP64)  # Doubling each would change no share
+    ties << select.valuene(ties, 0)
+    totals = ties.reduce_rowwise(monoid.plus).new()
+    shares = any_times(unary.minv(totals).new().diag() @ ties).new()
+    tied = select.offdiag(ties).new().reduce_rowwise(monoid.any).new(mask=mask)
+    rows = any_times(unary.one(tied).new().diag() @ shares).new()
+    return ties, shares, rows
+
+
+def constraint(G, *, mask=None):
+    """How much each node's ties are concentrated in a few nodes that are tied to each other.
+
+    This is Burt's constraint. The direction of an edge does not matter. An entry is missing for a
+    node with no ties to others.
+    """
+    _, shares, rows = _ties(G, mask)
+    indirect = plus_times(rows @ shares).new(mask=rows.S)
+    both = binary.plus(rows | indirect).new()
+    return binary.times(both & both).new().reduce_rowwise(monoid.plus).new(name="constraint")
+
+
+def effective_size(G, *, mask=None):
+    """How many neighbors each node has, less how much they are tied to each other.
+
+    This is Burt's effective size: the number of neighbors if no two of them are tied, and 1 if they
+    all are, without weights. The direction of an edge does not matter. An entry is missing for a
+    node with no ties to others.
+    """
+    ties, _, rows = _ties(G, mask)
+    strongest = ties.reduce_rowwise(monoid.max).new()
+    relative = any_times(unary.minv(strongest).new().diag() @ ties).new()
+    redundancy = plus_times(rows @ relative.T).new(mask=rows.S)
+    sizes = unary.one(rows).new().reduce_rowwise(monoid.plus).new(name="effective_size")
+    sizes(binary.minus) << redundancy.reduce_rowwise(monoid.plus)
+    return sizes

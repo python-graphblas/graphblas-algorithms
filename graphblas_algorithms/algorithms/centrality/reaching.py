@@ -12,8 +12,8 @@ def global_reaching_centrality(G):
     The local values are those of `local_reaching_centrality`. The graph has at least two nodes.
     """
     local = np.zeros(len(G))
-    for d, counts in hop_counts(G, reverse=True):
-        local += counts if G.is_directed() else counts / d
+    for d, where, counts in hop_counts(G, reverse=True):
+        local[where] += counts if G.is_directed() else counts / d
     return float((local.max() - local).sum()) / (len(G) - 1) ** 2
 
 

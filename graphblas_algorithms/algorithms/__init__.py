@@ -1,4 +1,5 @@
-from . import exceptions
+from . import bipartite, exceptions
+from .bipartite import is_bipartite
 from .boundary import *
 from .centrality import *
 from .cluster import *
@@ -6,10 +7,13 @@ from .community import *
 from .components import *
 from .core import *
 from .cuts import *
+from .cycles import *
 from .dag import *
 from .distance_measures import *
+from .distance_regular import *
 from .dominating import *
 from .efficiency_measures import *
+from .euler import *
 from .isolate import *
 from .isomorphism import *
 from .link_analysis import *
@@ -18,6 +22,7 @@ from .lowest_common_ancestors import *
 from .operators import *
 from .reciprocity import *
 from .regular import *
+from .richclub import *
 from .shortest_paths import *
 from .simple_paths import *
 from .smetric import *

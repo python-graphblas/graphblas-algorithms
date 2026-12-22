@@ -22,9 +22,9 @@ def closeness_centrality(G, nodes=None, *, wf_improved=True):
     if nodes is None and (weight := equal_weight(G)) is not None:
         hops = np.zeros(n)
         found = np.ones(n)
-        for d, counts in hop_counts(G):
-            hops += d * counts
-            found += counts
+        for d, where, counts in hop_counts(G):
+            hops[where] += d * counts
+            found[where] += counts
         totals << Vector.from_dense(hops * weight)
         reached << Vector.from_dense(found)
     elif nodes is None:
