@@ -1,6 +1,8 @@
+import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
 from graphblas.core.matrix import TransposedMatrix
 from graphblas.core.utils import output_type
+from scipy.sparse import csr_array
 
 from graphblas_algorithms import DiGraph, Graph
 from graphblas_algorithms.classes._utils import drop_unrequested_values
@@ -184,3 +186,12 @@ def as_set(S):
     if S.dtype != dtypes.BOOL:
         return S
     return select.valuene(S, False).new()  # not a mask, which `S.T` does not have
+
+
+def scipy_graph(indptr, indices):
+    """The graph of these CSR arrays, for `scipy.sparse.csgraph` functions that read no weight."""
+    n = len(indptr) - 1
+    # SciPy takes no other type of index.
+    return csr_array(
+        (np.ones(len(indices)), indices.astype(np.int32), indptr.astype(np.int32)), (n, n)
+    )
