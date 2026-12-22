@@ -129,6 +129,7 @@ _ADDITIONAL_DOCS = {
     "full_join": _join(
         _EDGE_DATA, "If either graph has edge data, all edges without it get the value 1."
     ),
+    "get_edge_attributes": _EDGE_DATA,
     "global_reaching_centrality": _UNWEIGHTED,
     "group_closeness_centrality": _UNWEIGHTED,
     "harmonic_centrality": _NEGATIVE,
