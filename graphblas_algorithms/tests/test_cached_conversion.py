@@ -348,8 +348,10 @@ def test_the_preserve_set_is_the_one_networkx_asks_for():
     `preserve_edge_attrs` True means "carry every edge attribute", unless the name has a
     `weight` parameter for the caller to say which; a string names the parameter that decides
     (`edge_boundary`'s `data`). The dict form is a request for `weight` by name (`hits`,
-    `tournament_matrix`). `reverse` is added: 3.6.1 declares no preserving although its result
-    keeps the edge data.
+    `tournament_matrix`). `reverse` and `moral_graph` are added: their results keep the edge
+    data, which NetworkX declares for `reverse` only from 3.7 and not for `moral_graph`. The
+    spanning tree names are added too: they pick edges by `weight`, and give each with all its
+    data.
     """
     from networkx.utils.backends import _registered_algorithms as registry
 
@@ -361,7 +363,8 @@ def test_the_preserve_set_is_the_one_networkx_asks_for():
             continue
         if "weight" not in inspect.signature(func.orig_func).parameters:
             declared.add(name)
-    assert _helper_calls()[1] == declared | {"reverse"}
+    spanning = {f"{m}imum_spanning_{kind}" for m in ("max", "min") for kind in ("edges", "tree")}
+    assert _helper_calls()[1] == declared | {"moral_graph", "reverse"} | spanning
 
 
 def test_the_structural_twin_is_reused_and_leaves_the_weighted_graph_alone():

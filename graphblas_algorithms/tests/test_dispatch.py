@@ -223,10 +223,11 @@ def test_the_attribute_parameters_are_the_ones_the_signatures_name():
 
     Two parameters are spelled like one and are not: `descendants_at_distance` counts hops, and
     `edge_boundary`'s `data` is a real bool. `ego_graph`'s `distance` is one NetworkX does not
-    declare.
+    declare. The spanning trees keep all the data, and read a `weight` that names none of it as 1.
     """
     expected = _attribute_parameters_by_signature()
     del expected["descendants_at_distance"], expected["edge_boundary"]
+    del expected["maximum_spanning_tree"], expected["minimum_spanning_tree"]
     derived = {
         name: _declared(name).attribute_parameters
         for name in dispatcher_functions()
@@ -328,8 +329,12 @@ def every_kind_of_data():
 def operands(name, build):
     """`name`'s arguments with `build()` as the graph, plus what else the name needs."""
     G = build()
-    if name == "reverse":
+    if name in {"moral_graph", "reverse"}:
         return (G.to_directed(),)
+    if name in {"transitive_closure_dag", "transitive_reduction"}:
+        G = G.to_directed()
+        G.remove_edges_from([(u, v) for u, v in G.edges if u > v])
+        return (G,)
     if name in {"disjoint_union", "full_join", "union"}:
         return (G, nx.relabel_nodes(build(), lambda node: f"b{node}"))
     if name in {"compose", "difference", "intersection", "symmetric_difference"}:
@@ -346,7 +351,14 @@ def operands(name, build):
 GRAPH_RETURNING = tuple(
     name for name in sorted(dispatcher_functions()) if _registered_algorithms[name]._returns_graph
 )
-KEEPS_NO_DATA = {"bfs_tree", "complement", "difference", "intersection", "symmetric_difference"}
+KEEPS_NO_DATA = {
+    "bfs_tree",
+    "complement",
+    "difference",
+    "intersection",
+    "symmetric_difference",
+    "transitive_reduction",
+}
 KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA)
 
 
