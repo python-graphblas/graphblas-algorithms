@@ -92,6 +92,7 @@ CALLS = {
     "boundary_expansion": ("undirected", ([0, 1],)),
     # The tournament is the kind without an isolated node: eccentricity, and the names read
     # off it, raise on a graph in pieces.
+    "butterflies": ("cycle", ()),
     "center": ("tournament", ()),
     "closeness_centrality": ("undirected", ()),
     "clustering": ("undirected", ()),
@@ -102,6 +103,7 @@ CALLS = {
     "compose": ("undirected", (SECOND,)),
     "conductance": ("undirected", ([0, 1], [2, 3])),
     "connected_components": ("undirected", ()),
+    "constraint": ("undirected", ()),
     "core_number": ("undirected", ()),
     "cut_size": ("undirected", ([0, 1], [2, 3])),
     "dag_longest_path": ("dag", ()),
@@ -119,6 +121,7 @@ CALLS = {
     "edge_betweenness_centrality_subset": ("undirected", ([0, 1], [2, 3])),
     "edge_boundary": ("undirected", ([0, 1], [2, 3], True)),
     "edge_expansion": ("undirected", ([0, 1], [2, 3])),
+    "effective_size": ("undirected", ()),
     "efficiency": ("undirected", (0, 2)),
     "ego_graph": ("undirected", (0,)),
     "eigenvector_centrality": ("undirected", ()),
@@ -209,6 +212,7 @@ CALLS = {
     # Unweighted: NetworkX 3.6.1 does not ask for `reverse`'s edge data, so a weighted graph
     # is declined there and answered on 3.7; the version is not what these tests are about.
     "reverse": ("plain directed", ()),
+    "robins_alexander_clustering": ("cycle", ()),
     "s_metric": ("undirected", ()),
     "schultz_index": ("undirected", ()),
     "score_sequence": ("tournament", ()),
@@ -222,6 +226,7 @@ CALLS = {
     "topological_sort": ("dag", ()),
     "tournament_matrix": ("tournament", ()),
     "transitivity": ("undirected", ()),
+    "triadic_census": ("directed", ()),
     "triangles": ("undirected", ()),
     "union": ("undirected", (SECOND_DISJOINT,)),
     "volume": ("undirected", ([0, 1],)),

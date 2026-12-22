@@ -23,6 +23,7 @@ _NOT_EXTRA = {
 # The generated files list them on every version, so they do not depend on which NetworkX ran
 # the generators; an older NetworkX never asks this backend for a name it does not have.
 _ADDED_IN = {
+    "butterflies": "3.7",
     "is_cover": "3.7",
     "overlapping_modularity": "3.7",
 }
@@ -58,6 +59,11 @@ _USEBOUNDS = (
     "weights or with integer weights, and never elsewhere."
 )
 
+_ISOLATED = (
+    "A node with no neighbor but itself, in either direction, is isolated and gets nan,\n"
+    "whether or not ``nodes`` is given."
+)
+
 _CHANGES = "A change to the graph while the result is being read is not noticed."
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
@@ -81,8 +87,10 @@ _ADDITIONAL_DOCS = {
         "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
         "`sort_neighbors` is left to NetworkX."
     ),
+    "butterflies": "Self-loops are ignored.",
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
+    "constraint": _ISOLATED,
     "color": "Returns a two-coloring that may differ from NetworkX's.",
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _USEBOUNDS,
@@ -92,6 +100,11 @@ _ADDITIONAL_DOCS = {
     "edge_betweenness_centrality_subset": (
         "``weight`` is not supported. Each edge's score is its share of the shortest paths, which\n"
         "NetworkX sometimes splits equally among a node's edges."
+    ),
+    "effective_size": (
+        f"{_ISOLATED}\n"
+        "Without ``nodes``, NetworkX 3.7 and earlier normalize the weights of a weighted or\n"
+        "directed graph wrongly, so values differ."
     ),
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
@@ -112,6 +125,7 @@ _ADDITIONAL_DOCS = {
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _USEBOUNDS,
     "radius": _USEBOUNDS,
+    "robins_alexander_clustering": "Self-loops are ignored. Directed graphs are not supported.",
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "topological_generations": _CHANGES,
     "topological_sort": _CHANGES,

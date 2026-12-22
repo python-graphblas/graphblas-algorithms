@@ -125,12 +125,15 @@ dispatch pattern shown above.
 ```
 graphblas_algorithms.nxapi
 ├── bipartite
-│   └── basic
-│       ├── color
-│       ├── density
-│       ├── is_bipartite
-│       ├── is_bipartite_node_set
-│       └── sets
+│   ├── basic
+│   │   ├── color
+│   │   ├── density
+│   │   ├── is_bipartite
+│   │   ├── is_bipartite_node_set
+│   │   └── sets
+│   └── cluster
+│       ├── butterflies
+│       └── robins_alexander_clustering
 ├── boundary
 │   ├── edge_boundary
 │   └── node_boundary
@@ -307,6 +310,8 @@ graphblas_algorithms.nxapi
 ├── smetric
 │   └── s_metric
 ├── structuralholes
+│   ├── constraint
+│   ├── effective_size
 │   └── mutual_weight
 ├── tournament
 │   ├── is_tournament
@@ -325,7 +330,8 @@ graphblas_algorithms.nxapi
 │       ├── is_forest
 │       └── is_tree
 ├── triads
-│   └── is_triad
+│   ├── is_triad
+│   └── triadic_census
 └── wiener
     ├── gutman_index
     ├── hyper_wiener_index
