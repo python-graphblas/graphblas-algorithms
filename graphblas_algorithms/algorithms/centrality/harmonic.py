@@ -31,7 +31,7 @@ def harmonic_centrality(G, nbunch=None, sources=None):
         sums = np.zeros(n)
         ids = None if sources is None else G.list_to_ids(sources)
         for d, where, counts in hop_counts(G, ids):
-            sums[where] += counts / (d * weight)
+            sums[where] += counts / (d * float(weight))
         result << select.valuene(Vector.from_dense(sums), 0)
     else:
         for _ids, D in distance_batches(G, sources, dtype=float):
