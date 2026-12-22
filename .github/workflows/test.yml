@@ -14,92 +14,72 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: pytest (${{ matrix.os }}, py${{ matrix.python-version }}, nx${{ matrix.networkx-version }})
-    runs-on: ${{ matrix.os }}
+  # One quick job goes first, so that a broken change does not start all the others. Its steps are
+  # written once, here; the `&` names are YAML anchors, which the jobs below reuse with `*`.
+  first:
+    name: pytest first (ubuntu-latest, py${{ matrix.python }}, nx${{ matrix.networkx }})
+    runs-on: ubuntu-latest
     # A hang would otherwise hold the runner for GitHub's default of 6 hours.
-    timeout-minutes: 90
-    defaults:
+    timeout-minutes: 60
+    defaults: &login_shell
       run:
         shell: bash -l {0}
     strategy:
-      # One failing cell should not cancel the others.
-      fail-fast: false
       matrix:
-        os: ["ubuntu-latest", "macos-latest", "windows-latest"]
-        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
-        # The NetworkX floor (3.6, at its last patch) and the newest release.
-        networkx-version: ["3.6.1", "latest"]
-        exclude:
-          # NetworkX 3.7 requires Python 3.12, so "latest" would be 3.6.1 again.
-          - python-version: "3.11"
-            networkx-version: "latest"
-          # The floor is tested on the oldest and the middle Python; the rest get the newest release.
-          - python-version: "3.12"
-            networkx-version: "3.6.1"
-          - python-version: "3.14"
-            networkx-version: "3.6.1"
-          - python-version: "3.15"
-            networkx-version: "3.6.1"
-        include:
-          # Additional architectures, at one Python version to limit the cost.
-          - os: macos-15-intel
-            python-version: "3.13"
-            networkx-version: "3.6.1"
-          - os: ubuntu-24.04-arm
-            python-version: "3.13"
-            networkx-version: "3.6.1"
-    steps:
-      - name: Checkout
+        python: ["3.13"]
+        networkx: ["latest"]
+    steps: &test_steps
+      - &checkout
+        name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Setup mamba
+      - &setup_mamba
+        name: Setup mamba
         uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
         id: setup_mamba
-        # Takes up to 16 minutes on Windows and has been seen to hang on macOS. Time out, then fall
-        # back to conda.
-        timeout-minutes: 30
+        # Usually under two minutes. It has taken 16 on Windows and has hung on macOS, so time out
+        # and fall back to conda.
+        timeout-minutes: 20
         continue-on-error: true
         with:
           miniforge-variant: Miniforge3
           miniforge-version: latest
           use-mamba: true
-          python-version: ${{ matrix.python-version }}
+          python-version: ${{ matrix.python }}
           channels: conda-forge
           channel-priority: strict
           activate-environment: graphblas
-      - name: Setup conda
+      - &setup_conda
+        name: Setup conda
         uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
-        id: setup_conda
-        # A timed-out step also has the outcome "failure".
-        if: steps.setup_mamba.outcome == 'failure'
-        timeout-minutes: 30
-        continue-on-error: false
+        if: steps.setup_mamba.outcome != 'success'
+        timeout-minutes: 20
         with:
           auto-update-conda: true
-          python-version: ${{ matrix.python-version }}
+          python-version: ${{ matrix.python }}
           channels: conda-forge
           channel-priority: strict
           activate-environment: graphblas
-      - name: Install dependencies
+      - &install
+        name: Install dependencies
         timeout-minutes: 15
         run: |
-          if [ "${{ matrix.networkx-version }}" = "latest" ]; then
+          if [ "${{ matrix.networkx }}" = "latest" ]; then
             nx=networkx
           else
-            nx=networkx=${{ matrix.networkx-version }}
+            nx=networkx=${{ matrix.networkx }}
           fi
           # conda, not mamba: on Windows the action's bash wrapper for mamba runs `cmd.exe /C`,
           # which Git Bash rewrites to `cmd.exe C:/`, so the install silently does nothing.
+          # pytest-mpl brings matplotlib, which NetworkX's drawing tests need.
           for attempt in 1 2 3; do
             conda install python-suitesparse-graphblas scipy pandas donfig pyyaml numpy python-graphblas \
-              pytest-cov pytest-randomly pytest-xdist "$nx" rich setuptools && break
+              pytest-cov pytest-randomly pytest-mpl pytest-xdist "$nx" rich setuptools && break
             [ "$attempt" = 3 ] && exit 1
             echo "conda install failed (attempt $attempt); retrying" >&2; sleep $((attempt * 30))
           done
-            # matplotlib lxml pygraphviz pydot sympy  # Extra networkx deps we don't need yet
           pip install -e . --no-deps
       - name: pytest
         timeout-minutes: 30
@@ -107,79 +87,59 @@ jobs:
           # The custom shell has no -e, so a failing pytest would otherwise hide behind `coverage xml`.
           set -e
           python -c 'import sys, graphblas_algorithms; assert "networkx" not in sys.modules'
-          coverage run --branch -m pytest --color=yes -v
-          coverage report
-          coverage xml
+          pytest --color=yes -v -n auto --cov --cov-report=term --cov-report=xml
       # act, which runs these workflows locally, sets ACT; GitHub does not.
-      - name: Coverage
+      - &coverage
+        name: Coverage
         if: ${{ !env.ACT }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
 
+  test:
+    name: pytest (${{ matrix.os }}, py${{ matrix.python }}, nx${{ matrix.networkx }})
+    needs: first
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults: *login_shell
+    strategy:
+      # One failing cell should not cancel the others.
+      fail-fast: false
+      matrix:
+        # Linux runs every Python. macOS and Windows run the oldest and the newest, to catch
+        # platform bugs: macOS runners are scarce, so jobs there wait the longest and are sometimes
+        # never given one. The oldest Python gets our NetworkX floor (3.6, at its last patch).
+        include:
+          - { os: ubuntu-latest, python: "3.11", networkx: "3.6.1" }
+          - { os: ubuntu-latest, python: "3.12", networkx: "latest" }
+          - { os: ubuntu-latest, python: "3.14", networkx: "latest" }
+          - { os: ubuntu-latest, python: "3.15", networkx: "latest" }
+          - { os: ubuntu-24.04-arm, python: "3.14", networkx: "latest" }
+          - { os: macos-latest, python: "3.11", networkx: "3.6.1" }
+          - { os: macos-latest, python: "3.15", networkx: "latest" }
+          - { os: windows-latest, python: "3.11", networkx: "3.6.1" }
+          - { os: windows-latest, python: "3.15", networkx: "latest" }
+    steps: *test_steps
+
   networkx:
     # Linux and Python 3.13 only: the suite is slow and tests the dispatch layer, not the platform.
-    name: NetworkX suite through the backend (nx${{ matrix.networkx-version }})
+    name: NetworkX suite through the backend (nx${{ matrix.networkx }})
+    needs: first
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    defaults:
-      run:
-        shell: bash -l {0}
+    timeout-minutes: 60
+    defaults: *login_shell
     strategy:
       fail-fast: false
       matrix:
-        networkx-version: ["3.6.1", "latest"]
+        python: ["3.13"]
+        networkx: ["3.6.1", "latest"]
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Setup mamba
-        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
-        id: setup_mamba
-        # Takes up to 16 minutes on Windows and has been seen to hang on macOS. Time out, then fall
-        # back to conda.
-        timeout-minutes: 30
-        continue-on-error: true
-        with:
-          miniforge-variant: Miniforge3
-          miniforge-version: latest
-          use-mamba: true
-          python-version: "3.13"
-          channels: conda-forge
-          channel-priority: strict
-          activate-environment: graphblas
-      - name: Setup conda
-        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
-        # A timed-out step also has the outcome "failure".
-        if: steps.setup_mamba.outcome == 'failure'
-        timeout-minutes: 30
-        continue-on-error: false
-        with:
-          auto-update-conda: true
-          python-version: "3.13"
-          channels: conda-forge
-          channel-priority: strict
-          activate-environment: graphblas
-      - name: Install dependencies
-        timeout-minutes: 15
-        run: |
-          if [ "${{ matrix.networkx-version }}" = "latest" ]; then
-            nx=networkx
-          else
-            nx=networkx=${{ matrix.networkx-version }}
-          fi
-          # pytest-mpl brings matplotlib, which NetworkX's drawing tests need.
-          for attempt in 1 2 3; do
-            conda install python-suitesparse-graphblas scipy pandas donfig pyyaml numpy python-graphblas \
-              pytest-cov pytest-randomly pytest-mpl pytest-xdist "$nx" && break
-            [ "$attempt" = 3 ] && exit 1
-            echo "conda install failed (attempt $attempt); retrying" >&2; sleep $((attempt * 30))
-          done
-          pip install -e . --no-deps
+      - *checkout
+      - *setup_mamba
+      - *setup_conda
+      - *install
       - name: NetworkX test suite
-        timeout-minutes: 60
+        timeout-minutes: 30
         id: nx_suite
         run: |
           # The runner adds no pipefail to a custom shell, and `tee` would set the step's status.
@@ -207,8 +167,4 @@ jobs:
           if [ "$SUITE_OUTCOME" != "success" ]; then
             echo "::error::NetworkX suite did not pass on networkx $nxv: $summary"
           fi
-      - name: Coverage
-        if: ${{ !env.ACT }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
+      - *coverage
