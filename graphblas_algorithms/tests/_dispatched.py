@@ -140,6 +140,7 @@ CALLS = {
     # Unweighted: the backend declines a full_join with edge data (NetworkX builds it).
     "full_join": ("plain", (SECOND_DISJOINT,)),
     "generalized_degree": ("undirected", ()),
+    "girth": ("undirected", ()),
     "global_efficiency": ("undirected", ()),
     "google_matrix": ("undirected", ()),
     "group_closeness_centrality": ("undirected", ([0, 1],)),
@@ -157,6 +158,7 @@ CALLS = {
     "in_degree_centrality": ("directed", ()),
     "inter_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "intersection": ("plain", (SECOND,)),
+    "intersection_array": ("cycle", ()),
     "intra_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "is_arborescence": ("dag", ()),
     "is_bipartite": ("cycle", ()),
@@ -164,6 +166,7 @@ CALLS = {
     "is_branching": ("dag", ()),
     "is_connected": ("undirected", ()),
     "is_cover": ("undirected", ([{0, 1, 2}, {2, 3, 4}],)),
+    "is_distance_regular": ("cycle", ()),
     "is_directed_acyclic_graph": ("dag", ()),
     "is_dominating_set": ("undirected", ([0, 1],)),
     "is_eulerian": ("cycle", ()),
@@ -174,6 +177,7 @@ CALLS = {
     "is_regular": ("undirected", ()),
     "is_semieulerian": ("cycle", ()),
     "is_simple_path": ("undirected", ([0, 1, 2],)),
+    "is_strongly_regular": ("cycle", ()),
     "is_tournament": ("tournament", ()),
     "is_tree": ("undirected", ()),
     "is_triad": ("tournament", ()),
@@ -217,6 +221,7 @@ CALLS = {
     "radius": ("tournament", ()),
     "reciprocity": ("directed", ()),
     "resource_allocation_index": ("undirected", ([(0, 1), (0, 4)],)),
+    "rich_club_coefficient": ("undirected", (False,)),  # `normalized=True` is not supported
     # Unweighted: NetworkX 3.6.1 does not ask for `reverse`'s edge data, so a weighted graph
     # is declined there and answered on 3.7; the version is not what these tests are about.
     "reverse": ("plain directed", ()),
