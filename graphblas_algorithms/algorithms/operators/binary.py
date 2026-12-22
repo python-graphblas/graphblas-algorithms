@@ -125,7 +125,9 @@ def intersection(G, H, *, name="intersection"):
 
 
 def difference(G, H, *, name="difference"):
-    _check_kinds(G, H)
+    if not G.is_directed():
+        # A directed G may lose the edges an undirected H has in either direction.
+        _check_kinds(G, H)
     if G._key_to_id.keys() != H._key_to_id.keys():
         raise GraphBlasAlgorithmException("Node sets of graphs not equal")
     B = _aligned(G, H)
