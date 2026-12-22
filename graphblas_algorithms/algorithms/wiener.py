@@ -25,7 +25,8 @@ def wiener_index(G):
         return _total(G, lambda ids, D: _sum(D)) / 2
     total = 0
     for _ids, D in distance_batches(G):
-        if abs(D.reduce_scalar(monoid.plus["FP64"]).get(0)) >= 2**62:
+        is_integer = D.dtype.np_type.kind in "iu"
+        if is_integer and abs(D.reduce_scalar(monoid.plus["FP64"]).get(0)) >= 2**62:
             raise OverflowError(f"integer lengths could sum to 2**63, {_ADVICE}")
         total += _sum(D)
     return total
