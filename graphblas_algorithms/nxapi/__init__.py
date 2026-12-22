@@ -8,6 +8,7 @@ from .cluster import *
 from .coloring import *
 from .community import *
 from .components import *
+from .connectivity import k_edge_components, k_edge_subgraphs
 from .convert import *
 from .convert_matrix import *
 from .core import *
@@ -47,15 +48,18 @@ from .tree import *
 from .triads import *
 from .tournament import is_tournament
 from .vitality import *
+from .voronoi import *
 from .walks import *
 from .wiener import *
 
+from . import approximation
 from . import bipartite
 from . import centrality
 from . import cluster
 from . import coloring
 from . import community
 from . import components
+from . import connectivity
 from . import efficiency_measures
 from . import generators
 from . import isomorphism
