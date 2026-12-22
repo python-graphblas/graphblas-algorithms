@@ -286,6 +286,8 @@
       
         
       
+        
+      
     
     
     
@@ -588,6 +590,33 @@
     
   
   Performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  What is new
 
     
   </span>
@@ -1213,8 +1242,9 @@ floats, or use <code>backend="networkx"</code>. The limits are:</p>
 </ul>
 <h2 id="negative-weights">Negative weights<a class="headerlink" href="#negative-weights" title="Permanent link">&para;</a></h2>
 <p>Where NetworkX uses Dijkstra's algorithm, which cannot handle negative edges, some functions here use
-Bellman-Ford, which can. They answer where NetworkX raises <code>ValueError: Contradictory
-paths found</code>. A negative cycle is an error in both.</p>
+Bellman-Ford, which can. They answer where NetworkX raises <code>ValueError: Contradictory paths found</code>.</p>
+<p>With a negative cycle there is no shortest path, and the backend raises an error. NetworkX's Dijkstra may
+be done before it meets the cycle, and then it answers.</p>
 <h2 id="nan-and-infinite-weights">NaN and infinite weights<a class="headerlink" href="#nan-and-infinite-weights" title="Permanent link">&para;</a></h2>
 <p>Functions that add up lengths do not use an edge whose weight is NaN, as if it were not there: shortest
 paths, closeness, harmonic and betweenness centrality, eccentricity, the Wiener index and the like. If it
