@@ -9,6 +9,8 @@ import warnings
 import networkx as nx
 import pytest
 
+import graphblas_algorithms as ga
+
 
 @pytest.fixture(autouse=True)
 def _quiet_cache_warning():
@@ -61,3 +63,13 @@ def test_data_true_after_a_conversion_that_kept_another_attribute():
     assert boundary(G, [0], [1, 2], True, backend="graphblas") == boundary(
         attributed("cost"), [0], [1, 2], True
     )
+
+
+@pytest.mark.parametrize("data", [True, False, "weight", "other", None, 0, ""])
+@pytest.mark.parametrize("weight", [1, 2.5])
+def test_any_data_but_true_and_false_names_an_attribute(data, weight):
+    """On a backend graph, whose values are read only under the name they came from."""
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, weight), (1, 2, weight)])
+    H = ga.Graph.from_networkx(G, weight="weight")
+    assert boundary(H, [1], data=data, default=7) == boundary(G, [1], data=data, default=7)

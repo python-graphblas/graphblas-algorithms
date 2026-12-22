@@ -68,17 +68,19 @@ def test_a_weighted_graph_comes_back_with_its_values_under_their_name(attr):
 
 
 @pytest.mark.parametrize("cls", ["Graph", "DiGraph"])
-def test_a_graph_built_from_a_matrix_is_structural_unless_named(cls):
+def test_a_graph_built_from_a_matrix_names_its_values(cls):
     import graphblas as gb
 
     import graphblas_algorithms as ga
 
     A = gb.Matrix.from_coo([0, 1], [1, 0], [2.5, 2.5], nrows=2, ncols=2)
-    bare = getattr(ga, cls)(A).to_networkx()
-    named = getattr(ga, cls)(A, weight="cost").to_networkx()
-    assert bare.number_of_edges() == named.number_of_edges() > 0
-    assert all(not data for *_e, data in bare.edges(data=True))
-    assert all(data == {"cost": 2.5} for *_e, data in named.edges(data=True))
+    for kwargs, data in [
+        ({}, {"weight": 2.5}),
+        ({"weight": "cost"}, {"cost": 2.5}),
+        ({"weight": None}, {}),
+    ]:
+        G = getattr(ga, cls)(A, **kwargs).to_networkx()
+        assert all(held == data for *_e, held in G.edges(data=True))
 
 
 @pytest.mark.parametrize("cls", ["Graph", "DiGraph"])
@@ -225,6 +227,16 @@ def test_inputs_that_disagree_about_the_weight_are_declined(name):
             getattr(Dispatcher, name)(A, B)
 
 
+def test_the_undirected_class_refuses_a_directed_graph():
+    """It kept the one-way edges, so `in_degree_centrality` gave the out-degrees."""
+    import graphblas_algorithms as ga
+
+    G = nx.DiGraph([(0, 1), (0, 2)])
+    with pytest.raises(TypeError, match=r"use DiGraph\.from_networkx"):
+        ga.Graph.from_networkx(G)
+    assert ga.Graph.from_networkx(nx.Graph(G))._A.nvals == 4
+
+
 def test_full_join_of_weighted_graphs_is_declined():
     """NetworkX gives the edges it adds no data, so the result has two kinds of edge."""
     A = weighted([(0, 1, 2.0)])
@@ -322,7 +334,7 @@ def test_mixed_int_and_float_weights_come_back_as_floats(name):
     [
         ([1, 2], [1, 2]),
         ([1.0, 2.5], [1.0, 2.5]),
-        ([True, False], [True, False]),
+        ([True, False], [1, 0]),
         ([1, 2.5], [1.0, 2.5]),
         ([2**62 + 1, 2], [2**62 + 1, 2]),
         ([True, 2], [1, 2]),
