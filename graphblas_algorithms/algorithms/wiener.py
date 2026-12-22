@@ -16,68 +16,58 @@ __all__ = ["gutman_index", "hyper_wiener_index", "schultz_index", "wiener_index"
 def wiener_index(G):
     """The sum of the lengths over ordered pairs of nodes, halved on an undirected graph.
 
-    Infinite unless every node reaches every node. Integer lengths are summed exactly, as
-    NetworkX sums its Python integers, so the result is an int on a directed graph and a float
-    otherwise. Raises OverflowError rather than let a source's sum of integer lengths reach
-    2**63 in 64 bits.
+    Infinite unless every node reaches every node. A directed graph's integer lengths have an
+    integer sum, and OverflowError is raised rather than let it wrap at 2**63.
     """
     if not _connected(G):
         return math.inf
-    total = _total(G, lambda ids, D, check: check(D.reduce_rowwise(monoid.plus), 1))
-    return total if G.is_directed() else total / 2
+    if not G.is_directed():
+        return _total(G, lambda ids, D: _sum(D)) / 2
+    total = 0
+    for _ids, D in distance_batches(G):
+        is_integer = D.dtype.np_type.kind in "iu"
+        if is_integer and abs(D.reduce_scalar(monoid.plus["FP64"]).get(0)) >= 2**62:
+            raise OverflowError(f"integer lengths could sum to 2**63, {_ADVICE}")
+        total += _sum(D)
+    return total
 
 
 def hyper_wiener_index(G):
     """Half the sum of `d + d**2` over the lengths `d` between ordered pairs of nodes.
 
-    Infinite unless the graph is connected; integer lengths are summed exactly.
+    Infinite unless the graph is connected.
     """
     if not _connected(G):
         return math.inf
-
-    def rows(ids, D, check):
-        terms = binary.plus(D & binary.times(D & D).new()).new()
-        return check(terms.reduce_rowwise(monoid.plus), 2)
-
-    return _total(G, rows) / 2
+    return _total(G, lambda ids, D: _sum(D) + _sum(binary.times(D & D).new())) / 2
 
 
 def schultz_index(G):
     """Half the sum of `d(u, v) * (deg(u) + deg(v))` over ordered pairs of nodes.
 
     A degree counts edges, a self-loop twice, however the lengths are measured, as NetworkX
-    counts it. Infinite unless the graph is connected; integer lengths are summed exactly.
+    counts it. Infinite unless the graph is connected.
     """
     if not _connected(G):
         return math.inf
+    # The lengths are symmetric, so each of the two terms sums to the same.
     degrees = undirected_degrees(G)
-    per_node = degrees.to_dense(fill_value=0)
-
-    def rows(ids, D, check):
-        # `deg(u)` times the sum of `d(u, v)`, plus the sum of `d(u, v) * deg(v)`.
-        lengths = check(D.reduce_rowwise(monoid.plus), 1)
-        weighted = check(plus_times(D @ degrees), 1, scale=int(per_node.max(initial=0)))
-        return [a * b + c for a, b, c in zip(_items(per_node[ids]), lengths, weighted, strict=True)]
-
-    return _total(G, rows) / 2
+    return _total(G, lambda ids, D: plus_times(D @ degrees).new().reduce(monoid.plus).get(0.0))
 
 
 def gutman_index(G):
     """Half the sum of `d(u, v) * deg(u) * deg(v)` over ordered pairs of nodes.
 
-    Degrees as for `schultz_index`. Infinite unless the graph is connected; integer lengths are
-    summed exactly.
+    Degrees as for `schultz_index`. Infinite unless the graph is connected.
     """
     if not _connected(G):
         return math.inf
     degrees = undirected_degrees(G)
-    per_node = degrees.to_dense(fill_value=0)
 
-    def rows(ids, D, check):
-        weighted = check(plus_times(D @ degrees), 1, scale=int(per_node.max(initial=0)))
-        return [a * b for a, b in zip(_items(per_node[ids]), weighted, strict=True)]
+    def term(ids, D):
+        return plus_times(degrees[ids].new() @ plus_times(D @ degrees).new()).get(0.0)
 
-    return _total(G, rows) / 2
+    return _total(G, term) / 2
 
 
 def _connected(G):
@@ -90,34 +80,10 @@ def _connected(G):
     return all(_bfs_plain(G, source, transpose=t).nvals == n for t in directions)
 
 
-def _total(G, rows):
-    """The sum, over the batches of every source, of the per-source values `rows` lists.
-
-    `rows(ids, D, check)` gets a batch and `check`, which turns a Vector of per-source sums of
-    terms in `D` into Python numbers, raising OverflowError first where an integer sum could
-    have wrapped. Integers are added as Python ints, so the total is exact.
-    """
-    n = len(G)
-    total = 0
-    for ids, D in distance_batches(G):
-        if D.dtype.np_type.kind in "iu":
-            longest = max(D.reduce_scalar(monoid.max).get(0), -D.reduce_scalar(monoid.min).get(0))
-        else:
-            longest = None
-
-        def check(sums, power, *, scale=1, longest=longest):
-            # A per-source sum adds up to `n` terms of at most `scale * longest**power`.
-            if longest is not None and n * scale * longest**power >= 2**63:
-                raise OverflowError(
-                    f"integer lengths up to {longest} between {n} nodes could make a sum of "
-                    f"them reach 2**63, {_ADVICE}"
-                )
-            return _items(sums.new().to_dense(fill_value=0))
-
-        total += sum(rows(ids, D, check))
-    return total
+def _total(G, term):
+    """The sum of `term(ids, D)` over the batches of sources `ids`, the lengths `D` in floats."""
+    return sum(term(ids, D) for ids, D in distance_batches(G, dtype=float))
 
 
-def _items(array):
-    """Python numbers: ints stay exact when multiplied and added."""
-    return array.tolist()
+def _sum(D):
+    return D.reduce_scalar(monoid.plus).get(0)
