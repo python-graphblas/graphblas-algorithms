@@ -27,8 +27,8 @@ def connected_components(G):
 
 
 def number_connected_components(G):
-    """How many connected parts an undirected graph falls into.
+    """The number of connected components: the separate parts that an undirected graph falls into.
 
-    A node without edges is a part of its own.
+    A node without edges is one by itself.
     """
     return _labels.count_roots(_labels.component_labels(G._A))

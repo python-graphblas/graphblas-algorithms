@@ -36,9 +36,10 @@ def is_strongly_connected(G):
 
 
 def number_strongly_connected_components(G):
-    """How many groups a directed graph has in which every node reaches every other.
+    """The number of strongly connected components of a directed graph.
 
-    The groups are as large as can be, and a node on no cycle is one of its own.
+    They are the largest groups in which every node reaches every other. A node on no cycle is one
+    by itself.
     """
     return _labels.count_roots(_labels.strong_component_labels(G._A))
 

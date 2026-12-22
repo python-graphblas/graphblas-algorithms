@@ -208,7 +208,7 @@ def single_source_bellman_ford_path_length(
 
 
 def bellman_ford_path_length(G, source, target):
-    """The least total weight of a path from `source` to `target`, both labels.
+    """The least total weight of a path from `source` to `target`, both labels, as a number.
 
     Raises NoPath if there is no path. What `single_source_bellman_ford_path_length` says of
     negative, NaN and large weights holds here too.
@@ -241,7 +241,7 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
         The labels of the nodes to start from, by default all.
     dtype : dtype, optional
         The type to add in, by default the weights' own, or INT64 if they are integers. A
-        floating-point type cannot overflow, for a caller whose answer is a float.
+        floating-point type never raises OverflowError.
     cutoff : number, optional
         Leave out the lengths greater than this. A node's length to itself is always there.
     """

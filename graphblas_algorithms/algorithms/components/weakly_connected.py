@@ -19,5 +19,8 @@ def weakly_connected_components(G):
 
 
 def number_weakly_connected_components(G):
-    """How many connected parts a directed graph has if the direction of edges is ignored."""
+    """The number of weakly connected components: the separate parts a directed graph falls into.
+
+    The direction of edges is ignored, and a node without edges is one by itself.
+    """
     return _labels.count_roots(_labels.component_labels(G._A, directed=True))

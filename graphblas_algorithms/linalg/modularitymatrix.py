@@ -35,7 +35,11 @@ def directed_modularity_matrix(
 ):
     """How many more edges go from each node to each other than their degrees make likely.
 
-    As `modularity_matrix`, but entry `[i, j]` is `A[i, j] - k_out[i] * k_in[j] / k_out.sum()`.
+    Entry `[i, j]` is `A[i, j] - k_out[i] * k_in[j] / k_out.sum()`, where `k_out` holds the sum of
+    each row of `A` and `k_in` of each column: a node's degrees, or with `is_weighted` its sums of
+    weights. The result is a float Matrix with an entry wherever `i` has outgoing edges and `j`
+    incoming ones; a missing entry is 0. All are NaN if `k_out` adds up to 0. `nodelist` is as for
+    `laplacian_matrix`.
     """
     k_out, A = _laplacian_helper(G, nodelist, is_weighted)
     k_in = A.reduce_columnwise(monoid.plus[k_out.dtype]).new(name="k_in")
