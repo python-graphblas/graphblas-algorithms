@@ -47,3 +47,13 @@ def test_is_edge_cover():
         cover = [(rng.choice(nodes), rng.choice(nodes)) for _ in range(rng.randrange(6))]
         expected, native, converted = calls("is_edge_cover", G, cover)
         assert native == converted == expected
+
+
+def test_is_connected_dominating_set():
+    rng = random.Random(2)
+    for _ in range(300):
+        G = random_graph(rng)
+        nodes = [*G, 101]
+        chosen = rng.sample(nodes, rng.randrange(len(nodes) + 1))
+        expected, native, converted = calls("is_connected_dominating_set", G, chosen)
+        assert native == converted == expected

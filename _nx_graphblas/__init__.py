@@ -149,6 +149,7 @@ _functions = (
     "is_bipartite_node_set",
     "is_branching",
     "is_connected",
+    "is_connected_dominating_set",
     "is_cover",
     "is_directed_acyclic_graph",
     "is_distance_regular",

@@ -205,6 +205,7 @@ CALLS = {
     "is_connected": ("undirected", ()),
     "is_cover": ("undirected", ([{0, 1, 2}, {2, 3, 4}],)),
     "is_distance_regular": ("cycle", ()),
+    "is_connected_dominating_set": ("undirected", ([0, 1],)),
     "is_directed_acyclic_graph": ("dag", ()),
     "is_dominating_set": ("undirected", ([0, 1],)),
     "is_empty": ("undirected", ()),
