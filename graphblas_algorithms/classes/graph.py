@@ -210,6 +210,7 @@ class Graph:
     _cacheit = _utils._cacheit
     renumber_key_to_id = _utils.renumber_key_to_id
     subgraph_of = _utils.subgraph_of
+    _relabeled = _utils._relabeled
 
     # NetworkX methods
     def to_directed_class(self):

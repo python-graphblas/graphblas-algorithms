@@ -31,6 +31,7 @@ from .moral import *
 from .operators import *
 from .reciprocity import *
 from .regular import *
+from .relabel import *
 from .richclub import *
 from .shortest_paths import *
 from .simple_paths import *

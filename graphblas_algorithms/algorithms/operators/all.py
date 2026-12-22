@@ -8,7 +8,6 @@ from ..exceptions import GraphBlasAlgorithmException
 from .binary import (
     _check_kinds,
     _merge_attrs,
-    _relabeled,
     _renamed,
     _shared_weight,
     _weighed,
@@ -86,7 +85,7 @@ def disjoint_union_all(graphs, *, name="disjoint_union_all"):
     relabeled = []
     n = 0
     for G in graphs:
-        relabeled.append(_relabeled(G, range(n, n + len(G))))
+        relabeled.append(G._relabeled(range(n, n + len(G))))
         n += len(G)
     return union_all(relabeled, name=name)
 
