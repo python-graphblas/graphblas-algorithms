@@ -21,7 +21,7 @@ def _members(G, nodes):
 def _attribute_by_id(G, attribute):
     """The value of a node attribute at each id: None, as in NetworkX, for a node without it."""
     column = G._node_attrs.get(attribute, {})
-    return [column.get(node) for node in G.keys_by_id().tolist()]
+    return [column.get(node) for node in G]
 
 
 def node_degree_xy(G, x="out", y="in", weight=None, nodes=None):

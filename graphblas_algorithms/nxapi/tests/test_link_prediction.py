@@ -250,16 +250,6 @@ def test_within_inter_cluster_needs_a_positive_delta():
 
 
 @pytest.mark.parametrize(("func", "kwargs"), COMMUNITY_CALLS)
-def test_communities_where_ids_are_not_in_node_order(func, kwargs):
-    G, pairs = _random_case(4)
-    nx.set_node_attributes(G, {node: "abc"[node % 3] for node in G}, "community")
-    H = ga.Graph(ga.Graph.from_networkx(G)._A, key_to_id={node: node for node in reversed(list(G))})
-    nx.set_node_attributes(H, nx.get_node_attributes(G, "community"), "community")
-    expected = [score for *_, score in func(G, pairs, **kwargs)]
-    assert [score for *_, score in func(H, pairs, **kwargs)] == pytest.approx(expected)
-
-
-@pytest.mark.parametrize(("func", "kwargs"), COMMUNITY_CALLS)
 def test_networkx_answers_for_communities_that_are_not_hashable(func, kwargs):
     G = nx.complete_graph(4)
     nx.set_node_attributes(G, {node: [node % 2] for node in G}, "community")

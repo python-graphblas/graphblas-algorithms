@@ -1,6 +1,7 @@
 import networkx as nx
+import numpy as np
 import pytest
-from graphblas import Vector
+from graphblas import Matrix, Vector
 
 import graphblas_algorithms as ga
 
@@ -64,3 +65,46 @@ def test_a_volume_has_the_type_of_the_degrees_and_not_of_the_set(dtype, weighted
     G = ga.Graph.from_networkx(nx.path_graph(4))
     rv = ga.algorithms.volume(G, Vector.from_coo([0, 1], 1, dtype=dtype, size=4), weighted=weighted)
     assert (rv, type(rv)) == (3, int)
+
+
+COMMUNITIES = {
+    "inter_community_edges": 1,
+    "intra_community_edges": 2,
+    "is_cover": True,
+    "is_partition": True,
+    "modularity": pytest.approx(1 / 6),
+    "overlapping_modularity": pytest.approx(1 / 6),
+    "partition_quality": pytest.approx((2 / 3, 5 / 6)),
+}
+
+
+@pytest.mark.parametrize("dtype", [bool, np.uint8, int, float])
+@pytest.mark.parametrize("name", COMMUNITIES)
+def test_false_or_zero_is_not_in_a_community(name, dtype):
+    """The two halves of a path of four nodes."""
+    G = ga.Graph.from_networkx(nx.path_graph(4))
+    S = np.array([[1, 0], [1, 0], [0, 1], [0, 1]], dtype)
+    func = getattr(ga.algorithms, name)
+    assert func(G, Matrix.from_dense(S)) == COMMUNITIES[name]
+    assert func(G, Matrix.from_dense(S, missing_value=0)) == COMMUNITIES[name]
+
+
+def test_communities_are_groups_the_other_way_around():
+    G = ga.Graph.from_networkx(nx.path_graph(4))
+    S = Matrix.from_dense(np.array([[1, 0], [1, 0], [0, 1], [0, 1]], bool))
+    forests = ga.algorithms.minimum_spanning_forests(G, S.T)
+    assert forests.isequal(Matrix.from_coo([0, 0, 1, 1], range(4), [0, 0, 2, 2], ncols=4))
+
+
+def test_a_node_named_zero_times_is_not_covered():
+    G = ga.Graph.from_networkx(nx.path_graph(2))
+    S = Matrix.from_dense(np.array([[0], [2]]))
+    assert not ga.algorithms.is_cover(G, S)
+    assert not ga.algorithms.is_partition(G, S)
+
+
+def test_communities_larger_than_their_dtype_can_count():
+    G = ga.Graph.from_networkx(nx.path_graph(300))
+    S = Matrix.from_dense(np.ones((300, 1), np.uint8))
+    assert ga.algorithms.is_partition(G, S)
+    assert ga.algorithms.partition_quality(G, S) == pytest.approx((1, 299 / (300 * 299 / 2)))
