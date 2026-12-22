@@ -78,25 +78,46 @@ def test_a_long_path_is_left_to_scipy(monkeypatch):
     assert searches == [2]
 
 
-def test_a_batch_given_up_on_bits_is_walked_in_parts(monkeypatch):
-    """There is room for the lengths from fewer sources than fit in a batch of bits."""
+@pytest.fixture
+def walks(monkeypatch):
+    """The numbers of sources and of nodes that each walk is given, with bits soon given up."""
     if not _hop_counts._CAN_COUNT_BITS:
         pytest.skip("needs NumPy 2.0")
-    G = ga.Graph.from_networkx(nx.path_graph(300))
-    expected = 301 * 300 * 299 // 3
-    sizes = []
-    beyond = _hop_counts._beyond
+    given = []
+    walk_each = _hop_counts.walk_each
 
-    def spy(depth, G, ids):
-        sizes.append(len(ids))
-        return beyond(depth, G, ids)
+    def spy(G, sources, **kwargs):
+        given.append((len(sources), len(G)))
+        return walk_each(G, sources, **kwargs)
 
-    monkeypatch.setattr(_hop_counts, "_beyond", spy)
-    monkeypatch.setattr(_hop_counts, "_LENGTHS", 300 * 100)
+    monkeypatch.setattr(_hop_counts, "walk_each", spy)
     monkeypatch.setattr(_hop_counts, "_PATIENCE", 1)
-    monkeypatch.setitem(gb.ss.config, "jit_c_control", "run")  # gives up on bits sooner
-    assert _hop_counts.total_hops(G) == expected
-    assert sizes == [100, 100, 100]
+    monkeypatch.setitem(gb.ss.config, "jit_c_control", "run")
+    return given
+
+
+def test_a_batch_given_up_on_bits_is_walked_in_parts(monkeypatch, walks):
+    """There is room for the lengths from fewer sources than fit in a batch of bits."""
+    monkeypatch.setattr(_hop_counts, "_LENGTHS", 300 * 100)
+    G = ga.Graph.from_networkx(nx.path_graph(300))
+    assert _hop_counts.total_hops(G) == 301 * 300 * 299 // 3
+    assert walks == [(100, 300)] * 3
+
+
+@pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
+def test_a_walk_is_given_only_the_pieces_with_its_sources(monkeypatch, walks, cls):
+    """Also where the ids of a piece are not next to each other."""
+    monkeypatch.setattr(_hop_counts, "_MOST_WORDS", 1)
+    monkeypatch.setattr(_hop_counts, "_TOGETHER", 40)
+    ids = np.random.default_rng(0).permutation(400)
+    paths = ids.reshape(10, 40)
+    G = cls.from_coo(paths[:, :-1].ravel(), paths[:, 1:].ravel(), n=400)
+    one_way = 10 * 41 * 40 * 39 // 6
+    assert _hop_counts.total_hops(G) == (one_way if G.is_directed() else 2 * one_way)
+    # The first 64 sources were given up on bits, and are from any of the paths. After them, 40
+    # sources are from at most two.
+    assert sum(sources for sources, _ in walks) == 400
+    assert max(nodes for _, nodes in walks[2:]) <= 80
 
 
 @pytest.mark.parametrize(

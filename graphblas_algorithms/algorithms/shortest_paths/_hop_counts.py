@@ -9,11 +9,13 @@ from graphblas import Matrix, monoid
 from graphblas.semiring import bor_band
 
 from .._bfs import _adjacency, walk_each
+from ..components._labels import by_pieces, scipy_graph
 
 _ALL_BITS = np.uint64(2**64 - 1)
 _MOST_WORDS = 32
 _FEWEST_FOR_BITS = 16
 _LENGTHS = 2**23  # to hold at once
+_TOGETHER = 2048  # sources to find the pieces of at a time
 _PATIENCE = 64  # levels before a walk that has found few nodes is given up
 _NODES_PER_LEVEL = 1000  # that SciPy finds in the time of a level; measured
 _CAN_COUNT_BITS = hasattr(np, "bitwise_count")  # new in NumPy 2.0
@@ -45,36 +47,39 @@ def hop_counts(G, sources=None):
     """
     n = len(G)
     ids = np.arange(n, dtype=np.uint64) if sources is None else sources
-    # Up to 64 MiB of bits, or of lengths.
-    full = 64 * min(max(2**23 // max(n, 1), 1), _MOST_WORDS)
-    rows = max(_LENGTHS // max(n, 1), 1)
+    if len(ids) < _FEWEST_FOR_BITS:
+        # A row for each source is faster, and most graphs are not deep, so this is often all.
+        D, _ = walk_each(G, ids, max_level=_PATIENCE)
+        yield from _by_source(D.to_dense(0), 0)
+        if len(ids) > 0 and D.reduce_scalar(monoid.max).get(0) == _PATIENCE:
+            yield from _beyond(_PATIENCE, G, ids)
+        return
+    if not _CAN_COUNT_BITS:
+        yield from _beyond(0, G, ids)
+        return
+    # Up to 64 MiB of bits.
+    size = 64 * min(max(2**23 // n, 1), _MOST_WORDS)
     # Measured, a word of bits costs an eighth of a length if its kernel is compiled.
     words_per_entry = 8 if gb.ss.config["jit_c_control"] == "on" else 0.8
-    # A walk from a few sources is faster with a row for each.
-    use_bits = _CAN_COUNT_BITS and len(ids) >= _FEWEST_FOR_BITS
-    # It gathers from the nodes a step before, so its matrix is the transpose.
-    P = _with_diagonal(_adjacency(G, transpose=True)) if use_bits else None
-    start = 0
-    while start < len(ids):
-        batch = ids[start : start + (full if use_bits else rows)]
-        start += len(batch)
-        depth = 0
-        if use_bits:
-            words = -(-len(batch) // 64)
-            pairs = len(batch)
-            for depth, where, counts in _bit_levels(P, batch):
-                yield depth, where, counts
-                pairs += int(counts.sum())
-                # A level of bits costs its words for every edge, reached or not. The other
-                # walks cost, in all, the edges of each node that a source reaches.
-                use_bits = depth * n * words <= words_per_entry * pairs
-                if depth >= _PATIENCE and not use_bits:
-                    break
-            else:
-                continue
-        # A batch of bits can have more sources than there is room for lengths.
-        for i in range(0, len(batch), rows):
-            yield from _beyond(depth, G, batch[i : i + rows])
+    # The walk gathers from the nodes a step before, so its matrix is the transpose.
+    P = _with_diagonal(_adjacency(G, transpose=True))
+    for start in range(0, len(ids), size):
+        batch = ids[start : start + size]
+        words = -(-len(batch) // 64)
+        pairs = len(batch)
+        is_cheap = True
+        for depth, where, counts in _bit_levels(P, batch):
+            yield depth, where, counts
+            pairs += int(counts.sum())
+            # A level of bits costs its words for every edge, reached or not. The other walks
+            # cost, in all, the edges of each node that a source reaches.
+            is_cheap = depth * n * words <= words_per_entry * pairs
+            if depth >= _PATIENCE and not is_cheap:
+                yield from _beyond(depth, G, batch)
+                break
+        if not is_cheap:
+            yield from _beyond(0, G, ids[start + size :])
+            return
 
 
 def total_hops(G):
@@ -121,19 +126,29 @@ def _beyond(depth, G, ids):
     levels on a road network. SciPy's cost is known before: it searches from each source alone. So
     walk until that much is spent, and then change: at worst that takes twice the better of the two.
     """
-    n = len(G)
-    can_change = G._A.nvals < 2**31
-    most = max(_PATIENCE, len(ids) * n // _NODES_PER_LEVEL) if can_change else n
-    D, _ = walk_each(G, ids, max_level=most)
-    if D.reduce_scalar(monoid.max).get(0) < most:
-        lengths = D.to_dense(0)
-    else:
-        indptr, indices, _ = G._A.to_csr()
-        A = sp.sparse.csr_array(
-            (np.ones(len(indices)), indices.astype(np.int32), indptr.astype(np.int32)), shape=(n, n)
-        )
-        lengths = sp.sparse.csgraph.dijkstra(A, indices=ids.astype(np.int32), unweighted=True)
-        lengths[lengths == np.inf] = 0
+    # The lengths from a source cost every node, reached or not.
+    for H, keep, _, sources in by_pieces(G, ids, _TOGETHER):
+        n = len(H)
+        can_change = H._A.nvals < 2**31
+        size = max(_LENGTHS // n, 1)
+        for start in range(0, len(sources), size):
+            batch = sources[start : start + size]
+            most = max(_PATIENCE, len(batch) * n // _NODES_PER_LEVEL) if can_change else n
+            D, _ = walk_each(H, batch, max_level=most)
+            if D.reduce_scalar(monoid.max).get(0) < most:
+                lengths = D.to_dense(0)
+            else:
+                indptr, indices, _ = H._A.to_csr()
+                lengths = sp.sparse.csgraph.dijkstra(
+                    scipy_graph(indptr, indices), indices=batch.astype(np.int32), unweighted=True
+                )
+                lengths[lengths == np.inf] = 0
+            for d, where, counts in _by_source(lengths, depth):
+                yield d, keep[where], counts
+
+
+def _by_source(lengths, depth):
+    """What `hop_counts` yields for these lengths, a row for each source, past `depth`."""
     for row in lengths:
         where = np.flatnonzero(row > depth)
         if len(where) > 0:
