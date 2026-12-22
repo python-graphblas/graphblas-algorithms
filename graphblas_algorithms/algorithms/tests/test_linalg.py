@@ -138,6 +138,8 @@ def test_the_default_r_is_of_the_whole_graph_and_counts_edges():
     r = (degrees**2).sum() / degrees.sum() - 1
     for nodes in [None, [0, 1]]:
         assert bethe_hessian_matrix(G, nodes).isclose(bethe_hessian_matrix(G, nodes, r=r))
+    small = bethe_hessian_matrix(G, r=np.uint8(20))  # its negative and its square do not fit
+    assert small.isequal(bethe_hessian_matrix(G, r=20.0))
 
 
 def test_spectra():
