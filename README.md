@@ -418,6 +418,11 @@ graphblas_algorithms.nxapi
 │   └── edgebfs
 │       └── edge_bfs
 ├── tree
+│   ├── mst
+│   │   ├── maximum_spanning_edges
+│   │   ├── maximum_spanning_tree
+│   │   ├── minimum_spanning_edges
+│   │   └── minimum_spanning_tree
 │   └── recognition
 │       ├── is_arborescence
 │       ├── is_branching

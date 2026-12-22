@@ -514,6 +514,8 @@ _RETURNS_GRAPH = [
     "k_crust",
     "k_shell",
     "k_truss",
+    "maximum_spanning_tree",
+    "minimum_spanning_tree",
     "reverse",
     "symmetric_difference",
     "union",
