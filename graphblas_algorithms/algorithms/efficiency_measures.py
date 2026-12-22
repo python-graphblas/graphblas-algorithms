@@ -2,6 +2,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, unary
 from graphblas.semiring import any_pair, plus_first
 
+from ._helpers import as_undirected_graph
 from .centrality.harmonic import harmonic_centrality
 from .exceptions import NoPath
 from .shortest_paths.unweighted import bidirectional_shortest_path
@@ -27,7 +28,8 @@ def efficiency(G, u, v):
 def global_efficiency(G):
     """The mean of `1 / d` over the lengths `d` between ordered pairs of distinct nodes.
 
-    A pair with no path adds 0; the integer 0 for a graph of fewer than two nodes.
+    A pair with no path adds 0; the integer 0 for a graph of fewer than two nodes. In a directed
+    graph a path follows the edges, so the two orders of a pair can have different lengths.
     """
     n = len(G)
     if n < 2:
@@ -40,6 +42,7 @@ def local_efficiency(G):
 
     A node with a self-loop is its own neighbor, so it is in that subgraph, as NetworkX has it.
     """
+    G = as_undirected_graph(G, values=False)
     n = len(G)
     A = G.get_property("A")
     owners, starts, _ = A.to_coo(values=False)

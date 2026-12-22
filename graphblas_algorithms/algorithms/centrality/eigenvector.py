@@ -1,6 +1,6 @@
 from graphblas import Vector
 
-from .._helpers import as_graph, is_converged, normalize
+from .._helpers import is_converged, normalize
 from ..exceptions import ConvergenceFailure, GraphBlasAlgorithmException, PointlessConcept
 
 __all__ = ["eigenvector_centrality"]
@@ -18,7 +18,6 @@ def eigenvector_centrality(G, max_iter=100, tol=1.0e-6, nstart=None, name="eigen
     not get there, as is usual for a directed graph without cycles. Raises PointlessConcept if the
     graph has no nodes.
     """
-    G = as_graph(G)
     N = len(G)
     if N == 0:
         raise PointlessConcept("cannot compute centrality for the null graph")

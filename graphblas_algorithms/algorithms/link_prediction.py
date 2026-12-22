@@ -131,6 +131,7 @@ def _pair_distances(G, u, v):
 
 def jaccard_coefficient(G, u, v):
     """Shared neighbors over all neighbors of the two nodes; 0 where neither has any."""
+    G = as_undirected_graph(G, values=False)
     shared = _pair_sums(G, u, v)
     if G.get_property("has_self_edges"):
         # A self-loop makes a node its own neighbor, which the union counts.
@@ -192,6 +193,7 @@ def edges_within(G, groups):
 
 def cn_soundarajan_hopcroft(G, u, v, within):
     """The number of common neighbors, where one in the same community as both counts twice."""
+    G = as_undirected_graph(G, values=False)
     return _pair_sums(G, u, v) + _pair_sums(G, u, v, A=within)
 
 
@@ -203,5 +205,6 @@ def ra_index_soundarajan_hopcroft(G, u, v, within):
 
 def within_inter_cluster(G, u, v, within, delta=0.001):
     """The common neighbors in the same community as both, over the others plus `delta`."""
+    G = as_undirected_graph(G, values=False)
     inside = _pair_sums(G, u, v, A=within)
     return inside / (_pair_sums(G, u, v) - inside + delta)

@@ -1,6 +1,5 @@
 from graphblas import dtypes, unary
 
-from ..algorithms._helpers import as_graph
 from ..classes._utils import check_fits
 
 __all__ = ["adjacency_matrix"]
@@ -14,7 +13,6 @@ def adjacency_matrix(G, nodelist=None, dtype=None, is_weighted=False, *, name="a
     integer `dtype` cannot hold one. `nodelist`, a list of labels, says which nodes to take and in
     what order; by default it is all, in row order.
     """
-    G = as_graph(G, values=is_weighted)
     dtype = G._A.dtype if dtype is None else dtypes.lookup_dtype(dtype)
     A = G._A
     if nodelist is not None:

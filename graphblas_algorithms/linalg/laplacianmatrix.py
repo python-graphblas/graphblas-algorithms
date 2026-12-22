@@ -1,8 +1,6 @@
 from graphblas import binary, dtypes, monoid, unary
 from graphblas.semiring import plus_times
 
-from ..algorithms._helpers import as_graph
-
 __all__ = [
     "laplacian_matrix",
     "normalized_laplacian_matrix",
@@ -15,7 +13,6 @@ def _laplacian_helper(G, nodelist=None, is_weighted=False):
     Integers and booleans are added in INT64, as a narrower type could overflow, and `D - A` is
     negative where an unsigned type cannot be.
     """
-    G = as_graph(G, values=is_weighted)
     A = G._A
     if nodelist is not None:
         ids = G.list_to_ids(nodelist)

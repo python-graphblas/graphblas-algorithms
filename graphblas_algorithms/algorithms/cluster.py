@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, replace, select, unary
 from graphblas.semiring import any_pair, plus_first, plus_pair, plus_second, plus_times
 
-from ._helpers import as_graph, as_undirected_graph
+from ._helpers import as_undirected_graph
 
 __all__ = [
     "average_clustering",
@@ -141,7 +141,6 @@ def clustering(G, *, weighted=False, mask=None):
     cube root of the product of its weights, each divided by the greatest in the graph. `mask`,
     such as `v.S`, says which nodes to look at; by default all. Self-loops are ignored.
     """
-    G = as_graph(G, values=weighted)
     if not G.is_directed():
         tri = 2 * triangles(G, weighted=weighted, mask=mask)
         degrees = G.get_property("degrees-")
@@ -164,7 +163,6 @@ def clustering(G, *, weighted=False, mask=None):
 
 def single_clustering(G, node, *, weighted=False):
     """`clustering` of the node labeled `node`, as a number."""
-    G = as_graph(G, values=weighted)
     if not G.is_directed():
         tri = 2 * single_triangle(G, node, weighted=weighted)
         if tri == 0:
@@ -204,7 +202,6 @@ def average_clustering(G, *, count_zeros=True, weighted=False, mask=None):
     `count_zeros=False` leaves out the nodes where it is 0. `weighted` and `mask` are as for
     `clustering`. Raises ZeroDivisionError if no node is left to take the mean of.
     """
-    G = as_graph(G, values=weighted)
     c = clustering(G, weighted=weighted, mask=mask)
     val = c.reduce().get(0)
     if not count_zeros:

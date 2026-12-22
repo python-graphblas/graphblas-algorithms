@@ -39,6 +39,7 @@ def hyper_wiener_index(G):
 
     Infinite unless the graph is connected.
     """
+    G = as_undirected_graph(G)
     if not every_pair_has_a_length(G):
         return math.inf
     if (weight := equal_weight(G)) is not None:

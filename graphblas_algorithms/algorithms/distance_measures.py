@@ -93,7 +93,7 @@ def _bounded_eccentricity(G, *, greatest, ties):
 
 def _eccentricities(G, *, greatest, ties):
     """Eccentricities that hold every extreme one: of few nodes where the bounds apply, or all."""
-    if not G.is_directed() and (G._weight is None or G._A.dtype.np_type.kind in "biu"):
+    if not G.is_directed() and G._A.dtype.np_type.kind in "biu":
         return _bounded_eccentricity(G, greatest=greatest, ties=ties)
     return eccentricity(G)
 

@@ -26,12 +26,16 @@ def as_graph(G, *, values=True):
     return drop_unrequested_values(G, G._weight) if values else G
 
 
-def as_undirected_graph(G, *, values=True):
-    """`as_graph` for an algorithm that has no meaning on directed graphs."""
+def as_undirected_graph(G, *, values=True, directed=None):
+    """`as_graph` for an algorithm that has no meaning on directed graphs.
+
+    `directed` names the function for those, if there is one.
+    """
     if output_type(G) in {Matrix, TransposedMatrix} or isinstance(G, DiGraph):
         raise TypeError(
             "Expected an undirected graph. Pass Graph(A) if the matrix A is symmetric, or "
             "DiGraph(A).to_undirected() to ignore the direction of the edges"
+            + (f". For a directed graph there is {directed}" if directed else "")
         )
     return as_graph(G, values=values)
 

@@ -1,7 +1,7 @@
 import numpy as np
 from graphblas import binary, select
 
-from ._helpers import as_graph, checked_sum_type
+from ._helpers import checked_sum_type
 
 __all__ = ["is_tournament", "score_sequence", "tournament_matrix"]
 
@@ -37,7 +37,6 @@ def tournament_matrix(G):
 
     Raises OverflowError if an integer weight is 2**62 or more in size.
     """
-    G = as_graph(G)
     A = G._A
     minus = binary.minus[checked_sum_type(G, "pair")]
     return A.ewise_union(A.T, minus, 0, 0).new(name="tournament_matrix")

@@ -7,7 +7,7 @@ from graphblas import Matrix, Vector, binary, dtypes, monoid, replace, select, u
 from graphblas.semiring import any_pair, min_plus
 
 from .._bfs import walk, walk_each
-from .._helpers import as_graph, checked_sum_type
+from .._helpers import checked_sum_type
 from ..components._labels import strong_component_labels
 from ..exceptions import NoPath, Unbounded
 from ._hop_counts import equal_weight
@@ -39,13 +39,13 @@ _LEAST_NODES = 256  # that Dijkstra searches at a time: many components at once 
 def _length_dtype(G, A, dtype=None):
     """`dtype`, or else the lengths' dtype over `A`, which is `G` without self-loops.
 
-    Without weights they are numbers of edges, and with no edge between two nodes they are all 0,
-    integers as in NetworkX. Other lengths are added as `checked_sum_type` says, which raises
-    OverflowError where integer ones could reach 2**63.
+    A graph with no edge between two nodes has only zero lengths, NetworkX's integer 0. Other
+    lengths are added as `checked_sum_type` says, which raises OverflowError where integer ones
+    could reach 2**63.
     """
     if dtype is not None:
         return dtype
-    return int if G._weight is None or A.nvals == 0 else checked_sum_type(G, "path")
+    return int if A.nvals == 0 else checked_sum_type(G, "path")
 
 
 def without_nan(G):
@@ -62,7 +62,7 @@ def without_nan_and_inf(G):
 
 
 def _keep_edges(G, name, compare):
-    if G._weight is None or G._A.dtype.np_type.kind != "f":
+    if G._A.dtype.np_type.kind != "f":
         return G
 
     def compute():
@@ -407,7 +407,7 @@ def all_pairs_lengths_and_paths(G, *, cutoff=None):
 
     The nodes come in their order in a connected graph, and else may come by component.
     """
-    G = without_nan(as_graph(G))
+    G = without_nan(G)
     n = len(G)
     keys, names = list(G), G.keys_by_id()
     src_ids = np.fromiter(G._key_to_id.values(), np.int64, n)
@@ -515,8 +515,6 @@ def negative_edge_cycle(G):
     """
     # TODO: use a heuristic to try to stop early
     G = without_nan_and_inf(G)
-    if equal_weight(G) is not None:
-        return False
     if G.get_property("has_negative_diagonal"):
         return True
     if not G.get_property("has_negative_edges-"):

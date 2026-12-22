@@ -398,7 +398,6 @@ def google_matrix(
     ZeroDivisionError
         If the values of `personalization` add up to 0, or those of `dangling` where it is used.
     """
-    G = as_graph(G)
     A = G._A
     ids = G.list_to_ids(nodelist)
     if ids is not None:

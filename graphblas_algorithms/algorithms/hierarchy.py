@@ -1,4 +1,4 @@
-from ._helpers import as_graph, float_type
+from ._helpers import float_type
 from .components._labels import strong_component_labels
 from .exceptions import EmptyGraphError
 
@@ -11,7 +11,6 @@ def flow_hierarchy(G):
     An edge lies on a cycle when its ends are in the same strongly connected component. Raises
     ZeroDivisionError if the weights sum to 0.
     """
-    G = as_graph(G)
     rows, cols, weights = G._A.to_coo()
     if len(weights) == 0:
         raise EmptyGraphError("flow_hierarchy not applicable to empty graphs")
