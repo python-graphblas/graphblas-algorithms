@@ -1,6 +1,8 @@
 from graphblas import Vector, binary, monoid
 from graphblas.semiring import plus_times
 
+from .._helpers import as_undirected_graph
+
 __all__ = ["laplacian_centrality"]
 
 
@@ -10,6 +12,7 @@ def laplacian_centrality(G, *, normalized=True):
     The energy is the sum of the squared eigenvalues of the Laplacian `D - A`. With `normalized`,
     each drop is a fraction of the energy, NaN where the energy is 0. Self-loops do not count.
     """
+    G = as_undirected_graph(G, values=False)
     # The energy is the sum of the squares of the entries of `D - A`. Removing node `i` takes out
     # its row and its column, and takes `A[i, j]` from the degree of each neighbor `j`.
     A = G.get_property("offdiag")

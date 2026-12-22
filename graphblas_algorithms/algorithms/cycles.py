@@ -4,6 +4,7 @@ import numpy as np
 from graphblas import Matrix, binary, dtypes, monoid
 from graphblas.semiring import plus_pair
 
+from ._helpers import as_undirected_graph
 from .cluster import total_triangles
 from .components import _labels
 
@@ -51,6 +52,7 @@ def girth(G):
 
     A self-loop is a cycle of length 1.
     """
+    G = as_undirected_graph(G, values=False)
     if G.get_property("has_self_edges"):
         return 1
     A = G._A

@@ -58,6 +58,7 @@ def triangles(G, *, weighted=False, mask=None):
     the graph. `mask`, such as `v.S`, says which nodes to look at; by default all. Self-loops are
     ignored.
     """
+    G = as_undirected_graph(G, values=False)
     L, U = G.get_properties("L- U-")
     if weighted:
         L, U = _scaled(G, L, U)
@@ -107,6 +108,7 @@ def edge_triangles(G):
 
 def total_triangles(G):
     """The number of triangles in an undirected graph. Self-loops are ignored."""
+    G = as_undirected_graph(G, values=False)
     # We use SandiaDot method, because it's usually the fastest on large graphs.
     # For smaller graphs, Sandia method is usually faster: plus_pair(L @ L).new(mask=L.S)
     L, U = G.get_properties("L- U-")
@@ -334,6 +336,7 @@ def generalized_degree(G, *, mask=None):
     the number of its edges that are in exactly `k` triangles, and a missing one is 0. `mask`, such
     as `v.S`, says which nodes to look at; by default all. Self-loops are ignored.
     """
+    G = as_undirected_graph(G, values=False)
     # Not benchmarked or optimized
     A = G.get_property("offdiag")
     Tri = Matrix(int, A.nrows, A.ncols, name="Tri")

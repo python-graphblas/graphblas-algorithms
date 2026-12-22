@@ -4,7 +4,7 @@ from graphblas.semiring import any_second
 from scipy.sparse import csr_array
 from scipy.sparse.csgraph import breadth_first_order, connected_components
 
-from .._helpers import as_set
+from .._helpers import as_set, as_undirected_graph
 from ..components._labels import smallest_ids
 
 __all__ = ["maximum_spanning_forest", "minimum_spanning_forest", "minimum_spanning_forests"]
@@ -47,10 +47,10 @@ def minimum_spanning_forests(G, groups, *, ignore_nan=False):
         the edges, all between nodes of the group:
         `group, node, parent = forests.to_coo(); edges = node != parent`.
     """
+    rows, cols, rank = _ranked_edges(G, ignore_nan)
     n = len(G)
     if groups.ncols != n:
         raise ValueError(f"groups needs a column for each of the {n} nodes; got {groups.ncols}")
-    rows, cols, rank = _ranked_edges(G, ignore_nan)
     R = _symmetric(n, rows, cols, rank)
     group, node, _ = as_set(groups).to_coo(values=False)
     group, node = group.astype(np.int64), node.astype(np.int64)
@@ -115,8 +115,7 @@ def _spanning_forest(G, rows, cols, rank):
 
 def _ranked_edges(G, ignore_nan, *, maximum=False):
     """The two ends of each edge but self-loops, and its place in the order to prefer them."""
-    if G.is_directed():
-        raise TypeError("Expected an undirected graph; got a directed one")
+    G = as_undirected_graph(G, values=False)
     rows, cols, weights = select.triu(G._A).new().to_coo()
     if weights.dtype.kind == "c":
         raise TypeError("Complex edge weights have no order")
