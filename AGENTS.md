@@ -41,7 +41,7 @@ What goes wrong with them:
 
 - `graphblas_algorithms/algorithms/` holds the algorithms, which are the library and know nothing of
   NetworkX. They take a `Graph` or `DiGraph` of this package, and return GraphBLAS objects in row
-  order or Python scalars. An argument that names a node, such as `source`, is a label.
+  order or Python scalars. An argument that names a node, such as `source`, is usually a label.
 - `graphblas_algorithms/nxapi/` holds one wrapper per NetworkX function, with NetworkX's signature
   and in NetworkX's module path: `networkx/algorithms/regular.py` maps to `nxapi/regular.py`, and
   `networkx/classes/function.py` to `nxapi/classes/function.py`. A wrapper converts arguments,
