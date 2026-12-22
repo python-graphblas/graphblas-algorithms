@@ -547,3 +547,79 @@ def test_sums_in_batches_of_one_source_give_the_same_answer(name, weight, monkey
     whole = answer(name, G, weight=weight, backend="graphblas")
     monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", 1)
     assert_close(answer(name, G.copy(), weight=weight, backend="graphblas"), whole)
+
+
+def _resistors():
+    G = nx.gnp_random_graph(25, 0.12, seed=2)
+    G = nx.relabel_nodes(G.subgraph(max(nx.connected_components(G), key=len)), str).copy()
+    for i, (_, _, data) in enumerate(G.edges(data=True)):
+        data["ohm"] = i % 5 + 0.5
+    G.add_edge("0", "0", ohm=3.0)
+    return G
+
+
+def _flat(result):
+    """A number, a dict of numbers or a dict of those as one dict, which `pytest.approx` takes."""
+    if not hasattr(result, "items"):
+        return {None: result}
+    return {(key, k): x for key, val in result.items() for k, x in _flat(val).items()}
+
+
+@pytest.mark.parametrize("weight", [None, "ohm", "other"])
+@pytest.mark.parametrize("invert_weight", [True, False])
+def test_resistance_distance(weight, invert_weight):
+    G = _resistors()
+    for _, _, data in G.edges(data=True):
+        data["other"] = 1
+    a, b = list(G)[2:4]
+    H = ga.Graph.from_networkx(G, weight="ohm")
+    for args in [(a, b), (a, a), (a, None), (None, b), (None, None)]:
+        expected = nx.resistance_distance.orig_func(G, *args, weight, invert_weight)
+        for graph in (G, H):
+            result = nx.resistance_distance(
+                graph, *args, weight, invert_weight, backend="graphblas"
+            )
+            assert type(result) is type(expected)
+            assert _flat(result) == pytest.approx(_flat(expected), abs=1e-10)
+
+
+def test_resistance_distance_of_weights_far_apart():
+    """Rounding keeps the steps for one pair from converging, and NetworkX has an answer."""
+    weights = np.random.default_rng(0).choice([1e-10, 1.0], 59).tolist()
+    G = nx.Graph()
+    G.add_weighted_edges_from((i, i + 1, w) for i, w in enumerate(weights))
+    H = ga.Graph.from_networkx(G, weight="weight")
+    for a, b in [(0, 59), (3, 40), (50, 7)]:
+        result = nx.resistance_distance(H, a, b, weight="weight")
+        assert type(result) is float
+        assert result == pytest.approx(sum(weights[min(a, b) : max(a, b)]), rel=1e-2)
+
+
+def test_resistance_distance_errors():
+    def both(G, *args, **kwargs):
+        errors = []
+        for backend in ("networkx", "graphblas"):
+            with pytest.raises(Exception) as info:  # noqa: PT011
+                nx.resistance_distance(G, *args, backend=backend, **kwargs)
+            errors.append((info.type, str(info.value)))
+        assert errors[0] == errors[1]
+
+    both(nx.Graph())
+    both(nx.Graph([(0, 1), (2, 3)]))
+    both(nx.path_graph(3), 5, 0)
+    both(nx.path_graph(3), 0, 5)
+    both(nx.DiGraph([(0, 1)]))
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, 1), (1, 2, 0)])
+    both(G, weight="weight")
+
+
+@pytest.mark.parametrize("bad", [-2.0, float("inf"), float("nan"), 1 + 1j])
+def test_resistance_distance_declines_what_is_no_resistance(bad):
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, 1.0), (1, 2, bad), (0, 2, 1.0)])
+    H = ga.Graph.from_networkx(G, weight="weight")
+    for graph in (G, H):
+        with pytest.raises(NotImplementedError):
+            nx.resistance_distance(graph, 0, 1, weight="weight", backend="graphblas")
+        assert nx.resistance_distance(graph, 0, 1, backend="graphblas") == approx(2 / 3)
