@@ -147,10 +147,11 @@ def dag_longest_path_lengths(G):
     return Vector.from_dense(length, name="dag_longest_path_lengths")
 
 
-def dag_longest_path(G):
+def dag_longest_path(G, topo_order=None):
     """The keys of the nodes on a path of greatest total weight, which may be a single node.
 
-    Raises Unbounded if the graph has a cycle.
+    Of paths of equal weight, one that ends at the node that comes first in `topo_order`, a list
+    of labels, is taken. Raises Unbounded if the graph has a cycle.
     """
     length = dag_longest_path_lengths(G).to_dense()
     if len(length) == 0:
@@ -162,7 +163,11 @@ def dag_longest_path(G):
     before = np.full(len(length), -1, np.int64)
     before[heads[last]] = tails[last]
     before = memoryview(before)
-    i = int(length.argmax())
+    if topo_order is None:
+        i = int(length.argmax())
+    else:
+        ends = G.list_to_ids(topo_order)
+        i = int(ends[length[ends].argmax()])
     path = []
     while i >= 0:
         path.append(i)

@@ -1,3 +1,4 @@
+from functools import partial
 from itertools import pairwise
 
 import numpy as np
@@ -99,9 +100,10 @@ def _longest(kernel, G, weight, default_weight):
 
 @not_implemented_for("undirected")
 def dag_longest_path(G, weight="weight", default_weight=1, topo_order=None):
-    # `topo_order` saves NetworkX a sort; the walk here is its own.
+    # The walk here is its own, so `topo_order` only settles which of equal paths is taken
     G = to_directed_graph(G, weight=weight)
-    return _longest(algorithms.dag_longest_path, G, weight, default_weight)
+    kernel = partial(algorithms.dag_longest_path, topo_order=topo_order)
+    return _longest(kernel, G, weight, default_weight)
 
 
 @not_implemented_for("undirected")

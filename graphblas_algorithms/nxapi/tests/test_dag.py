@@ -116,3 +116,11 @@ def test_library_vectors_are_the_callers_to_change():
     generation.clear()
     assert ga.algorithms.is_acyclic(G)
     assert ga.algorithms.dag_longest_path_lengths(G).reduce(monoid.max).get() == 3
+
+
+def test_longest_path_topo_order_settles_ties():
+    G = nx.DiGraph([(0, 1), (0, 2)])
+    H = ga.DiGraph.from_networkx(G)
+    for order in [[0, 1, 2], [0, 2, 1]]:
+        assert nx.dag_longest_path(H, topo_order=order) == nx.dag_longest_path(G, topo_order=order)
+        assert nx.dag_longest_path(H, topo_order=iter(order)) == [0, order[1]]

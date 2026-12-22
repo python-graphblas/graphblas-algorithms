@@ -4,6 +4,7 @@ from itertools import pairwise
 from math import ceil
 
 from graphblas import binary
+from graphblas import io as gb_io
 
 from graphblas_algorithms.algorithms.components._labels import largest_piece
 from graphblas_algorithms.classes.digraph import DiGraph
@@ -196,6 +197,14 @@ def undeclared_weight(bound):
     if not isinstance(G, Graph) and any(w != 1 for *_, w in G.edges(data="weight", default=1)):
         return "NetworkX does not pass the weights of this graph to a backend"
     return None
+
+
+def to_scipy(A):
+    """A SciPy CSR array of the Matrix `A` whose arrays can be written to, as NetworkX's can."""
+    rv = gb_io.to_scipy_sparse(A)
+    if not rv.data.flags.writeable:  # equal values come as one, read-only, broadcast to all
+        rv.data = rv.data.copy()
+    return rv
 
 
 def check_nodelist(G, nodelist):
