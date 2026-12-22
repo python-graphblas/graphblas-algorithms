@@ -5,6 +5,7 @@ from collections.abc import Iterable, Mapping
 import numpy as np
 import pytest
 
+from graphblas_algorithms.classes import DiGraph, Graph
 from graphblas_algorithms.interface import Dispatcher
 
 nx = pytest.importorskip("networkx")
@@ -68,17 +69,19 @@ def test_a_weighted_graph_comes_back_with_its_values_under_their_name(attr):
 
 
 @pytest.mark.parametrize("cls", ["Graph", "DiGraph"])
-def test_a_graph_built_from_a_matrix_is_structural_unless_named(cls):
+def test_a_graph_built_from_a_matrix_names_its_values(cls):
     import graphblas as gb
 
     import graphblas_algorithms as ga
 
     A = gb.Matrix.from_coo([0, 1], [1, 0], [2.5, 2.5], nrows=2, ncols=2)
-    bare = getattr(ga, cls)(A).to_networkx()
-    named = getattr(ga, cls)(A, weight="cost").to_networkx()
-    assert bare.number_of_edges() == named.number_of_edges() > 0
-    assert all(not data for *_e, data in bare.edges(data=True))
-    assert all(data == {"cost": 2.5} for *_e, data in named.edges(data=True))
+    for kwargs, data in [
+        ({}, {"weight": 2.5}),
+        ({"weight": "cost"}, {"cost": 2.5}),
+        ({"weight": None}, {}),
+    ]:
+        G = getattr(ga, cls)(A, **kwargs).to_networkx()
+        assert all(held == data for *_e, held in G.edges(data=True))
 
 
 @pytest.mark.parametrize("cls", ["Graph", "DiGraph"])
@@ -225,6 +228,16 @@ def test_inputs_that_disagree_about_the_weight_are_declined(name):
             getattr(Dispatcher, name)(A, B)
 
 
+def test_the_undirected_class_refuses_a_directed_graph():
+    """It kept the one-way edges, so `in_degree_centrality` gave the out-degrees."""
+    import graphblas_algorithms as ga
+
+    G = nx.DiGraph([(0, 1), (0, 2)])
+    with pytest.raises(TypeError, match=r"use DiGraph\.from_networkx"):
+        ga.Graph.from_networkx(G)
+    assert ga.Graph.from_networkx(nx.Graph(G))._A.nvals == 4
+
+
 def test_full_join_of_weighted_graphs_is_declined():
     """NetworkX gives the edges it adds no data, so the result has two kinds of edge."""
     A = weighted([(0, 1, 2.0)])
@@ -322,7 +335,7 @@ def test_mixed_int_and_float_weights_come_back_as_floats(name):
     [
         ([1, 2], [1, 2]),
         ([1.0, 2.5], [1.0, 2.5]),
-        ([True, False], [True, False]),
+        ([True, False], [1, 0]),
         ([1, 2.5], [1.0, 2.5]),
         ([2**62 + 1, 2], [2**62 + 1, 2]),
         ([True, 2], [1, 2]),
@@ -464,3 +477,30 @@ def test_a_direct_call_refuses_the_graphs_the_dispatcher_refuses(name, args, mak
         getattr(nx, name)(make(), *args, backend="graphblas")
     with pytest.raises(NotImplementedError):
         getattr(nxapi, name)(make(), *args)
+
+
+@pytest.mark.parametrize("weight", [float("inf"), 1.7e308, True, 2**63])
+def test_an_undirected_self_loop_keeps_its_weight(weight):
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, weight), (1, 1, weight), (2, 2, 1)])
+    H = Graph.from_networkx(G, weight="weight").to_networkx()
+    assert sorted(H.edges(data="weight")) == sorted(G.edges(data="weight"))
+
+
+@pytest.mark.parametrize("weight", [float("nan"), float("inf")])
+def test_a_weight_that_is_no_integer_is_refused_by_an_integer_dtype(weight):
+    G = weighted([(0, 1, weight)])
+    with pytest.raises((ValueError, OverflowError)):
+        Graph.from_networkx(G, weight="weight", dtype=np.int32)
+
+
+def test_a_view_is_converted_as_the_graph_it_shows():
+    G = weighted([(0, 1, 2.0), (1, 2, 3.0), (2, 2, 4.0), (2, 3, 5.0)])
+    D = nx.DiGraph([(0, 1), (1, 2), (2, 0), (3, 1)])
+    for view in (G.subgraph([1, 2, 3]), nx.restricted_view(G, [0], [(1, 2)])):
+        H = Graph.from_networkx(view, weight="weight").to_networkx()
+        assert nx.utils.graphs_equal(H, nx.Graph(view))
+    H = DiGraph.from_networkx(D.reverse(copy=False)).to_networkx()
+    assert nx.utils.graphs_equal(H, D.reverse())
+    H = Graph.from_networkx(D.to_undirected(as_view=True)).to_networkx()
+    assert nx.utils.graphs_equal(H, D.to_undirected())

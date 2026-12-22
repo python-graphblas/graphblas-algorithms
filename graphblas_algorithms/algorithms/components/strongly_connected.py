@@ -1,0 +1,100 @@
+from itertools import compress
+
+import numpy as np
+from graphblas import Matrix, Vector, binary, monoid
+
+from graphblas_algorithms.classes import DiGraph
+
+from ..dag import topological_generations
+from ..exceptions import PointlessConcept
+from . import _labels
+
+__all__ = [
+    "attracting_components",
+    "condensation",
+    "is_attracting_component",
+    "is_semiconnected",
+    "is_strongly_connected",
+    "number_attracting_components",
+    "number_strongly_connected_components",
+    "strongly_connected_components",
+]
+
+
+def is_strongly_connected(G):
+    """Whether every node of this directed graph reaches every other."""
+    n = len(G)
+    if n == 0:
+        raise PointlessConcept("Connectivity is undefined for the null graph.")
+    if n > 1 and (
+        # A node with no edge out, or none in, is a component of its own.
+        G.get_property("row_degrees-").nvals < n
+        or G.get_property("column_degrees-").nvals < n
+    ):
+        return False
+    return number_strongly_connected_components(G) == 1
+
+
+def number_strongly_connected_components(G):
+    return _labels.count_roots(_labels.strong_component_labels(G._A))
+
+
+def strongly_connected_components(G):
+    """Yield the node sets of `G`'s strongly connected components, by smallest node id."""
+    yield from _labels.node_sets(G, _labels.strong_component_labels(G._A))
+
+
+def _edges_between(G, number):
+    """The component numbers at the two ends of each edge that joins two components."""
+    rows, cols, _ = G._A.to_coo(values=False)
+    tails, heads = number[rows], number[cols]
+    between = tails != heads
+    return tails[between], heads[between]
+
+
+def condensation(G):
+    """The graph of the strongly connected components, and the component of each node.
+
+    Returns a Matrix and a Vector. The components are numbered from 0 by their first node, and
+    the Vector holds each node's. Entry `[i, j]` of the Matrix is the number of edges from
+    component i to component j; the diagonal is empty, and the graph it describes has no cycle.
+    """
+    number, count = _labels.component_numbers(_labels.strong_component_labels(G._A))
+    tails, heads = _edges_between(G, number)
+    ones = np.ones(len(tails), np.int64)
+    C = Matrix.from_coo(tails, heads, ones, nrows=count, ncols=count, dup_op=binary.plus)
+    return C, Vector.from_dense(number, name="component")
+
+
+def is_semiconnected(G):
+    """Whether of every two nodes at least one reaches the other."""
+    if len(G) == 0:
+        raise PointlessConcept("Connectivity is undefined for the null graph.")
+    C, _ = condensation(G)
+    # True when one path passes through every component, which gives each its own generation.
+    generation = topological_generations(DiGraph(C))
+    return generation.reduce(monoid.max).get() == C.nrows - 1
+
+
+def _is_attracting(G, labels):
+    """Whether each component, by number, has no edge that leaves it."""
+    number, count = _labels.component_numbers(labels)
+    attracting = np.ones(count, bool)
+    attracting[_edges_between(G, number)[0]] = False
+    return attracting
+
+
+def attracting_components(G):
+    """Yield the node sets of the strongly connected components that no edge leaves."""
+    labels = _labels.strong_component_labels(G._A)
+    yield from compress(_labels.node_sets(G, labels), _is_attracting(G, labels).tolist())
+
+
+def number_attracting_components(G):
+    labels = _labels.strong_component_labels(G._A)
+    return int(np.count_nonzero(_is_attracting(G, labels)))
+
+
+def is_attracting_component(G):
+    """Whether `G` is a single attracting component, which is to say strongly connected."""
+    return len(G) > 0 and is_strongly_connected(G)

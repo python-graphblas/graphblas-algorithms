@@ -5,7 +5,7 @@ import math
 from graphblas import binary, monoid
 from graphblas.semiring import plus_times
 
-from ._bfs import _bfs_plain
+from ._bfs import walk
 from ._helpers import _ADVICE, undirected_degrees
 from .exceptions import PointlessConcept
 from .shortest_paths._distance_batches import distance_batches
@@ -25,7 +25,8 @@ def wiener_index(G):
         return _total(G, lambda ids, D: _sum(D)) / 2
     total = 0
     for _ids, D in distance_batches(G):
-        if abs(D.reduce_scalar(monoid.plus["FP64"]).get(0)) >= 2**62:
+        is_integer = D.dtype.np_type.kind in "iu"
+        if is_integer and abs(D.reduce_scalar(monoid.plus["FP64"]).get(0)) >= 2**62:
             raise OverflowError(f"integer lengths could sum to 2**63, {_ADVICE}")
         total += _sum(D)
     return total
@@ -74,9 +75,8 @@ def _connected(G):
     n = len(G)
     if n == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
-    source = next(iter(G))
-    directions = (False, True) if G.is_directed() else (False,)
-    return all(_bfs_plain(G, source, transpose=t).nvals == n for t in directions)
+    directions = ("out", "in") if G.is_directed() else ("out",)
+    return all(walk(G, [0], direction=direction)[0].nvals == n for direction in directions)
 
 
 def _total(G, term):

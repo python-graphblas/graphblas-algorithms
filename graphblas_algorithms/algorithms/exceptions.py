@@ -18,5 +18,9 @@ class NoPath(GraphBlasAlgorithmException):
     pass
 
 
+class NotBipartite(GraphBlasAlgorithmException):
+    pass
+
+
 class Unbounded(GraphBlasAlgorithmException):
     pass
