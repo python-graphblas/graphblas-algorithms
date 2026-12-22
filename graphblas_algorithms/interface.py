@@ -156,7 +156,13 @@ class Dispatcher:
     mod = nxapi.dag
     # =============
     ancestors = mod.ancestors
+    dag_longest_path = mod.dag_longest_path
+    dag_longest_path_length = mod.dag_longest_path_length
     descendants = mod.descendants
+    has_cycle = mod.has_cycle
+    is_directed_acyclic_graph = mod.is_directed_acyclic_graph
+    topological_generations = mod.topological_generations
+    topological_sort = mod.topological_sort
 
     mod = nxapi.distance_measures
     # ===========================
@@ -441,6 +447,9 @@ class Dispatcher:
             return (testname, frozenset({filename}))
 
         xfail = {
+            key("test_dag.py:TestDAG.test_topological_sort6"): (
+                "the sort is found at once, so a change to the graph while reading is not noticed"
+            ),
             key(
                 "test_betweenness_centrality_subset.py:"
                 "TestEdgeSubsetBetweennessCentrality.test_diamond_multi_path"
