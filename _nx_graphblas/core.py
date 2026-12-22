@@ -140,6 +140,10 @@ _ADDITIONAL_DOCS = {
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         "iteration does not converge."
     ),
+    "laplacian_centrality": (
+        "Directed graphs are not supported. With negative weights the values differ from\n"
+        "NetworkX, which takes the absolute value of a weight where it removes an edge."
+    ),
     "kosaraju_strongly_connected_components": "``source`` is not supported.",
     "latapy_clustering": "Directed graphs are not supported.",
     "negative_edge_cycle": _PATH_OVERFLOW,
