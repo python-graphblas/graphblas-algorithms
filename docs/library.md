@@ -178,7 +178,7 @@ You cannot call these through NetworkX, which has no such function or one that w
 | [`ga.component_labels`](reference/components.md#components)                                              | The component of each node                                       |
 | [`ga.label_propagation`](reference/clustering.md#communities)                                            | Communities, quickly                                             |
 | [`ga.fast_random_projection`](reference/links.md#vectors-for-nodes)                                      | A vector for each node, to compare, search or learn from         |
-| [`ga.bfs`](reference/components.md#breadth-first-search)                                                 | The level and the parent of each node in a breadth-first search  |
+| [`ga.bfs`](reference/components.md#searches)                                                             | The level and the parent of each node in a breadth-first search  |
 | [`ga.nearest_source`](reference/paths.md#shortest-paths)                                                 | Which of several nodes each node is nearest to, and how far away |
 | [`ga.effective_resistance`](reference/paths.md#effective-resistance)                                     | How far apart two nodes are when every path between them counts  |
 | [`ga.contract`](reference/structure.md#contraction)                                                      | The graph between groups of nodes                                |

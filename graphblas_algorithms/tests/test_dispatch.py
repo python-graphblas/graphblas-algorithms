@@ -377,6 +377,7 @@ KEEPS_NO_DATA = {
     "bfs_tree",
     "complement",
     "condensation",
+    "dfs_tree",
     "difference",
     "intersection",
     "intersection_all",

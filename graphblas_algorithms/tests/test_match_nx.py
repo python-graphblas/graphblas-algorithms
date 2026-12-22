@@ -491,6 +491,7 @@ _RETURNS_GRAPH = [
     "compose",
     "compose_all",
     "condensation",
+    "dfs_tree",
     "difference",
     "disjoint_union",
     "disjoint_union_all",
