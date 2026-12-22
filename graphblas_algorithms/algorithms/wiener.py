@@ -10,6 +10,7 @@ from ._helpers import _ADVICE, undirected_degrees
 from .exceptions import PointlessConcept
 from .shortest_paths._distance_batches import distance_batches
 from .shortest_paths._hop_counts import equal_weight, hop_counts, total_hops
+from .shortest_paths.weighted import without_nan
 
 __all__ = ["gutman_index", "hyper_wiener_index", "schultz_index", "wiener_index"]
 
@@ -79,6 +80,7 @@ def gutman_index(G):
 
 def _connected(G):
     """Every node reaches every node: one reaches all and all reach it. The null graph raises."""
+    G = without_nan(G)  # no path takes an edge of NaN
     n = len(G)
     if n == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")

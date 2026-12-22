@@ -5,6 +5,7 @@ from ..exceptions import NoPath, PointlessConcept
 from ._distance_batches import distance_batches
 from ._hop_counts import equal_weight, total_hops
 from .unweighted import bidirectional_shortest_path
+from .weighted import without_nan
 
 __all__ = ["average_shortest_path_length", "has_path"]
 
@@ -31,7 +32,8 @@ def average_shortest_path_length(G):
         return 0
     # Every node reaches every node when one node reaches all and all reach it.
     directions = ("out", "in") if G.is_directed() else ("out",)
-    if any(walk(G, [0], direction=direction)[0].nvals < n for direction in directions):
+    H = without_nan(G)  # no path takes an edge of NaN
+    if any(walk(H, [0], direction=direction)[0].nvals < n for direction in directions):
         raise NoPath("Graph is not connected.")
     if (weight := equal_weight(G)) is not None:
         return total_hops(G) * weight / (n * (n - 1))
