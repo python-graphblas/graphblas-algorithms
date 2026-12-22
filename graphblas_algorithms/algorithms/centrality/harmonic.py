@@ -113,7 +113,8 @@ def harmonic_centrality_approx(G, k=256, *, weighted=False, seed=None):
             sums[where] += counts / d
             squares[where] += counts / d**2
         if weighted:
-            known, sums, squares = known / weight, sums / weight, squares / weight**2
+            # Twice, as the square of a weight can be too large
+            known, sums, squares = known / weight, sums / weight, squares / weight / weight
     # Of a mean over `k` of `n` values: the last factor is for drawing none of them twice.
     variance = np.maximum(squares - sums**2 / k, 0) / (k - 1) / k * (1 - k / n)
     return HarmonicCentralityApprox(

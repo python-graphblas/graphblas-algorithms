@@ -42,6 +42,14 @@ def as_undirected_graph(G, *, values=True, directed=None):
     return as_graph(G, values=values)
 
 
+def as_directed_graph(G):
+    """`as_graph` for an algorithm that has no meaning on undirected graphs."""
+    G = as_graph(G)
+    if not G.is_directed():
+        raise TypeError("Expected a directed graph: a DiGraph or a graphblas Matrix")
+    return G
+
+
 def check_real(x, name):
     """GraphBLAS makes complex values real by dropping the imaginary parts, without a word."""
     if x.dtype.np_type.kind == "c":

@@ -139,8 +139,13 @@ def edge_values(A, weight):
 
 
 def _holds_ones(A):
-    """Whether `A` has no entries, or SuiteSparse knows that all of them are the integer 1."""
-    return not A.nvals or A.dtype == dtypes.INT64 and A.ss.is_iso and A.ss.iso_value == 1
+    """Whether `A` has no entries, or SuiteSparse knows that all of them are the integer 1.
+
+    Not if it is BOOL, even without entries: GraphBLAS cannot add or multiply those.
+    """
+    if not A.nvals:
+        return A.dtype != dtypes.BOOL
+    return A.dtype == dtypes.INT64 and A.ss.is_iso and A.ss.iso_value == 1
 
 
 def check_fits(values, dtype):

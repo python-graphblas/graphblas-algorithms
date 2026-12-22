@@ -286,7 +286,8 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-5, *, alpha=0.85):
         A node passes its rank on until less than `epsilon` for each of its out-edges is left. A
         tenth of it reaches further, in up to ten times the time and memory.
     alpha : float
-        The chance of following an edge, at least 0 and less than 1.
+        The chance of following an edge, at least 0 and less than 1. Near 1 the search takes very
+        long: the time grows as `1 / (epsilon * (1 - alpha))`, even on a graph of one node.
 
     Returns
     -------
