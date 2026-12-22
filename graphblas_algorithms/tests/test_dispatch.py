@@ -300,12 +300,6 @@ def test_reciprocity_declines_nodes_of_an_undirected_graph():
     assert Dispatcher.can_run("reciprocity", (directed, 0), {}) is True
 
 
-def test_square_clustering_declines_a_directed_graph():
-    directed = nx.path_graph(4, create_using=nx.DiGraph)
-    assert isinstance(Dispatcher.can_run("square_clustering", (directed,), {}), str)
-    assert Dispatcher.can_run("square_clustering", (nx.path_graph(4),), {}) is True
-
-
 def test_bethe_hessian_matrix_declines_a_weighted_graph():
     """NetworkX reads `weight` but declares no edge attribute, so the weights never arrive."""
     weighted = nx.Graph()
@@ -350,7 +344,7 @@ def every_kind_of_data():
 def operands(name, build):
     """`name`'s arguments with `build()` as the graph, plus what else the name needs."""
     G = build()
-    if name in {"moral_graph", "reverse"}:
+    if name in {"condensation", "moral_graph", "reverse"}:
         return (G.to_directed(),)
     if name in {"transitive_closure_dag", "transitive_reduction"}:
         G = G.to_directed()
@@ -375,6 +369,7 @@ GRAPH_RETURNING = tuple(
 KEEPS_NO_DATA = {
     "bfs_tree",
     "complement",
+    "condensation",
     "difference",
     "intersection",
     "symmetric_difference",

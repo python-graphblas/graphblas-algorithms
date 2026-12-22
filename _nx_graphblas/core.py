@@ -70,9 +70,9 @@ _ROUNDED_DEGREES = (
     "With float weights, rounding can make equal weighted degrees count as different."
 )
 
-_COMMUNITY = "The communities must be hashable."
-
 _BARE_EDGES = "An edge without data weighs 1 in the result when the other graph is weighted."
+
+_COMMUNITY = "The communities must be hashable."
 
 _ONE_PATH = "Where there are several shortest paths, the one returned may differ from NetworkX's."
 
@@ -107,17 +107,14 @@ _ADDITIONAL_DOCS = {
         "The tree is the one ``bfs_edges`` gives, which may differ from NetworkX's unless\n"
         "``sort_neighbors`` is given."
     ),
-    "bipartite_average_clustering": "Directed graphs are not supported.",
     "butterflies": "Self-loops are ignored.",
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
     "cn_soundarajan_hopcroft": _COMMUNITY,
-    "compose": _BARE_EDGES,
     "constraint": _ISOLATED,
     "color": "Returns a two-coloring that may differ from NetworkX's.",
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _USEBOUNDS,
-    "disjoint_union": _BARE_EDGES,
     "edge_betweenness_centrality": (
         "``weight`` is not supported. The edges may come in a different order from ``G.edges()``."
     ),
@@ -142,16 +139,12 @@ _ADDITIONAL_DOCS = {
     ),
     "eulerian_circuit": "Returns a circuit that may differ from NetworkX's.",
     "eulerian_path": "Returns a path that may differ from NetworkX's.",
-    "full_join": _BARE_EDGES,
-    "global_reaching_centrality": "``weight`` is not supported.",
     "group_closeness_centrality": "``weight`` is not supported.",
     "harmonic_centrality": _NEGATIVE_EDGES,
     "hits": "On a graph with no edges every score is 0.0, where NetworkX does not converge.",
     "kosaraju_strongly_connected_components": "``source`` is not supported.",
-    "latapy_clustering": "Directed graphs are not supported.",
-    "local_reaching_centrality": "``weight`` is not supported.",
-    "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
-    "number_of_walks": "A count that does not fit a 64-bit integer raises OverflowError.",
+    "moral_graph": _ADDED_EDGES,
+    "node_redundancy": "Self-loops are ignored.",
     "numeric_assortativity_coefficient": (
         "The result is nan if all edges start, or all end, at nodes with the same value."
     ),
@@ -168,10 +161,8 @@ _ADDITIONAL_DOCS = {
     "topological_sort": _CHANGES,
     "transitive_closure": _ADDED_EDGES,
     "transitive_closure_dag": _ADDED_EDGES,
-    "union": _BARE_EDGES,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES,
-    "newman_betweenness_centrality": "``weight`` is not supported.",
     "all_pairs_dijkstra_path_length": _NEGATIVE_EDGES,
     "degree_assortativity_coefficient": _CONSTANT_DEGREE,
     "degree_mixing_dict": f"The degrees are in increasing order. {_ROUNDED_DEGREES}",
@@ -188,7 +179,15 @@ _ADDITIONAL_DOCS = {
     "node_degree_xy": f"The pairs are in increasing order. {_ROUNDED_DEGREES}",
     "simrank_similarity": 'A NetworkX graph with an edge "weight" other than 1 is not supported.',
     "single_source_dijkstra_path_length": _NEGATIVE_EDGES,
-    "moral_graph": _ADDED_EDGES,
+    "global_reaching_centrality": "``weight`` is not supported.",
+    "local_reaching_centrality": "``weight`` is not supported.",
+    "number_of_walks": "A count that does not fit a 64-bit integer raises OverflowError.",
+    "newman_betweenness_centrality": "``weight`` is not supported.",
+    "compose": _BARE_EDGES,
+    "condensation": "The components may be numbered in another order than NetworkX's.",
+    "disjoint_union": _BARE_EDGES,
+    "full_join": _BARE_EDGES,
+    "union": _BARE_EDGES,
     "within_inter_cluster": _COMMUNITY,
 }
 
