@@ -37,8 +37,8 @@ def betweenness_centrality(
     source at once: a wider batch makes fewer, larger multiplies.
 
     With `weighted` a path is as long as the sum of its weights. No cycle may have weight 0, and an
-    edge of weight inf or NaN is not used. Paths are equally long only if their sums, added from the
-    source on, are equal to the last bit.
+    edge of weight inf or NaN is not used. Paths are equally long only if their sums, added in FP64
+    from the source on, are equal to the last bit.
 
     For an estimate in `k / n` of the time, give a random sample of `k` of the `n` nodes, such as
     `sources=random.sample(list(G), k)`, and multiply the result by `n / k`. It is right on

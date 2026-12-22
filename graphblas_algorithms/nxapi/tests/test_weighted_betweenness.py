@@ -142,3 +142,17 @@ def test_a_long_path_does_not_take_a_step_for_each_edge(monkeypatch):
     result = nxapi.betweenness_centrality(to_graph(G, weight="weight"), None, False, "weight")
     assert result == pytest.approx({v: v * (199 - v) for v in G})
     assert solves
+
+
+@pytest.mark.parametrize("directed", [False, True])
+def test_weights_of_fp32_are_added_in_fp64(directed):
+    """In FP32 0.1 + 0.2 is 0.3, and in FP64 the sum of those two is not the third."""
+    for seed in range(5):
+        G = nx.gnp_random_graph(12, 0.35, seed=seed, directed=directed)
+        rng = random.Random(seed)
+        for *_, data in G.edges(data=True):
+            data["weight"] = float(np.float32(rng.choice([0.1, 0.2, 0.3])))
+        H = to_graph(G, weight="weight")
+        H = type(H)(H._A.dup("FP32"), key_to_id=H._key_to_id, weight="weight")
+        for func in [nx.betweenness_centrality, nx.edge_betweenness_centrality]:
+            assert func(H, weight="weight") == pytest.approx(func(G, weight="weight"))
