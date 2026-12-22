@@ -221,3 +221,14 @@ def test_a_directed_graph_less_an_undirected_one():
     assert outcome(lambda: nx.difference(G, H, backend="graphblas")) == expected
     G, H = convert(G, "difference"), convert(H, "difference")
     assert outcome(lambda: nx.difference(G, H)) == expected
+
+
+@pytest.mark.parametrize("name", ["compose", "disjoint_union", "union"])
+@pytest.mark.parametrize("weighted_first", [True, False])
+def test_an_edgeless_operand_does_not_turn_ints_to_floats(name, weighted_first):
+    pair = [nx.Graph([(0, 1, {"weight": 2**60 + 1})]), nx.empty_graph(["a", "b"])]
+    G, H = pair if weighted_first else reversed(pair)
+    got = Dispatcher.convert_to_nx(getattr(nx, name)(G, H, backend="graphblas"))
+    [(_u, _v, weight)] = got.edges(data="weight")
+    assert weight == 2**60 + 1
+    assert type(weight) is int

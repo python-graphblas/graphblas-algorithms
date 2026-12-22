@@ -69,3 +69,7 @@ def average_clustering(G, nodes=None, mode="dot"):
     if nodes is not None:
         values = values[ids]
     return float(values.sum()) / values.size
+
+
+# NetworkX's name for it when it dispatches, as `cluster.average_clustering` has the plain one
+average_clustering._dispatch_name = "bipartite_average_clustering"
