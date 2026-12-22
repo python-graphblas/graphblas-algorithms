@@ -8,6 +8,7 @@ from graphblas_algorithms import DiGraph, Graph, algorithms
 S = Vector.from_coo([0, 1], True, size=5)
 WEIGHTED = {"is_weighted": True}
 CALLS = [
+    ("approximate_diameter", (), {}),
     ("boundary_expansion", (S,), {}),
     ("center", (), {}),
     ("closeness_vitality", (), {}),
