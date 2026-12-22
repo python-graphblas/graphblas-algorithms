@@ -8,7 +8,12 @@ from graphblas_algorithms.classes.digraph import DiGraph
 from .._bfs import walk
 from .._helpers import as_graph, check_real
 from ._hop_counts import equal_weight
-from .weighted import _length_dtype, multi_source_bellman_ford_path_length, without_nan
+from .weighted import (
+    _length_dtype,
+    _search,
+    multi_source_bellman_ford_path_length,
+    without_nan,
+)
 
 __all__ = ["nearest_source"]
 
@@ -28,8 +33,8 @@ def nearest_source(G, sources, *, weighted=True):
         measure from the node to a source.
     sources : list of nodes
     weighted : bool
-        Whether a path is as long as the sum of its weights, which must not be negative, or as
-        the number of its edges.
+        Whether a path is as long as the sum of its weights, or as the number of its edges. With
+        negative weights, another source can be the nearest to a source.
 
     Returns
     -------
@@ -37,6 +42,11 @@ def nearest_source(G, sources, *, weighted=True):
         With no entry for a node that no source reaches. `source` holds row numbers, of one of
         the nearest sources where there are several;
         `G.vector_to_nodemap(source, values_are_keys=True)` gives their labels.
+
+    Raises
+    ------
+    Unbounded
+        If a negative cycle can be reached.
     """
     G = as_graph(G, values=weighted)
     sources = list(sources)  # which may be an iterator
@@ -45,13 +55,16 @@ def nearest_source(G, sources, *, weighted=True):
         distance, parent = walk(G, ids, with_parent=True)
         return NearestSource(distance, _roots(parent))
     check_real(G._A, "The edge weights")
-    if G.get_property("has_negative_edges-"):
-        raise ValueError("nearest_source needs weights that are not negative")
     G = without_nan(G)
     if (weight := equal_weight(G)) is not None:
         dtype = _length_dtype(G, G.get_property("offdiag"))
         level, parent = walk(G, ids, with_parent=True)
         distance = binary.times[dtype](level, weight).new(name="distance")
+    elif G.get_property("has_negative_edges-"):
+        lengths, parents = _search(G, ids)
+        reached = np.flatnonzero(parents >= 0)
+        distance = Vector.from_coo(reached, lengths[reached], size=len(G), name="distance")
+        parent = Vector.from_coo(reached, parents[reached], size=len(G))
     else:
         distance = multi_source_bellman_ford_path_length(G, sources)
         _, parent = walk(_last_edges(G, distance), ids, with_parent=True)

@@ -62,6 +62,14 @@ class LazyDict(UserDict):
     def __reduce__(self):  # pickled and deep-copied as the dict it stands for
         return dict, (self.data,)
 
+    def __array__(self, dtype=None, copy=None):
+        # NumPy, and pandas for a column, would iterate and take the nodes for the values.
+        raise TypeError(
+            "This is a mapping, not an array. For pandas use `pd.Series(result)`, or "
+            "`pd.DataFrame.from_dict(result, orient='index')` if its values are mappings too. "
+            "`list(result.values())` gives the values, and `list(result)` the nodes"
+        )
+
 
 class NodeMap(LazyDict):
     """Node to value. `vector` holds the answer as computed, by node index."""
