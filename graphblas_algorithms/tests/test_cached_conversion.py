@@ -9,6 +9,7 @@ over a wrapper's arguments to read.
 """
 
 import inspect
+import math
 import warnings
 
 import networkx as nx
@@ -94,6 +95,8 @@ def _comparable(value, depth=0):
         return str(value.dtype), value.toarray().tolist()
     if hasattr(value, "items") and not isinstance(value, str):
         return {key: _comparable(val, depth + 1) for key, val in value.items()}
+    if isinstance(value, float) and math.isnan(value):
+        return "float", "nan"  # nan is not equal to itself, so compare it by name
     if isinstance(value, str | bytes) or not hasattr(value, "__iter__"):
         return type(value).__name__, value
     return [_comparable(item, depth + 1) for item in value]
@@ -262,6 +265,19 @@ def test_a_call_naming_weight_reads_no_values_from_a_graph_converted_for_another
     assert _agrees(got, expected), f"{got} against {expected}"
 
 
+@pytest.mark.parametrize(
+    "view",
+    [nx.subgraph_view, lambda G: G.subgraph([0, 1, 2]), lambda G: G.reverse(copy=False)],
+    ids=["subgraph_view", "subgraph", "reverse"],
+)
+def test_a_view_is_converted_again_after_the_graph_under_it_changes(view):
+    G = nx.DiGraph([(0, 1), (1, 2)])
+    V = view(G)
+    assert nx.overall_reciprocity(V, backend="graphblas") == 0
+    G.add_edge(1, 0)
+    assert nx.overall_reciprocity(V, backend="graphblas") == pytest.approx(2 / 3)
+
+
 def test_reverse_keeps_the_data_after_a_conversion_that_carried_none():
     """NetworkX 3.6.1 asks for no edge data on `reverse`, so a structural conversion is served."""
 
@@ -320,7 +336,9 @@ def _helper_calls():
 def test_every_dispatched_wrapper_converts_through_one_of_the_three_helpers():
     """The invariant binds at the helpers, so a wrapper that skips them escapes it."""
     calls, _ = _helper_calls()
-    escapes = sorted(name for name in dispatcher_functions() if not calls.get(name))
+    escapes = sorted(
+        name for name, func in dispatcher_functions().items() if not calls.get(func.__name__)
+    )
     assert not escapes, f"dispatched wrappers that convert without a helper: {escapes}"
 
 

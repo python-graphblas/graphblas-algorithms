@@ -2,9 +2,12 @@
 
 all: readme plugin-info
 
-plugin-info:
+# The plugin info is read off the dispatch table that `readme` writes; a prerequisite, unlike
+# the order in `all`, also holds under `make -j`.
+plugin-info: readme
 	python _nx_graphblas/__init__.py
 
+# maketree writes both the README tree and interface.py's dispatch table.
 readme:
 	python scripts/maketree.py
 
