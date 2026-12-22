@@ -49,10 +49,19 @@ _NEGATIVE_EDGES = (
     'NetworkX\'s Dijkstra raises "Contradictory paths found".'
 )
 
+_USEBOUNDS = (
+    "`usebounds` makes no difference: bounds are always used on an undirected graph without\n"
+    "weights or with integer weights, and never elsewhere."
+)
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
+    "average_shortest_path_length": (
+        '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\n'
+        "Negative edges are allowed when there is no negative cycle."
+    ),
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
     "betweenness_centrality": (
@@ -67,8 +76,10 @@ _ADDITIONAL_DOCS = {
         "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
         "`sort_neighbors` is left to NetworkX."
     ),
+    "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
     "cut_size": _SUM_OVERFLOW + ".",
+    "diameter": _USEBOUNDS,
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
         'cycle is answered where NetworkX\'s Dijkstra raises "Contradictory paths found", and the\n'
@@ -83,6 +94,8 @@ _ADDITIONAL_DOCS = {
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
+    "periphery": _USEBOUNDS,
+    "radius": _USEBOUNDS,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
 }

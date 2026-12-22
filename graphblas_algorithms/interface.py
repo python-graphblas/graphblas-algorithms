@@ -241,6 +241,15 @@ class Dispatcher:
     ancestors = mod.ancestors
     descendants = mod.descendants
 
+    mod = nxapi.distance_measures
+    # ===========================
+    center = mod.center
+    diameter = mod.diameter
+    eccentricity = mod.eccentricity
+    harmonic_diameter = mod.harmonic_diameter
+    periphery = mod.periphery
+    radius = mod.radius
+
     mod = nxapi.dominating
     # ====================
     is_dominating_set = mod.is_dominating_set
@@ -310,6 +319,7 @@ class Dispatcher:
     floyd_warshall = mod.dense.floyd_warshall
     floyd_warshall_numpy = mod.dense.floyd_warshall_numpy
     floyd_warshall_predecessor_and_distance = mod.dense.floyd_warshall_predecessor_and_distance
+    average_shortest_path_length = mod.generic.average_shortest_path_length
     has_path = mod.generic.has_path
     all_pairs_shortest_path_length = mod.unweighted.all_pairs_shortest_path_length
     single_source_shortest_path_length = mod.unweighted.single_source_shortest_path_length
@@ -466,10 +476,12 @@ class Dispatcher:
 
     @staticmethod
     def on_start_tests(items):
-        """Mark the tests in NetworkX's suite that this backend cannot pass; the table is empty.
+        """Mark the tests in NetworkX's suite that this backend does not pass.
 
         A call this backend would answer wrongly is declined in `can_run` rather than marked here.
         """
+        import networkx as nx
+
         try:
             import pytest
         except ImportError:  # pragma: no cover (import)
@@ -484,6 +496,10 @@ class Dispatcher:
             return (testname, frozenset({filename}))
 
         xfail = {}
+        if nx.__version__.startswith("3.6"):
+            xfail[key("test_distance_measures.py:TestDistance.test_eccentricity")] = (
+                "raises on the null graph, as NetworkX 3.7 does"
+            )
         for item in items:
             kset = set(item.keywords)
             # `test_foo[bar]` is marked by an entry naming `test_foo`.

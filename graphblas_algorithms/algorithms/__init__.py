@@ -7,6 +7,7 @@ from .components import *
 from .core import *
 from .cuts import *
 from .dag import *
+from .distance_measures import *
 from .dominating import *
 from .efficiency_measures import *
 from .isolate import *
