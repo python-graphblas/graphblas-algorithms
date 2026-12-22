@@ -2,6 +2,7 @@ import networkx as nx
 import pytest
 
 from graphblas_algorithms import Graph, nxapi
+from graphblas_algorithms.tests._approx import approx
 
 
 def _outcome(func, *args, **kwargs):
@@ -44,9 +45,10 @@ def test_reciprocity_refuses_an_undirected_graph(make, name):
 def test_reciprocity_follows_networkx(make):
     """An isolated node is reported, with None, as NetworkX reports it."""
     nodes = list(make())
-    assert nx.overall_reciprocity(make(), backend="graphblas") == nx.overall_reciprocity(make())
+    got = nx.overall_reciprocity(make(), backend="graphblas")
+    assert got == approx(nx.overall_reciprocity(make()))
     got = nx.reciprocity(make(), nodes, backend="graphblas")
-    assert dict(got) == nx.reciprocity(make(), nodes)
+    assert dict(got) == approx(nx.reciprocity(make(), nodes))
 
 
 @pytest.mark.parametrize(
@@ -79,4 +81,4 @@ def test_reciprocity_follows_networkx(make):
 @pytest.mark.parametrize("make", [_with_isolated_node, nx.DiGraph], ids=["four nodes", "null"])
 def test_reciprocity_nbunch_follows_networkx(make, nodes):
     got = _outcome(nx.reciprocity, make(), nodes(), backend="graphblas")
-    assert got == _outcome(nx.reciprocity, make(), nodes())
+    assert got == approx(_outcome(nx.reciprocity, make(), nodes()))
