@@ -143,7 +143,7 @@ _ADDITIONAL_DOCS = {
     ),
     "kosaraju_strongly_connected_components": "``source`` is not supported.",
     "latapy_clustering": "Directed graphs are not supported.",
-    "local_reaching_centrality": "``paths`` and ``weight`` are not supported.",
+    "local_reaching_centrality": "``weight`` is not supported.",
     "negative_edge_cycle": _PATH_OVERFLOW,
     "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
     "periphery": _USEBOUNDS,

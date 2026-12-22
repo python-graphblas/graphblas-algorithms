@@ -18,6 +18,9 @@ def test_matches_networkx(name):
     for v in list(G)[:20]:
         got = nx.local_reaching_centrality(G, v, backend="graphblas")
         assert got == pytest.approx(nx.local_reaching_centrality(G, v), rel=1e-12)
+        paths = nx.shortest_path(G, v)
+        got = nx.local_reaching_centrality(G, v, paths=paths, backend="graphblas")
+        assert got == pytest.approx(nx.local_reaching_centrality(G, v, paths=paths), rel=1e-12)
 
 
 @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])

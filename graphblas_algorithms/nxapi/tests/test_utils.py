@@ -89,7 +89,6 @@ def test_nbunch_keys_keeps_a_repeat_once_when_asked():
         ("edge_betweenness_centrality_subset", ([0], [1]), "weight"),
         ("group_closeness_centrality", ([0],), "weight"),
         ("global_reaching_centrality", (), "weight"),
-        ("local_reaching_centrality", (0,), "paths"),
         ("local_reaching_centrality", (0,), "weight"),
     ],
 )

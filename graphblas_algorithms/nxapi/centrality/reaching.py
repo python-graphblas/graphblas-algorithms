@@ -23,9 +23,14 @@ def global_reaching_centrality(G, weight=None, normalized=True):
     return algorithms.global_reaching_centrality(G)
 
 
-@unsupported("paths", "weight")
+@unsupported("weight")
 def local_reaching_centrality(G, v, paths=None, weight=None, normalized=True):
     G = to_graph(G)
+    if paths is not None and (len(G) != 1 or G._A.nvals == 0):
+        # Only the number of paths, or their lengths, matter: not `v`, nor the edges.
+        steps = [len(path) - 1 for path in paths.values()]
+        total = len(steps) - 1 if G.is_directed() else sum(1 / d for d in steps if d > 0)
+        return total / (len(G) - 1)
     _check_edges(G)
     if v not in G:
         raise NodeNotFound(f"Source {v} not in G")
