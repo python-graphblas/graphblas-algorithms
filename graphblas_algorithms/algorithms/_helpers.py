@@ -59,15 +59,29 @@ def normalize(x, how):
     return x
 
 
-def is_converged(xprev, x, tol):
-    """Check convergence, L1 norm: err = sum(abs(xprev - x)); err < N * tol
+def is_zero(x):
+    """Whether `x` has no value but 0."""
+    return (x @ x).get(0) == 0
 
-    This modifies `xprev`.
+
+class TotalChange(float):
+    """A `tol` to compare the change itself with, as NetworkX does, and not its share of the sum."""
+
+
+def step_change(xprev, x, tol):
+    """The sum of `abs(xprev - x)`, over that of `abs(x)` unless `tol` is a TotalChange.
+
+    The share means the same for a graph of any size, however the values are scaled. This modifies
+    `xprev`.
     """
     xprev << binary.minus(xprev | x)
     xprev << unary.abs(xprev)
-    err = xprev.reduce().get(0)
-    return err < xprev.size * tol
+    change = xprev.reduce().get(0)
+    if change == 0 or isinstance(tol, TotalChange):
+        return change
+    xprev << unary.abs(x)
+    total = xprev.reduce().get(0)
+    return change / total if total else float("inf")
 
 
 def checked_sum_type(G, kind, *, count=1):
