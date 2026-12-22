@@ -260,7 +260,6 @@ _extra_parameters = {
 
 _additional_docs = {
     # BEGIN: additional_docs
-    "all_pairs_bellman_ford_path_length": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
     "all_pairs_dijkstra_path_length": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found". An edge\nwith a weight of NaN is not used.',
     "all_pairs_shortest_path": "Where there are several shortest paths, the one returned may differ from NetworkX's.",
     "average_shortest_path_length": '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\nNegative edges are allowed when there is no negative cycle.',
@@ -294,10 +293,8 @@ _additional_docs = {
     "eulerian_circuit": "Returns a circuit that may differ from NetworkX's.",
     "eulerian_path": "Returns a path that may differ from NetworkX's.",
     "group_closeness_centrality": "``weight`` is not supported.",
-    "harmonic_centrality": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found".',
-    "hits": "On a graph with no edges every score is 0.0, where NetworkX does not converge.",
     "harmonic_centrality": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found". An edge\nwith a weight of NaN is not used.',
-    "hits": "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\niteration does not converge.",
+    "hits": "On a graph with no edges every score is 0.0, where NetworkX does not converge.",
     "k_core": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
     "k_corona": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
     "k_crust": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
@@ -307,7 +304,6 @@ _additional_docs = {
     "laplacian_centrality": "Directed graphs are not supported. With negative weights the values differ from\nNetworkX, which takes the absolute value of a weight where it removes an edge.",
     "latapy_clustering": "Directed graphs are not supported.",
     "multi_source_dijkstra_path_length": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found". An edge\nwith a weight of NaN is not used.',
-    "negative_edge_cycle": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
     "node_degree_xy": "The pairs are in increasing order. With float weights, rounding can make equal weighted degrees count as different.",
     "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
     "periphery": "`usebounds` makes no difference: bounds are always used on an undirected graph without\nweights or with integer weights, and never elsewhere.",
@@ -318,7 +314,6 @@ _additional_docs = {
     "robins_alexander_clustering": "Self-loops are ignored. Directed graphs are not supported.",
     "shortest_path": "``weight`` is not supported.\nWhere there are several shortest paths, the one returned may differ from NetworkX's.",
     "simrank_similarity": 'A NetworkX graph with an edge "weight" other than 1 is not supported.',
-    "single_source_bellman_ford_path_length": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
     "single_source_dijkstra_path_length": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found". An edge\nwith a weight of NaN is not used.',
     "single_source_shortest_path": "Where there are several shortest paths, the one returned may differ from NetworkX's.",
     "single_target_shortest_path": "Where there are several shortest paths, the one returned may differ from NetworkX's.",
