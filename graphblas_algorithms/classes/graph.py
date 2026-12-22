@@ -9,23 +9,13 @@ from ._adjacency import Adjacency, Nodes
 
 
 def to_undirected_graph(G, weight=None, dtype=None, node_attrs=()):
-    # We should do some sanity checks here to ensure we're returning a valid undirected graph
-    if isinstance(G, Graph):
-        return _utils.drop_unrequested_values(G, weight)
-    try:
-        return _utils.drop_unrequested_values(Graph(G), weight)
-    except TypeError:
-        pass
+    """`to_graph` for an undirected graph, or the Matrix of one."""
+    from .digraph import to_graph
 
-    try:
-        import networkx as nx
-
-        if isinstance(G, nx.Graph):
-            return Graph.from_networkx(G, weight=weight, dtype=dtype, node_attrs=node_attrs)
-    except ImportError:
-        pass
-
-    raise TypeError
+    G = to_graph(Graph(G) if isinstance(G, Matrix) else G, weight, dtype, node_attrs)
+    if G.is_directed():
+        raise TypeError("Expected an undirected graph")
+    return G
 
 
 # The methods of a NetworkX graph that change it, or make a copy to change
