@@ -116,8 +116,27 @@ def test_from_the_nodes_to_a_source():
     assert ga.nearest_source(A.T, [2]).distance.to_dense(-1).tolist() == [3, 2, 0, -1]
 
 
-def test_a_negative_weight_is_refused_where_it_is_read():
+@pytest.mark.parametrize("seed", range(10))
+def test_nearest_source_with_negative_weights(seed):
+    """Every cycle adds up to 0."""
+    height = np.random.default_rng(seed).integers(-5, 5, 20)
+    H = nx.gnp_random_graph(20, 0.15, seed=seed, directed=True)
+    H.add_weighted_edges_from((u, v, (height[u] - height[v]).item()) for u, v in [*H.edges])
+    G = ga.DiGraph.from_networkx(H, weight="weight")
+    sources = [3, 8, 15]
+    lengths = [G.vector_to_dict(ga.nearest_source(G, [s]).distance) for s in sources]
+    for from_s, s in zip(lengths, sources, strict=True):
+        assert from_s == {v: height[s] - height[v] for v in {s} | nx.descendants(H, s)}
+    distance, source = ga.nearest_source(G, sources)
+    distance, source = G.vector_to_dict(distance), G.vector_to_dict(source)
+    assert distance.keys() == source.keys() == set().union(*lengths)
+    for v, s in source.items():
+        least = min(from_s[v] for from_s in lengths if v in from_s)
+        assert distance[v] == lengths[sources.index(s)][v] == least
+
+
+def test_a_negative_cycle():
     G = ga.DiGraph.from_coo([0, 1], [1, 0], [1, -2])
-    with pytest.raises(ValueError, match="not negative"):
+    with pytest.raises(ga.exceptions.Unbounded):
         ga.nearest_source(G, [0])
     assert ga.nearest_source(G, [0], weighted=False).distance.to_dense().tolist() == [0, 1]

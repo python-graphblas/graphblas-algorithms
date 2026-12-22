@@ -3,8 +3,10 @@ import math
 import networkx as nx
 import numpy as np
 import pytest
+from networkx.algorithms import connectivity
 
 import graphblas_algorithms as ga
+from graphblas_algorithms import nxapi
 from graphblas_algorithms.algorithms import detours
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
@@ -143,3 +145,24 @@ def test_component_edges_match_the_component_rows():
         assert B.get(number, u)
         assert B.get(number, v)
     assert E.nvals == G._A.nvals
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_k_edge_components(seed):
+    G = random_graph(seed)
+    H = ga.Graph.from_networkx(G)
+    D = nx.DiGraph(G.edges)
+    pieces = as_sets(connectivity.bridge_components(G))
+    assert as_sets(connectivity.bridge_components(H)) == pieces
+    for func in [nx.k_edge_components, nx.k_edge_subgraphs]:
+        assert as_sets(func(H, 2)) == pieces
+        assert as_sets(func(H, 1)) == as_sets(nx.connected_components(G))
+        E = ga.DiGraph.from_networkx(D)
+        assert as_sets(func(E, 1)) == as_sets(nx.strongly_connected_components(D))
+        for graph, k in [(H, 3), (E, 2)]:
+            with pytest.raises(NotImplementedError):
+                func(graph, k)
+            with pytest.raises(NotImplementedError, match="at most 2, or 1 in a directed graph"):
+                getattr(nxapi, func.__name__)(graph, k)
+        with pytest.raises(ValueError, match="k cannot be less than 1"):
+            func(H, 0)
