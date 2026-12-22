@@ -30,7 +30,7 @@ def _relabeled(G, labels):
     key_to_id = dict(zip(labels, G._key_to_id.values(), strict=True))
     if len(key_to_id) < len(G):
         raise NotImplementedError("`rename` gives two nodes, such as 1 and '1', the same name")
-    rv = type(G)(G._A, key_to_id=key_to_id, weight=G._weight)
+    rv = G._of(G._A, G._weight, key_to_id)
     rv.graph.update(G.graph)
     label = dict(zip(G, labels, strict=True)) if G._node_attrs else {}
     rv._node_attrs = {
@@ -111,7 +111,7 @@ def union(G, H, rename=(), *, name="union"):
     key_to_id = dict(G._key_to_id)
     n = len(G)
     key_to_id.update((key, n + val) for key, val in H._key_to_id.items())
-    return _merge_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), (G, H))
+    return _merge_attrs(G._of(C, weight, key_to_id), (G, H))
 
 
 def disjoint_union(G, H, *, name="disjoint_union"):
@@ -132,7 +132,7 @@ def intersection(G, H, *, name="intersection"):
         B = H._A[ids, ids].new()
     C = binary.pair[int](A & B).new(name=name)
     # Bare edges, as in NetworkX, here and in the two differences
-    return type(G)(C, key_to_id=key_to_id, weight=None)
+    return G._of(C, None, key_to_id)
 
 
 def difference(G, H, *, name="difference"):
@@ -143,7 +143,7 @@ def difference(G, H, *, name="difference"):
         raise GraphBlasAlgorithmException("Node sets of graphs not equal")
     B = _aligned(G, H)
     C = unary.one[int](G._A).new(mask=~B.S, name=name)
-    return type(G)(C, key_to_id=G._key_to_id, weight=None)
+    return G._of(C, None, G._key_to_id)
 
 
 def symmetric_difference(G, H, *, name="symmetric_difference"):
@@ -154,7 +154,7 @@ def symmetric_difference(G, H, *, name="symmetric_difference"):
     B = _aligned(G, H)
     both = binary.pair[bool](A & B).new(name="both")
     C = binary.pair[int](A | B, left_default=1, right_default=1).new(mask=~both.S, name=name)
-    return type(G)(C, key_to_id=G._key_to_id, weight=None)
+    return G._of(C, None, G._key_to_id)
 
 
 def compose(G, H, *, name="compose"):
@@ -174,7 +174,7 @@ def compose(G, H, *, name="compose"):
         # An edge in both graphs takes H's value, as in NetworkX, unless H's edge is bare.
         bare = weight is not None and H._weight is None
         C[h_ids, h_ids](accum=binary.first if bare else binary.second) << B
-    return _merge_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), (G, H))
+    return _merge_attrs(G._of(C, weight, key_to_id), (G, H))
 
 
 def full_join(G, H, rename=(), *, name="full_join"):

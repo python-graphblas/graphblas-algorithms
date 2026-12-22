@@ -58,12 +58,15 @@ class Graph:
         key_to_id=None,
         id_to_key=None,
         weight=_utils.AUTO,
+        assume_symmetric=False,
         **attr,
     ):
         """Wrap a square adjacency Matrix, without copying it: `A[i, j]` is the edge i -> j.
 
-        The Matrix of an undirected graph must be symmetric, which is not checked. `from_coo`
-        takes each edge in one direction.
+        The Matrix of an undirected graph must be symmetric, up to rounding if its values are
+        weights. This is checked once, in about the time it takes to transpose it;
+        `assume_symmetric=True` skips the check, and then a Matrix that is not symmetric gives
+        wrong answers. `from_coo` takes each edge in one direction.
 
         `id_to_key` lists the nodes' labels in row order, and `key_to_id` maps each label to its
         row; give either. With neither, a node's label is its row number. The nodes of the graph are
@@ -84,17 +87,33 @@ class Graph:
                 raise ValueError(f"Adjacency matrix must be square; got {A.nrows} x {A.ncols}")
         else:
             A = Matrix()
-        self.graph_attr_dict_factory = self.graph_attr_dict_factory
-        self.graph = self.graph_attr_dict_factory()  # dictionary for graph attributes
+        A, weight = _utils.edge_values(A, weight)
+        if not assume_symmetric and not self.is_directed():
+            _utils.check_symmetric(A, values=weight is not None)
+        self._set(A, weight, *_utils.label_rows(A.nrows, key_to_id, id_to_key))
         self.graph.update(attr)
 
+    def _set(self, A, weight, key_to_id, id_to_key):
+        self.graph_attr_dict_factory = self.graph_attr_dict_factory
+        self.graph = self.graph_attr_dict_factory()  # dictionary for graph attributes
+
         # Graphblas-specific properties
-        self._A, self._weight = _utils.edge_values(A, weight)
-        self._key_to_id, self._id_to_key = _utils.label_rows(A.nrows, key_to_id, id_to_key)
+        self._A = A
+        self._weight = weight
+        self._key_to_id = key_to_id
+        self._id_to_key = id_to_key
         self._node_attrs = {}  # {attribute: {node: value}}
         self._cache = {}
 
     # Graphblas-specific methods
+    @classmethod
+    def _of(cls, A, weight, key_to_id=None):
+        """A graph of parts that are known to fit together, for this package's own use."""
+        rv = cls.__new__(cls)
+        A, weight = _utils.edge_values(A, weight)
+        rv._set(A, weight, *_utils.label_rows(A.nrows, key_to_id, None))
+        return rv
+
     def __getstate__(self):
         # The cache can be computed again, and may be several times the size of the graph.
         return self.__dict__ | {"_cache": {}}

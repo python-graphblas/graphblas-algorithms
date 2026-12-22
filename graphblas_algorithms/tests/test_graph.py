@@ -1,5 +1,6 @@
 """Building a Graph or DiGraph from a Matrix or from arrays of edges, and its labels."""
 
+import networkx as nx
 import numpy as np
 import pytest
 from graphblas import Matrix, Vector, binary
@@ -172,3 +173,52 @@ def test_the_number_of_nodes(cls):
 def test_edges_that_make_no_sense_are_refused(cls, source, target, values, error, message):
     with pytest.raises(error, match=message):
         cls.from_coo(source, target, values, n=3)
+
+
+NAN, INF = float("nan"), float("inf")
+
+
+@pytest.mark.parametrize(
+    ("there", "back"),
+    [(5.0, 7.0), (NAN, 1.0), (INF, -INF), (2**60, 2**60 + 1), (1j, -1j), (1.0, 1.001)],
+)
+def test_undirected_graph_refuses_two_weights_for_one_edge(there, back):
+    A = Matrix.from_coo([0, 1, 2, 1], [1, 0, 1, 2], [there, back, 1, 1])
+    with pytest.raises(ValueError, match=r"must be symmetric, but A\[0, 1\] is .* and A\[1, 0\]"):
+        Graph(A)
+    # Without weights only the structure matters.
+    assert Graph(A, weight=None).number_of_edges() == 2
+
+
+@pytest.mark.parametrize("weight", ["weight", None])
+@pytest.mark.parametrize("dtype", [bool, int, float])
+def test_undirected_graph_refuses_edges_in_one_direction(weight, dtype):
+    A = Matrix.from_coo([0, 1, 1], [1, 0, 2], 1, nrows=3, ncols=3, dtype=dtype)
+    with pytest.raises(ValueError, match=r"A\[1, 2\] is an edge and A\[2, 1\] is not"):
+        Graph(A, weight=weight)
+    assert DiGraph(A, weight=weight).number_of_edges() == 3
+    assert DiGraph(A, weight=weight).to_undirected().number_of_edges() == 2
+    assert Graph(A, weight=weight, assume_symmetric=True).matrix.nvals == 3
+
+
+def test_a_matrix_symmetric_up_to_rounding():
+    S = np.array([[0, 1.1, 2.3], [1.1, 0, 0.7], [2.3, 0.7, NAN]])
+    scale = np.sqrt([3.0, 7.0, 11.0])
+    N = S / scale[:, None] / scale
+    assert (N[:2] != N.T[:2]).any()
+    A = Matrix.from_dense(N, missing_value=0)
+    assert Graph(A).matrix is A
+    assert Graph(Matrix(float, 0, 0)).number_of_nodes() == 0
+
+
+def test_graphs_made_of_a_symmetric_one_are_not_checked_again(monkeypatch):
+    """Each check transposes the matrix, and some functions make many graphs."""
+    G = nx.Graph([("a", "b"), ("b", "c"), ("c", "c")])
+    H = Graph.from_networkx(G)
+    monkeypatch.setattr("graphblas_algorithms.classes._utils.check_symmetric", None)
+    assert Graph.from_coo([0, 1], [1, 2], [1.0, 2.0]).to_networkx().size() == 2
+    assert nx.k_core(H.subgraph("ab"), 1).to_networkx().size() == 1
+    assert nx.complement(H).to_networkx().size() == 1
+    assert nx.compose(H, nx.disjoint_union(H, H)).number_of_nodes() == 9
+    assert nx.symmetric_difference(H, H).to_networkx().size() == 0
+    assert DiGraph.from_networkx(nx.DiGraph(G)).to_undirected().to_networkx().size() == 3
