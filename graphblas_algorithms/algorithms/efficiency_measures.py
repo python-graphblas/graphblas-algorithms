@@ -4,7 +4,7 @@ from graphblas.semiring import any_pair, plus_first
 
 from .centrality.harmonic import harmonic_centrality
 from .exceptions import NoPath
-from .shortest_paths.unweighted import bidirectional_shortest_path_length
+from .shortest_paths.unweighted import bidirectional_shortest_path
 
 __all__ = ["efficiency", "global_efficiency", "local_efficiency"]
 
@@ -14,7 +14,7 @@ _PAIRS_PER_CHUNK = 2**24
 
 def efficiency(G, u, v):
     try:
-        eff = 1 / bidirectional_shortest_path_length(G, u, v)
+        eff = 1 / (len(bidirectional_shortest_path(G, u, v)) - 1)
     except NoPath:
         eff = 0
     return eff
