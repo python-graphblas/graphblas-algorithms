@@ -106,7 +106,8 @@ def _answer(name, kind, args, kwargs, *, primed):
     """What a caller sees, on a fresh graph or on one an earlier weighted call converted."""
     G, built = call_args(kind, args)
     if primed:
-        nx.adjacency_matrix(G, backend="graphblas")  # caches a weighted conversion on G
+        for graph in G if isinstance(G, list) else [G]:
+            nx.adjacency_matrix(graph, backend="graphblas")  # caches a weighted conversion
     try:
         return _comparable(_registered(name)(G, *built, backend="graphblas", **kwargs))
     except Exception as exc:
