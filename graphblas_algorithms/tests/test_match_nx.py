@@ -90,10 +90,12 @@ def gb_info():
         if not modname.startswith("graphblas_algorithms.nxapi") or "tests" in modname:
             continue
         for key, val in vars(module).items():
-            if key.startswith("_") or key not in _registered_algorithms or not callable(val):
+            # `load_centrality` is another name for `newman_betweenness_centrality`.
+            name = getattr(val, "__name__", key)
+            if key.startswith("_") or name not in _registered_algorithms or not callable(val):
                 continue
             if getattr(val, "__module__", "").startswith("graphblas_algorithms.nxapi."):
-                cur[key] = NameInfo(key, fullname(val), f"{modname}.{key}")
+                cur[name] = NameInfo(name, fullname(val), f"{modname}.{key}")
         if cur:
             rv[modname] = cur
     return rv

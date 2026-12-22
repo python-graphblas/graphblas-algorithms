@@ -67,7 +67,12 @@ def get_names():
             continue
         if any(part.startswith("_") for part in modname.split(".")[1:]):
             continue
-        missing = [name for name in public_names(modname, module) if name not in known]
+        missing = [
+            name
+            for name in public_names(modname, module)
+            # `load_centrality` is another name for `newman_betweenness_centrality`.
+            if not known & {name, getattr(getattr(module, name, None), "__name__", name)}
+        ]
         if missing:
             unregistered[modname] = sorted(missing)
         for key, val in vars(module).items():

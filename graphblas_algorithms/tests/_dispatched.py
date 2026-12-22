@@ -188,6 +188,7 @@ CALLS = {
     "mutual_weight": ("directed", (0, 1)),
     "negative_edge_cycle": ("undirected", ()),
     "node_boundary": ("undirected", ([0, 1], [2, 3])),
+    "newman_betweenness_centrality": ("undirected", ()),
     "node_connected_component": ("undirected", (0,)),
     "node_expansion": ("undirected", ([0, 1],)),
     "normalized_cut_size": ("undirected", ([0, 1], [2, 3])),
