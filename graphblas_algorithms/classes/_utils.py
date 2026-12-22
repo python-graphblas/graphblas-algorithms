@@ -1,9 +1,62 @@
+from collections.abc import Mapping
 from itertools import chain
 
 import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, monoid, unary
 
 from ._properties import ALIASES, compute_property
+
+
+class IdLabels(Mapping):
+    """`key_to_id` of a graph built without labels: `{0: 0, 1: 1, ...}`, computed, not stored."""
+
+    __slots__ = ("_n",)
+    __hash__ = None
+
+    def __init__(self, n):
+        self._n = n
+
+    def __getitem__(self, key):
+        # As in a dict: 3, 3.0 and np.int64(3) hash and compare equal, so they are one key.
+        i = hash(key)
+        if 0 <= i < self._n and key == i:
+            return i
+        raise KeyError(key)
+
+    def __iter__(self):
+        return iter(range(self._n))
+
+    def __len__(self):
+        return self._n
+
+    def __eq__(self, other):
+        if isinstance(other, IdLabels):
+            return self._n == other._n
+        return super().__eq__(other)
+
+
+def label_rows(n, key_to_id, id_to_key):
+    """`(key_to_id, id_to_key)` for `n` nodes; the second is None when it can wait."""
+    if key_to_id is not None and id_to_key is not None:
+        raise TypeError("Pass key_to_id or id_to_key, not both")
+    if key_to_id is not None:
+        if len(key_to_id) != n:
+            raise ValueError(f"key_to_id has {len(key_to_id)} labels for {n} nodes")
+        return key_to_id, None
+    if id_to_key is None:
+        return IdLabels(n), None
+    # A list of our own: a caller may change theirs, and a pandas Series looks labels up by its
+    # index, not by position. `tolist` turns NumPy's scalars into Python's, except for dates.
+    if isinstance(id_to_key, np.ndarray) and id_to_key.dtype.kind not in "mM":
+        id_to_key = id_to_key.tolist()
+    else:
+        id_to_key = list(id_to_key)
+    if len(id_to_key) != n:
+        raise ValueError(f"id_to_key has {len(id_to_key)} labels for {n} nodes")
+    key_to_id = dict(zip(id_to_key, range(n), strict=True))
+    if len(key_to_id) != n:
+        raise ValueError("id_to_key has the same label more than once")
+    return key_to_id, id_to_key
 
 
 class _Sentinel:
@@ -36,6 +89,7 @@ def _with_matrix(G, A):
     """`G` with other values, and an empty cache: the cached properties came from the old ones."""
     rv = type(G)(A, key_to_id=G._key_to_id, weight=None)
     rv.graph.update(G.graph)
+    rv._node_attrs = G._node_attrs  # not a copy: this graph is cached, and `G`'s may be set later
     return rv
 
 
@@ -122,7 +176,24 @@ def _adjacency(G, key_to_id, weight, dtype):
     return A
 
 
-def from_networkx(cls, G, weight=None, dtype=None):
+def _read_node_attrs(G, names):
+    """`{attribute: {node: value}}` of the NetworkX graph `G`: `names` of them, or all if True."""
+    if names is not True:
+        names = [names] if isinstance(names, str) else list(names)
+    node_attrs = {}
+    for node, data in G.nodes(data=True):
+        for name in data if names is True else names:
+            if name in data:
+                node_attrs.setdefault(name, {})[node] = data[name]
+    return node_attrs
+
+
+def from_networkx(cls, G, weight=None, dtype=None, node_attrs=()):
+    """Convert a NetworkX graph.
+
+    `weight` names the edge attribute to read as the values; without it every edge counts 1.
+    `node_attrs` names the node attributes to keep, and True keeps them all.
+    """
     if G.is_multigraph():
         raise NotImplementedError("A GraphBLAS matrix holds one edge from a node to another")
     if weight is PRESERVE:
@@ -145,7 +216,99 @@ def from_networkx(cls, G, weight=None, dtype=None):
             f"{cls.__name__} is undirected and the given graph is directed: use "
             "DiGraph.from_networkx, or pass nx.Graph(G) to ignore the directions"
         )
+    if node_attrs:
+        rv._node_attrs = _read_node_attrs(G, node_attrs)
     return rv
+
+
+def _row_numbers(ids, name):
+    ids = np.asarray(ids)
+    if ids.ndim != 1:
+        raise ValueError(
+            f"{name} must be a list or a 1-dimensional array; got {ids.ndim} dimensions"
+        )
+    if ids.size:
+        if ids.dtype.kind not in "iu":
+            raise TypeError(f"{name} must hold row numbers, which are integers; got {ids.dtype}")
+        if ids.min() < 0:
+            raise ValueError(f"{name} has a negative row number: {ids.min()}")
+    return ids.astype(np.uint64, copy=False)
+
+
+def _edges_to_matrix(source, target, values, n, dup_op):
+    def build(values, dup_op):
+        return Matrix.from_coo(source, target, values, nrows=n, ncols=n, dup_op=dup_op)
+
+    if np.ndim(values) == 0:
+        if dup_op is None:
+            return build(values, None)
+        values = np.full(source.shape, values)  # to combine, such as to count equal edges
+    values = np.asarray(values)
+    if values.shape != source.shape:
+        raise ValueError(f"There are {len(values)} values for {len(source)} edges")
+    A = build(values, binary.any if dup_op is None else dup_op)
+    if dup_op is not None or A.nvals == source.size:
+        return A
+    # An edge is given more than once: harmless if its values agree, so that the least is the
+    # greatest. Both skip a NaN, so which values are NaN is compared apart.
+    parts = [values.real, values.imag] if values.dtype.kind == "c" else [values]
+    if values.dtype.kind in "fc" and np.isnan(values).any():
+        nans = [np.isnan(vals) for vals in parts]
+        parts = [np.where(nan, 0, vals) for vals, nan in zip(parts, nans, strict=True)] + nans
+    for vals in parts:
+        if not build(vals, binary.min).isequal(build(vals, binary.max)):
+            raise ValueError(
+                "An edge is given more than once with different values; pass `dup_op`, such as "
+                "`graphblas.binary.plus`, to combine them"
+            )
+    return A
+
+
+def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op=None, **kwargs):
+    """Build a graph from arrays of edges, edge `k` joining `source[k]` and `target[k]`.
+
+    Parameters
+    ----------
+    source, target : array of int
+        Row numbers. An undirected graph needs each edge in one direction only, whichever it is.
+    values : array or scalar, optional
+        The weight of each edge; bools count as 0 and 1. Without it the graph is unweighted.
+    n : int, optional
+        The number of nodes. By default the number of labels, or without labels the largest row
+        number plus one, which leaves out any later nodes that have no edges.
+    id_to_key : sequence, optional
+        The label of each node, in row order. By default a node's label is its row number.
+    dup_op : BinaryOp, optional
+        Combines the values of an edge that is given more than once; in an undirected graph
+        (u, v) and (v, u) are the same edge. By default it is an error if they differ. With
+        `values=1`, `graphblas.binary.plus` counts how often each edge is given.
+    **kwargs
+        As for the class: `key_to_id`, `weight` and graph attributes.
+    """
+    source = _row_numbers(source, "source")
+    target = _row_numbers(target, "target")
+    if source.shape != target.shape:
+        raise ValueError(f"There are {len(source)} sources and {len(target)} targets")
+    if values is None:
+        values = 1
+        dup_op = None  # an edge given twice is one edge
+        kwargs.setdefault("weight", None)
+    else:
+        kwargs.setdefault("weight", "weight")  # bools too, which alone would say "unweighted"
+    last = int(max(source.max(), target.max())) if source.size else -1
+    if n is None:
+        labels = id_to_key if id_to_key is not None else kwargs.get("key_to_id")
+        n = len(labels) if labels is not None else last + 1
+    if last >= n:
+        raise ValueError(f"Row number {last} is out of range for {n} nodes")
+    if cls.is_directed(None):
+        A = _edges_to_matrix(source, target, values, n, dup_op)
+    else:
+        low, high = np.minimum(source, target), np.maximum(source, target)
+        U = _edges_to_matrix(low, high, values, n, dup_op)
+        # The two halves share only the diagonal, where they are the same.
+        A = binary.first(U | U.T).new()
+    return cls(A, id_to_key=id_to_key, **kwargs)
 
 
 ##############
@@ -154,8 +317,14 @@ def from_networkx(cls, G, weight=None, dtype=None):
 
 
 def id_to_key(self):
+    """The label of each row, in a sequence."""
     if self._id_to_key is None:
-        self._id_to_key = {val: key for key, val in self._key_to_id.items()}
+        if isinstance(self._key_to_id, IdLabels):
+            self._id_to_key = range(len(self._key_to_id))
+        else:
+            labels = self._id_to_key = [None] * len(self._key_to_id)
+            for key, index in self._key_to_id.items():
+                labels[index] = key
     return self._id_to_key
 
 
@@ -271,7 +440,7 @@ def _node_dict(v, id_to_key, fill_value=None, values_are_keys=False):
         values = [id_to_key[value] for value in values]
     if fill_value is None or len(keys) == v.size:
         return dict(zip(keys, values, strict=True))
-    rv = dict.fromkeys(id_to_key.values(), fill_value)
+    rv = dict.fromkeys(id_to_key, fill_value)
     rv.update(zip(keys, values, strict=True))
     return rv
 
@@ -344,6 +513,9 @@ def to_networkx(self, edge_attribute=AUTO):
         G = nx.Graph()
         A = self.get_property("L+")
     G.add_nodes_from(self._key_to_id)
+    for name, column in self._node_attrs.items():
+        for node, value in column.items():
+            G.nodes[node][name] = value
     id_to_key = self.id_to_key
     rows, cols, vals = A.to_coo(values=edge_attribute is not None)
     rows = (id_to_key[row] for row in rows.tolist())
@@ -372,3 +544,15 @@ def renumber_key_to_id(self, indices):
     # Alternative (about the same performance)
     # keys = self.list_to_keys(indices)
     # return dict(zip(keys, range(len(indices)), strict=True))
+
+
+def subgraph_of(self, A, indices=None):
+    """The graph of `A`, whose nodes are this graph's (at `indices`), with this graph's data."""
+    key_to_id = self._key_to_id if indices is None else self.renumber_key_to_id(indices)
+    rv = type(self)(A, key_to_id=key_to_id, weight=self._weight)
+    rv.graph.update(self.graph)
+    rv._node_attrs = {
+        name: {node: column[node] for node in rv if node in column}
+        for name, column in self._node_attrs.items()
+    }
+    return rv

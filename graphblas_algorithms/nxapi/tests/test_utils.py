@@ -55,7 +55,8 @@ CHUNKED = [
     ("all_pairs_shortest_path_length", "DiGraph"),
     ("all_pairs_bellman_ford_path_length", "Graph"),
     ("all_pairs_bellman_ford_path_length", "DiGraph"),
-    ("square_clustering", "Graph"),  # declined for a DiGraph
+    ("square_clustering", "Graph"),
+    ("square_clustering", "DiGraph"),
 ]
 
 
@@ -84,7 +85,6 @@ def test_nbunch_keys_keeps_a_repeat_once_when_asked():
     [
         ("betweenness_centrality", (), "weight"),
         ("betweenness_centrality_subset", ([0], [1]), "weight"),
-        ("closeness_centrality", (), "sp"),
         ("edge_betweenness_centrality", (), "weight"),
         ("edge_betweenness_centrality_subset", ([0], [1]), "weight"),
         ("group_closeness_centrality", ([0],), "weight"),

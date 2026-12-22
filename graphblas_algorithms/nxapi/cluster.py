@@ -10,7 +10,7 @@ from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.classes.nodemap import NodeNodeMap
 from graphblas_algorithms.utils import normalize_chunksize, not_implemented_for
 
-from ._utils import can_run, nbunch_keys
+from ._utils import nbunch_keys
 
 __all__ = [
     "average_clustering",
@@ -39,28 +39,19 @@ def transitivity(G):
     G = to_graph(G, dtype=bool)  # directed or undirected
     if len(G) == 0:
         return 0
-    if G.is_directed():
-        func = algorithms.transitivity_directed
-    else:
-        func = algorithms.transitivity
-    return G._cacheit("transitivity", func, G)
+    return G._cacheit("transitivity", algorithms.transitivity, G)
 
 
 def clustering(G, nodes=None, weight=None):
     G = to_graph(G, weight=weight)  # to directed or undirected
     weighted = weight is not None
     if nodes in G:
-        if G.is_directed():
-            return algorithms.single_clustering_directed(G, nodes, weighted=weighted)
         return algorithms.single_clustering(G, nodes, weighted=weighted)
     keys = nbunch_keys(G, nodes)
     if len(G) == 0:
         return {}
     mask = G.list_to_mask(keys)
-    if G.is_directed():
-        result = algorithms.clustering_directed(G, weighted=weighted, mask=mask)
-    else:
-        result = algorithms.clustering(G, weighted=weighted, mask=mask)
+    result = algorithms.clustering(G, weighted=weighted, mask=mask)
     return G.vector_to_nodemap(result, mask=mask, fill_value=0.0)
 
 
@@ -71,25 +62,21 @@ def average_clustering(G, nodes=None, weight=None, count_zeros=True):
         raise ZeroDivisionError("division by zero")
     weighted = weight is not None
     mask = G.list_to_mask(keys)
-    if G.is_directed():
-        func = algorithms.average_clustering_directed
-    else:
-        func = algorithms.average_clustering
     if mask is None:
         return G._cacheit(
             f"average_clustering(weight={weight!r}, count_zeros={count_zeros})",
-            func,
+            algorithms.average_clustering,
             G,
             weighted=weighted,
             count_zeros=count_zeros,
         )
-    return func(G, weighted=weighted, count_zeros=count_zeros, mask=mask)
+    return algorithms.average_clustering(G, weighted=weighted, count_zeros=count_zeros, mask=mask)
 
 
 def _square_clustering_split(G, node_ids=None, *, chunksize):
-    # Rows of `A @ A` differ widely in size, so a chunk takes as many as may hold what
-    # `chunksize` dense rows do. A row has at most one entry per walk of length two.
-    A, degrees = G.get_properties("offdiag degrees-")
+    # Rows of `A @ A.T` differ widely in size, so a chunk takes as many as may hold what
+    # `chunksize` dense rows do. A row has at most one entry per edge into each neighbor.
+    A, degrees = G.get_properties("offdiag column_degrees-")
     row_sizes = np.minimum(plus_second(A @ degrees).new().to_dense(0), len(G))
     ids = np.arange(len(G)) if node_ids is None else node_ids
     chunk = np.cumsum(row_sizes[ids]) // (chunksize * len(G))
@@ -101,18 +88,10 @@ def _square_clustering_split(G, node_ids=None, *, chunksize):
     return result
 
 
-def _undirected_only(bound):
-    # The kernel reads the undirected `degrees-` property; NetworkX answers a directed graph.
-    if bound["G"].is_directed():
-        return "square_clustering is undirected-only here; networkx serves directed graphs"
-    return None
-
-
-@can_run(_undirected_only)
 def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
     # The kernel computes `A @ A`, which can be nearly dense, so it is split into chunks of rows
     # that stay near `chunksize`.
-    G = to_undirected_graph(G)
+    G = to_graph(G)
     if nodes in G:
         return algorithms.single_square_clustering(G, G._key_to_id[nodes])
     keys = nbunch_keys(G, nodes, unique=True)  # no chunk computes a repeat
@@ -147,7 +126,7 @@ def generalized_degree(G, nodes=None):
     id_to_key = G.id_to_key
 
     def counts():
-        rv = {key: Counter() for key in (id_to_key.values() if keys is None else keys)}
+        rv = {key: Counter() for key in (id_to_key if keys is None else keys)}
         columns = (array.tolist() for array in result.to_coo())
         for index, count, value in zip(*columns, strict=True):
             rv[id_to_key[index]][count] = value
