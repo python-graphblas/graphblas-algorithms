@@ -62,8 +62,9 @@ You need Python 3.11 or newer, python-graphblas 2026.11.0 or newer, and SciPy. I
 
 ### If you call the library
 
-`ga.Graph` is for undirected graphs, and now refuses a matrix that is not symmetric. Many functions gave wrong
-answers for one. The first example of the old README has such a matrix, and needs a `ga.DiGraph`:
+`ga.Graph` is for undirected graphs, and now refuses a matrix that is not symmetric. The first example of the
+old README had one. Some answers were right, but `ga.transitivity`, which is at most 1, gave 1.5. Such a matrix
+needs a `ga.DiGraph`:
 
 ```pycon
 >>> import graphblas as gb
