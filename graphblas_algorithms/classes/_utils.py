@@ -1,16 +1,15 @@
-from collections.abc import Mapping
-from itertools import islice
-
 import graphblas as gb
 import numpy as np
-from graphblas import Matrix, Vector, binary, dtypes, unary
-from graphblas.core.matrix import TransposedMatrix
+from graphblas import Matrix, Vector, binary, dtypes, monoid, unary
+
+from ._properties import ALIASES, compute_property
 
 
 class _Preserve:
     """The value of `weight` that means "whatever values this graph already carries".
 
-    Also `to_networkx`'s default `edge_attribute`: the name those values were read from.
+    Also the default of `Graph(A)`, whose values are the attribute "weight" unless `A` is BOOL,
+    and of `to_networkx`'s `edge_attribute`: the name those values were read from.
     """
 
     __slots__ = ()
@@ -22,15 +21,19 @@ class _Preserve:
 PRESERVE = _Preserve()
 
 
-def _structure_of(G):
-    """`G` with its values replaced by integer ones, and a cache of its own.
+def edge_values(A, weight):
+    """`A` and the name of the edge attribute its values are, for a graph made with `weight`."""
+    if weight is PRESERVE:
+        return A, None if A.dtype == dtypes.BOOL else "weight"
+    if weight is not None and A.dtype == dtypes.BOOL:
+        # NetworkX adds bools as 0 and 1; GraphBLAS has no sum of them.
+        A = A.dup(dtypes.INT64)
+    return A, weight
 
-    The matrix is the one a conversion with no weight builds, dtype included. The fresh cache
-    matters as much: a weighted graph's cached properties (and answers a wrapper cached with
-    `_cacheit`) were computed from its values.
-    """
-    A = G._A.apply(unary.one).new(dtype=dtypes.INT64, name="structure")
-    rv = type(G)(A, key_to_id=G._key_to_id)
+
+def _with_matrix(G, A):
+    """`G` with other values, and an empty cache: the cached properties came from the old ones."""
+    rv = type(G)(A, key_to_id=G._key_to_id, weight=None)
     rv.graph.update(G.graph)
     return rv
 
@@ -49,18 +52,17 @@ def _has_no_values_to_drop(G):
 def drop_unrequested_values(G, weight):
     """`G` as a call that asked for `weight` may see it: its values only if `weight` names them.
 
-    A graph holds one set of values and the name of the attribute they came from (`G._weight`,
-    None when nothing named them, as for a graph built from a Matrix without `weight=`). A call
-    reads them only when its `weight` is that name; every other call gets weights of 1, as
-    NetworkX reads a missing attribute. NetworkX's conversion cache is one way a graph with
-    other values arrives: it serves a conversion to a later call that asks for less. `PRESERVE`
-    is for the wrappers that rebuild their input and so want whatever values it holds.
+    A graph holds one set of values and the name of their attribute, `G._weight`. A call for
+    another attribute, or for None, gets a weight of 1 on every edge, as NetworkX reads a missing
+    attribute. `PRESERVE` is for the wrappers that rebuild their input and so want whatever
+    values it holds.
     """
-    if weight is PRESERVE or (weight is not None and weight == G._weight):
+    if weight is PRESERVE or weight is not None and weight == G._weight:
         return G
     if _has_no_values_to_drop(G):
         return G  # the usual unweighted conversion is not copied
-    return G._cacheit("structure", _structure_of, G)
+    ones = unary.one(G._A)
+    return G._cacheit("structure", lambda: _with_matrix(G, ones.new(dtypes.INT64)))
 
 
 ################
@@ -94,13 +96,17 @@ def from_networkx(cls, G, weight=None, dtype=None):
         # NetworkX reads a missing attribute as 1, so this is the unweighted graph; naming the
         # attribute would write it into every edge of a graph rebuilt from this one.
         weight = None
-    rv = cls()
-    rv._key_to_id = {k: i for i, k in enumerate(G)}
-    if rv._key_to_id:
-        rv._A = gb.io.from_networkx(G, nodelist=rv._key_to_id, weight=weight, dtype=dtype)
+    key_to_id = {k: i for i, k in enumerate(G)}
+    if key_to_id:
+        A = gb.io.from_networkx(G, nodelist=key_to_id, weight=weight, dtype=dtype)
     else:
-        rv._A = Matrix(dtype if dtype is not None else float)
-    rv._weight = weight
+        A = Matrix(dtype if dtype is not None else float)
+    rv = cls(A, key_to_id=key_to_id, weight=weight)
+    if G.is_directed() and not rv.is_directed():
+        raise TypeError(
+            f"{cls.__name__} is undirected and the given graph is directed: use "
+            "DiGraph.from_networkx, or pass nx.Graph(G) to ignore the directions"
+        )
     return rv
 
 
@@ -121,24 +127,19 @@ def id_to_key(self):
 
 
 def get_property(self, name, *, mask=None):
-    return self._get_property[self._cache_aliases.get(name, name)](self, mask)
+    """The property `name` of the graph, computed once; `_properties.py` lists the names."""
+    name = ALIASES.get(name, name)
+    if name not in self._cache:
+        self._cache[name] = compute_property(self, name)
+    rv = self._cache[name]
+    return rv if mask is None else rv.dup(mask=mask)
 
 
 def get_properties(self, names, *, mask=None):
+    """The properties in `names`, a list or a string with spaces between them."""
     if isinstance(names, str):
-        # Separated by commas and/or spaces
-        names = [
-            self._cache_aliases.get(name, name)
-            for name in names.replace(" ", ",").split(",")
-            if name
-        ]
-    else:
-        names = [self._cache_aliases.get(name, name) for name in names]
-    results = {
-        name: self._get_property[name](self, mask)
-        for name in sorted(names, key=self._property_priority.__getitem__)
-    }
-    return [results[name] for name in names]
+        names = names.split()
+    return [self.get_property(name, mask=mask) for name in names]
 
 
 def dict_to_vector(self, d, *, size=None, dtype=None, name=None):
@@ -210,18 +211,7 @@ def set_to_vector(self, nodes, dtype=bool, *, ignore_extra=False, size=None, nam
 
 
 def vector_to_dict(self, v, *, mask=None, fill_value=None):
-    if mask is not None:
-        if fill_value is not None and v.nvals < mask.parent.nvals:
-            v(mask, binary.first) << fill_value
-    elif fill_value is not None and v.nvals < v.size:
-        v(mask=~v.S) << fill_value
-    id_to_key = self.id_to_key
-    # Python scalars, as `vector_to_list` gives: NetworkX rejects a numpy scalar in a result.
-    indices, values = v.to_coo(sort=False)
-    return {
-        id_to_key[index]: value
-        for index, value in zip(indices.tolist(), values.tolist(), strict=True)
-    }
+    return self.vector_to_nodemap(v, mask=mask, fill_value=fill_value).data
 
 
 def vector_to_list(self, v, *, values_are_keys=False):
@@ -234,105 +224,69 @@ def vector_to_list(self, v, *, values_are_keys=False):
     ]
 
 
+def _node_dict(v, id_to_key, fill_value=None, values_are_keys=False):
+    """`v` as a dict of Python numbers by node; `fill_value` stands in for the entries it lacks."""
+    indices, values = v.to_coo(sort=False)
+    keys = [id_to_key[index] for index in indices.tolist()]
+    values = values.tolist()
+    if values_are_keys:
+        values = [id_to_key[value] for value in values]
+    if fill_value is None or len(keys) == v.size:
+        return dict(zip(keys, values, strict=True))
+    rv = dict.fromkeys(id_to_key.values(), fill_value)
+    rv.update(zip(keys, values, strict=True))
+    return rv
+
+
 def vector_to_nodemap(self, v, *, mask=None, fill_value=None, values_are_keys=False):
+    """`v` as a dict by node, with `fill_value` at the nodes (of `mask`, if given) it lacks."""
     from .nodemap import NodeMap
 
     if mask is not None:
         if fill_value is not None and v.nvals < mask.parent.nvals:
             v(mask, binary.first) << fill_value
         fill_value = None
-
-    rv = NodeMap(
-        v, fill_value=fill_value, values_are_keys=values_are_keys, key_to_id=self._key_to_id
-    )
-    rv._id_to_key = self._id_to_key
-    return rv
+    id_to_key = self.id_to_key  # not `self` in the closure: the answer must not hold the graph
+    return NodeMap(v, lambda: _node_dict(v, id_to_key, fill_value, values_are_keys))
 
 
 def vector_to_nodeset(self, v):
-    from .nodeset import NodeSet
+    from .nodemap import NodeSet
 
-    rv = NodeSet(v, key_to_id=self._key_to_id)
-    rv._id_to_key = self._id_to_key
-    return rv
+    id_to_key = self.id_to_key
+    return NodeSet(v, lambda: _node_set(v, id_to_key))
+
+
+def _node_set(v, id_to_key):
+    return {id_to_key[index] for index in v.to_coo(values=False, sort=False)[0].tolist()}
 
 
 def vector_to_set(self, v):
-    id_to_key = self.id_to_key
-    indices, _ = v.to_coo(values=False, sort=False)
-    return {id_to_key[index] for index in indices}
+    return _node_set(v, self.id_to_key)
 
 
 def matrix_to_nodenodemap(self, A, *, fill_value=None, values_are_keys=False):
-    from .nodemap import NodeNodeMap
+    """`A` as a dict of dicts by node, as `vector_to_nodemap` makes one of each row.
 
-    rv = NodeNodeMap(
-        A, fill_value=fill_value, values_are_keys=values_are_keys, key_to_id=self._key_to_id
-    )
-    rv._id_to_key = self._id_to_key
-    return rv
-
-
-def matrix_to_vectornodemap(self, A, *, rows=None):
-    from .nodemap import VectorNodeMap
-
-    rv = VectorNodeMap(A, key_to_id=self._key_to_id, rows=rows)
-    rv._id_to_key = self._id_to_key
-    return rv
-
-
-def matrix_to_dicts(self, A, *, use_row_index=False, use_column_index=False, values_are_keys=False):
-    """Convert a Matrix to a dict of dicts of the form ``{row: {col: val}}``
-
-    Use ``use_row_index=True`` to return the row index as keys in the dict,
-    and likewise for `use_column_index=True``.
-
+    Without a `fill_value`, a node whose row is empty is left out.
     """
-    if isinstance(A, TransposedMatrix):
-        # Not covered
-        d = A.T.ss.export("hypercsc")
-        rows = d["cols"].tolist()
-        col_indices = d["row_indices"].tolist()
-        use_row_index, use_column_index = use_column_index, use_row_index
-    else:
-        d = A.ss.export("hypercsr")
-        rows = d["rows"].tolist()
-        col_indices = d["col_indices"].tolist()
-    indptr = d["indptr"]
-    values = d["values"]
-    if d["is_iso"]:
-        values = np.broadcast_to(values, len(col_indices))  # an iso export holds one value
-    values = values.tolist()
+    from .nodemap import LazyDict, NodeNodeMap
+
     id_to_key = self.id_to_key
-    if values_are_keys:
-        values = [id_to_key[val] for val in values]
-    # Not a sliding window over `indptr`: a matrix with no entries has a one-element `indptr`.
-    it = zip(rows, indptr[:-1].tolist(), indptr[1:].tolist(), strict=True)
-    if use_row_index and use_column_index:
-        return {
-            row: dict(zip(col_indices[start:stop], values[start:stop], strict=True))
-            for row, start, stop in it
-        }
-    if use_row_index:
-        return {
-            row: {
-                id_to_key[col]: val
-                for col, val in zip(col_indices[start:stop], values[start:stop], strict=True)
-            }
-            for row, start, stop in it
-        }
-    if use_column_index:
-        return {
-            id_to_key[row]: dict(zip(col_indices[start:stop], values[start:stop], strict=True))
-            for row, start, stop in it
-        }
-    return {
-        id_to_key[row]: {
-            id_to_key[col]: val
-            for col, val in zip(col_indices[start:stop], values[start:stop], strict=True)
-        }
-        for row, start, stop in it
-    }
+
+    def row(index):
+        return LazyDict(
+            lambda: _node_dict(A[index, :].new(), id_to_key, fill_value, values_are_keys)
+        )
+
+    def rows():
+        if fill_value is not None:
+            indices = range(A.nrows)
+        else:
+            indices = A.reduce_rowwise(monoid.any).to_coo(values=False)[0].tolist()
+        return {id_to_key[index]: row(index) for index in indices}
+
+    return NodeNodeMap(A, rows)
 
 
 def to_networkx(self, edge_attribute=PRESERVE):
@@ -380,38 +334,3 @@ def renumber_key_to_id(self, indices):
     # Alternative (about the same performance)
     # keys = self.list_to_keys(indices)
     # return dict(zip(keys, range(len(indices)), strict=True))
-
-
-#########
-# Reprs #
-#########
-
-# A map prints as the dict NetworkX would return, and a NodeSet in set notation, unless it holds
-# more than this many entries, as a result over every node of a large graph does; then it prints
-# the first few entries at each level and "...", as numpy summarizes an array past 1000 elements.
-_REPR_THRESHOLD = 1000
-_REPR_EDGEITEMS = 3
-
-
-def dict_repr(m, entries, summarize=None):
-    """`m` as its dict would print; `entries` counts the entries of nested maps too."""
-    if summarize is None:
-        summarize = entries > _REPR_THRESHOLD
-    items, more = m.items(), ""
-    if summarize and len(m) > _REPR_EDGEITEMS:
-        items, more = islice(items, _REPR_EDGEITEMS), ", ..."
-    parts = [
-        f"{key!r}: {dict_repr(val, len(val), summarize) if isinstance(val, Mapping) else repr(val)}"
-        for key, val in items
-    ]
-    return "{" + ", ".join(parts) + more + "}"
-
-
-def set_repr(s):
-    """`s` in set notation, in node order."""
-    if not s:
-        return "set()"
-    keys, more = iter(s), ""
-    if len(s) > _REPR_THRESHOLD:
-        keys, more = islice(keys, _REPR_EDGEITEMS), ", ..."
-    return "{" + ", ".join(map(repr, keys)) + more + "}"

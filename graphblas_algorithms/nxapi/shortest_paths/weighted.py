@@ -1,8 +1,9 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.shortest_paths.weighted import without_nan_and_inf
 from graphblas_algorithms.classes.digraph import to_graph
+from graphblas_algorithms.utils import normalize_chunksize
 
-from .._utils import normalize_chunksize, partition
+from .._utils import partition
 from ..exception import NetworkXNoPath, NetworkXUnbounded, NodeNotFound
 
 __all__ = [
