@@ -136,6 +136,13 @@ def one_search(bound):
     return "NetworkX searches a graph once faster than the graph is converted"
 
 
+def not_one_pair(bound):
+    """The `should_run` rule of a function that can be asked for the path between two nodes."""
+    if bound.get("source") is not None and bound.get("target") is not None:
+        return "NetworkX finds one path faster than the graph is converted"
+    return None
+
+
 def often_stops_early(bound):
     """The `should_run` rule of a question to which NetworkX soon finds that the answer is no."""
     return "NetworkX reads each edge about once, and few of them where the answer is no"

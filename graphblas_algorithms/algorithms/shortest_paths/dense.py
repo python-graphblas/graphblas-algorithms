@@ -2,6 +2,7 @@ import numpy as np
 from graphblas import Matrix
 
 from ._hop_counts import equal_weight
+from ._parents import find_parents
 from .unweighted import all_pairs_shortest_path_length
 from .weighted import bellman_ford_path_lengths
 
@@ -30,51 +31,19 @@ def floyd_warshall_predecessor_and_distance(G, is_weighted=False):
     D = floyd_warshall(G, is_weighted)
     n = D.nrows
     rows, cols, weights = G.get_property("offdiag").to_coo()
-    # With one positive weight the distances are edge counts times it, not sums, so adding an
-    # edge may miss by rounding. An edge to a farther node is then always on a shortest path.
     is_counted = not is_weighted or equal_weight(G) is not None
     if not is_counted:
         weights = weights.astype(D.dtype.np_type)
 
-    P = np.full((n, n), -1)
+    P = np.empty((n, n), int)
     for u in range(n):
-        reached, distances = D[u, :].new().to_coo()
-        d = np.zeros(n, distances.dtype)
-        d[reached] = distances
-        is_reached = np.zeros(n, bool)
-        is_reached[reached] = True
-
-        # Any edge on a shortest path will do if it comes from a strictly nearer node
-        is_tight = is_reached[rows]
-        is_nearer = is_tight & (d[rows] < d[cols])
-        if not is_counted:
-            is_tight &= d[rows] + weights == d[cols]
-            is_nearer &= is_tight
-        p = P[u]
-        p[cols[is_nearer]] = rows[is_nearer]
-        p[u] = u
-        if (p[reached] < 0).any():
-            # Weights of zero or less: walk from `u` so that the predecessors make no cycle
-            p[:] = -1
-            _walk(p, u, rows[is_tight], cols[is_tight])
-            while (p[reached] < 0).any():
-                # Rounding round a cycle of weight 0 left no such edge to these nodes. Of the
-                # edges to them, take the one that comes closest.
-                edges = np.flatnonzero((p[rows] >= 0) & (p[cols] < 0))
-                edge = edges[np.nanargmin(d[rows[edges]] + weights[edges] - d[cols[edges]])]
-                p[cols[edge]] = rows[edge]
-                _walk(p, u, rows[is_tight], cols[is_tight])
-        p[u] = -1
+        ids, lengths = D[u, :].new().to_coo()
+        d = np.zeros(n, lengths.dtype)
+        d[ids] = lengths
+        reached = np.zeros(n, bool)
+        reached[ids] = True
+        P[u] = find_parents((rows, cols, weights), d, reached, np.array([u]), is_counted=is_counted)
+        P[u, u] = -1
     loops = G.get_property("diag").to_coo(values=False)[0]
     P[loops, loops] = loops
     return Matrix.from_dense(P, missing_value=-1, name="floyd_warshall_pred"), D
-
-
-def _walk(p, source, rows, cols):
-    """Set `p` to each node's parent in a breadth-first walk of these edges from `source`."""
-    p[source] = source
-    while True:
-        is_new = (p[rows] >= 0) & (p[cols] < 0)
-        if not is_new.any():
-            return
-        p[cols[is_new]] = rows[is_new]
