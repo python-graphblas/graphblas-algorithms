@@ -58,6 +58,14 @@ def test_weighted_clustering_of_one_node_matches_networkx(label):
         assert got == pytest.approx(nx.clustering(GRAPHS[label](), node, weight="weight")), node
 
 
+@pytest.mark.parametrize("directed", [False, True])
+def test_a_weight_of_zero_makes_a_zero_for_count_zeros(directed):
+    G = weighted([*DIRECTED_TRIANGLE, (2, 3, 1.0), (3, 0, 0.0), (0, 2, 1.0)], directed)
+    expected = nx.average_clustering(G, weight="weight", count_zeros=False)
+    got = nx.average_clustering(G, weight="weight", count_zeros=False, backend="graphblas")
+    assert got == pytest.approx(expected)
+
+
 @pytest.mark.parametrize("first", [None, "weight"])
 def test_average_clustering_answers_the_weight_asked_for(first):
     """On one backend graph, no call returns an earlier call's answer for another weight."""

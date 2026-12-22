@@ -30,21 +30,15 @@ def inter_community_edges(G, partition):
     return algorithms.inter_community_edges(G, partition)
 
 
-def _not_a_partition(G, communities):
-    try:
-        from networkx.algorithms.community.quality import NotAPartition
-    except ImportError:  # pragma: no cover (import)
-        return NetworkXError(f"{communities} is not a valid partition of the graph {G}")
-    return NotAPartition(G, communities)
-
-
 def modularity(G, communities, weight="weight", resolution=1):
     G = to_graph(G, weight=weight)
     if not isinstance(communities, list):
         communities = list(communities)
     S = _memberships(G, communities)
     if not _is_partition(G, communities, S):
-        raise _not_a_partition(G, communities)
+        from networkx.algorithms.community.quality import NotAPartition
+
+        raise NotAPartition(G, communities)
     return algorithms.modularity(G, S, resolution=resolution, weighted=weight is not None)
 
 

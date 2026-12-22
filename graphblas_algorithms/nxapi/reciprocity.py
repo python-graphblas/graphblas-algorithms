@@ -15,7 +15,7 @@ def _directed_only(bound):
     return None
 
 
-# Two decorators: one call with two types refuses only a graph that is both.
+# Stacked, because `not_implemented_for(a, b)` refuses only a graph that is both.
 @can_run(_directed_only)
 @not_implemented_for("undirected")
 @not_implemented_for("multigraph")

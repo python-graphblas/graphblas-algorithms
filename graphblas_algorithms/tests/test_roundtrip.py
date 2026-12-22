@@ -202,6 +202,18 @@ def test_to_undirected_keeps_the_weight():
     )
 
 
+@pytest.mark.parametrize("reciprocal", [False, True])
+def test_to_undirected_is_symmetric_when_the_two_directions_differ(reciprocal):
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, 2.0), (1, 0, 3.0), (2, 1, 4.0), (1, 2, 5.0), (2, 2, 6.0)])
+    G.add_weighted_edges_from([(0, 2, 7.0), (3, 0, 8.0)])
+    rv = convert(G, preserve_edge_attrs=True).to_undirected(reciprocal=reciprocal)
+    assert rv._A.isequal(rv._A.T.new())
+    assert nx.utils.graphs_equal(
+        Dispatcher.convert_to_nx(rv), G.to_undirected(reciprocal=reciprocal)
+    )
+
+
 @pytest.mark.parametrize("name", ["union", "disjoint_union", "compose"])
 def test_inputs_that_disagree_about_the_weight_are_declined(name):
     """One matrix value per node pair cannot be both a weight and no weight at all."""
