@@ -40,5 +40,9 @@ class NotBipartite(GraphBlasAlgorithmException):
     pass
 
 
+class NotIndependent(GraphBlasAlgorithmException):
+    pass
+
+
 class Unbounded(GraphBlasAlgorithmException):
     pass
