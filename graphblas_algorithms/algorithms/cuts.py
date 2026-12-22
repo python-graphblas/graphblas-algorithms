@@ -1,8 +1,8 @@
 from graphblas import binary, monoid, unary
-from graphblas.semiring import any_pair
+from graphblas.semiring import any_pair, plus_first, plus_pair
 
 from ._helpers import checked_sum_type, float_type
-from .boundary import edge_boundary, node_boundary
+from .boundary import node_boundary
 
 __all__ = [
     "boundary_expansion",
@@ -19,23 +19,32 @@ __all__ = [
 def cut_size(G, S, T=None, *, is_weighted=False, dtype=None):
     """The weight of the edges between S and T (both ways when directed), or their number.
 
-    Weights are added in `dtype`, or by default as `checked_sum_type` says: integers in INT64,
-    raising OverflowError where their sum could reach 2**63.
+    T is by default every node not in S. Weights are added in `dtype`, or by default as
+    `checked_sum_type` says: integers in INT64, raising OverflowError where their sum could
+    reach 2**63.
     """
-    if is_weighted and dtype is None:
-        dtype = checked_sum_type(G, "sum")
-    plus = monoid.plus if dtype is None else monoid.plus[dtype]
-    edges = edge_boundary(G, S, T, is_weighted=is_weighted)
+    if T is None:
+        T = (~S.S).new()
     if is_weighted:
-        rv = edges.reduce_scalar(plus).get(0)
+        semiring = plus_first[checked_sum_type(G, "sum") if dtype is None else dtype]
     else:
-        rv = edges.nvals
+        semiring = plus_pair
+
+    def total(A, rows, columns):
+        return semiring(A @ columns).new(mask=rows.S).reduce().get(0)
+
+    A = G._A
+    rv = total(A, S, T)
     if G.is_directed():
-        edges = edge_boundary(G, T, S, is_weighted=is_weighted)
-        if is_weighted:
-            rv += edges.reduce_scalar(plus).get(0)
+        rv += total(A, T, S)
+    both = binary.pair(S & T).new()
+    if both.nvals:
+        if G.is_directed():
+            # As in NetworkX, an edge from a node in both sets to a node in one counts twice
+            rv += total(A, both, S.dup(mask=~T.S)) + total(A, both, T.dup(mask=~S.S))
         else:
-            rv += edges.nvals
+            # An edge with both ends in both sets was found from each end
+            rv -= total(G.get_property("L-"), both, both)
     return rv
 
 
