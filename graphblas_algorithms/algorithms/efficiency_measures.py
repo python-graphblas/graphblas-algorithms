@@ -13,6 +13,10 @@ _PAIRS_PER_CHUNK = 2**24
 
 
 def efficiency(G, u, v):
+    """One over the fewest edges on a path from `u` to `v`, both labels; 0 if there is no path.
+
+    Raises ZeroDivisionError if `u` and `v` are the same node.
+    """
     try:
         eff = 1 / (len(bidirectional_shortest_path(G, u, v)) - 1)
     except NoPath:

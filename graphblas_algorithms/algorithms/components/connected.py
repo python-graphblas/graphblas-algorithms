@@ -2,14 +2,29 @@ from .._bfs import walk
 from ..exceptions import PointlessConcept
 from . import _labels
 
+__all__ = [
+    "connected_components",
+    "is_connected",
+    "node_connected_component",
+    "number_connected_components",
+]
+
 
 def is_connected(G):
+    """Whether there is a path between every two nodes of an undirected graph.
+
+    Raises PointlessConcept if the graph has no nodes.
+    """
     if len(G) == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
     return walk(G, [0])[0].nvals == len(G)
 
 
 def node_connected_component(G, n):
+    """The nodes of an undirected graph that can be reached from the node labeled `n`.
+
+    An integer Vector with an entry for each, `n` included: the fewest edges on a path to it.
+    """
     return walk(G, [G._key_to_id[n]])[0]
 
 
@@ -19,4 +34,8 @@ def connected_components(G):
 
 
 def number_connected_components(G):
+    """The number of connected components: the separate parts that an undirected graph falls into.
+
+    A node without edges is one by itself.
+    """
     return _labels.count_roots(_labels.component_labels(G._A))
