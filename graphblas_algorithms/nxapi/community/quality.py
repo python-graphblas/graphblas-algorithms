@@ -1,3 +1,5 @@
+from graphblas import monoid
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.utils import not_implemented_for
@@ -12,22 +14,18 @@ __all__ = ["modularity", "overlapping_modularity", "partition_quality"]
 
 def intra_community_edges(G, partition):
     G = to_graph(G)
-    partition = [G.set_to_vector(block, ignore_extra=True) for block in partition]
-    return algorithms.intra_community_edges(G, partition)
+    return algorithms.intra_community_edges(G, _memberships(G, list(partition)))
 
 
 def inter_community_edges(G, partition):
     G = to_graph(G)
-    # NetworkX counts on the graph restricted to the union of the blocks, which must then be
-    # split exactly: no node twice, and none the graph does not have
     partition = list(partition)
-    covered = set().union(*partition)
-    if sum(len(block) for block in partition) != len(covered) or any(
-        node not in G for node in covered
-    ):
+    S = _memberships(G, partition)
+    # As in NetworkX, some nodes may be in no block, but none in two, and no block may name a
+    # node the graph does not have
+    if sum(map(len, partition)) != S.reduce_rowwise(monoid.any).new().nvals:
         raise NetworkXException("each node must be in exactly one part of `partition`")
-    partition = [G.set_to_vector(block) for block in partition]
-    return algorithms.inter_community_edges(G, partition)
+    return algorithms.inter_community_edges(G, S)
 
 
 def modularity(G, communities, weight="weight", resolution=1):
