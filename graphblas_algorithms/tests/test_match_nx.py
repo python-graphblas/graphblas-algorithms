@@ -14,6 +14,7 @@ expectation is NetworkX's own answer to the same call, not a value written down 
 """
 
 import inspect
+import random
 import re
 import sys
 from collections import namedtuple
@@ -392,7 +393,10 @@ def _call(name, backend):
     func = _registered_algorithms[name]
     if func.mutates_input and backend == "graphblas":
         G = _native(G)  # a NetworkX graph is refused: only its conversion would be changed
-    rv = func(G, *built, backend=backend)
+    kwargs = {}
+    if "seed" in inspect.signature(func.orig_func).parameters:
+        kwargs["seed"] = random.Random(0)  # a decorator that this call goes round makes these
+    rv = func(G, *built, **kwargs, backend=backend)
     if isinstance(rv, Iterator):
         rv = list(rv)
     return rv
