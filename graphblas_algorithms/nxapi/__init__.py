@@ -5,6 +5,7 @@ from .bridges import *
 from .centrality import *
 from .classes import *
 from .cluster import *
+from .coloring import *
 from .community import *
 from .components import *
 from .convert_matrix import *
@@ -28,6 +29,7 @@ from .link_prediction import *
 from .lowest_common_ancestors import *
 from .matching import *
 from .minors import *
+from .mis import *
 from .moral import *
 from .operators import *
 from .reciprocity import *
@@ -50,6 +52,7 @@ from .wiener import *
 from . import bipartite
 from . import centrality
 from . import cluster
+from . import coloring
 from . import community
 from . import components
 from . import efficiency_measures
