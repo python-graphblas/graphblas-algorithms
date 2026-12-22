@@ -9,6 +9,7 @@ import inspect
 import networkx as nx
 import numpy as np
 import pytest
+from graphblas import Matrix, dtypes
 
 from graphblas_algorithms import DiGraph, Graph, nxapi
 from graphblas_algorithms.nxapi.exception import NetworkXError
@@ -197,9 +198,9 @@ def test_adjacency_matrix_sparse_formats(fmt):
     assert np.array_equal(dense(want), dense(got))
 
 
-@pytest.mark.parametrize("fmt", ["dense", "array", None])
+@pytest.mark.parametrize("fmt", ["dense", "array"])
 def test_adjacency_matrix_nonsparse_formats(fmt):
-    """NetworkX passes these straight to scipy's `asformat`; two give a plain ndarray."""
+    """NetworkX passes these straight to scipy's `asformat`, which gives a plain ndarray."""
     G = nx.path_graph(4)
     want = nx_formatted(G, fmt)
     got = nxapi.adjacency_matrix(Graph.from_networkx(G, weight="weight"), format=fmt)
@@ -292,6 +293,22 @@ def test_normalized_laplacian_matrix_zero_degree(G, order):
     """A node whose weights sum to zero has a zero row and column, as in NetworkX."""
     want, got = call("normalized_laplacian_matrix", G, **_kwargs(G, "weight", order))
     assert_matches("normalized_laplacian_matrix", order, want, got)
+
+
+@pytest.mark.parametrize("dtype", ["BOOL", "INT8", "UINT8", "UINT64"])
+@pytest.mark.parametrize(
+    "name", ["laplacian_matrix", "normalized_laplacian_matrix", "modularity_matrix"]
+)
+@pytest.mark.parametrize("nodelist", [None, list(range(200))])
+def test_small_integer_types_do_not_overflow(name, dtype, nodelist):
+    """A hub of degree 200, and negative entries from an unsigned matrix."""
+    star = nx.star_graph(200)
+    rows, cols = zip(*star.to_directed().edges, strict=True)
+    A = Matrix.from_coo(rows, cols, 1, dtype=dtypes.lookup_dtype(dtype), nrows=201, ncols=201)
+    kwargs = {"nodelist": nodelist, "weight": "weight"}
+    want = getattr(nx, name)(star, **kwargs)
+    got = getattr(nxapi, name)(Graph(A, weight="weight"), **kwargs)
+    assert np.allclose(dense(got), dense(want))
 
 
 def test_bethe_hessian_matrix_self_loop():

@@ -35,22 +35,13 @@ def floyd_warshall_numpy(G, nodelist=None, weight="weight"):
         if not (len(nodelist) == len(G) == len(set(nodelist))):
             raise NetworkXError("nodelist must contain every node in G with no repeats.")
         check_dense_nodelist(G, nodelist)
-        permutation = G.list_to_ids(nodelist)
-    else:
-        permutation = None
     try:
         # In floats, as NetworkX's array is: integer distances could pass 2**63, and an integer
         # array cannot hold `inf` for unreachable pairs.
-        D = algorithms.floyd_warshall_predecessor_and_distance(
-            G,
-            is_weighted=weight is not None,
-            compute_predecessors=False,
-            permutation=permutation,
-            dtype=float,
-        )[1]
-    # Unbounded first: it subclasses the exception below.
+        D = algorithms.floyd_warshall(G, is_weighted=weight is not None, dtype=float)
     except algorithms.exceptions.Unbounded as e:
         raise NetworkXUnbounded(*e.args) from e
-    except algorithms.exceptions.GraphBlasAlgorithmException as e:
-        raise NetworkXError(*e.args) from e
-    return D.to_dense(fill_value=float("inf"))
+    if nodelist is not None:
+        ids = G.list_to_ids(nodelist)
+        D = D[ids, ids].new()
+    return D.to_dense(fill_value=float("inf"), dtype=float)
