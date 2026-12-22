@@ -2,6 +2,7 @@ from graphblas import binary, monoid, unary
 from graphblas.semiring import any_first, plus_pair, plus_second, plus_times
 
 from .._helpers import float_type
+from .community_utils import as_memberships
 
 __all__ = [
     "inter_community_edges",
@@ -18,7 +19,11 @@ def _entries_inside(A, S):
 
 
 def intra_community_edges(G, S):
-    """The number of edges inside the communities of `S`, a node-by-community matrix."""
+    """The number of edges inside the communities of `S`, a node-by-community matrix.
+
+    0 or False in `S` is the same as a missing entry.
+    """
+    S = as_memberships(S)
     count = _entries_inside(G._A, S)
     if not G.is_directed():
         # An undirected edge is stored twice and a self-loop once, so count the loops again
@@ -28,10 +33,12 @@ def intra_community_edges(G, S):
 
 
 def inter_community_edges(G, S):
-    """The number of edges between communities of `S`, where no node is in two of them.
+    """The number of edges between communities of `S`, a node-by-community matrix.
 
-    An edge to a node in no community is not counted.
+    No node may be in two of them. An edge to a node in no community is not counted. 0 or False in
+    `S` is the same as a missing entry.
     """
+    S = as_memberships(S)
     covered = S.reduce_rowwise(monoid.any).new()
     count = plus_pair(G._A @ covered).new(mask=covered.S).reduce().get(0)
     count -= _entries_inside(G._A, S)
@@ -77,8 +84,9 @@ def modularity(G, S, *, resolution=1, weighted=True):
     """The modularity of the partition `S`, a node-by-community matrix of ones.
 
     Edges count by their values if `weighted`, else once each. A graph whose degrees add up to 0
-    has modularity 0.
+    has modularity 0. 0 or False in `S` is the same as a missing entry.
     """
+    S = as_memberships(S)
     A = G._A
     if not G.is_directed():
         two_m, inside, sum_K2 = _undirected_terms(G, S, weighted)
@@ -104,9 +112,11 @@ def overlapping_modularity(G, S, *, resolution=1, weighted=True):
     """Shen et al.'s modularity of the cover `S` of an undirected graph.
 
     `S` is node by community and counts how many times a community names a node; a node named
-    `O` times holds a share of 1/O in each of its communities. Edges count by their values if
-    `weighted`, else once each. A graph whose degrees add up to 0 has modularity 0.0.
+    `O` times holds a share of 1/O in each of its communities. 0 or False in `S` is the same as a
+    missing entry. Edges count by their values if `weighted`, else once each. A graph whose
+    degrees add up to 0 has modularity 0.0.
     """
+    S = as_memberships(S)
     shares = unary.minv(S.reduce_rowwise(monoid.plus[float]).new()).new()
     two_m, inside, sum_K2 = _undirected_terms(G, any_first(shares.diag() @ S).new(), weighted)
     if two_m == 0:
@@ -115,7 +125,11 @@ def overlapping_modularity(G, S, *, resolution=1, weighted=True):
 
 
 def partition_quality(G, S):
-    """The coverage and performance of the partition `S`, a node-by-community matrix of ones."""
+    """The coverage and performance of the partition `S`, a node-by-community matrix of ones.
+
+    0 or False in `S` is the same as a missing entry.
+    """
+    S = as_memberships(S)
     A = G._A
     n = len(G)
     inside = _entries_inside(A, S)

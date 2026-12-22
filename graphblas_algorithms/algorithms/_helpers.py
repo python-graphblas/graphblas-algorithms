@@ -119,6 +119,6 @@ def as_set(S):
     """`S`, a Vector or None, with an entry for each node of the set that it stands for.
 
     False in a BOOL Vector is for a node not in the set, as in `(core_number(G) >= 3).new()`. Any
-    other value, a distance of 0 for one, is for a node in it.
+    other value, a distance of 0 for one, is for a node in it. `S` may be a Matrix of many sets.
     """
     return S.dup(mask=S.V) if S is not None and S.dtype == dtypes.BOOL else S
