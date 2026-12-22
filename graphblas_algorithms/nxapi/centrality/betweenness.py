@@ -1,82 +1,57 @@
+import math
+
 from graphblas import Matrix, binary
+from networkx.utils import create_py_random_state
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.centrality.betweenness import (
-    _BYTES_PER_PAIR,
-    _EDGE_BYTES_PER_PAIR,
-)
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import can_run, normalize_chunksize
+from .._utils import unsupported
 
 __all__ = ["betweenness_centrality", "edge_betweenness_centrality"]
 
 
-def _unweighted_every_source(name):
-    def hook(bound):
-        # The walk counts paths and never reads an edge's value.
-        if bound.get("weight") is not None:
-            return f"{name} is unweighted here; networkx serves weights"
-        # NetworkX samples `k` sources with its own random state, and its tests pin which.
-        if (k := bound.get("k")) is not None and k != len(bound["G"]):
-            return f"{name} does not sample `k` sources; networkx serves it"
-        return None
-
-    return hook
-
-
-_node_rule = _unweighted_every_source("betweenness_centrality")
-_edge_rule = _unweighted_every_source("edge_betweenness_centrality")
-
-
-@can_run(_node_rule)
+@unsupported("weight")
 def betweenness_centrality(
     G, k=None, normalized=True, weight=None, endpoints=False, seed=None, *, chunksize="256 MiB"
 ):
-    # Every argument, as `can_run` binds them, so the rule sees here what it sees there.
-    bound = {
-        "G": G,
-        "k": k,
-        "normalized": normalized,
-        "weight": weight,
-        "endpoints": endpoints,
-        "seed": seed,
-    }
-    if (reason := _node_rule(bound)) is not None:
-        raise NotImplementedError(reason)
     G = to_graph(G)
-    n = len(G)
-    # The bytes a node holds for each source at the walk's peak; None is every source at once.
-    chunksize = normalize_chunksize(chunksize, _BYTES_PER_PAIR * n, n)
-    result = algorithms.betweenness_centrality(
-        G, endpoints=endpoints, chunksize=n if chunksize is None else chunksize
-    )
-    return G.vector_to_nodemap(_rescale(G, result, normalized, endpoints), fill_value=0.0)
+    # NetworkX draws nothing when `k` is every node, though it does for edges.
+    sources = None if k is None or k == len(G) else _sample(G, k, seed)
+    result = algorithms.betweenness_centrality(G, sources, endpoints=endpoints, chunksize=chunksize)
+    result = _rescale(G, result, normalized, endpoints, sources)
+    return G.vector_to_nodemap(result, fill_value=0.0)
 
 
-@can_run(_edge_rule)
+@unsupported("weight")
 def edge_betweenness_centrality(
     G, k=None, normalized=True, weight=None, seed=None, *, chunksize="256 MiB"
 ):
-    bound = {"G": G, "k": k, "normalized": normalized, "weight": weight, "seed": seed}
-    if (reason := _edge_rule(bound)) is not None:
-        raise NotImplementedError(reason)
     G = to_graph(G)
-    n = len(G)
-    chunksize = normalize_chunksize(chunksize, _EDGE_BYTES_PER_PAIR * n, n)
-    result = algorithms.edge_betweenness_centrality(
-        G, chunksize=n if chunksize is None else chunksize
-    )
-    return _edge_dict(G, _rescale(G, result, normalized))
+    sources = None if k is None else _sample(G, k, seed)
+    result = algorithms.edge_betweenness_centrality(G, sources, chunksize=chunksize)
+    return _edge_dict(G, _rescale(G, result, normalized, sources=sources))
 
 
-def _rescale(G, result, normalized, endpoints=True):
-    """NetworkX's rescale when every node is a source; edge scores use `endpoints=True`."""
+def _sample(G, k, seed):
+    """The `k` sources NetworkX draws from `seed`."""
+    return create_py_random_state(seed).sample(list(G), k)
+
+
+def _rescale(G, result, normalized, endpoints=True, sources=None):
+    """Scale as NetworkX does; `sources` is a sample, or None. Edge scores use `endpoints=True`."""
     # `N` is the targets a path through a node can have.
     N = len(G) if endpoints else len(G) - 1
-    if N >= 2 and (normalized or not G.is_directed()):
-        # An undirected graph counts each pair from both ends.
-        result << result * (1 / (N * (N - 1)) if normalized else 0.5)
+    if N < 2:
+        return result
+    k = N if sources is None else len(sources)
+    # An undirected graph counts each pair from both ends.
+    scale = 1 / (N - 1) if normalized else N if G.is_directed() else N / 2
+    result << result * (scale / k)
+    if sources is not None and not endpoints:
+        # No path from a source passes through it, so it is scored by the other `k - 1`.
+        ids = G.list_to_ids(sources)
+        result(binary.times)[ids] << (k / (k - 1) if k > 1 else math.nan)
     return result
 
 
