@@ -2,16 +2,19 @@ from graphblas import select
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._utils import PRESERVE
+from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
 from .._utils import can_run
+from ..exception import NetworkXError, NetworkXPointlessConcept
 
 __all__ = [
     "maximum_spanning_edges",
     "maximum_spanning_tree",
     "minimum_spanning_edges",
     "minimum_spanning_tree",
+    "number_of_spanning_trees",
 ]
 
 
@@ -120,3 +123,15 @@ def maximum_spanning_tree(G, weight="weight", algorithm="kruskal", ignore_nan=Fa
     _check(algorithm)
     G = to_undirected_graph(G, weight=PRESERVE)
     return _tree(algorithms.maximum_spanning_forest, G, weight, ignore_nan)
+
+
+def number_of_spanning_trees(G, *, root=None, weight=None):
+    G = to_graph(G, weight=weight)
+    if len(G) == 0:
+        raise NetworkXPointlessConcept("Graph G must contain at least one node.")
+    if G.is_directed():
+        if root is None:
+            raise NetworkXError("Input `root` must be provided when G is directed")
+        if root not in G:
+            raise NetworkXError("The node root is not in the graph G.")
+    return algorithms.number_of_spanning_trees(G, root=root, is_weighted=weight is not None)

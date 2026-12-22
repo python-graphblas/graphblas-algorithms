@@ -103,6 +103,7 @@ _ADDITIONAL_DOCS = {
     "average_shortest_path_length": _NEGATIVE,
     "bellman_ford_path": _ONE_PATH,
     "bethe_hessian_matrix": _NO_WEIGHTED_NX,
+    "bethe_hessian_spectrum": _NO_WEIGHTED_NX,
     "betweenness_centrality": _ZERO_CYCLES,
     "betweenness_centrality_subset": _ZERO_CYCLES,
     "bfs_edges": _SEARCH_TREE,
@@ -215,6 +216,10 @@ _ADDITIONAL_DOCS = {
     ),
     "radius": _NEGATIVE,
     "reverse": _EDGE_DATA,
+    "relabel_nodes": (
+        "When nodes become one, the last in node order gives an edge its weight. NetworkX goes by "
+        "the order in which edges were added."
+    ),
     "rich_club_coefficient": "A ``seed`` gives different random graphs from NetworkX's.",
     "robins_alexander_clustering": _LOOPS_IGNORED,
     "shortest_path": _join(_ONE_PATH, _NEGATIVE),

@@ -145,3 +145,22 @@ def test_complex_weights_are_refused(conductance):
     ]:
         with pytest.raises(TypeError, match="not complex"):
             call(weighted=True, conductance=conductance)
+
+
+@pytest.mark.parametrize("pairs", [(0, 1), ("a", "b"), ("ab", "cd"), [(0, 1, 2)], [(0,)]])
+def test_one_pair_that_is_not_in_a_list(pairs):
+    with pytest.raises(ValueError, match="pairs must be a list such as"):
+        ga.effective_resistance(ga.Graph.from_coo([0, 1], [1, 2]), pairs)
+
+
+def test_nodes_that_are_tuples():
+    G = ga.Graph.from_edges([(0, 0), (0, 1)], [(0, 1), (1, 1)])
+    assert ga.effective_resistance(G, [((0, 0), (1, 1))]).to_dense() == pytest.approx([2])
+    with pytest.raises(ValueError, match="pairs must be a list such as"):
+        ga.effective_resistance(G, ((0, 0), (1, 1)))
+
+
+def test_pairs_as_an_array():
+    G = ga.Graph.from_coo([0, 1], [1, 2])
+    pairs = np.array([[0, 2], [0, 1]])
+    assert ga.effective_resistance(G, pairs).to_dense() == pytest.approx([2, 1])
