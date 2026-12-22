@@ -9,7 +9,7 @@ import numpy as np
 from graphblas import Matrix, Vector
 from graphblas.semiring import plus_first, plus_pair
 
-from ..shortest_paths.weighted import bellman_ford_path_lengths
+from ..shortest_paths.weighted import bellman_ford_path_lengths, without_nan_and_inf
 
 _BLOCK = 2**20  # pairs of an edge and a source to compare at once
 _MOST_EDGES = 2**21  # on the shortest paths of a batch, at about 400 bytes each at the peak
@@ -22,11 +22,10 @@ def weighted_betweenness(G, batches, *, targets=None, endpoints=False, edges=Fal
     arrays of the ids of the sources. `targets` is a Vector with 1.0 at each target and 0.0
     elsewhere, None for every node.
     """
+    G = without_nan_and_inf(G)  # such an edge leads nowhere
     A = G.get_property("offdiag")
     n = A.nrows
     tails, heads, weights = A.to_coo()
-    if not np.isfinite(weights).all():
-        raise NotImplementedError("betweenness by weight needs finite weights")
     if targets is not None:
         targets = targets.to_dense()[:, None]
     result = np.zeros(len(tails) if edges else n)
@@ -123,6 +122,9 @@ def _count_paths(starts, tail, head, size):
         waiting[pairs] -= plus_pair[int](frontier @ steps).new().to_coo()[1]
         level = pairs[waiting[pairs] == 0].astype(np.int64)
     if waiting.any():
-        # On a cycle of weight 0, or of weights too small to change a sum, there is no first pair.
-        raise NotImplementedError("shortest paths can go round a cycle of weight 0")
+        # No pair comes first on a cycle of weight 0, or of weights too small to change a sum.
+        raise NotImplementedError(
+            "shortest paths over a cycle of weight 0 cannot be counted: weights must be above 0, "
+            "and an undirected edge of weight 0 is such a cycle"
+        )
     return paths, levels, steps

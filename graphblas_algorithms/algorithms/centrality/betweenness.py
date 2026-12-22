@@ -33,10 +33,13 @@ def betweenness_centrality(
 
     For each node `v`, the sum over sources `s` and targets `t` of the fraction of shortest
     `s`-`t` paths that pass through `v`. `sources` is a list of node keys, or None for every
-    node. With `weighted` a path is as long as the sum of its weights, which must be finite, with
-    no cycle of weight 0. Paths are equally long only if their sums, added from the source on, are
-    equal to the last bit. `chunksize` bounds a batch by its number of sources or by its memory,
-    None for every source at once: a wider batch makes fewer, larger multiplies.
+    node. `chunksize` bounds a batch by its number of sources or by its memory, None for every
+    source at once: a wider batch makes fewer, larger multiplies.
+
+    With `weighted` a path is as long as the sum of its weights. No cycle may have weight 0, and an
+    edge of weight inf or NaN is not used. Paths are equally long only if their sums, added from the
+    source on, are equal to the last bit. This is slow where shortest paths have many edges, as on
+    a road network.
     """
     if weighted and equal_weight(G) is None:
         batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)

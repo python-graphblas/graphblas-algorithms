@@ -43,7 +43,7 @@ _PARAM_DOCS = {
 
 # Not supported.
 _UNWEIGHTED = "``weight`` is not supported."
-_ZERO_CYCLES = "Infinite weights, and cycles of weight 0, are not supported."
+_ZERO_CYCLES = "Cycles of weight 0 are not supported."
 _NO_WEIGHTED_NX = "Weighted NetworkX graphs are not supported."
 _EDGE_DATA = "Edge data is limited to one numeric attribute, present on every edge."
 _WITH_DATA = "With ``data``, edge data is limited to one numeric attribute, present on every edge."

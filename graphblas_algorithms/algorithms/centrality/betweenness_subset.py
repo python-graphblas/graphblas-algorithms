@@ -28,11 +28,11 @@ def betweenness_centrality_subset(G, sources, targets, *, weighted=False, chunks
     twice counting twice; `targets` is a collection of node keys, keys `G` does not have
     ignored. `weighted` and `chunksize` are as for `betweenness_centrality`.
     """
-    A, AT = _adjacency(G), _adjacency(G, transpose=True)
     targets = _indicator(G, targets)
     if weighted and equal_weight(G) is None:
         batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
         return weighted_betweenness(G, batches, targets=targets)
+    A, AT = _adjacency(G), _adjacency(G, transpose=True)
     result = Vector(float, A.nrows, name="betweenness_centrality_subset")
     for batch in _batches(G, sources, chunksize, _BYTES_PER_PAIR):
         sigma, levels = _forward(A, batch)
@@ -47,12 +47,12 @@ def edge_betweenness_centrality_subset(G, sources, targets, *, weighted=False, c
     A Matrix as `edge_betweenness_centrality` returns, an edge no counted path takes having no
     entry or 0.0; the arguments are as for `betweenness_centrality_subset`.
     """
-    A, AT = _adjacency(G), _adjacency(G, transpose=True)
     targets = _indicator(G, targets)
     if weighted and equal_weight(G) is None:
         batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
         result = weighted_betweenness(G, batches, targets=targets, edges=True)
     else:
+        A, AT = _adjacency(G), _adjacency(G, transpose=True)
         result = Matrix(float, A.nrows, A.ncols, name="edge_betweenness_centrality_subset")
         for batch in _batches(G, sources, chunksize, _EDGE_BYTES_PER_PAIR):
             sigma, levels = _forward(A, batch)

@@ -1,5 +1,6 @@
 import math
 
+import numpy as np
 from graphblas import Matrix, binary
 from networkx.utils import create_py_random_state
 
@@ -74,14 +75,18 @@ def _rescale(G, result, normalized, endpoints=True, sources=None):
 def _edge_dict(G, result):
     """`result`'s values by edge, as `G.edges()` names them, 0.0 at an edge it has no entry at.
 
-    An undirected edge is named once, from its end first in node order. The edges come by
-    their first ends in node order, then by their second ends in node order.
+    An undirected edge is named once, from its end first in node order.
     """
     edges = G.get_property("A" if G.is_directed() else "U+")
     values = Matrix(float, edges.nrows, edges.ncols)
     values(edges.S) << 0.0
     values(binary.plus, mask=edges.S) << result
     rows, cols, values = values.to_coo()
+    ids = np.fromiter(G._key_to_id.values(), np.int64, len(G))
+    if not G.is_directed() and (ids[1:] < ids[:-1]).any():
+        place = np.argsort(ids)  # of each id in node order
+        swap = place[rows] > place[cols]
+        rows, cols = np.where(swap, cols, rows), np.where(swap, rows, cols)
     id_to_key = G.id_to_key
     return {
         (id_to_key[row], id_to_key[col]): value
