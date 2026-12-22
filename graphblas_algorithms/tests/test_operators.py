@@ -5,6 +5,7 @@ from functools import partial
 
 import numpy as np
 import pytest
+from graphblas import Matrix
 
 from graphblas_algorithms.classes import Graph
 from graphblas_algorithms.interface import Dispatcher
@@ -262,6 +263,29 @@ def test_an_edgeless_operand_does_not_turn_ints_to_floats(name, weighted_first):
     [(_u, _v, weight)] = got.edges(data="weight")
     assert weight == 2**60 + 1
     assert type(weight) is int
+
+
+@pytest.mark.parametrize("name", ["compose_all", "disjoint_union_all", "union_all"])
+@pytest.mark.parametrize("weighted_first", [True, False])
+def test_an_edgeless_graph_of_many_does_not_turn_ints_to_floats(name, weighted_first):
+    pair = [nx.Graph([(0, 1, {"weight": 2**60 + 1})]), nx.empty_graph(["a", "b"])]
+    graphs = pair if weighted_first else pair[::-1]
+    got = Dispatcher.convert_to_nx(getattr(nx, name)(graphs, backend="graphblas"))
+    [(_u, _v, weight)] = got.edges(data="weight")
+    assert weight == 2**60 + 1
+    assert type(weight) is int
+
+
+@pytest.mark.parametrize("name", ["compose_all", "union_all"])
+def test_string_and_number_values_are_not_mixed(name):
+    A = Matrix.from_coo([0, 1], [1, 0], ["x", "x"], nrows=2, ncols=2)
+    B = Matrix.from_coo([0, 1], [1, 0], [5, 5], nrows=2, ncols=2)
+    graphs = [
+        Graph(A, key_to_id={0: 0, 1: 1}, weight="weight"),
+        Graph(B, key_to_id={2: 0, 3: 1}, weight="weight"),
+    ]
+    with pytest.raises(TypeError, match="no type holds both"):
+        getattr(nx, name)(graphs)
 
 
 def test_disjoint_union_numbers_the_nodes_in_their_order():
