@@ -23,6 +23,8 @@ def number_of_spanning_trees(G, *, root=None, is_weighted=False):
     G = as_graph(G)
     if len(G) == 0:
         raise PointlessConcept("Graph G must contain at least one node.")
+    if G.is_directed() and root is None:
+        raise ValueError("`root` must be provided when G is directed")
     if not (is_weakly_connected(G) if G.is_directed() else is_connected(G)):
         return 0
     A = gb_io.to_scipy_sparse(adjacency_matrix(G, dtype=float, is_weighted=is_weighted)).toarray()

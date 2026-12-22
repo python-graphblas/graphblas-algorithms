@@ -31,8 +31,8 @@ def adjacency_spectrum(G, is_weighted=False):
 def laplacian_spectrum(G, is_weighted=False):
     """The eigenvalues of `laplacian_matrix` in rising order, a NumPy array.
 
-    As in NetworkX, only the lower triangle of the dense matrix is read, so for a directed graph
-    these are not the eigenvalues of its Laplacian.
+    As in NetworkX, only the lower triangle of the dense matrix is read, in row order, so for a
+    directed graph these are not the eigenvalues of its Laplacian.
 
     The matrix is made dense and the solver takes cubic time, so this suits graphs of a few
     thousand nodes at most.

@@ -182,3 +182,8 @@ def test_number_of_spanning_trees_at_the_ends(G):
         expected, native, converted = calls("number_of_spanning_trees", G)
     assert native == pytest.approx(expected, rel=1e-9)
     assert converted == pytest.approx(expected, rel=1e-9)
+
+
+def test_number_of_spanning_trees_of_a_digraph_needs_a_root():
+    with pytest.raises(ValueError, match="root"):
+        ga.number_of_spanning_trees(ga.DiGraph.from_coo([0, 1], [1, 0]))
