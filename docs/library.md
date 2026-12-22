@@ -190,6 +190,9 @@ symmetric result has each pair twice, and `gb.select.triu` keeps one of the two:
 ```
 
 For pandas, that is `pd.DataFrame({"a": N.list_to_keys(rows), "b": N.list_to_keys(cols), "truss": values})`.
+Leave `triu` out if the result is not symmetric, or it drops entries that you need. With `top_k`,
+`ga.node_similarity` gives each node a row with the nodes most like it, and `a` can be in the row of `b` without
+`b` in the row of `a`.
 To look up a few values, `N.matrix_to_nodenodemap(truss)["cat"]["dan"]` does. If the result has a row for
 each seed or source, as from `ga.personalized_pagerank`, row `i` is for `seeds[i]`.
 
@@ -239,7 +242,12 @@ array([0, 0, 0, 2, 2, 2])
 >>> between.matrix.to_dense(fill_value=0)
 array([[3, 1],
        [1, 3]])
+>>> list(between)
+[0, 2]
 ```
+
+The nodes of `between` are the labels, so its row 1 is for the group with label 2. If the nodes of `G`
+have names, `G.list_to_keys(np.flatnonzero(labels.to_dense() == 2))` gives those of the nodes in that group.
 
 `ga.pagerank` also stops at a different point from `nx.pagerank`: when a step changes the ranks by less
 than `tol` in total. NetworkX multiplies `tol` by the number of nodes, so on a large graph it stops
