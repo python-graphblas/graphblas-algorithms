@@ -60,6 +60,8 @@ def get_names():
     from graphblas_algorithms import nxapi  # noqa: F401  (populates sys.modules)
 
     known = _registered_algorithms.keys() | _ADDED_IN.keys()
+    # `average_clustering` in `bipartite.cluster` is registered as `bipartite_average_clustering`
+    by_path = {f"{f.__module__}.{f.__name__}": name for name, f in _registered_algorithms.items()}
     implemented = {}
     unregistered = {}
     for modname, module in sys.modules.items():
@@ -74,7 +76,9 @@ def get_names():
             if key.startswith("_") or key not in known or not callable(val):
                 continue
             if getattr(val, "__module__", "").startswith("graphblas_algorithms.nxapi."):
-                implemented[key] = val
+                path = f"{val.__module__}.{val.__name__}"
+                path = path.replace("graphblas_algorithms.nxapi", "networkx.algorithms", 1)
+                implemented[by_path.get(path, key)] = val
     if unregistered:
         import networkx
 
