@@ -1,9 +1,11 @@
 import math
+from itertools import pairwise
 
 import networkx as nx
 import numpy as np
 import pytest
 
+import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms import cycles
 
 
@@ -45,3 +47,68 @@ def test_girth_of_random_graphs(budget, monkeypatch):
 def test_girth_of_a_directed_graph():
     with pytest.raises(nx.NetworkXNotImplemented, match="directed"):
         nx.girth(nx.DiGraph([(0, 1)]), backend="graphblas")
+
+
+def test_the_library_s_girth_refuses_a_directed_graph():
+    with pytest.raises(TypeError, match="undirected"):
+        ga.girth(ga.DiGraph.from_networkx(nx.DiGraph([(0, 1)])))
+
+
+def check_cycle(G, cycle, orientation):
+    """Assert that `cycle` is one, in the form that NetworkX returns."""
+    ways = {"original": {"forward"}, "reverse": {"reverse"}, "ignore": {"forward", "reverse"}}
+    allowed = ways[orientation] if orientation and G.is_directed() else {"forward"}
+    steps = []
+    for u, v, *way in cycle:
+        assert G.has_edge(u, v)
+        assert len(way) == (orientation is not None)
+        assert allowed.issuperset(way)
+        steps.append((v, u) if way == ["reverse"] else (u, v))
+    assert all(head == tail for (_, head), (tail, _) in pairwise([*steps, steps[0]]))
+    assert len({tail for tail, _ in steps}) == len(steps)
+    edges = {(u, v) if G.is_directed() else frozenset((u, v)) for u, v, *_ in cycle}
+    assert len(edges) == len(cycle)
+
+
+@pytest.mark.parametrize("orientation", [None, "original", "reverse", "ignore"])
+@pytest.mark.parametrize("seed", range(40))
+def test_find_cycle(seed, orientation):
+    rng = np.random.default_rng(seed)
+    G = nx.gnp_random_graph(8, [0.1, 0.2][seed // 2 % 2], seed=seed, directed=seed % 2 == 1)
+    if seed % 5 == 0:
+        G.add_edge(3, 3)
+    names = rng.permutation(8).tolist()
+    G = nx.relabel_nodes(G, {i: f"n{name}" for i, name in enumerate(names)})
+    H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G)
+    for source in [None, "n0", ["n1", "n2", "n1"], ["n3", "missing"], []]:
+        try:
+            nx.find_cycle(G, source, orientation, backend="networkx")
+        except nx.NetworkXNoCycle:
+            with pytest.raises(nx.NetworkXNoCycle, match="No cycle found"):
+                nx.find_cycle(H, source, orientation)
+            continue
+        cycle = nx.find_cycle(H, source, orientation)
+        check_cycle(G, cycle, orientation)
+        if source is not None:
+            follow = {"reverse": nx.reverse, "ignore": nx.to_undirected}.get(orientation)
+            searched = follow(G) if follow and G.is_directed() else G
+            starts = [node for node in ([source] if source == "n0" else source) if node in G]
+            assert any(nx.has_path(searched, start, cycle[0][0]) for start in starts)
+
+
+def test_find_cycle_there_and_back():
+    G = nx.DiGraph([(0, 1), (1, 2), (2, 1)])
+    for orientation in [None, "original", "reverse", "ignore"]:
+        cycle = nx.find_cycle(G, orientation=orientation, backend="graphblas")
+        check_cycle(G, cycle, orientation)
+        assert {edge[:2] for edge in cycle} == {(1, 2), (2, 1)}
+    with pytest.raises(nx.NetworkXNoCycle):
+        nx.find_cycle(G.to_undirected(), backend="graphblas")
+
+
+def test_find_cycle_with_wrong_arguments():
+    G = ga.DiGraph.from_networkx(nx.DiGraph([(0, 1), (1, 0)]))
+    with pytest.raises(nx.NetworkXError, match="invalid orientation"):
+        nx.find_cycle(G, orientation="sideways")
+    with pytest.raises(nx.NetworkXError, match="Node 7 is not in the graph"):
+        nx.find_cycle(G, 7)
