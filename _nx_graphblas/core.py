@@ -62,6 +62,8 @@ _SEARCH_TREE = (
 )
 _SEARCH_ORDER = "The order may differ from NetworkX's, unless ``sort_neighbors`` is given."
 _DEPTH_FIRST = "With ``depth_limit``, the nodes that are reached may differ too."
+_NO_REPEATS = "Each path is given once. NetworkX may repeat one if edges have weight 0."
+_PREDECESSORS = "The predecessors of a node may be in a different order from NetworkX's."
 _ONE_PATH = "Among several shortest paths, the one returned may differ from NetworkX's."
 _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may differ from NetworkX's."
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
@@ -77,6 +79,14 @@ _NO_DATA = "Graphs with edge data are not supported."
 
 def _join(*notes):
     return "\n\n".join(notes)
+
+
+_CONTRACTED = _join(
+    _EDGE_DATA,
+    "``copy=False`` is not supported. If two edges become one, ``store_contraction_as`` does not "
+    "keep the data of the second.",
+    "A new self-loop may take its data from another edge than in NetworkX.",
+)
 
 
 # Notes NetworkX shows under its own documentation of a function: what is not supported, and
@@ -120,6 +130,8 @@ _ADDITIONAL_DOCS = {
     "compose_all": _join(_EDGE_DATA, _BARE_EDGES),
     "condensation": "The components may be numbered in a different order from NetworkX's.",
     "constraint": f"If the graph is directed or has self-loops, {_NODES}",
+    "contracted_edge": _CONTRACTED,
+    "contracted_nodes": _CONTRACTED,
     "dag_longest_path": "Among several longest paths, the one returned may differ from NetworkX's.",
     "degree_mixing_dict": _ROUNDED,
     "degree_mixing_matrix": _join(
@@ -202,10 +214,19 @@ _ADDITIONAL_DOCS = {
     "node_redundancy": _LOOPS_IGNORED,
     "overlap_weighted_projected_graph": _NO_NODE_DATA,
     "periphery": _NEGATIVE,
-    "predecessor": "The predecessors of a node may be in a different order from NetworkX's.",
+    "predecessor": _PREDECESSORS,
     "projected_graph": "``multigraph=True`` is not supported.",
+    "quotient_graph": _join(
+        "``edge_relation``, ``edge_data`` and ``create_using`` are not supported.",
+        "NetworkX graphs with node data, or edge data other than ``weight``, are not supported "
+        "unless ``node_data`` is given.",
+    ),
     "radius": _NEGATIVE,
     "reverse": _EDGE_DATA,
+    "relabel_nodes": (
+        "When nodes become one, the last in node order gives an edge its weight. NetworkX goes by "
+        "the order in which edges were added."
+    ),
     "rich_club_coefficient": "A ``seed`` gives different random graphs from NetworkX's.",
     "robins_alexander_clustering": _LOOPS_IGNORED,
     "shortest_path": _join(_ONE_PATH, _NEGATIVE),
@@ -232,6 +253,12 @@ _ADDITIONAL_DOCS = {
     "union_all": _join(_EDGE_DATA, _BARE_EDGES),
     "weighted_projected_graph": _NO_NODE_DATA,
     "wiener_index": _NEGATIVE,
+    "all_pairs_all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
+    "all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
+    "bellman_ford_predecessor_and_distance": _PREDECESSORS,
+    "bidirectional_shortest_path": _ONE_PATH,
+    "dijkstra_predecessor_and_distance": _join(_PREDECESSORS, _NEGATIVE),
+    "single_source_all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
 }
 
 

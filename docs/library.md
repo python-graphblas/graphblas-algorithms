@@ -258,9 +258,10 @@ Which nodes are most like node 0, going by the neighbors they share? `top_k=2` k
 {1: 0.3333333333333333, 2: 0.25}
 ```
 
-`ga.pagerank` also stops at a different point from `nx.pagerank`: when a step changes the ranks by less
-than `tol` in total. NetworkX multiplies `tol` by the number of nodes, so on a large graph it stops
-sooner, with less accurate ranks. `tol=None` takes exactly `max_iter` steps.
+`ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` stop when a step changes
+the values by less than `tol` times their sum, so `tol` means the same for a graph of any size. NetworkX
+multiplies `tol` by the number of nodes for all but `hits`, so on a large graph it stops sooner, with
+less accurate values. `tol=None` takes exactly `max_iter` steps.
 
 ## With NetworkX
 
