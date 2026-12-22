@@ -6,6 +6,8 @@ from graphblas import Matrix, binary
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
+from .._utils import no_other_edges, should_run
+
 __all__ = ["is_cover", "is_partition"]
 
 
@@ -39,6 +41,7 @@ def _is_partition(G, communities, S):
     return algorithms.is_partition(G, S) and sum(len(c) for c in communities) == len(G)
 
 
+@should_run(no_other_edges)
 def is_cover(G, communities):
     G = to_graph(G)
     if not isinstance(communities, list):
@@ -46,6 +49,7 @@ def is_cover(G, communities):
     return algorithms.is_cover(G, _memberships(G, communities))
 
 
+@should_run(no_other_edges)
 def is_partition(G, communities):
     G = to_graph(G)
     if not isinstance(communities, list):
