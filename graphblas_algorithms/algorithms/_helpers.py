@@ -1,9 +1,45 @@
-from graphblas import binary, dtypes, monoid, unary
+from graphblas import Matrix, binary, dtypes, monoid, unary
+from graphblas.core.matrix import TransposedMatrix
+from graphblas.core.utils import output_type
+
+from graphblas_algorithms import DiGraph, Graph
+from graphblas_algorithms.classes._utils import drop_unrequested_values
 
 _ADVICE = (
     "which 64-bit integers cannot hold; NetworkX computes with Python integers. Convert the "
     "weights to float, or call with backend='networkx'."
 )
+
+
+def as_graph(G, *, values=True):
+    """`G` as the algorithms read it: a Matrix as a DiGraph, `G[i, j]` being the edge i -> j.
+
+    The values are the weights to use: 1 for a graph without a weight, whatever its Matrix holds.
+    An algorithm that never reads them passes `values=False`, and gets `G` as it is.
+    """
+    if isinstance(G, TransposedMatrix):  # `A.T`, the edges the other way round
+        G = G.new()
+    if output_type(G) is Matrix:
+        G = DiGraph(G)
+    elif not isinstance(G, Graph):
+        raise TypeError(f"Expected a Graph, a DiGraph or a graphblas Matrix; got {type(G)}")
+    return drop_unrequested_values(G, G._weight) if values else G
+
+
+def as_undirected_graph(G, *, values=True):
+    """`as_graph` for an algorithm that has no meaning on directed graphs."""
+    if output_type(G) in {Matrix, TransposedMatrix} or isinstance(G, DiGraph):
+        raise TypeError(
+            "Expected an undirected graph. Pass Graph(A) if the matrix A is symmetric, or "
+            "DiGraph(A).to_undirected() to ignore the direction of the edges"
+        )
+    return as_graph(G, values=values)
+
+
+def check_real(x, name):
+    """GraphBLAS makes complex values real by dropping the imaginary parts, without a word."""
+    if x.dtype.np_type.kind == "c":
+        raise TypeError(f"{name} must be real numbers, not complex")
 
 
 def normalize(x, how):
@@ -113,3 +149,12 @@ def float_type(x):
     keep their imaginary parts in FC64.
     """
     return dtypes.FC64 if x.dtype.np_type.kind == "c" else dtypes.FP64
+
+
+def as_set(S):
+    """`S`, a Vector or None, with an entry for each node of the set that it stands for.
+
+    False in a BOOL Vector is for a node not in the set, as in `(core_number(G) >= 3).new()`. Any
+    other value, a distance of 0 for one, is for a node in it.
+    """
+    return S.dup(mask=S.V) if S is not None and S.dtype == dtypes.BOOL else S

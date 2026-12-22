@@ -2,6 +2,13 @@ from .._bfs import walk
 from ..exceptions import PointlessConcept
 from . import _labels
 
+__all__ = [
+    "connected_components",
+    "is_connected",
+    "node_connected_component",
+    "number_connected_components",
+]
+
 
 def is_connected(G):
     """Whether there is a path between every two nodes of an undirected graph.

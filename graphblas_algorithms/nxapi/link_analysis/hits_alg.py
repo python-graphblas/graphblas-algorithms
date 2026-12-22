@@ -27,7 +27,7 @@ def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True, *, method="p
     try:
         h, a = algorithms.hits(G, max_iter=max_iter, tol=tol, nstart=x, normalized=normalized)
     except algorithms.exceptions.ConvergenceFailure as e:
-        raise PowerIterationFailedConvergence(*e.args) from e
+        raise PowerIterationFailedConvergence(e.iterations) from e
     return G.vector_to_nodemap(h, fill_value=0.0), G.vector_to_nodemap(a, fill_value=0.0)
 
 

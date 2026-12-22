@@ -99,3 +99,43 @@ def test_every_pair_with_a_distance_has_a_predecessor():
                 assert nx.path_weight(G, path[::-1], "weight") == pytest.approx(D[u][v], abs=1e-12)
                 checked += 1
     assert checked > 1000
+
+
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+@pytest.mark.parametrize(
+    ("name", "keyword"),
+    [
+        ("average_shortest_path_length", "weight"),
+        ("closeness_centrality", "distance"),
+        ("harmonic_centrality", "distance"),
+        ("harmonic_diameter", "weight"),
+        ("hyper_wiener_index", "weight"),
+        ("wiener_index", "weight"),
+    ],
+)
+def test_every_weight_is_inf_or_every_weight_is_nan(name, keyword, cls):
+    """No length is a number of steps times such a weight, though all the weights are equal."""
+    if name == "hyper_wiener_index" and cls is nx.DiGraph:
+        pytest.skip("not defined for directed graphs")
+    G = nx.complete_graph(4, create_using=cls)
+    kwargs = {keyword: "weight"}
+    nx.set_edge_attributes(G, INF, "weight")
+    got, want = (getattr(nx, name)(G, **kwargs, backend=b) for b in ("graphblas", "networkx"))
+    assert got == want
+    nx.set_edge_attributes(G, NAN, "weight")  # each is no edge
+    got = outcome(getattr(nx, name), G, **kwargs, backend="graphblas")
+    assert got == outcome(getattr(nx, name), nx.empty_graph(4, create_using=cls), **kwargs)
+
+
+def test_a_path_that_needs_an_edge_of_nan():
+    """The pairs without a length must not be left out of a sum."""
+    G = nx.path_graph(4)
+    nx.set_edge_attributes(G, 1.0, "weight")
+    G.edges[1, 2]["weight"] = NAN
+    for name in ("wiener_index", "hyper_wiener_index", "schultz_index", "gutman_index"):
+        assert getattr(nx, name)(G, weight="weight", backend="graphblas") == INF
+    with pytest.raises(nx.NetworkXError, match="not connected"):
+        nx.average_shortest_path_length(G, weight="weight", backend="graphblas")
+    G.add_edge(1, 2, weight=5.0)
+    G.add_edge(0, 3, weight=NAN)  # not needed
+    assert nx.wiener_index(G, weight="weight", backend="graphblas") == 5 + 2 * 6 + 7 + 2
