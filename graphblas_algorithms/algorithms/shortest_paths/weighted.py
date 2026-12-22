@@ -473,9 +473,7 @@ def _search(G, src_ids, cutoff=None, *, target=None):
     reached[ids] = True
     tails, heads, weights = G.get_property("offdiag").to_coo()
     edges = tails, heads, weights.astype(dtype)
-    # With negative weights, the shortest path to a source may come from another one
-    roots = src_ids[lengths[src_ids] == 0]
-    return lengths, find_parents(edges, lengths, reached, roots)
+    return lengths, find_parents(edges, lengths, reached, src_ids)
 
 
 def _limit(cutoff):

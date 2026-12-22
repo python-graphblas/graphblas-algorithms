@@ -242,3 +242,18 @@ def test_a_path_from_a_node_to_itself():
     assert nx.single_source_dijkstra(H, 1, 1) == nx.bidirectional_dijkstra(H, 1, 1) == (0, [1])
     assert nx.single_source_bellman_ford(H, 1, 1) == (0, [1])
     assert nx.multi_source_dijkstra(H, [0, 1], 1) == (0, [1])
+
+
+def test_a_source_that_rounding_puts_less_than_0_from_itself():
+    """Its path is still the one of no edges, and the paths to the others start there."""
+    G = nx.DiGraph()
+    G.add_nodes_from(range(8))  # more nodes, more rounds, and the lengths settle
+    G.add_weighted_edges_from([(0, 1, -0.1), (1, 2, -0.1), (2, 3, -0.1), (3, 0, 0.3)])
+    lengths, paths = nx.single_source_bellman_ford(G, 0, backend="graphblas")
+    assert -1e-15 < lengths[0] < 0
+    assert paths == {0: [0], 1: [0, 1], 2: [0, 1, 2], 3: [0, 1, 2, 3]}
+    assert paths == nx.single_source_bellman_ford_path(G, 0)
+    # Nor does it start at another source that is farther away
+    G.add_edge(4, 0, weight=1.0)
+    G = ga.DiGraph.from_networkx(G, weight="weight")
+    assert ga.algorithms.lengths_and_paths(G, [0, 4])[1] == {**paths, 4: [4]}
