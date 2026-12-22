@@ -1,13 +1,9 @@
 from graphblas import Matrix, binary
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.centrality.betweenness import (
-    _BYTES_PER_PAIR,
-    _EDGE_BYTES_PER_PAIR,
-)
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import can_run, normalize_chunksize
+from .._utils import can_run
 
 __all__ = ["betweenness_centrality", "edge_betweenness_centrality"]
 
@@ -45,12 +41,7 @@ def betweenness_centrality(
     if (reason := _node_rule(bound)) is not None:
         raise NotImplementedError(reason)
     G = to_graph(G)
-    n = len(G)
-    # The bytes a node holds for each source at the walk's peak; None is every source at once.
-    chunksize = normalize_chunksize(chunksize, _BYTES_PER_PAIR * n, n)
-    result = algorithms.betweenness_centrality(
-        G, endpoints=endpoints, chunksize=n if chunksize is None else chunksize
-    )
+    result = algorithms.betweenness_centrality(G, endpoints=endpoints, chunksize=chunksize)
     return G.vector_to_nodemap(_rescale(G, result, normalized, endpoints), fill_value=0.0)
 
 
@@ -62,11 +53,7 @@ def edge_betweenness_centrality(
     if (reason := _edge_rule(bound)) is not None:
         raise NotImplementedError(reason)
     G = to_graph(G)
-    n = len(G)
-    chunksize = normalize_chunksize(chunksize, _EDGE_BYTES_PER_PAIR * n, n)
-    result = algorithms.edge_betweenness_centrality(
-        G, chunksize=n if chunksize is None else chunksize
-    )
+    result = algorithms.edge_betweenness_centrality(G, chunksize=chunksize)
     return _edge_dict(G, _rescale(G, result, normalized))
 
 

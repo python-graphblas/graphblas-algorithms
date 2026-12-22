@@ -1,11 +1,7 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.centrality.betweenness import (
-    _BYTES_PER_PAIR,
-    _EDGE_BYTES_PER_PAIR,
-)
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import can_run, normalize_chunksize
+from .._utils import can_run
 from .betweenness import _edge_dict, _rescale
 
 __all__ = ["betweenness_centrality_subset", "edge_betweenness_centrality_subset"]
@@ -40,11 +36,7 @@ def betweenness_centrality_subset(
     if (reason := _node_rule(bound)) is not None:
         raise NotImplementedError(reason)
     G = to_graph(G)
-    n = len(G)
-    chunksize = normalize_chunksize(chunksize, _BYTES_PER_PAIR * n, n)
-    result = algorithms.betweenness_centrality_subset(
-        G, sources, targets, chunksize=n if chunksize is None else chunksize
-    )
+    result = algorithms.betweenness_centrality_subset(G, sources, targets, chunksize=chunksize)
     # NetworkX rescales as for every source and target, without endpoints.
     return G.vector_to_nodemap(_rescale(G, result, normalized, False), fill_value=0.0)
 
@@ -63,9 +55,5 @@ def edge_betweenness_centrality_subset(
     if (reason := _edge_rule(bound)) is not None:
         raise NotImplementedError(reason)
     G = to_graph(G)
-    n = len(G)
-    chunksize = normalize_chunksize(chunksize, _EDGE_BYTES_PER_PAIR * n, n)
-    result = algorithms.edge_betweenness_centrality_subset(
-        G, sources, targets, chunksize=n if chunksize is None else chunksize
-    )
+    result = algorithms.edge_betweenness_centrality_subset(G, sources, targets, chunksize=chunksize)
     return _edge_dict(G, _rescale(G, result, normalized))

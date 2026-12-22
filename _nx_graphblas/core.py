@@ -30,37 +30,12 @@ _ADDED_IN = {
 # Docs for parameters beyond NetworkX's signature, keyed by ("function", "parameter") or by
 # "parameter" alone; the specific key wins. The generator appends the live default.
 _PARAM_DOCS = {
-    ("betweenness_centrality", "chunksize"): (
-        "chunksize : int or str, optional",
-        (
-            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 64 '
-            "bytes a node per source); a wider batch is faster and holds more memory."
-        ),
-    ),
-    ("betweenness_centrality_subset", "chunksize"): (
-        "chunksize : int or str, optional",
-        (
-            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 64 '
-            "bytes a node per source); a wider batch is faster and holds more memory."
-        ),
-    ),
-    ("edge_betweenness_centrality", "chunksize"): (
-        "chunksize : int or str, optional",
-        (
-            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 128 '
-            "bytes a node per source); a wider batch is faster and holds more memory."
-        ),
-    ),
-    ("edge_betweenness_centrality_subset", "chunksize"): (
-        "chunksize : int or str, optional",
-        (
-            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 128 '
-            "bytes a node per source); a wider batch is faster and holds more memory."
-        ),
-    ),
     "chunksize": (
         "chunksize : int or str, optional",
-        "Split the computation into chunks; may specify size as string or number of rows.",
+        (
+            'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses '
+            "less memory, None means all."
+        ),
     ),
 }
 
