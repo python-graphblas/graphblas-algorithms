@@ -59,19 +59,12 @@ def conductance(G, S, T=None, weight=None):
 
 def edge_expansion(G, S, T=None, weight=None):
     is_multigraph = G.is_multigraph()
-    # NetworkX divides by the sizes of the sets as given, and fills an omitted T with the
-    # nodes of G not in S
+    # NetworkX divides by the sizes of the sets as given
     s_size = len(S)
+    t_size = None if T is None else len(T)
     G = to_graph(G, weight=weight)
     S = G.set_to_vector(S, ignore_extra=True)
-    if T is None:
-        # filled here: a directed cut also counts edges out of T, and edge_boundary fills only
-        # a second set
-        T = (~S.S).new()
-        t_size = T.nvals
-    else:
-        t_size = len(T)
-        T = G.set_to_vector(T, ignore_extra=True)
+    T = G.set_to_vector(T, ignore_extra=True)
     return algorithms.edge_expansion(
         G, S, T, is_weighted=is_multigraph or weight is not None, s_size=s_size, t_size=t_size
     )
@@ -88,12 +81,11 @@ def mixing_expansion(G, S, T=None, weight=None):
 def node_expansion(G, S):
     s_size = len(S)  # as given, as in `edge_expansion`
     G = to_graph(G)
-    for node in S:
-        # NetworkX reads each member's neighbors, which raises for an absent node
-        if node not in G._key_to_id:
-            kind = "digraph" if G.is_directed() else "graph"
-            raise NetworkXError(f"The node {node} is not in the {kind}.")
-    S = G.list_to_vector(S)
+    try:
+        S = G.list_to_vector(S)
+    except KeyError as exc:
+        kind = "digraph" if G.is_directed() else "graph"
+        raise NetworkXError(f"The node {exc.args[0]} is not in the {kind}.") from exc
     return algorithms.node_expansion(G, S, s_size=s_size)
 
 
