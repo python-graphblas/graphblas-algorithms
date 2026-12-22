@@ -34,8 +34,8 @@ class Graph:
     def __init__(self, incoming_graph_data=None, *, key_to_id=None, weight=_utils.PRESERVE, **attr):
         """Wrap a square adjacency Matrix, without copying it.
 
-        What is computed from the Matrix is kept for later calls. Do not change the Matrix
-        afterwards, or call `clear_cache` when you have.
+        What is computed from the Matrix is kept for later calls, so call `clear_cache` after
+        changing its entries. Do not change its size.
 
         `weight` names the edge attribute the values are. A call that asks for that attribute
         reads them, and any other call reads 1 for every edge. By default the values are the
