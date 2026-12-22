@@ -112,10 +112,12 @@ def project(G, nodes, method=None):
     Returns
     -------
     Graph or DiGraph
-        Its nodes are `nodes`, in that order, with the data they have in `G`. If `G` is directed,
-        an edge u -> v says that `G` has u -> w -> v for some w. Its weight then compares the
-        nodes that u has an edge to with those that have an edge to v, and "collaboration" counts
-        the nodes that w has an edge to.
+        Its nodes are `nodes`, in that order, with the data they have in `G`. Row `i` of its matrix
+        is node `list(result)[i]`, not row `i` of `G`.
+
+        If `G` is directed, an edge u -> v says that `G` has u -> w -> v for some w. Its weight then
+        compares the nodes that u has an edge to with those that have an edge to v, and
+        "collaboration" counts the nodes that w has an edge to.
 
     Notes
     -----
