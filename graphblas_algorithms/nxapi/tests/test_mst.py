@@ -3,6 +3,7 @@ import math
 import networkx as nx
 import numpy as np
 import pytest
+from graphblas import Matrix
 
 import graphblas_algorithms as ga
 
@@ -94,3 +95,31 @@ def test_the_forest_as_a_matrix():
     F = ga.algorithms.minimum_spanning_forest(G)
     assert F.isequal(F.T.new())
     assert F.nvals == 6
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_forests_of_groups(seed):
+    G = random_graph(seed, distinct=False)
+    G.remove_edges_from(list(nx.selfloop_edges(G)))
+    H = ga.Graph.from_networkx(G, weight="weight")
+    rng = np.random.default_rng(seed)
+    groups = rng.random((12, len(G))) < 0.4
+    groups[3] = False
+    row, col = groups.nonzero()
+    B = Matrix.from_coo(row, col, False, nrows=12, ncols=len(G))
+    group, source, target = ga.algorithms.minimum_spanning_forests(H, B)
+    for i in range(12):
+        S = G.subgraph(H.list_to_keys(np.flatnonzero(groups[i]).tolist()))
+        us, vs = (H.list_to_keys(x[group == i].tolist()) for x in (source, target))
+        T = S.edge_subgraph(list(zip(us, vs, strict=True)))
+        assert T.size() == len(us)
+        assert T.size() == 0 or nx.is_forest(T)
+        expected = nx.minimum_spanning_tree(S)
+        assert T.size() == expected.size()
+        assert T.size("weight") == expected.size("weight")
+
+
+def test_no_groups():
+    G = ga.Graph.from_networkx(nx.path_graph(3))
+    arrays = ga.algorithms.minimum_spanning_forests(G, Matrix(bool, 0, 3))
+    assert [len(x) for x in arrays] == [0, 0, 0]

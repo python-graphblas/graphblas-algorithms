@@ -1,7 +1,8 @@
 import numpy as np
-from graphblas import Matrix, select
+from graphblas import Matrix, binary, select
+from graphblas.semiring import any_second
 
-__all__ = ["maximum_spanning_forest", "minimum_spanning_forest"]
+__all__ = ["maximum_spanning_forest", "minimum_spanning_forest", "minimum_spanning_forests"]
 
 
 def minimum_spanning_forest(G, *, ignore_nan=False):
@@ -13,17 +14,79 @@ def minimum_spanning_forest(G, *, ignore_nan=False):
 
     Raises ValueError if a weight is NaN, unless `ignore_nan`, which leaves such edges out.
     """
-    return _spanning_forest(G, ignore_nan, maximum=False)
+    return _spanning_forest(G, *_ranked_edges(G, ignore_nan))
 
 
 def maximum_spanning_forest(G, *, ignore_nan=False):
     """As `minimum_spanning_forest`, with the greatest total weight."""
-    return _spanning_forest(G, ignore_nan, maximum=True)
+    return _spanning_forest(G, *_ranked_edges(G, ignore_nan, maximum=True))
 
 
-def _spanning_forest(G, ignore_nan, *, maximum):
-    A = G._A
-    rows, cols, weights = select.triu(A).new().to_coo()
+def minimum_spanning_forests(G, groups, *, ignore_nan=False):
+    """A minimum spanning forest of each of many groups of an undirected graph's nodes.
+
+    Parameters
+    ----------
+    G : Graph
+    groups : Matrix
+        A row for each group and a column for each node, with an entry, whatever its value,
+        where the node is in the group. Groups may overlap.
+    ignore_nan : bool
+        Leave out edges whose weight is NaN, rather than raise ValueError.
+
+    Returns
+    -------
+    group, source, target : arrays
+        For each edge of each forest, the row of its group and the ids of its two nodes. A
+        forest uses only edges between nodes of its group.
+    """
+    n = len(G)
+    rows, cols, rank = _ranked_edges(G, ignore_nan)
+    R = _symmetric(n, rows, cols, rank)
+    group, node, _ = groups.to_coo(values=False)
+    group, node = group.astype(np.int64), node.astype(np.int64)
+    # Each node of each group is a member, a node of one graph in which the groups are apart.
+    members = Matrix.from_coo(group, node, np.arange(len(node)), nrows=groups.nrows, ncols=n)
+    sizes = np.bincount(group, minlength=groups.nrows)
+    first = np.r_[0, np.cumsum(sizes)]
+    pairs = np.r_[0, np.cumsum(sizes**2)]
+    found = []
+    start = 0
+    while start < groups.nrows:
+        # As many groups as have some millions of pairs of members, which bounds the memory.
+        stop = max(start + 1, int(np.searchsorted(pairs, pairs[start] + 2**23, "right")) - 1)
+        lo, hi = first[start], first[stop]
+        count = hi - lo
+        peers = members[group[lo:hi], :].new()
+        picks = Matrix.from_coo(np.arange(count), node[lo:hi], True, nrows=count, ncols=n)
+        ranks = any_second(picks @ R).new(mask=peers.S)
+        us, _, rank = ranks.to_coo()
+        vs = binary.second(ranks & peers).new().to_coo()[2] - lo
+        once = us < vs
+        us, vs = us[once].astype(np.int64), vs[once]
+        chosen = _forest(us, vs, rank[once], count)
+        us, vs = us[chosen] + lo, vs[chosen] + lo
+        found.append((group[us], node[us], node[vs]))
+        start = stop
+    if not found:
+        return tuple(np.empty((3, 0), np.int64))
+    return tuple(np.concatenate(arrays) for arrays in zip(*found, strict=True))
+
+
+def _symmetric(n, rows, cols, values):
+    values = values if values is True else np.r_[values, values]
+    return Matrix.from_coo(np.r_[rows, cols], np.r_[cols, rows], values, nrows=n, ncols=n)
+
+
+def _spanning_forest(G, rows, cols, rank):
+    chosen = _forest(rows, cols, rank, len(G))
+    F = _symmetric(len(G), rows[chosen], cols[chosen], True)
+    return G._A.dup(mask=F.S, name="spanning_forest")
+
+
+def _ranked_edges(G, ignore_nan, *, maximum=False):
+    """The two ends of each edge but self-loops, and its place in the order to prefer them."""
+    rows, cols, weights = select.triu(G._A, 1).new().to_coo()
     if weights.dtype.kind == "c":
         raise TypeError("Complex edge weights have no order")
     if weights.dtype.kind == "f" and (nan := np.isnan(weights)).any():
@@ -37,49 +100,40 @@ def _spanning_forest(G, ignore_nan, *, maximum):
         order = len(weights) - 1 - np.argsort(weights[::-1], kind="stable")[::-1]
     else:
         order = np.argsort(weights, kind="stable")
-    rows, cols = rows[order], cols[order]
-    chosen = _forest(rows, cols, A.nrows)
-    rows, cols = rows[chosen], cols[chosen]
-    F = Matrix.from_coo(np.r_[rows, cols], np.r_[cols, rows], True, nrows=A.nrows, ncols=A.ncols)
-    return A.dup(mask=F.S, name="spanning_forest")
+    rank = np.empty(len(order), np.int64)
+    rank[order] = np.arange(len(order))
+    return rows, cols, rank
 
 
-def _forest(rows, cols, n):
-    """The ranks of the minimum spanning forest of edges listed from lightest to heaviest.
+def _forest(rows, cols, rank, n):
+    """The places of the edges `rows[i]`-`cols[i]` in the spanning forest of least `rank`.
 
-    Edge `r` joins nodes `rows[r]` and `cols[r]`. No two edges share a rank, so the forest is
-    unique and Boruvka's rounds find it: each component takes the lightest edge leaving it,
-    and those edges join components without making a cycle. Each component points at the one
-    its edge reaches; only two components that took the same edge point at each other, so
-    once the lower of each such pair points at itself, every chain of pointers ends there.
+    Boruvka's rounds: each component takes the edge of least rank that leaves it. The ranks of
+    the edges within a component of the graph must differ, and then those edges close no cycle.
     """
     nodes = np.arange(n)
-    label = nodes  # each node's component, named by one of its nodes
+    label = nodes  # each node's component so far, named by one of its nodes
     live = np.arange(len(rows))  # the edges that may still join two components
-    none = np.iinfo(np.int64).max
-    chosen = []
+    chosen = np.zeros(len(rows), bool)
     while True:
-        a = label[rows[live]]
-        b = label[cols[live]]
+        a, b = label[rows[live]], label[cols[live]]
         crossing = a != b
         live, a, b = live[crossing], a[crossing], b[crossing]
-        if live.size == 0:
-            break
-        lightest = np.full(n, none)
-        np.minimum.at(lightest, a, live)
-        np.minimum.at(lightest, b, live)
-        comps = np.flatnonzero(lightest != none)
-        edges = lightest[comps]
-        ends = label[rows[edges]]
-        other = np.where(ends == comps, label[cols[edges]], ends)
+        if len(live) == 0:
+            return np.flatnonzero(chosen)
+        ranks = rank[live]
+        least = np.full(n, np.iinfo(np.int64).max)
+        np.minimum.at(least, a, ranks)
+        np.minimum.at(least, b, ranks)
+        from_a = ranks == least[a]
+        from_b = ranks == least[b]
+        chosen[live[from_a | from_b]] = True
         parent = nodes.copy()
-        parent[comps] = other
-        pair = (parent[other] == comps) & (comps < other)
-        parent[comps[pair]] = comps[pair]
-        chosen.append(edges[~pair])
-        while not np.array_equal(grand := parent[parent], parent):
-            parent = grand
+        parent[a[from_a]] = b[from_a]
+        parent[b[from_b]] = a[from_b]
+        # Two components that took the same edge point at each other; the lower becomes a root.
+        root = (parent[parent] == nodes) & (nodes < parent)
+        parent[root] = nodes[root]
+        while not np.array_equal(above := parent[parent], parent):
+            parent = above
         label = parent[label]
-    if not chosen:
-        return np.empty(0, np.int64)
-    return np.concatenate(chosen)
