@@ -103,6 +103,17 @@ def _suits_dijkstra(G):
     return A.nrows * G.get_property("max_element+").get(0) < limit
 
 
+def _is_long(rounds, changed, found):
+    """Whether to leave a search to SciPy's Dijkstra, which has to begin again.
+
+    Not if the last round changed few of the lengths found so far, which means that it is all but
+    done: by round 32, up to 3% on a web graph, but 3% on a path, and 8% or more on a grid.
+    """
+    if rounds < _MOST_ROUNDS:
+        return False
+    return changed.nvals > 0.03 * found.nvals or rounds >= 2 * _MOST_ROUNDS
+
+
 def _to_scipy(G):
     n = G._A.nrows
     indptr, indices, weights = G._A.to_csr()
@@ -214,7 +225,7 @@ def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
     mask = Vector(bool, n, name="mask")
     one = unary.one[bool]
     for i in range(n - 1):
-        if i == _MOST_ROUNDS and _suits_dijkstra(G):
+        if _is_long(i, cur, d) and _suits_dijkstra(G):
             lengths = _dijkstra(_to_scipy(G), src_ids, cutoff, min_only=True)
             ids = np.flatnonzero(lengths < np.inf)
             return Vector.from_coo(ids, lengths[ids], dtype, size=n, name=name)
@@ -363,7 +374,7 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
     is_float = A.dtype.np_type.kind == "f"
     is_exact = D.dtype == "FP64" or (D.dtype == "INT64" and not is_float)
     for i in range(n - 1):
-        if i == _MOST_ROUNDS and is_exact and _suits_dijkstra(G):
+        if _is_long(i, Cur, D) and is_exact and _suits_dijkstra(G):
             D = _dijkstra_each(G, ids, cutoff, dtype, D.name)
             break
         Cur << min_plus[dtype](Cur @ A)
