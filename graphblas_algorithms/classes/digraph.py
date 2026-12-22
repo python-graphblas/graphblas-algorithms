@@ -28,7 +28,7 @@ def to_directed_graph(G, weight=None, dtype=None):
     raise TypeError
 
 
-def to_graph(G, weight=None, dtype=None):
+def to_graph(G, weight=None, dtype=None, node_attrs=()):
     if isinstance(G, (DiGraph, ga.Graph)):
         G = _utils.drop_unrequested_values(G, weight)
         if (
@@ -51,9 +51,9 @@ def to_graph(G, weight=None, dtype=None):
         import networkx as nx
 
         if isinstance(G, nx.DiGraph):
-            return DiGraph.from_networkx(G, weight=weight, dtype=dtype)
+            return DiGraph.from_networkx(G, weight=weight, dtype=dtype, node_attrs=node_attrs)
         if isinstance(G, nx.Graph):
-            return ga.Graph.from_networkx(G, weight=weight, dtype=dtype)
+            return ga.Graph.from_networkx(G, weight=weight, dtype=dtype, node_attrs=node_attrs)
     except ImportError:
         pass
     raise TypeError

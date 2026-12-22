@@ -310,6 +310,21 @@ def test_plugin_info_matches_dispatcher():
     assert advertised == expected, "Plugin info is out of sync (run `make plugin-info`)"
 
 
+def test_notes_render_in_networkx():
+    """NetworkX shows these as reStructuredText, under its own documentation of each function."""
+    from _nx_graphblas import get_info
+
+    info = get_info()
+    notes = [info["short_summary"]]
+    for function in info["functions"].values():
+        notes.append(function.get("additional_docs", ""))
+        notes.extend(function.get("extra_parameters", {}).values())
+    for note in notes:
+        assert note.isascii(), note
+        assert not re.search(r"(?<!`)`(?!`)", note), f"use double backticks: {note}"
+        assert len(note) <= 300, note
+
+
 def test_every_dispatched_name_resolves_to_a_wrapper():
     """Every dispatch table entry is an `nxapi` wrapper, never the kernel of the same name."""
     from _nx_graphblas.core import get_functions
@@ -515,6 +530,7 @@ _RETURNS_GRAPH = [
     "bfs_tree",
     "complement",
     "compose",
+    "condensation",
     "difference",
     "disjoint_union",
     "ego_graph",
