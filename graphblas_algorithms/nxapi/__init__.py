@@ -38,6 +38,7 @@ from .traversal import *
 from .tree import *
 from .triads import *
 from .tournament import is_tournament
+from .vitality import *
 from .walks import *
 from .wiener import *
 
