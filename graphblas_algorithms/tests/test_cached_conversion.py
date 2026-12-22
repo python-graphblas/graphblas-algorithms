@@ -9,6 +9,7 @@ over a wrapper's arguments to read.
 """
 
 import inspect
+import math
 import warnings
 
 import networkx as nx
@@ -95,6 +96,8 @@ def _comparable(value, depth=0):
         return str(value.dtype), value.toarray().tolist()
     if hasattr(value, "items") and not isinstance(value, str):
         return {key: _comparable(val, depth + 1) for key, val in value.items()}
+    if isinstance(value, float) and math.isnan(value):
+        return "float", "nan"  # nan is not equal to itself, so compare it by name
     if isinstance(value, str | bytes) or not hasattr(value, "__iter__"):
         return type(value).__name__, value
     return [_comparable(item, depth + 1) for item in value]

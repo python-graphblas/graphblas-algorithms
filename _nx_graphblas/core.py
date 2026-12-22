@@ -83,6 +83,11 @@ _USEBOUNDS = (
     "weights or with integer weights, and never elsewhere."
 )
 
+_ISOLATED = (
+    "A node with no neighbor but itself, in either direction, is isolated and gets nan,\n"
+    "whether or not ``nodes`` is given."
+)
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
@@ -108,6 +113,7 @@ _ADDITIONAL_DOCS = {
     ),
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
+    "constraint": _ISOLATED,
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _USEBOUNDS,
     "edge_betweenness_centrality": (
@@ -119,6 +125,11 @@ _ADDITIONAL_DOCS = {
         "Unweighted: a call with `weight` is left to NetworkX. Each edge's score is its share\n"
         "of the shortest paths, which NetworkX sometimes splits equally among a node's edges.\n"
         "The edges may come in a different order from `G.edges()`."
+    ),
+    "effective_size": (
+        f"{_ISOLATED}\n"
+        "Without ``nodes``, NetworkX 3.7 and earlier normalize the weights of a weighted or\n"
+        "directed graph wrongly, so values differ."
     ),
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
