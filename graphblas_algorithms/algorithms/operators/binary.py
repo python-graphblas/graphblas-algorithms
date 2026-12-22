@@ -25,7 +25,7 @@ def _renamed(G, prefix):
     labels = [f"{prefix}{key}" for key in G]
     if len(set(labels)) < len(G):
         raise NotImplementedError("`rename` gives two nodes, such as 1 and '1', the same name")
-    return G.relabeled(labels)
+    return G._relabeled(labels)
 
 
 def _aligned(G, H):
@@ -113,7 +113,7 @@ def union(G, H, rename=(), *, name="union"):
 def disjoint_union(G, H, *, name="disjoint_union"):
     """The `union` of two graphs with nodes numbered from 0: those of `G`, then those of `H`."""
     n = len(G)
-    return union(G.relabeled(range(n)), H.relabeled(range(n, n + len(H))), name=name)
+    return union(G._relabeled(range(n)), H._relabeled(range(n, n + len(H))), name=name)
 
 
 def intersection(G, H, *, name="intersection"):

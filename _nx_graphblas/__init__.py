@@ -428,6 +428,7 @@ _additional_docs = {
     "predecessor": "The predecessors of a node may be in a different order from NetworkX's.",
     "prim_mst_edges": "With ``data``, edge data is limited to one numeric attribute, present on every edge.\n\nAmong several minimum spanning trees, the one returned may differ from NetworkX's.\n\nResults may be in a different order from NetworkX's.\n\nDirected graphs are not supported.",
     "radius": "Negative edge weights are allowed, but not negative cycles.",
+    "relabel_nodes": "When nodes become one, the last in node order gives an edge its weight. NetworkX goes by the order in which edges were added.",
     "reverse": "Edge data is limited to one numeric attribute, present on every edge.",
     "rich_club_coefficient": "A ``seed`` gives different random graphs from NetworkX's.",
     "robins_alexander_clustering": "Self-loops are ignored.",

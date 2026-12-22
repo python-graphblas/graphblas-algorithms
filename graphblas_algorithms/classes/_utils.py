@@ -706,16 +706,14 @@ def subgraph_of(self, A, indices=None):
     return rv
 
 
-def relabeled(self, labels, A=None):
+def _relabeled(self, labels, A=None):
     """The graph of `A`, or of this one's matrix, with this graph's data and other `labels`.
 
-    There is a label for each node of this graph. Of nodes with the same one, the last gives its
-    data.
+    There is a label for each node of this graph. Of nodes with the same one, which `A` must have
+    as one, the last gives its data.
     """
     if isinstance(labels, IdLabels):
         key_to_id = labels
-    elif A is None:
-        key_to_id = dict(zip(labels, self._key_to_id.values(), strict=True))
     else:
         key_to_id = {label: i for i, label in enumerate(dict.fromkeys(labels))}
     rv = self._of(self._A if A is None else A, self._weight, key_to_id)

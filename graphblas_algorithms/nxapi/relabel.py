@@ -35,12 +35,12 @@ def relabel_nodes(G, mapping, copy=True):
     if None in row:
         raise ValueError("None cannot be a node")
     if len(row) == len(G):
-        return G.relabeled(labels, G._A.dup())
-    # Some nodes become one. Of edges that become one, the last in row order gives the weight.
+        return G._relabeled(labels, G._A.dup())
+    # Some nodes become one. Of edges that become one, the last in node order gives the weight.
     ids = np.array(ids)
     rows, cols, values = (G._A if G.is_directed() else G.get_property("U+")).to_coo(sort=True)
     H = type(G).from_coo(ids[rows], ids[cols], values, n=len(row), dup_op=binary.second)
-    return G.relabeled(labels, H._A)
+    return G._relabeled(labels, H._A)
 
 
 def convert_node_labels_to_integers(G, first_label=0, ordering="default", label_attribute=None):
@@ -59,7 +59,7 @@ def convert_node_labels_to_integers(G, first_label=0, ordering="default", label_
             raise NetworkXError(f"Unknown node ordering: {ordering}")
         number = dict(zip(nodes, numbers, strict=True))
         labels = [number[node] for node in G]
-    rv = G.relabeled(labels, G._A.dup())
+    rv = G._relabeled(labels, G._A.dup())
     if label_attribute is not None:
         rv._node_attrs[label_attribute] = dict(zip(labels, G, strict=True))
     return rv

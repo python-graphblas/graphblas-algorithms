@@ -200,6 +200,10 @@ _ADDITIONAL_DOCS = {
     "predecessor": "The predecessors of a node may be in a different order from NetworkX's.",
     "radius": _NEGATIVE,
     "reverse": _EDGE_DATA,
+    "relabel_nodes": (
+        "When nodes become one, the last in node order gives an edge its weight. NetworkX goes by "
+        "the order in which edges were added."
+    ),
     "rich_club_coefficient": "A ``seed`` gives different random graphs from NetworkX's.",
     "robins_alexander_clustering": _LOOPS_IGNORED,
     "shortest_path": _join(_ONE_PATH, _NEGATIVE),
