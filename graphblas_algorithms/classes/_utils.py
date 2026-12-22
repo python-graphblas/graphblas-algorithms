@@ -9,6 +9,22 @@ from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
 from ._properties import ALIASES, compute_property
 
 
+class NodeKeyError(KeyError):
+    """The KeyError of a node that a graph does not have, which is `args[0]`."""
+
+    def __str__(self):
+        return f"{self.args[0]!r} is not a node of the graph"
+
+
+class Labels(dict):
+    """`key_to_id` of a graph with labels: a dict that says what is wrong with a missing key."""
+
+    __slots__ = ()
+
+    def __missing__(self, key):
+        raise NodeKeyError(key)
+
+
 class IdLabels(Mapping):
     """`key_to_id` of a graph built without labels: `{0: 0, 1: 1, ...}`, computed, not stored."""
 
@@ -23,7 +39,7 @@ class IdLabels(Mapping):
         i = hash(key)
         if 0 <= i < self._n and key == i:
             return i
-        raise KeyError(key)
+        raise NodeKeyError(key)
 
     def __iter__(self):
         return iter(range(self._n))
@@ -73,8 +89,8 @@ def label_rows(n, key_to_id, id_to_key):
             return key_to_id, None
         rows = list(key_to_id.values())
         if rows == list(range(n)) and set(map(type, rows)) <= {int}:  # 0.0 is equal to 0
-            return dict(key_to_id), None  # a caller may change theirs
-        in_order = dict(zip(sorted(key_to_id, key=key_to_id.get), range(n), strict=True))
+            return Labels(key_to_id), None  # a caller may change theirs
+        in_order = Labels(zip(sorted(key_to_id, key=key_to_id.get), range(n), strict=True))
         if in_order != key_to_id:
             raise ValueError(f"key_to_id must map the labels to the rows 0 to {n - 1}, once each")
         return in_order, None
@@ -83,7 +99,7 @@ def label_rows(n, key_to_id, id_to_key):
     if len(id_to_key) != n:
         raise ValueError(f"id_to_key has {len(id_to_key)} labels for {n} nodes")
     id_to_key = _label_array(id_to_key, "id_to_key").tolist()
-    key_to_id = dict(zip(id_to_key, range(n), strict=True))
+    key_to_id = Labels(zip(id_to_key, range(n), strict=True))
     if len(key_to_id) != n:
         twice = next(key for i, key in enumerate(id_to_key) if key_to_id[key] != i)
         raise ValueError(f"The label {twice!r} is given to more than one node")
@@ -520,9 +536,7 @@ def list_to_vector(self, nodes, dtype=None, *, values=True, size=None, name=None
         return None
     if size is None:
         size = len(self)
-    key_to_id = self._key_to_id
-    index = [key_to_id[key] for key in nodes]
-    return Vector.from_coo(index, values, size=size, dtype=dtype, name=name)
+    return Vector.from_coo(self.list_to_ids(nodes), values, size=size, dtype=dtype, name=name)
 
 
 def list_to_mask(self, nodes, *, size=None, name="mask"):
@@ -535,8 +549,7 @@ def list_to_ids(self, nodes):
     """The row number of each of `nodes`, which are labels."""
     if nodes is None:
         return None
-    key_to_id = self._key_to_id
-    return np.fromiter((key_to_id[key] for key in nodes), np.uint64)
+    return np.fromiter(map(self._key_to_id.__getitem__, nodes), np.uint64)
 
 
 def keys_by_id(self):
@@ -556,13 +569,11 @@ def set_to_vector(self, nodes, dtype=bool, *, ignore_extra=False, size=None, nam
         return None
     if size is None:
         size = len(self)
-    key_to_id = self._key_to_id
     if ignore_extra:
         if not isinstance(nodes, set):
             nodes = set(nodes)
-        nodes = nodes & key_to_id.keys()
-    index = [key_to_id[key] for key in nodes]
-    return Vector.from_coo(index, True, size=size, dtype=dtype, name=name)
+        nodes = nodes & self._key_to_id.keys()
+    return Vector.from_coo(self.list_to_ids(nodes), True, size=size, dtype=dtype, name=name)
 
 
 def vector_to_dict(self, v, *, mask=None, fill_value=None):
@@ -570,6 +581,7 @@ def vector_to_dict(self, v, *, mask=None, fill_value=None):
 
 
 def vector_to_list(self, v, *, values_are_keys=False):
+    _check_size(self, v)
     id_to_key = self.id_to_key
     return [
         id_to_key[idx]
@@ -593,10 +605,17 @@ def _node_dict(v, id_to_key, fill_value=None, values_are_keys=False):
     return rv
 
 
+def _check_size(self, v):
+    """Refuse the Vector of another graph, which would get the labels of this one."""
+    if v.size != len(self):
+        raise ValueError(f"The Vector has size {v.size}, and the graph has {len(self)} nodes")
+
+
 def vector_to_nodemap(self, v, *, mask=None, fill_value=None, values_are_keys=False):
     """`v` as a dict by node, with `fill_value` at the nodes (of `mask`, if given) it lacks."""
     from .nodemap import NodeMap
 
+    _check_size(self, v)
     if mask is not None:
         if fill_value is not None and v.nvals < mask.parent.nvals:
             v(mask, binary.first) << fill_value
@@ -608,6 +627,7 @@ def vector_to_nodemap(self, v, *, mask=None, fill_value=None, values_are_keys=Fa
 def vector_to_nodeset(self, v):
     from .nodemap import NodeSet
 
+    _check_size(self, v)
     id_to_key = self.id_to_key
     return NodeSet(v, lambda: _node_set(v, id_to_key))
 
@@ -617,6 +637,7 @@ def _node_set(v, id_to_key):
 
 
 def vector_to_set(self, v):
+    _check_size(self, v)
     return _node_set(v, self.id_to_key)
 
 
@@ -627,6 +648,12 @@ def matrix_to_nodenodemap(self, A, *, fill_value=None, values_are_keys=False):
     """
     from .nodemap import LazyDict, NodeNodeMap
 
+    n = len(self)
+    if A.shape != (n, n):
+        raise ValueError(
+            f"The Matrix is {A.nrows} x {A.ncols}, and the graph has {n} nodes. If each row "
+            "answers for a source or a seed, `G.vector_to_nodemap(A[i, :].new())` has row `i`"
+        )
     id_to_key = self.id_to_key
 
     def row(index):
@@ -694,10 +721,13 @@ def renumber_key_to_id(self, indices):
     # return dict(zip(keys, range(len(indices)), strict=True))
 
 
-def subgraph_of(self, A, indices=None):
-    """The graph of `A`, whose nodes are this graph's (at `indices`), with this graph's data."""
+def subgraph_of(self, A, indices=None, *, weight=AUTO):
+    """The graph of `A`, whose nodes are this graph's (at `indices`), with this graph's data.
+
+    `weight` is what the values of `A` are, by default what this graph's are.
+    """
     key_to_id = self._key_to_id if indices is None else self.renumber_key_to_id(indices)
-    rv = self._of(A, self._weight, key_to_id)
+    rv = self._of(A, self._weight if weight is AUTO else weight, key_to_id)
     rv.graph.update(self.graph)
     rv._node_attrs = {
         name: {node: column[node] for node in rv if node in column}

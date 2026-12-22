@@ -397,7 +397,9 @@ KEEPS_NO_DATA = {
     "symmetric_difference",
     "transitive_reduction",
 }
-KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA)
+# These keep the data of the nodes only; test_bipartite.py has their tests
+PROJECTIONS = {name for name in GRAPH_RETURNING if name.endswith("projected_graph")}
+KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA - PROJECTIONS)
 
 
 def _first_graph(args):
