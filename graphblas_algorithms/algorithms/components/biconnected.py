@@ -12,7 +12,8 @@ from graphblas import Matrix, Vector
 from scipy.sparse import csr_array
 from scipy.sparse.csgraph import breadth_first_order, connected_components
 
-from ._labels import scipy_graph, smallest_ids
+from .._helpers import scipy_graph
+from ._labels import smallest_ids
 
 __all__ = [
     "articulation_points",

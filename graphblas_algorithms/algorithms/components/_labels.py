@@ -6,8 +6,9 @@ import numpy as np
 from graphblas import Matrix, Vector, binary
 from graphblas.dtypes import INT64
 from graphblas.semiring import min_second
-from scipy.sparse import csr_array
 from scipy.sparse.csgraph import connected_components
+
+from .._helpers import scipy_graph
 
 # SECOND never reads `A`'s values. Typed INT64, since a float `A` would otherwise give
 # min_second[FP64], which SuiteSparse runs on INT64 labels in its slow generic kernel.
@@ -56,15 +57,6 @@ def strong_component_labels(A):
     indptr, indices, _ = A.to_csr()
     count, number = connected_components(scipy_graph(indptr, indices), connection="strong")
     return smallest_ids(count, number)[number]
-
-
-def scipy_graph(indptr, indices):
-    """The graph of these CSR arrays, for `scipy.sparse.csgraph` functions that read no weight."""
-    n = len(indptr) - 1
-    # SciPy takes no other type of index.
-    return csr_array(
-        (np.ones(len(indices)), indices.astype(np.int32), indptr.astype(np.int32)), (n, n)
-    )
 
 
 def smallest_ids(count, number):
