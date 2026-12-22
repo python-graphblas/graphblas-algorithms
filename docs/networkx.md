@@ -122,6 +122,9 @@ A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX g
 ['dan', 'eve']
 ```
 
+For pandas or SciPy, use `nx.to_pandas_edgelist(C)` or `nx.to_scipy_sparse_array(C)`, which make no
+`nx.Graph`.
+
 You cannot change its nodes or edges, and NetworkX's drawing functions leave out its edges. For those,
 `C.to_networkx()` gives you an `nx.Graph`. `nx.set_node_attributes(C, ...)` works.
 
