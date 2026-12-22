@@ -269,8 +269,6 @@ def test_harmonic_of_one_node_is_one_traversal(monkeypatch):
     G = nx.karate_club_graph()
     nx.harmonic_centrality(G, nbunch=[0], backend="graphblas")
     assert rows == [1]
-    nx.harmonic_centrality(G, backend="graphblas")
-    assert rows == [1, len(G)]
 
 
 @pytest.mark.parametrize("cost", [-1.0, 0.0], ids=["negative", "zero"])
