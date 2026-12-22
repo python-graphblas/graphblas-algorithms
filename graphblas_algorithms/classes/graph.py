@@ -101,7 +101,10 @@ class Graph:
         assume_symmetric=False,
         **attr,
     ):
-        """Wrap a square adjacency Matrix, without copying it: `A[i, j]` is the edge i -> j.
+        """Wrap a square adjacency Matrix: `A[i, j]` is the edge i -> j.
+
+        If its values are weights, the graph holds the Matrix itself, not a copy. If not, it may
+        hold another, and then a later change to yours does not reach the graph.
 
         The Matrix of an undirected graph must be symmetric, up to rounding if its values are
         weights. This is checked once, in about the time it takes to transpose it;
@@ -112,13 +115,14 @@ class Graph:
         row; give either. With neither, a node's label is its row number. The nodes of the graph are
         in the order of the rows, whatever the order of `key_to_id`.
 
-        What is computed from the Matrix is kept for later calls, so call `clear_cache` after
+        What is computed from `G.matrix` is kept for later calls, so call `clear_cache` after
         changing its entries. Do not change its size.
 
         `weight` names the edge attribute the values are. A call that asks for that attribute
         reads them, and any other call reads 1 for every edge. By default the values are the
         attribute "weight". With `weight=None`, or by default for a BOOL Matrix, the Matrix only
-        says which edges exist. A BOOL Matrix whose values are named is copied, as 0 and 1.
+        says which edges exist, and the graph holds one with the integer 1 for each. A BOOL Matrix
+        whose values are named is copied, as 0 and 1.
         """
         if incoming_graph_data is None:
             A = Matrix()
@@ -174,8 +178,10 @@ class Graph:
         return self.__dict__ | {"_cache": {}}
 
     def __setstate__(self, state):
-        # An older pickle may lack the first two, and have its labels out of row order.
+        # An older pickle may lack the first two, hold values that are no weights, and have its
+        # labels out of row order.
         self.__dict__.update({"_weight": "weight", "_node_attrs": {}} | state)
+        self._A, self._weight = _utils.edge_values(self._A, self._weight)
         self._key_to_id, _ = _utils.label_rows(self._A.nrows, self._key_to_id, None)
 
     def __str__(self):
@@ -184,7 +190,7 @@ class Graph:
         return f"{type(self).__name__}{named} with {nodes} nodes and {edges} edges"
 
     def clear_cache(self):
-        """Forget what was computed from the Matrix, as after changing it."""
+        """Forget what was computed from `G.matrix`, as after changing its entries."""
         self._cache = {}
 
     from_networkx = classmethod(_utils.from_networkx)
