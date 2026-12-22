@@ -107,13 +107,24 @@ AUTO = _Sentinel("AUTO")
 
 
 def edge_values(A, weight):
-    """`A` and the name of the edge attribute its values are, for a graph made with `weight`."""
+    """`A` and the name of the edge attribute its values are, for a graph made with `weight`.
+
+    A graph without a weight holds the integer 1 for every edge, so no algorithm can take other
+    values for weights.
+    """
     if weight is AUTO:
-        return A, None if A.dtype == dtypes.BOOL else "weight"
-    if weight is not None and A.dtype == dtypes.BOOL:
+        weight = None if A.dtype == dtypes.BOOL else "weight"
+    if weight is None:
+        return A if _holds_ones(A) else unary.one(A).new(dtypes.INT64), None
+    if A.dtype == dtypes.BOOL:
         # NetworkX adds bools as 0 and 1; GraphBLAS has no sum of them.
         A = A.dup(dtypes.INT64)
     return A, weight
+
+
+def _holds_ones(A):
+    """Whether `A` has no entries, or SuiteSparse knows that all of them are the integer 1."""
+    return not A.nvals or A.dtype == dtypes.INT64 and A.ss.is_iso and A.ss.iso_value == 1
 
 
 def check_fits(values, dtype):
@@ -161,25 +172,6 @@ def check_symmetric(A, *, values):
     )
 
 
-def _with_matrix(G, A):
-    """`G` with other values, and an empty cache: the cached properties came from the old ones."""
-    rv = G._of(A, None, G._key_to_id)
-    rv.graph.update(G.graph)
-    rv._node_attrs = G._node_attrs  # not a copy: this graph is cached, and `G`'s may be set later
-    return rv
-
-
-def _has_no_values_to_drop(G):
-    """Whether `G` has no entries, or holds integer ones as a conversion with no weight builds."""
-    A = G._A
-    if not A.nvals:
-        return True
-    if A.dtype != dtypes.INT64:
-        return False
-    value = G.get_property("iso_value")
-    return value is not None and value.value == 1
-
-
 def drop_unrequested_values(G, weight):
     """`G` as a call that asked for `weight` may see it: its values only if `weight` names them.
 
@@ -188,12 +180,18 @@ def drop_unrequested_values(G, weight):
     attribute. `PRESERVE` is for the wrappers that rebuild their input and so want whatever
     values it holds.
     """
-    if weight is PRESERVE or weight is not None and weight == G._weight:
+    if weight is PRESERVE or G._weight is None or G._weight == weight:
         return G
-    if _has_no_values_to_drop(G):
-        return G  # the usual unweighted conversion is not copied
-    ones = unary.one(G._A)
-    return G._cacheit("structure", lambda: _with_matrix(G, ones.new(dtypes.INT64)))
+    if G._cacheit("holds_ones", lambda: _holds_ones(G._A)):
+        return G  # so that what it remembers serves every call
+    return G._cacheit("structure", lambda: _without_weight(G))
+
+
+def _without_weight(G):
+    rv = G._of(G._A, None, G._key_to_id)
+    rv.graph.update(G.graph)
+    rv._node_attrs = G._node_attrs  # not a copy: this graph is cached, and `G`'s may be set later
+    return rv
 
 
 ################
@@ -267,7 +265,8 @@ def _read_node_attrs(G, names):
 def from_networkx(cls, G, weight=None, dtype=None, node_attrs=()):
     """Convert a NetworkX graph.
 
-    `weight` names the edge attribute to read as the values; without it every edge counts 1.
+    `weight` names the edge attribute to read as the values, of type `dtype` if it is given.
+    Without it every edge counts 1.
     `node_attrs` names the node attributes to keep, and True keeps them all.
     """
     if G.is_multigraph():

@@ -29,7 +29,7 @@ def reciprocity(G, nodes=None):
         return overall_reciprocity(G)
     if not G.is_directed():
         raise NetworkXNotImplemented("not implemented for undirected type")
-    G = to_directed_graph(G, dtype=bool)
+    G = to_directed_graph(G)
     if nodes in G:
         mask = G.list_to_mask([nodes])
         result = algorithms.reciprocity(G, mask=mask)
@@ -53,7 +53,7 @@ def overall_reciprocity(G):
         if not G._A.nvals:
             raise NetworkXError("Not defined for empty graphs")
         return 0.0  # no edge has a second one back, as NetworkX counts them
-    G = to_directed_graph(G, dtype=bool)
+    G = to_directed_graph(G)
     try:
         return algorithms.overall_reciprocity(G)
     except algorithms.exceptions.EmptyGraphError as e:
