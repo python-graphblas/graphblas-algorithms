@@ -124,7 +124,7 @@ nx.pagerank(cls.from_networkx(G, weight="weight"))
 ## Graph properties
 
 `G.get_property(name)` computes a property once and caches it. A trailing `+` includes self-loops and
-`-` leaves them out. A node whose value would be 0 has no entry.
+`-` leaves them out. A node with no edges has no entry.
 
 | NetworkX             | `DiGraph`               | `Graph`                                           |
 | -------------------- | ----------------------- | ------------------------------------------------- |
