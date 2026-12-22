@@ -509,7 +509,7 @@ def length_and_path(G, sources, target, *, cutoff=None, heuristic=None):
     G = without_nan(G)
     src_ids = np.unique(G.list_to_ids(sources))
     dst_id = G._key_to_id[target]
-    # With equal weights `_search` walks breadth first and stops at the target, so it is fast as it is
+    # With equal weights `_search` walks breadth first and stops at the target, which is fast too
     if (heuristic is not None or equal_weight(G) is None) and not G.get_property(
         "has_negative_edges+"
     ):
