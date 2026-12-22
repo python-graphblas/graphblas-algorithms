@@ -1,4 +1,6 @@
-from .weighted import bellman_ford_path_lengths
+from .._bfs import walk
+from ..exceptions import PointlessConcept
+from .weighted import bellman_ford_path_lengths, without_nan
 
 # A batch holds a length for every pair it reaches, up to `len(batch) * n` of them, so the
 # batch size is what bounds memory: about 64 bytes a pair at a breadth-first batch's peak.
@@ -24,6 +26,16 @@ def distance_batches(G, sources=None, *, dtype=None):
     for start in range(0, len(sources), size):
         batch = sources[start : start + size]
         yield G.list_to_ids(batch), bellman_ford_path_lengths(G, batch, dtype=dtype)
+
+
+def every_pair_has_a_length(G):
+    """Whether every node reaches every node: one reaches all, and all reach it."""
+    n = len(G)
+    if n == 0:
+        raise PointlessConcept("Connectivity is undefined for the null graph.")
+    G = without_nan(G)  # no path takes an edge of NaN
+    directions = ("out", "in") if G.is_directed() else ("out",)
+    return all(walk(G, [0], direction=direction)[0].nvals == n for direction in directions)
 
 
 def reverse(G):
