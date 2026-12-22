@@ -8,6 +8,7 @@ from .community import *
 from .components import *
 from .contraction import *
 from .core import *
+from .covering import *
 from .cuts import *
 from .cycles import *
 from .dag import *

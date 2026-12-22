@@ -211,6 +211,7 @@ CALLS = {
     "is_eulerian": ("cycle", ()),
     "is_forest": ("undirected", ()),
     "is_isolate": ("undirected", (4,)),
+    "is_edge_cover": ("undirected", ([(0, 1), (2, 3)],)),
     "is_k_regular": ("undirected", (3,)),
     "is_negatively_weighted": ("undirected", ()),
     "is_partition": ("undirected", ([{0, 1}, {2, 3, 4}],)),
