@@ -1,9 +1,10 @@
-"""A Matrix is read as a directed graph."""
+"""A Matrix is read as a directed graph, and a graph without a weight has weights of 1."""
 
 import pytest
-from graphblas import Matrix, Vector
+from graphblas import Matrix, Vector, unary
 
 from graphblas_algorithms import DiGraph, Graph, algorithms
+from graphblas_algorithms.algorithms._helpers import as_graph
 
 S = Vector.from_coo([0, 1], True, size=5)
 WEIGHTED = {"is_weighted": True}
@@ -76,7 +77,7 @@ def answer(call, G):
     name, args, kwargs = call
     result = getattr(algorithms, name)(G, *args, **kwargs)
     if isinstance(result, Graph):
-        result = result.matrix
+        result = as_graph(result).matrix  # with its weights as an algorithm reads them
     if isinstance(result, Matrix):
         return result.shape, result.to_dicts()
     if isinstance(result, Vector):
@@ -99,6 +100,18 @@ def test_a_matrix_is_a_directed_graph(call, A):
     expected = answer(call, DiGraph(A))
     assert answer(call, A) == expected
     assert answer(call, A.T.new().T) == expected
+
+
+@pytest.mark.parametrize("call", CALLS + UNDIRECTED, ids=name_of)
+def test_a_graph_without_a_weight(call, A):
+    cls = DiGraph
+    if call in UNDIRECTED:
+        cls = Graph
+        # An octahedron, which is distance-regular
+        rows, cols = zip(*[(i, j) for i in range(6) for j in range(6) if (i - j) % 3], strict=True)
+        A = Matrix.from_coo(rows, cols, [2.0 + i * j for i, j in zip(rows, cols, strict=True)])
+    ones = unary.one(A).new()
+    assert answer(call, cls(A, weight=None)) == answer(call, cls(ones))
 
 
 @pytest.mark.parametrize("call", UNDIRECTED, ids=name_of)
