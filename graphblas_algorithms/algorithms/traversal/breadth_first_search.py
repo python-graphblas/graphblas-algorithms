@@ -1,7 +1,7 @@
 from itertools import pairwise
 
 import numpy as np
-from graphblas import Matrix, Vector
+from graphblas import Matrix, Vector, select
 
 from graphblas_algorithms.classes.digraph import DiGraph
 
@@ -15,6 +15,35 @@ __all__ = [
     "bfs_tree",
     "descendants_at_distance",
 ]
+
+# On a graph with at most this many nodes a whole walk takes about a millisecond
+_WALKED_AT_ONCE = 2**13
+
+
+def _in_stages(G, sources, max_level=None, **kwargs):
+    """Yield `by_level` of the nodes past the sources, for a few more levels each time.
+
+    So a caller who stops early does not wait for the whole walk.
+    """
+    if max_level is None:
+        max_level = len(G)
+    found, done = None, 0
+    stop = 2 if len(G) > _WALKED_AT_ONCE else max_level
+    while True:
+        level, parent = found = walk(
+            G, sources, max_level=min(max_level, stop), resume=found, **kwargs
+        )
+        new = select.valuegt(level, done).new()
+        if new.nvals == 0:
+            return
+        if parent is not None:
+            parent = parent.dup(mask=new.S)
+        starts, nodes, parents = by_level(new, parent)
+        yield starts[done + 1 :], nodes, parents
+        done = len(starts) - 2
+        if done < stop or done >= max_level:
+            return
+        stop *= 8
 
 
 def _tree(G, source, depth_limit, sort_neighbors=None, *, reverse=False):
@@ -67,9 +96,20 @@ def bfs_edges(G, source, *, reverse=False, depth_limit=None, sort_neighbors=None
     neighbors and returns them in the order to visit them, the tree and the order are the ones
     that gives.
     """
-    nodes, parents = _tree(G, source, depth_limit, sort_neighbors, reverse=reverse)
     keys = G.keys_by_id()
-    yield from zip(keys[parents[1:]].tolist(), keys[nodes[1:]].tolist(), strict=True)
+    if sort_neighbors is None:
+        stages = _in_stages(
+            G,
+            [G._key_to_id[source]],
+            depth_limit,
+            direction="in" if reverse else "out",
+            with_parent=True,
+        )
+    else:
+        nodes, parents = _tree(G, source, depth_limit, sort_neighbors, reverse=reverse)
+        stages = [(None, nodes[1:], parents[1:])]
+    for _starts, nodes, parents in stages:
+        yield from zip(keys[parents].tolist(), keys[nodes].tolist(), strict=True)
 
 
 def bfs_successors(G, source, *, depth_limit=None, sort_neighbors=None):
@@ -136,11 +176,11 @@ def bfs_layers(G, sources):
     if not layer:
         return
     yield layer
-    level, _ = walk(G, ids)
-    starts, nodes, _ = by_level(level)
-    nodes = G.keys_by_id()[nodes].tolist()
-    for start, stop in pairwise(starts[1:].tolist()):
-        yield nodes[start:stop]
+    keys = G.keys_by_id()
+    for starts, nodes, _ in _in_stages(G, ids):
+        nodes = keys[nodes].tolist()
+        for start, stop in pairwise(starts.tolist()):
+            yield nodes[start:stop]
 
 
 def descendants_at_distance(G, source, distance):
