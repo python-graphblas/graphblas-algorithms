@@ -24,4 +24,5 @@ from .smetric import *
 from .structuralholes import *
 from .tournament import *
 from .traversal import *
+from .tree import *
 from .triads import *

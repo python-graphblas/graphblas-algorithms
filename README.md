@@ -291,6 +291,12 @@ graphblas_algorithms.nxapi
 │       ├── bfs_layers
 │       ├── bfs_successors
 │       └── descendants_at_distance
+├── tree
+│   └── recognition
+│       ├── is_arborescence
+│       ├── is_branching
+│       ├── is_forest
+│       └── is_tree
 └── triads
     └── is_triad
 ```
