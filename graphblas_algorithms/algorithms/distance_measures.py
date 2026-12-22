@@ -3,6 +3,7 @@ import math
 import numpy as np
 from graphblas import Vector, monoid, select
 
+from ._helpers import as_graph
 from .centrality.harmonic import harmonic_centrality
 from .exceptions import NoPath, PointlessConcept
 from .shortest_paths._distance_batches import _batch_size, distance_batches
@@ -23,6 +24,7 @@ def eccentricity(G, nodes=None):
     `nodes` is a list of distinct node keys, or None for every node. Raises NoPath when one of
     them does not reach every node, and Unbounded on a negative cycle.
     """
+    G = as_graph(G)
     n = len(G)
     if n == 0:
         raise PointlessConcept("Cannot compute eccentricity of a null graph.")
@@ -100,22 +102,26 @@ def _eccentricities(G, *, greatest, ties):
 
 def diameter(G):
     """The greatest eccentricity."""
+    G = as_graph(G)
     return _eccentricities(G, greatest=True, ties=False).reduce(monoid.max).get()
 
 
 def radius(G):
     """The least eccentricity."""
+    G = as_graph(G)
     return _eccentricities(G, greatest=False, ties=False).reduce(monoid.min).get()
 
 
 def periphery(G):
     """The eccentricity of each node whose eccentricity is the diameter, by node id."""
+    G = as_graph(G)
     ecc = _eccentricities(G, greatest=True, ties=True)
     return select.valueeq(ecc, ecc.reduce(monoid.max).get()).new(name="periphery")
 
 
 def center(G):
     """The eccentricity of each node whose eccentricity is the radius, by node id."""
+    G = as_graph(G)
     ecc = _eccentricities(G, greatest=False, ties=True)
     return select.valueeq(ecc, ecc.reduce(monoid.min).get()).new(name="center")
 
@@ -125,6 +131,7 @@ def harmonic_diameter(G):
 
     Infinite when there is no such length, NaN for a graph of fewer than two nodes.
     """
+    G = as_graph(G)
     n = len(G)
     if (total := harmonic_centrality(G).reduce(monoid.plus).get(0)) != 0:
         return n * (n - 1) / total

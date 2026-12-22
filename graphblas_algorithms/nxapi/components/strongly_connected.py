@@ -1,5 +1,4 @@
 import numpy as np
-from graphblas import unary
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.exceptions import PointlessConcept
@@ -25,7 +24,7 @@ def condensation(G, scc=None):
     mapping = {node: i for i, component in members.items() for node in component}
     number = np.array([mapping[node] for node in G], np.int64)
     A, _ = algorithms.condensation(G, number)
-    rv = DiGraph(unary.one(A).new(), weight=None)
+    rv = DiGraph(A, weight=None)
     rv.graph["mapping"] = mapping
     rv._node_attrs["members"] = members
     return rv

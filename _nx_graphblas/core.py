@@ -48,6 +48,7 @@ _POSITIVE_CYCLES = (
     "positive weights."
 )
 _NO_WEIGHTED_NX = "Weighted NetworkX graphs are not supported."
+_NO_NODE_DATA = "NetworkX graphs with node data are not supported."
 _EDGE_DATA = "Edge data, if any, must be one numeric attribute, present on every edge."
 _WITH_DATA = "With ``data``, edge data must be one numeric attribute, present on every edge."
 
@@ -125,6 +126,7 @@ _ADDITIONAL_DOCS = {
     "center": _NEGATIVE,
     "closeness_centrality": _NEGATIVE,
     "closeness_vitality": _NEGATIVE,
+    "collaboration_weighted_projected_graph": _NO_NODE_DATA,
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
     "cartesian_product": _join(_NATIVE_DATA, _BARE_EDGES),
     "compose": _join(_EDGE_DATA, _BARE_EDGES),
@@ -182,6 +184,7 @@ _ADDITIONAL_DOCS = {
     "full_join": _join(
         _EDGE_DATA, "If either graph has edge data, all edges without it get the value 1."
     ),
+    "generic_weighted_projected_graph": "``weight_function`` is not supported.",
     "get_edge_attributes": _EDGE_DATA,
     "global_reaching_centrality": _UNWEIGHTED,
     "harmonic_centrality": _NEGATIVE,
@@ -214,8 +217,10 @@ _ADDITIONAL_DOCS = {
     "node_attribute_xy": _ORDER,
     "node_degree_xy": _ORDER,
     "node_redundancy": _LOOPS_IGNORED,
+    "overlap_weighted_projected_graph": _NO_NODE_DATA,
     "periphery": _NEGATIVE,
     "predecessor": _PREDECESSORS,
+    "projected_graph": "``multigraph=True`` is not supported.",
     "quotient_graph": _join(
         "``edge_relation``, ``edge_data`` and ``create_using`` are not supported.",
         "NetworkX graphs with node data, or edge data other than ``weight``, are not supported "
@@ -254,6 +259,7 @@ _ADDITIONAL_DOCS = {
     ),
     "union": _join(_EDGE_DATA, _BARE_EDGES),
     "union_all": _join(_EDGE_DATA, _BARE_EDGES),
+    "weighted_projected_graph": _NO_NODE_DATA,
     "wiener_index": _NEGATIVE,
     "all_pairs_all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
     "all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
