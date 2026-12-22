@@ -61,6 +61,8 @@ _SEARCH_TREE = (
 )
 _SEARCH_ORDER = "The order may differ from NetworkX's, unless ``sort_neighbors`` is given."
 _DEPTH_FIRST = "With ``depth_limit``, the nodes that are reached may differ too."
+_NO_REPEATS = "Each path is given once. NetworkX may repeat one if edges have weight 0."
+_PREDECESSORS = "The predecessors of a node may be in a different order from NetworkX's."
 _ONE_PATH = "Among several shortest paths, the one returned may differ from NetworkX's."
 _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may differ from NetworkX's."
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
@@ -208,7 +210,7 @@ _ADDITIONAL_DOCS = {
     "node_degree_xy": _ORDER,
     "node_redundancy": _LOOPS_IGNORED,
     "periphery": _NEGATIVE,
-    "predecessor": "The predecessors of a node may be in a different order from NetworkX's.",
+    "predecessor": _PREDECESSORS,
     "quotient_graph": _join(
         "``edge_relation``, ``edge_data`` and ``create_using`` are not supported.",
         "NetworkX graphs with node data, or edge data other than ``weight``, are not supported "
@@ -245,6 +247,12 @@ _ADDITIONAL_DOCS = {
     "union": _join(_EDGE_DATA, _BARE_EDGES),
     "union_all": _join(_EDGE_DATA, _BARE_EDGES),
     "wiener_index": _NEGATIVE,
+    "all_pairs_all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
+    "all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
+    "bellman_ford_predecessor_and_distance": _PREDECESSORS,
+    "bidirectional_shortest_path": _ONE_PATH,
+    "dijkstra_predecessor_and_distance": _join(_PREDECESSORS, _NEGATIVE),
+    "single_source_all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
 }
 
 
