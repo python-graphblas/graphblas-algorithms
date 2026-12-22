@@ -5,6 +5,7 @@ from collections.abc import Iterable, Mapping
 import numpy as np
 import pytest
 
+from graphblas_algorithms.classes import DiGraph, Graph
 from graphblas_algorithms.interface import Dispatcher
 
 nx = pytest.importorskip("networkx")
@@ -476,3 +477,30 @@ def test_a_direct_call_refuses_the_graphs_the_dispatcher_refuses(name, args, mak
         getattr(nx, name)(make(), *args, backend="graphblas")
     with pytest.raises(NotImplementedError):
         getattr(nxapi, name)(make(), *args)
+
+
+@pytest.mark.parametrize("weight", [float("inf"), 1.7e308, True, 2**63])
+def test_an_undirected_self_loop_keeps_its_weight(weight):
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, weight), (1, 1, weight), (2, 2, 1)])
+    H = Graph.from_networkx(G, weight="weight").to_networkx()
+    assert sorted(H.edges(data="weight")) == sorted(G.edges(data="weight"))
+
+
+@pytest.mark.parametrize("weight", [float("nan"), float("inf")])
+def test_a_weight_that_is_no_integer_is_refused_by_an_integer_dtype(weight):
+    G = weighted([(0, 1, weight)])
+    with pytest.raises((ValueError, OverflowError)):
+        Graph.from_networkx(G, weight="weight", dtype=np.int32)
+
+
+def test_a_view_is_converted_as_the_graph_it_shows():
+    G = weighted([(0, 1, 2.0), (1, 2, 3.0), (2, 2, 4.0), (2, 3, 5.0)])
+    D = nx.DiGraph([(0, 1), (1, 2), (2, 0), (3, 1)])
+    for view in (G.subgraph([1, 2, 3]), nx.restricted_view(G, [0], [(1, 2)])):
+        H = Graph.from_networkx(view, weight="weight").to_networkx()
+        assert nx.utils.graphs_equal(H, nx.Graph(view))
+    H = DiGraph.from_networkx(D.reverse(copy=False)).to_networkx()
+    assert nx.utils.graphs_equal(H, D.reverse())
+    H = Graph.from_networkx(D.to_undirected(as_view=True)).to_networkx()
+    assert nx.utils.graphs_equal(H, D.to_undirected())
