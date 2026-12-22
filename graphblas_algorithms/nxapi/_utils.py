@@ -2,6 +2,8 @@ import functools
 import inspect
 from math import ceil
 
+from graphblas_algorithms.classes.graph import Graph
+
 from .exception import NetworkXError
 
 try:
@@ -127,14 +129,48 @@ def often_stops_early(bound):
     return "NetworkX reads each edge about once, and few of them where the answer is no"
 
 
-def check_nodelist(G, nodelist, *, null_graph=True):
+def no_data_to_lose(bound):
+    """The `can_run` rule where the result keeps the graph's data and NetworkX does not say so.
+
+    NetworkX then converts the graph without its data, so what is lost could not be seen later.
+    """
+    import networkx as nx
+
+    G = bound["G"]
+    if isinstance(G, nx.Graph) and (
+        any(data for *_edge, data in G.edges(data=True))
+        or any(data for _node, data in G.nodes(data=True))
+    ):
+        return "NetworkX does not hand over the edge weights and node data that the result keeps"
+    return None
+
+
+def adds_bare_edges(bound):
+    """The `should_run` rule of a function that adds edges to `G` and keeps its edges' data."""
+    if any(data for _, _, data in bound["G"].edges(data=True)):
+        return "the edges it adds would get a weight of 1, where NetworkX gives them no data"
+    return None
+
+
+def undeclared_weight(bound):
+    """The `can_run` rule of a function that reads `weight` in NetworkX without declaring it.
+
+    A NetworkX graph loses such weights when it is converted. One of our graphs has its own.
+    """
+    G = bound["G"]
+    if not isinstance(G, Graph) and any(w != 1 for *_, w in G.edges(data="weight", default=1)):
+        return "NetworkX does not pass the weights of this graph to a backend"
+    return None
+
+
+def check_nodelist(G, nodelist):
     """Refuse what NetworkX's `to_scipy_sparse_array` refuses, in the order it checks.
 
-    The null graph (unless `null_graph` is False), an empty nodelist, a node `G` does not
+    The null graph, an empty nodelist, a node `G` does not
     have, a repeated node. Each would otherwise give a matrix where NetworkX raises: a repeated
     id is a legal index, and an absent one fails below the wrapper with a bare KeyError.
     """
-    if null_graph and len(G) == 0:
+    if len(G) == 0:
         raise NetworkXError("Graph has no nodes or edges")
     if nodelist is None:
         return

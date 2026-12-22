@@ -219,13 +219,11 @@ def test_to_undirected_is_symmetric_when_the_two_directions_differ(reciprocal):
 
 @pytest.mark.parametrize("name", ["union", "disjoint_union", "compose"])
 def test_inputs_that_disagree_about_the_weight_are_declined(name):
-    """One matrix value per node pair cannot be both a weight and no weight at all."""
+    """One matrix value per node pair cannot be two attributes."""
     A = convert(weighted([(0, 1, 2.0)]), preserve_edge_attrs=True)
-    bare = convert(nx.Graph([(10, 11)]), preserve_edge_attrs=True)
     other_name = convert(weighted([(10, 11, 3.0)], attr="cost"), preserve_edge_attrs=True)
-    for B in (bare, other_name):
-        with pytest.raises(NotImplementedError, match="two kinds of edge"):
-            getattr(Dispatcher, name)(A, B)
+    with pytest.raises(NotImplementedError, match="two values on an edge"):
+        getattr(Dispatcher, name)(A, other_name)
 
 
 def test_the_undirected_class_refuses_a_directed_graph():
@@ -236,23 +234,6 @@ def test_the_undirected_class_refuses_a_directed_graph():
     with pytest.raises(TypeError, match=r"use DiGraph\.from_networkx"):
         ga.Graph.from_networkx(G)
     assert ga.Graph.from_networkx(nx.Graph(G))._A.nvals == 4
-
-
-def test_full_join_of_weighted_graphs_is_declined():
-    """NetworkX gives the edges it adds no data, so the result has two kinds of edge."""
-    A = weighted([(0, 1, 2.0)])
-    B = weighted([(10, 11, 3.0)])
-    assert any(not d for _u, _v, d in nx.full_join(A, B).edges(data=True))
-    with pytest.raises(NotImplementedError, match="carry no weight"):
-        Dispatcher.full_join(
-            convert(A, preserve_edge_attrs=True), convert(B, preserve_edge_attrs=True)
-        )
-    # Unweighted inputs still join.
-    plain = Dispatcher.full_join(convert(nx.Graph([(0, 1)])), convert(nx.Graph([(10, 11)])))
-    # frozensets: the two list an undirected edge's endpoints in different orders.
-    assert {frozenset(e) for e in Dispatcher.convert_to_nx(plain).edges} == {
-        frozenset(e) for e in nx.full_join(nx.Graph([(0, 1)]), nx.Graph([(10, 11)])).edges
-    }
 
 
 def test_a_graph_of_two_kinds_of_edge_is_declined_at_conversion():
@@ -365,16 +346,12 @@ def test_a_rebuilt_graph_s_weights_take_one_type(weights, expected):
 
 
 @pytest.mark.parametrize("data", [True, "cost"])
-def test_node_attributes_are_refused_only_for_a_result_that_would_keep_them(data):
-    """`edge_boundary(data=...)` asks for the edge data too, but returns edges, not a graph."""
+def test_edge_boundary_does_not_ask_for_node_attributes(data):
     G = weighted([(0, 1, 3.0), (1, 2, 4.0)], attr="cost")
     G.nodes[0]["colour"] = "red"
-    assert convert(G, preserve_edge_attrs=True, name="edge_boundary")._weight == "cost"
     expected = sorted(nx.edge_boundary(G, [0], data=data, backend="networkx"))
     assert Dispatcher.can_run("edge_boundary", (G, [0]), {"data": data}) is True
     assert sorted(nx.edge_boundary(G, [0], data=data, backend="graphblas")) == expected
-    with pytest.raises(NotImplementedError, match="node attributes"):
-        convert(G, preserve_edge_attrs=True, preserve_node_attrs=True, name="k_truss")
 
 
 def test_the_iso_value_cache_entry_is_written_not_read():

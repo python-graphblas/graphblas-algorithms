@@ -43,7 +43,6 @@ _PARAM_DOCS = {
 
 _NEGATIVE = "Negative edge weights are allowed, but not negative cycles."
 _UNWEIGHTED = "``weight`` is not supported."
-_UNDIRECTED_ONLY = "Directed graphs are not supported."
 _NO_WEIGHTED_NX = "Weighted NetworkX graphs are not supported."
 _ONLY_ISOLATED = "Only a node with no neighbor but itself gets nan, with or without ``nodes``."
 _BFS = (
@@ -52,14 +51,19 @@ _BFS = (
 )
 _ONE_PATH = "Among several shortest paths, the one returned may differ from NetworkX's."
 _GENERATION = "Nodes of the same generation may be in a different order from NetworkX's."
-_EDGE_ORDER = "Edges may come in a different order from NetworkX's."
+_ORDER = "Results may come in a different order from NetworkX's."
 _EDGE_ORDER_AND_DIRECTION = "The order and direction of the edges may differ from NetworkX's."
+_EQUAL_WEIGHTS = "Where edges have equal weights, the tree may differ from NetworkX's."
+_WEIGHT_OF_1 = "If the result has weights, an edge without one gets a weight of 1."
+_NO_LOOPS = "Self-loops are ignored."
 
 # Notes NetworkX shows under its own documentation of a function: what is not supported, and
 # results that visibly differ. They are reStructuredText, with a blank line between two points.
 _ADDITIONAL_DOCS = {
     "all_pairs_dijkstra_path_length": _NEGATIVE,
     "all_pairs_shortest_path": _ONE_PATH,
+    "articulation_points": _ORDER,
+    "attracting_components": _ORDER,
     "average_shortest_path_length": _NEGATIVE,
     "bellman_ford_path": _ONE_PATH,
     "bethe_hessian_matrix": _NO_WEIGHTED_NX,
@@ -73,17 +77,21 @@ _ADDITIONAL_DOCS = {
     "bfs_successors": _BFS,
     "bfs_tree": _BFS,
     "biconnected_component_edges": _EDGE_ORDER_AND_DIRECTION,
-    "bipartite_average_clustering": _UNDIRECTED_ONLY,
-    "bridges": _EDGE_ORDER,
+    "biconnected_components": _ORDER,
+    "bridges": _ORDER,
     "center": _NEGATIVE,
     "closeness_centrality": "``sp`` is not supported.\n\n" + _NEGATIVE,
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
+    "compose": _WEIGHT_OF_1,
+    "condensation": "The components may be numbered differently from NetworkX's.",
     "constraint": _ONLY_ISOLATED,
     "dag_longest_path": (
         "Among several longest paths, the one returned may differ from NetworkX's."
     ),
+    "degree_mixing_matrix": "Without ``mapping``, the degrees are in increasing order.",
     "diameter": _NEGATIVE,
     "dijkstra_path_length": _NEGATIVE,
+    "disjoint_union": _WEIGHT_OF_1,
     "eccentricity": _NEGATIVE,
     "edge_betweenness_centrality": _UNWEIGHTED,
     "edge_betweenness_centrality_subset": (
@@ -91,10 +99,10 @@ _ADDITIONAL_DOCS = {
         "share of the shortest paths."
     ),
     "edge_bfs": _EDGE_ORDER_AND_DIRECTION,
-    "edge_boundary": _EDGE_ORDER,
+    "edge_boundary": _ORDER,
     "effective_size": (
-        _ONLY_ISOLATED + "\n\nIf the graph is weighted, directed or has self-loops, NetworkX's "
-        "values can depend on whether ``nodes`` is given. This backend's do not."
+        _ONLY_ISOLATED + "\n\nOn a weighted or directed graph, or one with self-loops, values can "
+        "differ from NetworkX's, which depend on whether ``nodes`` is given."
     ),
     "ego_graph": _NEGATIVE,
     "eulerian_circuit": "The circuit may differ from NetworkX's.",
@@ -102,34 +110,48 @@ _ADDITIONAL_DOCS = {
     "floyd_warshall_predecessor_and_distance": (
         "Among several shortest paths, the predecessors may follow a different one from NetworkX's."
     ),
-    "full_join": "Graphs with edge data are not supported.",
+    "full_join": _WEIGHT_OF_1,
+    "global_reaching_centrality": _UNWEIGHTED,
     "group_closeness_centrality": _UNWEIGHTED,
     "harmonic_centrality": _NEGATIVE,
     "harmonic_diameter": _NEGATIVE,
-    "kosaraju_strongly_connected_components": "``source`` is not supported.",
+    "isolates": _ORDER,
+    "kosaraju_strongly_connected_components": "``source`` is not supported.\n\n" + _ORDER,
     "laplacian_centrality": (
-        _UNDIRECTED_ONLY + "\n\nWith negative weights, values differ from NetworkX's."
+        "Directed graphs are not supported.\n\n"
+        "With negative weights, values differ from NetworkX's."
     ),
-    "latapy_clustering": _UNDIRECTED_ONLY,
-    "local_bridges": _EDGE_ORDER,
+    "local_bridges": _ORDER,
+    "local_reaching_centrality": _UNWEIGHTED,
+    "maximum_spanning_edges": _EQUAL_WEIGHTS + "\n\n" + _ORDER,
+    "maximum_spanning_tree": _EQUAL_WEIGHTS,
+    "minimum_spanning_edges": _EQUAL_WEIGHTS + "\n\n" + _ORDER,
+    "minimum_spanning_tree": _EQUAL_WEIGHTS,
+    "moral_graph": "NetworkX graphs with edge or node data are not supported.",
     "multi_source_dijkstra_path_length": _NEGATIVE,
-    "node_redundancy": _UNDIRECTED_ONLY,
-    "overall_reciprocity": "Only directed graphs are supported.",
+    "newman_betweenness_centrality": _UNWEIGHTED,
+    "node_degree_xy": _ORDER,
+    "node_redundancy": _NO_LOOPS,
+    "number_of_walks": "A count that might not fit in 64 bits raises ``OverflowError``.",
     "periphery": _NEGATIVE,
     "predecessor": "The predecessors of a node may be in a different order from NetworkX's.",
     "radius": _NEGATIVE,
     "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
+    "robins_alexander_clustering": _NO_LOOPS,
     "shortest_path": _UNWEIGHTED + "\n\n" + _ONE_PATH,
     "simrank_similarity": _NO_WEIGHTED_NX,
     "single_source_dijkstra_path_length": _NEGATIVE,
     "single_source_shortest_path": _ONE_PATH,
     "single_target_shortest_path": _ONE_PATH,
-    "square_clustering": _UNDIRECTED_ONLY,
+    "strongly_connected_components": _ORDER,
     "topological_generations": _GENERATION,
     "topological_sort": _GENERATION,
+    "transitive_closure": _WEIGHT_OF_1,
+    "transitive_closure_dag": _WEIGHT_OF_1,
     "triadic_census": (
         "Self-loops never count. With ``nodelist``, they change some of NetworkX's counts."
     ),
+    "union": _WEIGHT_OF_1,
     "wiener_index": _NEGATIVE,
 }
 

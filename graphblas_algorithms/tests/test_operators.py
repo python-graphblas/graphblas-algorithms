@@ -2,6 +2,7 @@
 
 import pytest
 
+from graphblas_algorithms.classes import Graph
 from graphblas_algorithms.interface import Dispatcher
 
 nx = pytest.importorskip("networkx")
@@ -92,36 +93,61 @@ def _weighted_pair(g_weight, h_weight):
     return operands("disjoint", False, g_weight)[0], operands("disjoint", False, h_weight)[1]
 
 
+def _bare_as_one(G):
+    """`G` with a weight of 1 on each edge without data, if any edge is weighted."""
+    if any(data for *_, data in G.edges(data=True)):
+        for *_, data in G.edges(data=True):
+            data.setdefault("weight", 1)
+    return G
+
+
 @pytest.mark.parametrize(
     ("g_weight", "h_weight"),
-    [("weight", "weight"), ("weight", None), (None, "weight")],
-    ids=["both weighted", "G weighted", "H weighted"],
+    [("weight", None), (None, "weight")],
+    ids=["G weighted", "H weighted"],
 )
-def test_a_full_join_with_edge_data_is_declined(g_weight, h_weight):
-    """NetworkX gives the edges the join adds no data; one matrix cannot hold both kinds."""
-    G, H = _weighted_pair(g_weight, h_weight)
-    assert isinstance(Dispatcher.can_run("full_join", (G, H), {}), str)
-    backend_graphs = (convert(G, "full_join"), convert(H, "full_join"))
-    assert isinstance(Dispatcher.can_run("full_join", backend_graphs, {}), str)
-    plain = operands("disjoint", False, None)
-    assert Dispatcher.can_run("full_join", plain, {}) is True
-    plain_backend = tuple(convert(g, "full_join") for g in plain)
-    assert Dispatcher.can_run("full_join", plain_backend, {}) is True
+@pytest.mark.parametrize("directed", [False, True], ids=["undirected", "directed"])
+@pytest.mark.parametrize(
+    ("name", "shape"),
+    [
+        ("compose", "partial overlap"),
+        ("union", "disjoint"),
+        ("disjoint_union", "disjoint"),
+        ("full_join", "disjoint"),
+    ],
+)
+def test_a_bare_edge_weighs_one_beside_weighted_ones(name, shape, directed, g_weight, h_weight):
+    G = operands(shape, directed, g_weight)[0]
+    H = operands(shape, directed, h_weight)[1]
+    expected = _bare_as_one(getattr(nx, name)(G, H, backend="networkx"))
+    got = getattr(nx, name)(convert(G, name), convert(H, name))
+    assert summarize(Dispatcher.convert_to_nx(got)) == summarize(expected)
 
 
-def test_networkx_answers_a_declined_full_join(backend_priority):
-    """Offered the call first, this backend declines it and NetworkX builds the result."""
+def test_full_join_of_weighted_graphs_weighs_the_new_edges_one():
     G, H = _weighted_pair("weight", "weight")
-    expected = summarize(nx.full_join(G, H))  # outside the block: nested calls dispatch too
-    with backend_priority("full_join"):
-        assert summarize(nx.full_join(G, H)) == expected
+    expected = _bare_as_one(nx.full_join(G, H, backend="networkx"))
+    got = nx.full_join(convert(G, "full_join"), convert(H, "full_join"))
+    assert summarize(Dispatcher.convert_to_nx(got)) == summarize(expected)
 
 
-def test_a_declined_full_join_of_backend_graphs_raises(backend_priority):
-    """`fallback_to_nx` off, so a declined call on this backend's graphs raises."""
-    G, H = (convert(g, "full_join") for g in _weighted_pair("weight", "weight"))
-    with backend_priority("full_join"), pytest.raises(NotImplementedError):
-        nx.full_join(G, H)
+@pytest.mark.parametrize(
+    ("name", "g_weight", "h_weight"),
+    [
+        ("compose", "weight", None),
+        ("union", None, "weight"),
+        ("full_join", "weight", "weight"),
+    ],
+)
+def test_networkx_keeps_the_bare_edges_of_its_own_graphs(
+    name, g_weight, h_weight, backend_priority
+):
+    """`should_run` declines the conversion, so a NetworkX caller gets NetworkX's result."""
+    G, H = _weighted_pair(g_weight, h_weight)
+    assert isinstance(Dispatcher.should_run(name, (G, H), {}), str)
+    expected = summarize(getattr(nx, name)(G, H))  # outside: nested calls dispatch too
+    with backend_priority(name):
+        assert summarize(getattr(nx, name)(G, H)) == expected
 
 
 @pytest.mark.parametrize(
@@ -232,3 +258,15 @@ def test_an_edgeless_operand_does_not_turn_ints_to_floats(name, weighted_first):
     [(_u, _v, weight)] = got.edges(data="weight")
     assert weight == 2**60 + 1
     assert type(weight) is int
+
+
+def test_disjoint_union_numbers_the_nodes_in_their_order():
+    """The ids of the second graph are not in the order of its nodes."""
+    G = nx.path_graph(2)
+    H = nx.Graph([("a", "b"), ("b", "c"), ("c", "c")])
+    A = Graph.from_networkx(H)._A
+    ids = [2, 0, 1]
+    shuffled = Graph(A[ids, ids].new(), key_to_id={"a": 1, "b": 2, "c": 0}, weight=None)
+    assert summarize(Dispatcher.convert_to_nx(shuffled)) == summarize(H)
+    got = nx.disjoint_union(Graph.from_networkx(G), shuffled)
+    assert summarize(Dispatcher.convert_to_nx(got)) == summarize(nx.disjoint_union(G, H))
