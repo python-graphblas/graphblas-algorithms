@@ -139,6 +139,7 @@ _ADDITIONAL_DOCS = {
     "latapy_clustering": "Directed graphs are not supported.",
     "local_reaching_centrality": "``weight`` is not supported.",
     "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
+    "number_of_walks": "A count that does not fit a 64-bit integer raises OverflowError.",
     "periphery": _USEBOUNDS,
     "predecessor": "The predecessors of a node are listed in node order.",
     "radius": _USEBOUNDS,
