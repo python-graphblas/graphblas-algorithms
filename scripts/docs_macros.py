@@ -37,7 +37,7 @@ REFERENCE = {
     },
     "components": {
         "components": "Components",
-        "traversal": "Breadth-first search",
+        "traversal": "Searches",
         "dag": "Directed acyclic graphs",
         "transitive": "Transitive closure and reduction",
         "moral": "Moral graphs",
@@ -47,6 +47,7 @@ REFERENCE = {
     "paths": {
         "shortest_paths": "Shortest paths",
         "distance_measures": "Distance measures",
+        "resistance": "Effective resistance",
         "efficiency_measures": "Efficiency",
         "wiener": "Wiener index",
         "simple_paths": "Simple paths",
@@ -73,6 +74,7 @@ REFERENCE = {
         "operators": "Operators",
         "generators": "Subgraphs",
         "contraction": "Contraction",
+        "swap": "Random graphs",
         "isolate": "Isolates",
         "selfloops": "Self-loops",
         "reciprocity": "Reciprocity",

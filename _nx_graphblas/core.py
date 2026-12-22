@@ -55,13 +55,16 @@ _NODES = "values may differ from NetworkX's, which can depend on whether ``nodes
 _ORDER = "Results may be in a different order from NetworkX's."
 _ROUNDED = "With float weights, degrees that differ only by rounding may be counted apart."
 _EDGE_ORDER = "The order and direction of the edges may differ from NetworkX's."
-_BFS = (
+_SEARCH_TREE = (
     "The tree and the order of its edges may differ from NetworkX's, unless ``sort_neighbors`` "
     "is given."
 )
+_SEARCH_ORDER = "The order may differ from NetworkX's, unless ``sort_neighbors`` is given."
+_DEPTH_FIRST = "With ``depth_limit``, the nodes that are reached may differ too."
 _ONE_PATH = "Among several shortest paths, the one returned may differ from NetworkX's."
 _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may differ from NetworkX's."
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
+_UNDIRECTED = "Directed graphs are not supported."
 _ADDED_EDGES = "If the graph has edge data, added edges get the value 1."
 _BARE_EDGES = "If only one graph has edge data, the other's edges get the value 1."
 _NATIVE_DATA = (
@@ -79,6 +82,9 @@ def _join(*notes):
 # results that visibly differ. They are reStructuredText, with a blank line between two points.
 # Leave out what NetworkX does too, and what an error message says when it happens.
 _ADDITIONAL_DOCS = {
+    "all_pairs_bellman_ford_path": _join(_ONE_PATH, _ORDER),
+    "all_pairs_dijkstra": _join(_ONE_PATH, _NEGATIVE, _ORDER),
+    "all_pairs_dijkstra_path": _join(_ONE_PATH, _NEGATIVE, _ORDER),
     "all_pairs_dijkstra_path_length": _NEGATIVE,
     "all_pairs_shortest_path": _ONE_PATH,
     "articulation_points": _ORDER,
@@ -91,15 +97,16 @@ _ADDITIONAL_DOCS = {
     "bethe_hessian_matrix": _NO_WEIGHTED_NX,
     "betweenness_centrality": _ZERO_CYCLES,
     "betweenness_centrality_subset": _ZERO_CYCLES,
-    "bfs_edges": _BFS,
+    "bfs_edges": _SEARCH_TREE,
     "bfs_labeled_edges": (
         "The order of the edges, and which are labeled tree or forward, may differ from NetworkX's."
     ),
     "bfs_layers": "Nodes of the same layer may be in a different order from NetworkX's.",
-    "bfs_successors": _BFS,
-    "bfs_tree": _BFS,
+    "bfs_successors": _SEARCH_TREE,
+    "bfs_tree": _SEARCH_TREE,
     "biconnected_component_edges": _EDGE_ORDER,
     "biconnected_components": _ORDER,
+    "bidirectional_dijkstra": _join(_ONE_PATH, _NEGATIVE),
     "bridges": _ORDER,
     "center": _NEGATIVE,
     "closeness_centrality": _NEGATIVE,
@@ -115,7 +122,15 @@ _ADDITIONAL_DOCS = {
     "degree_mixing_matrix": _join(
         "Without ``mapping``, the degrees are in increasing order.", _ROUNDED
     ),
+    "dfs_edges": _SEARCH_TREE + " " + _DEPTH_FIRST,
+    "dfs_labeled_edges": _SEARCH_ORDER + " " + _DEPTH_FIRST,
+    "dfs_postorder_nodes": _SEARCH_ORDER + " " + _DEPTH_FIRST,
+    "dfs_predecessors": _SEARCH_TREE + " " + _DEPTH_FIRST,
+    "dfs_preorder_nodes": _SEARCH_ORDER + " " + _DEPTH_FIRST,
+    "dfs_successors": _SEARCH_TREE + " " + _DEPTH_FIRST,
+    "dfs_tree": _SEARCH_TREE + " " + _DEPTH_FIRST,
     "diameter": _NEGATIVE,
+    "dijkstra_path": _join(_ONE_PATH, _NEGATIVE),
     "dijkstra_path_length": _NEGATIVE,
     "lexicographic_product": _join(_NATIVE_DATA, _BARE_EDGES),
     "strong_product": _NO_DATA,
@@ -146,6 +161,7 @@ _ADDITIONAL_DOCS = {
     "harmonic_centrality": _NEGATIVE,
     "harmonic_diameter": _NEGATIVE,
     "isolates": _ORDER,
+    "johnson": _join(_ONE_PATH, _ORDER),
     "k_core": _EDGE_DATA,
     "k_corona": _EDGE_DATA,
     "k_crust": _EDGE_DATA,
@@ -158,11 +174,18 @@ _ADDITIONAL_DOCS = {
     ),
     "local_bridges": _ORDER,
     "local_reaching_centrality": _UNWEIGHTED,
+    "boruvka_mst_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED),
+    "kruskal_mst_edges": _join(
+        _WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED, "``partition`` is not supported."
+    ),
+    "prim_mst_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED),
     "maximum_spanning_edges": _join(_WITH_DATA, _ONE_MAXIMUM, _ORDER),
     "maximum_spanning_tree": _join(_EDGE_DATA, _ONE_MAXIMUM),
     "minimum_spanning_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER),
     "minimum_spanning_tree": _join(_EDGE_DATA, _ONE_MINIMUM),
     "moral_graph": "NetworkX graphs with node or edge data are not supported.",
+    "multi_source_dijkstra": _join(_ONE_PATH, _NEGATIVE),
+    "multi_source_dijkstra_path": _join(_ONE_PATH, _NEGATIVE),
     "multi_source_dijkstra_path_length": _NEGATIVE,
     "newman_betweenness_centrality": _UNWEIGHTED,
     "node_attribute_xy": _ORDER,
@@ -172,10 +195,15 @@ _ADDITIONAL_DOCS = {
     "predecessor": "The predecessors of a node may be in a different order from NetworkX's.",
     "radius": _NEGATIVE,
     "reverse": _EDGE_DATA,
-    "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
+    "rich_club_coefficient": "A ``seed`` gives different random graphs from NetworkX's.",
     "robins_alexander_clustering": _LOOPS_IGNORED,
-    "shortest_path": _join(_UNWEIGHTED, _ONE_PATH),
+    "shortest_path": _join(_ONE_PATH, _NEGATIVE),
+    "shortest_path_length": _NEGATIVE,
     "simrank_similarity": _NO_WEIGHTED_NX,
+    "single_source_bellman_ford": _ONE_PATH,
+    "single_source_bellman_ford_path": _ONE_PATH,
+    "single_source_dijkstra": _join(_ONE_PATH, _NEGATIVE),
+    "single_source_dijkstra_path": _join(_ONE_PATH, _NEGATIVE),
     "single_source_dijkstra_path_length": _NEGATIVE,
     "single_source_shortest_path": _ONE_PATH,
     "single_target_shortest_path": _ONE_PATH,

@@ -30,7 +30,7 @@ def _relabeled(G, labels):
     key_to_id = dict(zip(labels, G._key_to_id.values(), strict=True))
     if len(key_to_id) < len(G):
         raise NotImplementedError("`rename` gives two nodes, such as 1 and '1', the same name")
-    rv = type(G)(G._A, key_to_id=key_to_id, weight=G._weight)
+    rv = G._of(G._A, G._weight, key_to_id)
     rv.graph.update(G.graph)
     label = dict(zip(G, labels, strict=True)) if G._node_attrs else {}
     rv._node_attrs = {
@@ -91,6 +91,14 @@ def _result_dtype(A, B):
 
 
 def union(G, H, rename=(), *, name="union"):
+    """The graph with the nodes and edges of two graphs that have no node in common.
+
+    `rename` holds a prefix for the labels of each, such as `("a-", "b-")`, or None to leave them.
+    The nodes of `G` come first. If only one graph has weights, the edges of the other get 1.
+
+    Raises GraphBlasAlgorithmException if a label is in both graphs, or if one is directed and the
+    other is not, and NotImplementedError if their weights have different names.
+    """
     _check_kinds(G, H)
     if rename:
         G = _renamed(G, rename[0])
@@ -111,15 +119,20 @@ def union(G, H, rename=(), *, name="union"):
     key_to_id = dict(G._key_to_id)
     n = len(G)
     key_to_id.update((key, n + val) for key, val in H._key_to_id.items())
-    return _merge_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), (G, H))
+    return _merge_attrs(G._of(C, weight, key_to_id), (G, H))
 
 
 def disjoint_union(G, H, *, name="disjoint_union"):
+    """The `union` of two graphs with nodes numbered from 0: those of `G`, then those of `H`."""
     n = len(G)
     return union(_relabeled(G, range(n)), _relabeled(H, range(n, n + len(H))), name=name)
 
 
 def intersection(G, H, *, name="intersection"):
+    """The graph with the nodes and edges that are in both graphs, without weights.
+
+    Raises GraphBlasAlgorithmException if one graph is directed and the other is not.
+    """
     _check_kinds(G, H)
     if G._key_to_id == H._key_to_id:
         A, B, key_to_id = G._A, H._A, G._key_to_id
@@ -132,10 +145,15 @@ def intersection(G, H, *, name="intersection"):
         B = H._A[ids, ids].new()
     C = binary.pair[int](A & B).new(name=name)
     # Bare edges, as in NetworkX, here and in the two differences
-    return type(G)(C, key_to_id=key_to_id, weight=None)
+    return G._of(C, None, key_to_id)
 
 
 def difference(G, H, *, name="difference"):
+    """The graph with the edges of `G` that are not in `H`, without weights.
+
+    Both need the same nodes, or this raises GraphBlasAlgorithmException. It also does if only `H`
+    is directed. If only `G` is, an edge of `H` stands for one in each direction.
+    """
     if not G.is_directed():
         # A directed G may lose the edges an undirected H has in either direction.
         _check_kinds(G, H)
@@ -143,10 +161,15 @@ def difference(G, H, *, name="difference"):
         raise GraphBlasAlgorithmException("Node sets of graphs not equal")
     B = _aligned(G, H)
     C = unary.one[int](G._A).new(mask=~B.S, name=name)
-    return type(G)(C, key_to_id=G._key_to_id, weight=None)
+    return G._of(C, None, G._key_to_id)
 
 
 def symmetric_difference(G, H, *, name="symmetric_difference"):
+    """The graph with the edges that are in one of two graphs and not in the other, without weights.
+
+    Raises GraphBlasAlgorithmException if the graphs do not have the same nodes, or if one is
+    directed and the other is not.
+    """
     _check_kinds(G, H)
     if G._key_to_id.keys() != H._key_to_id.keys():
         raise GraphBlasAlgorithmException("Node sets of graphs not equal")
@@ -154,10 +177,16 @@ def symmetric_difference(G, H, *, name="symmetric_difference"):
     B = _aligned(G, H)
     both = binary.pair[bool](A & B).new(name="both")
     C = binary.pair[int](A | B, left_default=1, right_default=1).new(mask=~both.S, name=name)
-    return type(G)(C, key_to_id=G._key_to_id, weight=None)
+    return G._of(C, None, G._key_to_id)
 
 
 def compose(G, H, *, name="compose"):
+    """The graph with the nodes and edges that are in either of two graphs.
+
+    Nodes with the same label are one node. The nodes of `G` come first. An edge in both graphs has
+    the weight it has in `H`. If only one graph has weights, its edges keep them, and the edges that
+    are only in the other get 1. Raises as `union` does, except that labels may be in both.
+    """
     _check_kinds(G, H)
     weight = _shared_weight((G, H), "compose")
     A = _weighed(G, (G, H), weight)
@@ -174,10 +203,15 @@ def compose(G, H, *, name="compose"):
         # An edge in both graphs takes H's value, as in NetworkX, unless H's edge is bare.
         bare = weight is not None and H._weight is None
         C[h_ids, h_ids](accum=binary.first if bare else binary.second) << B
-    return _merge_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), (G, H))
+    return _merge_attrs(G._of(C, weight, key_to_id), (G, H))
 
 
 def full_join(G, H, rename=(), *, name="full_join"):
+    """The `union` of two graphs, with an edge between each node of `G` and each node of `H`.
+
+    That adds `len(G) * len(H)` edges, or twice that if directed, one in each direction. If a
+    graph has weights, the new edges get 1.
+    """
     rv = union(G, H, rename, name=name)
     nrows, ncols = G._A.shape
     rv._A[:nrows, ncols:] = True

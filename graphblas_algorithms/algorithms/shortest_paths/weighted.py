@@ -1,6 +1,9 @@
+from itertools import pairwise
+
+import graphblas as gb
 import numpy as np
 import scipy as sp
-from graphblas import Matrix, Vector, binary, indexunary, monoid, replace, select, unary
+from graphblas import Matrix, Vector, binary, dtypes, monoid, replace, select, unary
 from graphblas.semiring import any_pair, min_plus
 
 from .._bfs import walk, walk_each
@@ -8,11 +11,16 @@ from .._helpers import checked_sum_type
 from ..components._labels import strong_component_labels
 from ..exceptions import NoPath, Unbounded
 from ._hop_counts import equal_weight
+from ._parents import find_parents, in_tree_order
+from .unweighted import bidirectional_shortest_path, follow, paths_in_trees
 
 __all__ = [
+    "all_pairs_lengths_and_paths",
     "bellman_ford_path",
     "bellman_ford_path_length",
     "bellman_ford_path_lengths",
+    "length_and_path",
+    "lengths_and_paths",
     "multi_source_bellman_ford_path_length",
     "negative_edge_cycle",
     "single_source_bellman_ford_path_length",
@@ -23,6 +31,9 @@ __all__ = [
 # is not done after this many follows long paths, as on a road network, and SciPy's Dijkstra
 # finds those much sooner.
 _MOST_ROUNDS = 32
+# How many lengths Dijkstra finds at a time: 32 MiB, as it gives one for every node, reached or not
+_MOST_LENGTHS = 2**22
+_LEAST_NODES = 256  # that Dijkstra searches at a time: many components at once if they are small
 
 
 def _length_dtype(G, A, dtype=None):
@@ -58,7 +69,7 @@ def _keep_edges(G, name, compare):
         A = compare(G._A, np.inf).new()  # false for NaN, whichever way it compares
         if A.nvals == G._A.nvals:
             return None
-        return type(G)(A, key_to_id=G._key_to_id, weight=G._weight)
+        return G._of(A, G._weight, G._key_to_id)
 
     H = G._cacheit(name, compute)
     return G if H is None else H
@@ -80,26 +91,80 @@ def _suits_dijkstra(G):
     A = G._A
     if G.get_property("has_negative_edges+") or A.nvals >= 2**31:
         return False
-    greatest = G.get_property("max_element+").get(0)
     # It adds in FP64, which is exact for integers below 2**53, and has inf for "not reached".
-    return greatest < np.inf if A.dtype.np_type.kind == "f" else A.nrows * greatest < 2**53
+    limit = np.inf if A.dtype.np_type.kind == "f" else 2**53
+    return A.nrows * G.get_property("max_element+").get(0) < limit
 
 
-def _dijkstra(G, src_ids, cutoff=None):
-    """Each node's length from the nearest of `src_ids`, inf if not reached, and its predecessor."""
+def _to_scipy(G):
     n = G._A.nrows
     indptr, indices, weights = G._A.to_csr()
-    A = sp.sparse.csr_array(
+    return sp.sparse.csr_array(
         (weights.astype(float), indices.astype(np.int32), indptr.astype(np.int32)), shape=(n, n)
     )
-    lengths, predecessors, _ = sp.sparse.csgraph.dijkstra(
+
+
+def _dijkstra(A, src_ids, cutoff=None, **options):
+    """SciPy's lengths over `A` from each of `src_ids` to every node, inf if not reached."""
+    return sp.sparse.csgraph.dijkstra(
         A,
         indices=src_ids.astype(np.int32),
-        min_only=True,
-        return_predecessors=True,
         limit=np.inf if cutoff is None else cutoff,
+        **options,
     )
-    return lengths, predecessors
+
+
+def _dijkstra_each(G, src_ids, cutoff, dtype, name):
+    """The lengths from each of `src_ids`, a row for each. A node not reached has no entry."""
+    n = len(G)
+    tiles, order = [], []
+    for rows, nodes, lengths in _dijkstra_by_part(G, src_ids, cutoff):
+        tile = select.valuelt(Matrix.from_dense(lengths), np.inf).new(dtype)
+        if len(nodes) < n:
+            row, col, values = tile.to_coo()
+            tile = Matrix.from_coo(row, nodes[col], values, nrows=len(rows), ncols=n)
+        tiles.append([tile])
+        order.append(rows)
+    D = gb.ss.concat(tiles, name=name)
+    order = np.concatenate(order)
+    if (order[1:] < order[:-1]).any():
+        D = D[np.argsort(order), :].new(name=name)
+    return D
+
+
+def _dijkstra_by_part(G, src_ids, cutoff, **options):
+    """Yield `(rows, nodes, found)`, where `found` is what `_dijkstra` returns for a part of `G`.
+
+    Its rows are for the sources `src_ids[rows]`, and its columns for the ids `nodes`, in order.
+    SciPy gives each source a value for every node, reached or not. In a graph of many small
+    components that would take longer than the search, so each search is over a part that has no
+    edge to the others: a component, or some that together have few nodes.
+    """
+    A = _to_scipy(G)
+    _, component = sp.sparse.csgraph.connected_components(A, connection="weak")
+    sizes = np.bincount(component)
+    windows, part = np.unique((np.cumsum(sizes) - sizes) // _LEAST_NODES, return_inverse=True)
+    part = part[component]
+    has_source = np.zeros(len(windows), bool)
+    has_source[part[src_ids]] = True
+    nodes = np.flatnonzero(has_source[part])
+    nodes = nodes[np.argsort(part[nodes], kind="stable")]
+    rows = np.argsort(part[src_ids], kind="stable")
+    if len(windows) > 1:
+        A = A[nodes][:, nodes]
+    place = np.empty(len(part), np.int64)
+    place[nodes] = np.arange(len(nodes))
+    ends = np.arange(len(windows) + 1)
+    node_ends = np.searchsorted(part[nodes], ends).tolist()
+    row_ends = np.searchsorted(part[src_ids[rows]], ends).tolist()
+    for (i, j), (start, stop) in zip(pairwise(node_ends), pairwise(row_ends), strict=True):
+        if start == stop:
+            continue
+        A_part = A[i:j, i:j]
+        size = max(1, _MOST_LENGTHS // (j - i))
+        for first in range(start, stop, size):
+            batch = rows[first : min(first + size, stop)]
+            yield batch, nodes[i:j], _dijkstra(A_part, place[src_ids[batch]] - i, cutoff, **options)
 
 
 def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
@@ -143,7 +208,7 @@ def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
     one = unary.one[bool]
     for i in range(n - 1):
         if i == _MOST_ROUNDS and _suits_dijkstra(G):
-            lengths, _ = _dijkstra(G, src_ids, cutoff)
+            lengths = _dijkstra(_to_scipy(G), src_ids, cutoff, min_only=True)
             ids = np.flatnonzero(lengths < np.inf)
             return Vector.from_coo(ids, lengths[ids], dtype, size=n, name=name)
         # This is a slightly modified Bellman-Ford algorithm.
@@ -265,6 +330,7 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
     dtype = _length_dtype(G, A, dtype)
     n = A.nrows
     if nodes is None:
+        ids = np.arange(n)
         # TODO: `D = Vector.from_scalar(0, n, dtype).diag()`
         D = Vector(dtype, n, name="bellman_ford_path_lengths_vector")
         D << 0
@@ -286,7 +352,13 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
     # A walk back to its source that improves on 0 is a negative cycle. Looking there finds a
     # cycle through a source in as many steps as it has edges, instead of n.
     Sources = one(D).new(name="Sources") if G.get_property("has_negative_edges-") else None
-    for _i in range(n - 1):
+    # Dijkstra adds the weights in FP64, which gives the same sums to the last bit in these types.
+    is_float = A.dtype.np_type.kind == "f"
+    is_exact = D.dtype == "FP64" or (D.dtype == "INT64" and not is_float)
+    for i in range(n - 1):
+        if i == _MOST_ROUNDS and is_exact and _suits_dijkstra(G):
+            D = _dijkstra_each(G, ids, cutoff, dtype, D.name)
+            break
         Cur << min_plus[dtype](Cur @ A)
         if cutoff is not None and Sources is None:
             Cur << select.valuele(Cur, cutoff)
@@ -318,120 +390,120 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
     return D
 
 
-def _reconstruct_path_from_parents(G, parents, src, dst, target):
-    indices, values = parents.to_coo(sort=False)
-    d = dict(zip(indices.tolist(), values.tolist(), strict=True))
-    if dst not in d:
+def lengths_and_paths(G, sources, *, cutoff=None):
+    """`(lengths, paths)` from the nearest of `sources`: a Vector, and a dict of lists of nodes.
+
+    They are for each node that a path no longer than `cutoff` reaches, and for the sources.
+    """
+    G = without_nan(G)
+    src_ids = np.unique(G.list_to_ids(sources))
+    lengths, parents = _search(G, src_ids, cutoff)
+    ids, paths = _paths_from(G.keys_by_id(), src_ids, lengths, parents, cutoff)
+    return Vector.from_coo(ids, lengths[ids], size=len(G), name="lengths"), paths
+
+
+def all_pairs_lengths_and_paths(G, *, cutoff=None):
+    """Yield `(node, lengths_and_paths(G, [node], cutoff=cutoff))` for each node.
+
+    The nodes come in their order in a connected graph, and else may come by component.
+    """
+    G = without_nan(G)
+    n = len(G)
+    keys, names = list(G), G.keys_by_id()
+    src_ids = np.fromiter(G._key_to_id.values(), np.int64, n)
+    if not _suits_dijkstra(G) or (cutoff is not None and cutoff < 0):
+        for key in keys:
+            yield key, lengths_and_paths(G, [key], cutoff=cutoff)
+        return
+    dtype = _numpy_dtype(G)
+    options = {"return_predecessors": True}
+    for rows, nodes, found in _dijkstra_by_part(G, src_ids, _limit(cutoff), **options):
+        sources = np.searchsorted(nodes, src_ids[rows])
+        some_names = names[nodes]
+        for row, i, lengths, parents in zip(rows.tolist(), sources, *found, strict=True):
+            lengths, parents = _from_dijkstra(lengths, parents, i, dtype)
+            ids, paths = _paths_from(some_names, i, lengths, parents, cutoff)
+            yield keys[row], (Vector.from_coo(nodes[ids], lengths[ids], size=n), paths)
+
+
+def length_and_path(G, sources, target, *, cutoff=None):
+    """`(length, path)` to `target` from the nearest of `sources`. Raises NoPath if none."""
+    G = without_nan(G)
+    src_ids = np.unique(G.list_to_ids(sources))
+    dst_id = G._key_to_id[target]
+    lengths, parents = _search(G, src_ids, cutoff, target=dst_id)
+    length = lengths[dst_id].item()
+    if parents[dst_id] < 0 or (cutoff is not None and length > cutoff and dst_id not in src_ids):
         raise NoPath(f"Target {target} cannot be reached from given sources")
-    cur = dst
-    path = [cur]
-    while cur != src:
-        if len(path) > len(d):  # rounding made a cycle of weight 0 look negative
-            raise Unbounded("Negative cycle detected.")
-        cur = d[cur]
-        path.append(cur)
-    return G.list_to_keys(reversed(path))
+    ids = follow(memoryview(parents).__getitem__, dst_id)
+    return length, G.list_to_keys(reversed(ids))
 
 
 def bellman_ford_path(G, source, target):
-    """The labels of the nodes on a path of least total weight from `source` to `target`.
-
-    Of several such paths it is any one. Raises NoPath if there is none. What
-    `single_source_bellman_ford_path_length` says of negative, NaN and large weights holds here too.
-    """
+    """A shortest path from `source` to `target`, as a list of nodes. Raises NoPath if none."""
     G = without_nan(G)
-    src_id = G._key_to_id[source]
-    dst_id = G._key_to_id[target]
-    if G.get_property("is_iso"):
-        # If the edges are iso-valued (and positive), then we can simply do level BFS
-        is_negative = G.get_property("has_negative_edges+")
-        if not is_negative:
-            _, p = walk(G, [src_id], target=dst_id, with_parent=True)
-            return _reconstruct_path_from_parents(G, p, src_id, dst_id, target)
-        if not G.is_directed() and G._A[src_id, :].nvals > 0:
-            # Every edge is negative, and an undirected one at the source is a cycle.
-            raise Unbounded("Negative cycle detected.")
-    A, is_negative, has_negative_diagonal = G.get_properties(
-        "offdiag has_negative_edges- has_negative_diagonal"
-    )
-    dtype = _length_dtype(G, A)
-    if _suits_dijkstra(G):
-        # Finding the parents below takes longer than this on any graph.
-        _, predecessors = _dijkstra(G, np.array([src_id]))
-        path = [dst_id]
-        while path[-1] != src_id:
-            if (node := int(predecessors[path[-1]])) < 0:
-                raise NoPath(f"Target {target} cannot be reached from given sources")
-            path.append(node)
-        return G.list_to_keys(reversed(path))
-    cutoff = None
-    n = A.nrows
-    d = Vector(dtype, n, name="bellman_ford_path_length")
-    d[src_id] = 0
-    p = Vector(int, n, name="bellman_ford_path_parent")
-    p[src_id] = src_id
+    if equal_weight(G) is not None:
+        return bidirectional_shortest_path(G, source, target)
+    return length_and_path(G, [source], target)[1]
 
-    prev = d.dup(name="prev")
-    cur = Vector(dtype, n, name="cur")
-    indices = Vector(int, n, name="indices")
-    mask = Vector(bool, n, name="mask")
-    B = Matrix(dtype, n, n, name="B")
-    Indices = Matrix(int, n, n, name="Indices")
-    cols = prev.to_coo(values=False)[0]
-    one = unary.one[bool]
-    for _i in range(n - 1):
-        # This is a slightly modified Bellman-Ford algorithm.
-        # `cur` is the current frontier of values that improved in the previous iteration.
-        # This means that in this iteration we drop values from `cur` that are not better.
-        cur << min_plus[dtype](prev @ A)
-        if cutoff is not None:
-            cur << select.valuele(cur, cutoff)
 
-        # Mask is True where cur not in d or cur < d
-        mask << one(cur)
-        mask(binary.second) << binary.lt(cur & d)
+def _search(G, src_ids, cutoff=None, *, target=None):
+    """Each node's length from the nearest of `src_ids`, and its parent, as `find_parents` has it.
 
-        # Drop values from `cur` that didn't improve
-        cur(mask.V, replace) << cur
-        if cur.nvals == 0:
-            break
-        # Update `d` with values that improved
-        d(cur.S) << cur
-        if not is_negative and not has_negative_diagonal:
-            # Limit exploration if we have a target; as in `_bellman_ford_path_length`
-            cutoff = cur.get(dst_id, cutoff)
+    With negative weights there are lengths over `cutoff`, as a path may come back under it. With
+    `target`, only the length and the parents on the path to that id are sure to be there.
+    """
+    cutoff = _limit(cutoff)
+    dtype = _numpy_dtype(G)
+    if (weight := equal_weight(G)) is not None:
+        most = _most_edges(cutoff, weight, len(G))
+        level, parent = walk(G, src_ids, target=target, max_level=most, with_parent=True)
+        lengths = level.to_dense(fill_value=0).astype(dtype) * dtype.type(weight)
+        return lengths, parent.to_dense(fill_value=-1)
+    if _suits_dijkstra(G) and not (cutoff is not None and cutoff < 0):
+        options = {"min_only": True, "return_predecessors": True}
+        lengths, parents, _ = _dijkstra(_to_scipy(G), src_ids, cutoff, **options)
+        return _from_dijkstra(lengths, parents, src_ids, dtype)
+    if G.get_property("has_negative_edges-"):
+        cutoff = None
+    d = _bellman_ford_path_length(G, G.list_to_keys(src_ids), cutoff=cutoff, name="lengths")
+    ids, values = d.to_coo()
+    lengths = np.zeros(len(G), dtype)
+    lengths[ids] = values
+    reached = np.zeros(len(G), bool)
+    reached[ids] = True
+    tails, heads, weights = G.get_property("offdiag").to_coo()
+    edges = tails, heads, weights.astype(dtype)
+    return lengths, find_parents(edges, lengths, reached, src_ids)
 
-        # Now try to find the parents!
-        # This is also not standard. Typically, UDTs and UDFs are used to keep
-        # track of both the minimum element and the parent id at the same time.
-        # Only include rows and columns that were used this iteration.
-        rows = cols
-        cols = cur.to_coo(values=False)[0]
-        B.clear()
-        B[rows, cols] = A[rows, cols]
 
-        # Reverse engineer to determine parent
-        B << binary.plus(prev & B)
-        B << binary.iseq(B & cur)
-        B << select.valuene(B, False)
-        Indices << indexunary.rowindex(B)
-        indices << Indices.reduce_columnwise(monoid.min)
-        p(indices.S) << indices
-        prev, cur = cur, prev
-    else:
-        # Check for negative cycle when for loop completes without breaking
-        cur << min_plus[dtype](prev @ A)
-        if cutoff is not None:
-            cur << select.valuele(cur, cutoff)
-        mask << binary.lt(cur & d)
-        if mask.reduce(monoid.lor).get(False):
-            raise Unbounded("Negative cycle detected.")
-    if has_negative_diagonal:
-        # A negative self-loop on any node the walk reached, as in `_bellman_ford_path_length`
-        cur << select.valuelt(G.get_property("diag"), 0)
-        if any_pair(d @ cur):
-            raise Unbounded("Negative cycle detected.")
-    return _reconstruct_path_from_parents(G, p, src_id, dst_id, target)
+def _limit(cutoff):
+    """`cutoff`, or None for inf and NaN, which no length is greater than."""
+    return cutoff if cutoff is not None and cutoff < np.inf else None
+
+
+def _numpy_dtype(G):
+    return dtypes.lookup_dtype(_length_dtype(G, G.get_property("offdiag"))).np_type
+
+
+def _from_dijkstra(lengths, parents, src_ids, dtype):
+    parents = parents.astype(np.int64)
+    parents[src_ids] = src_ids
+    lengths[parents < 0] = 0  # not inf, which has no integer
+    return lengths.astype(dtype), parents
+
+
+def _paths_from(names, src_ids, lengths, parents, cutoff):
+    """The ids reached, and the path to each by name, from what `_search` returns."""
+    ids = in_tree_order(parents)
+    roots = np.count_nonzero(parents[ids] == ids)
+    paths = paths_in_trees(names, ids, parents[ids], roots=roots)
+    if cutoff is not None:
+        over = (lengths[ids] > cutoff) & ~np.isin(ids, src_ids)
+        for key in names[ids[over]].tolist():
+            del paths[key]
+        ids = ids[~over]
+    return ids, paths
 
 
 def negative_edge_cycle(G):
@@ -457,7 +529,7 @@ def negative_edge_cycle(G):
         labels = strong_component_labels(A)
         if (labels[tails] == labels[heads]).any():
             return True
-        return negative_edge_cycle(type(G)(select.valuegt(A, -np.inf).new(), weight=G._weight))
+        return negative_edge_cycle(G._of(select.valuegt(A, -np.inf).new(), G._weight))
     dtype = _length_dtype(G, A)
     n = A.nrows
     # Begin from every node that has edges
