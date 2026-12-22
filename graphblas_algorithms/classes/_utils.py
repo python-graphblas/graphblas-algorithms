@@ -116,6 +116,16 @@ def edge_values(A, weight):
     return A, weight
 
 
+def check_fits(values, dtype):
+    """Raise as NumPy does for a list if the integer type `dtype` cannot hold a number in `values`.
+
+    `astype` and GraphBLAS would wrap it: 300 as a uint8 is 44.
+    """
+    dtype = np.dtype(dtype)
+    if dtype.kind in "iu" and values.size and not np.can_cast(values.dtype, dtype):
+        np.array([values.min().item(), values.max().item()], dtype)
+
+
 def check_symmetric(A, *, values):
     """Raise ValueError unless `A` is symmetric; without `values`, only its structure must be."""
     if values:
