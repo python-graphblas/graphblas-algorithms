@@ -1,7 +1,9 @@
+import numpy as np
 from graphblas import Vector, monoid, select, unary
 from graphblas.semiring import plus_first
 
 from ..shortest_paths._distance_batches import distance_batches, reverse
+from ..shortest_paths._hop_counts import equal_weight, hop_counts
 
 __all__ = ["harmonic_centrality"]
 
@@ -25,6 +27,11 @@ def harmonic_centrality(G, nbunch=None, sources=None):
                 result[ids] << R.reduce_rowwise(monoid.plus)
             else:
                 result[ids] << plus_first(R @ among)
+    elif (weight := equal_weight(G)) is not None:
+        sums = np.zeros(n)
+        for d, counts in hop_counts(G, None if sources is None else G.list_to_ids(sources)):
+            sums += counts / (d * weight)
+        result << select.valuene(Vector.from_dense(sums), 0)
     else:
         for _ids, D in distance_batches(G, sources, dtype=float):
             R = unary.minv[float](select.valuene(D, 0)).new()

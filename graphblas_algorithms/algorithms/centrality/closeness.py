@@ -1,6 +1,8 @@
+import numpy as np
 from graphblas import Vector, agg, monoid, select
 
 from ..shortest_paths._distance_batches import distance_batches, reverse
+from ..shortest_paths._hop_counts import equal_weight, hop_counts
 
 __all__ = ["closeness_centrality"]
 
@@ -17,7 +19,15 @@ def closeness_centrality(G, nodes=None, *, wf_improved=True):
     totals = Vector(float, n, name="totals")
     reached = Vector(float, n, name="reached")
     # Lengths in floats, as the score is: integer lengths, and their totals, can pass 2**63.
-    if nodes is None:
+    if nodes is None and (weight := equal_weight(G)) is not None:
+        hops = np.zeros(n)
+        found = np.ones(n)
+        for d, counts in hop_counts(G):
+            hops += d * counts
+            found += counts
+        totals << Vector.from_dense(hops * weight)
+        reached << Vector.from_dense(found)
+    elif nodes is None:
         for _ids, D in distance_batches(G, dtype=float):
             # By column: the lengths into a node.
             totals(monoid.plus) << D.reduce_columnwise(monoid.plus)
