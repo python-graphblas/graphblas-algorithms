@@ -133,8 +133,12 @@ _ADDITIONAL_DOCS = {
     "dijkstra_path": _join(_ONE_PATH, _NEGATIVE),
     "dijkstra_path_length": _NEGATIVE,
     "lexicographic_product": _join(_NATIVE_DATA, _BARE_EDGES),
-    "strong_product": _NO_DATA,
-    "tensor_product": _NO_DATA,
+    "strong_product": _join(
+        _NO_DATA, "``graphblas_algorithms.strong_product`` ignores the weights."
+    ),
+    "tensor_product": _join(
+        _NO_DATA, "``graphblas_algorithms.tensor_product`` ignores the weights."
+    ),
     "disjoint_union": _join(_EDGE_DATA, _BARE_EDGES),
     "disjoint_union_all": _join(_EDGE_DATA, _BARE_EDGES),
     "eccentricity": _NEGATIVE,

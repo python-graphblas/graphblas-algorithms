@@ -1,10 +1,11 @@
 import os
 from itertools import product
+from math import isnan
 
 import numpy as np
-from graphblas import Matrix, binary, select
-from graphblas.semiring import any_pair
+from graphblas import Matrix, binary, monoid, select, unary
 
+from .._bfs import walk_each
 from .._helpers import as_graph
 from ..exceptions import GraphBlasAlgorithmException
 from .binary import _shared_weight, _weighed
@@ -19,11 +20,18 @@ __all__ = [
 
 
 def cartesian_product(G, H):
-    """The graph on the pairs of nodes, with an edge where one of the two follows an edge.
+    """The graph on the pairs of nodes, with an edge where one follows an edge and the other stays.
 
     `(u, x)` joins `(v, x)` for each edge `u`-`v` of G, and `(u, x)` joins `(u, y)` for each
-    edge `x`-`y` of H, each with that edge's weight. Where self-loops give both, H's is kept.
-    Each node has a pair of the two nodes' values for each node attribute either has.
+    edge `x`-`y` of H, each with that edge's weight. If only one graph has weights, the edges of
+    the other get 1. Where self-loops give an edge twice, H's weight is kept.
+
+    The nodes are `(u, x)` for each `u` of G and, within it, each `x` of H, so rows `i` and `j`
+    make row `i * len(H) + j`. A node attribute is the pair of the two nodes' values, None for one
+    that has none.
+
+    Raises GraphBlasAlgorithmException if only one graph is directed, NotImplementedError if their
+    weights have different names, and MemoryError if the result cannot fit.
     """
     G, H, weight = _factors(G, H, "cartesian_product")
     n, m = len(G), len(H)
@@ -36,11 +44,11 @@ def cartesian_product(G, H):
 
 
 def lexicographic_product(G, H):
-    """The graph on the pairs of nodes, ordered by G first.
+    """The graph on the pairs of nodes, with an edge where G has one, or else where H has one.
 
     `(u, x)` joins `(v, y)` for each edge `u`-`v` of G, whatever `x` and `y` are, and `(u, x)`
-    joins `(u, y)` for each edge `x`-`y` of H, each with that edge's weight. Where a self-loop of
-    G gives both, H's is kept. Node attributes are as in `cartesian_product`.
+    joins `(u, y)` for each edge `x`-`y` of H, each with that edge's weight. The rest is as in
+    `cartesian_product`.
     """
     G, H, weight = _factors(G, H, "lexicographic_product")
     n, m = len(G), len(H)
@@ -56,28 +64,32 @@ def lexicographic_product(G, H):
 def tensor_product(G, H):
     """The graph with an edge from `(u, x)` to `(v, y)` where G has `u`-`v` and H has `x`-`y`.
 
-    Weights are not read, and the result has none. Node attributes are as in
-    `cartesian_product`.
+    Weights are not read, and the result has none. The nodes are those of `cartesian_product`.
     """
     G, H, _ = _factors(G, H, "tensor_product", values=False)
     n, m = len(G), len(H)
     _check_size("tensor_product", n * m, G._A.nvals * H._A.nvals)
-    return _result(G, H, G._A.kronecker(H._A, binary.pair[int]).new(), None)
+    return _result(G, H, G._A.kronecker(H._A, binary.pair[bool]).new(), None)
 
 
 def strong_product(G, H):
-    """The edges of both `cartesian_product` and `tensor_product`.
+    """The graph with the edges of both `cartesian_product` and `tensor_product`.
 
+    `(u, x)` joins `(v, y)` where each of the two follows an edge or stays, and not both stay.
     Weights are not read, and the result has none.
     """
     G, H, _ = _factors(G, H, "strong_product", values=False)
     n, m = len(G), len(H)
     nvals = G._A.nvals * m + n * H._A.nvals + G._A.nvals * H._A.nvals
     _check_size("strong_product", n * m, nvals)
-    one_g = G._A.apply(binary.pair[int], right=0).new()
-    one_h = H._A.apply(binary.pair[int], right=0).new()
-    C = one_g.kronecker(one_h, binary.pair[int]).new()
-    C = _last_wins(C, _along_g(one_g, m), _along_h(n, one_h))
+    A, B = unary.one[bool](G._A).new(), unary.one[bool](H._A).new()
+    # A self-loop at each node of both is for staying. Of those in the product, the ones that come
+    # from a self-loop of G or H are edges.
+    loops = np.flatnonzero(np.logical_or.outer(A.diag().to_dense(False), B.diag().to_dense(False)))
+    A, B = monoid.lor(A | _identity(n)).new(), monoid.lor(B | _identity(m)).new()
+    C = select.offdiag(A.kronecker(B, binary.pair[bool])).new()
+    if loops.size:
+        C = monoid.lor(C | Matrix.from_coo(loops, loops, True, nrows=n * m, ncols=n * m)).new()
     return _result(G, H, C, None)
 
 
@@ -89,16 +101,10 @@ def power(G, k):
     G = as_graph(G, values=False)
     if k <= 0:
         raise ValueError("k must be a positive integer")
-    A = select.offdiag(G._A).new()
-    reach = A.apply(binary.pair[int], right=0).new(name="power")
-    frontier = reach
-    level = 1
-    while frontier.nvals and not k <= level:  # as NetworkX reads a NaN `k`
-        step = any_pair[int](frontier @ A).new(mask=~reach.S)
-        frontier = select.offdiag(step).new()
-        reach(frontier.S) << frontier
-        level += 1
-    return type(G)(reach, key_to_id=G._key_to_id, weight=None)
+    # As NetworkX, which stops where `k <= level`, a NaN `k` never stops
+    level, _ = walk_each(G, None, max_level=None if isnan(k) else k)
+    A = unary.one[bool](select.valuene(level, 0).new()).new(name="power")
+    return type(G)(A, key_to_id=G._key_to_id, weight=None, assume_symmetric=True)
 
 
 def _factors(G, H, name, *, values=True):
@@ -148,7 +154,7 @@ def _last_wins(first, *others):
 
 def _result(G, H, C, weight):
     keys = list(product(G, H))
-    rv = type(G)(C, key_to_id={key: i for i, key in enumerate(keys)}, weight=weight)
+    rv = type(G)(C, id_to_key=keys, weight=weight, assume_symmetric=True)
     for name in {*G._node_attrs, *H._node_attrs}:
         in_g, in_h = G._node_attrs.get(name, {}), H._node_attrs.get(name, {})
         column = {(u, v): (in_g.get(u), in_h.get(v)) for u, v in keys if u in in_g or v in in_h}

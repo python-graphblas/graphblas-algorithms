@@ -28,7 +28,10 @@ def _unweighted(bound):
     """These two put a pair of values on an edge where both graphs have them."""
     for G in (bound["G"], bound["H"]):
         if isinstance(G, Graph) and G._weight is not None and G._A.nvals:
-            return "the product of weighted graphs has pairs of weights on its edges"
+            return (
+                "the product of weighted graphs has pairs of weights on its edges; "
+                "`graphblas_algorithms.tensor_product` and `strong_product` ignore the weights"
+            )
     return _without_nx_data(bound)
 
 
