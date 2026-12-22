@@ -4,7 +4,7 @@ from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import Graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import can_run
+from .._utils import can_run, should_run
 from ..exception import NetworkXError
 
 __all__ = [
@@ -32,6 +32,19 @@ def _unweighted(bound):
     return _without_nx_data(bound)
 
 
+def _small(bound):
+    # About where converting costs what NetworkX's loops do: random graphs of mean degree 4
+    if len(bound["G"]) * len(bound["H"]) < 100:
+        return "NetworkX builds a small product sooner than the graphs are converted"
+    return None
+
+
+def _few_nodes(bound):
+    if len(bound["G"]) < 20:
+        return "NetworkX searches a small graph sooner than it is converted"
+    return None
+
+
 def _product(func, G, H):
     try:
         return func(G, H)
@@ -39,6 +52,7 @@ def _product(func, G, H):
         raise NetworkXError(*e.args) from e
 
 
+@should_run(_small)
 @can_run(_without_nx_data)
 def cartesian_product(G, H):
     G = to_graph(G, weight=PRESERVE)
@@ -46,6 +60,7 @@ def cartesian_product(G, H):
     return _product(algorithms.cartesian_product, G, H)
 
 
+@should_run(_small)
 @can_run(_without_nx_data)
 def lexicographic_product(G, H):
     G = to_graph(G, weight=PRESERVE)
@@ -53,6 +68,7 @@ def lexicographic_product(G, H):
     return _product(algorithms.lexicographic_product, G, H)
 
 
+@should_run(_small)
 @can_run(_unweighted)
 def tensor_product(G, H):
     G = to_graph(G)
@@ -60,6 +76,7 @@ def tensor_product(G, H):
     return _product(algorithms.tensor_product, G, H)
 
 
+@should_run(_small)
 @can_run(_unweighted)
 def strong_product(G, H):
     G = to_graph(G)
@@ -67,6 +84,7 @@ def strong_product(G, H):
     return _product(algorithms.strong_product, G, H)
 
 
+@should_run(_few_nodes)
 @not_implemented_for("directed")
 def power(G, k):
     G = to_graph(G)
