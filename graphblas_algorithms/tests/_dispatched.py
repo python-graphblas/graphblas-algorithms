@@ -19,8 +19,8 @@ def dispatcher_functions():
 _SQUARE = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (1, 3)]
 _CYCLE = [(0, 1), (1, 2), (2, 3), (3, 0)]  # bipartite and Eulerian
 _DAG = [(0, 1), (0, 2), (1, 3), (2, 3)]
-_DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag"}
-_UNWEIGHTED_KINDS = {"plain", "plain directed"}
+_DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag", "plain dag"}
+_UNWEIGHTED_KINDS = {"plain", "plain directed", "plain dag"}
 
 # Placeholders for the second graph a binary operator takes, replaced when the call is made.
 SECOND = "<the second graph, over the same nodes>"
@@ -35,7 +35,7 @@ def make_graph(kind, *, shift=0, drop=0, label="first"):
         edges = _SQUARE  # exactly one edge per pair, which is what a tournament is
     elif kind == "cycle":
         edges = _CYCLE
-    elif kind == "dag":
+    elif kind in {"dag", "plain dag"}:
         edges = _DAG
     elif kind in _DIRECTED_KINDS:
         edges = _SQUARE + [(v, u) for u, v in _SQUARE]
@@ -75,12 +75,15 @@ CALLS = {
     "adamic_adar_index": ("undirected", ([(0, 1), (0, 4)],)),
     "adjacency_matrix": ("undirected", ()),
     "all_pairs_bellman_ford_path_length": ("undirected", ()),
+    "all_pairs_dijkstra_path_length": ("undirected", ()),
     "all_pairs_shortest_path": ("undirected", ()),
     "all_pairs_shortest_path_length": ("undirected", ()),
     "ancestors": ("dag", (3,)),
     "articulation_points": ("undirected", ()),
     "attracting_components": ("dag", ()),
     "average_clustering": ("undirected", ()),
+    "average_degree_connectivity": ("undirected", ()),
+    "average_neighbor_degree": ("undirected", ()),
     # Raises on a graph in pieces, as `center` and its kin below do.
     "average_shortest_path_length": ("tournament", ()),
     "bellman_ford_path": ("undirected", (0, 2)),
@@ -117,12 +120,17 @@ CALLS = {
     "cut_size": ("undirected", ([0, 1], [2, 3])),
     "dag_longest_path": ("dag", ()),
     "dag_longest_path_length": ("dag", ()),
+    "degree_assortativity_coefficient": ("dag", ()),
     "degree_centrality": ("undirected", ()),
+    "degree_mixing_dict": ("undirected", ()),
+    "degree_mixing_matrix": ("undirected", ()),
+    "degree_pearson_correlation_coefficient": ("dag", ()),
     "density": ("cycle", ([0, 2],)),
     "descendants": ("dag", (0,)),
     "descendants_at_distance": ("dag", (0, 1)),
     "diameter": ("tournament", ()),
     "difference": ("plain", (SECOND,)),
+    "dijkstra_path_length": ("undirected", (0, 2)),
     "directed_modularity_matrix": ("directed", ()),
     "disjoint_union": ("undirected", (SECOND_DISJOINT,)),
     "eccentricity": ("tournament", ()),
@@ -148,6 +156,7 @@ CALLS = {
     "generalized_degree": ("undirected", ()),
     "girth": ("undirected", ()),
     "global_efficiency": ("undirected", ()),
+    "global_reaching_centrality": ("directed", ()),
     "google_matrix": ("undirected", ()),
     "group_closeness_centrality": ("undirected", ([0, 1],)),
     "group_degree_centrality": ("undirected", ([0, 1],)),
@@ -164,6 +173,7 @@ CALLS = {
     "hyper_wiener_index": ("undirected", ()),
     "in_degree_centrality": ("directed", ()),
     "inter_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
+    "inter_community_non_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "intersection": ("plain", (SECOND,)),
     "intersection_array": ("cycle", ()),
     "intra_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
@@ -209,14 +219,23 @@ CALLS = {
     "latapy_clustering": ("cycle", ()),
     "local_bridges": ("undirected", ()),
     "local_efficiency": ("undirected", ()),
+    "local_reaching_centrality": ("directed", (0,)),
     "lowest_common_ancestor": ("dag", (1, 2)),
+    "maximum_spanning_edges": ("undirected", ()),
+    "maximum_spanning_tree": ("undirected", ()),
+    "minimum_spanning_edges": ("undirected", ()),
+    "minimum_spanning_tree": ("undirected", ()),
     "mixing_expansion": ("undirected", ([0, 1], [2, 3])),
     "modularity": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "modularity_matrix": ("undirected", ()),
+    "moral_graph": ("plain dag", ()),
+    "multi_source_dijkstra_path_length": ("undirected", ([0, 2],)),
     "mutual_weight": ("directed", (0, 1)),
     "negative_edge_cycle": ("undirected", ()),
     "node_boundary": ("undirected", ([0, 1], [2, 3])),
+    "newman_betweenness_centrality": ("undirected", ()),
     "node_connected_component": ("undirected", (0,)),
+    "node_degree_xy": ("undirected", ()),
     "node_expansion": ("undirected", ([0, 1],)),
     "node_redundancy": ("cycle", ()),
     "normalized_cut_size": ("undirected", ([0, 1], [2, 3])),
@@ -224,6 +243,8 @@ CALLS = {
     "number_attracting_components": ("dag", ()),
     "number_connected_components": ("undirected", ()),
     "number_of_isolates": ("undirected", ()),
+    "number_of_walks": ("directed", (3,)),
+    "number_of_selfloops": ("undirected", ()),
     "number_strongly_connected_components": ("dag", ()),
     "number_weakly_connected_components": ("directed", ()),
     "onion_layers": ("undirected", ()),
@@ -247,8 +268,10 @@ CALLS = {
     "schultz_index": ("undirected", ()),
     "score_sequence": ("tournament", ()),
     "sets": ("cycle", ()),
+    "simrank_similarity": ("plain", ()),
     "shortest_path": ("undirected", (0,)),
     "single_source_bellman_ford_path_length": ("undirected", (0,)),
+    "single_source_dijkstra_path_length": ("undirected", (0,)),
     "single_source_shortest_path": ("undirected", (0,)),
     "single_source_shortest_path_length": ("undirected", (0,)),
     "single_target_shortest_path": ("undirected", (0,)),
@@ -259,6 +282,9 @@ CALLS = {
     "topological_generations": ("dag", ()),
     "topological_sort": ("dag", ()),
     "tournament_matrix": ("tournament", ()),
+    "transitive_closure": ("dag", ()),
+    "transitive_closure_dag": ("dag", ()),
+    "transitive_reduction": ("dag", ()),
     "transitivity": ("undirected", ()),
     "triadic_census": ("directed", ()),
     "triangles": ("undirected", ()),

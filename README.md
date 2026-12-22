@@ -111,6 +111,9 @@ original graph. To convert to a NetworkX Graph, use:
 T5.to_networkx()
 ```
 
+A `ga.Graph` can also be read as it is. It has `nodes`, `edges`, `adj`, `degree` and the other
+attributes and methods that read a `nx.Graph`, but none that change one.
+
 Note that even with the conversions to and from `ga.Graph`, this example still runs 10x
 faster than using the native NetworkX k-truss implementation. Speed improvements scale
 with graph size, so larger graphs will see an even larger speed-up relative to NetworkX.
@@ -147,6 +150,19 @@ dispatch pattern shown above.
 
 ```
 graphblas_algorithms.nxapi
+├── assortativity
+│   ├── connectivity
+│   │   └── average_degree_connectivity
+│   ├── correlation
+│   │   ├── degree_assortativity_coefficient
+│   │   └── degree_pearson_correlation_coefficient
+│   ├── mixing
+│   │   ├── degree_mixing_dict
+│   │   └── degree_mixing_matrix
+│   ├── neighbor_degree
+│   │   └── average_neighbor_degree
+│   └── pairs
+│       └── node_degree_xy
 ├── bipartite
 │   ├── basic
 │   │   ├── color
@@ -192,8 +208,16 @@ graphblas_algorithms.nxapi
 │   │   └── harmonic_centrality
 │   ├── katz
 │   │   └── katz_centrality
-│   └── laplacian
-│       └── laplacian_centrality
+│   ├── laplacian
+│   │   └── laplacian_centrality
+│   ├── load
+│   │   └── newman_betweenness_centrality
+│   └── reaching
+│       ├── global_reaching_centrality
+│       └── local_reaching_centrality
+├── classes
+│   └── function
+│       └── number_of_selfloops
 ├── cluster
 │   ├── average_clustering
 │   ├── clustering
@@ -207,6 +231,7 @@ graphblas_algorithms.nxapi
 │   │   └── is_partition
 │   └── quality
 │       ├── inter_community_edges
+│       ├── inter_community_non_edges
 │       ├── intra_community_edges
 │       ├── modularity
 │       ├── overlapping_modularity
@@ -265,7 +290,10 @@ graphblas_algorithms.nxapi
 │   ├── is_aperiodic
 │   ├── is_directed_acyclic_graph
 │   ├── topological_generations
-│   └── topological_sort
+│   ├── topological_sort
+│   ├── transitive_closure
+│   ├── transitive_closure_dag
+│   └── transitive_reduction
 ├── distance_measures
 │   ├── center
 │   ├── diameter
@@ -327,6 +355,8 @@ graphblas_algorithms.nxapi
 │   └── resource_allocation_index
 ├── lowest_common_ancestors
 │   └── lowest_common_ancestor
+├── moral
+│   └── moral_graph
 ├── operators
 │   ├── binary
 │   │   ├── compose
@@ -366,10 +396,16 @@ graphblas_algorithms.nxapi
 │   │   └── single_target_shortest_path_length
 │   └── weighted
 │       ├── all_pairs_bellman_ford_path_length
+│       ├── all_pairs_dijkstra_path_length
 │       ├── bellman_ford_path
 │       ├── bellman_ford_path_length
+│       ├── dijkstra_path_length
+│       ├── multi_source_dijkstra_path_length
 │       ├── negative_edge_cycle
-│       └── single_source_bellman_ford_path_length
+│       ├── single_source_bellman_ford_path_length
+│       └── single_source_dijkstra_path_length
+├── similarity
+│   └── simrank_similarity
 ├── simple_paths
 │   └── is_simple_path
 ├── smetric
@@ -393,6 +429,11 @@ graphblas_algorithms.nxapi
 │   └── edgebfs
 │       └── edge_bfs
 ├── tree
+│   ├── mst
+│   │   ├── maximum_spanning_edges
+│   │   ├── maximum_spanning_tree
+│   │   ├── minimum_spanning_edges
+│   │   └── minimum_spanning_tree
 │   └── recognition
 │       ├── is_arborescence
 │       ├── is_branching
@@ -401,6 +442,8 @@ graphblas_algorithms.nxapi
 ├── triads
 │   ├── is_triad
 │   └── triadic_census
+├── walks
+│   └── number_of_walks
 └── wiener
     ├── gutman_index
     ├── hyper_wiener_index

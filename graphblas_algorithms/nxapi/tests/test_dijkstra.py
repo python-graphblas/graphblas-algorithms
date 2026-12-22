@@ -1,0 +1,149 @@
+"""The Dijkstra lengths against NetworkX's, and against its Bellman-Ford for a negative weight."""
+
+from itertools import pairwise
+
+import networkx as nx
+import numpy as np
+import pytest
+
+import graphblas_algorithms as ga
+
+pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+
+INF = float("inf")
+WEIGHTS = {
+    "none": None,
+    "integers": [1, 2, 3, 7],
+    "floats": [0.1, 0.25, 1.5, 3.0],
+    "one": [0.1],
+    "zero": [0, 0, 2],
+    "inf": [1.0, 2.0, INF],
+}
+
+
+def random_graph(seed, weights, *, acyclic=False):
+    """Directed for an odd seed. Self-loops, isolated nodes, and labels out of order."""
+    rng = np.random.default_rng(seed)
+    n = int(rng.integers(1, 20))
+    G = nx.empty_graph(0, create_using=nx.DiGraph if seed % 2 or acyclic else nx.Graph)
+    G.add_nodes_from(rng.permutation(n).tolist())
+    for u, v in rng.integers(0, n, (int(rng.integers(0, 2 * n + 1)), 2)).tolist():
+        if acyclic and u >= v:
+            continue
+        weight = {} if weights is None else {"weight": weights[rng.integers(len(weights))]}
+        G.add_edge(u, v, **weight)
+    return G, (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(
+        G, weight=None if weights is None else "weight"
+    )
+
+
+@pytest.fixture(params=[1, 32])
+def rounds(request, monkeypatch):
+    """How many rounds a search takes before SciPy's Dijkstra takes over."""
+    module = ga.algorithms.shortest_paths.weighted
+    monkeypatch.setattr(module, "_MOST_ROUNDS", request.param)
+
+
+@pytest.mark.usefixtures("rounds")
+@pytest.mark.parametrize("weights", sorted(WEIGHTS))
+@pytest.mark.parametrize("cutoff", [None, 0, 0.6, 3, INF, float("nan")])
+def test_lengths(weights, cutoff):
+    for seed in range(8):
+        G, H = random_graph(seed, WEIGHTS[weights])
+        want = {u: pytest.approx(d) for u, d in nx.all_pairs_dijkstra_path_length(G, cutoff)}
+        for chunksize in (None, 1, 3):
+            got = nx.all_pairs_dijkstra_path_length(H, cutoff, chunksize=chunksize)
+            assert {u: dict(d) for u, d in got} == want
+        nodes = list(G)
+        for u in nodes[:3]:
+            assert dict(nx.single_source_dijkstra_path_length(H, u, cutoff)) == want[u]
+        for sources in ({nodes[0], nodes[-1]}, nodes[::2] * 2):
+            got = dict(nx.multi_source_dijkstra_path_length(H, sources, cutoff))
+            assert got == pytest.approx(nx.multi_source_dijkstra_path_length(G, sources, cutoff))
+
+
+@pytest.mark.usefixtures("rounds")
+@pytest.mark.parametrize("weights", sorted(WEIGHTS))
+def test_the_length_to_one_node(weights):
+    for seed in range(8):
+        G, H = random_graph(seed, WEIGHTS[weights])
+        lengths = dict(nx.all_pairs_dijkstra_path_length(G))
+        for u in list(G)[:2]:
+            for v in G:
+                if v in lengths[u]:
+                    assert nx.dijkstra_path_length(H, u, v) == pytest.approx(lengths[u][v])
+                    if lengths[u][v] < INF:
+                        path = nx.bellman_ford_path(H, u, v)
+                        assert (path[0], path[-1]) == (u, v)
+                        length = sum(G.edges[edge].get("weight", 1) for edge in pairwise(path))
+                        assert length == pytest.approx(lengths[u][v])
+                else:
+                    with pytest.raises(nx.NetworkXNoPath, match=f"Node {v} not reachable from {u}"):
+                        nx.dijkstra_path_length(H, u, v)
+
+
+def test_no_length_is_within_a_negative_cutoff_but_the_source_s():
+    G = nx.path_graph(50)
+    assert dict(nx.single_source_dijkstra_path_length(G, 3, -1, backend="graphblas")) == {3: 0}
+
+
+@pytest.mark.usefixtures("rounds")
+def test_integers_too_large_for_a_float_stay_exact():
+    G = nx.path_graph(4)
+    nx.set_edge_attributes(G, {(0, 1): 2**53, (1, 2): 1, (2, 3): 2**53}, "weight")
+    H = ga.Graph.from_networkx(G, weight="weight")
+    assert nx.dijkstra_path_length(H, 0, 3) == 2**54 + 1
+
+
+def test_a_long_path():
+    """Past the rounds of Bellman-Ford, with the numbers the default allows."""
+    G = nx.path_graph(300)
+    nx.set_edge_attributes(G, {(u, v): u % 7 + 1 for u, v in G.edges}, "weight")
+    nx.add_path(G, [0, "a", "b"], weight=10**4)
+    H = ga.Graph.from_networkx(G, weight="weight")
+    got = nx.single_source_dijkstra_path_length(H, 0)
+    assert dict(got) == nx.single_source_dijkstra_path_length(G, 0)
+    assert all(type(length) is int for length in dict(got).values())
+    assert nx.bellman_ford_path(H, 0, 299) == list(range(300))
+
+
+@pytest.mark.usefixtures("rounds")
+@pytest.mark.parametrize("cutoff", [None, -1, 0, 1, 3])
+def test_a_negative_weight_without_a_negative_cycle(cutoff):
+    """The lengths are the least ones, also where a path goes over `cutoff` and comes back."""
+    for seed in range(20):
+        G, H = random_graph(seed, [4, 2, 1, -1, -3], acyclic=True)
+        lengths = dict(nx.all_pairs_bellman_ford_path_length(G))
+        limit = INF if cutoff is None else cutoff
+        want = {u: {v: x for v, x in d.items() if x <= limit or u == v} for u, d in lengths.items()}
+        got = nx.all_pairs_dijkstra_path_length(H, cutoff)
+        assert {u: dict(d) for u, d in got} == want
+        for u in G:
+            assert dict(nx.single_source_dijkstra_path_length(H, u, cutoff)) == want[u]
+        nearest = {}
+        for d in lengths.values():
+            for v, x in d.items():
+                nearest[v] = min(x, nearest.get(v, 0))
+        assert dict(nx.multi_source_dijkstra_path_length(H, list(G))) == nearest
+
+
+def test_errors():
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, 1), (1, 2, -3), (2, 0, 1)])
+    H = ga.DiGraph.from_networkx(G, weight="weight")
+    calls = [
+        lambda G: dict(nx.all_pairs_dijkstra_path_length(G)),
+        lambda G: nx.single_source_dijkstra_path_length(G, 0),
+        lambda G: nx.multi_source_dijkstra_path_length(G, [0, 1]),
+        lambda G: nx.multi_source_dijkstra_path_length(G, []),
+        lambda G: nx.multi_source_dijkstra_path_length(G, [0, "absent"]),
+        lambda G: nx.single_source_dijkstra_path_length(G, "absent"),
+        lambda G: nx.dijkstra_path_length(G, "absent", 0),
+        lambda G: nx.dijkstra_path_length(G, "absent", "absent"),
+    ]
+    for call in calls:
+        with pytest.raises((ValueError, nx.NodeNotFound)) as ours:
+            call(H)
+        with pytest.raises(type(ours.value)) as theirs:
+            call(G)
+        assert ours.value.args == theirs.value.args

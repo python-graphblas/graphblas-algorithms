@@ -39,6 +39,18 @@ def test_ego_graph_matches_networkx(distance, radius, directed):
     assert sorted(Dispatcher.convert_to_nx(got)) == sorted(expected)
 
 
+@pytest.mark.parametrize("radius", [1, 3])
+@DISTANCES
+def test_undirected_follows_the_edges_both_ways(distance, radius):
+    kwargs = {"radius": radius, "undirected": True}
+    if distance is not None:
+        kwargs["distance"] = distance
+    expected = nx.ego_graph(cost_path(True), 2, **kwargs)
+    got = nx.ego_graph(cost_path(True), 2, **kwargs, backend="graphblas")
+    assert edges(got) == edges(expected)
+    assert sorted(Dispatcher.convert_to_nx(got)) == sorted(expected)
+
+
 def test_a_named_attribute_still_measures_the_radius():
     """The first edge alone is longer than the radius, so hops and distance disagree here."""
     weighted = nx.ego_graph(cost_path(), 0, radius=2, distance="cost")
@@ -96,11 +108,19 @@ def test_a_negative_cycle_raises_what_networkx_raises(cls, edges, radius):
 
 
 @pytest.mark.parametrize("distance", [None, "cost", "missing"])
-@pytest.mark.parametrize(
-    ("radius", "reached"), [(0, 1), (1.5, 2), (2.0, 3), (float("inf"), 6), (None, 6)]
-)
-def test_a_radius_may_be_a_float_or_none(radius, reached, distance):
+@pytest.mark.parametrize("radius", [-1, 0, 0.5, 1.5, 2.0, float("inf"), float("nan"), None])
+def test_a_radius_may_be_a_float_or_none(radius, distance):
+    """1.5 allows two edges as a number of hops, and one as a sum of lengths of 1."""
     G = nx.path_graph(6)
     nx.set_edge_attributes(G, 1, "cost")
     got = nx.ego_graph(G, 0, radius, distance=distance, backend="graphblas")
-    assert sorted(got) == list(range(reached))
+    assert sorted(got) == sorted(nx.ego_graph(G, 0, radius, distance=distance))
+
+
+@pytest.mark.parametrize("weight", [0, 0.0, 0.1, 3, float("inf")])
+@pytest.mark.parametrize("radius", [-1, 0, 0.6, 6, 7.5, float("inf"), float("nan")])
+def test_a_radius_where_every_length_is_the_same(weight, radius):
+    G = nx.path_graph(9)
+    nx.set_edge_attributes(G, weight, "weight")
+    got = nx.ego_graph(G, 0, radius, distance="weight", backend="graphblas")
+    assert sorted(got) == sorted(nx.ego_graph(G, 0, radius, distance="weight"))

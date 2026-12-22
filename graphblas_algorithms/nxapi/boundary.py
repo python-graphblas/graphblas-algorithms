@@ -1,5 +1,3 @@
-import itertools
-
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
@@ -8,8 +6,6 @@ __all__ = ["edge_boundary", "node_boundary"]
 
 
 def edge_boundary(G, nbunch1, nbunch2=None, data=False, keys=False, default=None):
-    # TODO: handle multigraph
-    is_multigraph = G.is_multigraph()
     if data is True:
         G = to_graph(G, weight=PRESERVE)  # every attribute, under the graph's own name
         attribute = G._weight
@@ -21,26 +17,19 @@ def edge_boundary(G, nbunch1, nbunch2=None, data=False, keys=False, default=None
     has_values = attribute is not None and attribute == G._weight
     v1 = G.set_to_vector(nbunch1, ignore_extra=True)
     v2 = G.set_to_vector(nbunch2, ignore_extra=True)
-    result = algorithms.edge_boundary(G, v1, v2, is_weighted=is_multigraph or has_values)
-    rows, cols, values = result.to_coo(values=is_multigraph or has_values)
+    result = algorithms.edge_boundary(G, v1, v2, is_weighted=has_values)
+    rows, cols, values = result.to_coo(values=has_values)
     # Python scalars: NetworkX rejects a numpy scalar in a result.
     id_to_key = G.id_to_key
     us = [id_to_key[row] for row in rows.tolist()]
     vs = [id_to_key[col] for col in cols.tolist()]
     values = None if values is None else values.tolist()
     if data is False:
-        it = zip(us, vs, strict=True)
-    elif data is True:
+        return zip(us, vs, strict=True)
+    if data is True:
         held = [{attribute: val} for val in values] if has_values else [{} for _ in us]
-        it = zip(us, vs, held, strict=True)
-    else:
-        it = zip(us, vs, values if has_values else [default] * len(us), strict=True)
-    if is_multigraph:
-        # Edge weights indicate number of times to repeat edges
-        it = itertools.chain.from_iterable(
-            itertools.starmap(itertools.repeat, zip(it, values, strict=True))
-        )
-    return it
+        return zip(us, vs, held, strict=True)
+    return zip(us, vs, values if has_values else [default] * len(us), strict=True)
 
 
 def node_boundary(G, nbunch1, nbunch2=None):

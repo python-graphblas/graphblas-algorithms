@@ -1,5 +1,7 @@
 import numpy as np
-from graphblas import select
+from graphblas import binary, select
+
+from ._helpers import checked_sum_type
 
 __all__ = ["is_tournament", "score_sequence", "tournament_matrix"]
 
@@ -23,5 +25,10 @@ def score_sequence(G):
 
 
 def tournament_matrix(G):
+    """Each edge's weight less that of the edge the other way, a missing edge counting as 0.
+
+    Raises OverflowError if an integer weight is 2**62 or more in size.
+    """
     A = G._A
-    return (A - A.T).new(name="tournament_matrix")
+    minus = binary.minus[checked_sum_type(G, "pair")]
+    return A.ewise_union(A.T, minus, 0, 0).new(name="tournament_matrix")
