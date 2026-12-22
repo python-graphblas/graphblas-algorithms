@@ -1,11 +1,70 @@
+from graphblas import Vector
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._utils import PRESERVE
+from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
 from .exception import NetworkXNotImplemented
 
-__all__ = ["k_truss"]
+__all__ = ["core_number", "k_core", "k_corona", "k_crust", "k_shell", "k_truss", "onion_layers"]
+
+
+def _refuse_self_loops(G, *, has="has"):
+    if G.get_property("has_self_edges"):
+        raise NetworkXNotImplemented(
+            f"Input graph {has} self loops which is not permitted; "
+            "Consider using G.remove_edges_from(nx.selfloop_edges(G))."
+        )
+
+
+@not_implemented_for("multigraph")
+def core_number(G):
+    G = to_graph(G)
+    _refuse_self_loops(G)
+    return G.vector_to_nodemap(algorithms.core_number(G))
+
+
+@not_implemented_for("multigraph")
+@not_implemented_for("directed")
+def onion_layers(G):
+    G = to_undirected_graph(G)
+    _refuse_self_loops(G, has="contains")  # NetworkX's word here
+    return G.vector_to_nodemap(algorithms.onion_layers(G))
+
+
+def _core_vector(G, core_number):
+    """Core numbers by node id: the caller's if given, for the nodes `G` has, or `G`'s own."""
+    if core_number is None:
+        _refuse_self_loops(G)
+        return algorithms.core_number(G)
+    known = {key: number for key, number in core_number.items() if key in G}
+    return Vector.from_coo(G.list_to_ids(known), list(known.values()), int, size=len(G))
+
+
+@not_implemented_for("multigraph")
+def k_core(G, k=None, core_number=None):
+    G = to_graph(G, weight=PRESERVE)
+    return algorithms.k_core(G, k, _core_vector(G, core_number))
+
+
+@not_implemented_for("multigraph")
+def k_shell(G, k=None, core_number=None):
+    G = to_graph(G, weight=PRESERVE)
+    return algorithms.k_shell(G, k, _core_vector(G, core_number))
+
+
+@not_implemented_for("multigraph")
+def k_crust(G, k=None, core_number=None):
+    G = to_graph(G, weight=PRESERVE)
+    return algorithms.k_crust(G, k, _core_vector(G, core_number))
+
+
+@not_implemented_for("multigraph")
+def k_corona(G, k, core_number=None):
+    G = to_graph(G, weight=PRESERVE)
+    return algorithms.k_corona(G, k, _core_vector(G, core_number))
 
 
 @not_implemented_for("directed")
@@ -13,10 +72,5 @@ __all__ = ["k_truss"]
 def k_truss(G, k):
     # A subgraph keeps its values; a boolean dtype would make a direct call's all True.
     G = to_undirected_graph(G, weight=PRESERVE)
-    if G.get_property("has_self_edges"):
-        # A k-truss is defined on simple graphs; the message is NetworkX's.
-        raise NetworkXNotImplemented(
-            "Input graph has self loops which is not permitted; "
-            "Consider using G.remove_edges_from(nx.selfloop_edges(G))."
-        )
+    _refuse_self_loops(G)
     return algorithms.k_truss(G, k)

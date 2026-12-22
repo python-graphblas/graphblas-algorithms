@@ -129,7 +129,11 @@ graphblas_algorithms.nxapi
 │   └── node_boundary
 ├── centrality
 │   ├── betweenness
-│   │   └── betweenness_centrality
+│   │   ├── betweenness_centrality
+│   │   └── edge_betweenness_centrality
+│   ├── betweenness_subset
+│   │   ├── betweenness_centrality_subset
+│   │   └── edge_betweenness_centrality_subset
 │   ├── closeness
 │   │   └── closeness_centrality
 │   ├── degree_alg
@@ -138,6 +142,11 @@ graphblas_algorithms.nxapi
 │   │   └── out_degree_centrality
 │   ├── eigenvector
 │   │   └── eigenvector_centrality
+│   ├── group
+│   │   ├── group_closeness_centrality
+│   │   ├── group_degree_centrality
+│   │   ├── group_in_degree_centrality
+│   │   └── group_out_degree_centrality
 │   ├── harmonic
 │   │   └── harmonic_centrality
 │   └── katz
@@ -150,17 +159,33 @@ graphblas_algorithms.nxapi
 │   ├── transitivity
 │   └── triangles
 ├── community
+│   ├── community_utils
+│   │   ├── is_cover
+│   │   └── is_partition
 │   └── quality
 │       ├── inter_community_edges
-│       └── intra_community_edges
+│       ├── intra_community_edges
+│       ├── modularity
+│       ├── overlapping_modularity
+│       └── partition_quality
 ├── components
 │   ├── connected
+│   │   ├── connected_components
 │   │   ├── is_connected
-│   │   └── node_connected_component
+│   │   ├── node_connected_component
+│   │   └── number_connected_components
 │   └── weakly_connected
-│       └── is_weakly_connected
+│       ├── is_weakly_connected
+│       ├── number_weakly_connected_components
+│       └── weakly_connected_components
 ├── core
-│   └── k_truss
+│   ├── core_number
+│   ├── k_core
+│   ├── k_corona
+│   ├── k_crust
+│   ├── k_shell
+│   ├── k_truss
+│   └── onion_layers
 ├── cuts
 │   ├── boundary_expansion
 │   ├── conductance
@@ -173,10 +198,19 @@ graphblas_algorithms.nxapi
 ├── dag
 │   ├── ancestors
 │   └── descendants
+├── distance_measures
+│   ├── center
+│   ├── diameter
+│   ├── eccentricity
+│   ├── harmonic_diameter
+│   ├── periphery
+│   └── radius
 ├── dominating
 │   └── is_dominating_set
 ├── efficiency_measures
-│   └── efficiency
+│   ├── efficiency
+│   ├── global_efficiency
+│   └── local_efficiency
 ├── generators
 │   └── ego
 │       └── ego_graph
@@ -205,6 +239,12 @@ graphblas_algorithms.nxapi
 │   └── pagerank_alg
 │       ├── google_matrix
 │       └── pagerank
+├── link_prediction
+│   ├── adamic_adar_index
+│   ├── common_neighbor_centrality
+│   ├── jaccard_coefficient
+│   ├── preferential_attachment
+│   └── resource_allocation_index
 ├── lowest_common_ancestors
 │   └── lowest_common_ancestor
 ├── operators
@@ -231,6 +271,7 @@ graphblas_algorithms.nxapi
 │   │   ├── floyd_warshall_numpy
 │   │   └── floyd_warshall_predecessor_and_distance
 │   ├── generic
+│   │   ├── average_shortest_path_length
 │   │   └── has_path
 │   ├── unweighted
 │   │   ├── all_pairs_shortest_path_length
@@ -254,10 +295,23 @@ graphblas_algorithms.nxapi
 │   └── tournament_matrix
 ├── traversal
 │   └── breadth_first_search
+│       ├── bfs_edges
 │       ├── bfs_layers
+│       ├── bfs_successors
 │       └── descendants_at_distance
-└── triads
-    └── is_triad
+├── tree
+│   └── recognition
+│       ├── is_arborescence
+│       ├── is_branching
+│       ├── is_forest
+│       └── is_tree
+├── triads
+│   └── is_triad
+└── wiener
+    ├── gutman_index
+    ├── hyper_wiener_index
+    ├── schultz_index
+    └── wiener_index
 ```
 
 [//]: # "End auto-generated code"

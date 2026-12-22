@@ -19,6 +19,14 @@ _NOT_EXTRA = {
     ("hits", "method"),
 }
 
+# Dispatched names newer than the oldest supported NetworkX, with the release that added each.
+# The generated files list them on every version, so they do not depend on which NetworkX ran
+# the generators; an older NetworkX never asks this backend for a name it does not have.
+_ADDED_IN = {
+    "is_cover": "3.7",
+    "overlapping_modularity": "3.7",
+}
+
 # Docs for parameters beyond NetworkX's signature, keyed by ("function", "parameter") or by
 # "parameter" alone; the specific key wins. The generator appends the live default.
 _PARAM_DOCS = {
@@ -26,6 +34,27 @@ _PARAM_DOCS = {
         "chunksize : int or str, optional",
         (
             'Sources walked together, as a count or a memory budget such as "1 GiB" (about 64 '
+            "bytes a node per source); a wider batch is faster and holds more memory."
+        ),
+    ),
+    ("betweenness_centrality_subset", "chunksize"): (
+        "chunksize : int or str, optional",
+        (
+            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 64 '
+            "bytes a node per source); a wider batch is faster and holds more memory."
+        ),
+    ),
+    ("edge_betweenness_centrality", "chunksize"): (
+        "chunksize : int or str, optional",
+        (
+            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 128 '
+            "bytes a node per source); a wider batch is faster and holds more memory."
+        ),
+    ),
+    ("edge_betweenness_centrality_subset", "chunksize"): (
+        "chunksize : int or str, optional",
+        (
+            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 128 '
             "bytes a node per source); a wider batch is faster and holds more memory."
         ),
     ),
@@ -49,17 +78,48 @@ _NEGATIVE_EDGES = (
     'NetworkX\'s Dijkstra raises "Contradictory paths found".'
 )
 
+_USEBOUNDS = (
+    "`usebounds` makes no difference: bounds are always used on an undirected graph without\n"
+    "weights or with integer weights, and never elsewhere."
+)
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
+    "average_shortest_path_length": (
+        '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\n'
+        "Negative edges are allowed when there is no negative cycle."
+    ),
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
     "betweenness_centrality": (
         "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX."
     ),
+    "betweenness_centrality_subset": "Unweighted: a call with `weight` is left to NetworkX.",
+    "bfs_edges": (
+        "A breadth-first tree that may differ from NetworkX's, as may the order: a node's parent\n"
+        "is its neighbor on the level above first in node order, and each level comes by parent,\n"
+        "then child, in node order. `sort_neighbors` is left to NetworkX."
+    ),
+    "bfs_successors": (
+        "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
+        "`sort_neighbors` is left to NetworkX."
+    ),
+    "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
     "cut_size": _SUM_OVERFLOW + ".",
+    "diameter": _USEBOUNDS,
+    "edge_betweenness_centrality": (
+        "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX.\n"
+        "The edges come by their first ends in node order, then by their second ends in node\n"
+        "order, which may differ from the order of `G.edges()`."
+    ),
+    "edge_betweenness_centrality_subset": (
+        "Unweighted: a call with `weight` is left to NetworkX. Each edge's score is its share\n"
+        "of the shortest paths, which NetworkX sometimes splits equally among a node's edges.\n"
+        "The edges may come in a different order from `G.edges()`."
+    ),
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
         'cycle is answered where NetworkX\'s Dijkstra raises "Contradictory paths found", and the\n'
@@ -68,24 +128,40 @@ _ADDITIONAL_DOCS = {
     ),
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
+    "group_closeness_centrality": "Unweighted: a call with `weight` is left to NetworkX.",
     "harmonic_centrality": _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
+    "periphery": _USEBOUNDS,
+    "radius": _USEBOUNDS,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
+    "wiener_index": _NEGATIVE_EDGES,
 }
 
 # A graph these names return is rebuilt from one matrix, which holds its values in one type.
 # full_join rebuilds its inputs too, but leaves a weighted graph to NetworkX.
 _ONE_WEIGHT_TYPE = (
-    "Edge weights come back in the one type their matrix holds: mixed ints and floats as\n"
-    "floats (1 as 1.0, and an int past 2**53 rounded), bools mixed with numbers as numbers\n"
-    "(True as 1 or 1.0), and NumPy scalars as Python numbers."
+    "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n"
+    "`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\n"
+    "numbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\n"
+    "change a value, such as an int past 2**53 beside a float, is left to NetworkX."
 )
-for _name in ("compose", "disjoint_union", "ego_graph", "k_truss", "reverse", "union"):
+for _name in (
+    "compose",
+    "disjoint_union",
+    "ego_graph",
+    "k_core",
+    "k_corona",
+    "k_crust",
+    "k_shell",
+    "k_truss",
+    "reverse",
+    "union",
+):
     _doc = _ADDITIONAL_DOCS.get(_name)
     _ADDITIONAL_DOCS[_name] = _ONE_WEIGHT_TYPE if _doc is None else f"{_doc}\n{_ONE_WEIGHT_TYPE}"
 

@@ -65,6 +65,14 @@ def test_matches_networkx(name, normalized, endpoints):
     assert_matches(got, nx.betweenness_centrality(G, **kwargs))
 
 
+@pytest.mark.parametrize("name", sorted(GRAPHS))
+@pytest.mark.parametrize("normalized", [True, False])
+def test_edges_match_networkx(name, normalized):
+    G = GRAPHS[name]()
+    got = nx.edge_betweenness_centrality(G, normalized=normalized, backend="graphblas")
+    assert_matches(got, nx.edge_betweenness_centrality(G, normalized=normalized))
+
+
 @pytest.mark.parametrize("normalized", [True, False])
 @pytest.mark.parametrize("endpoints", [True, False])
 def test_les_miserables(endpoints, normalized):
@@ -74,11 +82,24 @@ def test_les_miserables(endpoints, normalized):
     assert_matches(got, nx.betweenness_centrality(G, **kwargs))
 
 
+@pytest.mark.parametrize("normalized", [True, False])
+@pytest.mark.parametrize("directed", [True, False])
+def test_edges_of_les_miserables(directed, normalized):
+    G = nx.les_miserables_graph()
+    if directed:
+        # Each edge one way, alternating, so some pairs are joined and others not.
+        G = nx.DiGraph((u, v) if i % 2 else (v, u) for i, (u, v) in enumerate(sorted(G.edges)))
+    got = nx.edge_betweenness_centrality(G, normalized=normalized, backend="graphblas")
+    assert_matches(got, nx.edge_betweenness_centrality(G, normalized=normalized))
+
+
 @pytest.mark.parametrize("chunksize", [1, 2, 7, 64, "1 KiB", "1 MiB", None, "all"])
 def test_any_batch_width_gives_the_answer(chunksize):
     G = nx.les_miserables_graph()
     got = nx.betweenness_centrality(G, chunksize=chunksize, backend="graphblas")
     assert_matches(got, nx.betweenness_centrality(G), rtol=1e-9)
+    got = nx.edge_betweenness_centrality(G, chunksize=chunksize, backend="graphblas")
+    assert_matches(got, nx.edge_betweenness_centrality(G), rtol=1e-9)
 
 
 def test_the_sources_add_up_to_the_whole():
@@ -154,6 +175,55 @@ def test_path_counts_past_two_to_the_63_on_a_grid():
     for (i, j), value in got.items():
         for image in ((j, i), (39 - i, j), (i, 39 - j)):
             assert abs(got[image] - value) <= 1e-12 * scale
+
+
+def test_edge_path_counts_past_two_to_the_63_on_a_grid():
+    """The grid's edge scores are finite, positive and symmetric too."""
+    got = nx.edge_betweenness_centrality(nx.grid_2d_graph(40, 40), backend="graphblas")
+    scale = max(got.values())
+    assert all(0 < value < float("inf") for value in got.values())
+
+    def flip(node):
+        i, j = node
+        return (39 - i, j)
+
+    for (u, v), value in got.items():
+        image = got.get((flip(u), flip(v)), got.get((flip(v), flip(u))))
+        assert abs(image - value) <= 1e-12 * scale
+
+
+def test_edges_are_named_as_networkx_names_them():
+    """Each undirected edge once, from its end first in node order; self-loops at 0.0."""
+    G = nx.Graph([(3, 1), (1, 1), (1, 0), (0, 2)])
+    got = nx.edge_betweenness_centrality(G, normalized=False, backend="graphblas")
+    assert list(got) == [(3, 1), (1, 1), (1, 0), (0, 2)]
+    assert got == nx.edge_betweenness_centrality(G, normalized=False)
+    D = nx.DiGraph([(3, 1), (1, 3), (1, 1), (1, 0)])
+    got = nx.edge_betweenness_centrality(D, normalized=False, backend="graphblas")
+    assert got == nx.edge_betweenness_centrality(D, normalized=False)
+    assert set(got) == set(D.edges)
+
+
+@pytest.mark.parametrize(
+    ("args", "kwargs"),
+    [((), {"weight": "weight"}), ((None, True, "weight"), {}), ((), {"k": 3}), ((3,), {})],
+    ids=["weight", "weight by position", "k", "k by position"],
+)
+def test_edges_decline_weight_and_a_sample_of_sources(args, kwargs):
+    G = nx.cycle_graph(5)
+    nx.set_edge_attributes(G, 2.0, "weight")
+    reason = Dispatcher.can_run("edge_betweenness_centrality", (G, *args), kwargs)
+    assert isinstance(reason, str)
+    with pytest.raises(NotImplementedError) as direct:
+        nxapi.edge_betweenness_centrality(G, *args, **kwargs)
+    assert str(direct.value) == reason
+
+
+def test_edges_serve_k_of_every_node():
+    G = nx.cycle_graph(5)
+    assert Dispatcher.can_run("edge_betweenness_centrality", (G,), {"k": 5, "seed": 1}) is True
+    got = nx.edge_betweenness_centrality(G, k=5, seed=1, backend="graphblas")
+    assert_matches(got, nx.edge_betweenness_centrality(G, k=5, seed=1))
 
 
 @pytest.fixture

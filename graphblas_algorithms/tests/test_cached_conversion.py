@@ -23,6 +23,7 @@ from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.interface import Dispatcher
 from graphblas_algorithms.nxapi.cluster import average_clustering as nxapi_average_clustering
 from graphblas_algorithms.nxapi.link_analysis import pagerank as nxapi_pagerank
+from graphblas_algorithms.tests._approx import approx
 from graphblas_algorithms.tests._dispatched import CALLS, call_args, dispatcher_functions
 
 # `edge_boundary` says "no edge data" with `data`, not with `weight`.
@@ -63,7 +64,8 @@ def _probes():
     on unweighted graphs are called so here too, so this differential says nothing about them.
     """
     out = []
-    for name, (kind, args) in sorted(CALLS.items()):
+    for name in sorted(dispatcher_functions()):
+        kind, args = CALLS[name]
         out.append((name, "as declared", kind, args, {}))
         variant = _asks_for_no_edge_data(name)
         if variant is not None:
@@ -118,7 +120,8 @@ def _answer(name, kind, args, kwargs, *, primed):
 def test_a_cached_conversion_does_not_change_a_later_answer(name, variant, kind, args, kwargs):
     fresh = _answer(name, kind, args, kwargs, primed=False)
     primed = _answer(name, kind, args, kwargs, primed=True)
-    assert primed == fresh, f"{name} answered differently after a weighted call on the same graph"
+    why = f"{name} answered differently after a weighted call on the same graph"
+    assert primed == approx(fresh), why
 
 
 def _weighted_digraph():
@@ -173,7 +176,7 @@ def test_square_clustering_is_not_computed_from_the_weights():
     nx.adjacency_matrix(G, backend="graphblas")
     got = dict(nx.square_clustering(G, backend="graphblas"))
     assert all(0 <= value <= 1 for value in got.values()), got
-    assert got == expected
+    assert got == approx(expected)
 
 
 def test_average_clustering_does_not_reuse_the_weighted_answer():

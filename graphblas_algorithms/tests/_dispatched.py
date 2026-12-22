@@ -2,10 +2,16 @@
 
 
 def dispatcher_functions():
-    """The algorithms the `Dispatcher` offers NetworkX, without the protocol hooks."""
+    """The algorithms the `Dispatcher` offers the running NetworkX, without the protocol hooks.
+
+    A name this NetworkX predates (`_ADDED_IN`) is left out, since it has nothing to compare
+    with; `_nx_graphblas.core.get_functions` has every name.
+    """
+    from networkx.utils.backends import _registered_algorithms
+
     from _nx_graphblas.core import get_functions
 
-    return get_functions()
+    return {key: val for key, val in get_functions().items() if key in _registered_algorithms}
 
 
 # The graphs the calls below are made on. Each carries graph attributes, and each but the
@@ -63,31 +69,47 @@ def call_args(kind, args):
 # How to call each dispatched name once: (graph kind, arguments after the graph). The graphs
 # are small and the arguments dull: what the tests read is the kind of object that comes back.
 CALLS = {
+    "adamic_adar_index": ("undirected", ([(0, 1), (0, 4)],)),
     "adjacency_matrix": ("undirected", ()),
     "all_pairs_bellman_ford_path_length": ("undirected", ()),
     "all_pairs_shortest_path_length": ("undirected", ()),
     "ancestors": ("dag", (3,)),
     "average_clustering": ("undirected", ()),
+    # Raises on a graph in pieces, as `center` and its kin below do.
+    "average_shortest_path_length": ("tournament", ()),
     "bellman_ford_path": ("undirected", (0, 2)),
     "bellman_ford_path_length": ("undirected", (0, 2)),
     # Unweighted: the backend declines a weighted graph here (see its `can_run` hook).
     "bethe_hessian_matrix": ("plain", ()),
     "betweenness_centrality": ("undirected", ()),
+    "betweenness_centrality_subset": ("undirected", ([0, 1], [2, 3])),
+    "bfs_edges": ("undirected", (0,)),
     "bfs_layers": ("undirected", ([0],)),
+    "bfs_successors": ("undirected", (0,)),
     "boundary_expansion": ("undirected", ([0, 1],)),
+    # The tournament is the kind without an isolated node: eccentricity, and the names read
+    # off it, raise on a graph in pieces.
+    "center": ("tournament", ()),
     "closeness_centrality": ("undirected", ()),
     "clustering": ("undirected", ()),
+    "common_neighbor_centrality": ("undirected", ([(0, 1), (0, 4)],)),
     # Unweighted: the complement's new edges would have no weight to carry.
     "complement": ("plain", ()),
     "compose": ("undirected", (SECOND,)),
     "conductance": ("undirected", ([0, 1], [2, 3])),
+    "connected_components": ("undirected", ()),
+    "core_number": ("undirected", ()),
     "cut_size": ("undirected", ([0, 1], [2, 3])),
     "degree_centrality": ("undirected", ()),
     "descendants": ("dag", (0,)),
     "descendants_at_distance": ("dag", (0, 1)),
+    "diameter": ("tournament", ()),
     "difference": ("plain", (SECOND,)),
     "directed_modularity_matrix": ("directed", ()),
     "disjoint_union": ("undirected", (SECOND_DISJOINT,)),
+    "eccentricity": ("tournament", ()),
+    "edge_betweenness_centrality": ("undirected", ()),
+    "edge_betweenness_centrality_subset": ("undirected", ([0, 1], [2, 3])),
     "edge_boundary": ("undirected", ([0, 1], [2, 3], True)),
     "edge_expansion": ("undirected", ([0, 1], [2, 3])),
     "efficiency": ("undirected", (0, 2)),
@@ -101,29 +123,51 @@ CALLS = {
     # Unweighted: the backend declines a full_join with edge data (NetworkX builds it).
     "full_join": ("plain", (SECOND_DISJOINT,)),
     "generalized_degree": ("undirected", ()),
+    "global_efficiency": ("undirected", ()),
     "google_matrix": ("undirected", ()),
+    "group_closeness_centrality": ("undirected", ([0, 1],)),
+    "group_degree_centrality": ("undirected", ([0, 1],)),
+    "group_in_degree_centrality": ("directed", ([0, 1],)),
+    "group_out_degree_centrality": ("directed", ([0, 1],)),
+    "gutman_index": ("undirected", ()),
     "harmonic_centrality": ("undirected", ()),
+    "harmonic_diameter": ("undirected", ()),
     "has_path": ("undirected", (0, 2)),
     "hits": ("directed", ()),
+    "hyper_wiener_index": ("undirected", ()),
     "in_degree_centrality": ("directed", ()),
     "inter_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "intersection": ("plain", (SECOND,)),
     "intra_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
+    "is_arborescence": ("dag", ()),
+    "is_branching": ("dag", ()),
     "is_connected": ("undirected", ()),
+    "is_cover": ("undirected", ([{0, 1, 2}, {2, 3, 4}],)),
     "is_dominating_set": ("undirected", ([0, 1],)),
+    "is_forest": ("undirected", ()),
     "is_isolate": ("undirected", (4,)),
     "is_k_regular": ("undirected", (3,)),
+    "is_partition": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "is_regular": ("undirected", ()),
     "is_simple_path": ("undirected", ([0, 1, 2],)),
     "is_tournament": ("tournament", ()),
+    "is_tree": ("undirected", ()),
     "is_triad": ("tournament", ()),
     "is_weakly_connected": ("directed", ()),
     "isolates": ("undirected", ()),
+    "jaccard_coefficient": ("undirected", ([(0, 1), (0, 4)],)),
+    "k_core": ("undirected", ()),
+    # At k = 3 these keep edges, where a carried weight can be seen.
+    "k_corona": ("undirected", (3,)),
+    "k_crust": ("undirected", (3,)),
+    "k_shell": ("undirected", ()),
     "k_truss": ("undirected", (3,)),
     "katz_centrality": ("undirected", ()),
     "laplacian_matrix": ("undirected", ()),
+    "local_efficiency": ("undirected", ()),
     "lowest_common_ancestor": ("dag", (1, 2)),
     "mixing_expansion": ("undirected", ([0, 1], [2, 3])),
+    "modularity": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "modularity_matrix": ("undirected", ()),
     "mutual_weight": ("directed", (0, 1)),
     "negative_edge_cycle": ("undirected", ()),
@@ -132,15 +176,25 @@ CALLS = {
     "node_expansion": ("undirected", ([0, 1],)),
     "normalized_cut_size": ("undirected", ([0, 1], [2, 3])),
     "normalized_laplacian_matrix": ("undirected", ()),
+    "number_connected_components": ("undirected", ()),
     "number_of_isolates": ("undirected", ()),
+    "number_weakly_connected_components": ("directed", ()),
+    "onion_layers": ("undirected", ()),
     "out_degree_centrality": ("directed", ()),
     "overall_reciprocity": ("directed", ()),
+    "overlapping_modularity": ("undirected", ([{0, 1, 2}, {2, 3, 4}],)),
     "pagerank": ("undirected", ()),
+    "partition_quality": ("undirected", ([{0, 1}, {2, 3, 4}],)),
+    "periphery": ("tournament", ()),
+    "preferential_attachment": ("undirected", ([(0, 1), (0, 4)],)),
+    "radius": ("tournament", ()),
     "reciprocity": ("directed", ()),
+    "resource_allocation_index": ("undirected", ([(0, 1), (0, 4)],)),
     # Unweighted: NetworkX 3.6.1 does not ask for `reverse`'s edge data, so a weighted graph
     # is declined there and answered on 3.7; the version is not what these tests are about.
     "reverse": ("plain directed", ()),
     "s_metric": ("undirected", ()),
+    "schultz_index": ("undirected", ()),
     "score_sequence": ("tournament", ()),
     "single_source_bellman_ford_path_length": ("undirected", (0,)),
     "single_source_shortest_path_length": ("undirected", (0,)),
@@ -152,4 +206,6 @@ CALLS = {
     "triangles": ("undirected", ()),
     "union": ("undirected", (SECOND_DISJOINT,)),
     "volume": ("undirected", ([0, 1],)),
+    "weakly_connected_components": ("directed", ()),
+    "wiener_index": ("tournament", ()),
 }

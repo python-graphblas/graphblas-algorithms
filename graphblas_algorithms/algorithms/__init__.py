@@ -7,11 +7,13 @@ from .components import *
 from .core import *
 from .cuts import *
 from .dag import *
+from .distance_measures import *
 from .dominating import *
 from .efficiency_measures import *
 from .isolate import *
 from .isomorphism import *
 from .link_analysis import *
+from .link_prediction import *
 from .lowest_common_ancestors import *
 from .operators import *
 from .reciprocity import *
@@ -22,4 +24,6 @@ from .smetric import *
 from .structuralholes import *
 from .tournament import *
 from .traversal import *
+from .tree import *
 from .triads import *
+from .wiener import *

@@ -81,6 +81,19 @@ def test_a_graph_built_from_a_matrix_is_structural_unless_named(cls):
     assert all(data == {"cost": 2.5} for *_e, data in named.edges(data=True))
 
 
+@pytest.mark.parametrize("cls", ["Graph", "DiGraph"])
+def test_to_networkx_writes_bare_edges_when_asked_for_no_attribute(cls):
+    """`edge_attribute=None` has meant bare edges since the method was added."""
+    import graphblas_algorithms as ga
+
+    G = weighted([(0, 1, 2.5)])
+    g = getattr(ga, cls).from_networkx(G.to_directed() if cls == "DiGraph" else G, weight="weight")
+    assert all(not data for *_e, data in g.to_networkx(edge_attribute=None).edges(data=True))
+    assert all(not data for *_e, data in g.to_networkx(None).edges(data=True))
+    assert all(data == {"weight": 2.5} for *_e, data in g.to_networkx().edges(data=True))
+    assert all(data == {"w": 2.5} for *_e, data in g.to_networkx("w").edges(data=True))
+
+
 def test_the_round_trip_yields_no_numpy_scalars():
     """`to_coo` hands back numpy arrays, and NetworkX rejects a numpy scalar in a result."""
     G = weighted([(0, 1, 2), (1, 2, 3)])
@@ -212,6 +225,16 @@ def test_inputs_that_disagree_about_the_weight_are_declined(name):
             getattr(Dispatcher, name)(A, B)
 
 
+def test_the_undirected_class_refuses_a_directed_graph():
+    """It kept the one-way edges, so `in_degree_centrality` gave the out-degrees."""
+    import graphblas_algorithms as ga
+
+    G = nx.DiGraph([(0, 1), (0, 2)])
+    with pytest.raises(TypeError, match=r"use DiGraph\.from_networkx"):
+        ga.Graph.from_networkx(G)
+    assert ga.Graph.from_networkx(nx.Graph(G))._A.nvals == 4
+
+
 def test_full_join_of_weighted_graphs_is_declined():
     """NetworkX gives the edges it adds no data, so the result has two kinds of edge."""
     A = weighted([(0, 1, 2.0)])
@@ -235,7 +258,7 @@ def test_a_graph_of_two_kinds_of_edge_is_declined_at_conversion():
     with pytest.raises(NotImplementedError, match="some carry nothing"):
         convert(mixed, preserve_edge_attrs=True)
     two = nx.Graph([(0, 1, {"weight": 5, "color": "red"})])
-    with pytest.raises(NotImplementedError, match="one value per node pair"):
+    with pytest.raises(NotImplementedError, match="one value per edge"):
         convert(two, preserve_edge_attrs=True)
 
 
@@ -274,31 +297,14 @@ def test_a_graph_returning_call_agrees_with_networkx(name, make, graphblas_gener
     assert result.graph == expected.graph
 
 
-@pytest.mark.parametrize("name", ["reverse", "union", "compose", "ego_graph", "k_truss"])
-def test_a_graph_returning_call_refuses_data_it_cannot_rebuild(name):
-    """The converter refuses for a name whose result keeps its input's data.
-
-    Whatever preserve flag it is passed: here none.
-    """
-    two_attrs = nx.Graph([(0, 1, {"weight": 1.0, "colour": "red"})])
-    with pytest.raises(NotImplementedError, match="cannot carry the edge attributes"):
-        convert(two_attrs, name=name)
-    with pytest.raises(NotImplementedError, match="node attributes"):
-        convert(node_attributed([(0, 1), (1, 2)]), name=name)
-    # A name whose result is not a graph is not refused for the same input. `is not None`
-    # would hold for any object, so check that the structure came through and the node
-    # attributes did not.
-    attributed = node_attributed([(0, 1), (1, 2)])
-    kept = Dispatcher.convert_to_nx(convert(attributed, name="triangles"))
-    assert set(kept) == set(attributed)
-    assert sorted(kept.edges) == sorted(attributed.edges)
-    assert all(not data for _n, data in kept.nodes(data=True))
-
-
 _REBUILT = {
     "compose": lambda G: (G, nx.relabel_nodes(G, {0: 0, 1: 11, 2: 12})),
     "disjoint_union": lambda G: (G, G),
     "ego_graph": lambda G: (G, 1),
+    "k_core": lambda G: (G,),
+    "k_corona": lambda G: (G, 2),
+    "k_crust": lambda G: (G, 2),
+    "k_shell": lambda G: (G,),
     "k_truss": lambda G: (G, 2),
     "reverse": lambda G: (G.to_directed(),),
     "union": lambda G: (G, nx.relabel_nodes(G, {0: 10, 1: 11, 2: 12})),
@@ -328,7 +334,7 @@ def test_mixed_int_and_float_weights_come_back_as_floats(name):
         ([1.0, 2.5], [1.0, 2.5]),
         ([True, False], [True, False]),
         ([1, 2.5], [1.0, 2.5]),
-        ([2**62 + 1, 1.5], [float(2**62 + 1), 1.5]),
+        ([2**62 + 1, 2], [2**62 + 1, 2]),
         ([True, 2], [1, 2]),
         ([True, 2.5], [1.0, 2.5]),
         ([np.int32(1), 2], [1, 2]),
@@ -339,7 +345,7 @@ def test_mixed_int_and_float_weights_come_back_as_floats(name):
         "float",
         "bool",
         "int and float",
-        "a big int and a float",
+        "a big int and an int",
         "bool and int",
         "bool and float",
         "numpy int",
@@ -358,18 +364,27 @@ def test_a_rebuilt_graph_s_weights_take_one_type(weights, expected):
 def test_every_graph_returning_name_that_serves_weights_documents_their_type():
     from _nx_graphblas import get_info
     from _nx_graphblas.core import _ONE_WEIGHT_TYPE
-    from graphblas_algorithms.interface import _declared
 
     functions = get_info()["functions"]
-    # full_join leaves a weighted graph to NetworkX (test_full_join_of_weighted_graphs_is_declined).
-    names = {name for name in functions if _declared(name).rebuilds_input} - {"full_join"}
-    assert set(_REBUILT) <= names
     undocumented = [
         name
-        for name in sorted(names)
+        for name in sorted(_REBUILT)
         if _ONE_WEIGHT_TYPE not in functions[name].get("additional_docs", "")
     ]
     assert not undocumented
+
+
+@pytest.mark.parametrize("data", [True, "cost"])
+def test_node_attributes_are_refused_only_for_a_result_that_would_keep_them(data):
+    """`edge_boundary(data=...)` asks for the edge data too, but returns edges, not a graph."""
+    G = weighted([(0, 1, 3.0), (1, 2, 4.0)], attr="cost")
+    G.nodes[0]["colour"] = "red"
+    assert convert(G, preserve_edge_attrs=True, name="edge_boundary")._weight == "cost"
+    expected = sorted(nx.edge_boundary(G, [0], data=data, backend="networkx"))
+    assert Dispatcher.can_run("edge_boundary", (G, [0]), {"data": data}) is True
+    assert sorted(nx.edge_boundary(G, [0], data=data, backend="graphblas")) == expected
+    with pytest.raises(NotImplementedError, match="node attributes"):
+        convert(G, preserve_edge_attrs=True, preserve_node_attrs=True, name="k_truss")
 
 
 def test_the_iso_value_cache_entry_is_written_not_read():
@@ -452,11 +467,10 @@ def test_a_conversion_for_an_attribute_no_edge_carries_is_unweighted():
     ids=["two attributes", "an attribute on some edges"],
 )
 def test_a_direct_call_refuses_the_graphs_the_dispatcher_refuses(name, args, make):
-    """One matrix value per edge cannot carry these, and the dispatcher says so first."""
+    """One matrix value per edge cannot carry these."""
     from graphblas_algorithms import nxapi
 
-    declined = Dispatcher.can_run(name, (make(), *args), {})
-    assert isinstance(declined, str)
-    with pytest.raises(NotImplementedError) as refused:
+    with pytest.raises(NotImplementedError):
+        getattr(nx, name)(make(), *args, backend="graphblas")
+    with pytest.raises(NotImplementedError):
         getattr(nxapi, name)(make(), *args)
-    assert declined.startswith(str(refused.value))

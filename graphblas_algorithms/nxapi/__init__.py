@@ -6,6 +6,7 @@ from .components import *
 from .core import *
 from .cuts import *
 from .dag import *
+from .distance_measures import *
 from .dominating import *
 from .efficiency_measures import *
 from .generators import *
@@ -13,6 +14,7 @@ from .isolate import *
 from .isomorphism import fast_could_be_isomorphic, faster_could_be_isomorphic
 from .linalg import *
 from .link_analysis import *
+from .link_prediction import *
 from .lowest_common_ancestors import *
 from .operators import *
 from .reciprocity import *
@@ -22,8 +24,10 @@ from .simple_paths import *
 from .smetric import *
 from .structuralholes import *
 from .traversal import *
+from .tree import *
 from .triads import *
 from .tournament import is_tournament
+from .wiener import *
 
 from . import centrality
 from . import cluster
@@ -34,8 +38,10 @@ from . import generators
 from . import isomorphism
 from . import linalg
 from . import link_analysis
+from . import link_prediction
 from . import lowest_common_ancestors
 from . import operators
 from . import shortest_paths
 from . import tournament
 from . import traversal
+from . import tree
