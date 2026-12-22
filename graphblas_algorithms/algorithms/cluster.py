@@ -1,6 +1,6 @@
 import numpy as np
 from graphblas import Matrix, Vector, binary, replace, select, unary
-from graphblas.semiring import plus_first, plus_pair, plus_second, plus_times
+from graphblas.semiring import any_pair, plus_first, plus_pair, plus_second, plus_times
 
 __all__ = [
     "average_clustering",
@@ -183,20 +183,33 @@ def _average(c, count_zeros, mask):
     return val / c.size
 
 
+def _offdiag_transpose(G):
+    """The transpose of the property "offdiag"."""
+    if not G.is_directed():
+        return G.get_property("offdiag")
+    AT, has_self_edges = G.get_properties("AT has_self_edges")
+    return select.offdiag(AT).new(name="offdiag_T") if has_self_edges else AT
+
+
 def single_square_clustering(G, idx):
+    """`square_clustering` of one node, as a number."""
     A, degrees = G.get_properties("offdiag degrees-")  # a square has four distinct nodes
     deg = degrees.get(idx, 0)
     if deg <= 1:
         return 0
     # P2 from https://arxiv.org/pdf/2007.11111.pdf; we'll also use it as scratch
     v = A[idx, :].new(name="v")
-    p2 = plus_pair(v @ A).new(name="p2")
+    p2 = plus_pair(v @ _offdiag_transpose(G)).new(name="p2")
     del p2[idx]
     # Denominator is thought of as the total number of squares that could exist.
     # We use the definition from https://arxiv.org/pdf/0710.0117v1.pdf (equation 2).
     #
     # (1) Subtract 1 for each edge where u-w or w-u are connected (which would make triangles)
     denom = -plus_first(p2 @ v).get(0)
+    if G.is_directed():
+        near = any_pair[bool](v @ A).new(name="near")
+        near(v.S) << True
+        p2 = p2.dup(mask=near.S)
     # Numerator: number of squares
     # Based on https://arxiv.org/pdf/2007.11111.pdf (sigma_12, c_4)
     p2(binary.times) << p2 - 1
@@ -211,12 +224,16 @@ def single_square_clustering(G, idx):
     # (4) Subtract the number of squares
     denom -= squares
     # And we're done!
-    return squares / denom
+    return squares / denom if denom > 0 else 0
 
 
 def square_clustering(G, node_ids=None):
-    # Warning: only tested on undirected graphs.
-    # Also, it may use a lot of memory, because we compute `P2 = A @ A.T`
+    """The share of the possible squares at each node that exist; no entry where that is 0.
+
+    In a directed graph the neighbors of a node are its successors, and the corner opposite a
+    node has to be one or two steps from it.
+    """
+    # It may use a lot of memory, because we compute `P2 = A @ A.T`
     #
     # Pseudocode:
     #   P2(~degrees.diag().S) = plus_pair(A @ A.T)
@@ -231,11 +248,12 @@ def square_clustering(G, node_ids=None):
     if node_ids is not None:
         v = Vector.from_coo(node_ids, True, size=degrees.size)
         Asubset = binary.second(v & A).new(name="A_subset")
+        AT = _offdiag_transpose(G)
     else:
         Asubset = A
-        A = A.T
+        AT = _offdiag_transpose(G) if G.is_directed() else A.T
     D = degrees.diag(name="D")
-    P2 = plus_pair(Asubset @ A).new(mask=~D.S, name="P2")
+    P2 = plus_pair(Asubset @ AT).new(mask=~D.S, name="P2")
 
     # Denominator is thought of as the total number of squares that could exist.
     # We use the definition from https://arxiv.org/pdf/0710.0117v1.pdf (equation 2).
@@ -246,6 +264,13 @@ def square_clustering(G, node_ids=None):
     D << binary.first(P2 & Asubset)
     neg_denom = D.reduce_rowwise().new(name="neg_denom")
     del D
+    if G.is_directed():
+        # Two nodes may share successors with neither within two steps of the other
+        P2 << select.valuegt(P2, 1)
+        near = any_pair[bool](Asubset @ A).new(mask=P2.S, name="near")
+        near(binary.lor) << binary.pair[bool](P2 & Asubset)
+        P2 << P2.dup(mask=near.S)
+        del near
 
     # Numerator: number of squares
     # Based on https://arxiv.org/pdf/2007.11111.pdf (sigma_12, c_4)
@@ -268,6 +293,9 @@ def square_clustering(G, node_ids=None):
 
     # (4) Subtract the number of squares
     denom(binary.minus) << binary.plus(neg_denom & squares)
+
+    # In a directed graph this can be 0 or less at a node that has squares
+    denom << select.valuegt(denom, 0)
 
     # And we're done!  This result does not include 0s
     return (squares / denom).new(name="square_clustering")
