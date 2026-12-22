@@ -1,5 +1,6 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
+from graphblas_algorithms.classes.graph import Graph
 
 from ._utils import can_run
 from .exception import ExceededMaxIterations, NodeNotFound
@@ -10,7 +11,7 @@ __all__ = ["simrank_similarity"]
 def _no_weights_lost(bound):
     # NetworkX reads "weight", but does not declare it, so a conversion leaves it behind.
     G = bound["G"]
-    if hasattr(G, "_adj") and any(w != 1 for *_, w in G.edges(data="weight", default=1)):
+    if not isinstance(G, Graph) and any(w != 1 for *_, w in G.edges(data="weight", default=1)):
         return 'a NetworkX graph with an edge "weight" other than 1 is not supported'
     return None
 
