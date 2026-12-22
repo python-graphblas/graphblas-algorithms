@@ -11,10 +11,11 @@ _ADVICE = (
 )
 
 
-def as_graph(G):
+def as_graph(G, *, values=True):
     """`G` as the algorithms read it: a Matrix as a DiGraph, `G[i, j]` being the edge i -> j.
 
     The values are the weights to use: 1 for a graph without a weight, whatever its Matrix holds.
+    An algorithm that never reads them passes `values=False`, and gets `G` as it is.
     """
     if isinstance(G, TransposedMatrix):  # `A.T`, the edges the other way round
         G = G.new()
@@ -22,7 +23,7 @@ def as_graph(G):
         G = DiGraph(G)
     elif not isinstance(G, Graph):
         raise TypeError(f"Expected a Graph, a DiGraph or a graphblas Matrix; got {type(G)}")
-    return drop_unrequested_values(G, G._weight)
+    return drop_unrequested_values(G, G._weight) if values else G
 
 
 def check_real(x, name):
