@@ -8,7 +8,7 @@ from graphblas_algorithms.algorithms.detours import detour_lengths
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from .exception import NetworkXUnbounded, NodeNotFound
+from .exception import NodeNotFound
 
 __all__ = ["bridges", "has_bridges", "local_bridges"]
 
@@ -24,7 +24,7 @@ def _bridges(G, root):
     us, _, edges = _edges(G, algorithms.bridges(G))
     if root is None:
         return list(edges)
-    if root not in G._key_to_id:
+    if root not in G:
         raise NodeNotFound(f"Root node {root} is not in graph")
     labels = component_labels(G._A)
     inside = labels[us] == labels[G._key_to_id[root]]
@@ -51,14 +51,13 @@ def local_bridges(G, with_span=True, weight=None):
     if not with_span:
         yield from _edges(G, L)[2]
         return
+    if weight is not None and L.nvals and G.get_property("min_element+").get() < 0:
+        raise ValueError("Contradictory paths found:", "negative weights?")
     B = algorithms.bridges(G)
     # No path avoids a bridge, and to search for one takes the longest.
     for u, v in _edges(G, L.dup(mask=B.S))[2]:
         yield u, v, math.inf
     us, vs, edges = _edges(G, L.dup(mask=~B.S))
     spans = detour_lengths(G, us, vs, weighted=weight is not None)
-    try:
-        for (u, v), span in zip(edges, spans, strict=True):
-            yield u, v, span
-    except algorithms.exceptions.Unbounded as e:
-        raise NetworkXUnbounded(*e.args) from e
+    for (u, v), span in zip(edges, spans, strict=True):
+        yield u, v, span

@@ -72,8 +72,13 @@ def test_local_bridges_with_a_negative_or_nan_weight():
     G = nx.cycle_graph(5)
     nx.set_edge_attributes(G, 1.0, "weight")
     G[0][1]["weight"] = -1.0
-    with pytest.raises(nx.NetworkXUnbounded):
+    with pytest.raises(ValueError, match="Contradictory paths found"):
         list(nx.local_bridges(ga.Graph.from_networkx(G, weight="weight"), weight="weight"))
+    P = nx.Graph(
+        [(0, 1, {"weight": 1}), (1, 2, {"weight": -1})]
+    )  # only bridges, to search for none
+    with pytest.raises(ValueError, match="Contradictory paths found"):
+        list(nx.local_bridges(ga.Graph.from_networkx(P, weight="weight"), weight="weight"))
     G[0][1]["weight"] = math.nan
     spans = list(nx.local_bridges(ga.Graph.from_networkx(G, weight="weight"), weight="weight"))
     assert len(spans) == 5
@@ -122,8 +127,9 @@ def test_no_edges(n):
 
 def test_errors():
     G = ga.Graph.from_networkx(nx.path_graph(3))
-    with pytest.raises(nx.NodeNotFound):
-        list(nx.bridges(G, root=7))
+    for root in (7, [0]):
+        with pytest.raises(nx.NodeNotFound):
+            list(nx.bridges(G, root=root))
     D = ga.DiGraph.from_networkx(nx.path_graph(3, create_using=nx.DiGraph))
     for func in (nx.has_bridges, nx.is_biconnected):
         with pytest.raises(nx.NetworkXNotImplemented):
