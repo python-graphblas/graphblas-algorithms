@@ -23,6 +23,7 @@ _NOT_EXTRA = {
 # The generated files list them on every version, so they do not depend on which NetworkX ran
 # the generators; an older NetworkX never asks this backend for a name it does not have.
 _ADDED_IN = {
+    "butterflies": "3.7",
     "is_cover": "3.7",
     "overlapping_modularity": "3.7",
 }
@@ -108,6 +109,7 @@ _ADDITIONAL_DOCS = {
         "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
         "`sort_neighbors` is left to NetworkX."
     ),
+    "butterflies": "Self-loops are ignored.",
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
     "color": "Returns a two-coloring that may differ from NetworkX's.",
@@ -142,6 +144,7 @@ _ADDITIONAL_DOCS = {
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _USEBOUNDS,
     "radius": _USEBOUNDS,
+    "robins_alexander_clustering": "Self-loops are ignored. Directed graphs are not supported.",
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "topological_generations": _CHANGES,
     "topological_sort": _CHANGES,
