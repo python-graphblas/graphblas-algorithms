@@ -7,6 +7,7 @@ from .classes import *
 from .cluster import *
 from .community import *
 from .components import *
+from .convert_matrix import *
 from .core import *
 from .cuts import *
 from .cycles import *

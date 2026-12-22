@@ -42,6 +42,9 @@ def rounds(request, monkeypatch):
     """How many rounds a search takes before SciPy's Dijkstra takes over."""
     module = ga.algorithms.shortest_paths.weighted
     monkeypatch.setattr(module, "_MOST_ROUNDS", request.param)
+    # So that a search takes some of the nodes, from some of the sources
+    monkeypatch.setattr(module, "_MOST_LENGTHS", 30)
+    monkeypatch.setattr(module, "_LEAST_NODES", 3)
 
 
 @pytest.mark.usefixtures("rounds")
@@ -95,6 +98,21 @@ def test_integers_too_large_for_a_float_stay_exact():
     assert nx.dijkstra_path_length(H, 0, 3) == 2**54 + 1
 
 
+@pytest.mark.usefixtures("rounds")
+def test_a_sum_that_overflows_is_an_infinite_length():
+    """The node is reached all the same."""
+    G = nx.path_graph(40)
+    nx.set_edge_attributes(G, {(u, v): 1e308 if u else 1.0 for u, v in G.edges}, "weight")
+    G.add_node("apart")
+    H = ga.Graph.from_networkx(G, weight="weight")
+    want = dict(nx.all_pairs_dijkstra_path_length(G))
+    assert {u: dict(d) for u, d in nx.all_pairs_dijkstra_path_length(H)} == want
+    assert dict(nx.single_source_dijkstra_path_length(H, 0)) == want[0]
+    assert nx.dijkstra_path_length(H, 0, 39) == INF
+    with pytest.raises(nx.NetworkXNoPath):
+        nx.dijkstra_path_length(H, 0, "apart")
+
+
 def test_a_long_path():
     """Past the rounds of Bellman-Ford, with the numbers the default allows."""
     G = nx.path_graph(300)
@@ -125,6 +143,38 @@ def test_a_negative_weight_without_a_negative_cycle(cutoff):
             for v, x in d.items():
                 nearest[v] = min(x, nearest.get(v, 0))
         assert dict(nx.multi_source_dijkstra_path_length(H, list(G))) == nearest
+
+
+@pytest.mark.parametrize("dtype", ["INT64", "FP64", "FP32"])
+@pytest.mark.parametrize("cutoff", [None, 0.9])
+@pytest.mark.parametrize("least_nodes", [1, 4, 256])
+def test_batched_lengths_are_the_same_to_the_last_bit(monkeypatch, dtype, cutoff, least_nodes):
+    """Betweenness and the Floyd-Warshall predecessors compare sums of them for equality."""
+    module = ga.algorithms.shortest_paths.weighted
+    monkeypatch.setattr(module, "_LEAST_NODES", least_nodes)
+    for seed in range(20):
+        _, H = random_graph(seed, [1, 2, 3] if dtype == "INT64" else [0.1, 0.2, 0.3, 0.7])
+        H = type(H)(H._A.dup(dtype), key_to_id=H._key_to_id, weight="weight")
+        sources = [*H][::-2] * 2
+        for nodes in (None, sources):
+            results = []
+            for rounds in (1, 1000):
+                monkeypatch.setattr(module, "_MOST_ROUNDS", rounds)
+                results.append(module.bellman_ford_path_lengths(H, nodes, cutoff=cutoff))
+            assert results[0].isequal(results[1], check_dtype=True)
+
+
+def test_lengths_in_a_dtype_that_cuts_the_weights(monkeypatch):
+    """Each weight is cut to an integer, however many edges the path has."""
+    G = nx.path_graph(5)
+    nx.set_edge_attributes(G, 1.75, "weight")
+    G.edges[0, 1]["weight"] = 1.5
+    H = ga.Graph.from_networkx(G, weight="weight")
+    module = ga.algorithms.shortest_paths.weighted
+    for rounds in (1, 32):
+        monkeypatch.setattr(module, "_MOST_ROUNDS", rounds)
+        D = ga.algorithms.floyd_warshall(H, is_weighted=True, dtype=int)
+        assert D[0, :].new().to_coo()[1].tolist() == [0, 1, 2, 3, 4]
 
 
 def test_errors():

@@ -31,6 +31,7 @@ from .neighborhood import *
 from .operators import *
 from .reciprocity import *
 from .regular import *
+from .resistance import *
 from .richclub import *
 from .selfloops import *
 from .shortest_paths import *
