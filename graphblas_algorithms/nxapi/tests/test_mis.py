@@ -27,6 +27,8 @@ def test_errors():
             nx.maximal_independent_set(graph, [1, 2], backend="graphblas")
         with pytest.raises(nx.NetworkXUnfeasible, match="9} is not a subset of the nodes"):
             nx.maximal_independent_set(graph, [9], backend="graphblas")
+    with pytest.raises(nx.NetworkXUnfeasible, match="0} is not an independent set"):
+        nx.maximal_independent_set(ga.Graph.from_networkx(nx.Graph([(0, 0)])), [0])
     with pytest.raises(nx.NetworkXNotImplemented):
         nx.maximal_independent_set(ga.DiGraph.from_networkx(nx.DiGraph(G)))
 

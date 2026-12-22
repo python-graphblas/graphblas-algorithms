@@ -34,8 +34,8 @@ def greedy_color(G, strategy="largest_first", interchange=False):
         raise NetworkXError(f"strategy must be callable or a valid string. {strategy} not valid.")
     # NetworkX looks only along the edges out of a node, and so gives neighbors the same color
     H = G.to_undirected() if G.is_directed() else G
-    # NetworkX's first strategy gives the same answer each time, and its second never takes a seed
-    largest_first = strategy is not _RANDOM
-    seed = 0 if largest_first else draw_seed(None)
-    rv = algorithms.greedy_color(H, largest_first=largest_first, seed=seed)
+    if strategy is _RANDOM:
+        rv = algorithms.greedy_color(H, largest_first=False, seed=draw_seed(None))
+    else:
+        rv = algorithms.greedy_color(H)
     return G.vector_to_nodemap(rv)

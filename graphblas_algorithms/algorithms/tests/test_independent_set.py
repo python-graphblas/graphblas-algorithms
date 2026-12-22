@@ -1,3 +1,5 @@
+from functools import partial
+
 import numpy as np
 import pytest
 from graphblas import Matrix
@@ -41,8 +43,14 @@ def test_the_set_is_independent_and_maximal(G, seed):
 @each_graph
 def test_the_set_has_the_nodes_it_must(G):
     neighbors = _neighbors(G)
+    loop = G.matrix.diag().to_dense(0)
     for node in range(0, len(G), 7):
-        given = [node, *[v for v in range(len(G)) if v != node and v not in neighbors[node]][:1]]
+        if loop[node]:
+            with pytest.raises(ga.exceptions.NotIndependent):
+                ga.maximal_independent_set(G, [node])
+            continue
+        apart = set(range(len(G))) - neighbors[node] - {node} - set(np.flatnonzero(loop).tolist())
+        given = [node, *sorted(apart)[:1]]
         members = set(ga.maximal_independent_set(G, given, seed=node).to_coo()[0].tolist())
         assert members.issuperset(given)
         for v, others in enumerate(neighbors):
@@ -75,23 +83,27 @@ def test_a_color_is_the_smallest_that_no_earlier_neighbor_has(G, seed, largest_f
         assert set(range(color[node])) <= taken
 
 
-def test_the_nodes_with_the_most_neighbors_choose_first():
-    G = _random(1)
+@each_graph
+def test_the_largest_degree_first_and_equals_in_node_order(G):
     neighbors = _neighbors(G)
-    color = ga.greedy_color(G, seed=0).to_dense().tolist()
-    for node, others in enumerate(neighbors):
-        earlier = {color[v] for v in others if len(neighbors[v]) >= len(others)}
-        assert set(range(color[node])) <= earlier
+    loop = G.matrix.diag().to_dense(0).astype(bool)
+    color = {}
+    for node in sorted(range(len(G)), key=lambda v: -len(neighbors[v]) - 2 * loop[v]):
+        taken = {color.get(neighbor) for neighbor in neighbors[node]}
+        color[node] = min(set(range(len(G))) - taken)
+    assert ga.greedy_color(G).to_dense().tolist() == [color[node] for node in range(len(G))]
 
 
 def test_the_center_of_a_star_goes_first_only_if_asked():
     G = GRAPHS["star"]
     first = [ga.greedy_color(G, largest_first=False, seed=seed)[0].get() for seed in range(20)]
     assert set(first) == {0, 1}
-    assert all(ga.greedy_color(G, seed=seed)[0].get() == 0 for seed in range(20))
+    assert ga.greedy_color(G)[0].get() == 0
 
 
-@pytest.mark.parametrize("func", [ga.maximal_independent_set, ga.greedy_color])
+@pytest.mark.parametrize(
+    "func", [ga.maximal_independent_set, partial(ga.greedy_color, largest_first=False)]
+)
 def test_a_seed_or_generator_repeats_the_answer(func):
     G = _random(0)
     answer = func(G, seed=7)

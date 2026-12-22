@@ -28,9 +28,12 @@ def test_neighbors_have_different_colors(strategy, directed):
             assert set(range(color[u])) <= {color[v] for v in neighbors[u]}
 
 
-def test_the_default_strategy_gives_the_same_colors_each_time():
-    H = ga.Graph.from_networkx(nx.gnp_random_graph(50, 0.2, seed=1))
-    assert nx.greedy_color(H) == nx.greedy_color(H)
+def test_the_default_strategy_gives_the_colors_of_networkx():
+    for seed in range(20):
+        G = nx.gnp_random_graph(50, 0.2, seed=seed)
+        G.add_edges_from([(3, 3), (9, 9)])
+        color = nx.greedy_color(ga.Graph.from_networkx(G))
+        assert dict(color) == nx.greedy_color(G, backend="networkx")
 
 
 @pytest.mark.parametrize("strategy", ["DSATUR", "smallest_last", lambda G, colors: list(G)])

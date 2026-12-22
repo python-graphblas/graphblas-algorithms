@@ -1,6 +1,6 @@
 import numpy as np
-from graphblas import Matrix, Vector, agg, binary, replace, unary
-from graphblas.semiring import any_pair, min_second, plus_pair
+from graphblas import Vector, binary, replace, unary
+from graphblas.semiring import any_pair, min_second
 
 from ._helpers import as_undirected_graph
 from .exceptions import NotIndependent
@@ -17,9 +17,10 @@ def maximal_independent_set(G, nodes=(), *, seed=None):
     Parameters
     ----------
     G : Graph
-        Weights and self-loops are ignored.
+        Weights are ignored, and so are self-loops, except at `nodes`.
     nodes : list, optional
-        Nodes that the set must have. NotIndependent is raised if two of them are neighbors.
+        Nodes that the set must have. NotIndependent is raised if two of them are neighbors, or
+        one has a self-loop.
     seed : int or numpy.random.Generator, optional
         The same seed gives the same set.
 
@@ -33,7 +34,7 @@ def maximal_independent_set(G, nodes=(), *, seed=None):
     turn = _turns(draws * (1 + G.get_property("degrees-").to_dense(0)))
     A = G.get_property("offdiag")
     given = G.list_to_vector(nodes)
-    beside = any_pair[bool](A @ given).new()
+    beside = any_pair[bool](G._A @ given).new()
     if (given & beside).new().nvals:
         raise NotIndependent("some of the nodes are neighbors")
     turn = turn.dup(mask=~(given | beside).new().S)
@@ -51,13 +52,12 @@ def greedy_color(G, *, largest_first=True, seed=None):
     Parameters
     ----------
     G : Graph
-        Weights and self-loops are ignored.
+        Weights are not read, and a self-loop only adds to its node's degree.
     largest_first : bool
-        Whether the nodes with the most neighbors go first, which mostly takes fewer colors, or
-        all go in random order.
+        Whether the nodes go by degree, the largest first and equals in node order, which mostly
+        takes fewer colors. Otherwise they go in random order.
     seed : int or numpy.random.Generator, optional
-        For the random order, or that of nodes with equally many neighbors. The same seed gives
-        the same colors.
+        For the random order. The same seed gives the same colors.
 
     Returns
     -------
@@ -65,40 +65,23 @@ def greedy_color(G, *, largest_first=True, seed=None):
         An integer for every node, from 0. At most one more than the largest degree are used.
     """
     G = as_undirected_graph(G, values=False)
-    n = len(G)
-    order = np.random.default_rng(seed).random(n)
     if largest_first:
-        order -= G.get_property("degrees-").to_dense(0)
-    turn = _turns(order).to_dense()
-    # Each edge from the node whose turn is earlier to the later one, so no node is in a cycle.
-    rows, cols, _ = G.get_property("offdiag").to_coo(values=False, sort=False)
-    onward = turn[rows] < turn[cols]
-    later = Matrix.from_coo(rows[onward], cols[onward], True, nrows=n, ncols=n)
-    earlier = later.T.new()
-    color = np.empty(n, np.int64)
-    waiting_for = earlier.reduce_rowwise(agg.count).new(int)
-    ready = np.flatnonzero(waiting_for.to_dense(0) == 0)
-    while ready.size:
-        # A node takes its color once all its earlier neighbors have, and lets the later ones know.
-        node, neighbor, _ = earlier[ready, :].new().to_coo(values=False)
-        color[ready] = _smallest_missing(node, color[neighbor], ready.size)
-        done = Vector.from_coo(ready, True, size=n)
-        fewer = plus_pair[int](done @ later).new()
-        waiting_for(binary.minus) << fewer
-        ready = waiting_for.dup(mask=fewer.S).select("==", 0).new().to_coo(values=False)[0]
-    return Vector.from_dense(color, name="greedy_color")
-
-
-def _smallest_missing(group, number, n_groups):
-    """The smallest number from 0 that is not among the numbers of each group."""
-    top = int(number.max(initial=0)) + 1
-    group, number = np.divmod(np.unique(group.astype(np.int64) * top + number), top)
-    counts = np.bincount(group, minlength=n_groups)
-    # A group's numbers now ascend, so up to the first gap each equals its place.
-    place = np.arange(len(number)) - np.repeat(np.cumsum(counts) - counts, counts)
-    gap = number != place
-    np.minimum.at(counts, group[gap], place[gap])
-    return counts
+        with_loop, without = (G.get_property(f"degrees{sign}").to_dense(0) for sign in "+-")
+        order = np.argsort(without - 2 * with_loop, kind="stable")  # a loop has two ends
+    else:
+        order = np.random.default_rng(seed).permutation(len(G))
+    # One node at a time. Coloring all at once whose earlier neighbors are done is no faster on most
+    # graphs, and a thousand times slower on a long path.
+    indptr, indices, _ = G._A.to_csr()
+    color = [-1] * len(G)
+    rows = zip(order.tolist(), indptr[order].tolist(), indptr[order + 1].tolist(), strict=True)
+    for node, start, stop in rows:
+        taken = {color[neighbor] for neighbor in indices[start:stop].tolist()}
+        number = 0
+        while number in taken:
+            number += 1
+        color[node] = number
+    return Vector.from_dense(np.array(color, np.int64), name="greedy_color")
 
 
 def _turns(order):

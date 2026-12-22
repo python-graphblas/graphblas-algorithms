@@ -26,8 +26,8 @@ from .linalg import *
 from .link_analysis import *
 from .link_prediction import *
 from .lowest_common_ancestors import *
-from .mis import *
 from .matching import *
+from .mis import *
 from .moral import *
 from .operators import *
 from .reciprocity import *

@@ -376,7 +376,7 @@ _additional_docs = {
     "laplacian_centrality": "Directed graphs are not supported.\n\nWith negative weights, values may differ from NetworkX's.",
     "local_bridges": "Results may be in a different order from NetworkX's.",
     "local_reaching_centrality": "``weight`` is not supported.",
-    "maximal_independent_set": "The same ``seed`` does not give the same set as NetworkX. Self-loops are ignored.",
+    "maximal_independent_set": "The same ``seed`` does not give the same set as NetworkX.",
     "maximum_spanning_edges": "With ``data``, edge data is limited to one numeric attribute, present on every edge.\n\nAmong several maximum spanning trees, the one returned may differ from NetworkX's.\n\nResults may be in a different order from NetworkX's.",
     "maximum_spanning_tree": "Edge data is limited to one numeric attribute, present on every edge.\n\nAmong several maximum spanning trees, the one returned may differ from NetworkX's.",
     "minimum_spanning_edges": "With ``data``, edge data is limited to one numeric attribute, present on every edge.\n\nAmong several minimum spanning trees, the one returned may differ from NetworkX's.\n\nResults may be in a different order from NetworkX's.",

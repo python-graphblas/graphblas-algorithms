@@ -193,9 +193,9 @@ They fit together. Find communities, see how good they are, and how they connect
 >>> source = [0, 0, 1, 2, 3, 3, 4]
 >>> target = [1, 2, 2, 3, 4, 5, 5]
 >>> G = ga.Graph.from_coo(source, target)
->>> labels = ga.label_propagation(G)
+>>> labels = ga.label_propagation(G, seed=0)
 >>> labels.to_dense()
-array([0, 0, 0, 2, 2, 2])
+array([0, 0, 0, 3, 3, 3])
 >>> round(ga.modularity(G, labels), 3)
 0.357
 >>> between = ga.contract(G, labels)

@@ -13,14 +13,12 @@ __all__ = [
 ]
 
 
-def _communities(G, weight, ties, seed):
+def _communities(G, weight, ties, seed=None):
     # Not later, when a set is read, so that NetworkX can still answer for its own graphs
     try:
-        labels = algorithms.settled_label_propagation(
-            G, weighted=weight is not None, ties=ties, seed=seed
-        )
+        labels = algorithms.label_propagation(G, weighted=weight is not None, ties=ties, seed=seed)
     except ValueError as e:
-        raise NotImplementedError("Negative weights are not supported") from e
+        raise NotImplementedError(str(e)) from e
     return node_sets(G, labels.to_dense())
 
 
@@ -49,5 +47,4 @@ def fast_label_propagation_communities(G, *, weight=None, seed=None):
 @not_implemented_for("directed")
 def label_propagation_communities(G):
     G = to_undirected_graph(G)
-    # NetworkX's gives the same answer each time
-    return list(_communities(G, None, "largest", 0))
+    return list(_communities(G, None, "largest"))

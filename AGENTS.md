@@ -101,9 +101,9 @@ In a wrapper:
 ## Adding a function NetworkX lacks
 
 It goes in `algorithms/` alone, and users call it as `ga.<name>`. Put it in the module for its subject, or
-in a new one that `algorithms/__init__.py` star-imports. `label_propagation` is a small example to copy:
-`algorithms/community/label_propagation.py` and `algorithms/tests/test_label_propagation.py`. Do not copy
-the function beside yours instead: one that serves NetworkX may take only our graphs, not a Matrix.
+in a new one that `algorithms/__init__.py` star-imports. `component_labels` is a small example to copy:
+`algorithms/components/labels.py` and `algorithms/tests/test_component_labels.py`. Do not copy the
+function beside yours instead: one that serves NetworkX may take only our graphs, not a Matrix.
 
 - Start with `G = as_graph(G)` from `algorithms/_helpers.py`, which also accepts a plain Matrix, as a
   directed graph. If only undirected graphs have an answer, use `as_undirected_graph`. Pass
