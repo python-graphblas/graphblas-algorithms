@@ -8,6 +8,7 @@ from graphblas.semiring import any_pair, min_plus
 
 from .._bfs import walk, walk_each
 from .._helpers import checked_sum_type
+from ..components._labels import strong_component_labels
 from ..exceptions import NoPath, Unbounded
 from ._hop_counts import equal_weight
 from ._parents import find_parents, in_tree_order
@@ -510,21 +511,25 @@ def negative_edge_cycle(G):
 
     No path through such a cycle is the shortest one. A negative self-loop is one, and so is a
     negative edge of an undirected graph, which can be walked back and forth. Edges with a weight of
-    NaN are not used.
+    NaN or inf are not used.
     """
     # TODO: use a heuristic to try to stop early
-    G = without_nan(G)
-    if G.is_directed():
-        deg = "total_degrees-"
-    else:
-        deg = "degrees-"
-    A, degrees, has_negative_diagonal, has_negative_edges = G.get_properties(
-        f"offdiag {deg} has_negative_diagonal has_negative_edges-"
-    )
-    if has_negative_diagonal:
+    G = without_nan_and_inf(G)
+    if G.get_property("has_negative_diagonal"):
         return True
-    if not has_negative_edges:
+    if not G.get_property("has_negative_edges-"):
         return False
+    if not G.is_directed():
+        return True
+    A, degrees = G.get_properties("offdiag total_degrees-")
+    if G.get_property("min_element-").get() == -np.inf:
+        # A length of -inf gets no shorter, so look for a cycle through such an edge first. If
+        # there is none, no cycle has one.
+        tails, heads, _ = select.valueeq(A, -np.inf).new().to_coo(values=False)
+        labels = strong_component_labels(A)
+        if (labels[tails] == labels[heads]).any():
+            return True
+        return negative_edge_cycle(type(G)(select.valuegt(A, -np.inf).new(), weight=G._weight))
     dtype = _length_dtype(G, A)
     n = A.nrows
     # Begin from every node that has edges
