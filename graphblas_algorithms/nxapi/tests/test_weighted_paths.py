@@ -212,6 +212,13 @@ def test_all_pairs_with_negative_weights_search_once(monkeypatch):
         nx.johnson(G)
 
 
+def test_all_pairs_with_a_weight_of_minus_inf():
+    A = gb.Matrix.from_coo([0, 1, 3], [1, 2, 4], [-INF, 1, 2], nrows=5, ncols=5)
+    paths = dict(nx.all_pairs_bellman_ford_path(ga.DiGraph(A, weight="weight")))
+    assert paths[0] == {0: [0], 1: [0, 1], 2: [0, 1, 2]}
+    assert paths[3] == {3: [3], 4: [3, 4]}
+
+
 def test_no_length_where_inf_follows_minus_inf():
     A = gb.Matrix.from_coo([0, 1], [1, 2], [-INF, INF], nrows=9, ncols=9)
     G = ga.DiGraph(A)
