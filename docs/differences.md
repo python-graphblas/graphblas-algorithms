@@ -23,9 +23,10 @@ last bit. Compare them with a tolerance:
 True
 ```
 
-If all the weights of a graph are `np.float32`, NetworkX adds them in 32 bits, where 0.1 + 0.2 is equal to 0.3.
-Here they are added in 64 bits, where it is not. So two paths may tie in NetworkX and not here, and a cutoff or
-`nx.center` may give other nodes. Python's own floats are added in 64 bits in both.
+If all the weights of a graph are `np.float32`, NetworkX adds them in 32 bits and we add them in 64. Two paths
+may tie in NetworkX and not here, and `nx.center` may give other nodes. A cutoff is compared in 64 bits too:
+`np.float32(0.3)` is a little more than 0.3, so `cutoff=0.3` leaves out an edge of that weight, and
+`cutoff=np.float32(0.3)` does not. Python's own floats are added in 64 bits in both.
 
 ## The order of results
 

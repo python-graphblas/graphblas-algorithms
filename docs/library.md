@@ -208,7 +208,7 @@ graph has no weights. There is no `ga.shortest_path` or `ga.dijkstra_path`; this
 
 ## Only in the library
 
-You cannot call these through NetworkX, which has no such function or one that works differently.
+NetworkX has no function like these, or one that takes or returns something else.
 
 | Function                                                                                                 | What it finds                                                    |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
