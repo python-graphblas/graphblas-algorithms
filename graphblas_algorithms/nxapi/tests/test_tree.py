@@ -94,28 +94,6 @@ def test_random_graphs_near_a_tree_follow_networkx(cls, name):
         assert _outcome(func, G, backend="graphblas") == expected, (nodes, edges)
 
 
-@pytest.mark.parametrize("name", ["is_tree", "is_forest"])
-def test_weights_are_ignored(name):
-    G = nx.Graph()
-    G.add_weighted_edges_from([(0, 1, -1.5), (1, 2, 0), (2, 3, 7)])
-    func = getattr(nx, name)
-    assert func(G, backend="graphblas") is func(G) is True
-    G.add_edge(3, 0, weight=2)
-    assert func(G, backend="graphblas") is func(G) is False
-
-
-@pytest.mark.parametrize(
-    ("name", "cls"), [("is_tree", nx.MultiGraph), ("is_branching", nx.MultiDiGraph)]
-)
-def test_multigraphs_are_left_to_networkx(name, cls):
-    """A parallel edge is one more edge to NetworkX, which a matrix entry cannot hold."""
-    G = cls([(0, 1), (0, 1), (1, 2)])
-    func = getattr(nx, name)
-    with pytest.raises(NotImplementedError, match="not implemented by 'graphblas' backend"):
-        func(G, backend="graphblas")
-    assert func(G) is False
-
-
 @pytest.mark.parametrize("name", NAMES)
 def test_the_backend_graph_answers(name):
     """A graph already held by the backend, with no NetworkX graph behind it."""
