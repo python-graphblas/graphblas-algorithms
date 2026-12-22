@@ -78,6 +78,7 @@ _NEGATIVE_EDGES = (
     'NetworkX\'s Dijkstra raises "Contradictory paths found".'
 )
 
+<<<<<<< HEAD
 # The Wiener index and its relatives sum lengths, or terms of them, over each node's targets.
 _LENGTH_SUM_OVERFLOW = (
     "Raises OverflowError rather than add integer weights where the number of nodes times the\n"
@@ -91,6 +92,11 @@ _ECCENTRICITY_BOUNDS = (
     + _NEGATIVE_EDGES
     + "\n"
     + _PATH_OVERFLOW
+=======
+_USEBOUNDS = (
+    "`usebounds` makes no difference: bounds are always used on an undirected graph without\n"
+    "weights or with integer weights, and never elsewhere."
+>>>>>>> land/13
 )
 
 _CORE_SUBGRAPH = (
@@ -102,10 +108,8 @@ _CORE_SUBGRAPH = (
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
     "average_shortest_path_length": (
-        'A `method` other than None, "unweighted", "dijkstra" and "bellman-ford" is left to\n'
-        'NetworkX. Lengths are Bellman-Ford\'s, with `method="dijkstra"` too, so a negative edge\n'
-        "without a negative cycle is answered where NetworkX's Dijkstra raises\n"
-        '"Contradictory paths found".'
+        '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\n'
+        "Negative edges are allowed when there is no negative cycle."
     ),
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
@@ -122,12 +126,13 @@ _ADDITIONAL_DOCS = {
         "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
         "`sort_neighbors` is left to NetworkX."
     ),
-    "center": _ECCENTRICITY_BOUNDS,
+    "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
     "common_neighbor_centrality": (
         "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
     ),
     "cut_size": _SUM_OVERFLOW + ".",
+<<<<<<< HEAD
     "diameter": _ECCENTRICITY_BOUNDS,
     "eccentricity": "A precomputed `sp`, and the null graph, are left to NetworkX.\n"
     + _NEGATIVE_EDGES
@@ -143,6 +148,9 @@ _ADDITIONAL_DOCS = {
         "in node order, then by their second ends in node order, which may differ from the order\n"
         "of `G.edges()`."
     ),
+=======
+    "diameter": _USEBOUNDS,
+>>>>>>> land/13
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
         'cycle is answered where NetworkX\'s Dijkstra raises "Contradictory paths found", and the\n'
@@ -155,7 +163,6 @@ _ADDITIONAL_DOCS = {
     "gutman_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
     "harmonic_centrality": _NEGATIVE_EDGES,
-    "harmonic_diameter": "A precomputed `sp` is left to NetworkX.\n" + _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'
@@ -171,10 +178,15 @@ _ADDITIONAL_DOCS = {
         "memory stays bounded."
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
+<<<<<<< HEAD
     "periphery": _ECCENTRICITY_BOUNDS,
     "radius": _ECCENTRICITY_BOUNDS,
     "schultz_index": 'A graph with a node named "weight" is left to NetworkX.\n'
     + _LENGTH_SUM_OVERFLOW,
+=======
+    "periphery": _USEBOUNDS,
+    "radius": _USEBOUNDS,
+>>>>>>> land/13
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES + "\n" + _LENGTH_SUM_OVERFLOW,

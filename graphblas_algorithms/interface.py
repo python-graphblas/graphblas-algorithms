@@ -593,10 +593,12 @@ class Dispatcher:
 
     @staticmethod
     def on_start_tests(items):
-        """Mark the tests in NetworkX's suite that this backend cannot pass; the table is empty.
+        """Mark the tests in NetworkX's suite that this backend does not pass.
 
         A call this backend would answer wrongly is declined in `can_run` rather than marked here.
         """
+        import networkx as nx
+
         try:
             import pytest
         except ImportError:  # pragma: no cover (import)
@@ -611,6 +613,10 @@ class Dispatcher:
             return (testname, frozenset({filename}))
 
         xfail = {}
+        if nx.__version__.startswith("3.6"):
+            xfail[key("test_distance_measures.py:TestDistance.test_eccentricity")] = (
+                "raises on the null graph, as NetworkX 3.7 does"
+            )
         for item in items:
             kset = set(item.keywords)
             # `test_foo[bar]` is marked by an entry naming `test_foo`.

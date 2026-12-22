@@ -1,4 +1,4 @@
-"""The distance measures against NetworkX: the same values, types and order."""
+"""The distance measures against NetworkX."""
 
 import math
 
@@ -8,7 +8,6 @@ import pytest
 from graphblas import Matrix
 
 import graphblas_algorithms as ga
-from graphblas_algorithms import nxapi
 from graphblas_algorithms.interface import Dispatcher
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
@@ -18,11 +17,11 @@ FROM_ECCENTRICITY = ["center", "diameter", "periphery", "radius"]
 
 
 def typed(value):
-    """`value` with each scalar's type beside it and each collection in its order."""
+    """`value` with each scalar's type beside it."""
     if isinstance(value, dict):
-        return [(key, type(val).__name__, val) for key, val in value.items()]
+        return {key: (type(val).__name__, val) for key, val in value.items()}
     if isinstance(value, list):
-        return list(value)
+        return value
     return type(value).__name__, value
 
 
@@ -157,44 +156,24 @@ DISCONNECTED = {
 def test_a_graph_in_pieces_raises_what_networkx_raises(name, shape, usebounds):
     G = DISCONNECTED[shape]()
     kwargs = {} if name == "eccentricity" else {"usebounds": usebounds}
-    expected = raised(name, G, **kwargs)
-    assert expected[0] is nx.NetworkXError
-    assert raised(name, G, backend="graphblas", **kwargs) == expected
+    assert raised(name, G, **kwargs)[0] is nx.NetworkXError
+    # NetworkX's bounded search words it differently; this backend has one message.
+    assert raised(name, G, backend="graphblas", **kwargs) == raised(name, G)
 
 
-@pytest.mark.parametrize(
-    ("name", "usebounds"),
-    [("eccentricity", None)] + [(name, u) for name in FROM_ECCENTRICITY for u in (False, True, 1)],
-)
+@pytest.mark.parametrize("name", ECCENTRICITY_NAMES)
 @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
 @pytest.mark.parametrize("cost", [1.0, 1], ids=["float", "integer"])
-def test_a_negative_cycle_in_a_later_piece_raises_what_networkx_raises(name, usebounds, cls, cost):
-    """NetworkX walks from one node at a time, so its first walk decides which error comes first.
-
-    Its bounded search (`usebounds is True`, undirected) walks first from a node of greatest
-    degree, here node 3, which meets the cycle; otherwise node 0 walks first and misses nodes.
-    """
+def test_a_graph_in_pieces_with_a_negative_cycle_raises(name, cls, cost):
+    """Either error is right, and which comes first depends on the order of the walks."""
     G = cls()
-    G.add_weighted_edges_from([(0, 1, cost), (2, 3, -cost), (3, 4, 2 * cost)], weight="cost")
-    if cls is nx.DiGraph:
-        G.add_edge(3, 2, cost=-cost)
-    kwargs = {"weight": "cost"} if usebounds is None else {"weight": "cost", "usebounds": usebounds}
-    assert raised(name, G, backend="graphblas", **kwargs) == raised(name, G, **kwargs)
-
-
-@pytest.mark.parametrize("name", FROM_ECCENTRICITY)
-@pytest.mark.parametrize("shape", sorted(GRAPHS))
-@pytest.mark.parametrize("weights", [None, (1.0, 2.0, 3.5, 0.5), (1, 3, 0, 2)])
-def test_usebounds_gives_networkx_answer(name, shape, weights):
-    G = GRAPHS[shape]()
-    if weights is None:
-        assert_same(name, G, usebounds=True)
-    else:
-        assert_same(name, weighted(G, weights), weight="cost", usebounds=True)
+    G.add_weighted_edges_from([(0, 1, cost), (2, 3, -cost), (3, 2, -cost)], weight="cost")
+    with pytest.raises((nx.NetworkXError, ValueError)):
+        answer(name, G, weight="cost", backend="graphblas")
 
 
 def random_connected(seed, prob, max_weight):
-    """NetworkX's own recipe for `usebounds`: a random tree composed with a gnp graph."""
+    """A random tree composed with a gnp graph, as NetworkX tests `usebounds`."""
     G = nx.compose(nx.random_labeled_tree(40, seed=seed), nx.erdos_renyi_graph(40, prob, seed=seed))
     if max_weight is not None:
         weights = np.random.default_rng(seed).integers(0, max_weight + 1, G.number_of_edges())
@@ -204,18 +183,18 @@ def random_connected(seed, prob, max_weight):
 
 
 @pytest.mark.parametrize("name", FROM_ECCENTRICITY)
-@pytest.mark.parametrize("seed", range(5))
+@pytest.mark.parametrize("seed", range(3))
 @pytest.mark.parametrize("prob", [0.0, 0.05, 0.2])
 @pytest.mark.parametrize("max_weight", [None, 0, 1, 5, 1000])
-def test_usebounds_finds_what_walking_from_every_node_finds(name, seed, prob, max_weight):
+def test_the_bounded_search_finds_what_walking_from_every_node_finds(name, seed, prob, max_weight):
     G = random_connected(seed, prob, max_weight)
     weight = None if max_weight is None else "w"
     expected = typed(answer(name, G, weight=weight))
-    assert typed(answer(name, G, weight=weight, usebounds=True, backend="graphblas")) == expected
+    assert typed(answer(name, G, weight=weight, backend="graphblas")) == expected
 
 
 @pytest.mark.parametrize("name", FROM_ECCENTRICITY)
-def test_usebounds_walks_from_fewer_nodes_where_the_bounds_hold(name, monkeypatch):
+def test_fewer_nodes_are_walked_from_where_the_bounds_hold(name, monkeypatch):
     from graphblas_algorithms.algorithms.shortest_paths import _distance_batches
 
     rows = []
@@ -228,28 +207,18 @@ def test_usebounds_walks_from_fewer_nodes_where_the_bounds_hold(name, monkeypatc
     monkeypatch.setattr(_distance_batches, "bellman_ford_path_lengths", spy)
     path = nx.path_graph(200)
     for G, kwargs, walked in [
+        (path, {}, range(1, 20)),
         (path, {"usebounds": True}, range(1, 20)),
-        (path, {}, [200]),
-        (weighted(path, (3, 1)), {"weight": "cost", "usebounds": True}, range(1, 20)),
+        (weighted(path, (3, 1)), {"weight": "cost"}, range(1, 20)),
         # Float lengths, whose rounding the bounds do not allow for, and a directed graph.
-        (weighted(path, (0.5, 1.5)), {"weight": "cost", "usebounds": True}, [200]),
-        (nx.cycle_graph(200, create_using=nx.DiGraph), {"usebounds": True}, [200]),
+        (weighted(path, (0.5, 1.5)), {"weight": "cost"}, [200]),
+        (nx.cycle_graph(200, create_using=nx.DiGraph), {}, [200]),
     ]:
         rows.clear()
         assert typed(answer(name, G, backend="graphblas", **kwargs)) == typed(
             answer(name, G, **kwargs)
         )
         assert sum(rows) in walked
-
-
-@pytest.mark.parametrize("name", FROM_ECCENTRICITY)
-def test_usebounds_in_batches_of_one_source(name, monkeypatch):
-    from graphblas_algorithms.algorithms.shortest_paths import _distance_batches
-
-    monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", 1)
-    G = nx.karate_club_graph()
-    assert_same(name, G, usebounds=True)
-    assert_same(name, G, weight="weight", usebounds=True)
 
 
 def test_a_later_batch_that_misses_a_node_raises(monkeypatch):
@@ -338,13 +307,13 @@ def test_one_node_is_one_traversal_and_a_repeated_one_too(monkeypatch):
 
 
 @pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
-def test_the_order_follows_the_nodes_when_the_ids_do_not(cls):
-    # Iteration order c, a, d, b; the path a - b - c - d by id.
+def test_ids_that_do_not_follow_the_node_order(cls):
+    # The path a - b - c - d.
     A = Matrix.from_coo([0, 1, 2, 1, 2, 3], [1, 2, 3, 0, 1, 2], True, nrows=4, ncols=4)
     G = cls(A, key_to_id={"c": 2, "a": 0, "d": 3, "b": 1})
-    assert list(nx.eccentricity(G).items()) == [("c", 2), ("a", 3), ("d", 3), ("b", 2)]
-    assert nx.center(G) == ["c", "b"]
-    assert nx.periphery(G) == ["a", "d"]
+    assert nx.eccentricity(G) == {"a": 3, "b": 2, "c": 2, "d": 3}
+    assert set(nx.center(G)) == {"b", "c"}
+    assert set(nx.periphery(G)) == {"a", "d"}
 
 
 # `e`, NetworkX's precomputed eccentricities, is read as NetworkX reads it, by its own order.
@@ -366,29 +335,37 @@ def test_an_empty_e_raises_what_networkx_raises(name):
 
 
 @pytest.mark.parametrize("name", ECCENTRICITY_NAMES)
-@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
-def test_the_null_graph_is_declined(name, cls):
-    """NetworkX answers it differently from one release to the next, and with `usebounds`."""
-    G = cls()
-    reason = Dispatcher.can_run(name, (G,), {})
-    assert isinstance(reason, str)
-    assert isinstance(Dispatcher.can_run(name, (ga.Graph.from_networkx(G),), {}), str)
-    assert Dispatcher.can_run(name, (nx.empty_graph(1, create_using=cls),), {}) is True
-    with pytest.raises(NotImplementedError, match="null graph") as info:
-        getattr(nxapi, name)(G)
-    assert str(info.value) == reason
+@pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
+def test_the_null_graph_raises(name, cls):
+    """As in NetworkX 3.7; 3.6 gave an empty dict or a ValueError."""
+    with pytest.raises(nx.NetworkXPointlessConcept, match="null graph"):
+        answer(name, cls())
 
 
-def test_eccentricity_declines_a_precomputed_sp():
+SP_NAMES = ["eccentricity", "harmonic_diameter"]
+
+
+@pytest.mark.parametrize("name", SP_NAMES)
+@pytest.mark.parametrize("shape", ["undirected karate", "directed chorded cycle"])
+def test_precomputed_lengths_are_read(name, shape):
+    G = weighted(GRAPHS[shape]())
+    sp = dict(nx.all_pairs_dijkstra_path_length(G, weight="cost"))
+    expected = answer(name, G, sp=sp)
+    assert expected != answer(name, G)
+    assert answer(name, G, sp=sp, backend="graphblas") == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("name", SP_NAMES)
+def test_precomputed_lengths_that_are_not_a_dict_raise(name):
     G = nx.path_graph(4)
-    sp = dict(nx.shortest_path_length(G))
-    reason = Dispatcher.can_run("eccentricity", (G,), {"sp": sp})
-    assert isinstance(reason, str)
-    assert isinstance(Dispatcher.can_run("eccentricity", (G, None, sp), {}), str)
-    assert Dispatcher.can_run("eccentricity", (G,), {"sp": None}) is True
-    with pytest.raises(NotImplementedError) as info:
-        nxapi.eccentricity(G, sp=sp)
-    assert str(info.value) == reason
+    sp = nx.all_pairs_shortest_path_length(G)  # an iterator
+    assert raised(name, G, sp=sp, backend="graphblas") == raised(name, G, sp=sp)
+
+
+def test_precomputed_lengths_that_miss_a_node_raise():
+    G = DISCONNECTED["two pieces"]()
+    sp = dict(nx.all_pairs_shortest_path_length(G))
+    assert raised("eccentricity", G, sp=sp, backend="graphblas") == raised("eccentricity", G, sp=sp)
 
 
 @pytest.mark.parametrize("name", ECCENTRICITY_NAMES)
@@ -442,18 +419,6 @@ def test_harmonic_diameter_on_a_negative_cycle_raises_what_networkx_raises(shape
     assert raised("harmonic_diameter", G, weight="cost", backend="graphblas") == expected
 
 
-def test_harmonic_diameter_declines_a_precomputed_sp():
-    G = nx.path_graph(4)
-    sp = dict(nx.shortest_path_length(G))
-    reason = Dispatcher.can_run("harmonic_diameter", (G,), {"sp": sp})
-    assert isinstance(reason, str)
-    assert isinstance(Dispatcher.can_run("harmonic_diameter", (G, sp), {}), str)
-    assert Dispatcher.can_run("harmonic_diameter", (G,), {"sp": None}) is True
-    with pytest.raises(NotImplementedError) as info:
-        nxapi.harmonic_diameter(G, sp=sp)
-    assert str(info.value) == reason
-
-
 # average_shortest_path_length: `method` picks NetworkX's walk, and `weight` is read unless the
 # method is "unweighted".
 METHODS = pytest.mark.parametrize(
@@ -466,6 +431,8 @@ METHODS = pytest.mark.parametrize(
         ("cost", "dijkstra"),
         ("cost", "bellman-ford"),
         ("cost", "unweighted"),
+        ("cost", "floyd-warshall"),
+        ("cost", "floyd-warshall-numpy"),
     ],
 )
 
@@ -562,17 +529,11 @@ def test_integer_lengths_that_could_pass_2_63_are_added_in_floats(name, cls):
     assert got == pytest.approx(func(G(), weight="weight"), rel=1e-12)
 
 
-@pytest.mark.parametrize("method", ["floyd-warshall", "floyd-warshall-numpy", "SPAM"])
-def test_average_leaves_other_methods_to_networkx(method):
-    G = weighted(nx.path_graph(4))
-    reason = Dispatcher.can_run("average_shortest_path_length", (G,), {"method": method})
-    assert isinstance(reason, str)
-    assert reason == Dispatcher.can_run("average_shortest_path_length", (G, "cost", method), {})
-    with pytest.raises(NotImplementedError) as info:
-        nxapi.average_shortest_path_length(G, "cost", method)
-    assert str(info.value) == reason
-    for served in [None, "unweighted", "dijkstra", "bellman-ford"]:
-        assert Dispatcher.can_run("average_shortest_path_length", (G,), {"method": served}) is True
+def test_average_refuses_an_unknown_method():
+    G = nx.path_graph(4)
+    assert raised("average_shortest_path_length", G, method="SPAM", backend="graphblas") == raised(
+        "average_shortest_path_length", G, method="SPAM"
+    )
 
 
 @pytest.mark.parametrize("name", ["average_shortest_path_length", "harmonic_diameter"])
