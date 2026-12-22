@@ -6,7 +6,7 @@ render_macros: true
 
 Call these from `ga.bipartite`, as in `ga.bipartite.density`. NetworkX has them in `nx.bipartite`.
 
-To project a bipartite graph onto one side, pass the matrix with a row for each node of that side to
-[`node_similarity`](links.md#similar-nodes) with `method="shared"`.
+To project a graph onto one side, use [`project`](links.md#similar-nodes). For a matrix with a row for
+each node of that side, use `node_similarity`, which can also keep only the best of each node.
 
 {{ reference("bipartite") }}
