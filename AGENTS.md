@@ -111,13 +111,13 @@ the function beside yours instead: one that serves NetworkX may take only our gr
 - Arguments that name nodes take labels: `G.list_to_ids(nodes)` gives their rows. A value per node is a
   Vector. A set of nodes is a Vector too: pass it through `as_set` from `_helpers.py`, so that `False` in
   a BOOL Vector means not in the set.
-- Values come back in row order, without labels: a Vector with a value per node, a Matrix with a row per
-  question, a Python number, or a `NamedTuple` of these. A subgraph or a set of edges comes back as a
-  `Graph` or `DiGraph`, which keeps the labels.
+- Values come back in row order, without labels: a Vector with a value per node, a Matrix with a value
+  per edge or a row per question, a Python number, or a `NamedTuple` of these. A set of edges is a Matrix
+  with those entries. A new graph is a `Graph` or `DiGraph`, which keeps the labels.
 - Name it after the answer, not after the algorithm's author. `seed` goes to
   `np.random.default_rng`. `tol` bounds the total change of a step, and `max_iter` the steps.
 - List it in its module's `__all__`, and test it in `algorithms/tests/` against the definition, written
-  out in NumPy or Python. The tests that walk NetworkX's functions do not see it.
+  out in NumPy or Python.
 - Add a row to the table in `docs/library.md` and, for a new module, its heading to `REFERENCE` in
   `scripts/docs_macros.py`, then run `make docs docs-test`. `make all` and `run_nx_tests.sh` are for
   NetworkX's functions, and change nothing here.
