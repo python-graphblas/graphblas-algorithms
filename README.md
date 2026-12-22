@@ -439,6 +439,14 @@ graphblas_algorithms.nxapi
 │   │   ├── bfs_successors
 │   │   ├── bfs_tree
 │   │   └── descendants_at_distance
+│   ├── depth_first_search
+│   │   ├── dfs_edges
+│   │   ├── dfs_labeled_edges
+│   │   ├── dfs_postorder_nodes
+│   │   ├── dfs_predecessors
+│   │   ├── dfs_preorder_nodes
+│   │   ├── dfs_successors
+│   │   └── dfs_tree
 │   └── edgebfs
 │       └── edge_bfs
 ├── tree

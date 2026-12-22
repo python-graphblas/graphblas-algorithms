@@ -531,6 +531,7 @@ _RETURNS_GRAPH = [
     "complement",
     "compose",
     "condensation",
+    "dfs_tree",
     "difference",
     "disjoint_union",
     "ego_graph",
