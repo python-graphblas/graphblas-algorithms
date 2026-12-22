@@ -11,7 +11,8 @@ __all__ = ["adjacency_spectrum", "laplacian_spectrum"]
 def adjacency_spectrum(G, is_weighted=False):
     """The eigenvalues of `adjacency_matrix`, a NumPy array of complex numbers in no set order.
 
-    The matrix is made dense, so this takes memory for the square of the number of nodes.
+    The matrix is made dense and the solver takes cubic time, so this suits graphs of a few
+    thousand nodes at most.
     """
     from scipy.linalg import eigvals
 
@@ -24,6 +25,9 @@ def laplacian_spectrum(G, is_weighted=False):
 
     As in NetworkX, only the lower triangle of the dense matrix is read, so for a directed graph
     these are not the eigenvalues of its Laplacian.
+
+    The matrix is made dense and the solver takes cubic time, so this suits graphs of a few
+    thousand nodes at most.
     """
     from scipy.linalg import eigvalsh
 
