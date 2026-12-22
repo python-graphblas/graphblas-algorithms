@@ -202,17 +202,25 @@ def edge_values(A, weight):
     """
     if weight is AUTO:
         weight = None if A.dtype == dtypes.BOOL else "weight"
-    if weight is None:
-        return A if _holds_ones(A) else unary.one(A).new(dtypes.INT64), None
-    if A.dtype == dtypes.BOOL:
+    if weight is None and not _holds_ones(A):
+        A = unary.one(A).new(dtypes.INT64)
+    elif A.dtype == dtypes.BOOL:
         # NetworkX adds bools as 0 and 1; GraphBLAS has no sum of them.
         A = A.dup(dtypes.INT64)
+    if A.nrows == 0:
+        # SuiteSparse 10.5 cannot add up the rows of some matrices that have none.
+        A = Matrix(A.dtype, 0, 0)
     return A, weight
 
 
 def _holds_ones(A):
-    """Whether `A` has no entries, or SuiteSparse knows that all of them are the integer 1."""
-    return not A.nvals or A.dtype == dtypes.INT64 and A.ss.is_iso and A.ss.iso_value == 1
+    """Whether `A` has no entries, or SuiteSparse knows that all of them are the integer 1.
+
+    Not if it is BOOL, even without entries: GraphBLAS cannot add or multiply those.
+    """
+    if not A.nvals:
+        return A.dtype != dtypes.BOOL
+    return A.dtype == dtypes.INT64 and A.ss.is_iso and A.ss.iso_value == 1
 
 
 def check_fits(values, dtype):
