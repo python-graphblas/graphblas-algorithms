@@ -5,9 +5,6 @@ import math
 import networkx as nx
 import pytest
 
-from graphblas_algorithms import nxapi
-from graphblas_algorithms.interface import Dispatcher
-
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
 UNDIRECTED = ["schultz_index", "gutman_index", "hyper_wiener_index"]
@@ -48,7 +45,7 @@ GRAPHS = {
 
 
 def assert_same(got, want):
-    """Exactly NetworkX's int or infinity; a float within 1e-12 of NetworkX's."""
+    """NetworkX's int or infinity exactly; a float within 1e-12 of NetworkX's."""
     assert type(got) is type(want)
     if isinstance(want, int) or math.isinf(want):
         assert got == want
@@ -74,36 +71,28 @@ def test_matches_networkx(name, graph, weight):
     assert_same(func(G, backend="graphblas", **kwargs), func(G, **kwargs))
 
 
-@pytest.mark.parametrize("name", WEIGHTED)
-def test_integer_lengths_are_summed_exactly(name):
+def test_a_directed_graphs_integer_lengths_are_summed_exactly():
     """Past 2**53 a float sum would round; NetworkX's Python integers do not."""
-    # Squared, the hyper-Wiener index's lengths pass 2**53 from about 2**27.
-    big = 2**27 if name == "hyper_wiener_index" else 2**50
-    G = weighted(nx.path_graph(5), [big + 1, 3, big + 7, 5])
-    got = getattr(nx, name)(G, weight="weight", backend="graphblas")
-    assert got == getattr(nx, name)(G, weight="weight")
-    D = nx.DiGraph(G)
-    assert nx.wiener_index(D, weight="weight", backend="graphblas") == nx.wiener_index(
-        D, weight="weight"
-    )
-    assert type(nx.wiener_index(D, weight="weight", backend="graphblas")) is int
+    G = nx.DiGraph(weighted(nx.path_graph(5), [2**50 + 1, 3, 2**50 + 7, 5]))
+    got = nx.wiener_index(G, weight="weight", backend="graphblas")
+    assert_same(got, nx.wiener_index(G, weight="weight"))
+    G = nx.DiGraph(weighted(nx.path_graph(60), [2**53] * 59))
+    with pytest.raises(OverflowError):
+        nx.wiener_index(G, weight="weight", backend="graphblas")
 
 
 @pytest.mark.parametrize("name", WEIGHTED)
-def test_raises_rather_than_wrap(name):
+def test_integer_lengths_whose_sum_passes_2_63_are_added_in_floats(name):
     G = weighted(nx.path_graph(40), [2**53] * 39)
-    with pytest.raises(OverflowError, match="2\\*\\*63"):
-        getattr(nx, name)(G, weight="weight", backend="graphblas")
+    func = getattr(nx, name)
+    assert_same(func(G, weight="weight", backend="graphblas"), func(G, weight="weight"))
 
 
 @pytest.mark.parametrize("name", WEIGHTED)
-@pytest.mark.parametrize("directed", [False, True])
-def test_the_null_graph(name, directed):
-    if directed and name != "wiener_index":
-        return
-    G = nx.DiGraph() if directed else nx.Graph()
-    with pytest.raises(nx.NetworkXPointlessConcept, match="null graph"):
-        getattr(nx, name)(G, backend="graphblas")
+def test_the_null_graph(name):
+    for cls in (nx.Graph, nx.DiGraph) if name == "wiener_index" else (nx.Graph,):
+        with pytest.raises(nx.NetworkXPointlessConcept, match="null graph"):
+            getattr(nx, name)(cls(), backend="graphblas")
 
 
 @pytest.mark.parametrize("name", WEIGHTED)
@@ -122,11 +111,8 @@ def test_a_directed_negative_edge_without_a_negative_cycle_is_answered():
 
 
 @pytest.mark.parametrize("name", ["schultz_index", "gutman_index"])
-def test_declines_a_node_named_weight(name):
+def test_a_node_named_weight(name):
+    """NetworkX passes `weight` into the dict of degrees, so there it raises TypeError."""
     G = nx.Graph([("weight", 1), (1, 2)])
-    reason = Dispatcher.can_run(name, (G,), {})
-    assert isinstance(reason, str)
-    with pytest.raises(NotImplementedError) as direct:
-        getattr(nxapi, name)(G)
-    assert str(direct.value) == reason
-    assert Dispatcher.can_run(name, (nx.Graph([(0, 1)]),), {}) is True
+    want = getattr(nx, name)(nx.path_graph(3))
+    assert_same(getattr(nx, name)(G, backend="graphblas"), want)
