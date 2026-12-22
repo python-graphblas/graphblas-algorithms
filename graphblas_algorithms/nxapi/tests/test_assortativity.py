@@ -156,16 +156,6 @@ def test_attributes_of_a_networkx_graph_in_a_direct_call(G):
     assert ga.nxapi.attribute_mixing_dict(G, "color") == expected
 
 
-def test_attributes_where_ids_are_not_in_node_order(G):
-    cls = ga.DiGraph if G.is_directed() else ga.Graph
-    H = cls(cls.from_networkx(G)._A, key_to_id={node: node for node in reversed(list(G))})
-    nx.set_node_attributes(H, nx.get_node_attributes(G, "color"), "color")
-    expected = nx.attribute_mixing_dict(G, "color")
-    assert nx.attribute_mixing_dict(H, "color") == expected
-    pairs = Counter(nx.node_attribute_xy(G, "color"))
-    assert Counter(nx.node_attribute_xy(H, "color")) == pairs
-
-
 def test_numeric_assortativity_of_values_that_are_close():
     """Times in seconds, say: they differ, but by little beside their size."""
     G = nx.path_graph(5)

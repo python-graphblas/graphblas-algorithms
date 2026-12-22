@@ -6,6 +6,7 @@ from .centrality import *
 from .cluster import *
 from .community import *
 from .components import *
+from .contraction import *
 from .core import *
 from .cuts import *
 from .cycles import *
@@ -15,14 +16,17 @@ from .distance_measures import *
 from .distance_regular import *
 from .dominating import *
 from .efficiency_measures import *
+from .embedding import *
 from .euler import *
 from .hierarchy import *
+from .independent_set import *
 from .isolate import *
 from .isomorphism import *
 from .link_analysis import *
 from .link_prediction import *
 from .lowest_common_ancestors import *
 from .moral import *
+from .neighborhood import *
 from .operators import *
 from .reciprocity import *
 from .regular import *

@@ -3,7 +3,23 @@ class GraphBlasAlgorithmException(Exception):
 
 
 class ConvergenceFailure(GraphBlasAlgorithmException):
-    pass
+    """An iteration took `max_iter` steps and its last change was still not below `tol`.
+
+    `iterations` is the number of steps taken, `change` the size of the last one, and `result`
+    what the function would have returned had it stopped there. The last two may be None.
+    """
+
+    def __init__(self, iterations, change=None, result=None):
+        super().__init__(iterations, change, result)
+        self.iterations = iterations
+        self.change = change
+        self.result = result
+
+    def __str__(self):
+        message = f"did not converge in {self.iterations} iterations"
+        if self.change is not None:
+            message += f"; the last one changed the result by {self.change:.3g}"
+        return message
 
 
 class EmptyGraphError(GraphBlasAlgorithmException):
