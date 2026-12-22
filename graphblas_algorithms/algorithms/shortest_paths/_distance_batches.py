@@ -23,7 +23,9 @@ def distance_batches(G, sources=None, *, dtype=None):
     """
     if sources is None:
         sources = list(G)
-    size = _batch_size(largest_piece(G))
+    size = _batch_size(len(G))
+    if size < len(sources):  # finding the components takes longer than a search or two
+        size = _batch_size(largest_piece(G))
     for start in range(0, len(sources), size):
         batch = sources[start : start + size]
         yield G.list_to_ids(batch), bellman_ford_path_lengths(G, batch, dtype=dtype)
