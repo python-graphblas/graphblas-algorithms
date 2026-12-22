@@ -294,7 +294,7 @@ def square_clustering(G, node_ids=None):
     # (4) Subtract the number of squares
     denom(binary.minus) << binary.plus(neg_denom & squares)
 
-    # Only in a directed graph can this be 0 or less
+    # In a directed graph this can be 0 or less at a node that has squares
     denom << select.valuegt(denom, 0)
 
     # And we're done!  This result does not include 0s
