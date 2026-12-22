@@ -1,3 +1,5 @@
+from collections import Counter
+
 import numpy as np
 from graphblas import Vector, monoid
 from graphblas.semiring import plus_second
@@ -5,7 +7,7 @@ from graphblas.semiring import plus_second
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.classes.nodemap import VectorMap
+from graphblas_algorithms.classes.nodemap import NodeNodeMap
 from graphblas_algorithms.utils import not_implemented_for
 
 from ._utils import can_run, nbunch_keys, normalize_chunksize
@@ -135,12 +137,19 @@ def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
 def generalized_degree(G, nodes=None):
     G = to_undirected_graph(G)
     if nodes in G:
-        return VectorMap(algorithms.single_generalized_degree(G, nodes))  # keyed by count, not node
+        counts, nodes_with = algorithms.single_generalized_degree(G, nodes).to_coo()
+        return Counter(dict(zip(counts.tolist(), nodes_with.tolist(), strict=True)))
     keys = nbunch_keys(G, nodes)
     if len(G) == 0:
         return {}
-    mask = G.list_to_mask(keys)
-    result = algorithms.generalized_degree(G, mask=mask)
-    # A node with no neighbours has no entries in `result`; NetworkX gives it an empty count.
-    rows = Vector.from_scalar(True, len(G)) if mask is None else mask.parent
-    return G.matrix_to_vectornodemap(result, rows=rows)
+    result = algorithms.generalized_degree(G, mask=G.list_to_mask(keys))
+    id_to_key = G.id_to_key
+
+    def counts():
+        rv = {key: Counter() for key in (id_to_key.values() if keys is None else keys)}
+        columns = (array.tolist() for array in result.to_coo())
+        for index, count, value in zip(*columns, strict=True):
+            rv[id_to_key[index]][count] = value
+        return rv
+
+    return NodeNodeMap(result, counts)
