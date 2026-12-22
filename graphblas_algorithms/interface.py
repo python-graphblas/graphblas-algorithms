@@ -109,7 +109,8 @@ class Dispatcher:
                 "it stores"
             )
         weight = None
-        if preserve_edge_attrs:
+        # A filled-in 1 would read as the attribute of an edge that has none.
+        if preserve_edge_attrs or name == "get_edge_attributes":
             weight = PRESERVE
         elif edge_attrs:
             if len(edge_attrs) > 1:

@@ -1,6 +1,7 @@
 import numpy as np
 from graphblas import Matrix
 
+from ._hop_counts import equal_weight
 from ._parents import find_parents
 from .unweighted import all_pairs_shortest_path_length
 from .weighted import bellman_ford_path_lengths
@@ -30,7 +31,7 @@ def floyd_warshall_predecessor_and_distance(G, is_weighted=False):
     D = floyd_warshall(G, is_weighted)
     n = D.nrows
     rows, cols, weights = G.get_property("offdiag").to_coo()
-    is_counted = not is_weighted or _has_one_positive_weight(G)
+    is_counted = not is_weighted or equal_weight(G) is not None
     if not is_counted:
         weights = weights.astype(D.dtype.np_type)
 
@@ -46,7 +47,3 @@ def floyd_warshall_predecessor_and_distance(G, is_weighted=False):
     loops = G.get_property("diag").to_coo(values=False)[0]
     P[loops, loops] = loops
     return Matrix.from_dense(P, missing_value=-1, name="floyd_warshall_pred"), D
-
-
-def _has_one_positive_weight(G):
-    return G.get_property("is_iso") and G.get_property("iso_value").get() > 0

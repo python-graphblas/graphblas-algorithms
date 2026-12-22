@@ -16,7 +16,7 @@ def eigenvector_centrality(G, max_iter=100, tol=1.0e-6, nstart=None, weight=None
     try:
         result = algorithms.eigenvector_centrality(G, max_iter=max_iter, tol=tol, nstart=x)
     except algorithms.exceptions.ConvergenceFailure as e:
-        raise PowerIterationFailedConvergence(*e.args) from e
+        raise PowerIterationFailedConvergence(e.iterations) from e
     except algorithms.exceptions.GraphBlasAlgorithmException as e:
         raise NetworkXError(*e.args) from e
     return G.vector_to_nodemap(result)

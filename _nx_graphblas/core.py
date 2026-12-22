@@ -43,6 +43,7 @@ _PARAM_DOCS = {
 
 # Not supported.
 _UNWEIGHTED = "``weight`` is not supported."
+_ZERO_CYCLES = "Cycles of weight 0 are not supported."
 _NO_WEIGHTED_NX = "Weighted NetworkX graphs are not supported."
 _EDGE_DATA = "Edge data is limited to one numeric attribute, present on every edge."
 _WITH_DATA = "With ``data``, edge data is limited to one numeric attribute, present on every edge."
@@ -86,8 +87,8 @@ _ADDITIONAL_DOCS = {
     "average_shortest_path_length": _NEGATIVE,
     "bellman_ford_path": _ONE_PATH,
     "bethe_hessian_matrix": _NO_WEIGHTED_NX,
-    "betweenness_centrality": _UNWEIGHTED,
-    "betweenness_centrality_subset": _UNWEIGHTED,
+    "betweenness_centrality": _ZERO_CYCLES,
+    "betweenness_centrality_subset": _ZERO_CYCLES,
     "bfs_edges": _BFS,
     "bfs_labeled_edges": (
         "The order of the edges, and which are labeled tree or forward, may differ from NetworkX's."
@@ -116,9 +117,9 @@ _ADDITIONAL_DOCS = {
     "dijkstra_path_length": _NEGATIVE,
     "disjoint_union": _join(_EDGE_DATA, _BARE_EDGES),
     "eccentricity": _NEGATIVE,
-    "edge_betweenness_centrality": _UNWEIGHTED,
+    "edge_betweenness_centrality": _ZERO_CYCLES,
     "edge_betweenness_centrality_subset": _join(
-        _UNWEIGHTED,
+        _ZERO_CYCLES,
         "Values may differ from NetworkX's, which are not always the edge's share of the shortest "
         "paths.",
     ),
@@ -134,8 +135,8 @@ _ADDITIONAL_DOCS = {
     "full_join": _join(
         _EDGE_DATA, "If either graph has edge data, all edges without it get the value 1."
     ),
+    "get_edge_attributes": _EDGE_DATA,
     "global_reaching_centrality": _UNWEIGHTED,
-    "group_closeness_centrality": _UNWEIGHTED,
     "harmonic_centrality": _NEGATIVE,
     "harmonic_diameter": _NEGATIVE,
     "isolates": _ORDER,
