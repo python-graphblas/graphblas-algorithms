@@ -5,10 +5,8 @@ import math
 from graphblas import binary, monoid
 from graphblas.semiring import plus_times
 
-from ._bfs import walk
 from ._helpers import _ADVICE, undirected_degrees
-from .exceptions import PointlessConcept
-from .shortest_paths._distance_batches import distance_batches
+from .shortest_paths._distance_batches import distance_batches, every_pair_has_a_length
 from .shortest_paths._hop_counts import equal_weight, hop_counts, total_hops
 
 __all__ = ["gutman_index", "hyper_wiener_index", "schultz_index", "wiener_index"]
@@ -20,7 +18,7 @@ def wiener_index(G):
     Infinite unless every node reaches every node. A directed graph's integer lengths have an
     integer sum, and OverflowError is raised rather than let it wrap at 2**63.
     """
-    if not _connected(G):
+    if not every_pair_has_a_length(G):
         return math.inf
     if (weight := equal_weight(G)) is not None:
         total = total_hops(G) * weight
@@ -41,7 +39,7 @@ def hyper_wiener_index(G):
 
     Infinite unless the graph is connected.
     """
-    if not _connected(G):
+    if not every_pair_has_a_length(G):
         return math.inf
     if (weight := equal_weight(G)) is not None:
         lengths = ((d * float(weight), counts) for d, _, counts in hop_counts(G))
@@ -55,7 +53,7 @@ def schultz_index(G):
     A degree counts edges, a self-loop twice, however the lengths are measured, as NetworkX
     counts it. Infinite unless the graph is connected.
     """
-    if not _connected(G):
+    if not every_pair_has_a_length(G):
         return math.inf
     # The lengths are symmetric, so each of the two terms sums to the same.
     degrees = undirected_degrees(G)
@@ -67,7 +65,7 @@ def gutman_index(G):
 
     Degrees as for `schultz_index`. Infinite unless the graph is connected.
     """
-    if not _connected(G):
+    if not every_pair_has_a_length(G):
         return math.inf
     degrees = undirected_degrees(G)
 
@@ -75,15 +73,6 @@ def gutman_index(G):
         return plus_times(degrees[ids].new() @ plus_times(D @ degrees).new()).get(0.0)
 
     return _total(G, term) / 2
-
-
-def _connected(G):
-    """Every node reaches every node: one reaches all and all reach it. The null graph raises."""
-    n = len(G)
-    if n == 0:
-        raise PointlessConcept("Connectivity is undefined for the null graph.")
-    directions = ("out", "in") if G.is_directed() else ("out",)
-    return all(walk(G, [0], direction=direction)[0].nvals == n for direction in directions)
 
 
 def _total(G, term):
