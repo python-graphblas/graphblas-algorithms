@@ -14,6 +14,7 @@ from .isolate import *
 from .isomorphism import fast_could_be_isomorphic, faster_could_be_isomorphic
 from .linalg import *
 from .link_analysis import *
+from .link_prediction import *
 from .lowest_common_ancestors import *
 from .operators import *
 from .reciprocity import *
@@ -35,6 +36,7 @@ from . import generators
 from . import isomorphism
 from . import linalg
 from . import link_analysis
+from . import link_prediction
 from . import lowest_common_ancestors
 from . import operators
 from . import shortest_paths

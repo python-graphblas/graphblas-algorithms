@@ -29,6 +29,7 @@ def get_info():
 # fmt: off
 _functions = (
     # BEGIN: functions
+    "adamic_adar_index",
     "adjacency_matrix",
     "all_pairs_bellman_ford_path_length",
     "all_pairs_shortest_path_length",
@@ -46,6 +47,7 @@ _functions = (
     "center",
     "closeness_centrality",
     "clustering",
+    "common_neighbor_centrality",
     "complement",
     "compose",
     "conductance",
@@ -92,6 +94,7 @@ _functions = (
     "is_triad",
     "is_weakly_connected",
     "isolates",
+    "jaccard_coefficient",
     "k_truss",
     "katz_centrality",
     "laplacian_matrix",
@@ -115,8 +118,10 @@ _functions = (
     "pagerank",
     "partition_quality",
     "periphery",
+    "preferential_attachment",
     "radius",
     "reciprocity",
+    "resource_allocation_index",
     "reverse",
     "s_metric",
     "score_sequence",
