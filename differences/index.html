@@ -505,6 +505,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nan-and-infinite-weights" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        NaN and infinite weights
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphs-that-keep-their-data" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1080,6 +1091,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nan-and-infinite-weights" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        NaN and infinite weights
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphs-that-keep-their-data" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1193,6 +1215,22 @@ floats, or use <code>backend="networkx"</code>. The limits are:</p>
 <p>Where NetworkX uses Dijkstra's algorithm, which cannot handle negative edges, some functions here use
 Bellman-Ford, which can. They answer where NetworkX raises <code>ValueError: Contradictory
 paths found</code>. A negative cycle is an error in both.</p>
+<h2 id="nan-and-infinite-weights">NaN and infinite weights<a class="headerlink" href="#nan-and-infinite-weights" title="Permanent link">&para;</a></h2>
+<p>Functions that add up lengths do not use an edge whose weight is NaN, as if it were not there: shortest
+paths, closeness, harmonic and betweenness centrality, eccentricity, the Wiener index and the like. If it
+is the only way between two parts, then to them the parts are not connected. NetworkX often answers NaN:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">N</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">Graph</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">N</span><span class="o">.</span><span class="n">add_weighted_edges_from</span><span class="p">([(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">),</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">dijkstra_path_length</span><span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="go">nan</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">dijkstra_path_length</span><span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"graphblas"</span><span class="p">)</span>
+<span class="go">2.0</span>
+</code></pre></div>
+<p>An edge of infinite weight makes every path through it infinitely long, as in NetworkX. Betweenness
+centrality does not count such paths, and NetworkX does.</p>
+<p>PageRank, HITS, and eigenvector and Katz centrality do not converge if a weight is NaN or infinite, and
+raise <code>PowerIterationFailedConvergence</code>. NetworkX's PageRank passes over an infinite weight. Sums such as
+<code>nx.cut_size</code> and <code>nx.volume</code> come out as NaN or infinite in both.</p>
 <h2 id="graphs-that-keep-their-data">Graphs that keep their data<a class="headerlink" href="#graphs-that-keep-their-data" title="Permanent link">&para;</a></h2>
 <p>A matrix holds one number for each edge. So a function that returns your graph, or part of it, is not
 run by this backend when the graph has data it would lose: a second edge attribute, a weight on only

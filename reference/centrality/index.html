@@ -831,6 +831,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.centrality.harmonic.harmonic_centrality_approx" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        harmonic_centrality_approx
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.centrality.degree_alg.in_degree_centrality" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -962,6 +973,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         personalized_pagerank
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_analysis.pagerank_alg.personalized_pagerank_push" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        personalized_pagerank_push
       </span>
     </span>
   </a>
@@ -1429,6 +1451,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.centrality.harmonic.harmonic_centrality_approx" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        harmonic_centrality_approx
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.centrality.degree_alg.in_degree_centrality" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1566,6 +1599,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_analysis.pagerank_alg.personalized_pagerank_push" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        personalized_pagerank_push
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1650,9 +1694,13 @@
 node. <code>chunksize</code> bounds a batch by its number of sources or by its memory, None for every
 source at once: a wider batch makes fewer, larger multiplies.</p>
 <p>With <code>weighted</code> a path is as long as the sum of its weights. No cycle may have weight 0, and an
-edge of weight inf or NaN is not used. Paths are equally long only if their sums, added from the
-source on, are equal to the last bit. This is slow where shortest paths have many edges, as on
-a road network.</p>
+edge of weight inf or NaN is not used. Paths are equally long only if their sums, added in FP64
+from the source on, are equal to the last bit.</p>
+<p>For an estimate in <code>k / n</code> of the time, give a random sample of <code>k</code> of the <code>n</code> nodes, such as
+<code>sources=random.sample(list(G), k)</code>, and multiply the result by <code>n / k</code>. It is right on
+average, and four times the <code>k</code> halves the error. Divide by <code>(n - 1) * (n - 2)</code>, for either kind
+of graph, for the share of all pairs that NetworkX gives by default, or by <code>n * (n - 1)</code> with
+<code>endpoints</code>.</p>
 
 
     </div>
@@ -1751,12 +1799,13 @@ edges count at both ends, so a value can pass 1. In a graph of one node the valu
 fraction of shortest <code>s</code>-<code>t</code> paths that take the edge; a self-loop, or an edge on no
 shortest path, has no entry or 0.0. An undirected graph's matrix is symmetric, each entry
 summing the paths that take the edge either way. <code>sources</code>, <code>weighted</code> and <code>chunksize</code> are as
-for <code>betweenness_centrality</code>.</p>
+for <code>betweenness_centrality</code>, and so is an estimate from a sample; the share of all pairs is
+the result divided by <code>n * (n - 1)</code>.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L64">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality.html#networkx.algorithms.centrality.edge_betweenness_centrality"><code>nx.edge_betweenness_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L69">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality.html#networkx.algorithms.centrality.edge_betweenness_centrality"><code>nx.edge_betweenness_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1790,19 +1839,85 @@ entry or 0.0; the arguments are as for <code>betweenness_centrality_subset</code
 
 
 <a href="#graphblas_algorithms.algorithms.centrality.eigenvector.eigenvector_centrality" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">eigenvector_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="n">nstart</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'eigenvector_centrality'</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">eigenvector_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="n">nstart</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'eigenvector_centrality'</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>How central each node is, if edges from central nodes are what makes a node central.</p>
 <p>Each value is proportional to the sum of the values at the start of the node's incoming edges,
-times their weights. The result is a float Vector with an entry for every node, and its squares
-add up to 1. Of several components, usually all but one end up near 0.</p>
-<p>The search starts from <code>nstart</code>, a Vector, or from equal values. It stops when a step changes
-the values by less than <code>n * tol</code> in total, and raises ConvergenceFailure if <code>max_iter</code> steps do
-not get there, as is usual for a directed graph without cycles. Raises PointlessConcept if the
-graph has no nodes.</p>
+times their weights. Of several components, usually all but one end up near 0.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or Matrix)</code>)
+          –
+          <div class="doc-md-description">
+            <p>A Matrix is read as a directed graph, <code>G[i, j]</code> the weight of the edge i -&gt; j.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>max_iter</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>, default:
+                  <code>1000</code>
+)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>tol</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a> or None</code>, default:
+                  <code>1e-06</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Stop when the absolute changes of all nodes in a step add up to less than this share of the
+sum of the absolute values. None takes exactly <code>max_iter</code> steps.
+Where paths are long, as on a road network, the values may then still be far off, as each
+step changes little: give a smaller <code>tol</code> and more steps there.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>nstart</code></b>
+              (<code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Where to start, a missing entry being 0. By default every node alike.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>
+          –
+          <div class="doc-md-description">
+            <p>A float for every node. Their squares add up to 1.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="graphblas_algorithms.algorithms.exceptions.ConvergenceFailure">ConvergenceFailure</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If <code>max_iter</code> steps were not enough, as is usual for a directed graph without cycles. Its
+<code>result</code> has the values so far. Also if negative weights cancel out until every value is 0.</p>
+          </div>
+        </li>
+    </ul>
 
 
     </div>
@@ -1829,7 +1944,7 @@ graph has no nodes.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/reaching.py#L8">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.global_reaching_centrality.html#networkx.algorithms.centrality.global_reaching_centrality"><code>nx.global_reaching_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/reaching.py#L9">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.global_reaching_centrality.html#networkx.algorithms.centrality.global_reaching_centrality"><code>nx.global_reaching_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1943,7 +2058,99 @@ reaches at a nonzero length; other entries may be present for nodes outside <cod
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/harmonic.py#L11">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.harmonic_centrality.html#networkx.algorithms.centrality.harmonic_centrality"><code>nx.harmonic_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/harmonic.py#L20">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.harmonic_centrality.html#networkx.algorithms.centrality.harmonic_centrality"><code>nx.harmonic_centrality</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.centrality.harmonic.harmonic_centrality_approx" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">harmonic_centrality_approx</span>
+
+
+<a href="#graphblas_algorithms.algorithms.centrality.harmonic.harmonic_centrality_approx" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">harmonic_centrality_approx</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How close each node is to the others, estimated from the paths that start at <code>k</code> of them.</p>
+<p>The harmonic centrality of a node is the sum of <code>1 / d</code> over the other nodes, where <code>d</code> is the
+distance from the other node to it, and a node that cannot reach it adds nothing. The exact
+score needs the paths from every node; this one takes about <code>k / n</code> of that time.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or Matrix)</code>)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>k</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>, default:
+                  <code>256</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>How many nodes to start from, at least 2, chosen at random. With <code>k</code> at or above the number
+of nodes the answer is exact.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>False</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Whether a path is as long as the sum of its weights, or as the number of its edges.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>seed</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a> or Generator</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The same seed gives the same answer.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code>centrality, standard_error : Vector</code>
+          –
+          <div class="doc-md-description">
+            <p>Floats, for every node. Four times the <code>k</code> halves the error.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>The standard error is right on average over many nodes. It is not a bound for one node, and it
+is too small, even 0, for a node that few of the <code>k</code> starting nodes reach. To judge one node
+with <code>weighted=False</code>, use <code>n / (2 * k)</code> where the standard error is less than that, with <code>n</code>
+the number of nodes: the true score is then within twice the error about 19 times in 20.</p>
+<p>Where most nodes are a few steps apart, as in a social network, the nodes come in nearly the
+right order. On a road network much of a score comes from the nodes nearby, and few of them are
+in the sample, so nodes with similar scores come in the wrong order unless <code>k</code> is large. The
+errors of one answer are not independent, as they come from the same starting nodes.</p>
+</details>
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/harmonic.py#L53">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1983,12 +2190,108 @@ reaches at a nonzero length; other entries may be present for nodes outside <cod
 
         <p>How many walks end at each node, each further edge making a walk count for less.</p>
 <p>The values solve <code>x = alpha * A.T @ x + beta</code>: a walk of <code>k</code> edges counts <code>alpha**k</code> times the
-product of its weights and the <code>beta</code> of the node it starts from. <code>beta</code> is a number, or a
-Vector with a value for every node. The result is a float Vector with an entry for every node,
-scaled so that its squares add up to 1 unless <code>normalized</code> is False.</p>
-<p>The search starts from <code>nstart</code>, a Vector, or from 0, and stops when a step changes the values
-by less than <code>n * tol</code> in total. It raises ConvergenceFailure if <code>max_iter</code> steps do not get
-there. No number of steps will if <code>alpha</code> is above 1 over the greatest eigenvalue of <code>A</code>.</p>
+product of its weights and the <code>beta</code> of the node it starts from.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or Matrix)</code>)
+          –
+          <div class="doc-md-description">
+            <p>A Matrix is read as a directed graph, <code>G[i, j]</code> the weight of the edge i -&gt; j.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>alpha</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>, default:
+                  <code>0.1</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>What each further edge multiplies a walk by. There is an answer only if it is below 1 over
+the greatest eigenvalue of the graph's matrix.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>beta</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a> or <a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>, default:
+                  <code>1.0</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>What a walk without edges counts. A Vector has a value for every node.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>max_iter</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>, default:
+                  <code>1000</code>
+)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>tol</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a> or None</code>, default:
+                  <code>1e-06</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Stop when the absolute changes of all nodes in a step add up to less than this share of the
+sum of the absolute values. None takes exactly <code>max_iter</code> steps.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>nstart</code></b>
+              (<code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Where to start. By default 0.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>normalized</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Whether to scale the values so that their squares add up to 1.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>
+          –
+          <div class="doc-md-description">
+            <p>A float for every node.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="graphblas_algorithms.algorithms.exceptions.ConvergenceFailure">ConvergenceFailure</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If <code>max_iter</code> steps were not enough. Its <code>result</code> has the values so far. If <code>alpha</code> is too
+large there is no answer, and this is raised unless a loose <code>tol</code> stops the steps early, at
+values that mean nothing.</p>
+          </div>
+        </li>
+    </ul>
 
 
     </div>
@@ -2016,7 +2319,7 @@ each drop is a fraction of the energy, NaN where the energy is 0. Self-loops do 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/laplacian.py#L7">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.laplacian_centrality.html#networkx.algorithms.centrality.laplacian_centrality"><code>nx.laplacian_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/laplacian.py#L9">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.laplacian_centrality.html#networkx.algorithms.centrality.laplacian_centrality"><code>nx.laplacian_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2064,7 +2367,7 @@ reaches, over the number of other nodes. The graph has at least two nodes.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/reaching.py#L19">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.local_reaching_centrality.html#networkx.algorithms.centrality.local_reaching_centrality"><code>nx.local_reaching_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/reaching.py#L20">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.local_reaching_centrality.html#networkx.algorithms.centrality.local_reaching_centrality"><code>nx.local_reaching_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2158,10 +2461,74 @@ is counted at all three of its corners.</p>
 
     <div class="doc doc-contents first">
 
+        <p>The chance that PageRank's random walk goes from each node to each other in one step.</p>
+<p>With probability <code>alpha</code> the walk follows an outgoing edge, each as likely as its weight says,
+and otherwise it starts again at a random node. The result is a float Matrix whose rows add up
+to 1, and a missing entry is 0. It has all <code>n**2</code> entries unless <code>personalization</code> is given.
+<code>pagerank</code> finds its answer without it.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code><span title="graphblas_algorithms.Graph">Graph</span> or <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span></code>)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>personalization</code></b>
+              (<code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>How likely each node of <code>G</code> is as a place to start again, in row order, also with a
+<code>nodelist</code>. A missing entry is 0. By default all nodes are as likely.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>nodelist</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#list">list</a></code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The labels of the nodes to take, in the order of the rows. By default it is all of them.
+Edges to other nodes then do not count.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>dangling</code></b>
+              (<code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>How likely each node is to come next where the walk would follow an edge and there is none,
+in the same order. By default this is as for starting again.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ZeroDivisionError">ZeroDivisionError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If the values of <code>personalization</code> add up to 0, or those of <code>dangling</code> where it is used.</p>
+          </div>
+        </li>
+    </ul>
+
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L218">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.google_matrix.html#networkx.algorithms.link_analysis.pagerank_alg.google_matrix"><code>nx.google_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L368">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.google_matrix.html#networkx.algorithms.link_analysis.pagerank_alg.google_matrix"><code>nx.google_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2172,25 +2539,101 @@ is counted at all three of its corners.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.link_analysis.hits_alg.hits" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">hits</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-08</span><span class="p">,</span> <span class="n">nstart</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalized</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">hits</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="n">nstart</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalized</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>How good each node is as a hub, with edges to good authorities, and as an authority.</p>
-<p>Returns <code>(hubs, authorities)</code>, two float Vectors in which a missing entry is 0. A node's hub
-score is proportional to the sum of the authority scores that its edges lead to, times their
-weights, and its authority score to the sum of the hub scores that its edges come from. Each
-Vector adds up to 1, or has a greatest value of 1 if <code>normalized</code> is False. Both are empty if
-the graph has no edges.</p>
-<p>The search starts from <code>nstart</code>, a Vector of hub scores, or from equal ones. Each step scales
-the greatest hub score to 1. The search stops when a step changes the hub scores by less than
-<code>tol</code> in total, and raises ConvergenceFailure if <code>max_iter</code> steps do not get there.</p>
+<p>A node's hub score is proportional to the sum of the authority scores that its edges lead to,
+times their weights, and its authority score to the sum of the hub scores that its edges come
+from. In an undirected graph the two are the same.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or Matrix)</code>)
+          –
+          <div class="doc-md-description">
+            <p>A Matrix is read as a directed graph, <code>G[i, j]</code> the weight of the edge i -&gt; j.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>max_iter</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>, default:
+                  <code>1000</code>
+)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>tol</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a> or None</code>, default:
+                  <code>1e-06</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Stop when the absolute changes of all hub scores in a step add up to less than this share
+of the sum of their absolute values. None takes exactly <code>max_iter</code> steps.
+Where paths are long, as on a road network, the scores may then still be far off, as each
+step changes little: give a smaller <code>tol</code> and more steps there.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>nstart</code></b>
+              (<code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The hub scores to start from. By default every node alike.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>normalized</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Whether the scores of each kind add up to 1, or the greatest of them is 1.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code>hubs, authorities : Vector</code>
+          –
+          <div class="doc-md-description">
+            <p>Floats, in which a missing entry is 0. Both are empty if the graph has no edges.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="graphblas_algorithms.algorithms.exceptions.ConvergenceFailure">ConvergenceFailure</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If <code>max_iter</code> steps were not enough. Its <code>result</code> has the scores so far. Also if negative
+weights cancel out until every score is 0.</p>
+          </div>
+        </li>
+    </ul>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/hits_alg.py#L9">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.hits_alg.hits.html#networkx.algorithms.link_analysis.hits_alg.hits"><code>nx.hits</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/hits_alg.py#L18">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.hits_alg.hits.html#networkx.algorithms.link_analysis.hits_alg.hits"><code>nx.hits</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2275,9 +2718,9 @@ alike by default, and <code>dangling</code> is <code>personalization</code>.</p>
 )
           –
           <div class="doc-md-description">
-            <p>Stop when a step changes the ranks by less than this in total, the sum over all nodes of
-the absolute change. The result is then within <code>tol * alpha / (1 - alpha)</code> of the exact
-ranks, on a graph of any size. None takes exactly <code>max_iter</code> steps.</p>
+            <p>Stop when the absolute changes of all nodes in a step add up to less than this share of the
+sum of the values, which is 1. The result is then within <code>tol * alpha / (1 - alpha)</code> of the
+exact ranks, on a graph of any size. None takes exactly <code>max_iter</code> steps.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -2328,7 +2771,7 @@ every node alike.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L50">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.pagerank.html#networkx.algorithms.link_analysis.pagerank_alg.pagerank"><code>nx.pagerank</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L62">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.pagerank.html#networkx.algorithms.link_analysis.pagerank_alg.pagerank"><code>nx.pagerank</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2346,7 +2789,8 @@ every node alike.</p>
 
         <p>The PageRank around each of many seeds, computed together.</p>
 <p>Row <code>i</code> of the result is <code>pagerank</code> with every jump, a dangling node's too, going back to
-<code>seeds[i]</code>: a measure of how near each node is to that seed.</p>
+<code>seeds[i]</code>: a measure of how near each node is to that seed. In a graph of more than about ten
+million edges, <code>personalized_pagerank_push</code> finds the nodes nearest to each seed much sooner.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -2407,8 +2851,8 @@ weigh the seeds in a row; they must not be negative, and need not sum to 1.</p>
               <code><a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a></code>
           –
           <div class="doc-md-description">
-            <p>A float for every node, in a row for each seed. Each row sums to 1. Two matrices of this
-size are held at once, 16 bytes for every seed and node, so pass many seeds in parts.</p>
+            <p>A float for every node, in a row for each seed. Each row sums to 1. Three matrices of
+this size are in use at once, 24 bytes for every seed and node, so pass many seeds in parts.</p>
           </div>
         </li>
     </ul>
@@ -2435,7 +2879,105 @@ size are held at once, 16 bytes for every seed and node, so pass many seeds in p
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L135">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L174">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.link_analysis.pagerank_alg.personalized_pagerank_push" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">personalized_pagerank_push</span>
+
+
+<a href="#graphblas_algorithms.algorithms.link_analysis.pagerank_alg.personalized_pagerank_push" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">personalized_pagerank_push</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="n">epsilon</span><span class="o">=</span><span class="mf">1e-05</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.85</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The nodes near each of many seeds in a large graph, ranked by an approximate PageRank.</p>
+<p><code>personalized_pagerank</code> without the nodes that would get next to nothing. The time and memory
+for a seed depend on <code>epsilon</code> and little on the size of the graph. In a graph of less than
+about ten million edges, <code>personalized_pagerank</code> is likely to be as fast, and is more exact.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code>(<span title="graphblas_algorithms.Graph">Graph</span>, <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or <a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a>)</code>)
+          –
+          <div class="doc-md-description">
+            <p>As for <code>pagerank</code>, with no weight that is negative or not finite.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>seeds</code></b>
+              (<code>list of nodes, or Matrix</code>)
+          –
+          <div class="doc-md-description">
+            <p>As for <code>personalized_pagerank</code>.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>epsilon</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>, default:
+                  <code>1e-05</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>A node passes its rank on until less than <code>epsilon</code> for each of its out-edges is left. A
+tenth of it reaches further, in up to ten times the time and memory.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>alpha</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>, default:
+                  <code>0.85</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The chance of following an edge, at least 0 and less than 1.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a></code>
+          –
+          <div class="doc-md-description">
+            <p>A row for each seed and a column for each node. No entry is above its exact value, and a
+missing one is a node that was not reached. About 40 bytes for each entry are in
+use while it is computed, so pass many seeds in parts.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>What the sum of a row lacks of 1 is the total error of the row. On a social network that is
+often a half, though most of the nodes nearest to the seed are found.</p>
+<p>On an undirected graph where every seed has an edge, each entry is short by less than
+<code>epsilon</code> times the degree of its node. On a directed graph no such bound holds: a node that
+many others point to can be short by far more, and only the sum of the row tells.</p>
+<p>The degree is the number of out-edges or, in a weighted graph, the sum of their weights over
+the mean weight of the graph, so that the scale of the weights does not matter.</p>
+<p>For one seed, the degrees of the nodes that pass their rank on, each counted every time it
+does, sum to at most <code>1 / (epsilon * (1 - alpha))</code>. That bounds the work, whatever the graph.</p>
+</details>
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>R. Andersen, F. Chung and K. Lang, "Local Graph Partitioning using PageRank Vectors", 2006.</p>
+</details>
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L272">Source</a></p>
 <h2 id="vitality">Vitality<a class="headerlink" href="#vitality" title="Permanent link">&para;</a></h2>
 
 

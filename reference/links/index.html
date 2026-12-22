@@ -806,6 +806,45 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.neighborhood.project" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        project
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vectors-for-nodes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vectors for nodes
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Vectors for nodes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.embedding.fast_random_projection" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        fast_random_projection
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1458,6 +1497,45 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.neighborhood.project" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        project
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vectors-for-nodes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Vectors for nodes
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Vectors for nodes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.embedding.fast_random_projection" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        fast_random_projection
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1963,7 +2041,7 @@
 
 
 <a href="#graphblas_algorithms.algorithms.neighborhood.node_similarity" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">node_similarity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'jaccard'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">node_similarity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'jaccard'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -2014,6 +2092,16 @@ those of smallest row number. By default every similar pair is kept, which can b
 every pair where some node is a neighbor of most.</p>
           </div>
         </li>
+        <li class="doc-section-item field-body">
+            <b><code>nodes</code></b>
+              (<code>list of nodes</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Compare only these with every node, which is much faster if they are few. By default all.</p>
+          </div>
+        </li>
     </ul>
 
 
@@ -2023,9 +2111,10 @@ every pair where some node is a neighbor of most.</p>
               <code><a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a></code>
           –
           <div class="doc-md-description">
-            <p>A row and a column for each row of <code>G</code>, and an entry for each two nodes that share a
-neighbor; a missing entry is 0. The diagonal is left out. Symmetric, unless <code>top_k</code> is
-given. The values are integers for "shared" and floats otherwise.</p>
+            <p>A row and a column for each node of <code>G</code>; with <code>nodes</code>, only the rows, row <code>i</code> for
+<code>nodes[i]</code>. An entry for each two nodes that share a neighbor; a missing entry is 0, and
+that of a node and itself is left out. The values are integers for "shared" and floats
+otherwise. For row <code>i</code> by name, use <code>G.vector_to_nodemap(S[i, :].new())</code>.</p>
           </div>
         </li>
     </ul>
@@ -2039,7 +2128,190 @@ squares of the numbers of nodes that have each neighbor.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/neighborhood.py#L26">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/neighborhood.py#L28">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.neighborhood.project" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">project</span>
+
+
+<a href="#graphblas_algorithms.algorithms.neighborhood.project" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">project</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The graph between some of the nodes, with an edge where two share a neighbor.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or <a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a>)</code>)
+          –
+          <div class="doc-md-description">
+            <p>Usually bipartite, such as users and the items they chose, though it need not be.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>nodes</code></b>
+              (<code>iterable of nodes</code>)
+          –
+          <div class="doc-md-description">
+            <p>The nodes to keep, usually one side of <code>G</code>.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>method</code></b>
+              (<code>(&#39;shared&#39;, &#39;jaccard&#39;, &#39;overlap&#39;, &#39;collaboration&#39;)</code>, default:
+                  <code>&#34;shared&#34;</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>What the weight of an edge is, as in <code>node_similarity</code>. By default the edges have none.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="graphblas_algorithms.classes.Graph">Graph</span> or <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span></code>
+          –
+          <div class="doc-md-description">
+            <p>Its nodes are <code>nodes</code>, in that order, with the data they have in <code>G</code>. Row <code>i</code> of its matrix
+is node <code>list(result)[i]</code>, not row <code>i</code> of <code>G</code>.</p>
+<p>If <code>G</code> is directed, an edge u -&gt; v says that <code>G</code> has u -&gt; w -&gt; v for some w. Its weight then
+compares the nodes that u has an edge to with those that have an edge to v, and
+"collaboration" counts the nodes that w has an edge to.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>A node with <code>d</code> neighbors among <code>nodes</code> joins them all to each other, which is <code>d * (d - 1)</code>
+entries of up to 16 bytes. Where that is too many, <code>node_similarity</code> can keep the <code>top_k</code>
+best of each node.</p>
+</details>
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/neighborhood.py#L100">Source</a></p>
+<h2 id="vectors-for-nodes">Vectors for nodes<a class="headerlink" href="#vectors-for-nodes" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.embedding.fast_random_projection" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">fast_random_projection</span>
+
+
+<a href="#graphblas_algorithms.algorithms.embedding.fast_random_projection" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">fast_random_projection</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span> <span class="n">step_weights</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span> <span class="o">*</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>A short vector for each node, such that nodes with similar surroundings get similar ones.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or <a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a>)</code>)
+          –
+          <div class="doc-md-description">
+            <p>The vector of a node is made from those of the nodes it points to, by the weights of its
+edges, which must be finite and not negative. Pass <code>G.matrix.T</code> to go by the nodes that
+point to it. With edges from diseases to genes, <code>G</code> compares diseases by their genes, and
+<code>G.matrix.T</code> compares genes by their diseases.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>dim</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>, default:
+                  <code>128</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The length of a vector. The noise in the similarity of two nodes is about <code>1 / sqrt(dim)</code>.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>step_weights</code></b>
+              (<code>sequence of float</code>, default:
+                  <code>(1.0, 1.0, 1.0)</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>How much the nodes 1, 2, 3 and more steps away count; as many steps are taken. More of
+them bring out larger groups of nodes, and each takes as long as the others.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>seed</code></b>
+              (<code>(<a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a>, Generator or None)</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a></code>
+          –
+          <div class="doc-md-description">
+            <p>A row of <code>dim</code> numbers for each node, as 32-bit floats: they are features, whose noise is
+far larger than the rounding. Each row has length 1, so the product of two is the cosine of
+their angle: higher for more similar nodes, and near 0 or below it for unrelated ones. A
+row is all 0 if the node has no out-edges, or nothing that sets it apart from the average
+of the graph. About six matrices of this size are in use at once.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>With <code>X = fast_random_projection(G).to_dense()</code>, the ten nodes most like the one in row <code>i</code>,
+itself included, are in rows <code>np.argsort(-(X @ X[i]))[:10]</code>. If row <code>i</code> is all 0, none is.</p>
+<p>Every node starts with random signs. In each step it takes the mean of its neighbors' vectors,
+and the mean over all edges is taken off, which is what every node would drift to. That also
+removes most of what popular nodes share, so to guess the next edge of a network, where
+popularity counts, combine this with the degrees. A step counts only for the nodes from which
+some walk is that long.</p>
+<p>A truncated SVD of the adjacency matrix with as many columns finds similar nodes somewhat
+better, and groups with many edges to the outside much better, but takes about ten times as
+long. More steps or a larger <code>dim</code> make up for some of that.</p>
+<p>The method is that of the paper below, with two differences. It takes the mean off, where the
+paper scales the start by a power of the degrees that has to be tuned. And it scales the
+vectors of each step to length 1 before it adds them up, as Neo4j does.</p>
+</details>
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>H. Chen et al., "Fast and Accurate Network Embeddings via Very Sparse Random Projection",
+CIKM 2019.</p>
+</details>
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/embedding.py#L23">Source</a></p>
 <h2 id="simrank">SimRank<a class="headerlink" href="#simrank" title="Permanent link">&para;</a></h2>
 
 

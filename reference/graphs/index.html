@@ -660,6 +660,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#from-edges-between-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From edges between names
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#from-a-matrix" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1014,6 +1025,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#from-edges-between-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From edges between names
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#from-a-matrix" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1102,16 +1124,32 @@ for <code>ga.DiGraph</code>, where <code>source</code> and <code>target</code> a
   Without it, such an edge is an error, unless its values are the same.</li>
 </ul>
 <p>Give <code>ga.Graph</code> each edge in one direction, whichever it is; it adds the other.</p>
-<h2 id="from-a-matrix">From a matrix<a class="headerlink" href="#from-a-matrix" title="Permanent link">&para;</a></h2>
-<p><code>ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=...)</code> wraps a square <code>Matrix</code> without copying it.
-<code>A[i, j]</code> is the edge from <code>i</code> to <code>j</code>, whatever its value: a stored 0 is an edge too.</p>
+<h2 id="from-edges-between-names">From edges between names<a class="headerlink" href="#from-edges-between-names" title="Permanent link">&para;</a></h2>
+<p><code>ga.Graph.from_edges(source, target, values=None, *, nodes=None, dup_op=None)</code>, and the same for
+<code>ga.DiGraph</code>, where <code>source</code> and <code>target</code> are names, or ids that are not row numbers.</p>
 <ul>
-<li>For <code>ga.Graph</code> the matrix must be symmetric. This is not checked.</li>
+<li><code>nodes</code> lists every node, in the order of the rows. Without it, the nodes are those that have an edge,
+  in the order they first appear.</li>
+<li><code>values</code> and <code>dup_op</code> are as for <code>from_coo</code>.</li>
+</ul>
+<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">U</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">],</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">U</span><span class="o">.</span><span class="n">number_of_nodes</span><span class="p">(),</span> <span class="n">U</span><span class="o">.</span><span class="n">number_of_edges</span><span class="p">()</span>
+<span class="go">(4, 2)</span>
+</code></pre></div>
+<h2 id="from-a-matrix">From a matrix<a class="headerlink" href="#from-a-matrix" title="Permanent link">&para;</a></h2>
+<p><code>ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=..., assume_symmetric=False)</code> wraps a square
+<code>Matrix</code>. <code>A[i, j]</code> is the edge from <code>i</code> to <code>j</code>, whatever its value: a stored 0 is an edge too.</p>
+<ul>
+<li>For <code>ga.Graph</code> the matrix must be symmetric, or it is an error. The weights of the two directions may
+  differ by rounding. The check takes about as long as transposing the matrix; <code>assume_symmetric=True</code>
+  skips it, and then a matrix that is not symmetric gives wrong answers.</li>
 <li><code>key_to_id</code>, a dictionary from each name to its row, is another way to give the names.</li>
 <li><code>weight</code> says what the values are. By default they are the weights, under the name <code>"weight"</code> for
   NetworkX calls, unless they are bools: a bool matrix only says which edges exist. Any other name
-  works too, and <code>weight=None</code> makes the graph unweighted.</li>
+  works too. With <code>weight=None</code> the graph is unweighted: each edge counts 1, whatever its value.</li>
 </ul>
+<p>If <code>A</code> holds weights, the graph holds <code>A</code> itself, not a copy. An unweighted graph holds the integer 1 for
+each edge, usually in a matrix of its own, so do not count on a later change to <code>A</code> reaching it.</p>
 <h2 id="from-networkx">From NetworkX<a class="headerlink" href="#from-networkx" title="Permanent link">&para;</a></h2>
 <p><code>ga.Graph.from_networkx(G, weight=None, dtype=None)</code> converts a NetworkX graph,
 reading its edge values from the attribute <code>weight</code>, or none.</p>
@@ -1157,11 +1195,10 @@ reading its edge values from the attribute <code>weight</code>, or none.</p>
 </code></pre></div>
 <p>A graph keeps what algorithms compute from its matrix, such as the degrees. If you change an entry of
 the matrix, call <code>G.clear_cache()</code>, or you get answers about the old one. Do not change its size.</p>
-<p>You cannot add or remove nodes and edges. Make a new graph from a new matrix, such as one without the
-self-loops, which <code>ga.k_core</code> and some other functions refuse:</p>
+<p>You cannot add or remove nodes and edges, but you can make a new graph. <code>G.without_self_loops()</code> makes
+the one that <code>ga.k_core</code> and some other functions need:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">loops</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="n">id_to_key</span><span class="o">=</span><span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">])</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">simple</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="p">(</span><span class="n">loops</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"offdiag"</span><span class="p">)</span><span class="o">.</span><span class="n">new</span><span class="p">(),</span> <span class="n">id_to_key</span><span class="o">=</span><span class="n">loops</span><span class="o">.</span><span class="n">id_to_key</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">simple</span><span class="o">.</span><span class="n">number_of_edges</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">loops</span><span class="o">.</span><span class="n">without_self_loops</span><span class="p">()</span><span class="o">.</span><span class="n">number_of_edges</span><span class="p">()</span>
 <span class="go">2</span>
 </code></pre></div>
 <h2 id="between-names-and-numbers">Between names and numbers<a class="headerlink" href="#between-names-and-numbers" title="Permanent link">&para;</a></h2>
@@ -1193,6 +1230,18 @@ self-loops, which <code>ga.k_core</code> and some other functions refuse:</p>
 <tr>
 <td><code>G.list_to_vector(nodes)</code></td>
 <td>A <code>Vector</code> that is <code>True</code> at the nodes named.</td>
+</tr>
+<tr>
+<td><code>G.list_to_ids(nodes)</code></td>
+<td>An array of the rows of the nodes named.</td>
+</tr>
+<tr>
+<td><code>G.list_to_keys(rows)</code></td>
+<td>A list of the names of these rows.</td>
+</tr>
+<tr>
+<td><code>G.matrix_to_nodenodemap(A)</code></td>
+<td>A mapping from two names to a value: <code>m["a"]["b"]</code>.</td>
 </tr>
 </tbody>
 </table>

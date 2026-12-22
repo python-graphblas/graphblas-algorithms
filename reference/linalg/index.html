@@ -849,10 +849,32 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.spectrum.adjacency_spectrum" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        adjacency_spectrum
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphblas_algorithms.linalg.bethehessianmatrix.bethe_hessian_matrix" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         bethe_hessian_matrix
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.spectrum.bethe_hessian_spectrum" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        bethe_hessian_spectrum
       </span>
     </span>
   </a>
@@ -882,6 +904,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.spectrum.laplacian_spectrum" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        laplacian_spectrum
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphblas_algorithms.linalg.modularitymatrix.modularity_matrix" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -893,10 +926,32 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.spectrum.modularity_spectrum" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        modularity_spectrum
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphblas_algorithms.linalg.laplacianmatrix.normalized_laplacian_matrix" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         normalized_laplacian_matrix
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.spectrum.normalized_laplacian_spectrum" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        normalized_laplacian_spectrum
       </span>
     </span>
   </a>
@@ -1025,10 +1080,32 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.spectrum.adjacency_spectrum" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        adjacency_spectrum
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphblas_algorithms.linalg.bethehessianmatrix.bethe_hessian_matrix" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         bethe_hessian_matrix
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.spectrum.bethe_hessian_spectrum" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        bethe_hessian_spectrum
       </span>
     </span>
   </a>
@@ -1058,6 +1135,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.spectrum.laplacian_spectrum" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        laplacian_spectrum
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphblas_algorithms.linalg.modularitymatrix.modularity_matrix" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1069,10 +1157,32 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.spectrum.modularity_spectrum" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        modularity_spectrum
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphblas_algorithms.linalg.laplacianmatrix.normalized_laplacian_matrix" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         normalized_laplacian_matrix
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.spectrum.normalized_laplacian_spectrum" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        normalized_laplacian_spectrum
       </span>
     </span>
   </a>
@@ -1127,13 +1237,37 @@ arrays.</p>
 
         <p>The matrix with 1 in row <code>i</code> and column <code>j</code> for each edge from node <code>i</code> to node <code>j</code>.</p>
 <p>With <code>is_weighted</code> it holds the edges' weights instead. Either way a missing entry means no
-edge, and the values have the weights' type unless <code>dtype</code> is given. <code>nodelist</code>, a list of
-labels, says which nodes to take and in what order; by default it is all, in row order.</p>
+edge, and the values have the weights' type unless <code>dtype</code> is given. It is an error if an
+integer <code>dtype</code> cannot hold one. <code>nodelist</code>, a list of labels, says which nodes to take and in
+what order; by default it is all, in row order.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/graphmatrix.py#L6">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.graphmatrix.adjacency_matrix.html#networkx.linalg.graphmatrix.adjacency_matrix"><code>nx.adjacency_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/graphmatrix.py#L8">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.graphmatrix.adjacency_matrix.html#networkx.linalg.graphmatrix.adjacency_matrix"><code>nx.adjacency_matrix</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.linalg.spectrum.adjacency_spectrum" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">adjacency_spectrum</span>
+
+
+<a href="#graphblas_algorithms.linalg.spectrum.adjacency_spectrum" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">adjacency_spectrum</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The eigenvalues of <code>adjacency_matrix</code>, a NumPy array of complex numbers in no set order.</p>
+<p>The matrix is made dense and the solver takes cubic time, so this suits graphs of a few
+thousand nodes at most.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L19">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.adjacency_spectrum.html#networkx.linalg.spectrum.adjacency_spectrum"><code>nx.adjacency_spectrum</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1161,6 +1295,28 @@ ZeroDivisionError.</p>
     </div>
 
 </div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/bethehessianmatrix.py#L8">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.bethehessianmatrix.bethe_hessian_matrix.html#networkx.linalg.bethehessianmatrix.bethe_hessian_matrix"><code>nx.bethe_hessian_matrix</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.linalg.spectrum.bethe_hessian_spectrum" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">bethe_hessian_spectrum</span>
+
+
+<a href="#graphblas_algorithms.linalg.spectrum.bethe_hessian_spectrum" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">bethe_hessian_spectrum</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The eigenvalues of <code>bethe_hessian_matrix</code> in rising order, a NumPy array.</p>
+<p>The cost is that of <code>adjacency_spectrum</code>.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L59">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.bethe_hessian_spectrum.html#networkx.linalg.spectrum.bethe_hessian_spectrum"><code>nx.bethe_hessian_spectrum</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1217,6 +1373,30 @@ edges to other nodes then do not count.</p>
 <div class="doc doc-object doc-function">
 
 
+<h3 id="graphblas_algorithms.linalg.spectrum.laplacian_spectrum" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">laplacian_spectrum</span>
+
+
+<a href="#graphblas_algorithms.linalg.spectrum.laplacian_spectrum" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">laplacian_spectrum</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The eigenvalues of <code>laplacian_matrix</code> in rising order, a NumPy array.</p>
+<p>As in NetworkX, only the lower triangle of the dense matrix is read, in row order, so for a
+directed graph these are not the eigenvalues of its Laplacian. The cost is that of
+<code>adjacency_spectrum</code>.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L28">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.laplacian_spectrum.html#networkx.linalg.spectrum.laplacian_spectrum"><code>nx.laplacian_spectrum</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="graphblas_algorithms.linalg.modularitymatrix.modularity_matrix" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">modularity_matrix</span>
 
@@ -1242,6 +1422,29 @@ a missing entry is 0. All are NaN if <code>k</code> adds up to 0. <code>nodelist
 <div class="doc doc-object doc-function">
 
 
+<h3 id="graphblas_algorithms.linalg.spectrum.modularity_spectrum" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">modularity_spectrum</span>
+
+
+<a href="#graphblas_algorithms.linalg.spectrum.modularity_spectrum" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">modularity_spectrum</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The eigenvalues of the modularity matrix, a NumPy array of complex numbers in no set order.</p>
+<p>A directed graph takes <code>directed_modularity_matrix</code>. SciPy raises ValueError where the matrix
+is NaN, which is where there are no edges. The cost is that of <code>adjacency_spectrum</code>.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L48">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.modularity_spectrum.html#networkx.linalg.spectrum.modularity_spectrum"><code>nx.modularity_spectrum</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="graphblas_algorithms.linalg.laplacianmatrix.normalized_laplacian_matrix" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">normalized_laplacian_matrix</span>
 
@@ -1260,6 +1463,29 @@ column of a node whose degree is 0 are empty. The arguments are those of <code>l
     </div>
 
 </div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/laplacianmatrix.py#L44">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.normalized_laplacian_matrix.html#networkx.linalg.laplacianmatrix.normalized_laplacian_matrix"><code>nx.normalized_laplacian_matrix</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.linalg.spectrum.normalized_laplacian_spectrum" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">normalized_laplacian_spectrum</span>
+
+
+<a href="#graphblas_algorithms.linalg.spectrum.normalized_laplacian_spectrum" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">normalized_laplacian_spectrum</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The eigenvalues of <code>normalized_laplacian_matrix</code> in rising order, a NumPy array.</p>
+<p>Only the lower triangle is read, as in <code>laplacian_spectrum</code>. The cost is that of
+<code>adjacency_spectrum</code>.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L38">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.normalized_laplacian_spectrum.html#networkx.linalg.spectrum.normalized_laplacian_spectrum"><code>nx.normalized_laplacian_spectrum</code></a></p>
 
 
 

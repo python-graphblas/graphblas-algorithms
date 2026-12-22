@@ -1145,8 +1145,8 @@ with <code>ga.DiGraph(A, weight="miles")</code>; a function then uses them only 
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">degree_centrality</span><span class="p">(</span><span class="n">U</span><span class="p">)</span>
 <span class="go">{'ann': 0.25, 'bob': 0.5, 'cat': 0.25, 'dan': 0.25, 'eve': 0.25}</span>
 </code></pre></div>
-<p>You can also wrap an adjacency matrix: <code>ga.DiGraph(A)</code>, or <code>ga.Graph(A)</code> if <code>A</code> is symmetric, which is
-not checked. See <a href="../library/#graphs">Graphs</a>.</p>
+<p>You can also wrap an adjacency matrix: <code>ga.DiGraph(A)</code>, or <code>ga.Graph(A)</code> if <code>A</code> is symmetric. See
+<a href="../library/#graphs">Graphs</a>.</p>
 <p>Other ways to a graph:</p>
 <table>
 <thead>
@@ -1158,11 +1158,11 @@ not checked. See <a href="../library/#graphs">Graphs</a>.</p>
 <tbody>
 <tr>
 <td>a pandas edge list</td>
-<td><code>ga.DiGraph.from_coo(df["source"], df["target"], df["weight"])</code>, if nodes are numbered</td>
+<td><code>ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])</code></td>
 </tr>
 <tr>
 <td>a SciPy sparse array</td>
-<td><code>ga.DiGraph(gb.io.from_scipy_sparse(S))</code></td>
+<td><code>ga.DiGraph(gb.io.from_scipy_sparse(S.tocsr()))</code></td>
 </tr>
 <tr>
 <td>a Matrix Market file</td>
@@ -1187,6 +1187,8 @@ iterates like the dictionary NetworkX returns. Ask for the vector, or for a real
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">type</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">centrality</span><span class="p">))</span>
 <span class="go">&lt;class 'dict'&gt;</span>
 </code></pre></div>
+<p>pandas takes the result as it is: <code>pd.Series(centrality)</code>, or <code>df["name"].map(centrality)</code> for a new
+column. <code>json.dumps</code> wants <code>dict(centrality)</code>.</p>
 <p>A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX graph:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">C</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">complement</span><span class="p">(</span><span class="n">U</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">C</span>
@@ -1196,6 +1198,8 @@ iterates like the dictionary NetworkX returns. Ask for the vector, or for a real
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">C</span><span class="p">[</span><span class="s2">"bob"</span><span class="p">])</span>
 <span class="go">['dan', 'eve']</span>
 </code></pre></div>
+<p>For pandas or SciPy, use <code>nx.to_pandas_edgelist(C)</code> or <code>nx.to_scipy_sparse_array(C)</code>, which make no
+<code>nx.Graph</code>.</p>
 <p>You cannot change its nodes or edges, and NetworkX's drawing functions leave out its edges. For those,
 <code>C.to_networkx()</code> gives you an <code>nx.Graph</code>. <code>nx.set_node_attributes(C, ...)</code> works.</p>
 <h2 id="when-something-is-not-supported">When something is not supported<a class="headerlink" href="#when-something-is-not-supported" title="Permanent link">&para;</a></h2>
@@ -1233,6 +1237,13 @@ than the call you made. If you want that anyway, say so for one call, or for all
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">fallback_to_nx</span> <span class="o">=</span> <span class="kc">True</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">is_planar</span><span class="p">(</span><span class="n">U</span><span class="p">)</span>
 <span class="go">True</span>
+</code></pre></div>
+<p>The error does not say why. NetworkX's log does, for a function that is supported but not for the
+arguments or the graph you gave it:</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+
+<span class="n">logging</span><span class="o">.</span><span class="n">basicConfig</span><span class="p">()</span>
+<span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">"networkx"</span><span class="p">)</span><span class="o">.</span><span class="n">setLevel</span><span class="p">(</span><span class="n">logging</span><span class="o">.</span><span class="n">DEBUG</span><span class="p">)</span>
 </code></pre></div>
 <p><a href="../algorithms/">Algorithms</a> lists what is supported, and which arguments are not. Multigraphs are
 not: a matrix has one value for each pair of nodes.</p>

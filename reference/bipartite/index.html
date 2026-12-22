@@ -1153,8 +1153,8 @@
 
 <h1 id="bipartite-graphs">Bipartite graphs<a class="headerlink" href="#bipartite-graphs" title="Permanent link">&para;</a></h1>
 <p>Call these from <code>ga.bipartite</code>, as in <code>ga.bipartite.density</code>. NetworkX has them in <code>nx.bipartite</code>.</p>
-<p>To project a bipartite graph onto one side, pass the matrix with a row for each node of that side to
-<a href="../links/#similar-nodes"><code>node_similarity</code></a> with <code>method="shared"</code>.</p>
+<p>To project a graph onto one side, use <a href="../links/#similar-nodes"><code>project</code></a>. For a matrix with a row for
+each node of that side, use <code>node_similarity</code>, which can also keep only the best of each node.</p>
 
 
 <div class="doc doc-object doc-function">
