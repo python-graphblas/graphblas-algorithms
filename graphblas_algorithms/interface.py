@@ -93,6 +93,10 @@ class Dispatcher:
     harmonic_centrality = mod.harmonic.harmonic_centrality
     katz_centrality = mod.katz.katz_centrality
 
+    mod = nxapi.classes
+    # =================
+    number_of_selfloops = mod.function.number_of_selfloops
+
     mod = nxapi.cluster
     # =================
     average_clustering = mod.average_clustering

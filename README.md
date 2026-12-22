@@ -151,6 +151,9 @@ graphblas_algorithms.nxapi
 │   │   └── harmonic_centrality
 │   └── katz
 │       └── katz_centrality
+├── classes
+│   └── function
+│       └── number_of_selfloops
 ├── cluster
 │   ├── average_clustering
 │   ├── clustering

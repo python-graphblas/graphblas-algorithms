@@ -1,5 +1,6 @@
 from .boundary import *
 from .centrality import *
+from .classes import *
 from .cluster import *
 from .community import *
 from .components import *

@@ -131,6 +131,7 @@ _functions = (
     "normalized_laplacian_matrix",
     "number_connected_components",
     "number_of_isolates",
+    "number_of_selfloops",
     "number_weakly_connected_components",
     "onion_layers",
     "out_degree_centrality",
