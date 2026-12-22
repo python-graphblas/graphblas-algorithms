@@ -241,6 +241,7 @@ CALLS = {
     "number_attracting_components": ("dag", ()),
     "number_connected_components": ("undirected", ()),
     "number_of_isolates": ("undirected", ()),
+    "number_of_walks": ("directed", (3,)),
     "number_of_selfloops": ("undirected", ()),
     "number_strongly_connected_components": ("dag", ()),
     "number_weakly_connected_components": ("directed", ()),
