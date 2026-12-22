@@ -33,6 +33,7 @@ _functions = (
     # BEGIN: functions
     "adamic_adar_index",
     "adjacency_matrix",
+    "adjacency_spectrum",
     "all_pairs_bellman_ford_path_length",
     "all_pairs_dijkstra_path_length",
     "all_pairs_shortest_path",

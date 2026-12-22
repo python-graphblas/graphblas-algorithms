@@ -2,6 +2,7 @@
 
 import random
 
+import numpy as np
 import pytest
 
 from graphblas_algorithms.interface import Dispatcher
@@ -57,3 +58,23 @@ def test_is_connected_dominating_set():
         chosen = rng.sample(nodes, rng.randrange(len(nodes) + 1))
         expected, native, converted = calls("is_connected_dominating_set", G, chosen)
         assert native == converted == expected
+
+
+def ordered(values):
+    return np.sort_complex(np.round(values, 6))
+
+
+@pytest.mark.parametrize("weight", ["weight", None])
+@pytest.mark.parametrize("create_using", [nx.Graph, nx.DiGraph])
+def test_adjacency_spectrum(create_using, weight):
+    rng = random.Random(3)
+    for _ in range(50):
+        G = random_graph(rng, create_using, weighted=True)
+        expected, native, converted = calls("adjacency_spectrum", G, weight=weight)
+        if len(G) == 0:
+            assert native == converted == expected
+            continue
+        # Repeated eigenvalues of a directed graph can differ by more than rounding
+        rel = 1e-6 if create_using is nx.Graph else 1e-2
+        np.testing.assert_allclose(ordered(native), ordered(expected), atol=rel)
+        np.testing.assert_allclose(ordered(converted), ordered(expected), atol=rel)
