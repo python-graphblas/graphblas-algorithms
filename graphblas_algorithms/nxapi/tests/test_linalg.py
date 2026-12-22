@@ -390,6 +390,23 @@ def test_a_nodelist_selects_and_orders_the_rows(name):
     assert np.allclose(dense(want), dense(got))
 
 
+@pytest.mark.parametrize(
+    "name", [*NODELIST_NAMES, "floyd_warshall_numpy", "google_matrix", "tournament_matrix"]
+)
+def test_the_rows_are_in_node_order_whatever_the_order_of_key_to_id(name):
+    A = Matrix.from_coo([0, 1, 2, 3], [1, 2, 0, 0], [1.0, 2.0, 3.0, 4.0], nrows=4, ncols=4)
+    G = DiGraph(A, key_to_id={"c": 2, "a": 0, "d": 3, "b": 1})
+    if name in {"bethe_hessian_matrix", "modularity_matrix"}:
+        G = G.to_undirected()
+    H = G.to_networkx()
+    func = nx.tournament.tournament_matrix if name == "tournament_matrix" else getattr(nx, name)
+    assert list(G) == list(H)
+    np.testing.assert_allclose(dense(func(G)), dense(func(H)))
+    if name == "google_matrix":  # "a" and "d" have the most of each, and "d" is the last row
+        by_node = {"personalization": {"a": 3, "d": 1}, "dangling": {"d": 5, "c": 1}}
+        np.testing.assert_allclose(func(G, **by_node), func(H, **by_node))
+
+
 @pytest.mark.parametrize("name", NODELIST_NAMES)
 def test_the_nodelist_check_works_on_a_direct_call(name):
     """A wrapper called directly converts the graph itself, which the check has to follow."""
