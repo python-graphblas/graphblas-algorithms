@@ -6,8 +6,9 @@ import numpy as np
 from graphblas import Matrix, Vector, binary
 from graphblas.dtypes import INT64
 from graphblas.semiring import min_second
-from scipy.sparse import csr_array
 from scipy.sparse.csgraph import connected_components
+
+from .._helpers import scipy_graph
 
 # SECOND never reads `A`'s values. Typed INT64, since a float `A` would otherwise give
 # min_second[FP64], which SuiteSparse runs on INT64 labels in its slow generic kernel.
@@ -48,6 +49,16 @@ def component_labels(A, *, directed=False):
         gp = gp_next
 
 
+def weak_labels(G):
+    """`component_labels` of the graph `G`, which keeps them."""
+    return G._cacheit("component_labels", lambda: component_labels(G._A, directed=G.is_directed()))
+
+
+def largest_piece(G):
+    """The most nodes in a weak component of `G`, and so the most that a walk can reach."""
+    return int(np.bincount(weak_labels(G), minlength=1).max())
+
+
 def by_pieces(G, ids, size):
     """Yield `(H, keep, part, sources)` for `size` of `ids` at a time, those of a piece together.
 
@@ -56,9 +67,7 @@ def by_pieces(G, ids, size):
     not given the rest. `keep` has the ids in `G` of the nodes of `H`, increasing, and `sources`
     the ids in `H` of `ids[part]`.
     """
-    labels = G._cacheit(
-        "component_labels", lambda: component_labels(G._A, directed=G.is_directed())
-    )
+    labels = weak_labels(G)
     order = np.argsort(labels[ids], kind="stable")
     for start in range(0, len(ids), size):
         part = order[start : start + size]
@@ -79,15 +88,6 @@ def strong_component_labels(A):
     indptr, indices, _ = A.to_csr()
     count, number = connected_components(scipy_graph(indptr, indices), connection="strong")
     return smallest_ids(count, number)[number]
-
-
-def scipy_graph(indptr, indices):
-    """The graph of these CSR arrays, for `scipy.sparse.csgraph` functions that read no weight."""
-    n = len(indptr) - 1
-    # SciPy takes no other type of index.
-    return csr_array(
-        (np.ones(len(indices)), indices.astype(np.int32), indptr.astype(np.int32)), (n, n)
-    )
 
 
 def smallest_ids(count, number):

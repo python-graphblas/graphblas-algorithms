@@ -83,8 +83,10 @@ floats, or use `backend="networkx"`. The limits are:
 ## Negative weights
 
 Where NetworkX uses Dijkstra's algorithm, which cannot handle negative edges, some functions here use
-Bellman-Ford, which can. They answer where NetworkX raises `ValueError: Contradictory
-paths found`. A negative cycle is an error in both.
+Bellman-Ford, which can. They answer where NetworkX raises `ValueError: Contradictory paths found`.
+
+With a negative cycle there is no shortest path, and the backend raises an error. NetworkX's Dijkstra may
+be done before it meets the cycle, and then it answers.
 
 ## NaN and infinite weights
 
