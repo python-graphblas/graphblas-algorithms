@@ -44,7 +44,7 @@ change no code. See
 [Use it with NetworkX](https://python-graphblas.github.io/graphblas-algorithms/networkx/) and the
 [list of algorithms](https://python-graphblas.github.io/graphblas-algorithms/algorithms/).
 
-## From GraphBLAS
+## From arrays of edges
 
 ```python
 import graphblas_algorithms as ga
