@@ -64,7 +64,7 @@ def _keep_edges(G, name, compare):
         A = compare(G._A, np.inf).new()  # false for NaN, whichever way it compares
         if A.nvals == G._A.nvals:
             return None
-        return type(G)(A, key_to_id=G._key_to_id, weight=G._weight)
+        return G._of(A, G._weight, G._key_to_id)
 
     H = G._cacheit(name, compute)
     return G if H is None else H
@@ -524,7 +524,7 @@ def negative_edge_cycle(G):
         labels = strong_component_labels(A)
         if (labels[tails] == labels[heads]).any():
             return True
-        return negative_edge_cycle(type(G)(select.valuegt(A, -np.inf).new(), weight=G._weight))
+        return negative_edge_cycle(G._of(select.valuegt(A, -np.inf).new(), G._weight))
     dtype = _length_dtype(G, A)
     n = A.nrows
     # Begin from every node that has edges

@@ -23,10 +23,12 @@ Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 
 ## From a matrix
 
-`ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=...)` wraps a square `Matrix` without copying it.
+`ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=..., assume_symmetric=False)` wraps a square `Matrix` without copying it.
 `A[i, j]` is the edge from `i` to `j`, whatever its value: a stored 0 is an edge too.
 
-- For `ga.Graph` the matrix must be symmetric. This is not checked.
+- For `ga.Graph` the matrix must be symmetric, or it is an error. The weights of the two directions may
+  differ by rounding. The check takes about as long as transposing the matrix; `assume_symmetric=True`
+  skips it, and then a matrix that is not symmetric gives wrong answers.
 - `key_to_id`, a dictionary from each name to its row, is another way to give the names.
 - `weight` says what the values are. By default they are the weights, under the name `"weight"` for
   NetworkX calls, unless they are bools: a bool matrix only says which edges exist. Any other name

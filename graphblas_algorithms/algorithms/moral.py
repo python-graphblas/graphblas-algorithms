@@ -19,7 +19,7 @@ def moral_graph(G):
     parents = select.tril(any_pair[bool](A @ AT), -1).new()
     lower(~lower.S) << parents.apply(binary.pair, right=1).new(lower.dtype)
     M = binary.first(lower | lower.T).new(name="moral_graph")
-    rv = Graph(M, key_to_id=G._key_to_id, weight=G._weight)
+    rv = Graph._of(M, G._weight, G._key_to_id)
     rv.graph.update(G.graph)
     rv._node_attrs = G._copied_node_attrs()
     return rv

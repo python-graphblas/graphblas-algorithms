@@ -69,8 +69,8 @@ If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` t
 >>> G = ga.DiGraph(A)
 ```
 
-`ga.Graph(A)` needs a symmetric matrix. That is not checked, and a matrix that lists each edge once
-gives wrong answers, so add the transpose first: `gb.binary.max(A | A.T).new()`.
+`ga.Graph(A)` refuses a matrix that is not symmetric. If yours lists each edge once,
+`ga.DiGraph(A).to_undirected()` makes an undirected graph of it.
 
 The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank` and the
 Bellman-Ford functions. Others count edges unless you ask, with `weighted=True` or `is_weighted=True`:
