@@ -213,6 +213,7 @@ You cannot call these through NetworkX, which has no such function or one that w
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | [`ga.personalized_pagerank`, `ga.personalized_pagerank_push`](reference/centrality.md#link-analysis)     | The PageRank around each of many seeds; `_push` for large graphs |
 | [`ga.node_similarity`](reference/links.md#similar-nodes)                                                 | The nodes most like each node, by the neighbors they share       |
+| [`ga.project`](reference/links.md#similar-nodes)                                                         | Which nodes on one side share a neighbor, as a graph             |
 | [`ga.harmonic_centrality_approx`](reference/centrality.md#centrality)                                    | How close each node is to the others, estimated from a sample    |
 | [`ga.component_labels`](reference/components.md#components)                                              | The component of each node                                       |
 | [`ga.label_propagation`](reference/clustering.md#communities)                                            | Communities, quickly                                             |
@@ -249,6 +250,14 @@ array([[3, 1],
 
 The nodes of `between` are the labels, so its row 1 is for the group with label 2. If the nodes of `G`
 have names, `G.list_to_keys(np.flatnonzero(labels.to_dense() == 2))` gives those of the nodes in that group.
+
+Which nodes are most like node 0, going by the neighbors they share? `top_k=2` keeps the best two:
+
+```pycon
+>>> similar = ga.node_similarity(G, top_k=2, nodes=[0])
+>>> G.vector_to_nodemap(similar[0, :].new())
+{1: 0.3333333333333333, 2: 0.25}
+```
 
 `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` stop when a step changes
 the values by less than `tol` times their sum, so `tol` means the same for a graph of any size. NetworkX

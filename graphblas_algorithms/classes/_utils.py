@@ -532,6 +532,7 @@ def list_to_mask(self, nodes, *, size=None, name="mask"):
 
 
 def list_to_ids(self, nodes):
+    """The row number of each of `nodes`, which are labels."""
     if nodes is None:
         return None
     key_to_id = self._key_to_id
@@ -693,10 +694,13 @@ def renumber_key_to_id(self, indices):
     # return dict(zip(keys, range(len(indices)), strict=True))
 
 
-def subgraph_of(self, A, indices=None):
-    """The graph of `A`, whose nodes are this graph's (at `indices`), with this graph's data."""
+def subgraph_of(self, A, indices=None, *, weight=AUTO):
+    """The graph of `A`, whose nodes are this graph's (at `indices`), with this graph's data.
+
+    `weight` is what the values of `A` are, by default what this graph's are.
+    """
     key_to_id = self._key_to_id if indices is None else self.renumber_key_to_id(indices)
-    rv = self._of(A, self._weight, key_to_id)
+    rv = self._of(A, self._weight if weight is AUTO else weight, key_to_id)
     rv.graph.update(self.graph)
     rv._node_attrs = {
         name: {node: column[node] for node in rv if node in column}

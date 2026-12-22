@@ -1,5 +1,5 @@
 from .assortativity import *
-from .bipartite import is_bipartite
+from .bipartite import is_bipartite, projected_graph
 from .boundary import *
 from .bridges import *
 from .centrality import *
@@ -27,6 +27,7 @@ from .link_analysis import *
 from .link_prediction import *
 from .lowest_common_ancestors import *
 from .matching import *
+from .minors import *
 from .moral import *
 from .operators import *
 from .reciprocity import *
