@@ -249,6 +249,14 @@ array([[3, 1],
 The nodes of `between` are the labels, so its row 1 is for the group with label 2. If the nodes of `G`
 have names, `G.list_to_keys(np.flatnonzero(labels.to_dense() == 2))` gives those of the nodes in that group.
 
+Which nodes are most like node 0, going by the neighbors they share? `top_k=2` keeps the best two:
+
+```pycon
+>>> similar = ga.node_similarity(G, top_k=2, nodes=[0])
+>>> G.vector_to_nodemap(similar[0, :].new())
+{1: 0.3333333333333333, 2: 0.25}
+```
+
 `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` stop when a step changes
 the values by less than `tol` times their sum, so `tol` means the same for a graph of any size. NetworkX
 multiplies `tol` by the number of nodes for all but `hits`, so on a large graph it stops sooner, with
