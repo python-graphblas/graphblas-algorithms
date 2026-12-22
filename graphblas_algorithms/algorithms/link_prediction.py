@@ -4,7 +4,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary
 from graphblas.semiring import any_second, plus_first, plus_pair
 
-from ._bfs import _bfs_level
+from ._bfs import walk
 from .shortest_paths._distance_batches import distance_batches
 
 __all__ = [
@@ -94,7 +94,7 @@ def _pair_distances(G, u, v):
     n = len(G)
     if np.ndim(u) == 0:
         row = np.full(n, inf)
-        ids, levels = _bfs_level(G, G.id_to_key[int(u)]).to_coo()
+        ids, levels = walk(G, [int(u)])[0].to_coo()
         row[ids] = levels
         return row[v]
     rv = np.full(len(u), inf)

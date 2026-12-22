@@ -1,9 +1,8 @@
 """Centrality of a group of nodes taken together."""
 
-from graphblas import replace
 from graphblas.semiring import any_pair
 
-from .._bfs import _adjacency, _visited
+from .._bfs import walk
 
 __all__ = [
     "group_closeness_centrality",
@@ -47,15 +46,8 @@ def group_closeness_centrality(G, S):
     reach the group adds nothing to the sum, and a sum of 0 gives 0, as NetworkX has it. `S` is
     a collection of node keys.
     """
-    AT = _adjacency(G, transpose=True)  # toward the group is against the edges
-    frontier = G.set_to_vector(S)
-    outside = len(G) - frontier.nvals
-    seen = _visited(frontier.dup())
-    total = 0
-    distance = 0
-    while frontier.nvals:
-        distance += 1
-        frontier(~seen.S, replace) << any_pair[bool](frontier @ AT)
-        total += distance * frontier.nvals
-        seen(frontier.S) << True
+    members = G.list_to_ids(set(S))
+    distances, _ = walk(G, members, direction="in")  # toward the group is against the edges
+    outside = len(G) - len(members)
+    total = distances.reduce().get(0)
     return outside / total if total else 0
