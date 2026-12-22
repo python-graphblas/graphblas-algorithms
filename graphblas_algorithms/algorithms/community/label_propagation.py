@@ -85,7 +85,7 @@ def _votes(G, weighted):
         check_real(A, "The edge weights")
         if A.reduce_scalar(monoid.min).get(0) < 0:
             raise ValueError("Labels might never settle with negative weights")
-        votes = select.valuene(A.dup(float_type(A)), 0).new()
+        votes = select.valuegt(A.dup(float_type(A)), 0).new()  # nor NaN, or labels never settle
     else:
         votes = unary.one[int](A).new()
     if G.is_directed():

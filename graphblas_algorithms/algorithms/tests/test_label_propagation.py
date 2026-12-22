@@ -73,6 +73,18 @@ def test_max_iter():
     assert settled.isequal(many)
 
 
+@pytest.mark.parametrize("ties", ["random", "stay", "largest"])
+def test_a_nan_weight_is_no_vote(ties):
+    """With one, the labels of this graph never settled."""
+    A = np.zeros((4, 4))
+    for i, j in [(0, 3), (1, 2), (1, 3), (2, 3)]:
+        A[i, j] = A[j, i] = 1
+    want = ga.label_propagation(ga.Graph(Matrix.from_dense(A)), weighted=True, ties=ties, seed=0)
+    A[[1, 2, 3], [1, 2, 3]] = np.nan
+    G = ga.Graph(Matrix.from_dense(A))
+    assert ga.label_propagation(G, weighted=True, ties=ties, seed=0).isequal(want)
+
+
 def test_the_seed():
     G = ga.Graph.from_networkx(nx.grid_2d_graph(10, 10))
     answer = ga.label_propagation(G, seed=7)
