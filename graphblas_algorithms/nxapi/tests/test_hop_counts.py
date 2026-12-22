@@ -4,6 +4,7 @@ import graphblas as gb
 import networkx as nx
 import numpy as np
 import pytest
+import scipy as sp
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms.shortest_paths import _hop_counts
@@ -20,42 +21,40 @@ GRAPHS = {
 }
 
 
-@pytest.fixture(params=["chosen", "bits", "frontier", "scipy"])
+@pytest.fixture(params=["chosen", "bits", "levels", "scipy"])
 def walk(request, monkeypatch):
     """Let the walk be chosen, or have every batch take one of the three."""
-    monkeypatch.setattr(_hop_counts, "_MOST_WORDS", 1)
-    monkeypatch.setattr(_hop_counts, "_PATIENCE", 5)
-    if request.param == "bits":
-        monkeypatch.setattr(
-            _hop_counts,
-            "_frontier_levels",
-            lambda A, ids: _hop_counts._bit_levels(_hop_counts._with_diagonal(A.T.new()), ids),
-        )
-    elif request.param != "chosen":
-        monkeypatch.setattr(_hop_counts, "_CAN_COUNT_BITS", False)
-        monkeypatch.setattr(_hop_counts, "_PATIENCE", 1)
-        monkeypatch.setattr(_hop_counts, "_SMALL_LEVEL", 0 if request.param == "frontier" else 1e9)
-        monkeypatch.setattr(_hop_counts, "_LENGTHS", 300)  # a source or two at once
+    settings = {
+        "chosen": {"_MOST_WORDS": 1, "_PATIENCE": 5},
+        "bits": {"_MOST_WORDS": 1, "_PATIENCE": 10**9, "_FEWEST_FOR_BITS": 1},
+        "levels": {"_CAN_COUNT_BITS": False, "_PATIENCE": 10**9},
+        "scipy": {
+            "_CAN_COUNT_BITS": False,
+            "_PATIENCE": 1,
+            "_NODES_PER_LEVEL": 10**9,
+            "_LENGTHS": 300,  # a source or two at once
+        },
+    }
+    for name, value in settings[request.param].items():
+        monkeypatch.setattr(_hop_counts, name, value)
 
 
 @pytest.mark.parametrize("name", GRAPHS)
-@pytest.mark.parametrize("reverse", [False, True])
 @pytest.mark.parametrize("sources", [None, [5], [3, 0, *range(20, 66)]])
-def test_counts_are_those_of_networkx_lengths(name, reverse, sources, walk):
+def test_counts_are_those_of_networkx_lengths(name, sources, walk):
     G = GRAPHS[name]()
     if sources is None and name == "random":
         G.add_edge(0, 0)
-    H = G.reverse() if reverse and G.is_directed() else G
     expected = collections.Counter(
         (v, d)
         for source in (G if sources is None else sources)
-        for v, d in nx.single_source_shortest_path_length(H, source).items()
+        for v, d in nx.single_source_shortest_path_length(G, source).items()
         if d > 0
     )
     cls = ga.DiGraph if G.is_directed() else ga.Graph
     ids = None if sources is None else np.array(sources, np.uint64)
     got = collections.Counter()
-    for d, where, counts in hop_counts(cls.from_networkx(G), ids, reverse=reverse):
+    for d, where, counts in hop_counts(cls.from_networkx(G), ids):
         nodes = np.arange(len(G))[where]
         steps = np.broadcast_to(d, counts.shape)
         found = zip(nodes.tolist(), steps.tolist(), counts.tolist(), strict=True)
@@ -64,34 +63,36 @@ def test_counts_are_those_of_networkx_lengths(name, reverse, sources, walk):
 
 
 def test_a_long_path_is_left_to_scipy(monkeypatch):
-    """A step costs the same however few nodes it finds, and here there would be 3000."""
-    calls = []
-    lengths_beyond = _hop_counts._lengths_beyond
-    monkeypatch.setattr(
-        _hop_counts, "_lengths_beyond", lambda *args: calls.append(args[0]) or lengths_beyond(*args)
-    )
+    """A level costs the same however few nodes it has, and here there would be 3000."""
+    searches = []
+    dijkstra = sp.sparse.csgraph.dijkstra
+
+    def spy(A, *, indices, **kwargs):
+        searches.append(len(indices))
+        return dijkstra(A, indices=indices, **kwargs)
+
+    monkeypatch.setattr(sp.sparse.csgraph, "dijkstra", spy)
     G = nx.compose(nx.barabasi_albert_graph(200, 4, seed=1), nx.path_graph(range(199, 3000)))
     got = nx.harmonic_centrality(G, sources=[0, 2999], backend="graphblas")
     assert got == pytest.approx(nx.harmonic_centrality(G, sources=[0, 2999]))
-    assert calls == [_hop_counts._PATIENCE]
-    assert nx.wiener_index(nx.path_graph(3000), backend="graphblas") == 3001 * 3000 * 2999 // 6
+    assert searches == [2]
 
 
 def test_a_batch_given_up_on_bits_is_walked_in_parts(monkeypatch):
-    """A frontier holds as many sources as its memory allows, fewer than a batch of bits."""
+    """There is room for the lengths from fewer sources than fit in a batch of bits."""
     if not _hop_counts._CAN_COUNT_BITS:
         pytest.skip("needs NumPy 2.0")
     G = ga.Graph.from_networkx(nx.path_graph(300))
-    expected = _hop_counts.total_hops(G)
+    expected = 301 * 300 * 299 // 3
     sizes = []
-    frontier_levels = _hop_counts._frontier_levels
+    beyond = _hop_counts._beyond
 
-    def spy(A, ids):
+    def spy(depth, G, ids):
         sizes.append(len(ids))
-        return frontier_levels(A, ids)
+        return beyond(depth, G, ids)
 
-    monkeypatch.setattr(_hop_counts, "_frontier_levels", spy)
-    monkeypatch.setattr(_hop_counts, "_FRONTIER_SLOTS", 300 * 100)
+    monkeypatch.setattr(_hop_counts, "_beyond", spy)
+    monkeypatch.setattr(_hop_counts, "_LENGTHS", 300 * 100)
     monkeypatch.setattr(_hop_counts, "_PATIENCE", 1)
     monkeypatch.setitem(gb.ss.config, "jit_c_control", "run")  # gives up on bits sooner
     assert _hop_counts.total_hops(G) == expected

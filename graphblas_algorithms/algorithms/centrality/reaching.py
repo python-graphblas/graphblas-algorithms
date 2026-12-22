@@ -1,5 +1,6 @@
 import numpy as np
 
+from ..shortest_paths._distance_batches import reverse
 from ..shortest_paths._hop_counts import hop_counts
 
 __all__ = ["global_reaching_centrality", "local_reaching_centrality"]
@@ -11,7 +12,7 @@ def global_reaching_centrality(G):
     The local values are those of `local_reaching_centrality`. The graph has at least two nodes.
     """
     local = np.zeros(len(G))
-    for d, where, counts in hop_counts(G, reverse=True):
+    for d, where, counts in hop_counts(reverse(G)):
         local[where] += counts if G.is_directed() else counts / d
     return float((local.max() - local).sum()) / (len(G) - 1) / (len(G) - 1)
 
