@@ -126,3 +126,17 @@ def test_library_functions_take_a_matrix():
 @pytest.mark.parametrize("create_using", [nx.Graph, nx.DiGraph])
 def test_normalized_laplacian_spectrum(create_using, weight):
     test_laplacian_spectrum(create_using, weight, "normalized_laplacian_spectrum")
+
+
+@pytest.mark.parametrize("create_using", [nx.Graph, nx.DiGraph])
+def test_modularity_spectrum(create_using):
+    rng = random.Random(6)
+    for _ in range(50):
+        G = random_graph(rng, create_using)
+        expected, native, converted = calls("modularity_spectrum", G)
+        if G.number_of_edges() == 0:
+            assert native == converted == expected
+            continue
+        atol = 1e-6 if create_using is nx.Graph else 1e-2
+        np.testing.assert_allclose(ordered(native), ordered(expected), atol=atol)
+        np.testing.assert_allclose(ordered(converted), ordered(expected), atol=atol)

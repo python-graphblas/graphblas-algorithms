@@ -83,6 +83,7 @@ CALLS = {
     "adjacency_matrix": ("undirected", ()),
     "adjacency_spectrum": ("undirected", ()),
     "laplacian_spectrum": ("undirected", ()),
+    "modularity_spectrum": ("undirected", ()),
     "normalized_laplacian_spectrum": ("undirected", ()),
     "all_pairs_bellman_ford_path_length": ("undirected", ()),
     "all_pairs_dijkstra_path_length": ("undirected", ()),

@@ -198,6 +198,7 @@ _functions = (
     "mixing_expansion",
     "modularity",
     "modularity_matrix",
+    "modularity_spectrum",
     "moral_graph",
     "multi_source_dijkstra_path_length",
     "mutual_weight",

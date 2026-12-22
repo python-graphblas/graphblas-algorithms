@@ -4,8 +4,14 @@ from graphblas_algorithms.algorithms._helpers import as_graph
 
 from .graphmatrix import adjacency_matrix
 from .laplacianmatrix import laplacian_matrix, normalized_laplacian_matrix
+from .modularitymatrix import directed_modularity_matrix, modularity_matrix
 
-__all__ = ["adjacency_spectrum", "laplacian_spectrum", "normalized_laplacian_spectrum"]
+__all__ = [
+    "adjacency_spectrum",
+    "laplacian_spectrum",
+    "modularity_spectrum",
+    "normalized_laplacian_spectrum",
+]
 
 
 def adjacency_spectrum(G, is_weighted=False):
@@ -47,3 +53,18 @@ def normalized_laplacian_spectrum(G, is_weighted=False):
     G = as_graph(G)
     A = normalized_laplacian_matrix(G, is_weighted=is_weighted)
     return eigvalsh(gb_io.to_scipy_sparse(A).toarray())
+
+
+def modularity_spectrum(G, is_weighted=False):
+    """The eigenvalues of the modularity matrix, a NumPy array of complex numbers in no set order.
+
+    A directed graph takes `directed_modularity_matrix`. SciPy raises ValueError where the matrix
+    is NaN, which is where there are no edges.
+    The matrix is made dense and the solver takes cubic time, so this suits graphs of a few
+    thousand nodes at most.
+    """
+    from scipy.linalg import eigvals
+
+    G = as_graph(G)
+    matrix = directed_modularity_matrix if G.is_directed() else modularity_matrix
+    return eigvals(matrix(G, is_weighted=is_weighted).to_dense(fill_value=0))
