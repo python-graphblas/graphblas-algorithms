@@ -24,6 +24,6 @@ def local_reaching_centrality(G, v):
     """
     source = np.array([G._key_to_id[v]], np.uint64)
     reached = (
-        int(counts.sum()) / (1 if G.is_directed() else d) for d, _, counts in hop_counts(G, source)
+        (counts / (1 if G.is_directed() else d)).sum() for d, _, counts in hop_counts(G, source)
     )
-    return sum(reached) / (len(G) - 1)
+    return float(sum(reached)) / (len(G) - 1)
