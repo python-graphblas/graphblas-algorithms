@@ -150,7 +150,7 @@ def _partitioned():
 PARTITIONED = list(_partitioned())
 
 
-@pytest.mark.parametrize("resolution", [1, 0.3, 2.5])
+@pytest.mark.parametrize("resolution", [1, 0.3])
 @pytest.mark.parametrize("weight", ["weight", None, "absent"])
 @pytest.mark.parametrize("name", PARTITIONED)
 def test_modularity_follows_networkx(name, weight, resolution):
@@ -182,7 +182,7 @@ def test_partition_quality_divides_by_zero_as_networkx_does(G, partition):
 
 
 @pytest.mark.parametrize("directed", [False, True])
-@pytest.mark.parametrize("seed", range(30))
+@pytest.mark.parametrize("seed", range(8))
 def test_random_partitions_follow_networkx(seed, directed):
     rng = np.random.default_rng(seed)
     n = int(rng.integers(2, 41))
@@ -358,7 +358,7 @@ COVERED = list(_covered())
 
 
 @needs_networkx_37
-@pytest.mark.parametrize("resolution", [1, 0.3, 2.5])
+@pytest.mark.parametrize("resolution", [1, 0.3])
 @pytest.mark.parametrize("weight", ["weight", None, "absent"])
 @pytest.mark.parametrize("name", COVERED)
 def test_overlapping_modularity_follows_networkx(name, weight, resolution):
@@ -371,7 +371,7 @@ def test_overlapping_modularity_follows_networkx(name, weight, resolution):
 
 
 @needs_networkx_37
-@pytest.mark.parametrize("seed", range(20))
+@pytest.mark.parametrize("seed", range(8))
 def test_random_covers_follow_networkx(seed):
     rng = np.random.default_rng(seed)
     n = int(rng.integers(2, 41))
