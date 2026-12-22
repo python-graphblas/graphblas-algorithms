@@ -370,7 +370,8 @@ def test_the_preserve_set_is_the_one_networkx_asks_for():
             declared.add(name)
     spanning = {f"{m}imum_spanning_{kind}" for m in ("max", "min") for kind in ("edges", "tree")}
     spanning |= {f"{name}_mst_edges" for name in ("boruvka", "kruskal", "prim")}
-    assert _helper_calls()[1] == declared | {"moral_graph", "reverse"} | spanning | _ASKS
+    kept = {"cartesian_product", "lexicographic_product"}  # for graphs of this backend
+    assert _helper_calls()[1] == declared | {"moral_graph", "reverse"} | spanning | _ASKS | kept
 
 
 def test_the_structural_twin_is_reused_and_leaves_the_weighted_graph_alone():
