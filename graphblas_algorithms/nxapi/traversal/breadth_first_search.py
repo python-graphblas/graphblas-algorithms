@@ -1,7 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import should_run
+from .._utils import one_search, should_run
 from ..exception import NetworkXError
 
 __all__ = [
@@ -40,11 +40,7 @@ def bfs_successors(G, source, depth_limit=None, sort_neighbors=None):
     )
 
 
-def _one_search(bound):
-    return "NetworkX searches a graph once faster than the graph is converted"
-
-
-@should_run(_one_search)
+@should_run(one_search)
 def bfs_tree(G, source, reverse=False, depth_limit=None, sort_neighbors=None):
     G = to_graph(G)
     _check_source(G, source)
@@ -53,7 +49,7 @@ def bfs_tree(G, source, reverse=False, depth_limit=None, sort_neighbors=None):
     )
 
 
-@should_run(_one_search)
+@should_run(one_search)
 def bfs_labeled_edges(G, sources):
     G = to_graph(G)
     if sources in G:

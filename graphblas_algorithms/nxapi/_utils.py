@@ -166,6 +166,11 @@ def only_degrees(bound):
     return "NetworkX has the degrees at hand, as the lengths of dicts"
 
 
+def one_search(bound):
+    """The `should_run` rule of a function that searches the graph once."""
+    return "NetworkX searches a graph once faster than the graph is converted"
+
+
 def check_nodelist(G, nodelist, *, null_graph=True):
     """Refuse what NetworkX's `to_scipy_sparse_array` refuses, in the order it checks.
 
