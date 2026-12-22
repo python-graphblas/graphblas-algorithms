@@ -1,0 +1,3714 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Graph algorithms in GraphBLAS: a NetworkX backend and a Python library">
+      
+      
+      
+        <link rel="canonical" href="https://python-graphblas.github.io/graphblas-algorithms/reference/structure/">
+      
+      
+      
+      
+        <link rel="prev" href="../linalg/">
+      
+      
+        <link rel="next" href="../../contributing/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../_static/img/python-graphblas-logo.svg">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>Operators, structure - graphblas-algorithms</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../_static/custom.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="graphblas-algorithms" class="md-header__button md-logo" aria-label="graphblas-algorithms" data-md-component="logo">
+      
+  <img src="../../_static/img/python-graphblas-logo.svg" alt="graphblas-algorithms">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            graphblas-algorithms
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Operators, structure
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/python-graphblas/graphblas-algorithms" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    python-graphblas/graphblas-algorithms
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="graphblas-algorithms" class="md-nav__button md-logo" aria-label="graphblas-algorithms" data-md-component="logo">
+      
+  <img src="../../_static/img/python-graphblas-logo.svg" alt="graphblas-algorithms">
+
+    </a>
+    graphblas-algorithms
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/python-graphblas/graphblas-algorithms" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    python-graphblas/graphblas-algorithms
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Install
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Use it with NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../differences/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Differences from NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Use it as a library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../algorithms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Algorithms
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API reference
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  API reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../graphs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graphs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../centrality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Centrality, link analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../clustering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Clustering, communities, cores
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Components, traversal
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../paths/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Paths, distances
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../links/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Links, boundaries, cuts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bipartite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Bipartite graphs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../linalg/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graph matrices
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Operators, structure
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Operators, structure
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#operators" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Operators
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Operators">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.unary.complement" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        complement
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.binary.compose" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        compose
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.binary.difference" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        difference
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.binary.disjoint_union" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        disjoint_union
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.binary.full_join" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        full_join
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.binary.intersection" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        intersection
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.unary.reverse" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        reverse
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.binary.symmetric_difference" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        symmetric_difference
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.binary.union" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        union
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#subgraphs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Subgraphs
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Subgraphs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.generators.ego.ego_graph" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ego_graph
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#contraction" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Contraction
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Contraction">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.contraction.contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        contract
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#isolates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Isolates
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Isolates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.isolate.is_isolate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_isolate
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.isolate.isolates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        isolates
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.isolate.number_of_isolates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        number_of_isolates
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#self-loops" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Self-loops
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Self-loops">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.selfloops.number_of_selfloops" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        number_of_selfloops
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reciprocity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Reciprocity
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Reciprocity">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.reciprocity.overall_reciprocity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        overall_reciprocity
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.reciprocity.reciprocity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        reciprocity
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#regular-graphs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Regular graphs
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Regular graphs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.regular.is_k_regular" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_k_regular
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.regular.is_regular" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_regular
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#distance-regular-graphs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Distance-regular graphs
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Distance-regular graphs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_regular.intersection_array" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        intersection_array
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_regular.is_distance_regular" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_distance_regular
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_regular.is_strongly_regular" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_strongly_regular
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#s-metric" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        S-metric
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="S-metric">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.smetric.s_metric" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        s_metric
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rich-club" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rich club
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Rich club">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.richclub.rich_club_coefficient" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        rich_club_coefficient
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#independent-sets-and-colorings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Independent sets and colorings
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Independent sets and colorings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.independent_set.greedy_color" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        greedy_color
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.independent_set.maximal_independent_set" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        maximal_independent_set
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dominating-sets" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Dominating sets
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Dominating sets">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.dominating.is_dominating_set" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_dominating_set
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cycles" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Cycles
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Cycles">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cycles.girth" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        girth
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hierarchy" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Hierarchy
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Hierarchy">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.hierarchy.flow_hierarchy" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        flow_hierarchy
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#isomorphism" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Isomorphism
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Isomorphism">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.isomorphism.isomorph.fast_could_be_isomorphic" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        fast_could_be_isomorphic
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tournaments" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tournaments
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tournaments">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tournament.is_tournament" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_tournament
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tournament.score_sequence" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        score_sequence
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tournament.tournament_matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        tournament_matrix
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trees" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Trees
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Trees">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tree.recognition.is_arborescence" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_arborescence
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tree.recognition.is_branching" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_branching
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tree.recognition.is_forest" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_forest
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tree.recognition.is_tree" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_tree
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tree.mst.maximum_spanning_forest" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        maximum_spanning_forest
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tree.mst.minimum_spanning_forest" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        minimum_spanning_forest
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tree.mst.minimum_spanning_forests" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        minimum_spanning_forests
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#triads" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Triads
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Triads">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.triads.is_triad" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_triad
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.triads.triadic_census" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        triadic_census
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#operators" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Operators
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Operators">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.unary.complement" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        complement
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.binary.compose" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        compose
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.binary.difference" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        difference
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.binary.disjoint_union" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        disjoint_union
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.binary.full_join" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        full_join
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.binary.intersection" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        intersection
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.unary.reverse" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        reverse
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.binary.symmetric_difference" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        symmetric_difference
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.operators.binary.union" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        union
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#subgraphs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Subgraphs
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Subgraphs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.generators.ego.ego_graph" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ego_graph
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#contraction" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Contraction
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Contraction">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.contraction.contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        contract
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#isolates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Isolates
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Isolates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.isolate.is_isolate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_isolate
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.isolate.isolates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        isolates
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.isolate.number_of_isolates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        number_of_isolates
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#self-loops" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Self-loops
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Self-loops">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.selfloops.number_of_selfloops" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        number_of_selfloops
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reciprocity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Reciprocity
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Reciprocity">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.reciprocity.overall_reciprocity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        overall_reciprocity
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.reciprocity.reciprocity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        reciprocity
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#regular-graphs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Regular graphs
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Regular graphs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.regular.is_k_regular" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_k_regular
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.regular.is_regular" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_regular
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#distance-regular-graphs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Distance-regular graphs
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Distance-regular graphs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_regular.intersection_array" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        intersection_array
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_regular.is_distance_regular" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_distance_regular
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_regular.is_strongly_regular" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_strongly_regular
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#s-metric" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        S-metric
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="S-metric">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.smetric.s_metric" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        s_metric
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rich-club" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rich club
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Rich club">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.richclub.rich_club_coefficient" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        rich_club_coefficient
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#independent-sets-and-colorings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Independent sets and colorings
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Independent sets and colorings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.independent_set.greedy_color" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        greedy_color
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.independent_set.maximal_independent_set" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        maximal_independent_set
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dominating-sets" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Dominating sets
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Dominating sets">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.dominating.is_dominating_set" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_dominating_set
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cycles" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Cycles
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Cycles">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cycles.girth" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        girth
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hierarchy" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Hierarchy
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Hierarchy">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.hierarchy.flow_hierarchy" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        flow_hierarchy
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#isomorphism" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Isomorphism
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Isomorphism">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.isomorphism.isomorph.fast_could_be_isomorphic" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        fast_could_be_isomorphic
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tournaments" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tournaments
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tournaments">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tournament.is_tournament" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_tournament
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tournament.score_sequence" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        score_sequence
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tournament.tournament_matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        tournament_matrix
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trees" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Trees
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Trees">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tree.recognition.is_arborescence" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_arborescence
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tree.recognition.is_branching" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_branching
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tree.recognition.is_forest" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_forest
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tree.recognition.is_tree" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_tree
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tree.mst.maximum_spanning_forest" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        maximum_spanning_forest
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tree.mst.minimum_spanning_forest" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        minimum_spanning_forest
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.tree.mst.minimum_spanning_forests" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        minimum_spanning_forests
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#triads" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Triads
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Triads">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.triads.is_triad" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_triad
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.triads.triadic_census" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        triadic_census
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+    <a href="https://github.com/python-graphblas/graphblas-algorithms/edit/main/docs/reference/structure.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <span aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+      </span>
+      <span class="md-visually-hidden">Edit this page</span>
+    </a>
+  
+  
+
+
+<h1 id="operators-and-structure">Operators and structure<a class="headerlink" href="#operators-and-structure" title="Permanent link">&para;</a></h1>
+<h2 id="operators">Operators<a class="headerlink" href="#operators" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.operators.unary.complement" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">complement</span>
+
+
+<a href="#graphblas_algorithms.algorithms.operators.unary.complement" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">complement</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'complement'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/unary.py#L8">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.unary.complement.html#networkx.algorithms.operators.unary.complement"><code>nx.complement</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.operators.binary.compose" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">compose</span>
+
+
+<a href="#graphblas_algorithms.algorithms.operators.binary.compose" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">compose</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'compose'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L159">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.compose.html#networkx.algorithms.operators.binary.compose"><code>nx.compose</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.operators.binary.difference" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">difference</span>
+
+
+<a href="#graphblas_algorithms.algorithms.operators.binary.difference" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">difference</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'difference'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L137">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.difference.html#networkx.algorithms.operators.binary.difference"><code>nx.difference</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.operators.binary.disjoint_union" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">disjoint_union</span>
+
+
+<a href="#graphblas_algorithms.algorithms.operators.binary.disjoint_union" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">disjoint_union</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'disjoint_union'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L116">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.disjoint_union.html#networkx.algorithms.operators.binary.disjoint_union"><code>nx.disjoint_union</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.operators.binary.full_join" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">full_join</span>
+
+
+<a href="#graphblas_algorithms.algorithms.operators.binary.full_join" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">full_join</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">rename</span><span class="o">=</span><span class="p">(),</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'full_join'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L179">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.full_join.html#networkx.algorithms.operators.binary.full_join"><code>nx.full_join</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.operators.binary.intersection" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">intersection</span>
+
+
+<a href="#graphblas_algorithms.algorithms.operators.binary.intersection" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">intersection</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'intersection'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L121">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.intersection.html#networkx.algorithms.operators.binary.intersection"><code>nx.intersection</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.operators.unary.reverse" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">reverse</span>
+
+
+<a href="#graphblas_algorithms.algorithms.operators.unary.reverse" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">reverse</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/unary.py#L16">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.unary.reverse.html#networkx.algorithms.operators.unary.reverse"><code>nx.reverse</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.operators.binary.symmetric_difference" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">symmetric_difference</span>
+
+
+<a href="#graphblas_algorithms.algorithms.operators.binary.symmetric_difference" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">symmetric_difference</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'symmetric_difference'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L148">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.symmetric_difference.html#networkx.algorithms.operators.binary.symmetric_difference"><code>nx.symmetric_difference</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.operators.binary.union" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">union</span>
+
+
+<a href="#graphblas_algorithms.algorithms.operators.binary.union" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">union</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">rename</span><span class="o">=</span><span class="p">(),</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'union'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L92">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.union.html#networkx.algorithms.operators.binary.union"><code>nx.union</code></a></p>
+<h2 id="subgraphs">Subgraphs<a class="headerlink" href="#subgraphs" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.generators.ego.ego_graph" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">ego_graph</span>
+
+
+<a href="#graphblas_algorithms.generators.ego.ego_graph" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">ego_graph</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">radius</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">center</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">undirected</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The nodes within <code>radius</code> of the node labeled <code>n</code> and the edges between them, as a graph.</p>
+<p>The distance is the number of edges on a path from <code>n</code>, or its total weight if <code>is_weighted</code>. A
+directed graph's edges are followed forward only, or both ways with <code>undirected</code>; the result is
+directed either way. It keeps the labels and weights of <code>G</code>. With <code>center=False</code>, <code>n</code> is left
+out.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/generators/ego.py#L7">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.generators.ego.ego_graph.html#networkx.generators.ego.ego_graph"><code>nx.ego_graph</code></a></p>
+<h2 id="contraction">Contraction<a class="headerlink" href="#contraction" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.contraction.contract" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">contract</span>
+
+
+<a href="#graphblas_algorithms.algorithms.contraction.contract" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">contract</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">labels</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The graph between groups of nodes, with one node for each group.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or <a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a>)</code>)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>labels</code></b>
+              (<code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>The group of each node, such as the result of <code>component_labels</code> or <code>label_propagation</code>,
+or a column of data. A node without a value is left out, and its edges with it.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="graphblas_algorithms.classes.Graph">Graph</span> or <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span></code>
+          –
+          <div class="doc-md-description">
+            <p>Undirected if <code>G</code> is. Its nodes are the labels, in increasing order. The weight of an edge
+is the sum of the weights of the edges from one group to the other, or their number if
+<code>G</code> has no weights. The edges inside a group make a self-loop, so the degrees of the nodes
+in a group add up to the degree of the group.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/contraction.py#L11">Source</a></p>
+<h2 id="isolates">Isolates<a class="headerlink" href="#isolates" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.isolate.is_isolate" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">is_isolate</span>
+
+
+<a href="#graphblas_algorithms.algorithms.isolate.is_isolate" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_isolate</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Whether the node labeled <code>n</code> has no edges, in or out. A self-loop is an edge.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/isolate.py#L4">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.isolate.is_isolate.html#networkx.algorithms.isolate.is_isolate"><code>nx.is_isolate</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.isolate.isolates" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">isolates</span>
+
+
+<a href="#graphblas_algorithms.algorithms.isolate.isolates" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">isolates</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The nodes without edges, in or out: a BOOL Vector with True for each and no other entry.</p>
+<p>A node with a self-loop is not one of them.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/isolate.py#L14">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.isolate.isolates.html#networkx.algorithms.isolate.isolates"><code>nx.isolates</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.isolate.number_of_isolates" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">number_of_isolates</span>
+
+
+<a href="#graphblas_algorithms.algorithms.isolate.number_of_isolates" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">number_of_isolates</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How many nodes have no edges, in or out. A self-loop is an edge.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/isolate.py#L26">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.isolate.number_of_isolates.html#networkx.algorithms.isolate.number_of_isolates"><code>nx.number_of_isolates</code></a></p>
+<h2 id="self-loops">Self-loops<a class="headerlink" href="#self-loops" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.selfloops.number_of_selfloops" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">number_of_selfloops</span>
+
+
+<a href="#graphblas_algorithms.algorithms.selfloops.number_of_selfloops" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">number_of_selfloops</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How many nodes have an edge to themselves.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/selfloops.py#L4">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.classes.function.number_of_selfloops.html#networkx.classes.function.number_of_selfloops"><code>nx.number_of_selfloops</code></a></p>
+<h2 id="reciprocity">Reciprocity<a class="headerlink" href="#reciprocity" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.reciprocity.overall_reciprocity" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">overall_reciprocity</span>
+
+
+<a href="#graphblas_algorithms.algorithms.reciprocity.overall_reciprocity" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">overall_reciprocity</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The share of a directed graph's edges that have an edge the other way.</p>
+<p>A self-loop counts as an edge without one. Raises EmptyGraphError if there are no edges.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/reciprocity.py#L21">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.reciprocity.overall_reciprocity.html#networkx.algorithms.reciprocity.overall_reciprocity"><code>nx.overall_reciprocity</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.reciprocity.reciprocity" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">reciprocity</span>
+
+
+<a href="#graphblas_algorithms.algorithms.reciprocity.reciprocity" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">reciprocity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The share of each node's edges, in and out, that have an edge the other way.</p>
+<p>A float Vector with no entry for a node without edges. <code>mask</code>, such as <code>v.S</code>, says which nodes
+to answer for; by default all. A self-loop counts as its own edge the other way here, and not in
+<code>overall_reciprocity</code>.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/reciprocity.py#L8">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.reciprocity.reciprocity.html#networkx.algorithms.reciprocity.reciprocity"><code>nx.reciprocity</code></a></p>
+<h2 id="regular-graphs">Regular graphs<a class="headerlink" href="#regular-graphs" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.regular.is_k_regular" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">is_k_regular</span>
+
+
+<a href="#graphblas_algorithms.algorithms.regular.is_k_regular" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_k_regular</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Whether every node of an undirected graph has <code>k</code> edges, a self-loop counting twice.</p>
+<p>True for any <code>k</code> if there are no nodes.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/regular.py#L38">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.regular.is_k_regular.html#networkx.algorithms.regular.is_k_regular"><code>nx.is_k_regular</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.regular.is_regular" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">is_regular</span>
+
+
+<a href="#graphblas_algorithms.algorithms.regular.is_regular" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_regular</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Whether all nodes have the same number of edges; if directed, of edges in and of edges out.</p>
+<p>A self-loop of an undirected graph counts twice. Raises PointlessConcept if there are no nodes.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/regular.py#L9">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.regular.is_regular.html#networkx.algorithms.regular.is_regular"><code>nx.is_regular</code></a></p>
+<h2 id="distance-regular-graphs">Distance-regular graphs<a class="headerlink" href="#distance-regular-graphs" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.distance_regular.intersection_array" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">intersection_array</span>
+
+
+<a href="#graphblas_algorithms.algorithms.distance_regular.intersection_array" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">intersection_array</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The intersection array <code>(b, c)</code> of a distance-regular graph.</p>
+<p>A connected graph is distance-regular if, for any nodes <code>u</code> and <code>v</code>, the distance <code>i</code> between
+them determines how many neighbors of <code>v</code> are at distance <code>i + 1</code> from <code>u</code>, which is <code>b[i]</code>,
+and how many are at distance <code>i - 1</code>, which is <code>c[i - 1]</code>. Self-loops are ignored if every
+node has one.</p>
+<p>Raises NotDistanceRegular if <code>G</code> is not distance-regular. This walks from every node.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_regular.py#L49">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_regular.intersection_array.html#networkx.algorithms.distance_regular.intersection_array"><code>nx.intersection_array</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.distance_regular.is_distance_regular" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">is_distance_regular</span>
+
+
+<a href="#graphblas_algorithms.algorithms.distance_regular.is_distance_regular" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_distance_regular</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Whether <code>G</code> is distance-regular; see <code>intersection_array</code>.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_regular.py#L78">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_regular.is_distance_regular.html#networkx.algorithms.distance_regular.is_distance_regular"><code>nx.is_distance_regular</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.distance_regular.is_strongly_regular" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">is_strongly_regular</span>
+
+
+<a href="#graphblas_algorithms.algorithms.distance_regular.is_strongly_regular" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_strongly_regular</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Whether <code>G</code> is distance-regular with a diameter of 2.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_regular.py#L87">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_regular.is_strongly_regular.html#networkx.algorithms.distance_regular.is_strongly_regular"><code>nx.is_strongly_regular</code></a></p>
+<h2 id="s-metric">S-metric<a class="headerlink" href="#s-metric" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.smetric.s_metric" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">s_metric</span>
+
+
+<a href="#graphblas_algorithms.algorithms.smetric.s_metric" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">s_metric</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The sum over all edges of the product of the degrees at the two ends, a float.</p>
+<p>It is high if the nodes with many edges are joined to each other. It is the plain sum, not
+divided by the greatest one that these degrees allow. A degree counts edges in and out if the
+graph is directed, and a self-loop twice.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/smetric.py#L8">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.smetric.s_metric.html#networkx.algorithms.smetric.s_metric"><code>nx.s_metric</code></a></p>
+<h2 id="rich-club">Rich club<a class="headerlink" href="#rich-club" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.richclub.rich_club_coefficient" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">rich_club_coefficient</span>
+
+
+<a href="#graphblas_algorithms.algorithms.richclub.rich_club_coefficient" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">rich_club_coefficient</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How many of the pairs of nodes with a degree above <code>k</code> are joined by an edge, for each <code>k</code>.</p>
+<p>The Vector has the fraction for each <code>k</code> from 0, for as long as there are two such nodes. <code>G</code> is
+undirected, and its self-loops are ignored.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/richclub.py#L7">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.richclub.rich_club_coefficient.html#networkx.algorithms.richclub.rich_club_coefficient"><code>nx.rich_club_coefficient</code></a></p>
+<h2 id="independent-sets-and-colorings">Independent sets and colorings<a class="headerlink" href="#independent-sets-and-colorings" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.independent_set.greedy_color" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">greedy_color</span>
+
+
+<a href="#graphblas_algorithms.algorithms.independent_set.greedy_color" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">greedy_color</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>A number for each node, different from those of its neighbors, using few numbers.</p>
+<p>The nodes take turns, those with the most neighbors first, and each takes the smallest number
+that no neighbor has taken. The nodes of a color can be worked on at the same time where
+neighbors would get in each other's way.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code><span title="graphblas_algorithms.classes.Graph">Graph</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Weights and self-loops are ignored.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>seed</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a> or Generator</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Orders the nodes with equally many neighbors. The same seed gives the same colors.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>
+          –
+          <div class="doc-md-description">
+            <p>An integer for every node, from 0. At most one more than the largest degree are used.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/independent_set.py#L34">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.coloring.greedy_color.html#networkx.algorithms.coloring.greedy_color"><code>nx.greedy_color</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.independent_set.maximal_independent_set" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">maximal_independent_set</span>
+
+
+<a href="#graphblas_algorithms.algorithms.independent_set.maximal_independent_set" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">maximal_independent_set</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>A set of nodes, no two of them neighbors, that no other node can join.</p>
+<p>It is large, as nodes with few neighbors are taken first more often than not, but there may
+be larger ones.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code><span title="graphblas_algorithms.classes.Graph">Graph</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>Weights and self-loops are ignored.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>seed</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a> or Generator</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The same seed gives the same set.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>
+          –
+          <div class="doc-md-description">
+            <p>True at the nodes of the set, with no entry elsewhere.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/independent_set.py#L10">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.mis.maximal_independent_set.html#networkx.algorithms.mis.maximal_independent_set"><code>nx.maximal_independent_set</code></a></p>
+<h2 id="dominating-sets">Dominating sets<a class="headerlink" href="#dominating-sets" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.dominating.is_dominating_set" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">is_dominating_set</span>
+
+
+<a href="#graphblas_algorithms.algorithms.dominating.is_dominating_set" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_dominating_set</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">S</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Whether every node is in a set or has an edge from a node in it.</p>
+<p>A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
+set. In a directed graph, an edge to a node in the set does not help.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dominating.py#L8">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dominating.is_dominating_set.html#networkx.algorithms.dominating.is_dominating_set"><code>nx.is_dominating_set</code></a></p>
+<h2 id="cycles">Cycles<a class="headerlink" href="#cycles" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.cycles.girth" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">girth</span>
+
+
+<a href="#graphblas_algorithms.algorithms.cycles.girth" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">girth</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The length of a shortest cycle in an undirected graph, or <code>math.inf</code> if it has none.</p>
+<p>A self-loop is a cycle of length 1.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cycles.py#L49">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cycles.girth.html#networkx.algorithms.cycles.girth"><code>nx.girth</code></a></p>
+<h2 id="hierarchy">Hierarchy<a class="headerlink" href="#hierarchy" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.hierarchy.flow_hierarchy" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">flow_hierarchy</span>
+
+
+<a href="#graphblas_algorithms.algorithms.hierarchy.flow_hierarchy" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">flow_hierarchy</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The share of the edges' total weight on edges that lie on no cycle, from 0 to 1.</p>
+<p>An edge lies on a cycle when its ends are in the same strongly connected component. Raises
+ZeroDivisionError if the weights sum to 0.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/hierarchy.py#L8">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.hierarchy.flow_hierarchy.html#networkx.algorithms.hierarchy.flow_hierarchy"><code>nx.flow_hierarchy</code></a></p>
+<h2 id="isomorphism">Isomorphism<a class="headerlink" href="#isomorphism" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.isomorphism.isomorph.fast_could_be_isomorphic" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">fast_could_be_isomorphic</span>
+
+
+<a href="#graphblas_algorithms.algorithms.isomorphism.isomorph.fast_could_be_isomorphic" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">fast_could_be_isomorphic</span><span class="p">(</span><span class="n">G1</span><span class="p">,</span> <span class="n">G2</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Whether two undirected graphs have the same pairs of degree and triangles at their nodes.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/isomorphism/isomorph.py#L21">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.isomorphism.fast_could_be_isomorphic.html#networkx.algorithms.isomorphism.fast_could_be_isomorphic"><code>nx.fast_could_be_isomorphic</code></a></p>
+<h2 id="tournaments">Tournaments<a class="headerlink" href="#tournaments" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.tournament.is_tournament" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">is_tournament</span>
+
+
+<a href="#graphblas_algorithms.algorithms.tournament.is_tournament" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_tournament</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Whether every two nodes of a directed graph are joined by exactly one edge.</p>
+<p>No node may have an edge to itself.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tournament.py#L9">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tournament.is_tournament.html#networkx.algorithms.tournament.is_tournament"><code>nx.is_tournament</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.tournament.score_sequence" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">score_sequence</span>
+
+
+<a href="#graphblas_algorithms.algorithms.tournament.score_sequence" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">score_sequence</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Each node's number of outgoing edges, sorted from the least: in a tournament, its wins.</p>
+<p>An integer NumPy array, not a Vector, as the places in it are not those of the nodes.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tournament.py#L22">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tournament.score_sequence.html#networkx.algorithms.tournament.score_sequence"><code>nx.tournament.score_sequence</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.tournament.tournament_matrix" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">tournament_matrix</span>
+
+
+<a href="#graphblas_algorithms.algorithms.tournament.tournament_matrix" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">tournament_matrix</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Each edge's weight less that of the edge the other way, a missing edge counting as 0.</p>
+<p>Raises OverflowError if an integer weight is 2**62 or more in size.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tournament.py#L35">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tournament.tournament_matrix.html#networkx.algorithms.tournament.tournament_matrix"><code>nx.tournament.tournament_matrix</code></a></p>
+<h2 id="trees">Trees<a class="headerlink" href="#trees" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.tree.recognition.is_arborescence" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">is_arborescence</span>
+
+
+<a href="#graphblas_algorithms.algorithms.tree.recognition.is_arborescence" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_arborescence</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Whether a directed graph is a tree whose edges all lead away from one node, its root.</p>
+<p>Raises PointlessConcept if the graph has no nodes.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/recognition.py#L56">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.recognition.is_arborescence.html#networkx.algorithms.tree.recognition.is_arborescence"><code>nx.is_arborescence</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.tree.recognition.is_branching" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">is_branching</span>
+
+
+<a href="#graphblas_algorithms.algorithms.tree.recognition.is_branching" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_branching</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Whether a directed graph is a forest in which no node has two incoming edges.</p>
+<p>Each tree's edges then all lead away from one node, its root. Raises PointlessConcept if the
+graph has no nodes.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/recognition.py#L47">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.recognition.is_branching.html#networkx.algorithms.tree.recognition.is_branching"><code>nx.is_branching</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.tree.recognition.is_forest" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">is_forest</span>
+
+
+<a href="#graphblas_algorithms.algorithms.tree.recognition.is_forest" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_forest</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Whether the graph has no cycle, so that each of its components is a tree.</p>
+<p>What counts as a cycle is as for <code>is_tree</code>. Raises PointlessConcept if the graph has no nodes.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/recognition.py#L33">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.recognition.is_forest.html#networkx.algorithms.tree.recognition.is_forest"><code>nx.is_forest</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.tree.recognition.is_tree" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">is_tree</span>
+
+
+<a href="#graphblas_algorithms.algorithms.tree.recognition.is_tree" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_tree</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Whether the graph is connected and has no cycle.</p>
+<p>The direction of edges is ignored, but edges both ways between two nodes make a cycle. A
+self-loop is one too. Raises PointlessConcept if the graph has no nodes.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/recognition.py#L21">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.recognition.is_tree.html#networkx.algorithms.tree.recognition.is_tree"><code>nx.is_tree</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.tree.mst.maximum_spanning_forest" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">maximum_spanning_forest</span>
+
+
+<a href="#graphblas_algorithms.algorithms.tree.mst.maximum_spanning_forest" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">maximum_spanning_forest</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ignore_nan</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>As <code>minimum_spanning_forest</code>, with the greatest total weight.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/mst.py#L24">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.tree.mst.minimum_spanning_forest" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">minimum_spanning_forest</span>
+
+
+<a href="#graphblas_algorithms.algorithms.tree.mst.minimum_spanning_forest" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">minimum_spanning_forest</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ignore_nan</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The edges of least total weight that connect all that an undirected graph connects.</p>
+<p>Returns a symmetric Matrix with the weights of those edges. It is a tree if the graph is
+connected, and otherwise a tree for each component. Where weights tie there can be other
+forests of the same total.</p>
+<p>Raises ValueError if a weight is NaN, unless <code>ignore_nan</code>, which leaves such edges out.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/mst.py#L12">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.tree.mst.minimum_spanning_forests" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">minimum_spanning_forests</span>
+
+
+<a href="#graphblas_algorithms.algorithms.tree.mst.minimum_spanning_forests" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">minimum_spanning_forests</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">groups</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ignore_nan</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>A minimum spanning forest of each of many groups of an undirected graph's nodes.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code><span title="graphblas_algorithms.classes.Graph">Graph</span></code>)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>groups</code></b>
+              (<code><a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>A row for each group and a column for each node, with an entry, whatever its value,
+where the node is in the group. Groups may overlap.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>ignore_nan</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>False</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Leave out edges whose weight is NaN, rather than raise ValueError.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a></code>
+          –
+          <div class="doc-md-description">
+            <p>The forest of group <code>i</code> is row <code>i</code>, as each node's parent, given by its row number. A tree
+hangs from its node of smallest row number, which is its own parent. The other entries are
+the edges, all between nodes of the group:
+<code>group, node, parent = forests.to_coo(); edges = node != parent</code>.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/mst.py#L29">Source</a></p>
+<h2 id="triads">Triads<a class="headerlink" href="#triads" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.triads.is_triad" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">is_triad</span>
+
+
+<a href="#graphblas_algorithms.algorithms.triads.is_triad" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_triad</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Whether <code>G</code> is a directed graph of three nodes without self-loops, whatever its edges.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/triads.py#L12">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.triads.is_triad.html#networkx.algorithms.triads.is_triad"><code>nx.is_triad</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.triads.triadic_census" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">triadic_census</span>
+
+
+<a href="#graphblas_algorithms.algorithms.triads.triadic_census" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">triadic_census</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How many sets of three nodes of a directed graph have each of the 16 possible patterns.</p>
+<p>Returns a dict from each pattern's usual name to its count. A name such as "120C" gives the
+number of mutual, one-way and absent pairs, then a letter if several patterns have those
+numbers. Self-loops are ignored. With <code>nodes</code>, count only the sets that have one of them.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/triads.py#L92">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.triads.triadic_census.html#networkx.algorithms.triads.triadic_census"><code>nx.triadic_census</code></a></p>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../linalg/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Graph matrices">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Graph matrices
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../contributing/" class="md-footer__link md-footer__link--next" aria-label="Next: Contributing">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Contributing
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Apache License 2.0
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["content.action.edit","content.code.annotate","content.code.copy","navigation.footer","navigation.indexes","navigation.instant","navigation.sections","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+    
+  </body>
+</html>

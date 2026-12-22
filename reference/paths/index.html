@@ -1,0 +1,2900 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Graph algorithms in GraphBLAS: a NetworkX backend and a Python library">
+      
+      
+      
+        <link rel="canonical" href="https://python-graphblas.github.io/graphblas-algorithms/reference/paths/">
+      
+      
+      
+      
+        <link rel="prev" href="../components/">
+      
+      
+        <link rel="next" href="../links/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../_static/img/python-graphblas-logo.svg">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>Paths, distances - graphblas-algorithms</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../_static/custom.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="graphblas-algorithms" class="md-header__button md-logo" aria-label="graphblas-algorithms" data-md-component="logo">
+      
+  <img src="../../_static/img/python-graphblas-logo.svg" alt="graphblas-algorithms">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            graphblas-algorithms
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Paths, distances
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/python-graphblas/graphblas-algorithms" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    python-graphblas/graphblas-algorithms
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="graphblas-algorithms" class="md-nav__button md-logo" aria-label="graphblas-algorithms" data-md-component="logo">
+      
+  <img src="../../_static/img/python-graphblas-logo.svg" alt="graphblas-algorithms">
+
+    </a>
+    graphblas-algorithms
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/python-graphblas/graphblas-algorithms" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    python-graphblas/graphblas-algorithms
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Install
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Use it with NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../differences/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Differences from NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Use it as a library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../algorithms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Algorithms
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API reference
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  API reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../graphs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graphs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../centrality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Centrality, link analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../clustering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Clustering, communities, cores
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Components, traversal
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Paths, distances
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Paths, distances
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#shortest-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Shortest paths
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Shortest paths">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.all_pairs_shortest_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        all_pairs_shortest_path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.all_pairs_shortest_path_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        all_pairs_shortest_path_length
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.generic.average_shortest_path_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        average_shortest_path_length
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.bellman_ford_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        bellman_ford_path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.bellman_ford_path_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        bellman_ford_path_length
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.bellman_ford_path_lengths" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        bellman_ford_path_lengths
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.bidirectional_shortest_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        bidirectional_shortest_path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.dense.floyd_warshall" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        floyd_warshall
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.dense.floyd_warshall_predecessor_and_distance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        floyd_warshall_predecessor_and_distance
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.generic.has_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        has_path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.multi_source_bellman_ford_path_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        multi_source_bellman_ford_path_length
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.nearest.nearest_source" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        nearest_source
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.negative_edge_cycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        negative_edge_cycle
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.predecessor" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        predecessor
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.single_source_bellman_ford_path_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        single_source_bellman_ford_path_length
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.single_source_shortest_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        single_source_shortest_path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.single_source_shortest_path_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        single_source_shortest_path_length
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.single_target_shortest_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        single_target_shortest_path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.single_target_shortest_path_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        single_target_shortest_path_length
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#distance-measures" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Distance measures
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Distance measures">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_measures.center" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        center
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_measures.diameter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        diameter
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_measures.eccentricity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        eccentricity
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_measures.harmonic_diameter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        harmonic_diameter
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_measures.periphery" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        periphery
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_measures.radius" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        radius
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#efficiency" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Efficiency
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Efficiency">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.efficiency_measures.efficiency" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        efficiency
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.efficiency_measures.global_efficiency" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        global_efficiency
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.efficiency_measures.local_efficiency" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        local_efficiency
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wiener-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Wiener index
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Wiener index">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.wiener.gutman_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        gutman_index
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.wiener.hyper_wiener_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        hyper_wiener_index
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.wiener.schultz_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        schultz_index
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.wiener.wiener_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        wiener_index
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#simple-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Simple paths
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Simple paths">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.simple_paths.is_simple_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_simple_path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#walks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Walks
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Walks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.walks.number_of_walks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        number_of_walks
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../links/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Links, boundaries, cuts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bipartite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Bipartite graphs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../linalg/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graph matrices
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Operators, structure
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#shortest-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Shortest paths
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Shortest paths">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.all_pairs_shortest_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        all_pairs_shortest_path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.all_pairs_shortest_path_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        all_pairs_shortest_path_length
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.generic.average_shortest_path_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        average_shortest_path_length
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.bellman_ford_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        bellman_ford_path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.bellman_ford_path_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        bellman_ford_path_length
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.bellman_ford_path_lengths" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        bellman_ford_path_lengths
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.bidirectional_shortest_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        bidirectional_shortest_path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.dense.floyd_warshall" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        floyd_warshall
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.dense.floyd_warshall_predecessor_and_distance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        floyd_warshall_predecessor_and_distance
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.generic.has_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        has_path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.multi_source_bellman_ford_path_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        multi_source_bellman_ford_path_length
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.nearest.nearest_source" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        nearest_source
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.negative_edge_cycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        negative_edge_cycle
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.predecessor" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        predecessor
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.single_source_bellman_ford_path_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        single_source_bellman_ford_path_length
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.single_source_shortest_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        single_source_shortest_path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.single_source_shortest_path_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        single_source_shortest_path_length
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.single_target_shortest_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        single_target_shortest_path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.single_target_shortest_path_length" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        single_target_shortest_path_length
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#distance-measures" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Distance measures
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Distance measures">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_measures.center" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        center
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_measures.diameter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        diameter
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_measures.eccentricity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        eccentricity
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_measures.harmonic_diameter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        harmonic_diameter
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_measures.periphery" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        periphery
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.distance_measures.radius" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        radius
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#efficiency" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Efficiency
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Efficiency">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.efficiency_measures.efficiency" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        efficiency
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.efficiency_measures.global_efficiency" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        global_efficiency
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.efficiency_measures.local_efficiency" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        local_efficiency
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wiener-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Wiener index
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Wiener index">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.wiener.gutman_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        gutman_index
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.wiener.hyper_wiener_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        hyper_wiener_index
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.wiener.schultz_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        schultz_index
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.wiener.wiener_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        wiener_index
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#simple-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Simple paths
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Simple paths">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.simple_paths.is_simple_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_simple_path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#walks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Walks
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Walks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.walks.number_of_walks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        number_of_walks
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+    <a href="https://github.com/python-graphblas/graphblas-algorithms/edit/main/docs/reference/paths.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <span aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+      </span>
+      <span class="md-visually-hidden">Edit this page</span>
+    </a>
+  
+  
+
+
+<h1 id="shortest-paths-and-distances">Shortest paths and distances<a class="headerlink" href="#shortest-paths-and-distances" title="Permanent link">&para;</a></h1>
+<h2 id="shortest-paths">Shortest paths<a class="headerlink" href="#shortest-paths" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.unweighted.all_pairs_shortest_path" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">all_pairs_shortest_path</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.all_pairs_shortest_path" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">all_pairs_shortest_path</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Yield <code>(node, single_source_shortest_path(G, node, cutoff))</code> for each node.</p>
+<p>The searches run many at a time, which is faster than one by one.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/unweighted.py#L89">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path.html#networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path"><code>nx.all_pairs_shortest_path</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.unweighted.all_pairs_shortest_path_length" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">all_pairs_shortest_path_length</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.all_pairs_shortest_path_length" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">all_pairs_shortest_path_length</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The fewest edges on a path from each node, or each of <code>nodes</code>, to every node.</p>
+<p>An integer Matrix with a row for each start and a column for each end. A missing entry means
+that there is no path, or none of at most <code>cutoff</code> edges. The rows are in the order of <code>nodes</code>,
+a list of labels, or by default in row order. Without a <code>cutoff</code> or <code>nodes</code>, a connected graph
+fills all <code>n**2</code> entries.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/unweighted.py#L44">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path_length.html#networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path_length"><code>nx.all_pairs_shortest_path_length</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.generic.average_shortest_path_length" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">average_shortest_path_length</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.generic.average_shortest_path_length" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">average_shortest_path_length</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The mean length over ordered pairs of distinct nodes; 0 for one node.</p>
+<p>Raises NoPath, before any length is found, unless every node reaches every node.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/generic.py#L20">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.average_shortest_path_length.html#networkx.algorithms.shortest_paths.generic.average_shortest_path_length"><code>nx.average_shortest_path_length</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.weighted.bellman_ford_path" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">bellman_ford_path</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.bellman_ford_path" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">bellman_ford_path</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The labels of the nodes on a path of least total weight from <code>source</code> to <code>target</code>.</p>
+<p>Of several such paths it is any one. Raises NoPath if there is none. What
+<code>single_source_bellman_ford_path_length</code> says of negative, NaN and large weights holds here too.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L335">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.bellman_ford_path.html#networkx.algorithms.shortest_paths.weighted.bellman_ford_path"><code>nx.bellman_ford_path</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.weighted.bellman_ford_path_length" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">bellman_ford_path_length</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.bellman_ford_path_length" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">bellman_ford_path_length</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The least total weight of a path from <code>source</code> to <code>target</code>, both labels, as a number.</p>
+<p>Raises NoPath if there is no path. What <code>single_source_bellman_ford_path_length</code> says of
+negative, NaN and large weights holds here too.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L204">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.bellman_ford_path_length.html#networkx.algorithms.shortest_paths.weighted.bellman_ford_path_length"><code>nx.bellman_ford_path_length</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.weighted.bellman_ford_path_lengths" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">bellman_ford_path_lengths</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.bellman_ford_path_lengths" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">bellman_ford_path_lengths</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The least total weight of a path from each node, or each of <code>nodes</code>, to every node.</p>
+<p>A Matrix with a row for each start and a column for each end, as for
+<code>all_pairs_shortest_path_length</code>. What <code>single_source_bellman_ford_path_length</code> says of
+negative, NaN and large weights holds here too.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>nodes</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#list">list</a></code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The labels of the nodes to start from, by default all.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>dtype</code></b>
+              (<code>dtype</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The type to add in, by default the weights' own, or INT64 if they are integers. A
+floating-point type never raises OverflowError.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>cutoff</code></b>
+              (<code>number</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Leave out the lengths greater than this. A node's length to itself is always there.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L225">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.unweighted.bidirectional_shortest_path" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">bidirectional_shortest_path</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.bidirectional_shortest_path" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">bidirectional_shortest_path</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>A shortest path from <code>source</code> to <code>target</code>, as a list of nodes. Raises NoPath if none.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/unweighted.py#L108">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.bidirectional_shortest_path.html#networkx.algorithms.shortest_paths.unweighted.bidirectional_shortest_path"><code>nx.bidirectional_shortest_path</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.dense.floyd_warshall" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">floyd_warshall</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.dense.floyd_warshall" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">floyd_warshall</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The distance between every pair of nodes; a pair with no path has no entry.</p>
+<p>Batched Bellman-Ford or breadth-first search finds them. The Floyd-Warshall algorithm needs
+a Python step and an update of the whole matrix for every node, and is many times slower.</p>
+<p><code>dtype</code> is the distances' dtype, as in <code>bellman_ford_path_lengths</code>.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/dense.py#L11">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.dense.floyd_warshall.html#networkx.algorithms.shortest_paths.dense.floyd_warshall"><code>nx.floyd_warshall</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.dense.floyd_warshall_predecessor_and_distance" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">floyd_warshall_predecessor_and_distance</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.dense.floyd_warshall_predecessor_and_distance" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">floyd_warshall_predecessor_and_distance</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The predecessors and the distances between every pair of nodes.</p>
+<p><code>P[u, v]</code> is the node before <code>v</code> on a shortest path from <code>u</code>. As in NetworkX, <code>P[u, u]</code> is
+<code>u</code> if <code>u</code> has a self-loop, and is missing otherwise.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/dense.py#L24">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.dense.floyd_warshall_predecessor_and_distance.html#networkx.algorithms.shortest_paths.dense.floyd_warshall_predecessor_and_distance"><code>nx.floyd_warshall_predecessor_and_distance</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.generic.has_path" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">has_path</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.generic.has_path" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">has_path</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Whether <code>target</code> can be reached from <code>source</code>, both labels. A node reaches itself.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/generic.py#L11">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.has_path.html#networkx.algorithms.shortest_paths.generic.has_path"><code>nx.has_path</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.weighted.multi_source_bellman_ford_path_length" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">multi_source_bellman_ford_path_length</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.multi_source_bellman_ford_path_length" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">multi_source_bellman_ford_path_length</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The length of a shortest path to each node from whichever of <code>sources</code> is nearest.</p>
+<p>A Vector with no entry for a node that is not reached, or is farther than <code>cutoff</code>.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L217">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.nearest.nearest_source" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">nearest_source</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.nearest.nearest_source" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">nearest_source</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Which of <code>sources</code> each node is nearest to, and how far away it is.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.digraph.DiGraph">DiGraph</span> or Matrix)</code>)
+          –
+          <div class="doc-md-description">
+            <p>Distances run from a source to the node, along the direction of the edges. Pass <code>A.T</code> to
+measure from the node to a source.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>sources</code></b>
+              (<code>list of nodes</code>)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Whether a path is as long as the sum of its weights, which must not be negative, or as
+the number of its edges.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code>distance, source : Vector</code>
+          –
+          <div class="doc-md-description">
+            <p>With no entry for a node that no source reaches. <code>source</code> holds row numbers, of one of
+the nearest sources where there are several;
+<code>G.vector_to_nodemap(source, values_are_keys=True)</code> gives their labels.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/nearest.py#L21">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.weighted.negative_edge_cycle" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">negative_edge_cycle</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.negative_edge_cycle" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">negative_edge_cycle</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Whether the graph has a cycle whose weights add up to less than 0.</p>
+<p>No path through such a cycle is the shortest one. A negative self-loop is one, and so is a
+negative edge of an undirected graph, which can be walked back and forth. Edges with a weight of
+NaN are not used.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L436">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.negative_edge_cycle.html#networkx.algorithms.shortest_paths.weighted.negative_edge_cycle"><code>nx.negative_edge_cycle</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.unweighted.predecessor" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">predecessor</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.predecessor" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">predecessor</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p><code>(predecessors, level)</code>, dicts by node in order of distance from <code>source</code>.</p>
+<p>The predecessors of a node are all the nodes before it on a shortest path from <code>source</code>,
+and its level is the number of edges on one.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/unweighted.py#L157">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.predecessor.html#networkx.algorithms.shortest_paths.unweighted.predecessor"><code>nx.predecessor</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.weighted.single_source_bellman_ford_path_length" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">single_source_bellman_ford_path_length</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.weighted.single_source_bellman_ford_path_length" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">single_source_bellman_ford_path_length</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'single_source_bellman_ford_path_length'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The least total weight of a path from the node labeled <code>source</code> to each node.</p>
+<p>A Vector of the weights' type, or INT64 if they are integers. A node has no entry if it is not
+reached, or is farther than <code>cutoff</code>. Weights may be negative, but if a cycle that <code>source</code>
+reaches adds up to less than 0 there is no least, and this raises Unbounded. A negative edge of
+an undirected graph is such a cycle. Edges with a weight of NaN are not used. Raises
+OverflowError if integer weights are so large that a length could reach 2**63.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L190">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.single_source_bellman_ford_path_length.html#networkx.algorithms.shortest_paths.weighted.single_source_bellman_ford_path_length"><code>nx.single_source_bellman_ford_path_length</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.unweighted.single_source_shortest_path" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">single_source_shortest_path</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.single_source_shortest_path" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">single_source_shortest_path</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>A shortest path from <code>source</code> to each node it reaches: a dict of lists of nodes.</p>
+<p>The nodes are in order of distance. <code>cutoff</code> is the most edges a path may have.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/unweighted.py#L76">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.single_source_shortest_path.html#networkx.algorithms.shortest_paths.unweighted.single_source_shortest_path"><code>nx.single_source_shortest_path</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.unweighted.single_source_shortest_path_length" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">single_source_shortest_path_length</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.single_source_shortest_path_length" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">single_source_shortest_path_length</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The fewest edges on a path from the node labeled <code>source</code> to each node.</p>
+<p>An integer Vector, 0 at <code>source</code>. A node has no entry if it is not reached, or only by more than
+<code>cutoff</code> edges.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/unweighted.py#L26">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.single_source_shortest_path_length.html#networkx.algorithms.shortest_paths.unweighted.single_source_shortest_path_length"><code>nx.single_source_shortest_path_length</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.unweighted.single_target_shortest_path" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">single_target_shortest_path</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.single_target_shortest_path" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">single_target_shortest_path</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>A shortest path to <code>target</code> from each node that reaches it: a dict of lists of nodes.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/unweighted.py#L84">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.single_target_shortest_path.html#networkx.algorithms.shortest_paths.unweighted.single_target_shortest_path"><code>nx.single_target_shortest_path</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.unweighted.single_target_shortest_path_length" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">single_target_shortest_path_length</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.unweighted.single_target_shortest_path_length" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">single_target_shortest_path_length</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The fewest edges on a path from each node to the node labeled <code>target</code>.</p>
+<p>An integer Vector, 0 at <code>target</code>. A node has no entry if it does not reach <code>target</code>, or only by
+more than <code>cutoff</code> edges.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/unweighted.py#L35">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.single_target_shortest_path_length.html#networkx.algorithms.shortest_paths.unweighted.single_target_shortest_path_length"><code>nx.single_target_shortest_path_length</code></a></p>
+<h2 id="distance-measures">Distance measures<a class="headerlink" href="#distance-measures" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.distance_measures.center" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">center</span>
+
+
+<a href="#graphblas_algorithms.algorithms.distance_measures.center" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">center</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The eccentricity of each node whose eccentricity is the radius, by node id.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L117">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.center.html#networkx.algorithms.distance_measures.center"><code>nx.center</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.distance_measures.diameter" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">diameter</span>
+
+
+<a href="#graphblas_algorithms.algorithms.distance_measures.diameter" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">diameter</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The greatest eccentricity.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L101">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.diameter.html#networkx.algorithms.distance_measures.diameter"><code>nx.diameter</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.distance_measures.eccentricity" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">eccentricity</span>
+
+
+<a href="#graphblas_algorithms.algorithms.distance_measures.eccentricity" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">eccentricity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The greatest length from each node of <code>nodes</code> to any node, by node id.</p>
+<p><code>nodes</code> is a list of distinct node keys, or None for every node. Raises NoPath when one of
+them does not reach every node, and Unbounded on a negative cycle.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L20">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.eccentricity.html#networkx.algorithms.distance_measures.eccentricity"><code>nx.eccentricity</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.distance_measures.harmonic_diameter" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">harmonic_diameter</span>
+
+
+<a href="#graphblas_algorithms.algorithms.distance_measures.harmonic_diameter" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">harmonic_diameter</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p><code>n (n - 1)</code> over the sum of <code>1 / d</code> for the lengths <code>d</code> between nodes, except a <code>d</code> of 0.</p>
+<p>Infinite when there is no such length, NaN for a graph of fewer than two nodes.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L123">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.harmonic_diameter.html#networkx.algorithms.distance_measures.harmonic_diameter"><code>nx.harmonic_diameter</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.distance_measures.periphery" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">periphery</span>
+
+
+<a href="#graphblas_algorithms.algorithms.distance_measures.periphery" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">periphery</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The eccentricity of each node whose eccentricity is the diameter, by node id.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L111">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.periphery.html#networkx.algorithms.distance_measures.periphery"><code>nx.periphery</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.distance_measures.radius" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">radius</span>
+
+
+<a href="#graphblas_algorithms.algorithms.distance_measures.radius" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">radius</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The least eccentricity.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L106">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.radius.html#networkx.algorithms.distance_measures.radius"><code>nx.radius</code></a></p>
+<h2 id="efficiency">Efficiency<a class="headerlink" href="#efficiency" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.efficiency_measures.efficiency" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">efficiency</span>
+
+
+<a href="#graphblas_algorithms.algorithms.efficiency_measures.efficiency" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">efficiency</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>One over the fewest edges on a path from <code>u</code> to <code>v</code>, both labels; 0 if there is no path.</p>
+<p>Raises ZeroDivisionError if <code>u</code> and <code>v</code> are the same node.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/efficiency_measures.py#L15">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.efficiency_measures.efficiency.html#networkx.algorithms.efficiency_measures.efficiency"><code>nx.efficiency</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.efficiency_measures.global_efficiency" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">global_efficiency</span>
+
+
+<a href="#graphblas_algorithms.algorithms.efficiency_measures.global_efficiency" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">global_efficiency</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The mean of <code>1 / d</code> over the lengths <code>d</code> between ordered pairs of distinct nodes.</p>
+<p>A pair with no path adds 0; the integer 0 for a graph of fewer than two nodes.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/efficiency_measures.py#L27">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.efficiency_measures.global_efficiency.html#networkx.algorithms.efficiency_measures.global_efficiency"><code>nx.global_efficiency</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.efficiency_measures.local_efficiency" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">local_efficiency</span>
+
+
+<a href="#graphblas_algorithms.algorithms.efficiency_measures.local_efficiency" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">local_efficiency</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The mean over the nodes of the global efficiency of the subgraph their neighbors induce.</p>
+<p>A node with a self-loop is its own neighbor, so it is in that subgraph, as NetworkX has it.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/efficiency_measures.py#L38">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.efficiency_measures.local_efficiency.html#networkx.algorithms.efficiency_measures.local_efficiency"><code>nx.local_efficiency</code></a></p>
+<h2 id="wiener-index">Wiener index<a class="headerlink" href="#wiener-index" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.wiener.gutman_index" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">gutman_index</span>
+
+
+<a href="#graphblas_algorithms.algorithms.wiener.gutman_index" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">gutman_index</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Half the sum of <code>d(u, v) * deg(u) * deg(v)</code> over ordered pairs of nodes.</p>
+<p>Degrees as for <code>schultz_index</code>. Infinite unless the graph is connected.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L63">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.gutman_index.html#networkx.algorithms.wiener.gutman_index"><code>nx.gutman_index</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.wiener.hyper_wiener_index" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">hyper_wiener_index</span>
+
+
+<a href="#graphblas_algorithms.algorithms.wiener.hyper_wiener_index" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">hyper_wiener_index</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Half the sum of <code>d + d**2</code> over the lengths <code>d</code> between ordered pairs of nodes.</p>
+<p>Infinite unless the graph is connected.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L37">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.hyper_wiener_index.html#networkx.algorithms.wiener.hyper_wiener_index"><code>nx.hyper_wiener_index</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.wiener.schultz_index" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">schultz_index</span>
+
+
+<a href="#graphblas_algorithms.algorithms.wiener.schultz_index" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">schultz_index</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Half the sum of <code>d(u, v) * (deg(u) + deg(v))</code> over ordered pairs of nodes.</p>
+<p>A degree counts edges, a self-loop twice, however the lengths are measured, as NetworkX
+counts it. Infinite unless the graph is connected.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L50">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.schultz_index.html#networkx.algorithms.wiener.schultz_index"><code>nx.schultz_index</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.wiener.wiener_index" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">wiener_index</span>
+
+
+<a href="#graphblas_algorithms.algorithms.wiener.wiener_index" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">wiener_index</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The sum of the lengths over ordered pairs of nodes, halved on an undirected graph.</p>
+<p>Infinite unless every node reaches every node. A directed graph's integer lengths have an
+integer sum, and OverflowError is raised rather than let it wrap at 2**63.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L15">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.wiener_index.html#networkx.algorithms.wiener.wiener_index"><code>nx.wiener_index</code></a></p>
+<h2 id="simple-paths">Simple paths<a class="headerlink" href="#simple-paths" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.simple_paths.is_simple_path" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">is_simple_path</span>
+
+
+<a href="#graphblas_algorithms.algorithms.simple_paths.is_simple_path" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_simple_path</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Whether <code>nodes</code>, a list of labels, is a path that visits no node twice.</p>
+<p>Each node needs an edge to the next. One node of the graph is a path; an empty list is not.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/simple_paths.py#L6">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.simple_paths.is_simple_path.html#networkx.algorithms.simple_paths.is_simple_path"><code>nx.is_simple_path</code></a></p>
+<h2 id="walks">Walks<a class="headerlink" href="#walks" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.walks.number_of_walks" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">number_of_walks</span>
+
+
+<a href="#graphblas_algorithms.algorithms.walks.number_of_walks" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">number_of_walks</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How many walks of <code>length</code> edges go from each node to each other node, and to itself.</p>
+<p>A walk may use an edge again, and a self-loop is one edge. Edge values are not used. The
+result is an INT64 Matrix with no entry where there is no walk; the walks from a node are in
+its row. Raises OverflowError if a count would reach 2**63.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/walks.py#L7">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.walks.number_of_walks.html#networkx.algorithms.walks.number_of_walks"><code>nx.number_of_walks</code></a></p>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../components/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Components, traversal">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Components, traversal
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../links/" class="md-footer__link md-footer__link--next" aria-label="Next: Links, boundaries, cuts">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Links, boundaries, cuts
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Apache License 2.0
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["content.action.edit","content.code.annotate","content.code.copy","navigation.footer","navigation.indexes","navigation.instant","navigation.sections","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+    
+  </body>
+</html>

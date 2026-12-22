@@ -1,0 +1,2890 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Graph algorithms in GraphBLAS: a NetworkX backend and a Python library">
+      
+      
+      
+        <link rel="canonical" href="https://python-graphblas.github.io/graphblas-algorithms/reference/links/">
+      
+      
+      
+      
+        <link rel="prev" href="../paths/">
+      
+      
+        <link rel="next" href="../bipartite/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../_static/img/python-graphblas-logo.svg">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>Links, boundaries, cuts - graphblas-algorithms</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../_static/custom.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="graphblas-algorithms" class="md-header__button md-logo" aria-label="graphblas-algorithms" data-md-component="logo">
+      
+  <img src="../../_static/img/python-graphblas-logo.svg" alt="graphblas-algorithms">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            graphblas-algorithms
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Links, boundaries, cuts
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/python-graphblas/graphblas-algorithms" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    python-graphblas/graphblas-algorithms
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="graphblas-algorithms" class="md-nav__button md-logo" aria-label="graphblas-algorithms" data-md-component="logo">
+      
+  <img src="../../_static/img/python-graphblas-logo.svg" alt="graphblas-algorithms">
+
+    </a>
+    graphblas-algorithms
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/python-graphblas/graphblas-algorithms" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    python-graphblas/graphblas-algorithms
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Install
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Use it with NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../differences/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Differences from NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Use it as a library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../algorithms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Algorithms
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API reference
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  API reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../graphs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graphs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../centrality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Centrality, link analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../clustering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Clustering, communities, cores
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Components, traversal
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../paths/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Paths, distances
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Links, boundaries, cuts
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Links, boundaries, cuts
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#similar-nodes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Similar nodes
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Similar nodes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.neighborhood.node_similarity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        node_similarity
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#simrank" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        SimRank
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="SimRank">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.similarity.simrank_similarity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        simrank_similarity
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#link-prediction" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Link prediction
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Link prediction">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.adamic_adar_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        adamic_adar_index
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.cn_soundarajan_hopcroft" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        cn_soundarajan_hopcroft
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.common_neighbor_centrality" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        common_neighbor_centrality
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.edges_within" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        edges_within
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.jaccard_coefficient" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        jaccard_coefficient
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.preferential_attachment" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        preferential_attachment
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.ra_index_soundarajan_hopcroft" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ra_index_soundarajan_hopcroft
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.resource_allocation_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        resource_allocation_index
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.within_inter_cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        within_inter_cluster
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Boundaries
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Boundaries">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.boundary.edge_boundary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        edge_boundary
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.boundary.node_boundary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        node_boundary
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cuts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Cuts
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Cuts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cuts.boundary_expansion" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        boundary_expansion
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cuts.conductance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        conductance
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cuts.cut_size" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        cut_size
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cuts.edge_expansion" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        edge_expansion
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cuts.mixing_expansion" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        mixing_expansion
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cuts.node_expansion" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        node_expansion
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cuts.normalized_cut_size" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        normalized_cut_size
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cuts.volume" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        volume
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#structural-holes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Structural holes
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Structural holes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.structuralholes.constraint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        constraint
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.structuralholes.effective_size" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        effective_size
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.structuralholes.mutual_weight" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        mutual_weight
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-bridges" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local bridges
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Local bridges">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.detours.local_bridges" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        local_bridges
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#assortativity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Assortativity
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Assortativity">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.assortativity.attribute_assortativity_coefficient" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        attribute_assortativity_coefficient
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.assortativity.attribute_mixing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        attribute_mixing
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.assortativity.average_degree_connectivity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        average_degree_connectivity
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.assortativity.average_neighbor_degree" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        average_neighbor_degree
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.assortativity.degree_assortativity_coefficient" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        degree_assortativity_coefficient
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.assortativity.degree_mixing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        degree_mixing
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.assortativity.numeric_assortativity_coefficient" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        numeric_assortativity_coefficient
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bipartite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Bipartite graphs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../linalg/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graph matrices
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Operators, structure
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#similar-nodes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Similar nodes
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Similar nodes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.neighborhood.node_similarity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        node_similarity
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#simrank" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        SimRank
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="SimRank">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.similarity.simrank_similarity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        simrank_similarity
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#link-prediction" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Link prediction
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Link prediction">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.adamic_adar_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        adamic_adar_index
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.cn_soundarajan_hopcroft" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        cn_soundarajan_hopcroft
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.common_neighbor_centrality" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        common_neighbor_centrality
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.edges_within" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        edges_within
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.jaccard_coefficient" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        jaccard_coefficient
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.preferential_attachment" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        preferential_attachment
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.ra_index_soundarajan_hopcroft" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ra_index_soundarajan_hopcroft
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.resource_allocation_index" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        resource_allocation_index
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_prediction.within_inter_cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        within_inter_cluster
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Boundaries
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Boundaries">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.boundary.edge_boundary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        edge_boundary
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.boundary.node_boundary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        node_boundary
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cuts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Cuts
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Cuts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cuts.boundary_expansion" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        boundary_expansion
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cuts.conductance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        conductance
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cuts.cut_size" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        cut_size
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cuts.edge_expansion" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        edge_expansion
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cuts.mixing_expansion" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        mixing_expansion
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cuts.node_expansion" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        node_expansion
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cuts.normalized_cut_size" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        normalized_cut_size
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.cuts.volume" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        volume
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#structural-holes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Structural holes
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Structural holes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.structuralholes.constraint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        constraint
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.structuralholes.effective_size" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        effective_size
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.structuralholes.mutual_weight" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        mutual_weight
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-bridges" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local bridges
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Local bridges">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.detours.local_bridges" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        local_bridges
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#assortativity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Assortativity
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Assortativity">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.assortativity.attribute_assortativity_coefficient" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        attribute_assortativity_coefficient
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.assortativity.attribute_mixing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        attribute_mixing
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.assortativity.average_degree_connectivity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        average_degree_connectivity
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.assortativity.average_neighbor_degree" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        average_neighbor_degree
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.assortativity.degree_assortativity_coefficient" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        degree_assortativity_coefficient
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.assortativity.degree_mixing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        degree_mixing
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.assortativity.numeric_assortativity_coefficient" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        numeric_assortativity_coefficient
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+    <a href="https://github.com/python-graphblas/graphblas-algorithms/edit/main/docs/reference/links.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <span aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+      </span>
+      <span class="md-visually-hidden">Edit this page</span>
+    </a>
+  
+  
+
+
+<h1 id="link-prediction-boundaries-and-cuts">Link prediction, boundaries and cuts<a class="headerlink" href="#link-prediction-boundaries-and-cuts" title="Permanent link">&para;</a></h1>
+<h2 id="similar-nodes">Similar nodes<a class="headerlink" href="#similar-nodes" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.neighborhood.node_similarity" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">node_similarity</span>
+
+
+<a href="#graphblas_algorithms.algorithms.neighborhood.node_similarity" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">node_similarity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'jaccard'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How alike the neighbors of each two nodes are.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or <a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a>)</code>)
+          –
+          <div class="doc-md-description">
+            <p>Compares the rows of the matrix: the out-neighbors of the nodes. A Matrix need not be
+square. Its rows may be users and its columns the items they chose.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>method</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></code>, default:
+                  <code>&#39;jaccard&#39;</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>With <code>a</code> and <code>b</code> the neighbors of two nodes:</p>
+<ul>
+<li>"jaccard": the number in both, over the number in either</li>
+<li>"overlap": the number in both, over the smaller of the two numbers</li>
+<li>"cosine": the cosine of the angle between the two rows of weights</li>
+<li>"shared": the number in both</li>
+<li>"adamic_adar", "resource_allocation", "collaboration": the sum over those in both of
+  <code>1 / log(d)</code>, <code>1 / d</code> or <code>1 / (d - 1)</code>, where <code>d</code> is how many nodes have that neighbor</li>
+</ul>
+<p>Only "cosine" reads the weights, and not where they are bools. Otherwise every entry of a
+Matrix is a neighbor, whatever its value, even 0.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>top_k</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Keep the <code>top_k</code> most similar nodes of each node, or all if there are fewer; of equals,
+those of smallest row number. By default every similar pair is kept, which can be nearly
+every pair where some node is a neighbor of most.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a></code>
+          –
+          <div class="doc-md-description">
+            <p>A row and a column for each row of <code>G</code>, and an entry for each two nodes that share a
+neighbor; a missing entry is 0. The diagonal is left out. Symmetric, unless <code>top_k</code> is
+given. The values are integers for "shared" and floats otherwise.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>The time is that of comparing each two nodes for each neighbor they share, the sum of the
+squares of the numbers of nodes that have each neighbor.</p>
+</details>
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/neighborhood.py#L26">Source</a></p>
+<h2 id="simrank">SimRank<a class="headerlink" href="#simrank" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.similarity.simrank_similarity" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">simrank_similarity</span>
+
+
+<a href="#graphblas_algorithms.algorithms.similarity.simrank_similarity" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">simrank_similarity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">importance_factor</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">0.0001</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How similar each pair of nodes is, by how similar the nodes with edges to them are.</p>
+<p>A node's similarity to itself is 1. That of two others is <code>importance_factor</code> times the mean
+similarity of an in-neighbor of one to an in-neighbor of the other, each weighted by its
+edge. The result is a symmetric Matrix, with no entry where the similarity is 0; on a
+connected graph it can be full. Stops when no entry <code>x</code> changes by more than
+<code>tol + 1e-5 * abs(x)</code>, and raises ConvergenceFailure if that takes more than <code>max_iter</code> steps.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/similarity.py#L9">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.similarity.simrank_similarity.html#networkx.algorithms.similarity.simrank_similarity"><code>nx.simrank_similarity</code></a></p>
+<h2 id="link-prediction">Link prediction<a class="headerlink" href="#link-prediction" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.link_prediction.adamic_adar_index" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">adamic_adar_index</span>
+
+
+<a href="#graphblas_algorithms.algorithms.link_prediction.adamic_adar_index" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">adamic_adar_index</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The sum of 1 / log(degree) over the common neighbors; inf where one has degree 1.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L149">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.adamic_adar_index.html#networkx.algorithms.link_prediction.adamic_adar_index"><code>nx.adamic_adar_index</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.link_prediction.cn_soundarajan_hopcroft" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">cn_soundarajan_hopcroft</span>
+
+
+<a href="#graphblas_algorithms.algorithms.link_prediction.cn_soundarajan_hopcroft" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">cn_soundarajan_hopcroft</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">within</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The number of common neighbors, where one in the same community as both counts twice.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L188">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.cn_soundarajan_hopcroft.html#networkx.algorithms.link_prediction.cn_soundarajan_hopcroft"><code>nx.cn_soundarajan_hopcroft</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.link_prediction.common_neighbor_centrality" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">common_neighbor_centrality</span>
+
+
+<a href="#graphblas_algorithms.algorithms.link_prediction.common_neighbor_centrality" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">common_neighbor_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p><code>alpha</code> times the number of common neighbors plus <code>1 - alpha</code> times n over the distance.</p>
+<p>The number of common neighbors alone, as integers, when <code>alpha</code> is 1. A pair of one node
+has no meaningful score.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L160">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.common_neighbor_centrality.html#networkx.algorithms.link_prediction.common_neighbor_centrality"><code>nx.common_neighbor_centrality</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.link_prediction.edges_within" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">edges_within</span>
+
+
+<a href="#graphblas_algorithms.algorithms.link_prediction.edges_within" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">edges_within</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">groups</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The edges between two nodes of one group, as a Matrix. Self-loops are left out.</p>
+<p><code>groups</code> is a Vector with a number for each node, which says what group it is in.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L174">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.link_prediction.jaccard_coefficient" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">jaccard_coefficient</span>
+
+
+<a href="#graphblas_algorithms.algorithms.link_prediction.jaccard_coefficient" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">jaccard_coefficient</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Shared neighbors over all neighbors of the two nodes; 0 where neither has any.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L131">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.jaccard_coefficient.html#networkx.algorithms.link_prediction.jaccard_coefficient"><code>nx.jaccard_coefficient</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.link_prediction.preferential_attachment" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">preferential_attachment</span>
+
+
+<a href="#graphblas_algorithms.algorithms.link_prediction.preferential_attachment" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">preferential_attachment</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The product of the two degrees.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L154">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.preferential_attachment.html#networkx.algorithms.link_prediction.preferential_attachment"><code>nx.preferential_attachment</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.link_prediction.ra_index_soundarajan_hopcroft" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">ra_index_soundarajan_hopcroft</span>
+
+
+<a href="#graphblas_algorithms.algorithms.link_prediction.ra_index_soundarajan_hopcroft" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">ra_index_soundarajan_hopcroft</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">within</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The sum of 1 / degree over the common neighbors in the same community as both.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L193">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.ra_index_soundarajan_hopcroft.html#networkx.algorithms.link_prediction.ra_index_soundarajan_hopcroft"><code>nx.ra_index_soundarajan_hopcroft</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.link_prediction.resource_allocation_index" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">resource_allocation_index</span>
+
+
+<a href="#graphblas_algorithms.algorithms.link_prediction.resource_allocation_index" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">resource_allocation_index</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The sum of 1 / degree over the common neighbors.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L144">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.resource_allocation_index.html#networkx.algorithms.link_prediction.resource_allocation_index"><code>nx.resource_allocation_index</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.link_prediction.within_inter_cluster" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">within_inter_cluster</span>
+
+
+<a href="#graphblas_algorithms.algorithms.link_prediction.within_inter_cluster" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">within_inter_cluster</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">within</span><span class="p">,</span> <span class="n">delta</span><span class="o">=</span><span class="mf">0.001</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The common neighbors in the same community as both, over the others plus <code>delta</code>.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L198">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.within_inter_cluster.html#networkx.algorithms.link_prediction.within_inter_cluster"><code>nx.within_inter_cluster</code></a></p>
+<h2 id="boundaries">Boundaries<a class="headerlink" href="#boundaries" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.boundary.edge_boundary" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">edge_boundary</span>
+
+
+<a href="#graphblas_algorithms.algorithms.boundary.edge_boundary" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">edge_boundary</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The edges between two sets of nodes, each with its end in <code>S</code> as its row.</p>
+<p>A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
+set. <code>T</code> is by default every node not in <code>S</code>. An undirected edge appears once, even with both
+ends in both sets. Only the edges out of <code>S</code> appear for a directed graph; as in NetworkX, those
+out of a node in both sets may end in either.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/boundary.py#L9">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.boundary.edge_boundary.html#networkx.algorithms.boundary.edge_boundary"><code>nx.edge_boundary</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.boundary.node_boundary" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">node_boundary</span>
+
+
+<a href="#graphblas_algorithms.algorithms.boundary.node_boundary" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">node_boundary</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The nodes outside a set that an edge from the set leads to.</p>
+<p>A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
+set. The result is one too. <code>mask</code>, such as <code>v.S</code>, says which nodes to look at; by default all.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/boundary.py#L36">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.boundary.node_boundary.html#networkx.algorithms.boundary.node_boundary"><code>nx.node_boundary</code></a></p>
+<h2 id="cuts">Cuts<a class="headerlink" href="#cuts" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.cuts.boundary_expansion" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">boundary_expansion</span>
+
+
+<a href="#graphblas_algorithms.algorithms.cuts.boundary_expansion" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">boundary_expansion</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">s_size</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The number of nodes in the <code>node_boundary</code> of a set, over its size.</p>
+<p>A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
+set. See <code>edge_expansion</code> on <code>s_size</code>.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L173">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.boundary_expansion.html#networkx.algorithms.cuts.boundary_expansion"><code>nx.boundary_expansion</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.cuts.conductance" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">conductance</span>
+
+
+<a href="#graphblas_algorithms.algorithms.cuts.conductance" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">conductance</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The size of a cut relative to its smaller side: <code>cut / min(volume(S), volume(T))</code>.</p>
+<p>It is low if both sets have many edges and few of those are between them. <code>cut</code> is the
+<code>cut_size</code> of <code>S</code> and <code>T</code>. A set is a Vector with an entry for each of its nodes; in a BOOL
+Vector, False means not in the set. <code>T</code> is by default every node not in <code>S</code>. With <code>is_weighted</code>,
+the cut and the volumes add weights instead of counting edges. Raises ZeroDivisionError if a
+volume is 0.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L120">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.conductance.html#networkx.algorithms.cuts.conductance"><code>nx.conductance</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.cuts.cut_size" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">cut_size</span>
+
+
+<a href="#graphblas_algorithms.algorithms.cuts.cut_size" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">cut_size</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The weight of the edges between sets S and T (both ways when directed), or their number.</p>
+<p>A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
+set. T is by default every node not in S. Weights are added in <code>dtype</code>, or by default as
+<code>checked_sum_type</code> says: integers in INT64, raising OverflowError where their sum could
+reach 2**63.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L19">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.cut_size.html#networkx.algorithms.cuts.cut_size"><code>nx.cut_size</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.cuts.edge_expansion" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">edge_expansion</span>
+
+
+<a href="#graphblas_algorithms.algorithms.cuts.edge_expansion" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">edge_expansion</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">s_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">t_size</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The size of a cut relative to the number of nodes on its smaller side.</p>
+<p>That is the <code>cut_size</code> of <code>S</code> and <code>T</code> over the size of the smaller. A set is a Vector with an
+entry for each of its nodes; in a BOOL Vector, False means not in the set. <code>T</code> is by default
+every node not in <code>S</code>. <code>s_size</code> and <code>t_size</code> default to the sizes of the sets; a caller's set
+may name nodes the graph does not have or name one twice, and NetworkX counts those.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L133">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.edge_expansion.html#networkx.algorithms.cuts.edge_expansion"><code>nx.edge_expansion</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.cuts.mixing_expansion" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">mixing_expansion</span>
+
+
+<a href="#graphblas_algorithms.algorithms.cuts.mixing_expansion" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">mixing_expansion</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The size of a cut relative to the whole graph: <code>cut / (2 * number of edges)</code>.</p>
+<p><code>cut</code> is the <code>cut_size</code> of <code>S</code> and <code>T</code>. A set is a Vector with an entry for each of its nodes;
+in a BOOL Vector, False means not in the set. <code>T</code> is by default every node not in <code>S</code>. With
+<code>is_weighted</code> the cut adds weights, but the edges are still counted. Raises ZeroDivisionError if
+the graph has no edges.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L150">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.mixing_expansion.html#networkx.algorithms.cuts.mixing_expansion"><code>nx.mixing_expansion</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.cuts.node_expansion" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">node_expansion</span>
+
+
+<a href="#graphblas_algorithms.algorithms.cuts.node_expansion" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">node_expansion</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">s_size</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The number of nodes that a set has edges to, inside it or outside, over its size.</p>
+<p>A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
+set. See <code>edge_expansion</code> on <code>s_size</code>.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L162">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.node_expansion.html#networkx.algorithms.cuts.node_expansion"><code>nx.node_expansion</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.cuts.normalized_cut_size" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">normalized_cut_size</span>
+
+
+<a href="#graphblas_algorithms.algorithms.cuts.normalized_cut_size" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">normalized_cut_size</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The size of a cut relative to both its sides: <code>cut / volume(S) + cut / volume(T)</code>.</p>
+<p><code>cut</code> is the <code>cut_size</code> of <code>S</code> and <code>T</code>. A set is a Vector with an entry for each of its nodes;
+in a BOOL Vector, False means not in the set. <code>T</code> is by default every node not in <code>S</code>. With
+<code>is_weighted</code>, the cut and the volumes add weights instead of counting edges. Raises
+ZeroDivisionError if a volume is 0.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L108">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.normalized_cut_size.html#networkx.algorithms.cuts.normalized_cut_size"><code>nx.normalized_cut_size</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.cuts.volume" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">volume</span>
+
+
+<a href="#graphblas_algorithms.algorithms.cuts.volume" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">volume</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The sum of the degrees (out-degrees when directed) of the nodes in a set.</p>
+<p>A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
+set. See <code>cut_size</code> on <code>dtype</code>.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L60">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.volume.html#networkx.algorithms.cuts.volume"><code>nx.volume</code></a></p>
+<h2 id="structural-holes">Structural holes<a class="headerlink" href="#structural-holes" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.structuralholes.constraint" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">constraint</span>
+
+
+<a href="#graphblas_algorithms.algorithms.structuralholes.constraint" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">constraint</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How much each node's ties are concentrated in a few nodes that are tied to each other.</p>
+<p>This is Burt's constraint. The direction of an edge does not matter. An entry is missing for a
+node with no ties to others.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/structuralholes.py#L40">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.structuralholes.constraint.html#networkx.algorithms.structuralholes.constraint"><code>nx.constraint</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.structuralholes.effective_size" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">effective_size</span>
+
+
+<a href="#graphblas_algorithms.algorithms.structuralholes.effective_size" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">effective_size</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How many neighbors each node has, less how much they are tied to each other.</p>
+<p>This is Burt's effective size: the number of neighbors if no two of them are tied, and 1 if they
+all are, without weights. The direction of an edge does not matter. An entry is missing for a
+node with no ties to others.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/structuralholes.py#L52">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.structuralholes.effective_size.html#networkx.algorithms.structuralholes.effective_size"><code>nx.effective_size</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.structuralholes.mutual_weight" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">mutual_weight</span>
+
+
+<a href="#graphblas_algorithms.algorithms.structuralholes.mutual_weight" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">mutual_weight</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The weight of the edge from <code>u</code> to <code>v</code>, both labels, plus that of the edge from <code>v</code> to <code>u</code>.</p>
+<p>An edge or node that is not there adds 0. So an undirected edge's weight counts twice.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/structuralholes.py#L7">Source</a> | NetworkX: <code>networkx.algorithms.structuralholes.mutual_weight</code></p>
+<h2 id="local-bridges">Local bridges<a class="headerlink" href="#local-bridges" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.detours.local_bridges" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">local_bridges</span>
+
+
+<a href="#graphblas_algorithms.algorithms.detours.local_bridges" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">local_bridges</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The edges of an undirected graph whose ends share no neighbor, as a boolean Matrix.</p>
+<p>A node with a self-loop is its own neighbor, so none of its edges is a local bridge.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/detours.py#L14">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bridges.local_bridges.html#networkx.algorithms.bridges.local_bridges"><code>nx.local_bridges</code></a></p>
+<h2 id="assortativity">Assortativity<a class="headerlink" href="#assortativity" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.assortativity.attribute_assortativity_coefficient" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">attribute_assortativity_coefficient</span>
+
+
+<a href="#graphblas_algorithms.algorithms.assortativity.attribute_assortativity_coefficient" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">attribute_assortativity_coefficient</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">groups</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How much more often an edge joins two nodes of one group than it would by chance.</p>
+<p>It is 1 if every edge does, 0 if as many do as by chance, and nan if there is one group. The
+arguments are as in <code>attribute_mixing</code>.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L180">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.attribute_assortativity_coefficient.html#networkx.algorithms.assortativity.attribute_assortativity_coefficient"><code>nx.attribute_assortativity_coefficient</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.assortativity.attribute_mixing" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">attribute_mixing</span>
+
+
+<a href="#graphblas_algorithms.algorithms.assortativity.attribute_mixing" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">attribute_mixing</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">groups</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How many edges go from a node of one group to a node of another, for each two groups.</p>
+<p><code>groups</code> is a Vector with a number for each node, which says what group it is in. Returns the
+groups in increasing order, and a Matrix with the number of edges from nodes in the group of
+the row to nodes in the group of the column. An undirected edge counts once in each direction,
+and a self-loop once. With <code>nodes</code>, count only the edges that start at one of them. An edge
+of a node with no group is not counted.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L163">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.assortativity.average_degree_connectivity" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">average_degree_connectivity</span>
+
+
+<a href="#graphblas_algorithms.algorithms.assortativity.average_degree_connectivity" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">average_degree_connectivity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s1">'in+out'</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s1">'in+out'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The average degree of the neighbors of all nodes with degree <code>k</code>, for each <code>k</code>.</p>
+<p>The Vector has an entry at each <code>k</code> that is the degree of a node in <code>nodes</code>, or in <code>G</code> if not
+given. In a directed graph, <code>source</code> and <code>target</code> ("in", "out" or "in+out") say which degree of
+the node and which of its neighbors' is meant. The neighbors are the predecessors if <code>source</code> is
+"in", and otherwise the successors. With <code>weighted</code>, a neighbor counts in proportion to the
+weight of the edge to it, but <code>k</code> and its own degree are still numbers of edges.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L71">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.average_degree_connectivity.html#networkx.algorithms.assortativity.average_degree_connectivity"><code>nx.average_degree_connectivity</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.assortativity.average_neighbor_degree" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">average_neighbor_degree</span>
+
+
+<a href="#graphblas_algorithms.algorithms.assortativity.average_neighbor_degree" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">average_neighbor_degree</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s1">'out'</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s1">'out'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The average degree of each node's neighbors.</p>
+<p>In a directed graph, <code>source</code> says which neighbors ("in", "out" or "in+out") and <code>target</code> says
+which of their degrees. With <code>weighted</code>, a neighbor counts in proportion to the weight of the
+edge to it; its own degree is still a number of edges. A missing entry is 0.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L59">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.average_neighbor_degree.html#networkx.algorithms.assortativity.average_neighbor_degree"><code>nx.average_neighbor_degree</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.assortativity.degree_assortativity_coefficient" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">degree_assortativity_coefficient</span>
+
+
+<a href="#graphblas_algorithms.algorithms.assortativity.degree_assortativity_coefficient" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">degree_assortativity_coefficient</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s1">'out'</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s1">'in'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The correlation between the degrees of the two ends of an edge, from -1 to 1.</p>
+<p>It is positive if nodes tend to be joined to nodes of a similar degree, and nan if all edges
+start, or all end, at nodes of one degree. The arguments are as in <code>degree_mixing</code>.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L152">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.degree_assortativity_coefficient.html#networkx.algorithms.assortativity.degree_assortativity_coefficient"><code>nx.degree_assortativity_coefficient</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.assortativity.degree_mixing" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">degree_mixing</span>
+
+
+<a href="#graphblas_algorithms.algorithms.assortativity.degree_mixing" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">degree_mixing</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s1">'out'</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s1">'in'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How many edges go from a node of one degree to a node of another, for each two degrees.</p>
+<p>Returns the degrees in increasing order, and a Matrix with the number of edges from nodes with
+the degree of the row to nodes with the degree of the column. In a directed graph, <code>x</code> is the
+kind of degree of the first node, and <code>y</code> of the second ("in", "out" or "in+out"). An undirected
+edge counts once in each direction, and a self-loop once. With <code>nodes</code>, count only the edges
+between them.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L137">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.assortativity.numeric_assortativity_coefficient" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">numeric_assortativity_coefficient</span>
+
+
+<a href="#graphblas_algorithms.algorithms.assortativity.numeric_assortativity_coefficient" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">numeric_assortativity_coefficient</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The correlation between the values at the two ends of an edge, from -1 to 1.</p>
+<p><code>values</code> is a Vector with a real number for each node. The result is nan if all edges start,
+or all end, at nodes with one value. With <code>nodes</code>, count only the edges that start at one of
+them. An edge of a node with no value is not counted.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L193">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.numeric_assortativity_coefficient.html#networkx.algorithms.assortativity.numeric_assortativity_coefficient"><code>nx.numeric_assortativity_coefficient</code></a></p>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../paths/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Paths, distances">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Paths, distances
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../bipartite/" class="md-footer__link md-footer__link--next" aria-label="Next: Bipartite graphs">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Bipartite graphs
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Apache License 2.0
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["content.action.edit","content.code.annotate","content.code.copy","navigation.footer","navigation.indexes","navigation.instant","navigation.sections","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+    
+  </body>
+</html>
