@@ -177,9 +177,7 @@ _ADDITIONAL_DOCS = {
     ),
     "local_bridges": _ORDER,
     "local_reaching_centrality": _UNWEIGHTED,
-    "maximal_independent_set": (
-        "The same ``seed`` does not give the same set as NetworkX."
-    ),
+    "maximal_independent_set": ("The same ``seed`` does not give the same set as NetworkX."),
     "boruvka_mst_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED),
     "kruskal_mst_edges": _join(
         _WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED, "``partition`` is not supported."

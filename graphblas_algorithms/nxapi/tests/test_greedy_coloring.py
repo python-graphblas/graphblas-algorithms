@@ -1,3 +1,5 @@
+import random
+
 import networkx as nx
 import pytest
 
@@ -34,6 +36,16 @@ def test_the_default_strategy_gives_the_colors_of_networkx():
         G.add_edges_from([(3, 3), (9, 9)])
         color = nx.greedy_color(ga.Graph.from_networkx(G))
         assert dict(color) == nx.greedy_color(G, backend="networkx")
+
+
+def test_the_random_strategy_follows_the_random_module():
+    H = ga.Graph.from_networkx(nx.star_graph(5))
+    first = []
+    for seed in [*range(20), *range(20)]:
+        random.seed(seed)
+        first.append(nx.greedy_color(H, "random_sequential")[0])
+    assert set(first) == {0, 1}  # the center has the largest degree, but it is not always first
+    assert first[:20] == first[20:]
 
 
 @pytest.mark.parametrize("strategy", ["DSATUR", "smallest_last", lambda G, colors: list(G)])

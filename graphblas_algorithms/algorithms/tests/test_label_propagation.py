@@ -58,6 +58,7 @@ def test_ties():
     assert max(count("random", seed) for seed in range(5)) < min(
         count("stay", seed) for seed in range(5)
     )
+    assert ga.label_propagation(G, seed=1).isequal(ga.label_propagation(G, ties="random", seed=1))
 
 
 def test_max_iter():
