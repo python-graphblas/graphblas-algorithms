@@ -271,11 +271,12 @@ def test_a_hook_gets_the_arguments_by_name_with_defaults(monkeypatch):
     assert seen == [{"G": G, "nodes": [0]}, {"G": G, "nodes": None}, {"G": G, "nodes": None}]
 
 
-def test_reciprocity_declines_an_undirected_graph_networkx_serves():
-    for name in ("overall_reciprocity", "reciprocity"):
-        assert isinstance(Dispatcher.can_run(name, (nx.path_graph(3),), {}), str)
-        directed = nx.path_graph(3, create_using=nx.DiGraph)
-        assert Dispatcher.can_run(name, (directed,), {}) is True
+def test_reciprocity_declines_nodes_of_an_undirected_graph():
+    G = nx.path_graph(3)
+    assert Dispatcher.can_run("reciprocity", (G,), {}) is True
+    assert isinstance(Dispatcher.can_run("reciprocity", (G, 0), {}), str)
+    directed = nx.path_graph(3, create_using=nx.DiGraph)
+    assert Dispatcher.can_run("reciprocity", (directed, 0), {}) is True
 
 
 def test_square_clustering_declines_a_directed_graph():
