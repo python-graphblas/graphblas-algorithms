@@ -106,6 +106,12 @@ def test_find_cycle_there_and_back():
         nx.find_cycle(G.to_undirected(), backend="graphblas")
 
 
+def test_find_cycle_starts_near_the_source():
+    G = nx.DiGraph([(0, 1), (1, 0), (2, 3), (3, 4), (4, 3), (4, 0)])
+    assert nx.find_cycle(G, 2, backend="graphblas") == [(3, 4), (4, 3)]
+    assert nx.find_cycle(G, 4, backend="graphblas") == [(4, 3), (3, 4)]
+
+
 def test_find_cycle_with_wrong_arguments():
     G = ga.DiGraph.from_networkx(nx.DiGraph([(0, 1), (1, 0)]))
     with pytest.raises(nx.NetworkXError, match="invalid orientation"):
