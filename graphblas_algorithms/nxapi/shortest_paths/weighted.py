@@ -1,4 +1,5 @@
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms.shortest_paths.weighted import without_nan_and_inf
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.utils import normalize_chunksize
 
@@ -19,7 +20,7 @@ def all_pairs_bellman_ford_path_length(G, weight="weight", *, chunksize="10 MiB"
     # Chunksize indicates for how many source nodes to compute at one time.
     # The default is to choose the number of rows so the result, if dense,
     # will be about 10MB.
-    G = to_graph(G, weight=weight)
+    G = without_nan_and_inf(to_graph(G, weight=weight))
     chunksize = normalize_chunksize(chunksize, len(G) * G._A.dtype.np_type.itemsize, len(G))
     if chunksize is None:
         # All at once
@@ -54,7 +55,7 @@ def _check_source(G, source):
 
 def single_source_bellman_ford_path_length(G, source, weight="weight"):
     # TODO: what if weight is a function?
-    G = to_graph(G, weight=weight)
+    G = without_nan_and_inf(to_graph(G, weight=weight))
     _check_source(G, source)
     try:
         d = algorithms.single_source_bellman_ford_path_length(G, source)
@@ -65,7 +66,7 @@ def single_source_bellman_ford_path_length(G, source, weight="weight"):
 
 def bellman_ford_path(G, source, target, weight="weight"):
     # TODO: what if weight is a function?
-    G = to_graph(G, weight=weight)
+    G = without_nan_and_inf(to_graph(G, weight=weight))
     if source == target:
         if source not in G:
             raise NodeNotFound(f"Node {source} is not found in the graph")
@@ -84,7 +85,7 @@ def bellman_ford_path(G, source, target, weight="weight"):
 
 
 def bellman_ford_path_length(G, source, target, weight="weight"):
-    G = to_graph(G, weight=weight)
+    G = without_nan_and_inf(to_graph(G, weight=weight))
     if source == target:
         if source not in G:
             raise NodeNotFound(f"Node {source} not found in graph")
@@ -105,5 +106,5 @@ def bellman_ford_path_length(G, source, target, weight="weight"):
 def negative_edge_cycle(G, weight="weight", heuristic=True):
     # TODO: what if weight is a function?
     # TODO: use a heuristic to try to stop early
-    G = to_graph(G, weight=weight)
+    G = without_nan_and_inf(to_graph(G, weight=weight))
     return algorithms.negative_edge_cycle(G)
