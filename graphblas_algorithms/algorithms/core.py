@@ -70,13 +70,7 @@ def _numbers(G, core):
 
 
 def _induced(G, ids):
-    rv = type(G)(
-        G._A[ids, ids].new(name="core_subgraph"),
-        key_to_id=G.renumber_key_to_id(ids.tolist()),
-        weight=G._weight,
-    )
-    rv.graph.update(G.graph)
-    return rv
+    return G.subgraph_of(G._A[ids, ids].new(name="core_subgraph"), ids.tolist())
 
 
 def k_core(G, k=None, core=None):
@@ -148,8 +142,4 @@ def k_truss(G: Graph, k) -> Graph:
     # Values from the input, a subgraph's: for k >= 3 the loop leaves triangle counts in C.
     Ktruss = A[indices, indices].new(mask=C[indices, indices].new().S, name="k_truss")
 
-    # Convert back to networkx graph with correct node ids
-    key_to_id = G.renumber_key_to_id(indices.tolist())
-    rv = Graph(Ktruss, key_to_id=key_to_id, weight=G._weight)
-    rv.graph.update(G.graph)  # NetworkX's k_truss is a copy of G with edges removed
-    return rv
+    return G.subgraph_of(Ktruss, indices.tolist())

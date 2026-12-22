@@ -310,6 +310,21 @@ def test_plugin_info_matches_dispatcher():
     assert advertised == expected, "Plugin info is out of sync (run `make plugin-info`)"
 
 
+def test_notes_render_in_networkx():
+    """NetworkX shows these as reStructuredText, under its own documentation of each function."""
+    from _nx_graphblas import get_info
+
+    info = get_info()
+    notes = [info["short_summary"]]
+    for function in info["functions"].values():
+        notes.append(function.get("additional_docs", ""))
+        notes.extend(function.get("extra_parameters", {}).values())
+    for note in notes:
+        assert note.isascii(), note
+        assert not re.search(r"(?<!`)`(?!`)", note), f"use double backticks: {note}"
+        assert len(note) <= 300, note
+
+
 def test_every_dispatched_name_resolves_to_a_wrapper():
     """Every dispatch table entry is an `nxapi` wrapper, never the kernel of the same name."""
     from _nx_graphblas.core import get_functions
@@ -418,10 +433,19 @@ def _call(name, backend):
 
     kind, args = CALLS[name]
     G, built = call_args(kind, args)
-    rv = _registered_algorithms[name](G, *built, backend=backend)
+    func = _registered_algorithms[name]
+    if func.mutates_input and backend == "graphblas":
+        G = _native(G)  # a NetworkX graph is refused: only its conversion would be changed
+    rv = func(G, *built, backend=backend)
     if isinstance(rv, Iterator):
         rv = list(rv)
     return rv
+
+
+def _native(G):
+    from graphblas_algorithms.interface import Dispatcher
+
+    return Dispatcher.convert_from_nx(G)
 
 
 def _as_networkx(value):
@@ -506,6 +530,7 @@ _RETURNS_GRAPH = [
     "bfs_tree",
     "complement",
     "compose",
+    "condensation",
     "difference",
     "disjoint_union",
     "ego_graph",
@@ -616,9 +641,10 @@ def test_a_weighted_graph_returning_call_carries_the_weight_or_says_it_cannot(na
     ), f"{name} carries {result._weight!r} where networkx carries {belongs!r}"
     result = _as_networkx(result)
     assert dict(result.graph) == dict(expected.graph)
-    if name in {"transitive_closure", "transitive_closure_dag"}:
-        # The edges it adds, which NetworkX leaves bare, have the weight NetworkX reads from them.
-        for _u, _v, data in expected.edges(data=True):
+    if name in {"full_join", "transitive_closure", "transitive_closure_dag"}:
+        # NetworkX leaves the edges these add bare; here they weigh 1, which is what it reads
+        # from a bare edge.
+        for *_, data in expected.edges(data=True):
             data.setdefault("weight", 1)
-    # Edge by edge: `full_join` adds edges that NetworkX leaves bare.
+    # Edge by edge.
     assert _edges(result) == _edges(expected), f"{name} did not carry the weight networkx does"

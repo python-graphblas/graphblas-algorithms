@@ -57,14 +57,19 @@ def _edges_between(G, number):
     return tails[between], heads[between]
 
 
-def condensation(G):
+def condensation(G, number=None):
     """The graph of the strongly connected components, and the component of each node.
 
     Returns a Matrix and a Vector. The components are numbered from 0 by their first node, and
     the Vector holds each node's. Entry `[i, j]` of the Matrix is the number of edges from
     component i to component j; the diagonal is empty, and the graph it describes has no cycle.
+
+    `number`, an array of each node's component, gives them other numbers.
     """
-    number, count = _labels.component_numbers(_labels.strong_component_labels(G._A))
+    if number is None:
+        number, count = _labels.component_numbers(_labels.strong_component_labels(G._A))
+    else:
+        count = int(number.max(initial=-1)) + 1
     tails, heads = _edges_between(G, number)
     ones = np.ones(len(tails), np.int64)
     C = Matrix.from_coo(tails, heads, ones, nrows=count, ncols=count, dup_op=binary.plus)

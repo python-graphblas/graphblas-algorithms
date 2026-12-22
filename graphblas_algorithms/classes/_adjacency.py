@@ -10,7 +10,10 @@ class Data(dict):
     __slots__ = ()
 
     def _refuse(self, *args, **kwargs):
-        raise TypeError("a ga.Graph cannot be changed; G.to_networkx() returns a graph that can")
+        raise TypeError(
+            "the data of a ga.Graph is read-only here: use nx.set_node_attributes to change a "
+            "node's, and G.to_networkx() for a graph whose edges can be changed"
+        )
 
     __setitem__ = __delitem__ = __ior__ = _refuse
     clear = pop = popitem = setdefault = update = _refuse
@@ -23,10 +26,11 @@ NO_DATA = Data()
 
 
 class Nodes(Mapping):
-    """The data of each node: none."""
+    """`{node: {attribute: value}}`, from `node_attrs`, `{attribute: {node: value}}`."""
 
-    def __init__(self, key_to_id):
+    def __init__(self, key_to_id, node_attrs):
         self._key_to_id = key_to_id
+        self._node_attrs = node_attrs
 
     def __iter__(self):
         return iter(self._key_to_id)
@@ -36,7 +40,9 @@ class Nodes(Mapping):
 
     def __getitem__(self, node):
         self._key_to_id[node]  # the KeyError of an absent node
-        return NO_DATA
+        if not self._node_attrs:
+            return NO_DATA
+        return Data({name: col[node] for name, col in self._node_attrs.items() if node in col})
 
 
 class Adjacency(Nodes):
@@ -46,7 +52,7 @@ class Adjacency(Nodes):
     """
 
     def __init__(self, G, A):
-        super().__init__(G._key_to_id)
+        super().__init__(G._key_to_id, {})
         self._id_to_key = G.id_to_key
         self._weight = G._weight
         self._indptr, self._cols, self._values = A.to_csr()  # sorted by column
