@@ -94,11 +94,12 @@ def checked_sum_type(G, kind, *, count=1):
       times the heaviest absolute value off the diagonal must stay below 2**62;
     - "sum": the absolute values, each counted up to `count` times, must sum to less than 2**63;
     - "pair": only two values are added or subtracted, so each must be below 2**62 in size.
-    Other values are added in their own type, and never raise.
+    Other values never raise. They are added in their own type, but for the FP32 ones of a path:
+    0.1 + 0.2 is as long as 0.3 only in FP32, so other paths would be the shortest there.
     """
     A = G._A
     if A.dtype.np_type.kind not in "biu":
-        return A.dtype
+        return dtypes.FP64 if kind == "path" and A.dtype == dtypes.FP32 else A.dtype
     if kind == "path":
         least, greatest = G.get_properties("min_element- max_element-")
         heaviest = max(-least.get(0), greatest.get(0))
