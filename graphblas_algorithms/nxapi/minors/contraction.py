@@ -82,10 +82,17 @@ def _subgraph_data(G, block):
     return {"graph": S, "nnodes": len(S), "nedges": edges, "density": density(S)}
 
 
-def _makes_a_copy(bound):
-    if bound["copy"] or isinstance(bound["G"], Graph):
+def _new_graph_of_two_nodes(bound):
+    """What NetworkX does with its own graphs, and a graph of ours gets an error for."""
+    G = bound["G"]
+    if isinstance(G, Graph):
         return None
-    return "only a converted copy would be changed"
+    if not bound["copy"]:
+        return "only a converted copy would be changed"
+    u, v = bound["edge"][:2] if "edge" in bound else (bound["u"], bound["v"])
+    if u == v or u not in G:
+        return "`u` must be another node of the graph"
+    return None
 
 
 def _stores_nothing(bound):
@@ -95,7 +102,7 @@ def _stores_nothing(bound):
     return "an edge does not keep the data of another that it takes in"
 
 
-@can_run(_makes_a_copy)
+@can_run(_new_graph_of_two_nodes)
 @should_run(_stores_nothing)
 def contracted_nodes(G, u, v, self_loops=True, copy=True, *, store_contraction_as="contraction"):
     if not copy:
@@ -107,8 +114,10 @@ def contracted_nodes(G, u, v, self_loops=True, copy=True, *, store_contraction_a
     G = to_graph(G, weight=PRESERVE)
     if v not in G:
         raise NetworkXError(f"Node {v} is not in the graph.")
-    if u not in G or u == v:
-        raise NotImplementedError("`u` must be another node of the graph")
+    if u not in G:
+        raise NetworkXError(f"Node {u} is not in the graph.")
+    if u == v:
+        raise NetworkXError(f"Node {u} cannot be merged into itself; `u` and `v` must differ")
     rv = algorithms.contracted_nodes(G, u, v, self_loops=self_loops)
     if store_contraction_as is not None:
         column = rv._node_attrs.setdefault(store_contraction_as, {})
@@ -119,7 +128,7 @@ def contracted_nodes(G, u, v, self_loops=True, copy=True, *, store_contraction_a
 identified_nodes = contracted_nodes  # NetworkX dispatches both as `contracted_nodes`
 
 
-@can_run(_makes_a_copy)
+@can_run(_new_graph_of_two_nodes)
 @should_run(_stores_nothing)
 def contracted_edge(G, edge, self_loops=True, copy=True, *, store_contraction_as="contraction"):
     G = to_graph(G, weight=PRESERVE)

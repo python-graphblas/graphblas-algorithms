@@ -156,6 +156,21 @@ def test_contraction_errors():
     for func, args in [(nx.contracted_nodes, (0, 1)), (nx.contracted_edge, ((0, 1),))]:
         with pytest.raises(nx.NetworkXError, match="never changed in place"):
             func(H, *args, copy=False)
-    for args in [(1, 1), (9, 1)]:
-        with pytest.raises(NotImplementedError):
-            nx.contracted_nodes(H, *args)
+    with pytest.raises(nx.NetworkXError, match="Node 9 is not in the graph"):
+        nx.contracted_nodes(H, 9, 1)
+    with pytest.raises(nx.NetworkXError, match="cannot be merged into itself"):
+        nx.contracted_nodes(H, 1, 1)
+
+
+@pytest.mark.parametrize("u", [1, 9])
+def test_networkx_contracts_its_own_graph_into_the_same_or_a_new_node(u):
+    G = nx.path_graph(4)
+    G.add_edge(1, 1)
+    calls = [(nx.contracted_nodes, (u, 1))]
+    if u == 1:
+        calls.append((nx.contracted_edge, ((u, 1),)))
+    for func, args in calls:
+        expected = func(G, *args, store_contraction_as=None, backend="networkx")
+        with nx.config(backend_priority=["graphblas"]):
+            result = func(G, *args, store_contraction_as=None)
+        assert nx.utils.graphs_equal(result, expected)
