@@ -75,7 +75,7 @@ def test_local_bridges_with_a_negative_or_nan_weight():
     with pytest.raises(ValueError, match="Contradictory paths found"):
         list(nx.local_bridges(ga.Graph.from_networkx(G, weight="weight"), weight="weight"))
     P = nx.Graph([(0, 1, {"weight": 1}), (1, 2, {"weight": -1})])
-    # No path avoids a bridge, whatever the weights; NetworkX raises here too
+    # No path avoids a bridge, whatever the weights
     spans = list(nx.local_bridges(ga.Graph.from_networkx(P, weight="weight"), weight="weight"))
     assert spans == [(0, 1, math.inf), (1, 2, math.inf)]
     G[0][1]["weight"] = math.nan
