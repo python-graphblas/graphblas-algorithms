@@ -36,13 +36,22 @@ class IdLabels(Mapping):
 
 
 def label_rows(n, key_to_id, id_to_key):
-    """`(key_to_id, id_to_key)` for `n` nodes; the second is None when it can wait."""
+    """`(key_to_id, id_to_key)` for `n` nodes; the second is None when it can wait.
+
+    `key_to_id` is in the order of the rows, which makes that the order of the graph's nodes. So
+    a matrix or an array that has a row for each id has them in node order, as in NetworkX.
+    """
     if key_to_id is not None and id_to_key is not None:
         raise TypeError("Pass key_to_id or id_to_key, not both")
     if key_to_id is not None:
         if len(key_to_id) != n:
             raise ValueError(f"key_to_id has {len(key_to_id)} labels for {n} nodes")
-        return key_to_id, None
+        if isinstance(key_to_id, IdLabels) or list(key_to_id.values()) == list(range(n)):
+            return key_to_id, None
+        in_order = dict(zip(sorted(key_to_id, key=key_to_id.get), range(n), strict=True))
+        if in_order != key_to_id:
+            raise ValueError(f"key_to_id must map the labels to the rows 0 to {n - 1}, once each")
+        return in_order, None
     if id_to_key is None:
         return IdLabels(n), None
     # A list of our own: a caller may change theirs, and a pandas Series looks labels up by its
@@ -322,9 +331,7 @@ def id_to_key(self):
         if isinstance(self._key_to_id, IdLabels):
             self._id_to_key = range(len(self._key_to_id))
         else:
-            labels = self._id_to_key = [None] * len(self._key_to_id)
-            for key, index in self._key_to_id.items():
-                labels[index] = key
+            self._id_to_key = list(self._key_to_id)
     return self._id_to_key
 
 
@@ -385,15 +392,7 @@ def list_to_ids(self, nodes):
 
 def keys_by_id(self):
     """The nodes in an object array, each at its id: `keys[ids]` is faster than a dict lookup."""
-
-    def compute():
-        key_to_id = self._key_to_id
-        n = len(key_to_id)
-        keys = np.empty(n, object)
-        keys[np.fromiter(key_to_id.values(), np.int64, n)] = np.fromiter(key_to_id, object, n)
-        return keys
-
-    return self._cacheit("keys_by_id", compute)
+    return self._cacheit("keys_by_id", lambda: np.fromiter(self, object, len(self)))
 
 
 def list_to_keys(self, indices):

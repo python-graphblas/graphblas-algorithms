@@ -92,7 +92,7 @@ def all_pairs_shortest_path(G, cutoff=None):
     The searches run many at a time, which is faster than one by one.
     """
     names = G.keys_by_id()
-    ids = np.fromiter(G._key_to_id.values(), np.uint64, len(G))
+    ids = np.arange(len(G), dtype=np.uint64)
     size = max(1, _PAIRS_PER_BATCH // max(len(G), 1))
     for start in range(0, len(ids), size):
         batch = ids[start : start + size]
