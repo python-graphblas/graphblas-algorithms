@@ -2,8 +2,18 @@ from .._bfs import walk
 from ..exceptions import PointlessConcept
 from . import _labels
 
+__all__ = [
+    "is_weakly_connected",
+    "number_weakly_connected_components",
+    "weakly_connected_components",
+]
+
 
 def is_weakly_connected(G):
+    """Whether a directed graph is connected if the direction of its edges is ignored.
+
+    Raises PointlessConcept if the graph has no nodes.
+    """
     if len(G) == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
     return walk(G, [0], direction="both")[0].nvals == len(G)
@@ -15,4 +25,8 @@ def weakly_connected_components(G):
 
 
 def number_weakly_connected_components(G):
+    """The number of weakly connected components: the separate parts a directed graph falls into.
+
+    The direction of edges is ignored, and a node without edges is one by itself.
+    """
     return _labels.count_roots(_labels.component_labels(G._A, directed=True))
