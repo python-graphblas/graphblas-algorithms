@@ -98,22 +98,39 @@ def union(G, H, rename=(), *, name="union"):
             "Use `rename` to specify prefixes for the graphs or use\n"
             "disjoint_union(G1, G2, ..., GN)."
         )
+    key_to_id = G._key_to_id.copy()
+    n = len(G)
+    key_to_id.update((key, n + val) for key, val in H._key_to_id.items())
+    return _side_by_side(G, H, key_to_id, name)
+
+
+def _side_by_side(G, H, key_to_id, name):
+    """The graph with the edges of `G`, then of `H`; without `key_to_id`, ids are the labels."""
     weight = _shared_weight((G, H), name)
     A = _weighed(G, (G, H), weight)
     B = _weighed(H, (G, H), weight)
     C = Matrix(_result_dtype(A, B), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
     C[: A.nrows, : A.ncols] = A
     C[A.nrows :, A.ncols :] = B
-    key_to_id = dict(G._key_to_id)
-    n = len(G)
-    key_to_id.update((key, n + val) for key, val in H._key_to_id.items())
     return _merge_attrs(G._of(C, weight, key_to_id), (G, H))
+
+
+def _numbered(G, start):
+    """`G` as it goes into a disjoint union, where its nodes are numbered from `start` on."""
+    # Its labels are not read after this, so none are made: a dict takes long for a large graph
+    rv = G._of(G._A, G._weight)
+    rv.graph.update(G.graph)
+    rv._node_attrs = {
+        name: {start + G._key_to_id[node]: value for node, value in column.items()}
+        for name, column in G._node_attrs.items()
+    }
+    return rv
 
 
 def disjoint_union(G, H, *, name="disjoint_union"):
     """The `union` of two graphs with nodes numbered from 0: those of `G`, then those of `H`."""
-    n = len(G)
-    return union(G._relabeled(range(n)), H._relabeled(range(n, n + len(H))), name=name)
+    _check_kinds(G, H)
+    return _side_by_side(_numbered(G, 0), _numbered(H, len(G)), None, name)
 
 
 def intersection(G, H, *, name="intersection"):
@@ -180,7 +197,7 @@ def compose(G, H, *, name="compose"):
     A = _weighed(G, (G, H), weight)
     B = _weighed(H, (G, H), weight)
     # G's nodes keep their ids, and H's other nodes follow
-    key_to_id = dict(G._key_to_id)
+    key_to_id = G._key_to_id.copy()
     for key in H._key_to_id:
         key_to_id.setdefault(key, len(key_to_id))
     n = len(key_to_id)

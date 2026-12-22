@@ -6,9 +6,11 @@ from graphblas import Vector, monoid, select
 from ._helpers import as_graph
 from .centrality.harmonic import harmonic_centrality
 from .exceptions import NoPath, PointlessConcept
-from .shortest_paths._distance_batches import _batch_size, distance_batches
+from .shortest_paths._distance_batches import _batch_size, distance_batches, reverse
+from .shortest_paths.distances import distance_from
 
 __all__ = [
+    "approximate_diameter",
     "center",
     "diameter",
     "eccentricity",
@@ -104,6 +106,34 @@ def diameter(G):
     """The greatest eccentricity."""
     G = as_graph(G)
     return _eccentricities(G, greatest=True, ties=False).reduce(monoid.max).get()
+
+
+def approximate_diameter(G, source=None):
+    """A lower bound of the `diameter`, which is at most twice as great.
+
+    It is the greatest length from a node farthest from `source`, by default the first node. In a
+    directed graph it is the greater of two: to a node farthest from `source`, and from one farthest
+    to it. So it takes two searches, or four. Raises as `eccentricity` does.
+    """
+    G = as_graph(G)
+    if len(G) == 0:
+        raise PointlessConcept("Cannot compute the diameter of a null graph.")
+    if source is None:
+        source = next(iter(G))
+    R = reverse(G)
+    bounds = []
+    for one_way, back in [(G, R), (R, G)] if G.is_directed() else [(G, G)]:
+        farthest = _lengths_to_all(one_way, source).to_dense().argmax()
+        [node] = G.list_to_keys([farthest])
+        bounds.append(_lengths_to_all(back, node).reduce(monoid.max).get())
+    return max(bounds)
+
+
+def _lengths_to_all(G, node):
+    lengths = distance_from(G, [node])
+    if lengths.nvals != len(G):
+        raise NoPath("Found infinite path length")
+    return lengths
 
 
 def radius(G):

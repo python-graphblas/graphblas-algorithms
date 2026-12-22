@@ -157,7 +157,7 @@ def test_from_numpy_array(dtype, create_using):
     _same(nx.from_numpy_array, A, create_using=create_using)
     names = ["d", "a", "c", "b", "e"]
     _same(nx.from_numpy_array, A, create_using=create_using, nodelist=names, edge_attr="cost")
-    for edge_attr in [None, False]:
+    for edge_attr in [None, False, 0]:
         G = _same(nx.from_numpy_array, A, create_using=create_using, edge_attr=edge_attr)
         assert G._weight is None
     if "nonedge" in inspect.signature(nx.from_numpy_array.orig_func).parameters:
@@ -208,6 +208,18 @@ def test_from_biadjacency_matrix(names, create_using):
         result = bipartite.biadjacency_matrix(G, rows, columns)
         expected = bipartite.biadjacency_matrix(G.to_networkx(), rows, columns)
         assert (result.toarray() == expected.toarray()).all()
+
+
+def test_none_is_not_a_node():
+    ones = np.ones((2, 2))
+    for func, name, A in [
+        (nx.from_numpy_array, "nodelist", ones),
+        (bipartite.from_biadjacency_matrix, "row_order", sp.csr_array(ones)),
+        (bipartite.from_biadjacency_matrix, "column_order", sp.csr_array(ones)),
+    ]:
+        for backend in ["networkx", "graphblas"]:
+            with pytest.raises(ValueError, match="None cannot be a node"):
+                func(A, **{name: ["a", None]}, backend=backend)
 
 
 def test_from_biadjacency_matrix_errors():

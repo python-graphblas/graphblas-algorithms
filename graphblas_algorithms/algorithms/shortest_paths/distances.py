@@ -108,11 +108,12 @@ def shortest_path_lengths(G, nodes=None, *, weighted=True, cutoff=None, dtype=No
     G = as_graph(G)
     if weighted:
         check_real(G._A, "The edge weights")
-        return bellman_ford_path_lengths(G, nodes, dtype=dtype, cutoff=cutoff)
-    dtype = int if dtype is None else dtype
-    level, _ = walk_each(G, G.list_to_ids(nodes), max_level=_whole(cutoff), dtype=dtype)
-    level.name = "shortest_path_lengths"
-    return level
+        rv = bellman_ford_path_lengths(G, nodes, dtype=dtype, cutoff=cutoff)
+    else:
+        dtype = int if dtype is None else dtype
+        rv, _ = walk_each(G, G.list_to_ids(nodes), max_level=_whole(cutoff), dtype=dtype)
+    rv.name = "shortest_path_lengths"
+    return rv
 
 
 def shortest_path_length(G, source, target, *, weighted=True):

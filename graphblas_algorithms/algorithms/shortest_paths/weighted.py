@@ -199,7 +199,6 @@ def _tails_of_minus_inf(G):
 
 def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
     """Lengths from the nearest of `sources`; with `target`, only its own is sure to be least."""
-    # No need for `is_weighted=` keyword, b/c this is assumed to be weighted (I think)
     G = without_nan(G)
     if cutoff is not None and not cutoff < np.inf:
         cutoff = None  # inf, or NaN, which no length is greater than
