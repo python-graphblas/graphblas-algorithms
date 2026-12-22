@@ -1,6 +1,5 @@
 import os
 from itertools import product
-from math import inf
 
 import numpy as np
 from graphblas import Matrix, binary, select
@@ -94,8 +93,7 @@ def power(G, k):
     reach = A.apply(binary.pair[int], right=0).new(name="power")
     frontier = reach
     level = 1
-    limit = inf if k == inf else k
-    while level < limit and frontier.nvals:
+    while frontier.nvals and not k <= level:  # as NetworkX reads a NaN `k`
         step = any_pair[int](frontier @ A).new(mask=~reach.S)
         frontier = select.offdiag(step).new()
         reach(frontier.S) << frontier

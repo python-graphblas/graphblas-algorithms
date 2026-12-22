@@ -100,7 +100,7 @@ def test_one_directed_graph(name):
         getattr(nx, name)(G, H)
 
 
-@pytest.mark.parametrize("k", [1, 2, 2.5, 3, 50, float("inf")])
+@pytest.mark.parametrize("k", [1, 2, 2.5, 3, 50, float("inf"), float("nan")])
 def test_power(k):
     rng = random.Random(11)
     for _ in range(50):
