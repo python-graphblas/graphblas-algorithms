@@ -1,5 +1,3 @@
-import numpy as np
-
 from .weighted import bellman_ford_path_lengths
 
 # A batch holds a length for every pair it reaches, up to `len(batch) * n` of them, so the
@@ -9,7 +7,7 @@ _BYTES_PER_PAIR = 64
 
 
 def _batch_size(n):
-    return max(1, _BATCH_BUDGET // (_BYTES_PER_PAIR * n))
+    return max(1, _BATCH_BUDGET // (_BYTES_PER_PAIR * max(n, 1)))
 
 
 def distance_batches(G, sources=None, *, dtype=None):
@@ -20,15 +18,9 @@ def distance_batches(G, sources=None, *, dtype=None):
     entry, and a source's length to itself is a stored 0. `dtype` is the lengths' dtype, as
     `bellman_ford_path_lengths` takes it.
     """
-    n = len(G)
-    if n == 0:
-        return
-    size = _batch_size(n)
     if sources is None:
-        if size >= n:
-            yield np.arange(n, dtype=np.uint64), bellman_ford_path_lengths(G, dtype=dtype)
-            return
         sources = list(G)
+    size = _batch_size(len(G))
     for start in range(0, len(sources), size):
         batch = sources[start : start + size]
         yield G.list_to_ids(batch), bellman_ford_path_lengths(G, batch, dtype=dtype)
