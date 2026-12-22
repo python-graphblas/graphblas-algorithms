@@ -70,6 +70,14 @@ def _is_graph(obj):
 
 class Dispatcher:
     # Begin auto-generated code: dispatch
+    mod = nxapi.bipartite
+    # ===================
+    color = mod.basic.color
+    density = mod.basic.density
+    is_bipartite = mod.basic.is_bipartite
+    is_bipartite_node_set = mod.basic.is_bipartite_node_set
+    sets = mod.basic.sets
+
     mod = nxapi.boundary
     # ==================
     edge_boundary = mod.edge_boundary
@@ -146,7 +154,13 @@ class Dispatcher:
     mod = nxapi.dag
     # =============
     ancestors = mod.ancestors
+    dag_longest_path = mod.dag_longest_path
+    dag_longest_path_length = mod.dag_longest_path_length
     descendants = mod.descendants
+    has_cycle = mod.has_cycle
+    is_directed_acyclic_graph = mod.is_directed_acyclic_graph
+    topological_generations = mod.topological_generations
+    topological_sort = mod.topological_sort
 
     mod = nxapi.distance_measures
     # ===========================
@@ -166,6 +180,14 @@ class Dispatcher:
     efficiency = mod.efficiency
     global_efficiency = mod.global_efficiency
     local_efficiency = mod.local_efficiency
+
+    mod = nxapi.euler
+    # ===============
+    eulerian_circuit = mod.eulerian_circuit
+    eulerian_path = mod.eulerian_path
+    has_eulerian_path = mod.has_eulerian_path
+    is_eulerian = mod.is_eulerian
+    is_semieulerian = mod.is_semieulerian
 
     mod = nxapi.generators
     # ====================
@@ -427,6 +449,9 @@ class Dispatcher:
             return (testname, frozenset({filename}))
 
         xfail = {
+            key("test_dag.py:TestDAG.test_topological_sort6"): (
+                "the sort is found at once, so a change to the graph while reading is not noticed"
+            ),
             key(
                 "test_betweenness_centrality_subset.py:"
                 "TestEdgeSubsetBetweennessCentrality.test_diamond_multi_path"
