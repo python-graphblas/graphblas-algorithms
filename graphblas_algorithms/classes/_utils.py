@@ -113,7 +113,9 @@ def _adjacency(G, key_to_id, weight, dtype):
     if weight is None:
         values = 1
     else:
-        values = np.array([data.get(weight, 1) for row in rows for data in row.values()])
+        # NumPy refuses NaN and inf where `dtype` is an integer type; `from_csr` would cast them
+        np_type = None if dtype is None else dtypes.lookup_dtype(dtype).np_type
+        values = np.array([data.get(weight, 1) for row in rows for data in row.values()], np_type)
     A = Matrix.from_csr(indptr, cols, values, dtype, ncols=len(rows))
     if A.dtype._is_udt:
         raise TypeError(f"GraphBLAS has no type for numbers like {values.flat[0]!r}")

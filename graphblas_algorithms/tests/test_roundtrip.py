@@ -487,6 +487,13 @@ def test_an_undirected_self_loop_keeps_its_weight(weight):
     assert sorted(H.edges(data="weight")) == sorted(G.edges(data="weight"))
 
 
+@pytest.mark.parametrize("weight", [float("nan"), float("inf")])
+def test_a_weight_that_is_no_integer_is_refused_by_an_integer_dtype(weight):
+    G = weighted([(0, 1, weight)])
+    with pytest.raises((ValueError, OverflowError)):
+        Graph.from_networkx(G, weight="weight", dtype=np.int32)
+
+
 def test_a_view_is_converted_as_the_graph_it_shows():
     G = weighted([(0, 1, 2.0), (1, 2, 3.0), (2, 2, 4.0), (2, 3, 5.0)])
     D = nx.DiGraph([(0, 1), (1, 2), (2, 0), (3, 1)])
