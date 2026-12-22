@@ -8,20 +8,20 @@ from ..shortest_paths._hop_counts import equal_weight, hop_counts
 __all__ = ["harmonic_centrality"]
 
 
-def harmonic_centrality(G, nbunch=None, sources=None):
-    """The sum of `1 / d(v, u)` over the sources `v`, for each node `u` of `nbunch`.
+def harmonic_centrality(G, nodes=None, sources=None):
+    """The sum of `1 / d(v, u)` over the sources `v`, for each node `u` of `nodes`.
 
-    `nbunch` and `sources` are lists of distinct node keys, or None for every node. A length
-    of 0 adds nothing. The result has an entry for each node of `nbunch` that some source
-    reaches at a nonzero length; other entries may be present for nodes outside `nbunch`.
+    `nodes` and `sources` are lists of distinct node keys, or None for every node. A length
+    of 0 adds nothing. The result has an entry for each node of `nodes` that some source
+    reaches at a nonzero length; other entries may be present for nodes outside `nodes`.
     """
     n = len(G)
     result = Vector(float, n, name="harmonic_centrality")
     # Lengths in floats, as the answer is: integer ones could pass 2**63.
-    if nbunch is not None and len(nbunch) < (n if sources is None else len(sources)):
+    if nodes is not None and len(nodes) < (n if sources is None else len(sources)):
         # Fewer targets than sources: walk from each target against the edges, as NetworkX does.
         among = None if sources is None else G.set_to_vector(sources)
-        for ids, D in distance_batches(reverse(G), nbunch, dtype=float):
+        for ids, D in distance_batches(reverse(G), nodes, dtype=float):
             R = unary.minv[float](select.valuene(D, 0)).new()
             if among is None:
                 result[ids] << R.reduce_rowwise(monoid.plus)
