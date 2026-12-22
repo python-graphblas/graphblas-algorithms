@@ -248,5 +248,8 @@ for _func in _algorithms():
     _name = getattr(_func, "_dispatch_name", _func.__name__)
     if hasattr(Dispatcher, _name):
         # NetworkX asks for a function by name; adding this one would replace the other.
-        raise RuntimeError(f"Two functions to dispatch are named {_name!r}")
+        raise RuntimeError(
+            f"Two functions to dispatch are named {_name!r}. If NetworkX registers one of them "
+            "under another name, set that as the function's `_dispatch_name`"
+        )
     setattr(Dispatcher, _name, _func)
