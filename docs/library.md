@@ -205,6 +205,10 @@ array([[3, 1],
        [1, 3]])
 ```
 
+Look at the modularity. If groups stand out little, as in many social networks, one community can take most
+of the nodes, and the modularity is near 0. Then try
+`nx.community.louvain_communities(G.to_networkx())`, which is slower.
+
 `ga.pagerank` also stops at a different point from `nx.pagerank`: when a step changes the ranks by less
 than `tol` in total. NetworkX multiplies `tol` by the number of nodes, so on a large graph it stops
 sooner, with less accurate ranks. `tol=None` takes exactly `max_iter` steps.

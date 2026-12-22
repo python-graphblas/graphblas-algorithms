@@ -29,10 +29,11 @@ def label_propagation(G, *, weighted=False, ties="random", max_iter=None, seed=N
         Whether a neighbor counts as much as the weight of the edge to it, or 1. With negative
         weights the labels might never settle, so ValueError is raised.
     ties : {"random", "stay", "largest"}
-        What a node does where several labels are the most common. With "random" it takes any of
-        them, and with the others it keeps its label if that is one. If not, it takes any with
-        "stay", which leaves more and smaller communities, and the largest with "largest", so the
-        answer depends on the order of the nodes and not on `seed`.
+        What a node does where several labels are the most common. "random" takes any of them, and
+        finds groups best where they stand out little. The others keep the node's label if it is
+        one of them. If not, "stay" takes any, which leaves more and smaller communities, and
+        "largest" takes the largest, which needs no `seed` but can join groups that "random" tells
+        apart.
     max_iter : int, optional
         Stop after each node has had this many turns, even if some labels have not settled.
     seed : int or numpy.random.Generator, optional
