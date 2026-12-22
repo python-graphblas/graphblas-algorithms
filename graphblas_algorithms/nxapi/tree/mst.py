@@ -42,6 +42,7 @@ def _tree(kernel, G, weight, ignore_nan):
     F = _forest(kernel, G, weight, ignore_nan)
     rv = Graph(F, key_to_id=G._key_to_id, weight=G._weight)
     rv.graph.update(G.graph)
+    rv._node_attrs = {name: dict(column) for name, column in G._node_attrs.items()}
     return rv
 
 
