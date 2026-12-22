@@ -328,6 +328,29 @@ def test_bethe_hessian_matrix_self_loop():
     assert np.allclose(dense(want), dense(got))
 
 
+@pytest.mark.parametrize("n", [0, 3])
+@pytest.mark.parametrize("kwargs", [{}, {"r": 2}, {"nodelist": [9]}, {"r": 2, "nodelist": [9]}])
+def test_bethe_hessian_matrix_without_edges(n, kwargs):
+    """NetworkX divides by zero to get `r` before it looks at the nodes."""
+    G = nx.empty_graph(n)
+    try:
+        want = nx.bethe_hessian_matrix(G, **kwargs)
+    except (nx.NetworkXError, ZeroDivisionError) as exc:
+        with pytest.raises(type(exc)):
+            nxapi.bethe_hessian_matrix(Graph.from_networkx(G), **kwargs)
+    else:
+        assert np.allclose(dense(want), dense(nxapi.bethe_hessian_matrix(G, **kwargs)))
+
+
+@pytest.mark.parametrize("dtype", [dtypes.UINT8, dtypes.INT8])
+def test_bethe_hessian_matrix_with_an_integer_r_and_small_integer_weights(dtype):
+    G = nx.Graph([(0, 1, {"weight": 100}), (1, 2, {"weight": 3})])
+    want = nx.bethe_hessian_matrix(G, r=2)
+    native = Graph.from_networkx(G, weight="weight")
+    got = nxapi.bethe_hessian_matrix(Graph(native.matrix.dup(dtype), weight="weight"), r=2)
+    assert np.allclose(dense(want), dense(got))
+
+
 NODELIST_NAMES = [
     "adjacency_matrix",
     "bethe_hessian_matrix",
