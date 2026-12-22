@@ -3,7 +3,7 @@ from graphblas import Vector, binary, monoid, select
 from graphblas.dtypes import FP64, INT64
 from graphblas.semiring import plus_first, plus_pair, plus_second
 
-from .._helpers import as_graph, as_ids
+from .._helpers import as_graph, as_ids, axb_options
 from ..cluster import _offdiag_transpose, total_triangles
 from ..exceptions import NotBipartite
 from .basic import is_bipartite
@@ -61,7 +61,7 @@ def butterflies(G):
         less_one = binary.minus(W, 1).new()
         cycles = binary.times(W & less_one).new()
         cycles << binary.floordiv(cycles, 2)
-        middle = plus_first[INT64](less_one @ B).new(mask=L.S)
+        middle = plus_first[INT64](less_one @ B).new(mask=L.S, **axb_options(L.S))
         result[u] += cycles.reduce_rowwise().new().to_dense(0)
         result[order] += cycles.reduce_columnwise().new().to_dense(0)
         result[order] += middle.reduce_columnwise().new().to_dense(0)
@@ -105,7 +105,7 @@ def _shared_neighbors(G, node_ids, *, near=False):
         neighbors = A[ids, :].new()
         if near:
             pairs = plus_pair(neighbors @ A).new()
-            shared = plus_pair(neighbors @ AT).new(mask=pairs.S)
+            shared = plus_pair(neighbors @ AT).new(mask=pairs.S, **axb_options(pairs.S))
             pairs(pairs.S) << 0
             pairs(binary.plus) << shared
         else:

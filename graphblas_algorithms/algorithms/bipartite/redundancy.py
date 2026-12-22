@@ -3,7 +3,7 @@ from graphblas import Matrix, Vector, binary
 from graphblas.dtypes import INT64
 from graphblas.semiring import plus_pair
 
-from .._helpers import as_graph, as_ids
+from .._helpers import as_graph, as_ids, axb_options
 from ..cluster import _offdiag_transpose
 from .cluster import _shared_neighbors
 
@@ -13,7 +13,8 @@ __all__ = ["node_redundancy"]
 def _count_pairs(ids, rows, cols, nodes):
     """For each column of `nodes`, how many of the pairs `(ids[rows], cols)` it has both ends of."""
     pairs = Matrix.from_coo(rows, cols, True, nrows=ids.size, ncols=nodes.nrows)
-    count = plus_pair[INT64](pairs @ nodes).new(mask=nodes[ids, :].new().S)
+    mask = nodes[ids, :].new().S
+    count = plus_pair[INT64](pairs @ nodes).new(mask=mask, **axb_options(mask))
     return count.reduce_columnwise().new().to_dense(0)
 
 

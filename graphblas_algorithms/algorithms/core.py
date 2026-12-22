@@ -3,7 +3,7 @@ from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring,
 
 from graphblas_algorithms import Graph
 
-from ._helpers import as_graph, as_undirected_graph
+from ._helpers import as_graph, as_undirected_graph, axb_options
 from .cluster import edge_triangles
 
 __all__ = [
@@ -202,8 +202,9 @@ def truss_number(G):
         left = select.valuegt(triangles, k - 2).new()
         # A triangle is lost with one weak edge or two, so count on each edge left the triangles
         # whose second edge is weak, and those whose third edge is weak but not the second.
-        second = plus_pair(weak @ triangles).new(mask=left.S)
-        third = plus_pair(weak @ left).new(mask=left.S)
+        options = axb_options(left.S)
+        second = plus_pair(weak @ triangles).new(mask=left.S, **options)
+        third = plus_pair(weak @ left).new(mask=left.S, **options)
         left(binary.minus) << binary.plus(second | third.T)
         triangles = left
     if not numbers:
