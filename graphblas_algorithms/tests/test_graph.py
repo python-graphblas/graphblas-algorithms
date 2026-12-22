@@ -57,6 +57,24 @@ def test_every_node_needs_a_label_of_its_own(cls):
 
 
 @each_class
+def test_the_nodes_are_in_row_order(cls):
+    A = Matrix.from_coo([0, 1], [1, 0], [1.0, 1.0], nrows=3, ncols=3)
+    given = {"cy": 2, "ada": 0, "bo": 1}
+    G = cls(A, key_to_id=given)
+    assert list(G) == list(G.nodes) == list(G.to_networkx()) == ["ada", "bo", "cy"]
+    assert G.list_to_keys([2, 0]) == ["cy", "ada"]
+    assert set(G.edges) == ({("ada", "bo"), ("bo", "ada")} if G.is_directed() else {("ada", "bo")})
+    assert list(given) == ["cy", "ada", "bo"]  # the caller's own dict is as it was
+
+
+@each_class
+@pytest.mark.parametrize("rows", [(1, 2, 3), (0, 1, 1), (-1, 0, 1), (0, 2, 5)])
+def test_key_to_id_numbers_each_row_once(cls, rows):
+    with pytest.raises(ValueError, match="the rows 0 to 2"):
+        cls(Matrix(float, 3, 3), key_to_id=dict(zip(["ada", "bo", "cy"], rows, strict=True)))
+
+
+@each_class
 def test_labels_go_by_position_whatever_holds_them(cls):
     pd = pytest.importorskip("pandas")
     v = Vector.from_coo([0], [1.0], size=3)

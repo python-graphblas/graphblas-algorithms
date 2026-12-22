@@ -23,7 +23,7 @@ def condensation(G, scc=None):
     G = to_directed_graph(G)
     members = dict(enumerate(algorithms.strongly_connected_components(G) if scc is None else scc))
     mapping = {node: i for i, component in members.items() for node in component}
-    number = np.array([mapping[node] for node in G.keys_by_id()], np.int64)
+    number = np.array([mapping[node] for node in G], np.int64)
     A, _ = algorithms.condensation(G, number)
     rv = DiGraph(unary.one(A).new(), weight=None)
     rv.graph["mapping"] = mapping
