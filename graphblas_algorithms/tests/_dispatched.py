@@ -174,6 +174,7 @@ CALLS = {
     "eulerian_path": ("cycle", ()),
     "fast_could_be_isomorphic": ("undirected", (SECOND,)),
     "faster_could_be_isomorphic": ("undirected", (SECOND,)),
+    "find_cycle": ("cycle", ()),
     "flow_hierarchy": ("directed", ("weight",)),
     "floyd_warshall": ("undirected", ()),
     "floyd_warshall_numpy": ("undirected", ()),
