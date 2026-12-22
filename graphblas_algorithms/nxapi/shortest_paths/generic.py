@@ -1,7 +1,8 @@
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms.shortest_paths._distance_batches import reverse
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import can_run, should_run
+from .._utils import not_one_pair, should_run
 from ..exception import (
     NetworkXError,
     NetworkXNoPath,
@@ -9,17 +10,12 @@ from ..exception import (
     NetworkXUnbounded,
     NodeNotFound,
 )
+from . import weighted
 
 __all__ = ["average_shortest_path_length", "has_path", "shortest_path"]
 
 
-def _not_one_pair(bound):
-    if bound.get("source") is not None and bound.get("target") is not None:
-        return "NetworkX finds one path faster than the graph is converted"
-    return None
-
-
-@should_run(_not_one_pair)
+@should_run(not_one_pair)
 def has_path(G, source, target):
     G = to_graph(G)
     try:
@@ -52,20 +48,19 @@ def average_shortest_path_length(G, weight=None, method=None):
         raise NetworkXUnbounded("Negative cycle detected.") from e
 
 
-def _unweighted(bound):
-    if bound.get("weight") is not None:
-        return "`weight` is not supported"
-    return None
+def _not_one_pair(bound):
+    if bound["method"] == "bellman-ford" and bound["weight"] is not None:
+        return None  # NetworkX's Bellman-Ford does not stop when it reaches the target
+    return not_one_pair(bound)
 
 
-@can_run(_unweighted)
 @should_run(_not_one_pair)
 def shortest_path(G, source=None, target=None, weight=None, method="dijkstra"):
     if method not in ("dijkstra", "bellman-ford"):
         raise ValueError(f"method not supported: {method}")
-    if (reason := _unweighted({"weight": weight})) is not None:
-        raise NotImplementedError(reason)
-    G = to_graph(G)
+    G = to_graph(G, weight=weight)
+    if weight is not None:
+        return _shortest_path_by_weight(G, source, target, weight, method == "dijkstra")
     if source is None and target is None:
         return algorithms.all_pairs_shortest_path(G)
     if source is None or target is None:
@@ -82,3 +77,22 @@ def shortest_path(G, source=None, target=None, weight=None, method="dijkstra"):
         return algorithms.bidirectional_shortest_path(G, source, target)
     except algorithms.exceptions.NoPath as e:
         raise NetworkXNoPath(*e.args) from e
+
+
+def _shortest_path_by_weight(G, source, target, weight, is_dijkstra):
+    if source is None and target is None:
+        if is_dijkstra:
+            return weighted.all_pairs_dijkstra_path(G, weight=weight)
+        return weighted.all_pairs_bellman_ford_path(G, weight)
+    if source is not None and target is not None:
+        if is_dijkstra:
+            return weighted.bidirectional_dijkstra(G, source, target, weight)[1]
+        return weighted.bellman_ford_path(G, source, target, weight)
+    if is_dijkstra:
+        paths_from = weighted.single_source_dijkstra_path
+    else:
+        paths_from = weighted.single_source_bellman_ford_path
+    if target is None:
+        return paths_from(G, source, weight=weight)
+    paths = paths_from(reverse(G), target, weight=weight)
+    return {node: path[::-1] for node, path in paths.items()}

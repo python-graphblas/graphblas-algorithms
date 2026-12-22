@@ -73,6 +73,7 @@ _ROUNDED_DEGREES = (
 _BARE_EDGES = "An edge without data weighs 1 in the result when the other graph is weighted."
 
 _ONE_PATH = "Where there are several shortest paths, the one returned may differ from NetworkX's."
+_ONE_DIJKSTRA_PATH = _ONE_PATH + "\n" + _NEGATIVE_EDGES
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
@@ -147,7 +148,7 @@ _ADDITIONAL_DOCS = {
     "radius": _USEBOUNDS,
     "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
     "robins_alexander_clustering": "Self-loops are ignored. Directed graphs are not supported.",
-    "shortest_path": "``weight`` is not supported.\n" + _ONE_PATH,
+    "shortest_path": _ONE_DIJKSTRA_PATH,
     "single_source_shortest_path": _ONE_PATH,
     "single_target_shortest_path": _ONE_PATH,
     "topological_generations": _CHANGES,
@@ -156,7 +157,20 @@ _ADDITIONAL_DOCS = {
     "transitive_closure_dag": _ADDED_EDGES,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES,
+    "all_pairs_bellman_ford_path": _ONE_PATH,
+    "all_pairs_dijkstra": _ONE_DIJKSTRA_PATH,
+    "all_pairs_dijkstra_path": _ONE_DIJKSTRA_PATH,
     "all_pairs_dijkstra_path_length": _NEGATIVE_EDGES,
+    "bellman_ford_path": _ONE_PATH,
+    "bidirectional_dijkstra": _ONE_DIJKSTRA_PATH,
+    "dijkstra_path": _ONE_DIJKSTRA_PATH,
+    "johnson": _ONE_PATH,
+    "multi_source_dijkstra": _ONE_DIJKSTRA_PATH,
+    "multi_source_dijkstra_path": _ONE_DIJKSTRA_PATH,
+    "single_source_bellman_ford": _ONE_PATH,
+    "single_source_bellman_ford_path": _ONE_PATH,
+    "single_source_dijkstra": _ONE_DIJKSTRA_PATH,
+    "single_source_dijkstra_path": _ONE_DIJKSTRA_PATH,
     "degree_assortativity_coefficient": _CONSTANT_DEGREE,
     "degree_mixing_dict": f"The degrees are in increasing order. {_ROUNDED_DEGREES}",
     "degree_mixing_matrix": (

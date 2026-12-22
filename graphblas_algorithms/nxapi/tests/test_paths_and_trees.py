@@ -11,7 +11,6 @@ import numpy as np
 import pytest
 
 import graphblas_algorithms as ga
-from graphblas_algorithms import nxapi
 from graphblas_algorithms.interface import Dispatcher
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
@@ -98,10 +97,6 @@ def test_one_long_path():
 def test_what_shortest_path_does_not_answer():
     G = nx.path_graph(4)
     H = ga.Graph.from_networkx(G)
-    with pytest.raises(NotImplementedError):
-        nx.shortest_path(H, 0, weight="weight")
-    with pytest.raises(NotImplementedError, match="`weight` is not supported"):
-        nxapi.shortest_path(H, 0, weight="weight")
     for args in ((9,), (None, 9), (9, 0), (0, 9)):
         with pytest.raises(nx.NodeNotFound) as theirs:
             nx.shortest_path(G, *args)
@@ -211,7 +206,9 @@ def test_calls_a_conversion_is_not_worth():
     """NetworkX keeps these for its own graphs, unless `backend=` asks for this one."""
     G = nx.path_graph(5, create_using=nx.DiGraph)
     assert Dispatcher.should_run("bfs_labeled_edges", (G, 0), {}) is not True
-    for name in ("has_path", "shortest_path"):
+    for name in ("bidirectional_dijkstra", "has_path", "shortest_path"):
         assert Dispatcher.should_run(name, (G, 0, 3), {}) is not True
+    options = {"weight": "weight", "method": "bellman-ford"}
+    assert Dispatcher.should_run("shortest_path", (G, 0, 3), options) is True
     assert Dispatcher.should_run("shortest_path", (G, 0), {}) is True
     assert nx.shortest_path(G, 0, 3, backend="graphblas") == [0, 1, 2, 3]

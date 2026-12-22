@@ -1,0 +1,205 @@
+"""Shortest paths by weight: each path is real and as long as NetworkX says the shortest is."""
+
+from itertools import pairwise
+
+import networkx as nx
+import numpy as np
+import pytest
+
+import graphblas_algorithms as ga
+from graphblas_algorithms.algorithms.shortest_paths import weighted
+
+INF = float("inf")
+WEIGHTS = {
+    "integers": [1, 2, 3],
+    "sums that round": [0.1, 0.2, 0.3, 0.7],
+    "zeros": [0, 0, 1],
+    "one weight": [0.1],
+    "too large for a float": [2**53, 2**53 + 1, 1],
+    "inf": [1.0, 2.0, INF],
+}
+
+
+def random_graphs(seed, weights, *, acyclic=False):
+    """The same graph twice. Neither the labels nor the ids of ours follow the node order."""
+    rng = np.random.default_rng(seed)
+    n = int(rng.integers(1, 12))
+    directed = seed % 2 or acyclic
+    G = nx.DiGraph() if directed else nx.Graph()
+    G.add_nodes_from(rng.permutation(n).tolist())
+    for u, v in rng.integers(0, n, (int(rng.integers(0, 3 * n)), 2)).tolist():
+        if not acyclic or u < v:
+            G.add_edge(u, v, weight=weights[rng.integers(len(weights))])
+    H = (ga.DiGraph if directed else ga.Graph).from_networkx(G, weight="weight")
+    ids = rng.permutation(n)
+    key_to_id = {key: int(np.flatnonzero(ids == i)[0]) for i, key in enumerate(G)}
+    return G, type(H)(H._A[ids, ids].new(), key_to_id=key_to_id, weight="weight")
+
+
+def length(G, path, *, start=None, end=None):
+    assert start is None or path[0] == start
+    assert end is None or path[-1] == end
+    assert len(set(path)) == len(path)
+    return sum(G.edges[edge]["weight"] for edge in pairwise(path))
+
+
+def check(G, paths, lengths, *, toward=None):
+    """`paths` goes to each node, or from each to `toward`, with the least `lengths`."""
+    assert {
+        node: length(G, path, start=node, end=toward) if toward is not None else length(G, path)
+        for node, path in paths.items()
+    } == pytest.approx(lengths)
+    if toward is None:
+        assert all(path[-1] == node for node, path in paths.items())
+
+
+@pytest.fixture(params=[4, 2**22])
+def pairs(request, monkeypatch):
+    """Few enough for a batch of one source, or enough for all."""
+    monkeypatch.setattr(weighted, "_PAIRS", request.param)
+
+
+@pytest.mark.usefixtures("pairs")
+@pytest.mark.parametrize("weights", sorted(WEIGHTS))
+def test_paths(weights):
+    for seed in range(12):
+        G, H = random_graphs(seed, WEIGHTS[weights])
+        nodes = list(G)
+        source, target = nodes[0], nodes[-1]
+        for method, family in (("dijkstra", "dijkstra"), ("bellman-ford", "bellman_ford")):
+            options = {"weight": "weight", "method": method}
+            want = dict(getattr(nx, f"all_pairs_{family}_path_length")(G))
+            for all_paths in (
+                dict(getattr(nx, f"all_pairs_{family}_path")(H)),
+                dict(nx.shortest_path(H, **options)),
+            ):
+                assert list(all_paths) == nodes
+                for node, paths in all_paths.items():
+                    check(G, paths, want[node])
+            lengths, paths = getattr(nx, f"single_source_{family}")(H, source)
+            assert dict(lengths) == pytest.approx(want[source])
+            check(G, paths, want[source])
+            check(G, getattr(nx, f"single_source_{family}_path")(H, source), want[source])
+            check(G, nx.shortest_path(H, source, **options), want[source])
+            to_target = {node: want[node][target] for node in G if target in want[node]}
+            check(G, nx.shortest_path(H, target=target, **options), to_target, toward=target)
+
+            calls = [(f"single_source_{family}", {}), (f"{family}_path", {})]
+            calls.append(("shortest_path", options))
+            if family == "dijkstra":
+                calls.append(("bidirectional_dijkstra", {}))
+            for name, kwargs in calls:
+                func = getattr(nx, name)
+                if target not in want[source]:
+                    with pytest.raises(nx.NetworkXNoPath) as theirs:
+                        func(G, source, target, **kwargs)
+                    with pytest.raises(nx.NetworkXNoPath) as ours:
+                        func(H, source, target, **kwargs)
+                    assert str(ours.value) == str(theirs.value)
+                    continue
+                found = func(H, source, target, **kwargs)
+                shortest = pytest.approx(want[source][target])
+                if isinstance(found, tuple):
+                    assert found[0] == shortest
+                    found = found[1]
+                assert length(G, found, start=source, end=target) == shortest
+        lengths, paths = nx.multi_source_dijkstra(H, nodes[::2])
+        want = nx.multi_source_dijkstra_path_length(G, nodes[::2])
+        assert dict(lengths) == pytest.approx(want)
+        check(G, paths, want)
+        assert all(path[0] in nodes[::2] for path in paths.values())
+        assert list(nx.johnson(H)) == nodes
+
+
+@pytest.mark.usefixtures("pairs")
+@pytest.mark.parametrize("cutoff", [-1, 0, 0.3, 2, INF, float("nan")])
+def test_cutoff(cutoff):
+    for seed in range(8):
+        for weights in ("sums that round", "zeros", "one weight", "inf"):
+            G, H = random_graphs(seed, WEIGHTS[weights])
+            want = dict(nx.all_pairs_dijkstra_path_length(G, cutoff))
+            for node, (lengths, paths) in nx.all_pairs_dijkstra(H, cutoff):
+                assert dict(lengths) == pytest.approx(want[node])
+                check(G, paths, want[node])
+                check(G, nx.single_source_dijkstra_path(H, node, cutoff), want[node])
+            assert list(dict(nx.all_pairs_dijkstra_path(H, cutoff))) == list(G)
+            source, target = next(iter(G)), [*G][-1]
+            if target in want[source]:
+                found = nx.single_source_dijkstra(H, source, target, cutoff)
+                assert found[0] == pytest.approx(want[source][target])
+            else:
+                with pytest.raises(nx.NetworkXNoPath, match=f"No path to {target}"):
+                    nx.single_source_dijkstra(H, source, target, cutoff)
+
+
+def test_negative_weights():
+    """Also with a cutoff that a path passes and comes back under, and with several sources."""
+    for seed in range(40):
+        G, H = random_graphs(seed, [4, 2, 1, -1, -3], acyclic=True)
+        want = dict(nx.all_pairs_bellman_ford_path_length(G))
+        for name in ("johnson", "all_pairs_bellman_ford_path", "all_pairs_dijkstra_path"):
+            for node, paths in dict(getattr(nx, name)(H)).items():
+                check(G, paths, want[node])
+        for node, (lengths, paths) in nx.all_pairs_dijkstra(H, cutoff=1):
+            near = {v: x for v, x in want[node].items() if x <= 1 or v == node}
+            assert dict(lengths) == near
+            check(G, paths, near)
+        nearest = {v: min(d[v] for d in want.values() if v in d) for v in G}
+        lengths, paths = nx.multi_source_dijkstra(H, list(G))
+        assert dict(lengths) == nearest
+        check(G, paths, nearest)
+
+
+def test_a_cycle_that_rounding_makes_shorter_than_nothing():
+    """0.1 + 0.2 - 0.3 is more than 0, and -0.3 + 0.1 + 0.2 is not."""
+    G = nx.DiGraph()
+    G.add_weighted_edges_from(
+        [(0, 1, 1.0), (1, 2, 0.1), (2, 3, 0.2), (3, 1, -0.3), (3, 4, 0.0), (4, 3, 0.0)]
+    )
+    H = ga.DiGraph.from_networkx(G, weight="weight")
+    paths = nx.single_source_bellman_ford_path(H, 0)
+    assert paths == {0: [0], 1: [0, 1], 2: [0, 1, 2], 3: [0, 1, 2, 3], 4: [0, 1, 2, 3, 4]}
+
+
+def test_errors():
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, 1), (1, 2, -3), (2, 0, 1), (3, 4, 1)])
+    H = ga.DiGraph.from_networkx(G, weight="weight")
+    by_weight = {"weight": "weight"}
+    calls = [
+        lambda G: nx.single_source_dijkstra(G, 0),
+        lambda G: nx.dijkstra_path(G, 0, 3),
+        lambda G: nx.dijkstra_path(G, 9, 0),
+        lambda G: nx.dijkstra_path(G, 3, 9),
+        lambda G: nx.multi_source_dijkstra(G, []),
+        lambda G: nx.multi_source_dijkstra(G, [3, 9]),
+        lambda G: nx.bidirectional_dijkstra(G, 9, 0),
+        lambda G: nx.bidirectional_dijkstra(G, 0, 9),
+        lambda G: nx.bidirectional_dijkstra(G, 3, 0),
+        lambda G: dict(nx.all_pairs_dijkstra(G)),
+        lambda G: nx.single_source_bellman_ford(G, 0),
+        lambda G: nx.single_source_bellman_ford(G, 0, 9),
+        lambda G: nx.single_source_bellman_ford(G, 3, 9),
+        lambda G: nx.single_source_bellman_ford(G, 9),
+        lambda G: nx.single_source_bellman_ford(G, 9, 9),
+        lambda G: nx.bellman_ford_path(G, 3, 0),
+        lambda G: dict(nx.all_pairs_bellman_ford_path(G)),
+        nx.johnson,
+        lambda G: nx.shortest_path(G, 9, **by_weight),
+        lambda G: nx.shortest_path(G, target=9, **by_weight),
+        lambda G: nx.shortest_path(G, 9, method="bellman-ford", **by_weight),
+        lambda G: nx.shortest_path(G, 0, method="other", **by_weight),
+    ]
+    for call in calls:
+        with pytest.raises(Exception) as theirs:  # noqa: PT011
+            call(G)
+        with pytest.raises(theirs.type) as ours:
+            call(H)
+        assert str(ours.value) == str(theirs.value)
+
+
+def test_a_path_from_a_node_to_itself():
+    H = ga.Graph.from_networkx(nx.path_graph(3), weight="weight")
+    assert nx.single_source_dijkstra(H, 1, 1) == nx.bidirectional_dijkstra(H, 1, 1) == (0, [1])
+    assert nx.single_source_bellman_ford(H, 1, 1) == (0, [1])
+    assert nx.multi_source_dijkstra(H, [0, 1], 1) == (0, [1])
