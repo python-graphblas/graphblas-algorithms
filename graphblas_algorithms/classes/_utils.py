@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from itertools import chain
 
 import numpy as np
-from graphblas import Matrix, Vector, binary, dtypes, monoid, unary
+from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
 
 from ._properties import ALIASES, compute_property
 
@@ -94,9 +94,44 @@ def edge_values(A, weight):
     return A, weight
 
 
+def check_symmetric(A, *, values):
+    """Raise ValueError unless `A` is symmetric; without `values`, only its structure must be."""
+    if values:
+        same = binary.eq(A & A.T).new()
+        if same.nvals == A.nvals and same.reduce_scalar(monoid.land).get(True):
+            return
+    elif binary.pair(A & A.T).new().nvals == A.nvals:
+        return
+    T = A.T.new()
+    lone = A.dup(mask=~T.S)
+    if lone.nvals:
+        rows, cols, _ = lone.to_coo(values=False)
+        i, j = rows[0], cols[0]
+        found = f"A[{i}, {j}] is an edge and A[{j}, {i}] is not"
+    else:
+        apart = select.valueeq(same, False).new()
+        rows, cols, ours = A.dup(mask=apart.S).to_coo(sort=True)
+        theirs = T.dup(mask=apart.S).to_coo(rows=False, columns=False, sort=True)[2]
+        k = 0
+        if ours.dtype.kind in "fc":
+            # The product of the same numbers in another order can differ in the last digits, and
+            # a NaN is not equal to itself.
+            rtol = 1e-5 if np.finfo(ours.dtype).eps > 1e-10 else 1e-12  # 32 or 64 bits
+            wrong = ~np.isclose(ours, theirs, rtol=rtol, atol=0, equal_nan=True)
+            if not wrong.any():
+                return
+            k = wrong.argmax()
+        i, j = rows[k], cols[k]
+        found = f"A[{i}, {j}] is {ours[k]} and A[{j}, {i}] is {theirs[k]}"
+    raise ValueError(
+        f"The matrix of an undirected graph must be symmetric, but {found}. Use `DiGraph(A)` for a "
+        "directed graph, or `DiGraph(A).to_undirected()` to drop the directions."
+    )
+
+
 def _with_matrix(G, A):
     """`G` with other values, and an empty cache: the cached properties came from the old ones."""
-    rv = type(G)(A, key_to_id=G._key_to_id, weight=None)
+    rv = G._of(A, None, G._key_to_id)
     rv.graph.update(G.graph)
     rv._node_attrs = G._node_attrs  # not a copy: this graph is cached, and `G`'s may be set later
     return rv
@@ -219,7 +254,7 @@ def from_networkx(cls, G, weight=None, dtype=None, node_attrs=()):
             "`G.to_undirected()`, which picks one"
         )
     key_to_id = {k: i for i, k in enumerate(G)}
-    rv = cls(_adjacency(G, key_to_id, weight, dtype), key_to_id=key_to_id, weight=weight)
+    rv = cls._of(_adjacency(G, key_to_id, weight, dtype), weight, key_to_id)
     if G.is_directed() and not rv.is_directed():
         raise TypeError(
             f"{cls.__name__} is undirected and the given graph is directed: use "
@@ -317,7 +352,7 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
         U = _edges_to_matrix(low, high, values, n, dup_op)
         # The two halves share only the diagonal, where they are the same.
         A = binary.first(U | U.T).new()
-    return cls(A, id_to_key=id_to_key, **kwargs)
+    return cls(A, id_to_key=id_to_key, assume_symmetric=True, **kwargs)
 
 
 ##############
@@ -548,7 +583,7 @@ def renumber_key_to_id(self, indices):
 def subgraph_of(self, A, indices=None):
     """The graph of `A`, whose nodes are this graph's (at `indices`), with this graph's data."""
     key_to_id = self._key_to_id if indices is None else self.renumber_key_to_id(indices)
-    rv = type(self)(A, key_to_id=key_to_id, weight=self._weight)
+    rv = self._of(A, self._weight, key_to_id)
     rv.graph.update(self.graph)
     rv._node_attrs = {
         name: {node: column[node] for node in rv if node in column}

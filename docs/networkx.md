@@ -80,8 +80,8 @@ For an undirected graph, use `ga.Graph.from_coo` and give each edge once. **Node
 {'ann': 0.25, 'bob': 0.5, 'cat': 0.25, 'dan': 0.25, 'eve': 0.25}
 ```
 
-You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` is symmetric, which is
-not checked. See [Graphs](library.md#graphs).
+You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` is symmetric. See
+[Graphs](library.md#graphs).
 
 Other ways to a graph:
 
