@@ -190,3 +190,14 @@ def test_a_directed_graph_has_no_spanning_forest():
         ga.algorithms.maximum_spanning_forest(G)
     with pytest.raises(TypeError, match="undirected"):
         ga.algorithms.minimum_spanning_forests(G, Matrix(bool, 1, 2))
+
+
+@pytest.mark.parametrize("func", [nx.minimum_spanning_edges, nx.maximum_spanning_edges])
+@pytest.mark.parametrize("data", ["weight", "color", 1])
+def test_any_true_data_gives_all_the_data(func, data):
+    G = nx.Graph([(0, 1, {"weight": 2, "color": 5}), (1, 2, {})])
+    with pytest.raises(NotImplementedError, match="given arguments"):
+        func(G, data=data, backend="graphblas")
+    G = nx.Graph([(0, 1, {"weight": 2}), (1, 2, {"weight": 3})])
+    H = ga.Graph.from_networkx(G, weight="weight")
+    assert sorted(func(H, data=data)) == [(0, 1, {"weight": 2}), (1, 2, {"weight": 3})]
