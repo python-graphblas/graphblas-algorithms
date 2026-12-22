@@ -4,7 +4,7 @@ import numpy as np
 from graphblas import Vector, monoid, select
 
 from .centrality.harmonic import harmonic_centrality
-from .exceptions import NoPath, PointlessConcept, Unbounded
+from .exceptions import NoPath, PointlessConcept
 from .shortest_paths._distance_batches import _batch_size, distance_batches
 
 __all__ = [
@@ -17,34 +17,23 @@ __all__ = [
 ]
 
 
-def eccentricity(G, nodes=None, *, first=None):
+def eccentricity(G, nodes=None):
     """The greatest length from each node of `nodes` to any node, by node id.
 
     `nodes` is a list of distinct node keys, or None for every node. Raises NoPath when one of
-    them does not reach every node, so that its greatest length is infinite, or Unbounded on a
-    negative cycle: whichever a walk from one node at a time in that order meets first, or a
-    walk from `first` alone when it is given.
+    them does not reach every node, and Unbounded on a negative cycle.
     """
     n = len(G)
     if n == 0:
         raise PointlessConcept("Cannot compute eccentricity of a null graph.")
     result = None
-    try:
-        for ids, D in distance_batches(G, nodes):
-            # A row holds `n` entries when its source reaches every node.
-            if D.nvals != D.nrows * n:
-                raise NoPath("Found infinite path length")
-            if result is None:
-                result = Vector(D.dtype, n, name="eccentricity")
-            result[ids] << D.reduce_rowwise(monoid.max)
-    except Unbounded:
-        # A batch raises for a cycle any of its sources reaches; NetworkX walks one source at a
-        # time and raises at the first that misses a node or meets the cycle.
-        for source in [first] if first is not None else (G if nodes is None else nodes):
-            [(_ids, D)] = distance_batches(G, [source])
-            if D.nvals != n:
-                raise NoPath("Found infinite path length") from None
-        raise
+    for ids, D in distance_batches(G, nodes):
+        # A row holds `n` entries when its source reaches every node.
+        if D.nvals != D.nrows * n:
+            raise NoPath("Found infinite path length")
+        if result is None:
+            result = Vector(D.dtype, n, name="eccentricity")
+        result[ids] << D.reduce_rowwise(monoid.max)
     return Vector(int, n, name="eccentricity") if result is None else result
 
 
@@ -54,7 +43,8 @@ def _bounded_eccentricity(G, *, greatest, ties):
     A walk from `s` bounds the eccentricity of each node `i` at length `d` from it:
     `max(d, ecc(s) - d) <= ecc(i) <= ecc(s) + d` (Takes and Kosters). Nodes are walked from, in
     batches that double, until no other node's bounds allow an eccentricity beyond the greatest
-    (or least) one found, or with `ties`, equal to it. Exact when the lengths are integers.
+    (or least) one found, or with `ties`, equal to it. The lengths must be integers: rounding
+    could make a bound wrong.
     """
     n = len(G)
     if n == 0:
@@ -101,47 +91,32 @@ def _bounded_eccentricity(G, *, greatest, ties):
     return Vector.from_coo(ids, ecc[ids], dtype=dtype, size=n, name="eccentricity")
 
 
-def _eccentricities(G, usebounds, *, greatest, ties):
-    """Every eccentricity, or with `usebounds` where the bounds hold, enough of them."""
-    if not usebounds or G.is_directed():
-        return eccentricity(G)
-    if G._A.dtype.np_type.kind in "biu":
+def _eccentricities(G, *, greatest, ties):
+    """Eccentricities that hold every extreme one: of few nodes where the bounds apply, or all."""
+    if not G.is_directed() and G._A.dtype.np_type.kind in "biu":
         return _bounded_eccentricity(G, greatest=greatest, ties=ties)
-    # NetworkX's bounded search walks first from a node of greatest degree, so that walk decides
-    # what a graph in pieces with a negative cycle raises.
-    degrees = G.get_property("degrees+").to_dense(fill_value=0)
-    return eccentricity(G, first=G.id_to_key[int(degrees.argmax())])
+    return eccentricity(G)
 
 
-def diameter(G, *, usebounds=False):
-    """The greatest eccentricity.
-
-    With `usebounds`, an undirected graph whose lengths are integers is walked from as few
-    nodes as the bounds allow; otherwise from every node.
-    """
-    return _eccentricities(G, usebounds, greatest=True, ties=False).reduce(monoid.max).get()
+def diameter(G):
+    """The greatest eccentricity."""
+    return _eccentricities(G, greatest=True, ties=False).reduce(monoid.max).get()
 
 
-def radius(G, *, usebounds=False):
-    """The least eccentricity; `usebounds` as for `diameter`."""
-    return _eccentricities(G, usebounds, greatest=False, ties=False).reduce(monoid.min).get()
+def radius(G):
+    """The least eccentricity."""
+    return _eccentricities(G, greatest=False, ties=False).reduce(monoid.min).get()
 
 
-def periphery(G, *, usebounds=False):
-    """The eccentricity of each node whose eccentricity is the diameter, by node id.
-
-    `usebounds` as for `diameter`.
-    """
-    ecc = _eccentricities(G, usebounds, greatest=True, ties=True)
+def periphery(G):
+    """The eccentricity of each node whose eccentricity is the diameter, by node id."""
+    ecc = _eccentricities(G, greatest=True, ties=True)
     return select.valueeq(ecc, ecc.reduce(monoid.max).get()).new(name="periphery")
 
 
-def center(G, *, usebounds=False):
-    """The eccentricity of each node whose eccentricity is the radius, by node id.
-
-    `usebounds` as for `diameter`.
-    """
-    ecc = _eccentricities(G, usebounds, greatest=False, ties=True)
+def center(G):
+    """The eccentricity of each node whose eccentricity is the radius, by node id."""
+    ecc = _eccentricities(G, greatest=False, ties=True)
     return select.valueeq(ecc, ecc.reduce(monoid.min).get()).new(name="center")
 
 

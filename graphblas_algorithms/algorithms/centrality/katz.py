@@ -1,6 +1,6 @@
 from graphblas import Scalar, Vector, binary
 from graphblas.core.utils import output_type
-from graphblas.semiring import plus_first, plus_times
+from graphblas.semiring import plus_second, plus_times
 
 from .._helpers import is_converged, normalize
 from ..exceptions import ConvergenceFailure, GraphBlasAlgorithmException
@@ -31,20 +31,22 @@ def katz_centrality(
         if b.nvals != N:
             raise GraphBlasAlgorithmException("beta must have a value for every node")
 
-    A = G._A
     if (iso_value := G.get_property("iso_value")) is not None:
         # Fold iso-value into alpha
         alpha *= iso_value.get(1.0)
-        semiring = plus_first[float]
+        semiring = plus_second[float]
     else:
         semiring = plus_times[float]
+
+    # `AT @ xprev` is many times faster than `xprev @ A`; see `pagerank`
+    AT = G.get_property("AT")
 
     # Power iteration: make up to max_iter iterations
     xprev = Vector(float, N, name="x_prev")
     for _i in range(max_iter):
         xprev, x = x, xprev
-        # x << alpha * semiring(xprev @ A) + beta
-        x << semiring(xprev @ A)
+        # x << alpha * semiring(AT @ xprev) + beta
+        x << semiring(AT @ xprev)
         x *= alpha
         # Accumulate into every node: `x += b` with a Scalar reaches only the product's entries.
         x(binary.plus) << b

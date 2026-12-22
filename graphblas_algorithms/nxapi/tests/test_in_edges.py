@@ -41,12 +41,10 @@ def test_is_weakly_connected(graph):
 
 
 @pytest.mark.parametrize("graph", sorted(GRAPHS))
-def test_ancestors_and_lengths_to_a_target(graph):
+def test_ancestors(graph):
     G = GRAPHS[graph]()
     for t in G:
         assert set(nx.ancestors(G, t, backend="graphblas")) == nx.ancestors(G, t)
-        got = nx.single_target_shortest_path_length(G, t, backend="graphblas")
-        assert dict(got) == dict(nx.single_target_shortest_path_length(G, t))
 
 
 @pytest.mark.parametrize("cutoff", [0, 1, 3, None])

@@ -9,30 +9,15 @@ from . import nxapi
 #######
 
 
-_Declared = namedtuple(
-    "_Declared",
-    [
-        "signature",
-        "attribute_parameters",
-        "rebuilds_input",
-        "preserves_edge_attrs",
-        "returns_graph",
-    ],
-)
+_Declared = namedtuple("_Declared", ["signature", "attribute_parameters"])
 
 
 @functools.cache
 def _declared(name):
-    """What the running NetworkX declares for `name`, read once from its dispatch registry.
+    """What the running NetworkX declares for `name`, read from its dispatch registry.
 
     - `signature`: of the function NetworkX dispatches, to read a call's arguments by name.
     - `attribute_parameters`: the parameters that name an edge attribute to read.
-    - `rebuilds_input`: the result is a graph that keeps its input's data.
-    - `preserves_edge_attrs`: NetworkX asks the conversion to carry the input's edge data.
-    - `returns_graph`: the result is a graph.
-
-    The registry has every dispatchable name; the top-level namespace lacks some
-    (`inter_community_edges`, `score_sequence`).
     """
     import inspect
 
@@ -40,25 +25,18 @@ def _declared(name):
 
     func = _registered_algorithms.get(name)
     if func is None:
-        return _Declared(None, (), False, False, False)
-    preserve = func.preserve_edge_attrs
+        return _Declared(None, ())
     edge_attrs = func.edge_attrs
     if isinstance(edge_attrs, str):
         edge_attrs = {edge_attrs: 1}
     # A parameter that also turns on preserving takes a bool on purpose (`edge_boundary`'s `data`).
-    attribute_parameters = tuple(param for param in edge_attrs or () if param != preserve)
+    attribute_parameters = tuple(
+        param for param in edge_attrs or () if param != func.preserve_edge_attrs
+    )
     if name == "ego_graph":
         # It keeps every edge attribute, so it declares none, yet `distance` names one.
         attribute_parameters = ("distance",)
-    # NetworkX before 3.7 declares no preserve flags for `reverse`, whose result keeps its data.
-    rebuilds_input = func._returns_graph and (bool(preserve) or name == "reverse")
-    return _Declared(
-        inspect.signature(func.orig_func),
-        attribute_parameters,
-        rebuilds_input,
-        bool(preserve),
-        func._returns_graph,
-    )
+    return _Declared(inspect.signature(func.orig_func), attribute_parameters)
 
 
 def _bound_args(name, args, kwargs):
@@ -88,147 +66,6 @@ def _is_graph(obj):
     return (
         not isinstance(obj, type) and hasattr(obj, "is_directed") and hasattr(obj, "is_multigraph")
     )
-
-
-def _edge_value_problem(graph, attr):
-    """Why the values of `attr` would not come back from a matrix as they were given, or None.
-
-    A matrix holds a Python or numpy number or bool, with a Python int inside int64's range.
-    Anything else reaches scipy as an object or string dtype and raises ValueError, which
-    NetworkX does not fall back on; an int from 2**63 up to 2**64 converts, but to a float
-    beside a smaller int, so it is refused too. The matrix holds every value in the one dtype
-    numpy infers for them all, so where that is a float or complex, an int past 2**53 can
-    come back as another number (2**53 + 1 beside a float as 9007199254740992.0, a large
-    `np.uint64` beside a negative int the same way): refused as well. A change of type alone
-    is not refused: 1.0 for 1 beside a float, 1 for True beside an int. A numpy time and a
-    long double are refused whatever they sit beside: GraphBLAS has neither type, and
-    `int()` of a `timedelta64`, which subclasses `np.integer`, raises TypeError.
-    """
-    import numpy as np
-
-    lo, hi = -(2**63), 2**63 - 1
-    holdable = (float, complex, np.number, np.bool_)
-    # numpy gives a long double its own type even where it is a double; guard against an alias
-    long_doubles = tuple(
-        t for t in (np.longdouble, np.clongdouble) if t not in (np.float64, np.complex128)
-    )
-    foreign = (np.timedelta64, np.datetime64, *long_doubles)
-    unholdable = (
-        "is not numeric, or is an int outside int64 or a long double, so it cannot be held in "
-        "a GraphBLAS matrix"
-    )
-    big_int = False  # an int that a float64 might not hold exactly
-    for _u, _v, datadict in graph.edges(data=True):
-        if attr not in datadict:
-            continue
-        value = datadict[attr]
-        if isinstance(value, int):  # bool subclasses int
-            if not lo <= value <= hi:
-                return unholdable
-            big_int = big_int or abs(value) > 2**53
-        elif isinstance(value, foreign):
-            return unholdable
-        elif isinstance(value, np.integer):
-            big_int = big_int or abs(int(value)) > 2**53
-        elif not isinstance(value, holdable):
-            return unholdable
-    if not big_int:
-        return None
-    values = [datadict[attr] for _u, _v, datadict in graph.edges(data=True) if attr in datadict]
-    held = np.array(values)  # the dtype the conversion gives the matrix
-    if held.dtype.kind in "fc":
-        for given, back in zip(values, held.tolist(), strict=True):
-            # Python compares an int with a float or complex exactly.
-            if isinstance(given, int | np.integer) and int(given) != back:
-                return (
-                    f"mixes ints past 2**53 with values that make its matrix {held.dtype}, "
-                    "which would change those ints"
-                )
-    return None
-
-
-def _unrebuildable(graph, weight, preserve_edge_attrs, *, keeps_node_data=True):
-    """Why a graph rebuilt from `graph` would not carry what NetworkX's own result does.
-
-    Returns the attribute the rebuild would hold and the reason it cannot, or the attribute
-    and None. A matrix holds one value per node pair: one numeric attribute that every edge
-    carries, and no node data. A call that asks for the edge data but returns no graph
-    (`edge_boundary(data=True)`) passes `keeps_node_data=False`: its answer has no nodes'
-    data to lose.
-    """
-    attrs = set()
-    has_bare_edge = False
-    for nbrs in graph._adj.values():
-        for datadict in nbrs.values():
-            if datadict:
-                attrs.update(datadict)
-            else:
-                has_bare_edge = True
-    if weight not in attrs:
-        weight = None  # NetworkX reads a missing attribute as 1: the unweighted graph
-    if preserve_edge_attrs and len(attrs) == 1 and weight is None:
-        [weight] = attrs  # NetworkX asked for whatever is there, and there is one of it
-    unheld = attrs - ({weight} if weight is not None else set())
-    if unheld:
-        return weight, (
-            "A GraphBLAS matrix holds one value per node pair, so a graph it "
-            f"rebuilds cannot carry the edge attributes {sorted(unheld)}"
-        )
-    if weight is not None and has_bare_edge:
-        return weight, (
-            f"Some edges carry {weight!r} and some carry nothing; a GraphBLAS "
-            "matrix has no value that means 'no attribute here'"
-        )
-    if weight is not None and (problem := _edge_value_problem(graph, weight)) is not None:
-        return weight, f"Edge attribute {weight!r} {problem}"
-    if keeps_node_data and any(datadict for _node, datadict in graph.nodes(data=True)):
-        return weight, (
-            "A GraphBLAS matrix holds no node data, so a graph it rebuilds cannot "
-            "carry the input's node attributes"
-        )
-    return weight, None
-
-
-def _rebuild_refusal(graph, preserve_edge_attrs):
-    """`_unrebuildable`'s reason for `graph`, remembered in the graph's `__networkx_cache__`.
-
-    The memo follows NetworkX's own cached conversions: NetworkX empties that cache whenever the
-    graph is mutated, and with `cache_converted_graphs` off, or no cache, it scans each time.
-    """
-    import networkx as nx
-
-    cache = getattr(graph, "__networkx_cache__", None) if nx.config.cache_converted_graphs else None
-    memo = {} if cache is None else cache.setdefault("graphblas_rebuild", {})
-    key = bool(preserve_edge_attrs)
-    if key not in memo:
-        graph = _materialize_virtual_adjacency(graph)
-        memo[key] = _unrebuildable(graph, None, preserve_edge_attrs)[1]
-    return memo[key]
-
-
-def _materialize_virtual_adjacency(graph):
-    """Snapshot a graph that reports a different adjacency from the one it stores.
-
-    `gb.io.from_networkx` reads `_adj`. NetworkX's `_AntiGraph` stores a graph there and
-    reports its complement through an overridden `adjacency`; every stock graph class
-    inherits `adjacency`, so an ordinary graph is returned unchanged.
-    """
-    from collections.abc import Mapping
-
-    import networkx as nx
-
-    if getattr(type(graph), "adjacency", None) is nx.Graph.adjacency:
-        return graph
-    H = nx.DiGraph() if graph.is_directed() else nx.Graph()
-    H.graph.update(graph.graph)
-    H.add_nodes_from(graph.nodes(data=True))  # keeps the node order and the isolated nodes
-    for u, nbrs in graph.adjacency():
-        # A virtual adjacency may report a bare set of neighbors; `_AntiGraph`'s does.
-        if isinstance(nbrs, Mapping):
-            H.add_edges_from((u, v, datadict) for v, datadict in nbrs.items())
-        else:
-            H.add_edges_from((u, v) for v in nbrs)
-    return H
 
 
 class Dispatcher:
@@ -467,10 +304,17 @@ class Dispatcher:
         name=None,
         graph_name=None,
     ):
-        from .classes import DiGraph, Graph
+        """Convert a NetworkX graph, or raise NotImplementedError if one matrix cannot hold it.
 
-        # Each refusal is a NotImplementedError, the one exception NetworkX falls back on here.
-        if not hasattr(graph, "is_directed") or not hasattr(graph, "adj"):
+        NetworkX answers the call itself after a NotImplementedError, unless the caller asked for
+        this backend by name. Any other exception reaches the caller.
+        """
+        import networkx as nx
+
+        from .classes import DiGraph, Graph
+        from .classes._utils import PRESERVE
+
+        if not _is_graph(graph):
             raise NotImplementedError(
                 f"Cannot build a GraphBLAS matrix from {type(graph).__name__}: not a graph"
             )
@@ -479,13 +323,20 @@ class Dispatcher:
                 "graphblas-algorithms does not support multigraphs: a GraphBLAS matrix "
                 "holds one value per node pair, so parallel edges would be combined"
             )
-        graph = _materialize_virtual_adjacency(graph)
-
-        if node_attrs:
-            raise NotImplementedError("non-None `node_attrs` is not yet implemented")
+        if type(graph).adjacency is not nx.Graph.adjacency:
+            # The conversion reads `_adj`. NetworkX's `_AntiGraph` stores a graph there and
+            # reports its complement.
+            raise NotImplementedError(
+                f"{type(graph).__name__} overrides `adjacency`, so its edges may not be the ones "
+                "it stores"
+            )
+        if node_attrs or (preserve_node_attrs and any(data for _n, data in graph.nodes(data=True))):
+            raise NotImplementedError("A GraphBLAS matrix holds no node attributes")
 
         weight = None
-        if edge_attrs:
+        if preserve_edge_attrs:
+            weight = PRESERVE
+        elif edge_attrs:
             if len(edge_attrs) > 1:
                 raise NotImplementedError(
                     "Multiple edge attributes is not implemented (bad value for edge_attrs)"
@@ -494,36 +345,16 @@ class Dispatcher:
             if default is not None and default != 1:
                 raise NotImplementedError(f"edge default != 1 is not implemented; got {default}")
 
-        declared = _declared(name)
-        if preserve_edge_attrs or declared.rebuilds_input:
-            # `can_run` asks the same before a dispatched call; a direct caller is asked here.
-            weight, reason = _unrebuildable(
-                graph, weight, preserve_edge_attrs, keeps_node_data=declared.rebuilds_input
-            )
-            if reason is not None:
-                raise NotImplementedError(reason)
-        elif weight is not None and not any(
-            weight in datadict for nbrs in graph._adj.values() for datadict in nbrs.values()
-        ):
-            # NetworkX reads a missing attribute as 1, so this is the unweighted graph; naming
-            # the attribute would write it into every edge of a graph rebuilt from this one.
-            weight = None
         # Ask the graph, not its class: `PlanarEmbedding` subclasses `DiGraph` but is undirected.
         cls = DiGraph if graph.is_directed() else Graph
         try:
             G = cls.from_networkx(graph, weight=weight)
-        except ValueError as exc:
-            # scipy refuses the values' dtype: a string, None, an int beyond int64 and uint64.
-            # A rebuild was scanned for these above; a call that only reads the values is not.
-            if weight is None:
-                raise
+        except (TypeError, ValueError) as exc:
+            # The values have no GraphBLAS type: strings, None, dates, ints beyond 64 bits.
             raise NotImplementedError(
-                f"Edge attribute {weight!r} has values a GraphBLAS matrix cannot hold: {exc}"
+                f"The edges have values a GraphBLAS matrix cannot hold: {exc}"
             ) from exc
-        # A rebuilt graph keeps the graph attributes too, which NetworkX before 3.7 does not
-        # ask for on `reverse` when its conversion cache is off.
-        if preserve_graph_attrs or declared.rebuilds_input:
-            G.graph.update(graph.graph)
+        G.graph.update(graph.graph)
         return G
 
     @staticmethod
@@ -538,9 +369,9 @@ class Dispatcher:
     def can_run(name, args, kwargs):
         """True if this backend serves `name` with these arguments, else the reason it does not.
 
-        NetworkX asks before it converts the graph, so a decline here falls back to NetworkX
-        where a refusal after the conversion would reach the caller as an error. A wrapper's
-        own rule is its `_can_run` attribute, set with `nxapi._utils.can_run`.
+        NetworkX asks before it converts anything. What a graph's data rules out is left to
+        `convert_from_nx`, so that no call pays for a pass over the edges here. A wrapper's own
+        rule is its `_can_run` attribute, set with `nxapi._utils.can_run`.
         """
         if args and not _is_graph(args[0]):
             # Every dispatched name takes its graph first; the converter would refuse this.
@@ -552,31 +383,10 @@ class Dispatcher:
         if not graphs:
             return True
 
-        declared = _declared(name)
-        if declared.returns_graph:
-            import networkx as nx
-
-            # NetworkX builds a graph result with its first graph's class (`G.__class__()`);
-            # this backend's converts back to a plain Graph or DiGraph.
-            G = args[0] if args else kwargs.get(next(iter(declared.signature.parameters)))
-            if isinstance(G, nx.Graph) and type(G) not in {nx.Graph, nx.DiGraph}:
-                return (
-                    f"NetworkX returns {name} of a {type(G).__name__} as a {type(G).__name__}, "
-                    "and this backend returns a plain graph; networkx serves it"
-                )
-        if declared.rebuilds_input:
-            # Here and not only in the converter, which a cached conversion skips.
-            for graph in graphs:
-                if not hasattr(graph, "_adj"):
-                    continue  # a backend graph already holds its data in a matrix
-                reason = _rebuild_refusal(graph, declared.preserves_edge_attrs)
-                if reason is not None:
-                    return f"{reason}; networkx serves it"
-
         bound = _bound_args(name, args, kwargs)
         if bound is None:
             return True
-        for parameter in declared.attribute_parameters:
+        for parameter in _declared(name).attribute_parameters:
             value = bound.get(parameter)
             # A matrix holds numbers read from one attribute, and NetworkX reads a bool as
             # an attribute name.
@@ -593,10 +403,12 @@ class Dispatcher:
 
     @staticmethod
     def on_start_tests(items):
-        """Mark the tests in NetworkX's suite that this backend cannot pass; the table is empty.
+        """Mark the tests in NetworkX's suite that this backend does not pass.
 
         A call this backend would answer wrongly is declined in `can_run` rather than marked here.
         """
+        import networkx as nx
+
         try:
             import pytest
         except ImportError:  # pragma: no cover (import)
@@ -610,7 +422,19 @@ class Dispatcher:
                 return (testname, frozenset({classname, filename}))
             return (testname, frozenset({filename}))
 
-        xfail = {}
+        xfail = {
+            key(
+                "test_betweenness_centrality_subset.py:"
+                "TestEdgeSubsetBetweennessCentrality.test_diamond_multi_path"
+            ): (
+                "NetworkX divides the paths through a node that is not a target equally among its "
+                "incoming edges, not by the number of paths each carries"
+            ),
+        }
+        if nx.__version__.startswith("3.6"):
+            xfail[key("test_distance_measures.py:TestDistance.test_eccentricity")] = (
+                "raises on the null graph, as NetworkX 3.7 does"
+            )
         for item in items:
             kset = set(item.keywords)
             # `test_foo[bar]` is marked by an entry naming `test_foo`.

@@ -3,6 +3,8 @@
 from graphblas import replace
 from graphblas.semiring import any_pair
 
+from .._bfs import _adjacency, _visited
+
 __all__ = [
     "group_closeness_centrality",
     "group_degree_centrality",
@@ -45,12 +47,10 @@ def group_closeness_centrality(G, S):
     reach the group adds nothing to the sum, and a sum of 0 gives 0, as NetworkX has it. `S` is
     a collection of node keys.
     """
-    A = G.get_property("offdiag")
-    # Toward the group is against the edges: the transpose's rows are the edges in.
-    AT = G.get_property("AT") if G.is_directed() else A
+    AT = _adjacency(G, transpose=True)  # toward the group is against the edges
     frontier = G.set_to_vector(S)
     outside = len(G) - frontier.nvals
-    seen = frontier.dup()
+    seen = _visited(frontier.dup())
     total = 0
     distance = 0
     while frontier.nvals:
