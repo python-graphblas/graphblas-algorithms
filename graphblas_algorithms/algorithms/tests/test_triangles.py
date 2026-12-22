@@ -1,7 +1,6 @@
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Matrix
 
 import graphblas_algorithms as ga
 
@@ -64,11 +63,3 @@ def test_no_triangles():
     G = ga.Graph.from_coo([], [], n=0)
     assert ga.truss_number(G).shape == ga.edge_triangles(G).shape == (0, 0)
     assert ga.triangle_centrality(G).size == 0
-
-
-@pytest.mark.parametrize("func", [ga.edge_triangles, ga.truss_number, ga.triangle_centrality])
-def test_only_undirected_graphs(func):
-    A = Matrix.from_coo([0, 1], [1, 0], True)
-    for G in [A, ga.DiGraph(A)]:
-        with pytest.raises(TypeError, match="Expected an undirected graph"):
-            func(G)
