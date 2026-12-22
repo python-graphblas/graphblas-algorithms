@@ -2,6 +2,12 @@ from .._bfs import walk
 from ..exceptions import PointlessConcept
 from . import _labels
 
+__all__ = [
+    "is_weakly_connected",
+    "number_weakly_connected_components",
+    "weakly_connected_components",
+]
+
 
 def is_weakly_connected(G):
     """Whether a directed graph is connected if the direction of its edges is ignored.
