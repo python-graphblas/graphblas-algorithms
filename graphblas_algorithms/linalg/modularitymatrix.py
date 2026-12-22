@@ -1,37 +1,31 @@
-from graphblas import monoid, unary
+from graphblas import Matrix, binary, monoid
 
 from .laplacianmatrix import _laplacian_helper
 
 __all__ = ["directed_modularity_matrix", "modularity_matrix"]
 
 
-def modularity_matrix(G, nodelist=None, is_weighted=False, *, name="modularity_matrix"):
-    k, A = _laplacian_helper(G, nodelist, is_weighted)
-    m = k.reduce().get(0)
-    X = k.outer(k).new(float, name=name)
+def _modularity_matrix(A, k_out, k_in, name):
+    """`A - k_out * k_in / m`; all NaN where the weights sum to zero, as NetworkX's 0 / 0 is."""
+    m = k_out.reduce().get(0)
+    if not m:
+        X = Matrix(float, A.nrows, A.ncols, name=name)
+        X << float("nan")
+        return X
+    X = k_out.outer(k_in, binary.times[float]).new(name=name)
     X /= m
     X << A - X
     return X
+
+
+def modularity_matrix(G, nodelist=None, is_weighted=False, *, name="modularity_matrix"):
+    k, A = _laplacian_helper(G, nodelist, is_weighted)
+    return _modularity_matrix(A, k, k, name)
 
 
 def directed_modularity_matrix(
     G, nodelist=None, is_weighted=False, *, name="directed_modularity_matrix"
 ):
-    A = G._A
-    if nodelist is not None:
-        ids = G.list_to_ids(nodelist)
-        A = A[ids, ids].new()
-        if not is_weighted:
-            A << unary.one(A)
-        k_out = A.reduce_rowwise(monoid.plus).new()
-        k_in = A.reduce_columnwise(monoid.plus).new()
-    elif is_weighted:
-        k_out, k_in = G.get_properties("plus_rowwise+ plus_columnwise+")
-    else:
-        A = unary.one(A).new()
-        k_out, k_in = G.get_properties("row_degrees+ column_degrees+")
-    m = k_out.reduce().get(0)
-    X = k_out.outer(k_in).new(float, name=name)
-    X /= m
-    X << A - X
-    return X
+    k_out, A = _laplacian_helper(G, nodelist, is_weighted)
+    k_in = A.reduce_columnwise(monoid.plus[k_out.dtype]).new(name="k_in")
+    return _modularity_matrix(A, k_out, k_in, name)

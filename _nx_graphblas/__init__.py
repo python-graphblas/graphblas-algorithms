@@ -1,18 +1,20 @@
 """Backend info NetworkX reads through the ``networkx.backend_info`` entry point.
 
-``_functions`` and ``_extra_parameters`` are generated from the dispatcher and from our
-signatures: run ``python _nx_graphblas/__init__.py``, or ``make plugin-info``, after adding
-or removing an algorithm. ``_nx_graphblas/core.py`` holds the code that writes them.
+``_functions``, ``_extra_parameters`` and ``_additional_docs`` are generated from the dispatcher,
+our signatures and ``_nx_graphblas/core.py``, which holds the code that writes them: run
+``python _nx_graphblas/__init__.py``, or ``make plugin-info``, after changing any of them.
 """
 
 
 def get_info():
-    # NetworkX looks for `extra_parameters` inside each function's own dict, so the
-    # parameter table has to stay wrapped in that key rather than be the dict itself.
-    functions = {
-        name: {"extra_parameters": _extra_parameters[name]} if name in _extra_parameters else {}
-        for name in _functions
-    }
+    # NetworkX reads `extra_parameters` and `additional_docs` inside each function's own dict.
+    functions = {}
+    for name in _functions:
+        info = functions[name] = {}
+        if name in _extra_parameters:
+            info["extra_parameters"] = _extra_parameters[name]
+        if name in _additional_docs:
+            info["additional_docs"] = _additional_docs[name]
     return {
         "backend_name": "graphblas",
         "project": "graphblas-algorithms",
@@ -123,6 +125,19 @@ _extra_parameters = {
         "chunksize : int or str, optional": 'Split the computation into chunks; may specify size as string or number of rows. Default "256 MiB"',
     },
     # END: extra_parameters
+}
+
+_additional_docs = {
+    # BEGIN: additional_docs
+    "all_pairs_bellman_ford_path_length": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
+    "bellman_ford_path": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
+    "bellman_ford_path_length": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
+    "ego_graph": "With `distance`, raises OverflowError rather than add integer weights where the number\nof nodes times the heaviest absolute weight reaches 2**62, as a length could then pass\n2**63.",
+    "floyd_warshall": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
+    "floyd_warshall_predecessor_and_distance": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
+    "negative_edge_cycle": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
+    "single_source_bellman_ford_path_length": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
+    # END: additional_docs
 }
 # fmt: on
 

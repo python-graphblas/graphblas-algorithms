@@ -1,111 +1,76 @@
-from graphblas import Matrix, Vector, binary, indexunary, replace, select
-from graphblas.semiring import any_plus, any_second
+import numpy as np
+from graphblas import Matrix
 
-from ..exceptions import GraphBlasAlgorithmException
+from .unweighted import all_pairs_shortest_path_length
+from .weighted import bellman_ford_path_lengths
 
 __all__ = ["floyd_warshall", "floyd_warshall_predecessor_and_distance"]
 
 
-def floyd_warshall(G, is_weighted=False):
-    return floyd_warshall_predecessor_and_distance(G, is_weighted, compute_predecessors=False)[1]
+def floyd_warshall(G, is_weighted=False, *, dtype=None):
+    """The distance between every pair of nodes; a pair with no path has no entry.
 
+    Batched Bellman-Ford or breadth-first search finds them. The Floyd-Warshall algorithm needs
+    a Python step and an update of the whole matrix for every node, and is many times slower.
 
-def floyd_warshall_predecessor_and_distance(
-    G, is_weighted=False, *, compute_predecessors=True, permutation=None
-):
-    # By using `offdiag` instead of `G._A`, we ensure that D will not become dense.
-    # Dense D may be better at times, but not including the diagonal will result in less work.
-    # Typically, Floyd-Warshall algorithms sets the diagonal of D to 0 at the beginning.
-    # This is unnecessary with sparse matrices, and we set the diagonal to 0 at the end.
-    # We also don't iterate over index `i` if either row i or column i are empty.
-    if is_directed := G.is_directed():
-        A, row_degrees, column_degrees = G.get_properties("offdiag row_degrees- column_degrees-")
-        nonempty_nodes = binary.pair(row_degrees & column_degrees).new(name="nonempty_nodes")
-    else:
-        A, nonempty_nodes = G.get_properties("U- degrees-")
-    if permutation is not None:
-        if len(permutation) != nonempty_nodes.size:
-            raise GraphBlasAlgorithmException(
-                "permutation must contain every node in G with no repeats."
-            )
-        A = A[permutation, permutation].new()
-        nonempty_nodes = nonempty_nodes[permutation].new(name="nonempty_nodes")
-
-    if A.dtype == bool or not is_weighted:
-        dtype = int
-    else:
-        dtype = A.dtype
-    n = A.nrows
-    D = Matrix(dtype, nrows=n, ncols=n, name="floyd_warshall_dist")
+    `dtype` is the distances' dtype, as in `bellman_ford_path_lengths`.
+    """
     if is_weighted:
-        D << A
-    else:
-        D(A.S) << 1  # Like `D << unary.one[int](A)`
-    del A
-    Row = Matrix(dtype, nrows=1, ncols=n, name="Row")
-    if is_directed:
-        Col = Matrix(dtype, nrows=n, ncols=1, name="Col")
-    else:
-        Col = None
-    Outer = Matrix(dtype, nrows=n, ncols=n, name="Outer")
-    if compute_predecessors:
-        Mask = Matrix(bool, nrows=n, ncols=n, name="Mask")
-        P = indexunary.rowindex(D).new(name="floyd_warshall_pred")
-        if P.dtype == dtype:
-            P_row = Row
-        else:
-            P_row = Matrix(P.dtype, nrows=1, ncols=n, name="P_row")
-    else:
-        Mask = P = P_row = None
+        return bellman_ford_path_lengths(G, dtype=dtype)
+    return all_pairs_shortest_path_length(G)
 
-    for i in nonempty_nodes:
-        Row << D[[i], :]
-        if is_directed:
-            Col << D[:, [i]]
-        else:
-            Row(binary.any) << D.T[[i], :]
-            Col = Row.T
-        Outer << any_plus(Col @ Row)  # Like `col.outer(row, binary.plus)`
 
-        if not compute_predecessors:
-            # It is faster (approx 10%-30%) to use a mask as is done below when computing
-            # predecessors, but we choose to use less memory here by not using a mask.
-            if is_directed:
-                D(binary.min) << select.offdiag(Outer)
-            else:
-                D(binary.min) << select.triu(Outer, 1)
-        else:
-            # Update Outer to only include off-diagonal values that will update D and P.
-            if is_directed:
-                Mask << indexunary.offdiag(Outer)
-            else:
-                Mask << indexunary.triu(Outer, 1)
-            Mask(binary.second) << binary.lt(Outer & D)
-            Outer(Mask.V, replace) << Outer
+def floyd_warshall_predecessor_and_distance(G, is_weighted=False):
+    """The predecessors and the distances between every pair of nodes.
 
-            # Update distances; like `D(binary.min) << offdiag(any_plus(Col @ Row))`
-            D(Outer.S) << Outer
+    `P[u, v]` is the node before `v` on a shortest path from `u`. As in NetworkX, `P[u, u]` is
+    `u` if `u` has a self-loop, and is missing otherwise.
+    """
+    D = floyd_warshall(G, is_weighted)
+    n = D.nrows
+    rows, cols, weights = G.get_property("offdiag").to_coo()
+    # With one positive weight the distances are edge counts times it, not sums, so adding an
+    # edge may miss by rounding. An edge to a farther node is then always on a shortest path.
+    is_counted = not is_weighted or _has_one_positive_weight(G)
+    if not is_counted:
+        weights = weights.astype(D.dtype.np_type)
 
-            # Broadcast predecessors in P_row to updated values
-            P_row << P[[i], :]
-            if not is_directed:
-                P_row(binary.any) << P.T[[i], :]
-                Col = P_row.T
-            P(Outer.S) << any_second(Col @ P_row)
-    del Outer, Mask, Col, Row, P_row
+    P = np.full((n, n), -1)
+    for u in range(n):
+        reached, distances = D[u, :].new().to_coo()
+        d = np.zeros(n, distances.dtype)
+        d[reached] = distances
+        is_reached = np.zeros(n, bool)
+        is_reached[reached] = True
 
-    if not is_directed:
-        # Symmetrize the results.
-        # It may be nice to be able to return these as upper-triangular.
-        D(binary.any) << D.T
-        if compute_predecessors:
-            P(binary.any) << P.T
+        # Any edge on a shortest path will do if it comes from a strictly nearer node
+        is_tight = is_reached[rows]
+        is_nearer = is_tight & (d[rows] < d[cols])
+        if not is_counted:
+            is_tight &= d[rows] + weights == d[cols]
+            is_nearer &= is_tight
+        p = P[u]
+        p[cols[is_nearer]] = rows[is_nearer]
+        p[u] = u
+        if (p[reached] < 0).any():
+            # Weights of zero or less: walk from `u` so that the predecessors make no cycle
+            p[:] = -1
+            _walk(p, u, rows[is_tight], cols[is_tight])
+        p[u] = -1
+    loops = G.get_property("diag").to_coo(values=False)[0]
+    P[loops, loops] = loops
+    return Matrix.from_dense(P, missing_value=-1, name="floyd_warshall_pred"), D
 
-    # Set diagonal values to 0 (this way seems fast).
-    # The missing values are implied to be infinity, so we set diagonals explicitly to 0.
-    diag_mask = Vector(bool, size=n, name="diag_mask")
-    diag_mask << True
-    Diag_mask = diag_mask.diag(name="Diag_mask")
-    D(Diag_mask.S) << 0
 
-    return P, D
+def _has_one_positive_weight(G):
+    return G.get_property("is_iso") and G.get_property("iso_value").get() > 0
+
+
+def _walk(p, source, rows, cols):
+    """Set `p` to each node's parent in a breadth-first walk of these edges from `source`."""
+    p[source] = source
+    while True:
+        is_new = (p[rows] >= 0) & (p[cols] < 0)
+        if not is_new.any():
+            return
+        p[cols[is_new]] = rows[is_new]

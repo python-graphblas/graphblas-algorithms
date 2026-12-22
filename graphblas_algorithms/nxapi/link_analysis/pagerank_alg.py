@@ -1,6 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
+from .._utils import check_dense_nodelist
 from ..exception import PowerIterationFailedConvergence
 
 _all = ["pagerank", "google_matrix"]
@@ -49,15 +50,17 @@ def google_matrix(
     G, alpha=0.85, personalization=None, nodelist=None, weight="weight", dangling=None
 ):
     G = to_graph(G, weight=weight, dtype=float)
+    check_dense_nodelist(G, nodelist)
     p = G.dict_to_vector(personalization, dtype=float, name="personalization")
     if dangling is not None and G.get_property("row_degrees+").nvals < len(G):
         dangling_weights = G.dict_to_vector(dangling, dtype=float, name="dangling")
     else:
         dangling_weights = None
-    return algorithms.google_matrix(
+    rv = algorithms.google_matrix(
         G,
         alpha=alpha,
         personalization=p,
         nodelist=nodelist,
         dangling=dangling_weights,
     )
+    return rv.to_dense(fill_value=0)

@@ -1,4 +1,9 @@
-from graphblas import binary, monoid, unary
+from graphblas import binary, dtypes, monoid, unary
+
+_ADVICE = (
+    "which 64-bit integers cannot hold; NetworkX computes with Python integers. Convert the "
+    "weights to float, or call with backend='networkx'."
+)
 
 
 def normalize(x, how):
@@ -27,3 +32,54 @@ def is_converged(xprev, x, tol):
     xprev << unary.abs(xprev)
     err = xprev.reduce().get(0)
     return err < xprev.size * tol
+
+
+def checked_sum_type(G, kind, *, count=1):
+    """The type to add `G`'s values in where NetworkX adds them as they are.
+
+    Integers and booleans are added in INT64, where a smaller type would wrap sooner. INT64
+    still wraps silently at 2**63, and NetworkX's Python integers do not, so this raises
+    OverflowError when the bound for `kind` reaches it:
+    - "path": a length is a walk of at most `n` edges, and two lengths may be added, so `n`
+      times the heaviest absolute value off the diagonal must stay below 2**62;
+    - "sum": the absolute values, each counted up to `count` times, must sum to less than 2**63.
+    Other values are added in their own type, and never raise.
+    """
+    A = G._A
+    if A.dtype.np_type.kind not in "biu":
+        return A.dtype
+    if kind == "path":
+        least, greatest = G.get_properties("min_element- max_element-")
+        heaviest = max(-least.get(0), greatest.get(0))
+        if A.nrows * heaviest >= 2**62:
+            raise OverflowError(
+                f"integer edge weights up to {heaviest} on {A.nrows} nodes could make a path "
+                f"length reach 2**63, {_ADVICE}"
+            )
+    else:
+        least, greatest = G.get_properties("min_element+ max_element+")
+        heaviest = max(-least.get(0), greatest.get(0))
+        # The cheap bound first: the absolute sum is needed only when it fails.
+        if A.nvals * heaviest * count >= 2**63:
+            total = G._cacheit("abs_sum+", _abs_sum, A)
+            if total * count >= 2**63:
+                times = f", counted up to {count} times," if count > 1 else ""
+                raise OverflowError(
+                    f"integer edge weights whose absolute values sum to {total:.4g}{times} "
+                    f"could make a sum of them reach 2**63, {_ADVICE}"
+                )
+    return dtypes.INT64
+
+
+def _abs_sum(A):
+    """The sum of `A`'s absolute values, exact unless it is past about 1.5 * 2**63.
+
+    UINT64 holds each absolute value (2**63 too) and, below 2**64, their sum exactly. The FP64
+    sum, never off by a quarter of itself, says whether the sum is that small, and otherwise
+    stands in for it: near enough to compare with 2**63.
+    """
+    U = unary.abs(A).new(dtypes.UINT64)
+    approx = U.reduce_scalar(monoid.plus[dtypes.FP64]).get(0)
+    if approx >= 1.5 * 2**63:
+        return int(approx)
+    return U.reduce_scalar(monoid.plus).get(0)
