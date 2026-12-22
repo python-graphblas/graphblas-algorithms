@@ -81,6 +81,13 @@ def test_a_directed_graphs_integer_lengths_are_summed_exactly():
         nx.wiener_index(G, weight="weight", backend="graphblas")
 
 
+def test_a_directed_graphs_large_float_lengths_are_summed():
+    G = nx.cycle_graph(4, create_using=nx.DiGraph)
+    nx.set_edge_attributes(G, 1e19, "weight")
+    expected = nx.wiener_index(G, "weight")
+    assert nx.wiener_index(G, "weight", backend="graphblas") == pytest.approx(expected)
+
+
 @pytest.mark.parametrize("name", WEIGHTED)
 def test_integer_lengths_whose_sum_passes_2_63_are_added_in_floats(name):
     G = weighted(nx.path_graph(40), [2**53] * 39)
