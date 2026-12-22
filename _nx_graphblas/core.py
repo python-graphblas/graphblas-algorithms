@@ -127,7 +127,7 @@ _ADDITIONAL_DOCS = {
     "eulerian_path": "Returns a path that may differ from NetworkX's.",
     "group_closeness_centrality": "``weight`` is not supported.",
     "harmonic_centrality": _NEGATIVE_EDGES,
-    "hits": ("On a graph with no edges every score is 0.0, where NetworkX does not converge."),
+    "hits": "On a graph with no edges every score is 0.0, where NetworkX does not converge.",
     "kosaraju_strongly_connected_components": "``source`` is not supported.",
     "latapy_clustering": "Directed graphs are not supported.",
     "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",

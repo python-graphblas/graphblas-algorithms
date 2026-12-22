@@ -1,31 +1,21 @@
 from graphblas import io as gb_io
 
 from graphblas_algorithms import linalg
-from graphblas_algorithms.classes.graph import Graph, to_undirected_graph
+from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import can_run, check_nodelist
+from .._utils import can_run, check_nodelist, undeclared_weight
 
 __all__ = ["bethe_hessian_matrix"]
 
 
-def _weights_would_be_lost(bound):
-    """Decline a weighted NetworkX graph: NetworkX reads `weight` here without declaring it.
-
-    So its weights are dropped when it is converted. A backend graph still has its own.
-    """
-    G = bound["G"]
-    if not isinstance(G, Graph) and any("weight" in data for _u, _v, data in G.edges(data=True)):
-        return "networkx does not pass the weights of this graph to a backend"
-    return None
-
-
-@can_run(_weights_would_be_lost)
+@can_run(undeclared_weight)
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 def bethe_hessian_matrix(G, r=None, nodelist=None):
     # NetworkX reads `weight` here without a parameter for it.
     G = to_undirected_graph(G, weight="weight")
-    # No null-graph check: NetworkX divides by zero deriving `r` first, and so does the kernel.
-    check_nodelist(G, nodelist, null_graph=False)
+    if r is None and G._A.nvals == 0:
+        raise ZeroDivisionError("division by zero")  # as NetworkX derives `r`, before all else
+    check_nodelist(G, nodelist)
     return gb_io.to_scipy_sparse(linalg.bethe_hessian_matrix(G, r=r, nodelist=nodelist))

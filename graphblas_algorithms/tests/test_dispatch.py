@@ -289,7 +289,8 @@ def test_bethe_hessian_matrix_declines_a_weighted_graph():
     weighted = nx.Graph()
     weighted.add_weighted_edges_from([(0, 1, 5.0), (1, 2, 5.0)])
     assert isinstance(Dispatcher.can_run("bethe_hessian_matrix", (weighted,), {}), str)
-    assert Dispatcher.can_run("bethe_hessian_matrix", (nx.path_graph(3),), {}) is True
+    nx.set_edge_attributes(weighted, 1, "weight")  # as good as none
+    assert Dispatcher.can_run("bethe_hessian_matrix", (weighted,), {}) is True
 
 
 @pytest.mark.parametrize("name", ["weight", "cost", None])
