@@ -21,6 +21,8 @@ is a short tour, and [the guides](index.md#next) show how to start.
 **Leave NetworkX out.** Build a graph from arrays or columns, with names if you have them, and use it as you
 would use one of NetworkX's: `G.edges`, `G.degree`, `G["ann"]` and the like read it. Many functions of the
 library take a plain GraphBLAS `Matrix` as well, as a directed graph.
+NetworkX's own `nx.from_pandas_edgelist`, `nx.from_scipy_sparse_array` and `nx.from_numpy_array` make such a
+graph too, with [`backend="graphblas"`](networkx.md#without-a-networkx-graph).
 
 ```pycon
 >>> import graphblas_algorithms as ga
@@ -131,6 +133,8 @@ If you have kept results, these may differ now:
 - **with self-loops:** `degree_centrality`, `square_clustering`, `volume`, `conductance`,
   `normalized_cut_size`, `mixing_expansion`, `s_metric`, `bethe_hessian_matrix`, and `clustering` and
   `average_clustering` of a directed graph;
+- **with a complemented mask:** `generalized_degree` with a mask such as `~v.S`, which answered for the nodes
+  in `v`;
 - **with nodes that no edge leads to:** `katz_centrality` and `generalized_degree`, which left them out;
 - **where there is no path between two nodes:** `floyd_warshall`, which left the pair out;
 - **on undirected graphs:** `inter_community_edges` and `intra_community_edges`, which were twice too large, and

@@ -1,5 +1,6 @@
 """Shortest paths by weight: each path is real and as long as NetworkX says the shortest is."""
 
+from contextlib import nullcontext
 from itertools import pairwise
 
 import graphblas as gb
@@ -233,6 +234,46 @@ def test_all_pairs_with_a_weight_of_minus_inf():
     assert paths[3] == {3: [3], 4: [3, 4]}
 
 
+NEGATIVE_CYCLE = pytest.raises(ga.algorithms.exceptions.Unbounded, match="Negative cycle")
+
+
+@pytest.mark.parametrize(
+    ("edges", "from_1", "from_3"),
+    [
+        ([(3, 1, 1), (1, 2, -INF), (2, 1, 1), (4, 3, 1)], NEGATIVE_CYCLE, NEGATIVE_CYCLE),
+        ([(1, 2, -INF), (2, 1, -INF), (2, 0, INF)], NEGATIVE_CYCLE, nullcontext()),
+        ([(1, 3, 1), (4, 2, -INF), (2, 4, 1)], nullcontext(), nullcontext()),
+        ([(1, 2, -INF), (2, 3, 1)], nullcontext(), nullcontext()),
+        ([(1, 2, -INF), (2, 1, INF)], nullcontext(), nullcontext()),
+        ([(1, 2, INF), (2, 4, -INF), (4, 2, 1)], nullcontext(), nullcontext()),
+    ],
+)
+def test_a_cycle_through_minus_inf(edges, from_1, from_3):
+    """It raises where the search reaches one, as for any other negative cycle."""
+    tails, heads, values = zip(*edges, strict=True)
+    G = ga.DiGraph(gb.Matrix.from_coo(tails, heads, values, dtype=float, nrows=5, ncols=5))
+    for source, outcome in ((1, from_1), (3, from_3)):
+        for search in (
+            lambda source: ga.algorithms.single_source_bellman_ford_path_length(G, source),
+            lambda source: ga.algorithms.single_source_bellman_ford_path_length(
+                G, source, cutoff=1
+            ),
+            lambda source: ga.algorithms.bellman_ford_path_lengths(G, [source]),
+            lambda source: ga.algorithms.lengths_and_paths(G, [source]),
+        ):
+            with outcome:
+                search(source)
+    with NEGATIVE_CYCLE if ga.algorithms.negative_edge_cycle(G) else nullcontext():
+        assert len(dict(ga.algorithms.all_pairs_lengths_and_paths(G))) == 5
+
+
+def test_a_length_of_inf_past_a_node_that_comes_to_minus_inf():
+    """0 -> 2 -> 3 is inf long, but the path to 2 is by way of 1, and has no sum with that."""
+    A = gb.Matrix.from_coo([0, 0, 1, 2], [2, 1, 2, 3], [-1, -1, -INF, INF], nrows=4, ncols=4)
+    _, paths = ga.algorithms.lengths_and_paths(ga.DiGraph(A), [0])
+    assert paths == {0: [0], 1: [0, 1], 2: [0, 1, 2], 3: [0, 1, 2, 3]}
+
+
 def test_no_length_where_inf_follows_minus_inf():
     A = gb.Matrix.from_coo([0, 1], [1, 2], [-INF, INF], nrows=9, ncols=9)
     G = ga.DiGraph(A)
@@ -352,7 +393,9 @@ def test_minimum_cycle_basis_by_these_paths(monkeypatch):
             data["weight"] = [1, 2, 5][i % 3]
         number = {frozenset(edge): i for i, edge in enumerate(G.edges)}
         want = nx.minimum_cycle_basis(G, weight="weight")
-        with nx.config.backend_priority(shortest_path=["graphblas"]):
+        # `with nx.config.backend_priority(shortest_path=...)` would leave the entry there
+        with monkeypatch.context() as m:
+            m.setattr(nx.config.backend_priority, "shortest_path", ["graphblas"], raising=False)
             got = nx.minimum_cycle_basis(G, weight="weight")
         assert sum(cycle_weight(G, c) for c in got) == sum(cycle_weight(G, c) for c in want)
         # Independent: as sets of edges, none is the symmetric difference of others

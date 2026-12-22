@@ -105,3 +105,20 @@ def test_average_clustering_of_the_nodes_any_mask_lets_through():
         (~v.V, [1, 2, 4, 5, 6, 7, 8]),
     ]:
         assert ga.average_clustering(H, mask=mask) == pytest.approx(nx.average_clustering(G, nodes))
+
+
+def _entries(M):
+    return {(i, j): x for i, j, x in zip(*(a.tolist() for a in M.to_coo()), strict=True)}
+
+
+@pytest.mark.parametrize(
+    ("kind", "nodes"),
+    [("S", [0, 3, 5]), ("~S", [1, 2, 4, 6]), ("V", [0, 3]), ("~V", [1, 2, 4, 5, 6])],
+)
+def test_generalized_degree_answers_for_the_nodes_of_a_mask(kind, nodes):
+    H = ga.Graph.from_coo(*zip(*nx.lollipop_graph(4, 3).edges, strict=True))
+    v = gb.Vector.from_coo([0, 3, 5], [True, True, False], size=len(H))
+    mask = {"S": v.S, "~S": ~v.S, "V": v.V, "~V": ~v.V}[kind]
+    every = _entries(ga.generalized_degree(H))
+    expected = {(i, j): x for (i, j), x in every.items() if i in nodes}
+    assert _entries(ga.generalized_degree(H, mask=mask)) == expected
