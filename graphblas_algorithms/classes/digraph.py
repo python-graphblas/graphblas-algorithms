@@ -513,8 +513,14 @@ class DiGraph(Graph):
     }
     graph_attr_dict_factory = dict
 
-    def __init__(self, incoming_graph_data=None, *, key_to_id=None, weight=None, **attr):
-        """`weight`: the edge attribute the values came from, or None for structural values."""
+    def __init__(self, incoming_graph_data=None, *, key_to_id=None, weight=_utils.PRESERVE, **attr):
+        """Wrap a square adjacency Matrix, without copying it.
+
+        `weight` names the edge attribute the values are. A call that asks for that attribute
+        reads them, and any other call reads 1 for every edge. By default the values are the
+        attribute "weight". With `weight=None`, or by default for a BOOL Matrix, the Matrix only
+        says which edges exist.
+        """
         if incoming_graph_data is not None:
             # Does not copy if A is a Matrix!
             A = gb.core.utils.ensure_type(incoming_graph_data, Matrix)
@@ -527,8 +533,7 @@ class DiGraph(Graph):
         self.graph.update(attr)
 
         # Graphblas-specific properties
-        self._A = A
-        self._weight = weight
+        self._A, self._weight = _utils.edge_values(A, weight)
         if key_to_id is None:
             key_to_id = {i: i for i in range(A.nrows)}
         self._key_to_id = key_to_id
@@ -545,9 +550,7 @@ class DiGraph(Graph):
     list_to_mask = _utils.list_to_mask
     list_to_ids = _utils.list_to_ids
     list_to_keys = _utils.list_to_keys
-    matrix_to_dicts = _utils.matrix_to_dicts
     matrix_to_nodenodemap = _utils.matrix_to_nodenodemap
-    matrix_to_vectornodemap = _utils.matrix_to_vectornodemap
     set_to_vector = _utils.set_to_vector
     to_networkx = _utils.to_networkx
     vector_to_dict = _utils.vector_to_dict
