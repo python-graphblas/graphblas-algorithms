@@ -136,6 +136,7 @@ _ADDITIONAL_DOCS = {
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
+    "kosaraju_strongly_connected_components": "``source`` is not supported.",
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _USEBOUNDS,
     "radius": _USEBOUNDS,

@@ -114,10 +114,22 @@ class Dispatcher:
 
     mod = nxapi.components
     # ====================
+    attracting_components = mod.attracting.attracting_components
+    is_attracting_component = mod.attracting.is_attracting_component
+    number_attracting_components = mod.attracting.number_attracting_components
     connected_components = mod.connected.connected_components
     is_connected = mod.connected.is_connected
     node_connected_component = mod.connected.node_connected_component
     number_connected_components = mod.connected.number_connected_components
+    is_semiconnected = mod.semiconnected.is_semiconnected
+    is_strongly_connected = mod.strongly_connected.is_strongly_connected
+    kosaraju_strongly_connected_components = (
+        mod.strongly_connected.kosaraju_strongly_connected_components
+    )
+    number_strongly_connected_components = (
+        mod.strongly_connected.number_strongly_connected_components
+    )
+    strongly_connected_components = mod.strongly_connected.strongly_connected_components
     is_weakly_connected = mod.weakly_connected.is_weakly_connected
     number_weakly_connected_components = mod.weakly_connected.number_weakly_connected_components
     weakly_connected_components = mod.weakly_connected.weakly_connected_components
@@ -150,6 +162,7 @@ class Dispatcher:
     dag_longest_path_length = mod.dag_longest_path_length
     descendants = mod.descendants
     has_cycle = mod.has_cycle
+    is_aperiodic = mod.is_aperiodic
     is_directed_acyclic_graph = mod.is_directed_acyclic_graph
     topological_generations = mod.topological_generations
     topological_sort = mod.topological_sort
@@ -176,6 +189,10 @@ class Dispatcher:
     mod = nxapi.generators
     # ====================
     ego_graph = mod.ego.ego_graph
+
+    mod = nxapi.hierarchy
+    # ===================
+    flow_hierarchy = mod.flow_hierarchy
 
     mod = nxapi.isolate
     # =================
@@ -429,6 +446,10 @@ class Dispatcher:
             return (testname, frozenset({filename}))
 
         xfail = {
+            key(
+                "test_strongly_connected.py:"
+                "TestStronglyConnected.test_condensation_mapping_and_members"
+            ): "numbers the components in the order NetworkX's own walk finds them",
             key("test_dag.py:TestDAG.test_topological_sort6"): (
                 "the sort is found at once, so a change to the graph while reading is not noticed"
             ),

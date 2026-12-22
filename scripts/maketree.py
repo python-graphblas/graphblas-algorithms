@@ -188,9 +188,12 @@ def main(
             name = subpath.rsplit(".", 1)[-1]
         if name in SHORTPATH:
             subpath = subpath.rsplit(".", 1)[-1]
-            lines.append(f"    {name} = nxapi.{subpath}")
+            line = f"    {name} = nxapi.{subpath}"
         else:
-            lines.append(f"    {name} = mod.{subpath}")
+            line = f"    {name} = mod.{subpath}"
+        if len(line) > 100:  # wrapped as black does
+            line = line.replace("= ", "= (\n        ") + "\n    )"
+        lines.append(line)
     lines.append("")
     lines.append("    del mod")
     lines.append("")
