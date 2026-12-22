@@ -66,7 +66,7 @@ class Graph:
         The Matrix of an undirected graph must be symmetric, up to rounding if its values are
         weights. This is checked once, in about the time it takes to transpose it;
         `assume_symmetric=True` skips the check, and then a Matrix that is not symmetric gives
-        wrong answers. `from_coo` takes each edge in one direction.
+        wrong answers. `from_coo` and `from_edges` take each edge in one direction.
 
         `id_to_key` lists the nodes' labels in row order, and `key_to_id` maps each label to its
         row; give either. With neither, a node's label is its row number. The nodes of the graph are
@@ -134,6 +134,7 @@ class Graph:
 
     from_networkx = classmethod(_utils.from_networkx)
     from_coo = classmethod(_utils.from_coo)
+    from_edges = classmethod(_utils.from_edges)
     id_to_key = property(_utils.id_to_key)
     get_property = _utils.get_property
     get_properties = _utils.get_properties
