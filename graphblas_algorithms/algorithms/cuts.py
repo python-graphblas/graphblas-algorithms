@@ -77,37 +77,44 @@ def volume(G, S, *, weighted=False, dtype=None):
     return total
 
 
-def normalized_cut_size(G, S, T=None, *, is_weighted=False):
-    """The size of a cut relative to both its sides: `cut / volume(S) + cut / volume(T)`.
-
-    `cut` is the `cut_size` of `S` and `T`, two BOOL Vectors with True for each node of a set. `T`
-    is by default every node not in `S`. With `is_weighted`, the cut and the volumes add weights
-    instead of counting edges. Raises ZeroDivisionError if a volume is 0.
-    """
+def _cut_and_volumes(G, S, T, is_weighted):
+    """The `cut_size` of S and T and the `volume` of each, as floats if weighted."""
     if T is None:
         T = (~S.S).new()
     dtype = float_type(G._A)
-    num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=dtype)
-    volume_S = volume(G, S, weighted=is_weighted, dtype=dtype)
-    volume_T = volume(G, T, weighted=is_weighted, dtype=dtype)
-    return num_cut_edges * ((1 / volume_S) + (1 / volume_T))
+    return (
+        cut_size(G, S, T, is_weighted=is_weighted, dtype=dtype),
+        volume(G, S, weighted=is_weighted, dtype=dtype),
+        volume(G, T, weighted=is_weighted, dtype=dtype),
+    )
+
+
+def _set(S):
+    """`S` with every value 1, as `volume` counts a node as often as its value says."""
+    return None if S is None else unary.one(S).new()
+
+
+def normalized_cut_size(G, S, T=None, *, is_weighted=False):
+    """The size of a cut relative to both its sides: `cut / volume(S) + cut / volume(T)`.
+
+    `cut` is the `cut_size` of `S` and `T`, two Vectors with an entry for each node of a set,
+    whatever its value. `T` is by default every node not in `S`. With `is_weighted`, the cut and the
+    volumes add weights instead of counting edges. Raises ZeroDivisionError if a volume is 0.
+    """
+    cut, volume_S, volume_T = _cut_and_volumes(G, _set(S), _set(T), is_weighted)
+    return cut * (1 / volume_S + 1 / volume_T)
 
 
 def conductance(G, S, T=None, *, is_weighted=False):
     """The size of a cut relative to its smaller side: `cut / min(volume(S), volume(T))`.
 
     It is low if both sets have many edges and few of those are between them. `cut` is the
-    `cut_size` of `S` and `T`, two BOOL Vectors with True for each node of a set. `T` is by default
-    every node not in `S`. With `is_weighted`, the cut and the volumes add weights instead of
-    counting edges. Raises ZeroDivisionError if a volume is 0.
+    `cut_size` of `S` and `T`, two Vectors with an entry for each node of a set, whatever its value.
+    `T` is by default every node not in `S`. With `is_weighted`, the cut and the volumes add weights
+    instead of counting edges. Raises ZeroDivisionError if a volume is 0.
     """
-    if T is None:
-        T = (~S.S).new()
-    dtype = float_type(G._A)
-    num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=dtype)
-    volume_S = volume(G, S, weighted=is_weighted, dtype=dtype)
-    volume_T = volume(G, T, weighted=is_weighted, dtype=dtype)
-    return num_cut_edges / min(volume_S, volume_T)
+    cut, volume_S, volume_T = _cut_and_volumes(G, _set(S), _set(T), is_weighted)
+    return cut / min(volume_S, volume_T)
 
 
 def edge_expansion(G, S, T=None, *, is_weighted=False, s_size=None, t_size=None):

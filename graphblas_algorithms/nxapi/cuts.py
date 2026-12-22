@@ -1,6 +1,7 @@
 from graphblas import Vector, binary
 
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms import cuts
 from graphblas_algorithms.classes.digraph import to_graph
 
 from ._utils import nbunch_keys
@@ -39,18 +40,21 @@ def volume(G, S, weight=None):
     return algorithms.volume(G, _counts(G, S), weighted=weight is not None)
 
 
-def normalized_cut_size(G, S, T=None, weight=None):
+def _cut_and_volumes(G, S, T, weight):
+    """The volumes count a repeated member each time and the cut counts it once, as in NetworkX."""
     G = to_graph(G, weight=weight)
-    S = _counts(G, S)
     T = None if T is None else _counts(G, T)
-    return algorithms.normalized_cut_size(G, S, T, is_weighted=weight is not None)
+    return cuts._cut_and_volumes(G, _counts(G, S), T, weight is not None)
+
+
+def normalized_cut_size(G, S, T=None, weight=None):
+    cut, volume_S, volume_T = _cut_and_volumes(G, S, T, weight)
+    return cut * (1 / volume_S + 1 / volume_T)
 
 
 def conductance(G, S, T=None, weight=None):
-    G = to_graph(G, weight=weight)
-    S = _counts(G, S)
-    T = None if T is None else _counts(G, T)
-    return algorithms.conductance(G, S, T, is_weighted=weight is not None)
+    cut, volume_S, volume_T = _cut_and_volumes(G, S, T, weight)
+    return cut / min(volume_S, volume_T)
 
 
 def edge_expansion(G, S, T=None, weight=None):
