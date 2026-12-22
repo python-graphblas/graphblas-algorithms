@@ -1,7 +1,7 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.centrality.betweenness import _BYTES_PER_PAIR
-from graphblas_algorithms.algorithms.centrality.betweenness_subset import (
-    _EDGE_SUBSET_BYTES_PER_PAIR,
+from graphblas_algorithms.algorithms.centrality.betweenness import (
+    _BYTES_PER_PAIR,
+    _EDGE_BYTES_PER_PAIR,
 )
 from graphblas_algorithms.classes.digraph import to_graph
 
@@ -64,7 +64,7 @@ def edge_betweenness_centrality_subset(
         raise NotImplementedError(reason)
     G = to_graph(G)
     n = len(G)
-    chunksize = normalize_chunksize(chunksize, _EDGE_SUBSET_BYTES_PER_PAIR * n, n)
+    chunksize = normalize_chunksize(chunksize, _EDGE_BYTES_PER_PAIR * n, n)
     result = algorithms.edge_betweenness_centrality_subset(
         G, sources, targets, chunksize=n if chunksize is None else chunksize
     )
