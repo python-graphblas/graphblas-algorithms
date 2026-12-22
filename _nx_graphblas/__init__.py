@@ -184,6 +184,7 @@ _functions = (
     "number_attracting_components",
     "number_connected_components",
     "number_of_isolates",
+    "number_of_selfloops",
     "number_strongly_connected_components",
     "number_weakly_connected_components",
     "onion_layers",
