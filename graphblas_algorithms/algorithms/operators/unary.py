@@ -9,7 +9,8 @@ def complement(G, *, name="complement"):
     A = G._A
     R = (~A.S).new(A.dtype, name=name)
     R << select.offdiag(R)
-    return type(G)(R, key_to_id=G._key_to_id)
+    # Edges the input did not have, so bare, as NetworkX's.
+    return type(G)(R, key_to_id=G._key_to_id, weight=None)
 
 
 def reverse(G, copy=True):

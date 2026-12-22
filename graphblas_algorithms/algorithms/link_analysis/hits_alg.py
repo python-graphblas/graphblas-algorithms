@@ -6,12 +6,7 @@ from ..exceptions import ConvergenceFailure
 __all__ = ["hits"]
 
 
-def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True, *, with_authority=False):
-    """HITS algorithms with additional parameter `with_authority`.
-
-    When `with_authority` is True, the authority matrix, ``A.T @ A`` will be
-    created and used. This may be faster, but requires more memory.
-    """
+def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True):
     N = len(G)
     h = Vector(float, N, name="h")
     a = Vector(float, N, name="a")
@@ -24,39 +19,23 @@ def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True, *, with_auth
         denom = h.reduce().get(0)
         h *= 1.0 / denom
 
+    # `AT @ h` is many times faster than `h @ A`; see `pagerank`
+    A, AT = G.get_properties("A AT")
+
     # Power iteration: make up to max_iter iterations
-    A = G._A
-    if with_authority:
-        a, h = h, a
-        ATA = (A.T @ A).new(name="ATA")  # Authority matrix
-        aprev = Vector(float, N, name="a_prev")
-        for _i in range(max_iter):
-            aprev, a = a, aprev
-            a << ATA @ aprev
-            normalize(a, "Linf")
-            if is_converged(aprev, a, tol):
-                h << A @ a
-                break
-        else:
-            raise ConvergenceFailure(max_iter)
-    else:
-        hprev = Vector(float, N, name="h_prev")
-        for _i in range(max_iter):
-            hprev, h = h, hprev
-            a << hprev @ A
-            h << A @ a
-            normalize(h, "Linf")
-            if is_converged(hprev, h, tol):
-                break
-        else:
-            raise ConvergenceFailure(max_iter)
-    if normalized:
-        normalize(h, "L1")
-        normalize(a, "L1")
-    elif with_authority:
+    hprev = Vector(float, N, name="h_prev")
+    for _i in range(max_iter):
+        hprev, h = h, hprev
+        a << AT @ hprev
+        h << A @ a
         normalize(h, "Linf")
+        if is_converged(hprev, h, tol / N):  # sum(abs(hprev - h)) < tol
+            break
     else:
-        normalize(a, "Linf")
+        raise ConvergenceFailure(max_iter)
+    how = "L1" if normalized else "Linf"
+    normalize(h, how)
+    normalize(a, how)
     h.name = "hits_h"
     a.name = "hits_a"
     return h, a

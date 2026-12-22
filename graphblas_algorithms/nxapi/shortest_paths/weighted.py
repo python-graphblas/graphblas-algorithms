@@ -1,4 +1,4 @@
-from graphblas_algorithms import algorithms, exceptions
+from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import normalize_chunksize, partition
@@ -45,34 +45,59 @@ def all_pairs_bellman_ford_path_length(G, weight="weight", *, chunksize="10 MiB"
                 yield (source, G.vector_to_nodemap(d))
 
 
+def _check_source(G, source):
+    # The messages here are NetworkX's, which differ from name to name.
+    if source not in G:
+        raise NodeNotFound(f"Source {source} not in G")
+
+
 def single_source_bellman_ford_path_length(G, source, weight="weight"):
     # TODO: what if weight is a function?
     G = to_graph(G, weight=weight)
+    _check_source(G, source)
     try:
         d = algorithms.single_source_bellman_ford_path_length(G, source)
     except algorithms.exceptions.Unbounded as e:
         raise NetworkXUnbounded(*e.args) from e
-    except KeyError as e:
-        raise NodeNotFound(*e.args) from e
     return G.vector_to_nodemap(d)
 
 
 def bellman_ford_path(G, source, target, weight="weight"):
     # TODO: what if weight is a function?
     G = to_graph(G, weight=weight)
+    if source == target:
+        if source not in G:
+            raise NodeNotFound(f"Node {source} is not found in the graph")
+        return [source]
+    _check_source(G, source)
     try:
+        if target not in G:
+            # NetworkX walks before it looks for the target: a negative cycle on the walk wins.
+            algorithms.single_source_bellman_ford_path_length(G, source)
+            raise NetworkXNoPath(f"Target {target} cannot be reached from given sources")
         return algorithms.bellman_ford_path(G, source, target)
-    except KeyError as e:
-        raise NodeNotFound(*e.args) from e
+    except algorithms.exceptions.Unbounded as e:
+        raise NetworkXUnbounded(*e.args) from e
+    except algorithms.exceptions.NoPath as e:
+        raise NetworkXNoPath(*e.args) from e
 
 
 def bellman_ford_path_length(G, source, target, weight="weight"):
     G = to_graph(G, weight=weight)
+    if source == target:
+        if source not in G:
+            raise NodeNotFound(f"Node {source} not found in graph")
+        return 0
+    _check_source(G, source)
     try:
+        if target not in G:
+            # NetworkX walks before it looks for the target: a negative cycle on the walk wins.
+            algorithms.single_source_bellman_ford_path_length(G, source)
+            raise NetworkXNoPath(f"node {target} not reachable from {source}")
         return algorithms.bellman_ford_path_length(G, source, target)
-    except KeyError as e:
-        raise NodeNotFound(*e.args) from e
-    except exceptions.NoPath as e:
+    except algorithms.exceptions.Unbounded as e:
+        raise NetworkXUnbounded(*e.args) from e
+    except algorithms.exceptions.NoPath as e:
         raise NetworkXNoPath(*e.args) from e
 
 

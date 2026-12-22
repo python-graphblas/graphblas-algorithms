@@ -5,6 +5,12 @@ except ImportError:
     class NetworkXError(Exception):
         pass
 
+    class NetworkXException(Exception):
+        pass
+
+    class NetworkXNotImplemented(Exception):
+        pass
+
     class NetworkXNoPath(Exception):
         pass
 
@@ -23,21 +29,11 @@ except ImportError:
 else:
     from networkx import (
         NetworkXError,
+        NetworkXException,
         NetworkXNoPath,
+        NetworkXNotImplemented,
         NetworkXPointlessConcept,
         NetworkXUnbounded,
         NodeNotFound,
         PowerIterationFailedConvergence,
     )
-try:
-    import scipy as sp
-except ImportError:
-
-    class ArpackNoConvergence(Exception):
-        def __init__(self, msg, eigenvalues, eigenvectors):
-            super().__init__(msg)
-            self.eigenvalues = eigenvalues
-            self.eigenvectors = eigenvectors
-
-else:
-    from scipy.sparse.linalg import ArpackNoConvergence

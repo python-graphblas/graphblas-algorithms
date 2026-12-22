@@ -1,6 +1,8 @@
 from math import ceil
 from numbers import Number
 
+from .exception import NetworkXError
+
 try:
     from itertools import pairwise  # Added in Python 3.10
 except ImportError:
@@ -35,6 +37,9 @@ BYTES_UNITS = {
 
 def normalize_chunksize(chunksize, itemsize=1, N=None):
     if chunksize is None:
+        return None
+    if not itemsize or N == 0:
+        # Nothing to split: callers pass `len(G) * itemsize`, zero for a graph with no nodes.
         return None
     if isinstance(chunksize, Number):
         rv = int(chunksize)
@@ -125,3 +130,81 @@ def split_evenly(k, L):
             start = stop
     if stop != N:
         yield L[stop:]
+
+
+def can_run(hook):
+    """Give the decorated wrapper `hook` as its rule in `Dispatcher.can_run`.
+
+    `hook(bound)` gets the call's arguments by NetworkX's parameter names, defaults applied,
+    before anything is converted, so a graph may be a NetworkX graph or one of this
+    backend's. It returns the reason to decline the call, or None to serve it.
+    """
+
+    def decorator(func):
+        func._can_run = hook
+        return func
+
+    return decorator
+
+
+def check_nodelist(G, nodelist, *, null_graph=True):
+    """Refuse what NetworkX's `to_scipy_sparse_array` refuses, in the order it checks.
+
+    The null graph (unless `null_graph` is False), an empty nodelist, a node `G` does not
+    have, a repeated node. Each would otherwise give a matrix where NetworkX raises: a repeated
+    id is a legal index, and an absent one fails below the wrapper with a bare KeyError.
+    """
+    if null_graph and len(G) == 0:
+        raise NetworkXError("Graph has no nodes or edges")
+    if nodelist is None:
+        return
+    if len(nodelist) == 0:
+        raise NetworkXError("nodelist has no nodes")
+    key_to_id = G._key_to_id
+    for node in nodelist:
+        try:
+            present = node in key_to_id
+        except TypeError:  # unhashable
+            present = False
+        if not present:
+            raise NetworkXError(f"Node {node} in nodelist is not in G")
+    if len(set(nodelist)) != len(nodelist):
+        raise NetworkXError("nodelist contains duplicates.")
+
+
+def check_dense_nodelist(G, nodelist):
+    """Refuse what NetworkX's `to_numpy_array` refuses: absent nodes, then a repeated one."""
+    if nodelist is None:
+        return
+    nodeset = set(nodelist)
+    if missing := {node for node in nodeset if node not in G._key_to_id}:
+        raise NetworkXError(f"Nodes {missing} in nodelist is not in G")
+    if len(nodeset) < len(nodelist):
+        raise NetworkXError("nodelist contains duplicates.")
+
+
+def nbunch_keys(G, nbunch, *, unique=False):
+    """The members of `nbunch` that `G` has, by NetworkX's `nbunch_iter` rules; None for None.
+
+    A member `G` does not have is skipped. A non-iterable that is not a node, and an unhashable
+    member, raise NetworkXError. A string is a sequence of characters. With `unique`, a
+    repeated member is kept once, where it first appears.
+    """
+    if nbunch is None:
+        return None
+    if nbunch in G:
+        return [nbunch]
+    try:
+        iterator = iter(nbunch)
+    except TypeError:
+        raise NetworkXError(f"Node {nbunch} is not in the graph.") from None
+    key_to_id = G._key_to_id
+    keys = []
+    for node in iterator:
+        try:
+            present = node in key_to_id
+        except TypeError:
+            raise NetworkXError(f"Node {node} in sequence nbunch is not a valid node.") from None
+        if present:
+            keys.append(node)
+    return list(dict.fromkeys(keys)) if unique else keys

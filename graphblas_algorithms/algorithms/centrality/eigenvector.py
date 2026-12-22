@@ -21,11 +21,12 @@ def eigenvector_centrality(G, max_iter=100, tol=1.0e-6, nstart=None, name="eigen
         x *= 1.0 / denom
 
     # Power iteration: make up to max_iter iterations
-    A = G._A
+    # `AT @ xprev` is many times faster than `xprev @ A`; see `pagerank`
+    AT = G.get_property("AT")
     xprev = Vector(float, N, name="x_prev")
     for _i in range(max_iter):
         xprev << x
-        x += x @ A
+        x += AT @ xprev
         normalize(x, "L2")
         if is_converged(xprev, x, tol):  # sum(abs(xprev - x)) < N * tol
             x.name = name

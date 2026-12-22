@@ -1,18 +1,19 @@
-from graphblas import Vector, binary
+from graphblas import Vector, binary, unary
+
+from .laplacianmatrix import _laplacian_helper
 
 __all__ = ["bethe_hessian_matrix"]
 
 
 def bethe_hessian_matrix(G, r=None, nodelist=None, *, name="bethe_hessian_matrix"):
-    A = G._A
-    if nodelist is not None:
-        ids = G.list_to_ids(nodelist)
-        A = A[ids, ids].new()
-        d = A.reduce_rowwise().new(name="d")
-    else:
-        d = G.get_property("plus_rowwise+")
+    d, A = _laplacian_helper(G, nodelist, is_weighted=True)
     if r is None:
+        # NetworkX derives `r` from `G.degree()`, which counts a self-loop at both ends;
+        # `degrees+` counts it once.
         degrees = G.get_property("degrees+")
+        diag = G.get_property("diag")
+        if diag.nvals:
+            degrees = binary.plus(degrees | unary.one(diag)).new(name="degrees")
         k = degrees.reduce().get(0)
         k2 = (degrees @ degrees).get(0)
         r = k2 / k - 1

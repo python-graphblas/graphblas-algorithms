@@ -1,6 +1,8 @@
+import networkx as nx
 import pytest
 
-from graphblas_algorithms.nxapi._utils import normalize_chunksize
+from graphblas_algorithms import Graph
+from graphblas_algorithms.nxapi._utils import nbunch_keys, normalize_chunksize
 
 
 def test_normalize_chunksize():
@@ -31,3 +33,43 @@ def test_normalize_chunksize():
         normalize_chunksize("1bad0 TB")
     with pytest.raises(TypeError, match="N argument is required"):
         normalize_chunksize("10 chunks")
+
+
+def test_a_graph_with_no_nodes_has_nothing_to_chunk():
+    """An item size of zero (`len(G) * itemsize` for no nodes) or no items: one chunk."""
+    assert normalize_chunksize("256 MiB", 0, 0) is None
+    assert normalize_chunksize("1 MiB", itemsize=0) is None
+    assert normalize_chunksize("1 b", itemsize=0) is None
+    assert normalize_chunksize("2 chunks", itemsize=0, N=0) is None
+    assert normalize_chunksize(10, itemsize=0, N=0) is None
+    # A real item size still splits.
+    assert normalize_chunksize("1 kb", itemsize=100, N=1000) == 10
+
+
+CHUNKED = [
+    ("all_pairs_shortest_path_length", "Graph"),
+    ("all_pairs_shortest_path_length", "DiGraph"),
+    ("all_pairs_bellman_ford_path_length", "Graph"),
+    ("all_pairs_bellman_ford_path_length", "DiGraph"),
+    ("square_clustering", "Graph"),  # declined for a DiGraph
+]
+
+
+@pytest.mark.parametrize(("name", "cls"), CHUNKED, ids=[f"{n}-{c}" for n, c in CHUNKED])
+@pytest.mark.parametrize("nodes", [[], ["only"]], ids=["empty", "one node"])
+def test_the_chunked_names_answer_a_graph_with_no_edges(name, cls, nodes):
+    """The empty graph, and a one-node control that the guard does not answer with nothing."""
+    G = getattr(nx, cls)()
+    G.add_nodes_from(nodes)
+    expected = getattr(nx, name)(G)
+    got = getattr(nx, name)(G, backend="graphblas")
+    assert dict(expected) == {
+        k: dict(v) if hasattr(v, "items") else v for k, v in dict(got).items()
+    }
+
+
+def test_nbunch_keys_keeps_a_repeat_once_when_asked():
+    G = Graph.from_networkx(nx.path_graph(3))
+    nbunch = [2, 0, 2, "absent", 0]
+    assert nbunch_keys(G, nbunch) == [2, 0, 2, 0]
+    assert nbunch_keys(G, nbunch, unique=True) == [2, 0]
