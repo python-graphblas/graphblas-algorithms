@@ -1,3 +1,5 @@
+import math
+
 import networkx as nx
 import pytest
 
@@ -89,3 +91,10 @@ def test_errors(pair):
         relabel_nodes(H, {"d": None})
     with pytest.raises(nx.NetworkXError, match="Unknown node ordering: largest"):
         convert_node_labels_to_integers(H, ordering="largest")
+
+
+def test_nan_weights_are_kept():
+    H = ga.Graph.from_edges("ab", "bc", [float("nan"), 2.0])
+    weights = dict(relabel_nodes(H, {"a": "x"}).to_networkx().edges)
+    assert math.isnan(weights["x", "b"]["weight"])
+    assert weights["b", "c"] == {"weight": 2.0}

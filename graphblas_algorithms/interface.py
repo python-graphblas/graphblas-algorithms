@@ -229,6 +229,9 @@ class Dispatcher:
             key("test_dfs.py:TestDFS.test_dfs_labeled_edges"): (
                 "takes neighbors in node order, not in the order their edges were added"
             ),
+            key("test_gml.py:TestGraph.test_special_float_label"): (
+                "`relabel_nodes` keeps NaN weights, but this mode compares graphs with `==`"
+            ),
             key("test_dag.py:TestDAG.test_topological_sort6"): (
                 "the sort is found at once, so a change to the graph while reading is not noticed"
             ),

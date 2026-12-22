@@ -36,7 +36,7 @@ def relabel_nodes(G, mapping, copy=True):
         raise ValueError("None cannot be a node")
     if len(row) == len(G):
         return G.relabeled(labels, G._A.dup())
-    # Some nodes become one. Of edges that become one, the last gives the weight, as in NetworkX.
+    # Some nodes become one. Of edges that become one, the last in row order gives the weight.
     ids = np.array(ids)
     rows, cols, values = (G._A if G.is_directed() else G.get_property("U+")).to_coo(sort=True)
     H = type(G).from_coo(ids[rows], ids[cols], values, n=len(row), dup_op=binary.second)
