@@ -80,51 +80,13 @@ test = [
   "networkx >=3.6",
   "rich",           # scripts/maketree.py, which the generated-code freshness test runs
   "scipy >=1.11.2",
-  "setuptools",
 ]
 all = ["graphblas-algorithms[test]"]
 
-[tool.setuptools]
-# Let's be explicit (we test this too)
-# TODO: it would be nice if setuptools (or our build backend) could handle this automatically and reliably.
-# $ python -c 'from setuptools import find_packages ; [print(x) for x in sorted(find_packages())]'
-# $ find graphblas_algorithms/ -name __init__.py -print | sort | sed -e 's/\/__init__.py//g' -e 's/\//./g'
-# $ python -c 'import tomllib ; [print(x) for x in sorted(tomllib.load(open("pyproject.toml", "rb"))["tool"]["setuptools"]["packages"])]'
-packages = [
-  "_nx_graphblas",
-  "graphblas_algorithms",
-  "graphblas_algorithms.algorithms",
-  "graphblas_algorithms.algorithms.bipartite",
-  "graphblas_algorithms.algorithms.centrality",
-  "graphblas_algorithms.algorithms.community",
-  "graphblas_algorithms.algorithms.components",
-  "graphblas_algorithms.algorithms.isomorphism",
-  "graphblas_algorithms.algorithms.link_analysis",
-  "graphblas_algorithms.algorithms.operators",
-  "graphblas_algorithms.algorithms.shortest_paths",
-  "graphblas_algorithms.algorithms.tests",
-  "graphblas_algorithms.algorithms.traversal",
-  "graphblas_algorithms.algorithms.tree",
-  "graphblas_algorithms.classes",
-  "graphblas_algorithms.generators",
-  "graphblas_algorithms.linalg",
-  "graphblas_algorithms.nxapi",
-  "graphblas_algorithms.nxapi.bipartite",
-  "graphblas_algorithms.nxapi.centrality",
-  "graphblas_algorithms.nxapi.community",
-  "graphblas_algorithms.nxapi.components",
-  "graphblas_algorithms.nxapi.generators",
-  "graphblas_algorithms.nxapi.isomorphism",
-  "graphblas_algorithms.nxapi.linalg",
-  "graphblas_algorithms.nxapi.link_analysis",
-  "graphblas_algorithms.nxapi.operators",
-  "graphblas_algorithms.nxapi.shortest_paths",
-  "graphblas_algorithms.nxapi.tests",
-  "graphblas_algorithms.nxapi.traversal",
-  "graphblas_algorithms.nxapi.tree",
-  "graphblas_algorithms.tests",
-  "graphblas_algorithms.utils",
-]
+[tool.setuptools.packages.find]
+include = ["graphblas_algorithms*", "_nx_graphblas*"]
+# A folder without an __init__.py is not a package
+namespaces = false
 
 [tool.setuptools-git-versioning]
 enabled = true

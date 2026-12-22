@@ -1,3 +1,7 @@
+from itertools import chain
+
+from graphblas import Vector, monoid
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.utils import not_implemented_for
@@ -12,22 +16,18 @@ __all__ = ["modularity", "overlapping_modularity", "partition_quality"]
 
 def intra_community_edges(G, partition):
     G = to_graph(G)
-    partition = [G.set_to_vector(block, ignore_extra=True) for block in partition]
-    return algorithms.intra_community_edges(G, partition)
+    return algorithms.intra_community_edges(G, _memberships(G, list(partition)))
 
 
 def inter_community_edges(G, partition):
     G = to_graph(G)
-    # NetworkX counts on the graph restricted to the union of the blocks, which must then be
-    # split exactly: no node twice, and none the graph does not have
-    partition = list(partition)
-    covered = set().union(*partition)
-    if sum(len(block) for block in partition) != len(covered) or any(
-        node not in G for node in covered
-    ):
+    partition = list(partition.values() if isinstance(partition, dict) else partition)
+    S = _memberships(G, partition)
+    # As in NetworkX, some nodes may be in no block, but none in two, and no block may name a
+    # node the graph does not have
+    if sum(map(len, partition)) != S.reduce_rowwise(monoid.any).new().nvals:
         raise NetworkXException("each node must be in exactly one part of `partition`")
-    partition = [G.set_to_vector(block) for block in partition]
-    return algorithms.inter_community_edges(G, partition)
+    return algorithms.inter_community_edges(G, S)
 
 
 def modularity(G, communities, weight="weight", resolution=1):
@@ -50,9 +50,14 @@ def overlapping_modularity(G, communities, *, weight="weight", resolution=1):
     S = _memberships(G, communities)
     if not algorithms.is_cover(G, S):
         raise NetworkXError("`communities` is not a valid cover of the nodes of G")
-    return algorithms.overlapping_modularity(
-        G, S, resolution=resolution, weighted=weight is not None
-    )
+    weighted = weight is not None
+    absent = S.reduce_scalar(monoid.plus).get(0) < sum(map(len, communities))
+    every_node = Vector.from_scalar(True, len(G))
+    if absent and algorithms.volume(G, every_node, weighted=weighted) != 0:
+        # A cover may name nodes that G does not have, but NetworkX looks up their degrees unless
+        # the degrees add up to 0
+        raise KeyError(next(n for n in chain.from_iterable(communities) if n not in G))
+    return algorithms.overlapping_modularity(G, S, resolution=resolution, weighted=weighted)
 
 
 def partition_quality(G, partition):

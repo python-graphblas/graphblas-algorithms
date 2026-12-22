@@ -13,8 +13,6 @@ def _laplacian_helper(G, nodelist=None, is_weighted=False):
     Integers and booleans are added in INT64, as a narrower type could overflow, and `D - A` is
     negative where an unsigned type cannot be.
     """
-    if G.is_multigraph():
-        is_weighted = True  # XXX
     A = G._A
     if nodelist is not None:
         ids = G.list_to_ids(nodelist)
@@ -40,10 +38,11 @@ def normalized_laplacian_matrix(
     G, nodelist=None, is_weighted=False, *, name="normalized_laplacian_matrix"
 ):
     d, A = _laplacian_helper(G, nodelist, is_weighted)
-    # A node whose weights sum to zero is left out of the scaling, which zeroes its row and
+    # A node whose weights sum to zero or inf is left out of the scaling, which zeroes its row and
     # column; NetworkX takes its 1 / sqrt(0) as 0.
     d_invsqrt = unary.sqrt(d.select("!=", 0).new()).new(name="d_invsqrt")
     d_invsqrt << unary.minv(d_invsqrt)
+    d_invsqrt << d_invsqrt.select("!=", 0)
     # Not `d_invsqrt.outer(d_invsqrt)` masked by A: that takes time quadratic in the nodes.
     D_invsqrt = d_invsqrt.diag(name="D_invsqrt")
     L = plus_times(D_invsqrt @ _laplacian(d, A, "L")).new(name=name)

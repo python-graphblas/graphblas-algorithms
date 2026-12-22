@@ -7,3 +7,5 @@ from .group import *
 from .harmonic import *
 from .katz import *
 from .reaching import *
+from .laplacian import *
+from .load import *
