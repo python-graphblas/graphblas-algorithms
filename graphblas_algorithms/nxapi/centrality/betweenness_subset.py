@@ -1,13 +1,13 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import unsupported
+from .._utils import unweighted_only
 from .betweenness import _edge_dict, _rescale
 
 __all__ = ["betweenness_centrality_subset", "edge_betweenness_centrality_subset"]
 
 
-@unsupported("weight")
+@unweighted_only
 def betweenness_centrality_subset(
     G, sources, targets, normalized=False, weight=None, *, chunksize="256 MiB"
 ):
@@ -17,7 +17,7 @@ def betweenness_centrality_subset(
     return G.vector_to_nodemap(_rescale(G, result, normalized, False), fill_value=0.0)
 
 
-@unsupported("weight")
+@unweighted_only
 def edge_betweenness_centrality_subset(
     G, sources, targets, normalized=False, weight=None, *, chunksize="256 MiB"
 ):

@@ -106,3 +106,38 @@ def test_unsupported_parameters_are_declined(name, args, parameter):
         assert reason == f"`{parameter}` is not supported"
         with pytest.raises(NotImplementedError, match=parameter):
             func(*call_args, **kwargs)
+
+
+@pytest.mark.parametrize(
+    ("name", "args"),
+    [
+        ("betweenness_centrality", ()),
+        ("betweenness_centrality_subset", ([0], [3])),
+        ("edge_betweenness_centrality", ()),
+        ("edge_betweenness_centrality_subset", ([0], [3])),
+        ("group_closeness_centrality", ([0],)),
+    ],
+)
+def test_a_weight_that_changes_nothing_is_served(name, args):
+    """An unweighted graph, values under another name, and weights that are all 1."""
+    func = getattr(nx, name)
+    plain = nx.Graph([(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (3, 4)])
+    costs = plain.copy()
+    nx.set_edge_attributes(costs, 5, "cost")
+    ones = plain.copy()
+    nx.set_edge_attributes(ones, 1.0, "weight")
+    graphs = [
+        (plain, Graph.from_networkx(plain)),
+        (costs, Graph.from_networkx(costs, weight="cost")),
+        (ones, Graph.from_networkx(ones, weight="weight")),
+    ]
+    for G, backend_graph in graphs:
+        assert func(backend_graph, *args, weight="weight") == pytest.approx(
+            func(G, *args, weight="weight")
+        )
+    weighted = plain.copy()
+    nx.set_edge_attributes(weighted, 2, "weight")
+    for G in (plain, Graph.from_networkx(weighted, weight="weight")):
+        assert Dispatcher.can_run(name, (G, *args), {"weight": "weight"}) == (
+            "`weight` is not supported"
+        )

@@ -2,7 +2,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import unsupported
+from .._utils import unweighted_only
 from ..exception import NetworkXError, NodeNotFound
 
 __all__ = [
@@ -13,7 +13,7 @@ __all__ = [
 ]
 
 
-@unsupported("weight")
+@unweighted_only
 def group_closeness_centrality(G, S, weight=None):
     G = to_graph(G)
     # NetworkX's multi-source walk refuses these, in this order, before it starts.

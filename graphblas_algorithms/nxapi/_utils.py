@@ -98,6 +98,34 @@ def unsupported(*parameters):
                 return f"`{name}` is not supported"
         return None
 
+    return _declining(hook)
+
+
+def unweighted_only(func):
+    """Decline, as `unsupported` does, a `weight` that could change the answer.
+
+    A backend graph holds one set of values, so `weight` is served where it names another
+    attribute (every edge then weighs 1) or where the values are all 1.
+    """
+
+    def hook(bound):
+        G, weight = bound["G"], bound.get("weight")
+        if weight is None:
+            return None
+        if not hasattr(G, "_adj"):  # a graph of this backend
+            if G._weight != weight or not G._A.nvals:
+                return None
+            value = G.get_property("iso_value")  # cached on the graph
+            if value is not None and value.value == 1:
+                return None
+        return "`weight` is not supported"
+
+    return _declining(hook)(func)
+
+
+def _declining(hook):
+    """Give the decorated wrapper `hook` for `can_run`, and raise its reason on a direct call."""
+
     def decorator(func):
         signature = inspect.signature(func)
 

@@ -80,8 +80,8 @@ _ADDITIONAL_DOCS = {
     ),
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
-    "betweenness_centrality": "``weight`` is not supported.",
-    "betweenness_centrality_subset": "``weight`` is not supported.",
+    "betweenness_centrality": "Weighted paths are not supported.",
+    "betweenness_centrality_subset": "Weighted paths are not supported.",
     "bfs_edges": (
         "Where a node could have several parents, the first of them in node order is used, so the\n"
         "tree and the order of its edges may differ from NetworkX's. With ``sort_neighbors`` both\n"
@@ -109,11 +109,11 @@ _ADDITIONAL_DOCS = {
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _USEBOUNDS,
     "edge_betweenness_centrality": (
-        "``weight`` is not supported. The edges may come in a different order from ``G.edges()``."
+        "Weighted paths are not supported. The edges may come in another order than ``G.edges()``."
     ),
     "edge_betweenness_centrality_subset": (
-        "``weight`` is not supported. Each edge's score is its share of the shortest paths, which\n"
-        "NetworkX sometimes splits equally among a node's edges."
+        "Weighted paths are not supported. Each edge's score is its share of the shortest paths,\n"
+        "which NetworkX sometimes splits equally among a node's edges."
     ),
     "edge_bfs": (
         "The edges may come in another order than NetworkX's, and an edge between two nodes\n"
@@ -134,7 +134,7 @@ _ADDITIONAL_DOCS = {
     "eulerian_path": "Returns a path that may differ from NetworkX's.",
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
-    "group_closeness_centrality": "``weight`` is not supported.",
+    "group_closeness_centrality": "Weighted paths are not supported.",
     "harmonic_centrality": _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
