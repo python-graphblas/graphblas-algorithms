@@ -79,8 +79,8 @@ answer depends on what was called before, suspect the cached properties: compare
 5. Add tests in `nxapi/tests/` that compare with NetworkX, on the inputs from step 1, on weighted
    graphs, and on node labels that are not `0..n-1`.
 6. NetworkX shows its users two texts from `_nx_graphblas/core.py`: `_PARAM_DOCS`, for a parameter
-   NetworkX lacks, and `_ADDITIONAL_DOCS`, for behavior that visibly differs. Keep each to a
-   sentence or two.
+   NetworkX lacks, and `_ADDITIONAL_DOCS`, for what is not supported and results that visibly
+   differ. Keep each to a sentence or two.
 
 In a wrapper:
 
