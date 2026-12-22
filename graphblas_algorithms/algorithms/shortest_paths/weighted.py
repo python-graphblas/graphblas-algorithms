@@ -106,8 +106,9 @@ def _suits_dijkstra(G):
 def _is_long(rounds, changed, found):
     """Whether to leave a search to SciPy's Dijkstra, which has to begin again.
 
-    Not if the last round changed few of the lengths found so far, which means that it is all but
-    done: by round 32, up to 3% on a web graph, but 3% on a path, and 8% or more on a grid.
+    Not if the last round changed few of the lengths found so far, as the search is then most often
+    all but done: at round 32, mostly under 3% on a web graph, and 8% or more on a grid. A path can
+    look the same for ever, so there is an end to it.
     """
     if rounds < _MOST_ROUNDS:
         return False
