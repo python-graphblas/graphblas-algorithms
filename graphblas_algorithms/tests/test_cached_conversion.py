@@ -365,6 +365,7 @@ def test_the_preserve_set_is_the_one_networkx_asks_for():
         if "weight" not in inspect.signature(func.orig_func).parameters:
             declared.add(name)
     spanning = {f"{m}imum_spanning_{kind}" for m in ("max", "min") for kind in ("edges", "tree")}
+    spanning |= {f"{name}_mst_edges" for name in ("boruvka", "kruskal", "prim")}
     assert _helper_calls()[1] == declared | {"moral_graph", "reverse"} | spanning
 
 

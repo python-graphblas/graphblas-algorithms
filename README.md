@@ -443,10 +443,13 @@ graphblas_algorithms.nxapi
 │       └── edge_bfs
 ├── tree
 │   ├── mst
+│   │   ├── boruvka_mst_edges
+│   │   ├── kruskal_mst_edges
 │   │   ├── maximum_spanning_edges
 │   │   ├── maximum_spanning_tree
 │   │   ├── minimum_spanning_edges
-│   │   └── minimum_spanning_tree
+│   │   ├── minimum_spanning_tree
+│   │   └── prim_mst_edges
 │   └── recognition
 │       ├── is_arborescence
 │       ├── is_branching
