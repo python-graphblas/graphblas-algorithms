@@ -174,6 +174,23 @@ def _dijkstra_by_part(G, src_ids, cutoff, **options):
             yield batch, nodes[i:j], _dijkstra(A_part, place[src_ids[batch]] - i, cutoff, **options)
 
 
+def _tails_of_minus_inf(G):
+    """The tails of the edges of -inf that are on a cycle, which no search finds to be negative.
+
+    A length of -inf gets no shorter. A cycle that has an edge of inf too adds up to nothing.
+    """
+
+    def compute():
+        A = G.get_property("offdiag")
+        if A.dtype.np_type.kind != "f" or G.get_property("min_element-").get() != -np.inf:
+            return np.empty(0, np.uint64)
+        tails, heads, _ = select.valueeq(A, -np.inf).new().to_coo(values=False)
+        labels = strong_component_labels(select.valuelt(A, np.inf).new())
+        return tails[labels[tails] == labels[heads]]
+
+    return G._cacheit("tails_of_minus_inf", compute)
+
+
 def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
     """Lengths from the nearest of `sources`; with `target`, only its own is sure to be least."""
     # No need for `is_weighted=` keyword, b/c this is assumed to be weighted (I think)
@@ -253,6 +270,9 @@ def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
         cur << select.valuelt(diag, 0)
         if any_pair(d @ cur):
             raise Unbounded("Negative cycle detected.")
+    ends = _tails_of_minus_inf(G)
+    if len(ends) and select.valuelt(d[ends].new(), np.inf).new().nvals:
+        raise Unbounded("Negative cycle detected.")
     if final_cutoff is not None:
         within = select.valuele(d, final_cutoff).new(name=name)
         within(binary.first)[src_ids] << d[src_ids]  # a source is always within
@@ -389,6 +409,9 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
         cur = select.valuelt(diag, 0)
         if any_pair(D @ cur).nvals > 0:
             raise Unbounded("Negative cycle detected.")
+    ends = _tails_of_minus_inf(G)
+    if len(ends) and select.valuelt(D[:, ends].new(), np.inf).new().nvals:
+        raise Unbounded("Negative cycle detected.")
     if cutoff is not None and Sources is not None:
         # As in `_bellman_ford_path_length`, not before the end with a negative edge
         Within = select.valuele(D, cutoff).new(name=D.name)
@@ -583,11 +606,7 @@ def negative_edge_cycle(G):
         return True
     A, degrees = G.get_properties("offdiag total_degrees-")
     if G.get_property("min_element-").get() == -np.inf:
-        # A length of -inf gets no shorter, so look for a cycle through such an edge first. If
-        # there is none, no cycle has one.
-        tails, heads, _ = select.valueeq(A, -np.inf).new().to_coo(values=False)
-        labels = strong_component_labels(A)
-        if (labels[tails] == labels[heads]).any():
+        if len(_tails_of_minus_inf(G)):
             return True
         return negative_edge_cycle(G._of(select.valuegt(A, -np.inf).new(), G._weight))
     dtype = _length_dtype(G, A)
