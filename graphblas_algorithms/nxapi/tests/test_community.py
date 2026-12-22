@@ -418,6 +418,11 @@ def test_overlapping_modularity_by_hand(name, expected):
     assert nxapi.community.overlapping_modularity(G, cover) == pytest.approx(expected)
 
 
+def test_inter_community_edges_reads_the_values_of_a_dict():
+    G = nx.barbell_graph(3, 0)
+    assert quality.inter_community_edges(G, {0: {0, 1, 2}, 1: {3, 4, 5}}, backend="graphblas") == 1
+
+
 def test_overlapping_modularity_refuses_a_member_that_is_not_a_node():
     """`is_cover` passes over such a member, and NetworkX then fails to look up its degree."""
     with pytest.raises(KeyError, match="absent"):
@@ -430,7 +435,8 @@ def test_overlapping_modularity_refuses_a_member_that_is_not_a_node():
     ids=["no nodes", "no edges", "weights that cancel"],
 )
 def test_overlapping_modularity_is_0_when_the_degrees_add_up_to_0(G):
-    for cover in [[set(G)] if len(G) else [], [{*G, "absent"}]]:
+    # A member named twice counts once toward the degrees.
+    for cover in [[set(G)] if len(G) else [], [{*G, "absent"}], [[*G, *list(G)[:1], "absent"]]]:
         rv = nxapi.community.overlapping_modularity(G, cover)
         assert rv == 0
         assert isinstance(rv, float)

@@ -1,6 +1,6 @@
 from itertools import chain
 
-from graphblas import monoid
+from graphblas import Vector, monoid
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
@@ -21,7 +21,7 @@ def intra_community_edges(G, partition):
 
 def inter_community_edges(G, partition):
     G = to_graph(G)
-    partition = list(partition)
+    partition = list(partition.values() if isinstance(partition, dict) else partition)
     S = _memberships(G, partition)
     # As in NetworkX, some nodes may be in no block, but none in two, and no block may name a
     # node the graph does not have
@@ -52,7 +52,8 @@ def overlapping_modularity(G, communities, *, weight="weight", resolution=1):
         raise NetworkXError("`communities` is not a valid cover of the nodes of G")
     weighted = weight is not None
     absent = S.reduce_scalar(monoid.plus).get(0) < sum(map(len, communities))
-    if absent and algorithms.volume(G, S.reduce_rowwise(monoid.any).new(), weighted=weighted) != 0:
+    every_node = Vector.from_scalar(True, len(G))
+    if absent and algorithms.volume(G, every_node, weighted=weighted) != 0:
         # A cover may name nodes that G does not have, but NetworkX looks up their degrees unless
         # the degrees add up to 0
         raise KeyError(next(n for n in chain.from_iterable(communities) if n not in G))
