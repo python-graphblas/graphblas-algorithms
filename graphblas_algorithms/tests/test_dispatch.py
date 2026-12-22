@@ -350,7 +350,7 @@ def every_kind_of_data():
 def operands(name, build):
     """`name`'s arguments with `build()` as the graph, plus what else the name needs."""
     G = build()
-    if name == "reverse":
+    if name in {"moral_graph", "reverse"}:
         return (G.to_directed(),)
     if name in {"transitive_closure_dag", "transitive_reduction"}:
         G = G.to_directed()

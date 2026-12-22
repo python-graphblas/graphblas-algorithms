@@ -40,7 +40,6 @@ def bfs_successors(G, source, depth_limit=None, sort_neighbors=None):
     )
 
 
-@should_run(one_search)
 def bfs_tree(G, source, reverse=False, depth_limit=None, sort_neighbors=None):
     G = to_graph(G)
     _check_source(G, source)
