@@ -3,6 +3,9 @@
 import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring
 from graphblas.semiring import any_pair
+from scipy.sparse.csgraph import dijkstra
+
+from ._helpers import scipy_graph
 
 # While a level has at most this many edges, a loop in Python takes less time than the calls to
 # GraphBLAS for the level. So a long path costs little more than its edges, not calls per node.
@@ -14,6 +17,14 @@ _FEW_NODES = 64
 # reached; a walk changes once its small levels have cost as much as the copy will.
 _EDGES_COPIED = 2**16
 _NODES_COPIED = 2**12
+# SciPy searches much faster than that loop, but it needs a copy of the whole graph. In the time of
+# one node in the loop, it copies and searches this many nodes and edges. Its calls take the time of
+# a few hundred nodes besides, so the loop always gets to find the first `_SCIPY_FROM`.
+_SCIPY_SEARCHES = 32
+_SCIPY_FROM = 512
+# The walk of a random graph or a balanced tree ends within some 25 levels. It is nearly over once
+# it has found so many nodes, and SciPy would start again. So only a deeper walk goes there.
+_SCIPY_DEPTH = 50
 # Above this share of the nodes, each unreached node looks for a parent in the frontier ("pull"),
 # instead of each frontier node visiting its neighbors ("push").
 _PULL_SHARE = 0.02
@@ -91,6 +102,7 @@ def walk(
     pull_from = max(_PULL_SHARE * n, _FEW_NODES)
     csrs = None
     saved_up = 0  # small levels taken in GraphBLAS since the last change to Python
+    in_python = 0  # nodes that the loop in Python has found
     while (
         depth < max_level and (size := frontier.nvals) and (target is None or target not in level)
     ):
@@ -104,8 +116,8 @@ def walk(
                 if csrs is None:
                     csrs = [tuple(map(memoryview, push.to_csr()[:2])) for push, _pull in directions]
                 was = depth
-                frontier, depth = _walk_in_python(
-                    csrs, frontier, level, parent, depth, max_level, target
+                frontier, depth, in_python = _walk_in_python(
+                    csrs, frontier, level, parent, depth, max_level, target, in_python
                 )
                 if depth > was:
                     continue
@@ -128,9 +140,18 @@ def walk(
     return level, parent
 
 
-def _walk_in_python(csrs, frontier, level, parent, depth, max_level, target):
-    """Take `walk`'s levels while they have few edges; return the frontier and depth reached."""
+def _walk_in_python(csrs, frontier, level, parent, depth, max_level, target, n_found):
+    """Take `walk`'s levels while they have few edges; return the frontier and depth reached.
+
+    `n_found` is how many nodes this loop has found before in the same walk, and is returned with
+    the new ones. Once that has taken as long as SciPy would take for everything, SciPy does it
+    all, if the walk is a deep one.
+    """
     n = level.size
+    size = n + sum(len(indices) for _, indices in csrs)
+    most = max(size // _SCIPY_SEARCHES, _SCIPY_FROM)
+    if size >= 2**31:
+        most = n  # SciPy's indices have 32 bits
     seen = np.zeros(n, bool)
     seen[level.to_coo(values=False)[0]] = True
     seen = memoryview(seen)
@@ -139,6 +160,9 @@ def _walk_in_python(csrs, frontier, level, parent, depth, max_level, target):
     while nodes and depth < max_level:
         if sum(indptr[i + 1] - indptr[i] for indptr, _ in csrs for i in nodes) > _FEW_EDGES:
             break
+        if n_found > most and depth > _SCIPY_DEPTH:
+            _walk_in_scipy(csrs, level, parent, max_level, target)
+            return Vector(frontier.dtype, n), depth, n_found
         depth += 1
         found = []
         for i in nodes:
@@ -149,6 +173,7 @@ def _walk_in_python(csrs, frontier, level, parent, depth, max_level, target):
                         found.append(j)
                         parents.append(i)
         ids += found
+        n_found += len(found)
         levels += [depth] * len(found)
         nodes = sorted(found)
         if target is not None and seen[target]:
@@ -158,7 +183,39 @@ def _walk_in_python(csrs, frontier, level, parent, depth, max_level, target):
         level(new.S) << new
         if parent is not None:
             parent(new.S) << Vector.from_coo(ids, parents, dtype=int, size=n)
-    return Vector.from_coo(nodes, True, dtype=frontier.dtype, size=n, name="frontier"), depth
+    frontier = Vector.from_coo(nodes, True, dtype=frontier.dtype, size=n, name="frontier")
+    return frontier, depth, n_found
+
+
+def _walk_in_scipy(csrs, level, parent, max_level, target):
+    """Fill `level` and `parent` with all of a walk, which SciPy has to start from the sources."""
+    n = level.size
+    sources = select.valueeq(level, 0).new().to_coo(values=False)[0].astype(np.int32)
+    graphs = [scipy_graph(*map(np.asarray, csr)) for csr in csrs]
+    hops = dijkstra(
+        graphs[0],
+        directed=len(csrs) == 1,
+        indices=sources,
+        unweighted=True,
+        limit=np.ceil(max_level),
+        min_only=True,
+    )
+    if target is not None:
+        hops[hops > hops[target]] = np.inf
+    ids = np.flatnonzero(hops < np.inf)
+    level << Vector.from_coo(ids, hops[ids], dtype=int, size=n)
+    if parent is not None:
+        # SciPy's own predecessors are not the first in node order
+        first = np.full(n, n)
+        for graph in graphs:
+            tails = np.repeat(np.arange(n, dtype=np.int32), np.diff(graph.indptr))
+            follows = np.flatnonzero(hops[tails] + 1 == hops[graph.indices])
+            last_to_first = follows[::-1]  # so the first in node order is written last, and stays
+            found = np.full(n, n)
+            found[graph.indices[last_to_first]] = tails[last_to_first]
+            first = np.minimum(first, found)
+        first[sources] = sources
+        parent << Vector.from_coo(ids, first[ids], size=n)
 
 
 def by_level(level, values=None):
