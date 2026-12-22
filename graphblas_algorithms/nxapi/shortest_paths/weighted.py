@@ -3,7 +3,7 @@ from graphblas_algorithms.algorithms.shortest_paths.weighted import without_nan_
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.utils import normalize_chunksize
 
-from .._utils import one_search, partition, should_run
+from .._utils import partition
 from ..exception import NetworkXNoPath, NetworkXUnbounded, NodeNotFound
 
 __all__ = [
@@ -61,7 +61,6 @@ def all_pairs_dijkstra_path_length(G, cutoff=None, weight="weight", *, chunksize
         raise ValueError(*_CONTRADICTORY) from e
 
 
-@should_run(one_search)
 def multi_source_dijkstra_path_length(G, sources, cutoff=None, weight="weight"):
     G = to_graph(G, weight=weight)
     if not sources:
@@ -77,13 +76,11 @@ def multi_source_dijkstra_path_length(G, sources, cutoff=None, weight="weight"):
     return G.vector_to_nodemap(d)
 
 
-@should_run(one_search)
 def single_source_dijkstra_path_length(G, source, cutoff=None, weight="weight"):
     G = to_graph(G, weight=weight)
     return multi_source_dijkstra_path_length(G, [source], cutoff=cutoff, weight=weight)
 
 
-@should_run(one_search)
 def dijkstra_path_length(G, source, target, weight="weight"):
     G = to_graph(G, weight=weight)
     if source not in G:

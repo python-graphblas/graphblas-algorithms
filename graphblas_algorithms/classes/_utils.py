@@ -125,8 +125,8 @@ def _adjacency(G, key_to_id, weight, dtype):
 
 def _read_node_attrs(G, names):
     """`{attribute: {node: value}}` of the NetworkX graph `G`: `names` of them, or all if True."""
-    if isinstance(names, str):
-        names = [names]
+    if names is not True:
+        names = [names] if isinstance(names, str) else list(names)
     node_attrs = {}
     for node, data in G.nodes(data=True):
         for name in data if names is True else names:
