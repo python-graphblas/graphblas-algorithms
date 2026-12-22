@@ -6,8 +6,7 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from graphblas_algorithms import DiGraph, nxapi
-from graphblas_algorithms.interface import Dispatcher
+from graphblas_algorithms import DiGraph
 
 NX_HITS_TAKES_METHOD = "method" in inspect.signature(nx.hits).parameters
 
@@ -52,25 +51,30 @@ def test_hits_refuses_the_nstart_networkx_refuses(nstart, message):
         nx.hits(hits_graph(), nstart=nstart, backend="graphblas")
 
 
-def test_hits_serves_the_power_iteration():
+@pytest.mark.skipif(not NX_HITS_TAKES_METHOD, reason="NetworkX has no `method` before 3.7")
+def test_hits_svd():
     G = hits_graph()
-    assert Dispatcher.can_run("hits", (G,), {}) is True
-    assert Dispatcher.can_run("hits", (G,), {"method": "power_iteration"}) is True
+    nstart = {node: node + 1.0 for node in G}
+    # ARPACK picks the sign, which `normalized` divides out
+    for got, want in zip(
+        nx.hits(DiGraph.from_networkx(G, weight="weight"), method="svd", nstart=nstart),
+        nx.hits(G, method="svd", nstart=nstart),
+        strict=True,
+    ):
+        assert dict(got) == pytest.approx(want)
+    with pytest.raises(ValueError, match="spam"):
+        nx.hits(G, method="spam", backend="graphblas")
 
 
 @pytest.mark.skipif(not NX_HITS_TAKES_METHOD, reason="NetworkX has no `method` before 3.7")
-@pytest.mark.parametrize("method", ["svd", "spam"])
-def test_hits_declines_any_other_method(method):
-    """The methods can return different vectors for one graph, so NetworkX answers "svd"."""
+def test_hits_svd_with_bool_weights():
     G = hits_graph()
-    reason = Dispatcher.can_run("hits", (G,), {"method": method})
-    assert isinstance(reason, str)
-    assert repr(method) in reason
-    with pytest.raises(NotImplementedError, match="not implemented by 'graphblas'"):
-        nx.hits(G, method=method, backend="graphblas")
-    with pytest.raises(NotImplementedError) as excinfo:
-        nxapi.hits(DiGraph.from_networkx(G), method=method)
-    assert str(excinfo.value) == reason
+    nx.set_edge_attributes(G, True, "weight")
+    G[2][1]["weight"] = False
+    for got, want in zip(
+        nx.hits(G, method="svd", backend="graphblas"), nx.hits(G, method="svd"), strict=True
+    ):
+        assert dict(got) == pytest.approx(want, abs=1e-9)
 
 
 @pytest.mark.parametrize(

@@ -2,6 +2,9 @@ try:
     import networkx as nx
 except ImportError:
 
+    class AmbiguousSolution(Exception):
+        pass
+
     class NetworkXAlgorithmError(Exception):
         pass
 
@@ -34,6 +37,7 @@ except ImportError:
 
 else:
     from networkx import (
+        AmbiguousSolution,
         NetworkXAlgorithmError,
         NetworkXError,
         NetworkXException,

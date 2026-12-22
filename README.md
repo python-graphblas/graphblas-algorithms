@@ -55,12 +55,12 @@ M = gb.Matrix.from_coo(
 )
 ```
 
-Next wrap the Matrix as `ga.Graph`.
+Next wrap the Matrix as a `ga.DiGraph`, or as a `ga.Graph` if it is symmetric.
 
 ```python
 import graphblas_algorithms as ga
 
-G = ga.Graph(M)
+G = ga.DiGraph(M)
 ```
 
 Finally call an algorithm.
@@ -114,6 +114,28 @@ Note that even with the conversions to and from `ga.Graph`, this example still r
 faster than using the native NetworkX k-truss implementation. Speed improvements scale
 with graph size, so larger graphs will see an even larger speed-up relative to NetworkX.
 
+### Converting once
+
+Converting an `nx.Graph` reads every edge in Python, which can take longer than the algorithm.
+Pay for it once. NetworkX caches the converted graph and uses it again, until you change the graph
+through its methods:
+
+```python
+nx.config.warnings_to_ignore.add("cache")  # do not warn about each use of the cache
+
+G = nx.karate_club_graph()
+nx.pagerank(G, backend="graphblas")  # converts G
+nx.pagerank(G, backend="graphblas", alpha=0.9)  # uses the converted graph again
+```
+
+Or skip the `nx.Graph`. NetworkX functions accept a `ga.Graph` made from a Matrix, whose values
+they read as the edge attribute "weight":
+
+```python
+A = gb.io.from_scipy_sparse(scipy_array)
+nx.pagerank(ga.DiGraph(A))
+```
+
 ### Plugin Algorithms
 
 The following NetworkX algorithms have been implemented
@@ -124,6 +146,20 @@ dispatch pattern shown above.
 
 ```
 graphblas_algorithms.nxapi
+├── bipartite
+│   ├── basic
+│   │   ├── color
+│   │   ├── density
+│   │   ├── is_bipartite
+│   │   ├── is_bipartite_node_set
+│   │   └── sets
+│   ├── cluster
+│   │   ├── average_clustering (bipartite_average_clustering)
+│   │   ├── butterflies
+│   │   ├── latapy_clustering
+│   │   └── robins_alexander_clustering
+│   └── redundancy
+│       └── node_redundancy
 ├── boundary
 │   ├── edge_boundary
 │   └── node_boundary
@@ -215,6 +251,8 @@ graphblas_algorithms.nxapi
 │   ├── node_expansion
 │   ├── normalized_cut_size
 │   └── volume
+├── cycles
+│   └── girth
 ├── dag
 │   ├── ancestors
 │   ├── dag_longest_path
@@ -232,12 +270,22 @@ graphblas_algorithms.nxapi
 │   ├── harmonic_diameter
 │   ├── periphery
 │   └── radius
+├── distance_regular
+│   ├── intersection_array
+│   ├── is_distance_regular
+│   └── is_strongly_regular
 ├── dominating
 │   └── is_dominating_set
 ├── efficiency_measures
 │   ├── efficiency
 │   ├── global_efficiency
 │   └── local_efficiency
+├── euler
+│   ├── eulerian_circuit
+│   ├── eulerian_path
+│   ├── has_eulerian_path
+│   ├── is_eulerian
+│   └── is_semieulerian
 ├── generators
 │   └── ego
 │       └── ego_graph
@@ -294,6 +342,8 @@ graphblas_algorithms.nxapi
 ├── regular
 │   ├── is_k_regular
 │   └── is_regular
+├── richclub
+│   └── rich_club_coefficient
 ├── shortest_paths
 │   ├── dense
 │   │   ├── floyd_warshall
@@ -317,6 +367,8 @@ graphblas_algorithms.nxapi
 ├── smetric
 │   └── s_metric
 ├── structuralholes
+│   ├── constraint
+│   ├── effective_size
 │   └── mutual_weight
 ├── tournament
 │   ├── is_tournament
@@ -335,7 +387,8 @@ graphblas_algorithms.nxapi
 │       ├── is_forest
 │       └── is_tree
 ├── triads
-│   └── is_triad
+│   ├── is_triad
+│   └── triadic_census
 └── wiener
     ├── gutman_index
     ├── hyper_wiener_index
