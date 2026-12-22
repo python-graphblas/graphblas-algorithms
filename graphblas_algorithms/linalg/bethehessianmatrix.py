@@ -1,5 +1,6 @@
 from graphblas import Vector, binary, unary
 
+from ..algorithms._helpers import as_undirected_graph
 from .laplacianmatrix import _laplacian_helper
 
 __all__ = ["bethe_hessian_matrix"]
@@ -16,6 +17,7 @@ def bethe_hessian_matrix(G, r=None, nodelist=None, *, name="bethe_hessian_matrix
     the whole graph, whatever `nodelist` is, and counts edges, not weights. Without edges it raises
     ZeroDivisionError.
     """
+    G = as_undirected_graph(G)
     d, A = _laplacian_helper(G, nodelist, is_weighted=True)
     if r is None:
         # NetworkX derives `r` from `G.degree()`, which counts a self-loop at both ends;
