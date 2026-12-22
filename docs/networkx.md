@@ -177,11 +177,24 @@ A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX g
 ['dan', 'eve']
 ```
 
+Where NetworkX returns a view, such as from `nx.induced_subgraph(C, nodes)` or `nx.to_undirected(C)`, you
+get a new graph.
+
 For pandas or SciPy, use `nx.to_pandas_edgelist(C)` or `nx.to_scipy_sparse_array(C)`, which make no
 `nx.Graph`.
 
-You cannot change its nodes or edges, and NetworkX's drawing functions leave out its edges. For those,
-`C.to_networkx()` gives you an `nx.Graph`. `nx.set_node_attributes(C, ...)` works.
+You cannot change its nodes or edges; `C.to_networkx()` gives you an `nx.Graph`, which you can.
+`nx.set_node_attributes(C, ...)` works.
+
+## Drawing
+
+Convert a GraphBLAS graph before you draw it: `nx.draw(C.to_networkx())`. For a part of a large one,
+use `C.subgraph(nodes).to_networkx()`.
+
+Do not give our graph to a layout. `nx.spring_layout`, which `nx.draw` and `nx.display` use, and the
+Kamada-Kawai, spectral and planar layouts take it for a list of nodes and **place them as if there were no
+edges, without an error**. The picture has every edge, but between nodes in the wrong places. If you have
+positions already, `nx.draw(C, pos)` is right.
 
 ## When something is not supported
 
