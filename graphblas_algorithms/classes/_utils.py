@@ -1,4 +1,5 @@
-import graphblas as gb
+from itertools import chain
+
 import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, monoid, unary
 
@@ -87,7 +88,43 @@ def _sole_edge_attribute(G):
     return next(iter(attrs), None)
 
 
+def _is_undirected_view_of_directed(G):
+    """Whether the NetworkX graph `G` is `D.to_undirected(as_view=True)`, or a view of one."""
+    if G.is_directed():
+        return False
+    while (G := getattr(G, "_graph", None)) is not None:
+        if G.is_directed():
+            return True
+    return False
+
+
+def _adjacency(G, key_to_id, weight, dtype):
+    """The adjacency Matrix of the NetworkX graph `G`, read from its dicts a row at a time.
+
+    `nx.to_scipy_sparse_array` is slower for most graphs, and stores an undirected self-loop of
+    weight `w` as `w + w - w`, which is NaN for inf.
+    """
+    rows = [G._adj[u] for u in key_to_id]
+    indptr = np.cumsum([0, *map(len, rows)], dtype=np.uint64)
+    nnz = int(indptr[-1])
+    if nnz == 0:
+        return Matrix(float if dtype is None else dtype, len(rows), len(rows))
+    cols = np.fromiter(map(key_to_id.__getitem__, chain.from_iterable(rows)), np.uint64, nnz)
+    if weight is None:
+        values = 1
+    else:
+        # NumPy refuses NaN and inf where `dtype` is an integer type; `from_csr` would cast them
+        np_type = None if dtype is None else dtypes.lookup_dtype(dtype).np_type
+        values = np.array([data.get(weight, 1) for row in rows for data in row.values()], np_type)
+    A = Matrix.from_csr(indptr, cols, values, dtype, ncols=len(rows))
+    if A.dtype._is_udt:
+        raise TypeError(f"GraphBLAS has no type for numbers like {values.flat[0]!r}")
+    return A
+
+
 def from_networkx(cls, G, weight=None, dtype=None):
+    if G.is_multigraph():
+        raise NotImplementedError("A GraphBLAS matrix holds one edge from a node to another")
     if weight is PRESERVE:
         weight = _sole_edge_attribute(G)
     elif weight is not None and not any(
@@ -96,12 +133,13 @@ def from_networkx(cls, G, weight=None, dtype=None):
         # NetworkX reads a missing attribute as 1, so this is the unweighted graph; naming the
         # attribute would write it into every edge of a graph rebuilt from this one.
         weight = None
+    if weight is not None and _is_undirected_view_of_directed(G):
+        raise NotImplementedError(
+            "An undirected view of a directed graph can have two weights for one edge: use "
+            "`G.to_undirected()`, which picks one"
+        )
     key_to_id = {k: i for i, k in enumerate(G)}
-    if key_to_id:
-        A = gb.io.from_networkx(G, nodelist=key_to_id, weight=weight, dtype=dtype)
-    else:
-        A = Matrix(dtype if dtype is not None else float)
-    rv = cls(A, key_to_id=key_to_id, weight=weight)
+    rv = cls(_adjacency(G, key_to_id, weight, dtype), key_to_id=key_to_id, weight=weight)
     if G.is_directed() and not rv.is_directed():
         raise TypeError(
             f"{cls.__name__} is undirected and the given graph is directed: use "
@@ -174,6 +212,19 @@ def list_to_ids(self, nodes):
         return None
     key_to_id = self._key_to_id
     return np.fromiter((key_to_id[key] for key in nodes), np.uint64)
+
+
+def keys_by_id(self):
+    """The nodes in an object array, each at its id: `keys[ids]` is faster than a dict lookup."""
+
+    def compute():
+        key_to_id = self._key_to_id
+        n = len(key_to_id)
+        keys = np.empty(n, object)
+        keys[np.fromiter(key_to_id.values(), np.int64, n)] = np.fromiter(key_to_id, object, n)
+        return keys
+
+    return self._cacheit("keys_by_id", compute)
 
 
 def list_to_keys(self, indices):
