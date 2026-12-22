@@ -80,6 +80,7 @@ def test_generalized_degree_lists_every_requested_node():
     G = _plus_nodes(nx.complete_graph(3), 9)
     got = nx.generalized_degree(G, iter([0, 9]), backend="graphblas")
     assert _counts(got) == {0: {1: 2}, 9: {}}
+    assert got[0][0] == got[9][1] == 0  # a `Counter` answers 0 for what it did not count
 
 
 def _outcome(func, *args, **kwargs):
