@@ -95,7 +95,6 @@ Vectors are indexed by row number. These translate:
 | `G.vector_to_set(v)`      | The names of the nodes that have a value.                       |
 | `G.dict_to_vector(d)`     | A `Vector` of the values of `d`, whose keys are names.          |
 | `G.list_to_vector(nodes)` | A `Vector` that is `True` at the nodes named.                   |
-| `G.list_to_ids(nodes)`    | An array of the row numbers of the nodes named.                 |
 
 ```pycon
 >>> reached = ga.descendants(G, "a")

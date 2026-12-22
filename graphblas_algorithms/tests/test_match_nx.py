@@ -487,11 +487,17 @@ def test_signatures_match_nx():
 # Every name whose answer is a graph, checked against NetworkX below.
 _RETURNS_GRAPH = [
     "bfs_tree",
+    "cartesian_product",
+    "lexicographic_product",
+    "power",
+    "strong_product",
+    "tensor_product",
     "collaboration_weighted_projected_graph",
     "complement",
     "compose",
     "compose_all",
     "condensation",
+    "dfs_tree",
     "difference",
     "disjoint_union",
     "disjoint_union_all",
