@@ -232,6 +232,8 @@ graphblas_algorithms.nxapi
 │   ├── node_expansion
 │   ├── normalized_cut_size
 │   └── volume
+├── cycles
+│   └── girth
 ├── dag
 │   ├── ancestors
 │   ├── dag_longest_path
@@ -248,6 +250,10 @@ graphblas_algorithms.nxapi
 │   ├── harmonic_diameter
 │   ├── periphery
 │   └── radius
+├── distance_regular
+│   ├── intersection_array
+│   ├── is_distance_regular
+│   └── is_strongly_regular
 ├── dominating
 │   └── is_dominating_set
 ├── efficiency_measures
@@ -314,6 +320,8 @@ graphblas_algorithms.nxapi
 ├── regular
 │   ├── is_k_regular
 │   └── is_regular
+├── richclub
+│   └── rich_club_coefficient
 ├── shortest_paths
 │   ├── dense
 │   │   ├── floyd_warshall
