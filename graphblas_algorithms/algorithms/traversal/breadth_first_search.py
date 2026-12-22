@@ -1,85 +1,150 @@
-from math import ceil
+from itertools import pairwise
 
 import numpy as np
-from graphblas import Vector, replace
-from graphblas.semiring import any_pair
+from graphblas import Matrix, Vector
 
-from .._bfs import _bfs_parent_levels, _visited
+from graphblas_algorithms.classes.digraph import DiGraph
+
+from .._bfs import by_level, walk
 
 __all__ = [
     "bfs_edges",
+    "bfs_labeled_edges",
     "bfs_layers",
     "bfs_successors",
+    "bfs_tree",
     "descendants_at_distance",
 ]
 
 
-def bfs_edges(G, source, *, reverse=False, depth_limit=None):
+def _tree(G, source, depth_limit, sort_neighbors=None, *, reverse=False):
+    """`(nodes, parents)`: the ids a walk reaches, in its order, and where it reached each from.
+
+    The source comes first, as its own parent.
+    """
+    index = G._key_to_id[source]
+    if sort_neighbors is not None:
+        return _sorted_tree(G, index, depth_limit, sort_neighbors, reverse)
+    direction = "in" if reverse else "out"
+    level, parent = walk(G, [index], max_level=depth_limit, direction=direction, with_parent=True)
+    _starts, nodes, parents = by_level(level, parent)
+    return nodes, parents
+
+
+def _sorted_tree(G, index, depth_limit, sort_neighbors, reverse):
+    # `sort_neighbors` is a Python function of one node's neighbors, so this walks a node at a time
+    keys = G.keys_by_id()
+    key_to_id = G._key_to_id
+    indptr, indices, _ = (G.get_property("AT") if reverse else G._A).to_csr()
+    seen = {index}
+    nodes, parents = [index], [index]
+    start = depth = 0
+    while start < len(nodes) and (depth_limit is None or depth < depth_limit):
+        depth += 1
+        level, start = nodes[start:], len(nodes)
+        for i in level:
+            neighbors = keys[indices[indptr[i] : indptr[i + 1]]].tolist()
+            for child in sort_neighbors(iter(neighbors)):
+                if (j := key_to_id[child]) not in seen:
+                    seen.add(j)
+                    nodes.append(j)
+                    parents.append(i)
+    return np.array(nodes), np.array(parents)
+
+
+def _places(G, nodes):
+    """Where each id is in `nodes`; anything for an id that is not there."""
+    places = np.empty(len(G), np.int64)
+    places[nodes] = np.arange(len(nodes))
+    return places
+
+
+def bfs_edges(G, source, *, reverse=False, depth_limit=None, sort_neighbors=None):
     """Yield the edges of a breadth-first tree from `source`, level by level.
 
     A node's parent is its neighbor on the level above that is first in node order; a level's
-    edges are sorted by parent and then by child, in node order.
+    edges come by child in node order. With `sort_neighbors`, a function that takes a node's
+    neighbors and returns them in the order to visit them, the tree and the order are the ones
+    that gives.
     """
-    id_to_key = G.id_to_key
-    if depth_limit is not None and depth_limit < len(G):
-        depth_limit = ceil(depth_limit)  # NetworkX walks on while `depth < depth_limit`
-    for child_ids, parent_ids in _bfs_parent_levels(
-        G, source, cutoff=depth_limit, transpose=reverse
-    ):
-        order = np.lexsort((child_ids, parent_ids))
-        for parent_id, child_id in zip(
-            parent_ids[order].tolist(), child_ids[order].tolist(), strict=True
-        ):
-            yield id_to_key[parent_id], id_to_key[child_id]
+    nodes, parents = _tree(G, source, depth_limit, sort_neighbors, reverse=reverse)
+    keys = G.keys_by_id()
+    yield from zip(keys[parents[1:]].tolist(), keys[nodes[1:]].tolist(), strict=True)
 
 
-def bfs_successors(G, source, *, depth_limit=None):
+def bfs_successors(G, source, *, depth_limit=None, sort_neighbors=None):
     """Yield `(node, children)` for each node of `bfs_edges`'s tree that has children.
 
-    `(source, [])` when the source has none, as NetworkX does.
+    `source` always comes first, with an empty list if it has none.
     """
-    parent, children = source, []
-    for p, c in bfs_edges(G, source, depth_limit=depth_limit):
-        if p != parent:
-            yield parent, children
-            parent, children = p, []
-        children.append(c)
-    yield parent, children
+    nodes, parents = _tree(G, source, depth_limit, sort_neighbors)
+    k = len(nodes)
+    # A row for each node reached, with its children; both by their place in the walk
+    tree = Matrix.from_coo(_places(G, nodes)[parents[1:]], np.arange(1, k), True, nrows=k, ncols=k)
+    starts, children, _ = tree.to_csr()
+    names = G.keys_by_id()[nodes]
+    children = names[children].tolist()
+    starts = starts.tolist()
+    yield source, children[: starts[1]]
+    for node, start, stop in zip(names[1:].tolist(), starts[1:-1], starts[2:], strict=True):
+        if start < stop:
+            yield node, children[start:stop]
+
+
+def bfs_tree(G, source, *, reverse=False, depth_limit=None, sort_neighbors=None):
+    """The tree of `bfs_edges` as a DiGraph, with its nodes in the order of the walk."""
+    nodes, parents = _tree(G, source, depth_limit, sort_neighbors, reverse=reverse)
+    k = len(nodes)
+    A = Matrix.from_coo(_places(G, nodes)[parents[1:]], np.arange(1, k), True, nrows=k, ncols=k)
+    names = G.keys_by_id()[nodes].tolist()
+    return DiGraph(A, key_to_id=dict(zip(names, range(k), strict=True)))
+
+
+def bfs_labeled_edges(G, sources):
+    """`(tails, heads, labels)`: the edges out of each node a search from `sources` reaches.
+
+    `sources` is a list of nodes. The first two arrays hold ids and the last strings: "tree" for
+    the edge a node was first reached by, "level" for an edge between nodes equally far from the
+    sources, "forward" for any other edge to a node farther away, and "reverse" for one to a
+    nearer node. An undirected graph's edges are given once, so none is "reverse".
+    """
+    level, parent = walk(G, G.list_to_ids(sources), with_parent=True)
+    starts, nodes, parents = by_level(level, parent)
+    places = _places(G, nodes)
+    depths = np.repeat(np.arange(len(starts) - 1), np.diff(starts.astype(np.int64)))
+    # From here on a node is its place in the walk
+    tails, heads, _ = G._A[nodes, :].new().to_coo(values=False)
+    heads = places[heads]
+    farther = np.sign(depths[heads] - depths[tails])
+    labels = np.array(["level", "forward", "reverse"], object)[farther]
+    labels[(places[parents][heads] == tails) & (farther == 1)] = "tree"
+    if not G.is_directed():
+        once = (farther == 1) | ((farther == 0) & (tails <= heads))
+        tails, heads, labels = tails[once], heads[once], labels[once]
+    return nodes[tails], nodes[heads], labels
 
 
 def bfs_layers(G, sources):
+    """Yield lists of nodes: the nodes of `sources`, then the nodes one edge away, and so on.
+
+    `sources` is a node or an iterable of them. Each list after the first is in node order.
+    """
     if sources in G:
         sources = [sources]
-    ids = G.list_to_ids(sources)
-    if ids is None or len(ids) == 0:
+    layer = list(set(sources))
+    ids = G.list_to_ids(layer)
+    if not layer:
         return
-    A = G.get_property("offdiag")
-    n = A.nrows
-    v = _visited(Vector(bool, size=n, name="bfs_layers"))
-    q = Vector.from_coo(ids, True, size=n, name="q")
-    any_pair_bool = any_pair[bool]
-    yield q.dup(name="bfs_layer_0")
-    for i in range(1, n):
-        v(q.S) << True
-        q(~v.S, replace) << any_pair_bool(q @ A)
-        if q.nvals == 0:
-            return
-        yield q.dup(name=f"bfs_layer_{i}")
+    yield layer
+    level, _ = walk(G, ids)
+    starts, nodes, _ = by_level(level)
+    nodes = G.keys_by_id()[nodes].tolist()
+    for start, stop in pairwise(starts[1:].tolist()):
+        yield nodes[start:stop]
 
 
 def descendants_at_distance(G, source, distance):
-    index = G._key_to_id[source]
-    A = G.get_property("offdiag")
-    n = A.nrows
-    q = Vector(bool, size=n, name=f"descendants_at_distance_{distance}")
-    q[index] = True
-    if distance == 0:
-        return q
-    v = _visited(Vector(bool, size=n, name="bfs_seen"))
-    any_pair_bool = any_pair[bool]
-    for _i in range(1, distance + 1):
-        v(q.S) << True
-        q(~v.S, replace) << any_pair_bool(q @ A)
-        if q.nvals == 0:
-            break
-    return q
+    """The nodes whose shortest path from `source` has `distance` edges, as a bool Vector."""
+    level, _ = walk(G, [G._key_to_id[source]], max_level=distance)
+    ids, levels = level.to_coo()
+    return Vector.from_coo(ids[levels == distance], True, dtype=bool, size=level.size)

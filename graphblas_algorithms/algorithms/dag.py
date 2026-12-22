@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import Vector
 from graphblas.semiring import max_plus, plus_pair
 
-from ._bfs import _bfs_plain
+from ._bfs import walk
 from ._helpers import checked_sum_type
 from .exceptions import Unbounded
 from .shortest_paths.unweighted import single_source_shortest_path_length
@@ -19,15 +19,15 @@ __all__ = [
 
 
 def descendants(G, source):
-    rv = _bfs_plain(G, source, name="descendants")
     index = G._key_to_id[source]
+    rv, _ = walk(G, [index])
     del rv[index]
     return rv
 
 
 def ancestors(G, source):
-    rv = _bfs_plain(G, source, transpose=True, name="ancestors")
     index = G._key_to_id[source]
+    rv, _ = walk(G, [index], direction="in")
     del rv[index]
     return rv
 

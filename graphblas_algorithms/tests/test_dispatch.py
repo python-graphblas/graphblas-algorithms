@@ -115,6 +115,22 @@ def test_a_graph_that_overrides_adjacency_is_refused():
         Dispatcher.convert_from_nx(kcomponents._AntiGraph(nx.path_graph(4)))
 
 
+def test_an_undirected_view_of_a_digraph_is_not_read_for_weights(backend_priority):
+    """In NetworkX's view, `H[0][1]` and `H[1][0]` are two edges of `D`, here of two weights."""
+    D = nx.DiGraph()
+    D.add_weighted_edges_from([(0, 1, 1.0), (1, 0, 5.0), (1, 2, 2.0), (2, 0, 3.0)])
+    view = D.to_undirected(as_view=True)
+    with backend_priority("algos"):
+        for H in (view, view.subgraph([0, 1, 2])):
+            assert nx.volume(H, [0], "weight") == nx.volume(H, [0], "weight", backend="networkx")
+            with pytest.raises(NotImplementedError, match="two weights"):
+                Dispatcher.convert_from_nx(H, edge_attrs={"weight": 1})
+        assert nx.triangles(view, backend="graphblas") == {0: 1, 1: 1, 2: 1}
+    weights = {"weight": 1}
+    for H in (D, D.to_undirected(), nx.subgraph_view(D), nx.path_graph(3).subgraph([0, 1])):
+        Dispatcher.convert_from_nx(H, edge_attrs=weights)
+
+
 def test_multigraph_declined_in_any_graph_argument():
     """`compose(G, H)` with a multigraph second: the first argument alone is not enough."""
     G = nx.Graph([(0, 1)])
@@ -321,7 +337,7 @@ def operands(name, build):
         return (G, H)
     if name in {"k_corona", "k_truss"}:
         return (G, 2)
-    if name == "ego_graph":
+    if name in {"bfs_tree", "ego_graph"}:
         return (G, 0)
     return (G,)
 
@@ -329,7 +345,7 @@ def operands(name, build):
 GRAPH_RETURNING = tuple(
     name for name in sorted(dispatcher_functions()) if _registered_algorithms[name]._returns_graph
 )
-KEEPS_NO_DATA = {"complement", "difference", "intersection", "symmetric_difference"}
+KEEPS_NO_DATA = {"bfs_tree", "complement", "difference", "intersection", "symmetric_difference"}
 KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA)
 
 
@@ -357,7 +373,7 @@ def test_a_name_whose_result_has_no_data_answers_any_graph(name):
         for warm in (False, True):
             args = operands(name, every_kind_of_data)
             if warm:
-                for graph in args:
+                for graph in (arg for arg in args if isinstance(arg, nx.Graph)):
                     nx.pagerank(graph, backend="graphblas")
             got = Dispatcher.convert_to_nx(_registered_algorithms[name](*args, backend="graphblas"))
             assert nx.utils.graphs_equal(got, expected)

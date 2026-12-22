@@ -296,3 +296,26 @@ def test_pagerank_reads_the_weights_this_call_asked_for(make, weight, warm):
         nx.pagerank(G, weight="weight", backend="graphblas")
     got = nx.pagerank(G, weight=weight, backend="graphblas")
     assert got == pytest.approx(nx.pagerank(make(), weight=weight))
+
+
+@pytest.mark.parametrize("native", [False, True])
+@pytest.mark.parametrize(
+    ("name", "kwargs"),
+    [
+        ("pagerank", {}),
+        ("google_matrix", {}),
+        ("hits", {}),
+        ("eigenvector_centrality", {"weight": "weight"}),
+        ("katz_centrality", {"weight": "weight"}),
+        ("constraint", {"weight": "weight"}),
+        ("effective_size", {"weight": "weight"}),
+        ("adjacency_matrix", {"dtype": np.float64}),
+    ],
+)
+def test_complex_weights_are_refused(name, kwargs, native):
+    """Not read as their real parts."""
+    G = nx.DiGraph([(0, 1, {"weight": 1 + 2j}), (1, 2, {"weight": 2}), (2, 0, {"weight": 1j})])
+    if native:
+        G = DiGraph.from_networkx(G, weight="weight")
+    with pytest.raises(TypeError, match="must be real numbers"):
+        getattr(nx, name)(G, backend="graphblas", **kwargs)

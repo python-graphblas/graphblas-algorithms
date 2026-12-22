@@ -90,15 +90,7 @@ def node_sets(G, labels):
     if len(labels) == 0:
         return
     order = np.argsort(labels, kind="stable")
-    keys = G._cacheit("keys_by_id", _keys_by_id, G)[order].tolist()
+    keys = G.keys_by_id()[order].tolist()
     changes = np.flatnonzero(np.diff(labels[order])) + 1
     for start, stop in pairwise([0, *changes.tolist(), len(labels)]):
         yield set(keys[start:stop])
-
-
-def _keys_by_id(G):
-    key_to_id = G._key_to_id
-    n = len(key_to_id)
-    keys = np.empty(n, object)
-    keys[np.fromiter(key_to_id.values(), np.int64, n)] = np.fromiter(key_to_id, object, n)
-    return keys
