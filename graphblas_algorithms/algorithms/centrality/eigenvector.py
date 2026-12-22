@@ -1,45 +1,70 @@
-from graphblas import Vector
+from graphblas import Vector, binary
 
-from .._helpers import is_converged, normalize
-from ..exceptions import ConvergenceFailure, GraphBlasAlgorithmException, PointlessConcept
+from .._helpers import as_graph, check_real, is_zero, normalize, step_change
+from ..exceptions import ConvergenceFailure, GraphBlasAlgorithmException
 
 __all__ = ["eigenvector_centrality"]
 
 
-def eigenvector_centrality(G, max_iter=100, tol=1.0e-6, nstart=None, name="eigenvector_centrality"):
+def eigenvector_centrality(G, max_iter=1000, tol=1e-6, nstart=None, name="eigenvector_centrality"):
     """How central each node is, if edges from central nodes are what makes a node central.
 
     Each value is proportional to the sum of the values at the start of the node's incoming edges,
-    times their weights. The result is a float Vector with an entry for every node, and its squares
-    add up to 1. Of several components, usually all but one end up near 0.
+    times their weights. Of several components, usually all but one end up near 0.
 
-    The search starts from `nstart`, a Vector, or from equal values. It stops when a step changes
-    the values by less than `n * tol` in total, and raises ConvergenceFailure if `max_iter` steps do
-    not get there, as is usual for a directed graph without cycles. Raises PointlessConcept if the
-    graph has no nodes.
+    Parameters
+    ----------
+    G : Graph, DiGraph or Matrix
+        A Matrix is read as a directed graph, `G[i, j]` the weight of the edge i -> j.
+    max_iter : int
+    tol : float or None
+        Stop when the absolute changes of all nodes in a step add up to less than this share of the
+        sum of the absolute values. None takes exactly `max_iter` steps.
+        Where paths are long, as on a road network, the values may then still be far off, as each
+        step changes little: give a smaller `tol` and more steps there.
+    nstart : Vector, optional
+        Where to start, a missing entry being 0. By default every node alike.
+
+    Returns
+    -------
+    Vector
+        A float for every node. Their squares add up to 1.
+
+    Raises
+    ------
+    ConvergenceFailure
+        If `max_iter` steps were not enough, as is usual for a directed graph without cycles. Its
+        `result` has the values so far. Also if negative weights cancel out until every value is 0.
     """
+    G = as_graph(G)
+    check_real(G._A, "The edge weights")
     N = len(G)
+    x = Vector(float, N, name=name)
     if N == 0:
-        raise PointlessConcept("cannot compute centrality for the null graph")
-    x = Vector(float, N, name="x")
+        return x
     if nstart is None:
         x << 1.0 / N
     else:
-        x << nstart
+        x[:] = 0.0
+        x(binary.plus) << nstart
         denom = x.reduce().get(0)  # why not use L2 norm?
         if denom == 0:
             raise GraphBlasAlgorithmException("initial vector cannot have all zero values")
         x *= 1.0 / denom
 
-    # Power iteration: make up to max_iter iterations
+    # Power iteration
     # `AT @ xprev` is many times faster than `xprev @ A`; see `pagerank`
     AT = G.get_property("AT")
     xprev = Vector(float, N, name="x_prev")
-    for _i in range(max_iter):
+    change = None
+    for _ in range(max_iter):
         xprev << x
         x += AT @ xprev
         normalize(x, "L2")
-        if is_converged(xprev, x, tol):  # sum(abs(xprev - x)) < N * tol
-            x.name = name
-            return x
-    raise ConvergenceFailure(max_iter)
+        if tol is not None:
+            change = step_change(xprev, x, tol)
+            if change < tol:
+                break
+    if (tol is None or change is not None and change < tol) and not is_zero(x):
+        return x
+    raise ConvergenceFailure(max_iter, change, x)
