@@ -3,9 +3,12 @@
 from graphblas import Matrix, Vector, binary
 
 from .._bfs import _adjacency
+from ..shortest_paths._hop_counts import equal_weight
+from ._betweenness_weighted import weighted_betweenness
 from .betweenness import (
     _BYTES_PER_PAIR,
     _EDGE_BYTES_PER_PAIR,
+    _WEIGHTED_BYTES_PER_PAIR,
     _add_dependencies,
     _add_edge_credit,
     _backward,
@@ -17,16 +20,19 @@ from .betweenness import (
 __all__ = ["betweenness_centrality_subset", "edge_betweenness_centrality_subset"]
 
 
-def betweenness_centrality_subset(G, sources, targets, *, chunksize="256 MiB"):
-    """Unnormalized, unweighted betweenness over the paths from `sources` to `targets`.
+def betweenness_centrality_subset(G, sources, targets, *, weighted=False, chunksize="256 MiB"):
+    """Unnormalized betweenness over the paths from `sources` to `targets`.
 
     For each node `v`, the sum over sources `s` and targets `t` of the fraction of shortest
     `s`-`t` paths that pass through `v`. `sources` is a list of node keys, a source listed
     twice counting twice; `targets` is a collection of node keys, keys `G` does not have
-    ignored. `chunksize` is as for `betweenness_centrality`.
+    ignored. `weighted` and `chunksize` are as for `betweenness_centrality`.
     """
     A, AT = _adjacency(G), _adjacency(G, transpose=True)
     targets = _indicator(G, targets)
+    if weighted and equal_weight(G) is None:
+        batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
+        return weighted_betweenness(G, batches, targets=targets)
     result = Vector(float, A.nrows, name="betweenness_centrality_subset")
     for batch in _batches(G, sources, chunksize, _BYTES_PER_PAIR):
         sigma, levels = _forward(A, batch)
@@ -35,19 +41,23 @@ def betweenness_centrality_subset(G, sources, targets, *, chunksize="256 MiB"):
     return result
 
 
-def edge_betweenness_centrality_subset(G, sources, targets, *, chunksize="256 MiB"):
-    """Unnormalized, unweighted edge betweenness over the paths from `sources` to `targets`.
+def edge_betweenness_centrality_subset(G, sources, targets, *, weighted=False, chunksize="256 MiB"):
+    """Unnormalized edge betweenness over the paths from `sources` to `targets`.
 
     A Matrix as `edge_betweenness_centrality` returns, an edge no counted path takes having no
-    entry or 0.0; `sources` and `targets` are as for `betweenness_centrality_subset`.
+    entry or 0.0; the arguments are as for `betweenness_centrality_subset`.
     """
     A, AT = _adjacency(G), _adjacency(G, transpose=True)
     targets = _indicator(G, targets)
-    result = Matrix(float, A.nrows, A.ncols, name="edge_betweenness_centrality_subset")
-    for batch in _batches(G, sources, chunksize, _EDGE_BYTES_PER_PAIR):
-        sigma, levels = _forward(A, batch)
-        _, W = _backward(sigma, levels, AT, targets=targets, edges=True)
-        _add_edge_credit(result, A, [_sources(batch, A.ncols), *levels[:-1]], W)
+    if weighted and equal_weight(G) is None:
+        batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
+        result = weighted_betweenness(G, batches, targets=targets, edges=True)
+    else:
+        result = Matrix(float, A.nrows, A.ncols, name="edge_betweenness_centrality_subset")
+        for batch in _batches(G, sources, chunksize, _EDGE_BYTES_PER_PAIR):
+            sigma, levels = _forward(A, batch)
+            _, W = _backward(sigma, levels, AT, targets=targets, edges=True)
+            _add_edge_credit(result, A, [_sources(batch, A.ncols), *levels[:-1]], W)
     if not G.is_directed():
         result << binary.plus(result | result.T)
     return result

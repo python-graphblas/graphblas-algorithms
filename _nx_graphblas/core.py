@@ -67,6 +67,7 @@ _ISOLATED = (
 
 _CHANGES = "A change to the graph while the result is being read is not noticed."
 
+_ZERO_CYCLES = "Infinite weights, and cycles of weight 0, are not supported."
 _ONE_PATH = "Where there are several shortest paths, the one returned may differ from NetworkX's."
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
@@ -80,8 +81,8 @@ _ADDITIONAL_DOCS = {
     ),
     "bellman_ford_path": _PATH_OVERFLOW,
     "bellman_ford_path_length": _PATH_OVERFLOW,
-    "betweenness_centrality": "``weight`` is not supported.",
-    "betweenness_centrality_subset": "``weight`` is not supported.",
+    "betweenness_centrality": _ZERO_CYCLES,
+    "betweenness_centrality_subset": _ZERO_CYCLES,
     "bfs_edges": (
         "Where a node could have several parents, the first of them in node order is used, so the\n"
         "tree and the order of its edges may differ from NetworkX's. With ``sort_neighbors`` both\n"
@@ -109,10 +110,10 @@ _ADDITIONAL_DOCS = {
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _USEBOUNDS,
     "edge_betweenness_centrality": (
-        "``weight`` is not supported. The edges may come in a different order from ``G.edges()``."
+        _ZERO_CYCLES + "\nThe edges may come in a different order from ``G.edges()``."
     ),
     "edge_betweenness_centrality_subset": (
-        "``weight`` is not supported. Each edge's score is its share of the shortest paths, which\n"
+        _ZERO_CYCLES + "\nEach edge's score is its share of the shortest paths, which\n"
         "NetworkX sometimes splits equally among a node's edges."
     ),
     "edge_bfs": (
@@ -134,7 +135,6 @@ _ADDITIONAL_DOCS = {
     "eulerian_path": "Returns a path that may differ from NetworkX's.",
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
-    "group_closeness_centrality": "``weight`` is not supported.",
     "harmonic_centrality": _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"

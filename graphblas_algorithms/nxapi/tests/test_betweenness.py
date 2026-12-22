@@ -1,4 +1,4 @@
-"""Unweighted betweenness of nodes and edges against NetworkX."""
+"""Betweenness of nodes and edges by number of edges, against NetworkX."""
 
 import random
 

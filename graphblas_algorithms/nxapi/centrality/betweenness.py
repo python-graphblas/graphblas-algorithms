@@ -6,31 +6,47 @@ from networkx.utils import create_py_random_state
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import unsupported
+from ..exception import NetworkXUnbounded
 
 __all__ = ["betweenness_centrality", "edge_betweenness_centrality"]
 
 
-@unsupported("weight")
 def betweenness_centrality(
     G, k=None, normalized=True, weight=None, endpoints=False, seed=None, *, chunksize="256 MiB"
 ):
-    G = to_graph(G)
+    G = to_graph(G, weight=weight)
     # NetworkX draws nothing when `k` is every node, though it does for edges.
     sources = None if k is None or k == len(G) else _sample(G, k, seed)
-    result = algorithms.betweenness_centrality(G, sources, endpoints=endpoints, chunksize=chunksize)
+    result = _by_weight(
+        algorithms.betweenness_centrality,
+        G,
+        sources,
+        weight,
+        endpoints=endpoints,
+        chunksize=chunksize,
+    )
     result = _rescale(G, result, normalized, endpoints, sources)
     return G.vector_to_nodemap(result, fill_value=0.0)
 
 
-@unsupported("weight")
 def edge_betweenness_centrality(
     G, k=None, normalized=True, weight=None, seed=None, *, chunksize="256 MiB"
 ):
-    G = to_graph(G)
+    G = to_graph(G, weight=weight)
     sources = None if k is None else _sample(G, k, seed)
-    result = algorithms.edge_betweenness_centrality(G, sources, chunksize=chunksize)
+    result = _by_weight(
+        algorithms.edge_betweenness_centrality, G, sources, weight, chunksize=chunksize
+    )
     return _edge_dict(G, _rescale(G, result, normalized, sources=sources))
+
+
+def _by_weight(func, G, *args, **kwargs):
+    """`func` by weight unless `weight`, the last of `args`, is None."""
+    *args, weight = args
+    try:
+        return func(G, *args, weighted=weight is not None, **kwargs)
+    except algorithms.exceptions.Unbounded as e:
+        raise NetworkXUnbounded("Negative cycle detected.") from e
 
 
 def _sample(G, k, seed):
