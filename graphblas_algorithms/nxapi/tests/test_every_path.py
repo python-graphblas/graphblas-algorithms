@@ -62,7 +62,7 @@ def test_a_self_loop_is_on_a_shortest_path_if_it_weighs_nothing():
     for weight, want in ((0.1, []), (0.0, [0])):
         G = nx.Graph()
         G.add_edge(0, 0, weight=weight)
-        G.add_node(1)
+        G.add_edge(1, 1, weight=0.7)
         H = ga.Graph.from_networkx(G, weight="weight")
         for name in ("dijkstra", "bellman_ford"):
             func = getattr(nx, f"{name}_predecessor_and_distance")
