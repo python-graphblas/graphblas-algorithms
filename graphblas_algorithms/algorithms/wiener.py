@@ -5,7 +5,7 @@ import math
 from graphblas import binary, monoid
 from graphblas.semiring import plus_times
 
-from ._bfs import _bfs_plain
+from ._bfs import walk
 from ._helpers import _ADVICE, undirected_degrees
 from .exceptions import PointlessConcept
 from .shortest_paths._distance_batches import distance_batches
@@ -75,9 +75,8 @@ def _connected(G):
     n = len(G)
     if n == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
-    source = next(iter(G))
-    directions = (False, True) if G.is_directed() else (False,)
-    return all(_bfs_plain(G, source, transpose=t).nvals == n for t in directions)
+    directions = ("out", "in") if G.is_directed() else ("out",)
+    return all(walk(G, [0], direction=direction)[0].nvals == n for direction in directions)
 
 
 def _total(G, term):
