@@ -1,6 +1,6 @@
 from graphblas import Vector
 
-from .._helpers import is_converged, normalize
+from .._helpers import as_graph, is_converged, normalize
 from ..exceptions import ConvergenceFailure
 
 __all__ = ["hits"]
@@ -19,6 +19,7 @@ def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True):
     the greatest hub score to 1. The search stops when a step changes the hub scores by less than
     `tol` in total, and raises ConvergenceFailure if `max_iter` steps do not get there.
     """
+    G = as_graph(G)
     N = len(G)
     h = Vector(float, N, name="h")
     a = Vector(float, N, name="a")

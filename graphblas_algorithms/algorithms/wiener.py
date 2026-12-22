@@ -5,7 +5,7 @@ import math
 from graphblas import binary, monoid
 from graphblas.semiring import plus_times
 
-from ._helpers import _ADVICE, undirected_degrees
+from ._helpers import _ADVICE, as_undirected_graph, undirected_degrees
 from .shortest_paths._distance_batches import distance_batches, every_pair_has_a_length
 from .shortest_paths._hop_counts import equal_weight, hop_counts, total_hops
 
@@ -53,6 +53,7 @@ def schultz_index(G):
     A degree counts edges, a self-loop twice, however the lengths are measured, as NetworkX
     counts it. Infinite unless the graph is connected.
     """
+    G = as_undirected_graph(G)
     if not every_pair_has_a_length(G):
         return math.inf
     # The lengths are symmetric, so each of the two terms sums to the same.
@@ -65,6 +66,7 @@ def gutman_index(G):
 
     Degrees as for `schultz_index`. Infinite unless the graph is connected.
     """
+    G = as_undirected_graph(G)
     if not every_pair_has_a_length(G):
         return math.inf
     degrees = undirected_degrees(G)

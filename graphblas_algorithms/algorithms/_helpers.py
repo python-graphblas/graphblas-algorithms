@@ -1,4 +1,4 @@
-from graphblas import Matrix, binary, dtypes, monoid, select, unary
+from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
 from graphblas.core.matrix import TransposedMatrix
 from graphblas.core.utils import output_type
 
@@ -157,6 +157,12 @@ def as_set(S):
     False in a BOOL Vector is for a node not in the set, as in `(core_number(G) >= 3).new()`. Any
     other value, a distance of 0 for one, is for a node in it. `S` may be a Matrix of many sets.
     """
-    if S is None or S.dtype != dtypes.BOOL:
+    if S is None:
+        return S
+    if output_type(S) not in {Vector, Matrix, TransposedMatrix}:
+        raise TypeError(
+            f"Expected a set of nodes as a Vector, G.list_to_vector(nodes); got {type(S)}"
+        )
+    if S.dtype != dtypes.BOOL:
         return S
     return select.valuene(S, False).new()  # not a mask, which `S.T` does not have

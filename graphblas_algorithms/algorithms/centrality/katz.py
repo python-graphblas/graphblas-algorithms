@@ -2,7 +2,7 @@ from graphblas import Scalar, Vector, binary
 from graphblas.core.utils import output_type
 from graphblas.semiring import plus_second, plus_times
 
-from .._helpers import is_converged, normalize
+from .._helpers import as_graph, is_converged, normalize
 from ..exceptions import ConvergenceFailure, GraphBlasAlgorithmException
 
 __all__ = ["katz_centrality"]
@@ -29,6 +29,7 @@ def katz_centrality(
     by less than `n * tol` in total. It raises ConvergenceFailure if `max_iter` steps do not get
     there. No number of steps will if `alpha` is above 1 over the greatest eigenvalue of `A`.
     """
+    G = as_graph(G)
     N = len(G)
     if N == 0:
         return Vector(float, name=name)

@@ -5,6 +5,7 @@ from graphblas import Matrix, Vector, binary
 from graphblas.semiring import any_first, any_second, plus_first, plus_pair
 
 from ._bfs import walk
+from ._helpers import as_undirected_graph
 from .shortest_paths._distance_batches import distance_batches
 
 __all__ = [
@@ -143,16 +144,19 @@ def jaccard_coefficient(G, u, v):
 
 def resource_allocation_index(G, u, v):
     """The sum of 1 / degree over the common neighbors."""
+    G = as_undirected_graph(G, values=False)
     return _pair_sums(G, u, v, _inverse(G, "inverse_degrees", np.asarray))
 
 
 def adamic_adar_index(G, u, v):
     """The sum of 1 / log(degree) over the common neighbors; inf where one has degree 1."""
+    G = as_undirected_graph(G, values=False)
     return _pair_sums(G, u, v, _inverse(G, "inverse_log_degrees", np.log))
 
 
 def preferential_attachment(G, u, v):
     """The product of the two degrees."""
+    G = as_undirected_graph(G, values=False)
     degrees = _degrees(G)
     return degrees[u] * degrees[v]
 
@@ -163,6 +167,7 @@ def common_neighbor_centrality(G, u, v, alpha=0.8):
     The number of common neighbors alone, as integers, when `alpha` is 1. A pair of one node
     has no meaningful score.
     """
+    G = as_undirected_graph(G, values=False)
     shared = _pair_sums(G, u, v)
     if alpha == 1:
         return shared
@@ -192,6 +197,7 @@ def cn_soundarajan_hopcroft(G, u, v, within):
 
 def ra_index_soundarajan_hopcroft(G, u, v, within):
     """The sum of 1 / degree over the common neighbors in the same community as both."""
+    G = as_undirected_graph(G, values=False)
     return _pair_sums(G, u, v, _inverse(G, "inverse_degrees", np.asarray), A=within)
 
 

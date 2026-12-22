@@ -4,7 +4,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, monoid
 from graphblas.semiring import plus_pair, plus_second, plus_times
 
-from ._helpers import checked_sum_type, float_type, undirected_degrees
+from ._helpers import as_graph, checked_sum_type, float_type, undirected_degrees
 
 __all__ = [
     "attribute_assortativity_coefficient",
@@ -63,6 +63,7 @@ def average_neighbor_degree(G, source="out", target="out", *, weighted=False, ma
     which of their degrees. With `weighted`, a neighbor counts in proportion to the weight of the
     edge to it; its own degree is still a number of edges. A missing entry is 0.
     """
+    G = as_graph(G, values=weighted)
     totals = _neighbor_degrees(G, source, target, weighted=weighted)
     counts = _degrees(G, source, weighted=weighted).select("!=", 0)
     return binary.truediv(totals & counts).new(mask=mask, name="average_neighbor_degree")
@@ -77,6 +78,7 @@ def average_degree_connectivity(G, source="in+out", target="in+out", *, weighted
     "in", and otherwise the successors. With `weighted`, a neighbor counts in proportion to the
     weight of the edge to it, but `k` and its own degree are still numbers of edges.
     """
+    G = as_graph(G, values=weighted)
     k = _degrees(G, source).to_dense(fill_value=0)
     neighbors = "in" if source == "in" else "out"
     totals = _neighbor_degrees(G, neighbors, target, weighted=weighted).to_dense(fill_value=0)
@@ -143,6 +145,7 @@ def degree_mixing(G, x="out", y="in", *, weighted=False, nodes=None):
     edge counts once in each direction, and a self-loop once. With `nodes`, count only the edges
     between them.
     """
+    G = as_graph(G, values=weighted)
     ids = np.arange(len(G)) if nodes is None else G.list_to_ids(nodes)
     kinds = [x, y] if G.is_directed() and x != y else [x]
     degrees = [_degrees(G, kind, weighted=weighted).to_dense(fill_value=0)[ids] for kind in kinds]

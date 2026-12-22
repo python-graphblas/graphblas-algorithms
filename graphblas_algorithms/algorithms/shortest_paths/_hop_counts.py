@@ -26,7 +26,7 @@ def equal_weight(G):
 
     Then a length is that number times a number of steps. It is 1 on an unweighted graph.
     """
-    if G._A.nvals == 0:
+    if G._weight is None or G._A.nvals == 0:
         return 1
     if not G.get_property("is_iso"):
         return None

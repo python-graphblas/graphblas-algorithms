@@ -1,7 +1,7 @@
 from graphblas import binary, select
 from graphblas.semiring import any_pair
 
-from ._helpers import as_set
+from ._helpers import as_graph, as_set
 
 __all__ = ["edge_boundary", "node_boundary"]
 
@@ -14,6 +14,7 @@ def edge_boundary(G, S, T=None, *, is_weighted=False):
     ends in both sets. Only the edges out of `S` appear for a directed graph; as in NetworkX, those
     out of a node in both sets may end in either.
     """
+    G = as_graph(G, values=is_weighted)
     S, T = as_set(S), as_set(T)
     if T is None:
         T = (~S.S).new()

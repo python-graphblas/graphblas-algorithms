@@ -1,6 +1,8 @@
 from graphblas import binary, dtypes, monoid, select, unary
 from graphblas.semiring import any_times, plus_times
 
+from ._helpers import as_graph
+
 __all__ = ["constraint", "effective_size", "mutual_weight"]
 
 
@@ -9,6 +11,7 @@ def mutual_weight(G, u, v):
 
     An edge or node that is not there adds 0. So an undirected edge's weight counts twice.
     """
+    G = as_graph(G)
     key_to_id = G._key_to_id
     if u not in key_to_id or v not in key_to_id:
         return 0

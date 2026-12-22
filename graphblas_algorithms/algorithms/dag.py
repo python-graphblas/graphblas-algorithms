@@ -3,7 +3,7 @@ from graphblas import Vector
 from graphblas.semiring import max_plus, plus_pair
 
 from ._bfs import walk
-from ._helpers import checked_sum_type
+from ._helpers import as_graph, checked_sum_type
 from .exceptions import Unbounded
 from .shortest_paths.unweighted import single_source_shortest_path_length
 
@@ -141,6 +141,7 @@ def dag_longest_path_lengths(G):
     A path may start anywhere, and a node alone is a path of weight 0. Raises Unbounded if the
     graph has a cycle.
     """
+    G = as_graph(G)
     generation, length = _peel(G, checked_sum_type(G, "path"))
     if (generation < 0).any():
         raise Unbounded("The graph has a cycle.")
@@ -152,6 +153,7 @@ def dag_longest_path(G):
 
     Raises Unbounded if the graph has a cycle.
     """
+    G = as_graph(G)
     length = dag_longest_path_lengths(G).to_dense()
     if len(length) == 0:
         return []
