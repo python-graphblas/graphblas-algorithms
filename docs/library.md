@@ -122,12 +122,15 @@ leave the 2-core:
 
 Or take results elsewhere:
 
-| You want                       | Use                                                    |
-| ------------------------------ | ------------------------------------------------------ |
-| NumPy arrays                   | `v.to_dense(fill_value=0)`, or `v.to_coo()`            |
-| a value for each node, by name | `G.vector_to_nodemap(v)`, which acts like a dictionary |
-| a SciPy sparse array           | `gb.io.to_scipy_sparse(G.matrix)`                      |
-| a pandas `Series`, by name     | `pd.Series(dict(G.vector_to_nodemap(v)))`              |
+| You want                          | Use                                         |
+| --------------------------------- | ------------------------------------------- |
+| NumPy arrays                      | `v.to_dense(fill_value=0)`, or `v.to_coo()` |
+| a dictionary by name              | `G.vector_to_dict(v)`                       |
+| a pandas `Series` by name         | `pd.Series(G.vector_to_dict(v))`            |
+| a new column for a table of nodes | `df["name"].map(G.vector_to_dict(v))`       |
+| the edges of a graph, as arrays   | `G.matrix.to_coo()`                         |
+| a pandas table of the edges       | `nx.to_pandas_edgelist(G)`                  |
+| a SciPy sparse array of them      | `nx.to_scipy_sparse_array(G)`               |
 
 Other results are what you would expect: a number, `True` or `False`, or another graph.
 
@@ -146,8 +149,8 @@ graph it came from.
 
 ## Names for nodes
 
-Algorithms take and return node numbers unless the graph has names. List them in node order, as above, and
-arguments such as a source node are then names too:
+`from_edges` makes a graph with names. With `from_coo` or a matrix, list them in node order as
+`id_to_key`. An argument such as a source node is then a name:
 
 ```pycon
 >>> G = ga.DiGraph(A, id_to_key=["ann", "bob", "cat", "dan"])

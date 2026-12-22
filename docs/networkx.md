@@ -88,7 +88,7 @@ Other ways to a graph:
 | You have             | Use                                                                               |
 | -------------------- | --------------------------------------------------------------------------------- |
 | a pandas edge list   | `ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])`                 |
-| a SciPy sparse array | `ga.DiGraph(gb.io.from_scipy_sparse(S))`                                          |
+| a SciPy sparse array | `ga.DiGraph(gb.io.from_scipy_sparse(S.tocsr()))`                                  |
 | a Matrix Market file | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                           |
 | an `nx.Graph`        | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph` |
 
@@ -109,6 +109,9 @@ iterates like the dictionary NetworkX returns. Ask for the vector, or for a real
 >>> type(dict(centrality))
 <class 'dict'>
 ```
+
+pandas takes the result as it is: `pd.Series(centrality)`, or `df["name"].map(centrality)` for a new
+column. `json.dumps` wants `dict(centrality)`.
 
 A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX graph:
 
