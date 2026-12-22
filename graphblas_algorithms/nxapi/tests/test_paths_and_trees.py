@@ -206,9 +206,11 @@ def test_calls_a_conversion_is_not_worth():
     """NetworkX keeps these for its own graphs, unless `backend=` asks for this one."""
     G = nx.path_graph(5, create_using=nx.DiGraph)
     assert Dispatcher.should_run("bfs_labeled_edges", (G, 0), {}) is not True
-    for name in ("bidirectional_dijkstra", "has_path", "shortest_path"):
+    for name in ("bidirectional_dijkstra", "has_path", "shortest_path", "shortest_path_length"):
         assert Dispatcher.should_run(name, (G, 0, 3), {}) is not True
+    # NetworkX searches much of the graph for these
     options = {"weight": "weight", "method": "bellman-ford"}
     assert Dispatcher.should_run("shortest_path", (G, 0, 3), options) is True
+    assert Dispatcher.should_run("shortest_path_length", (G, 0, 3), {"weight": "weight"}) is True
     assert Dispatcher.should_run("shortest_path", (G, 0), {}) is True
     assert nx.shortest_path(G, 0, 3, backend="graphblas") == [0, 1, 2, 3]
