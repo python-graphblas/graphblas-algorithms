@@ -80,6 +80,15 @@ def test_absent_nodes(pair):
     for G in pair:
         with pytest.raises(nx.NetworkXError, match="The node x is not in the"):
             G.neighbors("x")
+        assert not G.has_edge("x", 3)
+        assert G.number_of_edges(3, "x") == 0
+        with pytest.raises(KeyError):
+            G.number_of_edges("x", 3)
+        for u, v in [([], 3), (3, [])]:
+            with pytest.raises(TypeError):
+                G.has_edge(u, v)
+            with pytest.raises(TypeError):
+                G.number_of_edges(u, v)
 
 
 def test_copies(pair):

@@ -193,7 +193,7 @@ class Graph:
             nodes = self
         elif nodes in self:
             nodes = [nodes]
-        ids = sorted({self._key_to_id[node] for node in nodes if node in self})
+        ids = sorted({self._key_to_id[node] for node in nodes if node in self._key_to_id})
         rows = np.array(ids, np.uint64)
         A = self._A[rows, rows].new()
         rv = type(self)(A, key_to_id=self.renumber_key_to_id(ids), weight=self._weight)
@@ -204,10 +204,14 @@ class Graph:
         return n in self
 
     def has_edge(self, u, v):
-        return u in self and v in self and (self._key_to_id[u], self._key_to_id[v]) in self._A
+        try:
+            return (self._key_to_id[u], self._key_to_id[v]) in self._A
+        except KeyError:
+            return False
 
     def number_of_edges(self, u=None, v=None):
         if u is not None:
+            self._key_to_id[u]  # the KeyError of an absent node
             return int(self.has_edge(u, v))
         if self.is_directed():
             return self._A.nvals
