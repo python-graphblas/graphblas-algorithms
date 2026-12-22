@@ -177,6 +177,9 @@ A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX g
 ['dan', 'eve']
 ```
 
+Where NetworkX returns a view, such as from `nx.induced_subgraph(C, nodes)` or `nx.to_undirected(C)`, you
+get a new graph.
+
 For pandas or SciPy, use `nx.to_pandas_edgelist(C)` or `nx.to_scipy_sparse_array(C)`, which make no
 `nx.Graph`.
 
