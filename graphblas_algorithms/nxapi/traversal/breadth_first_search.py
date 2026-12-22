@@ -1,6 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
+from .._utils import one_search, should_run
 from ..exception import NetworkXError
 
 __all__ = [
@@ -47,6 +48,7 @@ def bfs_tree(G, source, reverse=False, depth_limit=None, sort_neighbors=None):
     )
 
 
+@should_run(one_search)
 def bfs_labeled_edges(G, sources):
     G = to_graph(G)
     if sources in G:
