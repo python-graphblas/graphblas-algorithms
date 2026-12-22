@@ -605,11 +605,13 @@ class DiGraph(Graph):
     def to_undirected(self, reciprocal=False, as_view=False, *, name=None):
         if as_view:
             raise NotImplementedError("`as_view=True` is not implemented in `G.to_undirected`")
+        # Edges in both directions may hold different values. As in NetworkX, the edge out of the
+        # later node wins, so take the lower triangle's value first and mirror the result.
         A = self._A
-        if reciprocal:
-            B = binary.any(A & A.T).new(name=name)
-        else:
-            B = binary.any(A | A.T).new(name=name)
+        L = select.tril(A).new()
+        U = select.triu(A).new()
+        B = binary.first(L & U.T if reciprocal else L | U.T).new()
+        B = binary.any(B | B.T).new(name=name)
         # NetworkX keeps the edge data and the graph attributes here.
         rv = Graph(B, key_to_id=self._key_to_id, weight=self._weight)
         rv.graph.update(deepcopy(self.graph))
