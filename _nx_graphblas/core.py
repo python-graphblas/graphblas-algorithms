@@ -16,6 +16,7 @@ _BACKEND_METHODS = {"convert_from_nx", "convert_to_nx", "on_start_tests", "can_r
 _NOT_EXTRA = {
     ("adjacency_matrix", "format"),
     ("closeness_centrality", "sp"),
+    ("from_numpy_array", "nonedge"),
     ("hits", "method"),
     ("rich_club_coefficient", "n_samples"),
 }
@@ -83,6 +84,12 @@ _NATIVE_DATA = (
 
 def _join(*notes):
     return "\n\n".join(notes)
+
+
+_MAKES_A_GRAPH = (
+    "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph. Edge values "
+    "must be numbers."
+)
 
 
 _CONTRACTED = _join(
@@ -186,6 +193,10 @@ _ADDITIONAL_DOCS = {
     "floyd_warshall_predecessor_and_distance": (
         "Among several shortest paths, the one the predecessors follow may differ from NetworkX's."
     ),
+    "from_biadjacency_matrix": _MAKES_A_GRAPH,
+    "from_numpy_array": _MAKES_A_GRAPH,
+    "from_pandas_edgelist": _join(_MAKES_A_GRAPH, "Several edge attributes are not supported."),
+    "from_scipy_sparse_array": _MAKES_A_GRAPH,
     "full_join": _join(
         _EDGE_DATA, "If either graph has edge data, all edges without it get the value 1."
     ),

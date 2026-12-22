@@ -3,8 +3,11 @@ import inspect
 from itertools import pairwise
 from math import ceil
 
+from graphblas import binary
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.components._labels import largest_piece
+from graphblas_algorithms.classes.digraph import DiGraph
 from graphblas_algorithms.classes.graph import Graph
 from graphblas_algorithms.utils import normalize_chunksize
 
@@ -257,3 +260,33 @@ def nbunch_keys(G, nbunch, *, unique=False):
         if present:
             keys.append(node)
     return list(dict.fromkeys(keys)) if unique else keys
+
+
+def class_to_make(create_using):
+    """`Graph` or `DiGraph`, whichever a function that makes a graph is asked for."""
+    import networkx as nx
+
+    if create_using is None or create_using in (nx.Graph, Graph):
+        return Graph
+    if create_using in (nx.DiGraph, DiGraph):
+        return DiGraph
+    raise NotImplementedError(
+        f"Pass the class `nx.Graph` or `nx.DiGraph` as `create_using`, not {create_using!r}. There "
+        "are no multigraphs here, and a graph that is given cannot be filled"
+    )
+
+
+def make_graph(constructor, source, target, values, *, weight, **kwargs):
+    """Call `Graph.from_coo` or its like, where the last of several equal edges counts.
+
+    `values` are those of the edge attribute `weight`; if they are None, the edges have no data.
+    """
+    if values is not None:
+        if weight is None:
+            raise NotImplementedError("Pass the name of the edge attribute, not None")
+        kwargs.update(values=values, weight=weight, dup_op=binary.second)
+    try:
+        return constructor(source, target, **kwargs)
+    except (TypeError, ValueError) as exc:
+        # A label that is missing, or a value that is not a number: NetworkX may take them.
+        raise NotImplementedError(str(exc)) from exc

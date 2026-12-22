@@ -38,7 +38,8 @@ If the nodes in your file are already numbered from 0, use `from_coo`, which is 
 
 `from_edges` also takes the columns of a pandas `DataFrame`:
 `ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])`. Its labels may be names, or ids that
-are not row numbers. If some nodes have no edge, list all of the nodes with `nodes=`.
+are not row numbers. If some nodes have no edge, list all of the nodes with `nodes=`. If you know
+`nx.from_pandas_edgelist`, it can make [the same graph](networkx.md#without-a-networkx-graph).
 
 ## Graphs
 
