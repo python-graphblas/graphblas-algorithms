@@ -1,5 +1,6 @@
+from collections import defaultdict
 from collections.abc import Mapping
-from itertools import chain
+from itertools import chain, count
 
 import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
@@ -35,6 +36,18 @@ class IdLabels(Mapping):
         return super().__eq__(other)
 
 
+def _label_list(labels):
+    """A list of our own, of Python objects.
+
+    A caller may change theirs, and a pandas Series looks labels up by its index, not by position.
+    """
+    if isinstance(labels, np.ndarray) and labels.dtype.kind not in "mM":
+        return labels.tolist()  # which would turn dates into integers
+    if hasattr(labels, "to_pylist"):  # PyArrow's, whose items are objects of its own
+        return labels.to_pylist()
+    return list(labels)
+
+
 def label_rows(n, key_to_id, id_to_key):
     """`(key_to_id, id_to_key)` for `n` nodes; the second is None when it can wait.
 
@@ -54,17 +67,13 @@ def label_rows(n, key_to_id, id_to_key):
         return in_order, None
     if id_to_key is None:
         return IdLabels(n), None
-    # A list of our own: a caller may change theirs, and a pandas Series looks labels up by its
-    # index, not by position. `tolist` turns NumPy's scalars into Python's, except for dates.
-    if isinstance(id_to_key, np.ndarray) and id_to_key.dtype.kind not in "mM":
-        id_to_key = id_to_key.tolist()
-    else:
-        id_to_key = list(id_to_key)
+    id_to_key = _label_list(id_to_key)
     if len(id_to_key) != n:
         raise ValueError(f"id_to_key has {len(id_to_key)} labels for {n} nodes")
     key_to_id = dict(zip(id_to_key, range(n), strict=True))
     if len(key_to_id) != n:
-        raise ValueError("id_to_key has the same label more than once")
+        twice = next(key for i, key in enumerate(id_to_key) if key_to_id[key] != i)
+        raise ValueError(f"The label {twice!r} is given to more than one node")
     return key_to_id, id_to_key
 
 
@@ -272,7 +281,10 @@ def _row_numbers(ids, name):
         )
     if ids.size:
         if ids.dtype.kind not in "iu":
-            raise TypeError(f"{name} must hold row numbers, which are integers; got {ids.dtype}")
+            raise TypeError(
+                f"{name} must hold row numbers, which are integers; got {ids.dtype}. To give the "
+                "nodes' labels, use `from_edges`"
+            )
         if ids.min() < 0:
             raise ValueError(f"{name} has a negative row number: {ids.min()}")
     return ids.astype(np.uint64, copy=False)
@@ -352,6 +364,59 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
         # The two halves share only the diagonal, where they are the same.
         A = binary.first(U | U.T).new()
     return cls(A, id_to_key=id_to_key, assume_symmetric=True, **kwargs)
+
+
+def _is_missing(label):
+    try:
+        if label != label:  # noqa: PLR0124 (NaN is not equal to itself)
+            return True
+    except TypeError:  # pandas.NA cannot say
+        return True
+    return label is None
+
+
+def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **kwargs):
+    """Build a graph from edges between labeled nodes, edge `k` joining `source[k]` and `target[k]`.
+
+    The labels may be names or numbers, such as two columns of a DataFrame. If they are row
+    numbers already, `from_coo` is faster.
+
+    Parameters
+    ----------
+    source, target : sequence of labels
+        An undirected graph needs each edge in one direction only, whichever it is.
+    values : array or scalar, optional
+        The weight of each edge; bools count as 0 and 1. Without it the graph is unweighted.
+    nodes : sequence of labels, optional
+        Every node, in the order of the rows. By default the nodes that have an edge, in the order
+        they first appear.
+    dup_op : BinaryOp, optional
+        Combines the values of an edge that is given more than once, as in `from_coo`. By default
+        it is an error if they differ.
+    **kwargs
+        As for the class: `weight` and graph attributes.
+    """
+    source, target = _label_list(source), _label_list(target)
+    if len(source) != len(target):
+        raise ValueError(f"There are {len(source)} sources and {len(target)} targets")
+    # Source and target in turn, which numbers the nodes in the order NetworkX adds them.
+    ends = chain.from_iterable(zip(source, target, strict=True))
+    if nodes is None:
+        key_to_id = defaultdict(count().__next__)
+    else:
+        nodes = _label_list(nodes)
+        key_to_id, _ = label_rows(len(nodes), None, nodes)
+    try:
+        ids = np.fromiter(map(key_to_id.__getitem__, ends), np.uint64, 2 * len(source))
+    except KeyError as exc:
+        raise ValueError(f"An edge has the node {exc.args[0]!r}, which is not in `nodes`") from None
+    if any(map(_is_missing, key_to_id)):
+        for name, labels in [("nodes", nodes or ()), ("source", source), ("target", target)]:
+            for k, label in enumerate(labels):
+                if _is_missing(label):
+                    raise ValueError(f"{name} has no label at position {k}: {label!r}")
+    key_to_id = dict(key_to_id)  # one that looking up a node does not add to
+    return cls.from_coo(ids[::2], ids[1::2], values, key_to_id=key_to_id, dup_op=dup_op, **kwargs)
 
 
 ##############
