@@ -4,6 +4,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.exceptions import NoPath, PointlessConcept
 from graphblas_algorithms.classes.digraph import to_graph
 
+from ._utils import often_stops_early, should_run
 from .exception import NetworkXError, NetworkXPointlessConcept
 
 __all__ = [
@@ -22,14 +23,17 @@ def _call(func, G, *args):
         raise NetworkXPointlessConcept(*e.args) from e
 
 
+@should_run(often_stops_early)
 def is_eulerian(G):
     return _call(algorithms.is_eulerian, to_graph(G))
 
 
+@should_run(often_stops_early)
 def has_eulerian_path(G, source=None):
     return _call(algorithms.has_eulerian_path, to_graph(G), source)
 
 
+@should_run(often_stops_early)
 def is_semieulerian(G):
     return _call(algorithms.is_semieulerian, to_graph(G))
 
