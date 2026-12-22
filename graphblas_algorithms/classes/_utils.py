@@ -6,25 +6,25 @@ from graphblas import Matrix, Vector, binary, dtypes, monoid, unary
 from ._properties import ALIASES, compute_property
 
 
-class _Preserve:
-    """The value of `weight` that means "whatever values this graph already carries".
+class _Sentinel:
+    """A value for an argument that names an edge attribute, where any object could be a name."""
 
-    Also the default of `Graph(A)`, whose values are the attribute "weight" unless `A` is BOOL,
-    and of `to_networkx`'s `edge_attribute`: the name those values were read from.
-    """
-
-    __slots__ = ()
+    def __init__(self, name):
+        self._name = name
 
     def __repr__(self):
-        return "PRESERVE"
+        return self._name
 
 
-PRESERVE = _Preserve()
+# In this package's calls: whatever values the graph holds
+PRESERVE = _Sentinel("PRESERVE")
+# The default of a public argument, whose docstring says what it stands for
+AUTO = _Sentinel("AUTO")
 
 
 def edge_values(A, weight):
     """`A` and the name of the edge attribute its values are, for a graph made with `weight`."""
-    if weight is PRESERVE:
+    if weight is AUTO:
         return A, None if A.dtype == dtypes.BOOL else "weight"
     if weight is not None and A.dtype == dtypes.BOOL:
         # NetworkX adds bools as 0 and 1; GraphBLAS has no sum of them.
@@ -327,7 +327,7 @@ def matrix_to_nodenodemap(self, A, *, fill_value=None, values_are_keys=False):
     return NodeNodeMap(A, rows)
 
 
-def to_networkx(self, edge_attribute=PRESERVE):
+def to_networkx(self, edge_attribute=AUTO):
     """Materialize as a NetworkX graph.
 
     The values are written under `edge_attribute`, by default the attribute they were read
@@ -335,7 +335,7 @@ def to_networkx(self, edge_attribute=PRESERVE):
     """
     import networkx as nx
 
-    if edge_attribute is PRESERVE:
+    if edge_attribute is AUTO:
         edge_attribute = self._weight
     if self.is_directed():
         G = nx.DiGraph()

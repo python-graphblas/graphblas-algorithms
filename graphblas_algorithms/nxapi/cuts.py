@@ -19,11 +19,10 @@ __all__ = [
 
 
 def cut_size(G, S, T=None, weight=None):
-    is_multigraph = G.is_multigraph()
     G = to_graph(G, weight=weight)
     S = G.set_to_vector(S, ignore_extra=True)
     T = G.set_to_vector(T, ignore_extra=True)
-    return algorithms.cut_size(G, S, T, is_weighted=is_multigraph or weight is not None)
+    return algorithms.cut_size(G, S, T, is_weighted=weight is not None)
 
 
 def _counts(G, nbunch):
@@ -36,29 +35,25 @@ def _counts(G, nbunch):
 
 
 def volume(G, S, weight=None):
-    is_multigraph = G.is_multigraph()
     G = to_graph(G, weight=weight)
-    return algorithms.volume(G, _counts(G, S), weighted=is_multigraph or weight is not None)
+    return algorithms.volume(G, _counts(G, S), weighted=weight is not None)
 
 
 def normalized_cut_size(G, S, T=None, weight=None):
-    is_multigraph = G.is_multigraph()
     G = to_graph(G, weight=weight)
     S = _counts(G, S)
     T = (~S.S).new() if T is None else _counts(G, T)
-    return algorithms.normalized_cut_size(G, S, T, is_weighted=is_multigraph or weight is not None)
+    return algorithms.normalized_cut_size(G, S, T, is_weighted=weight is not None)
 
 
 def conductance(G, S, T=None, weight=None):
-    is_multigraph = G.is_multigraph()
     G = to_graph(G, weight=weight)
     S = _counts(G, S)
     T = (~S.S).new() if T is None else _counts(G, T)
-    return algorithms.conductance(G, S, T, is_weighted=is_multigraph or weight is not None)
+    return algorithms.conductance(G, S, T, is_weighted=weight is not None)
 
 
 def edge_expansion(G, S, T=None, weight=None):
-    is_multigraph = G.is_multigraph()
     # NetworkX divides by the sizes of the sets as given
     s_size = len(S)
     t_size = None if T is None else len(T)
@@ -66,16 +61,15 @@ def edge_expansion(G, S, T=None, weight=None):
     S = G.set_to_vector(S, ignore_extra=True)
     T = G.set_to_vector(T, ignore_extra=True)
     return algorithms.edge_expansion(
-        G, S, T, is_weighted=is_multigraph or weight is not None, s_size=s_size, t_size=t_size
+        G, S, T, is_weighted=weight is not None, s_size=s_size, t_size=t_size
     )
 
 
 def mixing_expansion(G, S, T=None, weight=None):
-    is_multigraph = G.is_multigraph()
     G = to_graph(G, weight=weight)
     S = G.set_to_vector(S, ignore_extra=True)
     T = G.set_to_vector(T, ignore_extra=True)
-    return algorithms.mixing_expansion(G, S, T, is_weighted=is_multigraph or weight is not None)
+    return algorithms.mixing_expansion(G, S, T, is_weighted=weight is not None)
 
 
 def node_expansion(G, S):
