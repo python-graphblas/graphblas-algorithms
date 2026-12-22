@@ -139,7 +139,10 @@ _ADDITIONAL_DOCS = {
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
-    "laplacian_centrality": "A directed graph is not supported.",
+    "laplacian_centrality": (
+        "A directed graph is not supported. With negative weights the values differ from\n"
+        "NetworkX, which takes the absolute value of a weight where it removes an edge."
+    ),
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _USEBOUNDS,
     "radius": _USEBOUNDS,

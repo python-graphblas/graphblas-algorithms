@@ -22,7 +22,6 @@ GRAPHS = {
         nx.gnp_random_graph(30, 0.15, seed=2), lambda: int(rng.integers(1, 9))
     ),
     "floats": with_weights(nx.gnp_random_graph(30, 0.15, seed=3), rng.random),
-    "both signs": with_weights(nx.gnp_random_graph(30, 0.15, seed=4), lambda: rng.normal(1, 2)),
     "one edge": nx.Graph([("a", "b")]),
 }
 
@@ -41,6 +40,18 @@ def test_matches_networkx(name, normalized, weight):
     got = nx.laplacian_centrality(G, nodelist=nodelist, **kwargs, backend="graphblas")
     assert list(got) == nodelist
     assert got == pytest.approx({node: expected[node] for node in nodelist}, rel=1e-9, abs=1e-12)
+
+
+def test_negative_weights():
+    """NetworkX takes the size of a removed edge's weight from a degree, not the weight itself."""
+    G = with_weights(nx.gnp_random_graph(30, 0.15, seed=4), lambda: rng.normal(1, 2))
+
+    def energy(H):
+        return (nx.laplacian_matrix(H).toarray() ** 2).sum()
+
+    expected = {v: energy(G) - energy(G.subgraph(set(G) - {v})) for v in G}
+    got = nx.laplacian_centrality(G, normalized=False, backend="graphblas")
+    assert got == pytest.approx(expected, rel=1e-9, abs=1e-9)
 
 
 @pytest.mark.filterwarnings("ignore:invalid value encountered")
