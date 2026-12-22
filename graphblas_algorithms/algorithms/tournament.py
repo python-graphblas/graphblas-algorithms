@@ -1,5 +1,5 @@
 import numpy as np
-from graphblas import select
+from graphblas import binary, dtypes, select
 
 __all__ = ["is_tournament", "score_sequence", "tournament_matrix"]
 
@@ -24,4 +24,6 @@ def score_sequence(G):
 
 def tournament_matrix(G):
     A = G._A
-    return (A - A.T).new(name="tournament_matrix")
+    # INT64 for integers and booleans: a difference wraps in INT8 at -128, and in any unsigned type
+    minus = binary.minus[dtypes.INT64] if A.dtype.np_type.kind in "biu" else binary.minus
+    return A.ewise_union(A.T, minus, 0, 0).new(name="tournament_matrix")
