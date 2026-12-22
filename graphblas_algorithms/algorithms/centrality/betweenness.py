@@ -43,8 +43,9 @@ def betweenness_centrality(
 
     For an estimate in `k / n` of the time, give a random sample of `k` of the `n` nodes, such as
     `sources=random.sample(list(G), k)`, and multiply the result by `n / k`. It is right on
-    average, and four times the `k` halves the error. Divide by `(n - 1) * (n - 2)` for the share
-    of all pairs that NetworkX gives by default, or by `n * (n - 1)` with `endpoints`.
+    average, and four times the `k` halves the error. Divide by `(n - 1) * (n - 2)`, for either kind
+    of graph, for the share of all pairs that NetworkX gives by default, or by `n * (n - 1)` with
+    `endpoints`.
     """
     if weighted and equal_weight(G) is None:
         batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
