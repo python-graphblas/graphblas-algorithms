@@ -85,11 +85,11 @@ def test_adjacency_spectrum(create_using, weight):
 
 @pytest.mark.parametrize("weight", ["weight", None])
 @pytest.mark.parametrize("create_using", [nx.Graph, nx.DiGraph])
-def test_laplacian_spectrum(create_using, weight):
+def test_laplacian_spectrum(create_using, weight, name="laplacian_spectrum"):
     rng = random.Random(4)
     for _ in range(50):
         G = random_graph(rng, create_using, weighted=True)
-        expected, native, converted = calls("laplacian_spectrum", G, weight=weight)
+        expected, native, converted = calls(name, G, weight=weight)
         if len(G) == 0:
             assert native == converted == expected
             continue
@@ -120,3 +120,9 @@ def test_library_functions_take_a_matrix():
     assert ga.is_connected_dominating_set(G, Vector.from_coo([0], True, size=3))
     assert ga.number_of_spanning_trees(G) == pytest.approx(3)
     np.testing.assert_allclose(ga.linalg.laplacian_spectrum(A), [0, 3, 3], atol=1e-8)
+
+
+@pytest.mark.parametrize("weight", ["weight", None])
+@pytest.mark.parametrize("create_using", [nx.Graph, nx.DiGraph])
+def test_normalized_laplacian_spectrum(create_using, weight):
+    test_laplacian_spectrum(create_using, weight, "normalized_laplacian_spectrum")

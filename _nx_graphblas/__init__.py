@@ -211,6 +211,7 @@ _functions = (
     "node_redundancy",
     "normalized_cut_size",
     "normalized_laplacian_matrix",
+    "normalized_laplacian_spectrum",
     "number_attracting_components",
     "number_connected_components",
     "number_of_isolates",
