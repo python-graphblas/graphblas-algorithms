@@ -19,8 +19,8 @@ def dispatcher_functions():
 _SQUARE = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (1, 3)]
 _CYCLE = [(0, 1), (1, 2), (2, 3), (3, 0)]  # bipartite and Eulerian
 _DAG = [(0, 1), (0, 2), (1, 3), (2, 3)]
-_DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag"}
-_UNWEIGHTED_KINDS = {"plain", "plain directed"}
+_DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag", "plain dag"}
+_UNWEIGHTED_KINDS = {"plain", "plain directed", "plain dag"}
 
 # Placeholders for the second graph a binary operator takes, replaced when the call is made.
 SECOND = "<the second graph, over the same nodes>"
@@ -35,7 +35,7 @@ def make_graph(kind, *, shift=0, drop=0, label="first"):
         edges = _SQUARE  # exactly one edge per pair, which is what a tournament is
     elif kind == "cycle":
         edges = _CYCLE
-    elif kind == "dag":
+    elif kind in {"dag", "plain dag"}:
         edges = _DAG
     elif kind in _DIRECTED_KINDS:
         edges = _SQUARE + [(v, u) for u, v in _SQUARE]
@@ -243,6 +243,7 @@ CALLS = {
     "number_attracting_components": ("dag", ()),
     "number_connected_components": ("undirected", ()),
     "number_of_isolates": ("undirected", ()),
+    "number_of_walks": ("directed", (3,)),
     "number_of_selfloops": ("undirected", ()),
     "number_strongly_connected_components": ("dag", ()),
     "number_weakly_connected_components": ("directed", ()),
@@ -283,6 +284,9 @@ CALLS = {
     "topological_generations": ("dag", ()),
     "topological_sort": ("dag", ()),
     "tournament_matrix": ("tournament", ()),
+    "transitive_closure": ("dag", ()),
+    "transitive_closure_dag": ("dag", ()),
+    "transitive_reduction": ("dag", ()),
     "transitivity": ("undirected", ()),
     "triadic_census": ("directed", ()),
     "triangles": ("undirected", ()),

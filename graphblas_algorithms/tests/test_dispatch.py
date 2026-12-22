@@ -331,6 +331,10 @@ def operands(name, build):
     G = build()
     if name in {"condensation", "reverse"}:
         return (G.to_directed(),)
+    if name in {"transitive_closure_dag", "transitive_reduction"}:
+        G = G.to_directed()
+        G.remove_edges_from([(u, v) for u, v in G.edges if u > v])
+        return (G,)
     if name in {"disjoint_union", "full_join", "union"}:
         return (G, nx.relabel_nodes(build(), lambda node: f"b{node}"))
     if name in {"compose", "difference", "intersection", "symmetric_difference"}:
@@ -354,6 +358,7 @@ KEEPS_NO_DATA = {
     "difference",
     "intersection",
     "symmetric_difference",
+    "transitive_reduction",
 }
 KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA)
 

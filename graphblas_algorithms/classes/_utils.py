@@ -397,9 +397,10 @@ def renumber_key_to_id(self, indices):
     # return dict(zip(keys, range(len(indices)), strict=True))
 
 
-def subgraph_of(self, A, indices):
-    """The graph of `A`, whose nodes are this graph's at `indices`, with this graph's data."""
-    rv = type(self)(A, key_to_id=self.renumber_key_to_id(indices), weight=self._weight)
+def subgraph_of(self, A, indices=None):
+    """The graph of `A`, whose nodes are this graph's (at `indices`), with this graph's data."""
+    key_to_id = self._key_to_id if indices is None else self.renumber_key_to_id(indices)
+    rv = type(self)(A, key_to_id=key_to_id, weight=self._weight)
     rv.graph.update(self.graph)
     rv._node_attrs = {
         name: {node: column[node] for node in rv if node in column}
