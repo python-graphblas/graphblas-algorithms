@@ -107,7 +107,8 @@ def _shared_neighbors(G, node_ids, *, near=False):
             pairs(binary.plus) << shared
         else:
             pairs = plus_pair(neighbors @ AT).new()
-        yield ids, *pairs.to_coo()
+        rows, cols, counts = pairs.to_coo()
+        yield ids, rows.astype(np.int64), cols, counts
 
 
 def latapy_clustering(G, node_ids=None, *, mode="dot"):
