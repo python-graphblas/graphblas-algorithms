@@ -1,9 +1,34 @@
-from graphblas import binary, dtypes, monoid, unary
+from graphblas import Matrix, binary, dtypes, monoid, unary
+from graphblas.core.matrix import TransposedMatrix
+from graphblas.core.utils import output_type
+
+from graphblas_algorithms import DiGraph, Graph
+from graphblas_algorithms.classes._utils import drop_unrequested_values
 
 _ADVICE = (
     "which 64-bit integers cannot hold; NetworkX computes with Python integers. Convert the "
     "weights to float, or call with backend='networkx'."
 )
+
+
+def as_graph(G):
+    """`G` as the algorithms read it: a Matrix as a DiGraph, `G[i, j]` being the edge i -> j.
+
+    The values are the weights to use: 1 for a graph without a weight, whatever its Matrix holds.
+    """
+    if isinstance(G, TransposedMatrix):  # `A.T`, the edges the other way round
+        G = G.new()
+    if output_type(G) is Matrix:
+        G = DiGraph(G)
+    elif not isinstance(G, Graph):
+        raise TypeError(f"Expected a Graph, a DiGraph or a graphblas Matrix; got {type(G)}")
+    return drop_unrequested_values(G, G._weight)
+
+
+def check_real(x, name):
+    """GraphBLAS makes complex values real by dropping the imaginary parts, without a word."""
+    if x.dtype.np_type.kind == "c":
+        raise TypeError(f"{name} must be real numbers, not complex")
 
 
 def normalize(x, how):
