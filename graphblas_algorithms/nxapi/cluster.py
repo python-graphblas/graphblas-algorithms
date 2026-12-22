@@ -39,28 +39,19 @@ def transitivity(G):
     G = to_graph(G, dtype=bool)  # directed or undirected
     if len(G) == 0:
         return 0
-    if G.is_directed():
-        func = algorithms.transitivity_directed
-    else:
-        func = algorithms.transitivity
-    return G._cacheit("transitivity", func, G)
+    return G._cacheit("transitivity", algorithms.transitivity, G)
 
 
 def clustering(G, nodes=None, weight=None):
     G = to_graph(G, weight=weight)  # to directed or undirected
     weighted = weight is not None
     if nodes in G:
-        if G.is_directed():
-            return algorithms.single_clustering_directed(G, nodes, weighted=weighted)
         return algorithms.single_clustering(G, nodes, weighted=weighted)
     keys = nbunch_keys(G, nodes)
     if len(G) == 0:
         return {}
     mask = G.list_to_mask(keys)
-    if G.is_directed():
-        result = algorithms.clustering_directed(G, weighted=weighted, mask=mask)
-    else:
-        result = algorithms.clustering(G, weighted=weighted, mask=mask)
+    result = algorithms.clustering(G, weighted=weighted, mask=mask)
     return G.vector_to_nodemap(result, mask=mask, fill_value=0.0)
 
 
@@ -71,19 +62,15 @@ def average_clustering(G, nodes=None, weight=None, count_zeros=True):
         raise ZeroDivisionError("division by zero")
     weighted = weight is not None
     mask = G.list_to_mask(keys)
-    if G.is_directed():
-        func = algorithms.average_clustering_directed
-    else:
-        func = algorithms.average_clustering
     if mask is None:
         return G._cacheit(
             f"average_clustering(weight={weight!r}, count_zeros={count_zeros})",
-            func,
+            algorithms.average_clustering,
             G,
             weighted=weighted,
             count_zeros=count_zeros,
         )
-    return func(G, weighted=weighted, count_zeros=count_zeros, mask=mask)
+    return algorithms.average_clustering(G, weighted=weighted, count_zeros=count_zeros, mask=mask)
 
 
 def _square_clustering_split(G, node_ids=None, *, chunksize):
