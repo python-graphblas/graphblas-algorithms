@@ -15,6 +15,8 @@ without self-loops the two are one object.
   of rows, of columns, of all the values, or of the diagonal.
 """
 
+import functools
+
 from graphblas import binary, dtypes, monoid, op, select
 
 ALIASES = {
@@ -25,6 +27,8 @@ ALIASES = {
     "column_degrees+": "count_columnwise+",
     "column_degrees-": "count_columnwise-",
 }
+# Finding an operator by name can take a millisecond, more than reducing a small graph with it.
+_operator = functools.cache(op.from_string)
 _NONNEGATIVE_DTYPES = {dtypes.BOOL, dtypes.UINT8, dtypes.UINT16, dtypes.UINT32, dtypes.UINT64}
 
 
@@ -33,7 +37,7 @@ def compute_property(G, name):
         return _PROPERTIES[name](G)
     if name.endswith("_diagonal"):
         opname = name.removesuffix("_diagonal")
-        return G.get_property("diag").reduce(op.from_string(opname)).new(name=name)
+        return G.get_property("diag").reduce(_operator(opname)).new(name=name)
     base, sign = name[:-1], name[-1]
     if sign not in "+-":
         raise KeyError(name)
@@ -49,15 +53,15 @@ def _reduction(G, base, sign):
     opname, _, over = base.rpartition("_")
     A = G.get_property("A" if sign == "+" else "offdiag")
     if over == "rowwise":
-        expr = A.reduce_rowwise(op.from_string(opname))
+        expr = A.reduce_rowwise(_operator(opname))
     elif over == "element":
-        expr = A.reduce_scalar(op.from_string(opname))
+        expr = A.reduce_scalar(_operator(opname))
     elif over != "columnwise":
         raise KeyError(f"{base}{sign}")
     elif not G.is_directed():
         return G.get_property(f"{opname}_rowwise{sign}")
     else:
-        expr = A.reduce_columnwise(op.from_string(opname))
+        expr = A.reduce_columnwise(_operator(opname))
     return expr.new(name=f"{base}{sign}")
 
 

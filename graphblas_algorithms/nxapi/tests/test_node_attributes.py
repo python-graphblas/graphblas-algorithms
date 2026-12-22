@@ -63,7 +63,8 @@ def test_a_conversion_reads_what_it_is_asked_for(pair):
     cls = DiGraph if G.is_directed() else Graph
     colors = {0: "red", "a": None}
     assert cls.from_networkx(G)._node_attrs == {}
-    assert cls.from_networkx(G, node_attrs=["color", "absent"])._node_attrs == {"color": colors}
+    names = iter(["color", "absent"])
+    assert cls.from_networkx(G, node_attrs=names)._node_attrs == {"color": colors}
     assert cls.from_networkx(G, node_attrs="color")._node_attrs == {"color": colors}
     H = Dispatcher.convert_from_nx(G, node_attrs={"color": None})
     assert H._node_attrs == {"color": colors}
