@@ -17,6 +17,7 @@ _NOT_EXTRA = {
     ("adjacency_matrix", "format"),
     ("closeness_centrality", "sp"),
     ("hits", "method"),
+    ("rich_club_coefficient", "n_samples"),
 }
 
 # Dispatched names newer than the oldest supported NetworkX, with the release that added each.
@@ -128,6 +129,7 @@ _ADDITIONAL_DOCS = {
     "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
     "periphery": _USEBOUNDS,
     "radius": _USEBOUNDS,
+    "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
     "robins_alexander_clustering": "Self-loops are ignored. Directed graphs are not supported.",
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "topological_generations": _CHANGES,
