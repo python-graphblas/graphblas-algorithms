@@ -39,6 +39,18 @@ def test_ego_graph_matches_networkx(distance, radius, directed):
     assert sorted(Dispatcher.convert_to_nx(got)) == sorted(expected)
 
 
+@pytest.mark.parametrize("radius", [1, 3])
+@DISTANCES
+def test_undirected_follows_the_edges_both_ways(distance, radius):
+    kwargs = {"radius": radius, "undirected": True}
+    if distance is not None:
+        kwargs["distance"] = distance
+    expected = nx.ego_graph(cost_path(True), 2, **kwargs)
+    got = nx.ego_graph(cost_path(True), 2, **kwargs, backend="graphblas")
+    assert edges(got) == edges(expected)
+    assert sorted(Dispatcher.convert_to_nx(got)) == sorted(expected)
+
+
 def test_a_named_attribute_still_measures_the_radius():
     """The first edge alone is longer than the radius, so hops and distance disagree here."""
     weighted = nx.ego_graph(cost_path(), 0, radius=2, distance="cost")

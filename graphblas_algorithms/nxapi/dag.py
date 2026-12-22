@@ -126,9 +126,7 @@ def _with_closure(G, R):
     """`G` with an edge for each entry of `R`, of weight 1 where `G` has none."""
     A = unary.one[G._A.dtype](R).new(name=R.name)
     A(binary.second) << G._A
-    rv = type(G)(A, key_to_id=G._key_to_id, weight=G._weight)
-    rv.graph.update(G.graph)
-    return rv
+    return G.subgraph_of(A)
 
 
 @should_run(adds_bare_edges)

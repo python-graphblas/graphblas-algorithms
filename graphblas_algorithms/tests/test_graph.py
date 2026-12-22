@@ -119,6 +119,14 @@ def test_an_edge_given_twice_needs_one_value_or_a_dup_op(cls, source, target):
     assert DiGraph.from_coo([0, 1], [1, 0], [2, 3]).matrix.nvals == 2
 
 
+def test_a_complex_value_given_twice():
+    G = Graph.from_coo([0, 1], [1, 0], [1 + 2j, 1 + 2j])
+    assert G[0][1]["weight"] == 1 + 2j
+    for other in (1 + 3j, 2 + 2j, complex(1, float("nan"))):
+        with pytest.raises(ValueError, match="more than once with different values"):
+            Graph.from_coo([0, 1], [1, 0], [1 + 2j, other])
+
+
 @each_class
 def test_the_number_of_nodes(cls):
     assert len(cls.from_coo([0, 4], [1, 2])) == 5

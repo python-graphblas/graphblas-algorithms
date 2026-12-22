@@ -1,5 +1,6 @@
 """Tests for the NetworkX backend protocol methods in `graphblas_algorithms.interface`."""
 
+import inspect
 import warnings
 from decimal import Decimal
 
@@ -10,7 +11,7 @@ from networkx.utils.backends import _registered_algorithms
 
 from graphblas_algorithms.classes import DiGraph, Graph
 from graphblas_algorithms.interface import Dispatcher, _declared
-from graphblas_algorithms.tests._dispatched import dispatcher_functions
+from graphblas_algorithms.tests._dispatched import CALLS, call_args, dispatcher_functions
 
 
 def test_multigraph_conversion_is_refused_rather_than_collapsed():
@@ -272,17 +273,31 @@ def test_a_hook_gets_the_arguments_by_name_with_defaults(monkeypatch):
     assert seen == [{"G": G, "nodes": [0]}, {"G": G, "nodes": None}, {"G": G, "nodes": None}]
 
 
-def test_reciprocity_declines_an_undirected_graph_networkx_serves():
-    for name in ("overall_reciprocity", "reciprocity"):
-        assert isinstance(Dispatcher.can_run(name, (nx.path_graph(3),), {}), str)
-        directed = nx.path_graph(3, create_using=nx.DiGraph)
-        assert Dispatcher.can_run(name, (directed,), {}) is True
+@pytest.mark.parametrize(
+    ("name", "kwargs"),
+    [
+        ("closeness_centrality", {"sp": {0: {0: 0}}}),
+        ("overall_reciprocity", {}),
+        ("reciprocity", {}),
+    ],
+)
+def test_no_conversion_where_networkx_has_little_left_to_do(name, kwargs):
+    if not set(kwargs) <= set(inspect.signature(getattr(nx, name)).parameters):
+        pytest.skip("this NetworkX does not have the parameter")
+    assert isinstance(Dispatcher.should_run(name, (nx.path_graph(3),), kwargs), str)
+    directed = nx.path_graph(3, create_using=nx.DiGraph)
+    if name != "closeness_centrality":
+        assert Dispatcher.should_run(name, (directed,), kwargs) is True
+    else:
+        assert Dispatcher.should_run(name, (directed,), {}) is True
 
 
-def test_square_clustering_declines_a_directed_graph():
-    directed = nx.path_graph(4, create_using=nx.DiGraph)
-    assert isinstance(Dispatcher.can_run("square_clustering", (directed,), {}), str)
-    assert Dispatcher.can_run("square_clustering", (nx.path_graph(4),), {}) is True
+def test_reciprocity_declines_nodes_of_an_undirected_graph():
+    G = nx.path_graph(3)
+    assert Dispatcher.can_run("reciprocity", (G,), {}) is True
+    assert isinstance(Dispatcher.can_run("reciprocity", (G, 0), {}), str)
+    directed = nx.path_graph(3, create_using=nx.DiGraph)
+    assert Dispatcher.can_run("reciprocity", (directed, 0), {}) is True
 
 
 def test_bethe_hessian_matrix_declines_a_weighted_graph():
@@ -314,8 +329,8 @@ def two_edge_attributes():
 
 def node_attributes():
     G = nx.Graph([(0, 1), (1, 2), (0, 2)])
-    for node in G:
-        G.nodes[node]["colour"] = f"c{node}"
+    G.add_node(0, colour="red", tags=["a"])
+    G.add_node(1, colour="blue")
     return G
 
 
@@ -329,7 +344,7 @@ def every_kind_of_data():
 def operands(name, build):
     """`name`'s arguments with `build()` as the graph, plus what else the name needs."""
     G = build()
-    if name in {"moral_graph", "reverse"}:
+    if name in {"condensation", "moral_graph", "reverse"}:
         return (G.to_directed(),)
     if name in {"transitive_closure_dag", "transitive_reduction"}:
         G = G.to_directed()
@@ -354,6 +369,7 @@ GRAPH_RETURNING = tuple(
 KEEPS_NO_DATA = {
     "bfs_tree",
     "complement",
+    "condensation",
     "difference",
     "intersection",
     "symmetric_difference",
@@ -362,11 +378,11 @@ KEEPS_NO_DATA = {
 KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA)
 
 
-@pytest.mark.parametrize("build", [two_edge_attributes, node_attributes], ids=["edge", "node"])
 @pytest.mark.parametrize("name", KEEPS_ITS_DATA)
-def test_data_a_matrix_cannot_hold_is_not_lost(name, build, backend_priority):
+def test_data_a_matrix_cannot_hold_is_not_lost(name, backend_priority):
     """Refused, so NetworkX answers, also after a call that has cached a conversion."""
     func = _registered_algorithms[name]
+    build = two_edge_attributes
     expected = func(*operands(name, build), backend="networkx")
     for warm in (False, True):
         args = operands(name, build)
@@ -376,6 +392,27 @@ def test_data_a_matrix_cannot_hold_is_not_lost(name, build, backend_priority):
             func(*args, backend="graphblas")
         with backend_priority("generators"):
             assert nx.utils.graphs_equal(func(*args), expected)
+
+
+@pytest.mark.parametrize("name", KEEPS_ITS_DATA)
+def test_node_attributes_are_kept(name):
+    func = _registered_algorithms[name]
+    expected = func(*operands(name, node_attributes), backend="networkx")
+    args = operands(name, node_attributes)
+    # NetworkX does not hand over the attributes for `moral_graph`, nor before 3.7 for `reverse`
+    if name not in {"moral_graph", "reverse"} or func.preserve_node_attrs:
+        nx.pagerank(args[0], backend="graphblas")  # caches a conversion without the attributes
+        got = Dispatcher.convert_to_nx(func(*args, backend="graphblas"))
+        assert nx.utils.graphs_equal(got, expected)
+    native = [
+        (
+            (DiGraph if arg.is_directed() else Graph).from_networkx(arg, node_attrs=True)
+            if isinstance(arg, nx.Graph)
+            else arg
+        )
+        for arg in args
+    ]
+    assert nx.utils.graphs_equal(func(*native).to_networkx(), expected)
 
 
 @pytest.mark.parametrize("name", sorted(KEEPS_NO_DATA))
@@ -400,8 +437,9 @@ def test_a_weighted_reverse_is_served_where_networkx_hands_over_the_weights():
     assert Dispatcher.can_run("reverse", (nx.DiGraph([(0, 1)]),), {}) is True
 
 
-def test_should_run_leaves_only_the_conversions_networkx_would_make(backend_priority, monkeypatch):
-    """`degree_centrality` and `is_eulerian` are not worth one; a backend graph needs none."""
+@pytest.fixture
+def converted(monkeypatch):
+    """The graphs that NetworkX has converted since the test began."""
     converted = []
     convert = Dispatcher.convert_from_nx
 
@@ -410,6 +448,36 @@ def test_should_run_leaves_only_the_conversions_networkx_would_make(backend_prio
         return convert(graph, *args, **kwargs)
 
     monkeypatch.setattr(Dispatcher, "convert_from_nx", staticmethod(convert_from_nx))
+    return converted
+
+
+def test_a_call_left_to_networkx_converts_nothing(backend_priority, converted):
+    """Or its rule saves nothing: NetworkX's version may call another function of ours."""
+    declined, converts = set(), set()
+    functions = dispatcher_functions()
+    with backend_priority("algos"):
+        for name in functions:
+            G, args = call_args(*CALLS[name])
+            if Dispatcher.should_run(name, (G, *args), {}) is True:
+                continue
+            declined.add(name)
+            converted.clear()
+            result = _registered_algorithms[name](G, *args)
+            if hasattr(result, "__next__"):
+                list(result)
+            if converted:
+                converts.add(name)
+    no_other_edges = {"is_cover", "is_partition", "is_triad", "mutual_weight"}
+    assert no_other_edges & functions.keys() <= declined
+    # These look at the degrees first, and go on only where those allow a circuit or path
+    eulerian = {"has_eulerian_path", "is_eulerian", "is_semieulerian"}
+    # These are declined for the data on the edges of the result, not to save time
+    closures = {"transitive_closure", "transitive_closure_dag"}
+    assert converts == eulerian | closures
+
+
+def test_should_run_leaves_only_the_conversions_networkx_would_make(backend_priority, converted):
+    """`degree_centrality` and `is_eulerian` are not worth one; a backend graph needs none."""
     G = nx.path_graph(4)
     expected = nx.degree_centrality(G)
     with backend_priority("algos"):
