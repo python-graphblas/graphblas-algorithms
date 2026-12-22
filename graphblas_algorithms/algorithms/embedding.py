@@ -54,8 +54,8 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=Non
     some walk is that long.
 
     A truncated SVD of the adjacency matrix with as many columns finds similar nodes somewhat
-    better, and groups with many edges to the outside much better, but takes 20 times as long or
-    more. More steps or a larger `dim` make up for some of that.
+    better, and groups with many edges to the outside much better, but takes about ten times as
+    long. More steps or a larger `dim` make up for some of that.
 
     The method is that of the paper below, with two differences. It takes the mean off, where the
     paper scales the start by a power of the degrees that has to be tuned. And it scales the
