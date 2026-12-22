@@ -52,6 +52,7 @@ _NEGATIVE = "Negative edge weights are allowed, but not negative cycles."
 _LOOPS_IGNORED = "Self-loops are ignored."
 _NODES = "values may differ from NetworkX's, which can depend on whether ``nodes`` is given."
 _ORDER = "Results may be in a different order from NetworkX's."
+_ROUNDED = "With float weights, degrees that differ only by rounding may be counted apart."
 _EDGE_ORDER = "The order and direction of the edges may differ from NetworkX's."
 _BFS = (
     "The tree and the order of its edges may differ from NetworkX's, unless ``sort_neighbors`` "
@@ -102,7 +103,10 @@ _ADDITIONAL_DOCS = {
     "condensation": "The components may be numbered in a different order from NetworkX's.",
     "constraint": f"If the graph is directed or has self-loops, {_NODES}",
     "dag_longest_path": "Among several longest paths, the one returned may differ from NetworkX's.",
-    "degree_mixing_matrix": "Without ``mapping``, the degrees are in increasing order.",
+    "degree_mixing_dict": _ROUNDED,
+    "degree_mixing_matrix": _join(
+        "Without ``mapping``, the degrees are in increasing order.", _ROUNDED
+    ),
     "diameter": _NEGATIVE,
     "dijkstra_path_length": _NEGATIVE,
     "disjoint_union": _join(_EDGE_DATA, _BARE_EDGES),
