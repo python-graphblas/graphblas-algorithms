@@ -55,12 +55,12 @@ M = gb.Matrix.from_coo(
 )
 ```
 
-Next wrap the Matrix as `ga.Graph`.
+Next wrap the Matrix as a `ga.DiGraph`, or as a `ga.Graph` if it is symmetric.
 
 ```python
 import graphblas_algorithms as ga
 
-G = ga.Graph(M)
+G = ga.DiGraph(M)
 ```
 
 Finally call an algorithm.
@@ -113,6 +113,28 @@ T5.to_networkx()
 Note that even with the conversions to and from `ga.Graph`, this example still runs 10x
 faster than using the native NetworkX k-truss implementation. Speed improvements scale
 with graph size, so larger graphs will see an even larger speed-up relative to NetworkX.
+
+### Converting once
+
+Converting an `nx.Graph` reads every edge in Python, which can take longer than the algorithm.
+Pay for it once. NetworkX caches the converted graph and uses it again, until you change the graph
+through its methods:
+
+```python
+nx.config.warnings_to_ignore.add("cache")  # do not warn about each use of the cache
+
+G = nx.karate_club_graph()
+nx.pagerank(G, backend="graphblas")  # converts G
+nx.pagerank(G, backend="graphblas", alpha=0.9)  # uses the converted graph again
+```
+
+Or skip the `nx.Graph`. NetworkX functions accept a `ga.Graph` made from a Matrix, whose values
+they read as the edge attribute "weight":
+
+```python
+A = gb.io.from_scipy_sparse(scipy_array)
+nx.pagerank(ga.DiGraph(A))
+```
 
 ### Plugin Algorithms
 

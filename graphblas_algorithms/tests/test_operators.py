@@ -217,3 +217,14 @@ def test_networkx_answers_a_declined_difference(name, order, backend_priority):
     expected = summarize(getattr(nx, name)(G, H))  # outside the block: nested calls dispatch too
     with backend_priority(name):
         assert summarize(getattr(nx, name)(G, H)) == expected
+
+
+@pytest.mark.parametrize("name", ["compose", "disjoint_union", "union"])
+@pytest.mark.parametrize("weighted_first", [True, False])
+def test_an_edgeless_operand_does_not_turn_ints_to_floats(name, weighted_first):
+    pair = [nx.Graph([(0, 1, {"weight": 2**60 + 1})]), nx.empty_graph(["a", "b"])]
+    G, H = pair if weighted_first else reversed(pair)
+    got = Dispatcher.convert_to_nx(getattr(nx, name)(G, H, backend="graphblas"))
+    [(_u, _v, weight)] = got.edges(data="weight")
+    assert weight == 2**60 + 1
+    assert type(weight) is int
