@@ -177,6 +177,39 @@ def test_lengths_in_a_dtype_that_cuts_the_weights(monkeypatch):
         assert D[0, :].new().to_coo()[1].tolist() == [0, 1, 2, 3, 4]
 
 
+@pytest.mark.parametrize(
+    ("leaves", "tail", "rounds"),
+    [(0, 40, 4), (200, 6, None), (200, 40, 8)],
+    ids=["a path", "all but done", "with a long tail"],
+)
+@pytest.mark.parametrize("sources", [None, [0], [0, 1]])
+def test_a_search_that_is_all_but_done_goes_on(monkeypatch, leaves, tail, rounds, sources):
+    """SciPy's Dijkstra begins again, so it takes over later, or not at all."""
+    G = nx.path_graph(tail + 1)
+    G.add_edges_from((0, f"leaf {i}") for i in range(leaves))
+    for i, (_, _, data) in enumerate(G.edges(data=True)):
+        data["weight"] = 1.0 + i % 3
+    H = ga.Graph.from_networkx(G, weight="weight")
+    module = ga.algorithms.shortest_paths.weighted
+    is_long, changed_over = module._is_long, []
+
+    def spy(i, *args):
+        if is_long(i, *args):
+            changed_over.append(i)
+            return True
+        return False
+
+    monkeypatch.setattr(module, "_MOST_ROUNDS", 4)
+    monkeypatch.setattr(module, "_is_long", spy)
+    if sources is None:
+        got = {0: dict(nx.single_source_dijkstra_path_length(H, 0))}
+    else:
+        D = ga.algorithms.bellman_ford_path_lengths(H, sources)
+        got = {u: dict(H.vector_to_nodemap(D[i, :].new())) for i, u in enumerate(sources)}
+    assert got == {u: nx.single_source_dijkstra_path_length(G, u) for u in got}
+    assert changed_over == ([] if rounds is None else [rounds])
+
+
 def test_errors():
     G = nx.DiGraph()
     G.add_weighted_edges_from([(0, 1, 1), (1, 2, -3), (2, 0, 1)])
@@ -197,3 +230,54 @@ def test_errors():
         with pytest.raises(type(ours.value)) as theirs:
             call(G)
         assert ours.value.args == theirs.value.args
+
+
+@pytest.mark.parametrize(
+    ("chunksize", "widths"),
+    [("400 B", [10] * 6), ("80 B", [2] * 30), (4, [4] * 15), ("2 chunks", [30, 30]), (None, [60])],
+)
+def test_a_memory_size_counts_the_nodes_a_search_can_reach(monkeypatch, chunksize, widths):
+    """12 paths of 5 nodes: 40 bytes of lengths for a source, not 480."""
+    G = nx.disjoint_union_all([nx.path_graph(5)] * 12)
+    for i, (_, _, data) in enumerate(G.edges(data=True)):
+        data["weight"] = 1.0 + i % 3
+    calls = [
+        ("all_pairs_dijkstra_path_length", "bellman_ford_path_lengths", "weight"),
+        ("all_pairs_bellman_ford_path_length", "bellman_ford_path_lengths", "weight"),
+        ("all_pairs_shortest_path_length", "all_pairs_shortest_path_length", None),
+    ]
+    for name, inner, weight in calls:
+        found, seen = getattr(ga.algorithms, inner), []
+
+        def spy(G, nodes=None, *, _found=found, _seen=seen, **kwargs):
+            _seen.append(len(nodes))
+            return _found(G, nodes=nodes, **kwargs)
+
+        monkeypatch.setattr(ga.algorithms, inner, spy)
+        H = ga.Graph.from_networkx(G, weight=weight)
+        got = dict(getattr(nx, name)(H, chunksize=chunksize, backend="graphblas"))
+        want = dict(getattr(nx, name)(G))
+        assert list(got) == list(want)
+        assert got == want
+        assert seen == widths
+
+
+def test_many_small_components_make_one_batch():
+    G = nx.disjoint_union_all([nx.path_graph(5)] * 12)
+    H = ga.Graph.from_networkx(G, weight=None)
+    distance_batches = ga.algorithms.shortest_paths._distance_batches
+    size = distance_batches._BYTES_PER_PAIR * 5 * 60
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(distance_batches, "_BATCH_BUDGET", size)
+        assert [len(ids) for ids, _ in distance_batches.distance_batches(H)] == [60]
+        patch.setattr(distance_batches, "_BATCH_BUDGET", size // 6)
+        assert [len(ids) for ids, _ in distance_batches.distance_batches(H)] == [10] * 6
+
+
+@pytest.mark.parametrize(
+    "name", ["all_pairs_dijkstra_path_length", "all_pairs_shortest_path_length"]
+)
+def test_no_nodes_and_one(name):
+    for n in range(2):
+        H = ga.Graph.from_networkx(nx.empty_graph(n), weight=None)
+        assert dict(getattr(nx, name)(H, backend="graphblas")) == {i: {i: 0} for i in range(n)}

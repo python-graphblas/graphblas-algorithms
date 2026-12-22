@@ -175,3 +175,14 @@ def test_google_matrix():
     assert got.to_dense(0) == pytest.approx(expected)
     with pytest.raises(TypeError, match="not complex"):
         ga.google_matrix(G.matrix.dup(complex))
+
+
+def test_complex_weights_do_not_become_real():
+    G = ga.Graph.from_coo([0, 1, 2], [1, 2, 0], [1 + 2j, 3, 1])
+    for dtype in [float, int, bool]:
+        with pytest.raises(TypeError, match="not complex"):
+            adjacency_matrix(G, dtype=dtype)
+        assert adjacency_matrix(G, weighted=False, dtype=dtype).nvals == 6
+    with pytest.raises(TypeError, match="not complex"):
+        ga.number_of_spanning_trees(G, weighted=True)
+    assert ga.number_of_spanning_trees(G) == pytest.approx(3)

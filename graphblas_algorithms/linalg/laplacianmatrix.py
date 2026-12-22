@@ -1,6 +1,7 @@
 from graphblas import binary, dtypes, monoid, unary
 from graphblas.semiring import plus_times
 
+from ..algorithms._helpers import float_type
 from .graphmatrix import adjacency_matrix
 
 __all__ = [
@@ -10,11 +11,11 @@ __all__ = [
 
 
 def row_sums(A):
-    """The sum of each row, integers in INT64: a narrower type could overflow.
+    """The sum of each row, integers in INT64: a narrower type could overflow, or round if a float.
 
     INT64 also has room for `D - A`, which is negative where an unsigned type cannot be.
     """
-    dtype = dtypes.INT64 if A.dtype.np_type.kind in "biu" else A.dtype
+    dtype = dtypes.INT64 if A.dtype.np_type.kind in "biu" else float_type(A)
     return A.reduce_rowwise(monoid.plus[dtype]).new(name="d")
 
 
@@ -28,7 +29,7 @@ def laplacian_matrix(G, nodes=None, *, weighted=True):
 
     `A` is the `adjacency_matrix` for the same arguments, so the sums are of weights, or out-degrees
     if not `weighted`, and edges to nodes that are not among `nodes` do not count. A missing entry
-    is 0. The type is that of the weights, or INT64 if they are integers.
+    is 0. The type is INT64 if the weights are integers, and otherwise FP64, or FC64 if complex.
     """
     A = adjacency_matrix(G, nodes, weighted=weighted)
     return _laplacian(row_sums(A), A, "laplacian_matrix")

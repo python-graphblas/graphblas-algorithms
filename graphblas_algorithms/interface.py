@@ -5,7 +5,9 @@ from inspect import isfunction
 
 from . import nxapi
 
-_Declared = namedtuple("_Declared", ["signature", "attribute_parameters", "graph_lists"])
+_Declared = namedtuple(
+    "_Declared", ["signature", "attribute_parameters", "graph_lists", "takes_graph"]
+)
 
 
 @functools.cache
@@ -14,6 +16,8 @@ def _declared(name):
 
     - `signature`: of the function NetworkX dispatches, to read a call's arguments by name.
     - `attribute_parameters`: the parameters that name an edge attribute to read.
+    - `graph_lists`: the parameters that take a list of graphs.
+    - `takes_graph`: False for a function such as `from_pandas_edgelist`.
     """
     import inspect
 
@@ -21,7 +25,7 @@ def _declared(name):
 
     func = _registered_algorithms.get(name)
     if func is None:
-        return _Declared(None, (), ())
+        return _Declared(None, (), (), True)
     edge_attrs = func.edge_attrs
     if isinstance(edge_attrs, str):
         edge_attrs = {edge_attrs: 1}
@@ -32,7 +36,9 @@ def _declared(name):
     if name == "ego_graph":
         # It keeps every edge attribute, so it declares none, yet `distance` names one.
         attribute_parameters = ("distance",)
-    return _Declared(inspect.signature(func.orig_func), attribute_parameters, func.list_graphs)
+    return _Declared(
+        inspect.signature(func.orig_func), attribute_parameters, func.list_graphs, bool(func.graphs)
+    )
 
 
 def _bound_args(name, args, kwargs):
@@ -151,6 +157,9 @@ class Dispatcher:
         `convert_from_nx`, so that no call pays for a pass over the edges here. A wrapper's own
         rule is its `_can_run` attribute, set with `nxapi._utils.can_run`.
         """
+        if not _declared(name).takes_graph:
+            # It makes a graph. If it cannot, it raises: NetworkX does not show a reason given here.
+            return True
         values = [*args, *kwargs.values()]
         if _declared(name).graph_lists:
             # `union_all` and its kin take a list of graphs, which NetworkX has made a list.
@@ -280,6 +289,8 @@ class Dispatcher:
             xfail[key("test_distance_measures.py:TestDistance.test_eccentricity")] = (
                 "raises on the null graph, as NetworkX 3.7 does"
             )
+            for name in ["test_K5", "test_random_seed"]:
+                xfail[key(f"test_mis.py:{name}")] = "returns a set, as NetworkX 3.7 does"
         for item in items:
             kset = set(item.keywords)
             # `test_foo[bar]` is marked by an entry naming it, or one naming `test_foo`.

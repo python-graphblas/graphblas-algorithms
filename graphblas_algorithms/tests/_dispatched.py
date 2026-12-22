@@ -1,17 +1,22 @@
 """What the `Dispatcher` offers, for the tests that walk every dispatched name."""
 
 
-def dispatcher_functions():
+def dispatcher_functions(*, take_graph=True):
     """The algorithms the `Dispatcher` offers the running NetworkX, without the protocol hooks.
 
     A name this NetworkX predates (`_ADDED_IN`) is left out, since it has nothing to compare
-    with; `_nx_graphblas.core.get_functions` has every name.
+    with; `_nx_graphblas.core.get_functions` has every name. So are the few that take no graph and
+    make one, unless `take_graph` is False.
     """
     from networkx.utils.backends import _registered_algorithms
 
     from _nx_graphblas.core import get_functions
 
-    return {key: val for key, val in get_functions().items() if key in _registered_algorithms}
+    return {
+        key: val
+        for key, val in get_functions().items()
+        if key in _registered_algorithms and (_registered_algorithms[key].graphs or not take_graph)
+    }
 
 
 # The graphs the calls below are made on. Each carries graph attributes, and each but the
@@ -97,6 +102,7 @@ CALLS = {
     "all_shortest_paths": ("undirected", (0, 2)),
     "ancestors": ("dag", (3,)),
     "articulation_points": ("undirected", ()),
+    "asyn_lpa_communities": ("undirected", ()),
     "attracting_components": ("dag", ()),
     "attribute_assortativity_coefficient": ("undirected", ("colour",)),
     "attribute_mixing_dict": ("undirected", ("colour",)),
@@ -122,6 +128,7 @@ CALLS = {
     "bfs_tree": ("directed", (0, True)),
     "bidirectional_dijkstra": ("undirected", (0, 2)),
     "bidirectional_shortest_path": ("undirected", (0, 2)),
+    "biadjacency_matrix": ("cycle", ([0, 2],)),
     "bipartite_average_clustering": ("cycle", ()),
     "boundary_expansion": ("undirected", ([0, 1],)),
     "bridges": ("undirected", ()),
@@ -192,6 +199,7 @@ CALLS = {
     "eulerian_circuit": ("cycle", ()),
     "eulerian_path": ("cycle", ()),
     "fast_could_be_isomorphic": ("undirected", (SECOND,)),
+    "fast_label_propagation_communities": ("directed", ()),
     "faster_could_be_isomorphic": ("undirected", (SECOND,)),
     "find_cycle": ("cycle", ()),
     "flow_hierarchy": ("directed", ("weight",)),
@@ -208,6 +216,7 @@ CALLS = {
     "global_efficiency": ("undirected", ()),
     "global_reaching_centrality": ("directed", ()),
     "google_matrix": ("undirected", ()),
+    "greedy_color": ("undirected", ()),
     "group_closeness_centrality": ("undirected", ([0, 1],)),
     "group_degree_centrality": ("undirected", ([0, 1],)),
     "group_in_degree_centrality": ("directed", ([0, 1],)),
@@ -275,12 +284,14 @@ CALLS = {
     "katz_centrality": ("undirected", ()),
     "laplacian_centrality": ("undirected", ()),
     "kosaraju_strongly_connected_components": ("dag", ()),
+    "label_propagation_communities": ("undirected", ()),
     "laplacian_matrix": ("undirected", ()),
     "latapy_clustering": ("cycle", ()),
     "local_bridges": ("undirected", ()),
     "local_efficiency": ("undirected", ()),
     "local_reaching_centrality": ("directed", (0,)),
     "lowest_common_ancestor": ("dag", (1, 2)),
+    "maximal_independent_set": ("undirected", ([0],)),
     "boruvka_mst_edges": ("undirected", ()),
     "kruskal_mst_edges": ("undirected", (True,)),
     "prim_mst_edges": ("undirected", (True,)),

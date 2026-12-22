@@ -1,6 +1,8 @@
-from graphblas import Matrix, binary, dtypes, monoid, select, unary
+import numpy as np
+from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
 from graphblas.core.matrix import TransposedMatrix
 from graphblas.core.utils import output_type
+from scipy.sparse import csr_array
 
 from graphblas_algorithms import DiGraph, Graph
 from graphblas_algorithms.classes._utils import drop_unrequested_values
@@ -26,12 +28,16 @@ def as_graph(G, *, values=True):
     return drop_unrequested_values(G, G._weight) if values else G
 
 
-def as_undirected_graph(G, *, values=True):
-    """`as_graph` for an algorithm that has no meaning on directed graphs."""
+def as_undirected_graph(G, *, values=True, directed=None):
+    """`as_graph` for an algorithm that has no meaning on directed graphs.
+
+    `directed` names the function for those, if there is one.
+    """
     if output_type(G) in {Matrix, TransposedMatrix} or isinstance(G, DiGraph):
         raise TypeError(
             "Expected an undirected graph. Pass Graph(A) if the matrix A is symmetric, or "
             "DiGraph(A).to_undirected() to ignore the direction of the edges"
+            + (f". For a directed graph there is {directed}" if directed else "")
         )
     return as_graph(G, values=values)
 
@@ -94,11 +100,12 @@ def checked_sum_type(G, kind, *, count=1):
       times the heaviest absolute value off the diagonal must stay below 2**62;
     - "sum": the absolute values, each counted up to `count` times, must sum to less than 2**63;
     - "pair": only two values are added or subtracted, so each must be below 2**62 in size.
-    Other values are added in their own type, and never raise.
+    Other values never raise. They are added in their own type, except that a path adds FP32 ones
+    in FP64: in FP32 0.1 + 0.2 is equal to 0.3, so paths would tie that do not.
     """
     A = G._A
     if A.dtype.np_type.kind not in "biu":
-        return A.dtype
+        return dtypes.FP64 if kind == "path" and A.dtype == dtypes.FP32 else A.dtype
     if kind == "path":
         least, greatest = G.get_properties("min_element- max_element-")
         heaviest = max(-least.get(0), greatest.get(0))
@@ -171,6 +178,21 @@ def as_set(S):
     False in a BOOL Vector is for a node not in the set, as in `(core_number(G) >= 3).new()`. Any
     other value, a distance of 0 for one, is for a node in it. `S` may be a Matrix of many sets.
     """
-    if S is None or S.dtype != dtypes.BOOL:
+    if S is None:
+        return S
+    if output_type(S) not in {Vector, Matrix, TransposedMatrix}:
+        raise TypeError(
+            f"Expected a set of nodes as a Vector, G.list_to_vector(nodes); got {type(S)}"
+        )
+    if S.dtype != dtypes.BOOL:
         return S
     return select.valuene(S, False).new()  # not a mask, which `S.T` does not have
+
+
+def scipy_graph(indptr, indices):
+    """The graph of these CSR arrays, for `scipy.sparse.csgraph` functions that read no weight."""
+    n = len(indptr) - 1
+    # SciPy takes no other type of index.
+    return csr_array(
+        (np.ones(len(indices)), indices.astype(np.int32), indptr.astype(np.int32)), (n, n)
+    )

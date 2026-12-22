@@ -16,6 +16,7 @@ _BACKEND_METHODS = {"convert_from_nx", "convert_to_nx", "on_start_tests", "can_r
 _NOT_EXTRA = {
     ("adjacency_matrix", "format"),
     ("closeness_centrality", "sp"),
+    ("from_numpy_array", "nonedge"),
     ("hits", "method"),
     ("rich_club_coefficient", "n_samples"),
 }
@@ -56,6 +57,7 @@ _WITH_DATA = "With ``data``, edge data must be one numeric attribute, present on
 _NEGATIVE = "Directed graphs may have negative weights, but not negative cycles."
 _NEGATIVE_VALUES = "With negative weights, values may differ from NetworkX's."
 _LOOPS_IGNORED = "Self-loops are ignored."
+_OTHER_SEED = "With the same ``seed``, results may differ from NetworkX's."
 _NODES = "values may differ from NetworkX's, which can depend on whether ``nodes`` is given."
 _ORDER = "Results may be in a different order from NetworkX's."
 _ROUNDED = "With float weights, degrees that differ only by rounding may be counted apart."
@@ -84,6 +86,12 @@ def _join(*notes):
     return "\n\n".join(notes)
 
 
+_MAKES_A_GRAPH = (
+    "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph. Edge values "
+    "must be numbers."
+)
+
+
 _CONTRACTED = _join(
     _EDGE_DATA,
     "``copy=False`` is not supported.",
@@ -102,6 +110,9 @@ _ADDITIONAL_DOCS = {
     "all_pairs_dijkstra_path_length": _NEGATIVE,
     "all_pairs_shortest_path": _ONE_PATH,
     "articulation_points": _ORDER,
+    "asyn_lpa_communities": _join(
+        "Directed graphs and negative weights are not supported.", _OTHER_SEED
+    ),
     "attracting_components": _ORDER,
     "attribute_mixing_matrix": (
         "Without ``mapping``, the values are in the order they first appear among the nodes."
@@ -177,16 +188,27 @@ _ADDITIONAL_DOCS = {
         "Among several Eulerian circuits, the one returned may differ from NetworkX's."
     ),
     "eulerian_path": "Among several Eulerian paths, the one returned may differ from NetworkX's.",
+    "fast_label_propagation_communities": _join("Negative weights are not supported.", _OTHER_SEED),
     "find_cycle": "Among several cycles, the one returned may differ from NetworkX's.",
     "floyd_warshall_predecessor_and_distance": (
         "Among several shortest paths, the one the predecessors follow may differ from NetworkX's."
     ),
+    "from_biadjacency_matrix": _MAKES_A_GRAPH,
+    "from_numpy_array": _MAKES_A_GRAPH,
+    "from_pandas_edgelist": _join(_MAKES_A_GRAPH, "Several edge attributes are not supported."),
+    "from_scipy_sparse_array": _MAKES_A_GRAPH,
     "full_join": _join(
         _EDGE_DATA, "If either graph has edge data, all edges without it get the value 1."
     ),
     "generic_weighted_projected_graph": "``weight_function`` is not supported.",
     "get_edge_attributes": _EDGE_DATA,
     "global_reaching_centrality": _UNWEIGHTED,
+    "greedy_color": _join(
+        '``strategy`` must be ``"largest_first"`` or ``"random_sequential"``, and '
+        "``interchange=True`` is not supported.",
+        "In a directed graph, nodes joined by an edge always get different colors. In NetworkX "
+        "they may share one.",
+    ),
     "harmonic_centrality": _NEGATIVE,
     "harmonic_diameter": _NEGATIVE,
     "isolates": _ORDER,
@@ -200,6 +222,7 @@ _ADDITIONAL_DOCS = {
     "laplacian_centrality": _join(_UNDIRECTED, _NEGATIVE_VALUES),
     "local_bridges": _ORDER,
     "local_reaching_centrality": _UNWEIGHTED,
+    "maximal_independent_set": _OTHER_SEED,
     "boruvka_mst_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED),
     "kruskal_mst_edges": _join(
         _WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED, "``partition`` is not supported."
