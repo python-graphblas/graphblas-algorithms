@@ -4,16 +4,20 @@ import itertools
 
 import graphblas as gb
 import numpy as np
-from graphblas import Matrix, agg, replace
-from graphblas.semiring import any_pair, bor_band
+import scipy as sp
+from graphblas import Matrix, monoid
+from graphblas.semiring import bor_band
 
-from .._bfs import _adjacency, _visited
+from .._bfs import _adjacency, walk_each
+from ..components._labels import by_pieces, scipy_graph
 
 _ALL_BITS = np.uint64(2**64 - 1)
 _MOST_WORDS = 32
 _FEWEST_FOR_BITS = 16
-_FRONTIER_SLOTS = 2**26  # pairs of a source and a node, seen or not
-_PATIENCE = 64  # levels before a bit walk that has found few nodes is given up
+_LENGTHS = 2**23  # to hold at once
+_TOGETHER = 2048  # sources to find the pieces of at a time
+_PATIENCE = 64  # levels before a walk that has found few nodes is given up
+_NODES_PER_LEVEL = 1000  # that SciPy finds in the time of a level; measured
 _CAN_COUNT_BITS = hasattr(np, "bitwise_count")  # new in NumPy 2.0
 
 
@@ -32,55 +36,55 @@ def equal_weight(G):
     return weight if not isinstance(weight, complex) and 0 < weight < np.inf else None
 
 
-def hop_counts(G, sources=None, *, reverse=False):
+def hop_counts(G, sources=None):
     """Yield `(d, where, counts)`: how many of the sources are `d` steps from each node, `d` >= 1.
 
     `where` indexes an array with a value per node, and names no node twice: `total[where] +=
-    counts` adds to the nodes that have a count. The steps go from a source to the node, or with
-    `reverse` from the node to a source. `sources` is an array of distinct ids, None for every
-    node. They are walked from in batches, and each batch starts again from `d = 1`, so the
+    counts` adds to the nodes that have a count. `d` is a number, or an array with one for each of
+    `where`, so `d * counts` is right either way. `sources` is an array of distinct ids, None for
+    every node. They are walked from in batches, and each batch starts again from `d = 1`, so the
     counts for one `d` are to be added up.
     """
     n = len(G)
     ids = np.arange(n, dtype=np.uint64) if sources is None else sources
-    # A walk gathers from the nodes a step before, so its matrix is the transpose.
-    A = _adjacency(G, transpose=not reverse)
-    # Up to 64 MiB of bits, and of what the frontier walk has seen.
-    full = 64 * min(max(2**23 // max(n, 1), 1), _MOST_WORDS)
-    rows = max(_FRONTIER_SLOTS // max(n, 1), 64)
-    # Measured, a word of bits costs an eighth of an entry of a frontier if its kernel is compiled.
+    if len(ids) < _FEWEST_FOR_BITS:
+        # A row for each source is faster, and most graphs are not deep, so this is often all.
+        D, _ = walk_each(G, ids, max_level=_PATIENCE)
+        yield from _by_source(D.to_dense(0), 0)
+        if len(ids) > 0 and D.reduce_scalar(monoid.max).get(0) == _PATIENCE:
+            yield from _beyond(_PATIENCE, G, ids)
+        return
+    if not _CAN_COUNT_BITS:
+        yield from _beyond(0, G, ids)
+        return
+    # Up to 64 MiB of bits.
+    size = 64 * min(max(2**23 // n, 1), _MOST_WORDS)
+    # Measured, a word of bits costs an eighth of a length if its kernel is compiled.
     words_per_entry = 8 if gb.ss.config["jit_c_control"] == "on" else 0.8
-    # A walk from a few sources is faster with a row for each.
-    use_bits = _CAN_COUNT_BITS and len(ids) >= _FEWEST_FOR_BITS
-    P = _with_diagonal(A) if use_bits else None
-    start = 0
-    while start < len(ids):
-        batch = ids[start : start + (full if use_bits else rows)]
-        start += len(batch)
-        depth = 0
-        if use_bits:
-            words = -(-len(batch) // 64)
-            pairs = len(batch)
-            for depth, where, counts in _bit_levels(P, batch):
-                yield depth, where, counts
-                pairs += int(counts.sum())
-                # A level of the bit walk costs its words for every edge, reached or not. The
-                # frontier walk costs, in all, the edges of each node that a source reaches.
-                use_bits = depth * n * words <= words_per_entry * pairs
-                if depth >= _PATIENCE and not use_bits:
-                    break
-            else:
-                continue
-        # A batch of bits can hold more sources than fit in one frontier.
-        for i in range(0, len(batch), rows):
-            for d, where, counts in _frontier_levels(_adjacency(G, reverse), batch[i : i + rows]):
-                if d > depth:
-                    yield d, where, counts
+    # The walk gathers from the nodes a step before, so its matrix is the transpose.
+    P = _with_diagonal(_adjacency(G, transpose=True))
+    for start in range(0, len(ids), size):
+        batch = ids[start : start + size]
+        words = -(-len(batch) // 64)
+        pairs = len(batch)
+        is_cheap = True
+        for depth, where, counts in _bit_levels(P, batch):
+            yield depth, where, counts
+            pairs += int(counts.sum())
+            # A level of bits costs its words for every edge, reached or not. The other walks
+            # cost, in all, the edges of each node that a source reaches.
+            is_cheap = depth * n * words <= words_per_entry * pairs
+            if depth >= _PATIENCE and not is_cheap:
+                yield from _beyond(depth, G, batch)
+                break
+        if not is_cheap:
+            yield from _beyond(0, G, ids[start + size :])
+            return
 
 
 def total_hops(G):
     """The number of steps between every ordered pair of nodes with a path, added up, as an int."""
-    return sum(d * int(counts.sum()) for d, _, counts in hop_counts(G))
+    return sum(int((d * counts).sum()) for d, _, counts in hop_counts(G))
 
 
 def _with_diagonal(A):
@@ -115,15 +119,43 @@ def _bit_levels(P, ids):
         before = now
 
 
-def _frontier_levels(A, ids):
-    """The levels of a walk from all of `ids`, a row for each source, along `A`'s edges."""
-    n = A.nrows
-    frontier = Matrix.from_coo(np.arange(len(ids)), ids, True, nrows=len(ids), ncols=n)
-    seen = _visited(frontier.dup(name="seen"))
-    any_pair_bool = any_pair[bool]
-    for depth in itertools.count(1):
-        frontier(~seen.S, replace) << any_pair_bool(frontier @ A)
-        if frontier.nvals == 0:
-            return
-        seen(frontier.S) << True
-        yield depth, *frontier.reduce_columnwise(agg.count).new().to_coo()
+def _beyond(depth, G, ids):
+    """What `hop_counts` yields past `depth` steps from `ids`, a source at a time.
+
+    A level of the walk costs its calls to GraphBLAS however few nodes it has, and there are many
+    levels on a road network. SciPy's cost is roughly known before: it searches from each source
+    alone. So walk until about that much is spent, and then change. The other sources of the same
+    piece then go to SciPy at once: a graph that is deep from one node is at least half as deep from
+    every other, if it is undirected.
+    """
+    # The lengths from a source cost every node, reached or not.
+    for H, keep, _, sources in by_pieces(G, ids, _TOGETHER):
+        n = len(H)
+        can_change = H._A.nvals < 2**31
+        size = max(_LENGTHS // n, 1)
+        graph = None  # for SciPy, once the walk is given up
+        for start in range(0, len(sources), size):
+            batch = sources[start : start + size]
+            if graph is None:
+                most = max(_PATIENCE, len(batch) * n // _NODES_PER_LEVEL) if can_change else n
+                D, _ = walk_each(H, batch, max_level=most)
+                if D.reduce_scalar(monoid.max).get(0) < most:
+                    lengths = D.to_dense(0)
+                else:
+                    indptr, indices, _ = H._A.to_csr()
+                    graph = scipy_graph(indptr, indices)
+            if graph is not None:
+                lengths = sp.sparse.csgraph.dijkstra(
+                    graph, indices=batch.astype(np.int32), unweighted=True
+                )
+                lengths[lengths == np.inf] = 0
+            for d, where, counts in _by_source(lengths, depth):
+                yield d, keep[where], counts
+
+
+def _by_source(lengths, depth):
+    """What `hop_counts` yields for these lengths, a row for each source, past `depth`."""
+    for row in lengths:
+        where = np.flatnonzero(row > depth)
+        if len(where) > 0:
+            yield row[where].astype(np.int64), where, np.ones(len(where), np.int64)

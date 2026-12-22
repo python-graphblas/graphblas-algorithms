@@ -42,8 +42,8 @@ def hyper_wiener_index(G):
     if not every_pair_has_a_length(G):
         return math.inf
     if (weight := equal_weight(G)) is not None:
-        lengths = ((d * float(weight), int(counts.sum())) for d, _, counts in hop_counts(G))
-        return sum(count * (d + d * d) for d, count in lengths) / 2
+        lengths = ((d * float(weight), counts) for d, _, counts in hop_counts(G))
+        return float(sum((counts * (d + d * d)).sum() for d, counts in lengths)) / 2
     return _total(G, lambda ids, D: _sum(D) + _sum(binary.times(D & D).new())) / 2
 
 
