@@ -6,8 +6,10 @@ from .community import *
 from .components import *
 from .core import *
 from .cuts import *
+from .cycles import *
 from .dag import *
 from .distance_measures import *
+from .distance_regular import *
 from .dominating import *
 from .efficiency_measures import *
 from .isolate import *
