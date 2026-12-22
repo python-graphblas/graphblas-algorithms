@@ -126,7 +126,7 @@ def generalized_degree(G, nodes=None):
     id_to_key = G.id_to_key
 
     def counts():
-        rv = {key: Counter() for key in (id_to_key.values() if keys is None else keys)}
+        rv = {key: Counter() for key in (id_to_key if keys is None else keys)}
         columns = (array.tolist() for array in result.to_coo())
         for index, count, value in zip(*columns, strict=True):
             rv[id_to_key[index]][count] = value

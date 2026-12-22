@@ -7,6 +7,10 @@ __all__ = ["is_k_regular", "is_regular"]
 
 
 def is_regular(G):
+    """Whether all nodes have the same number of edges; if directed, of edges in and of edges out.
+
+    A self-loop of an undirected graph counts twice. Raises PointlessConcept if there are no nodes.
+    """
     if len(G) == 0:
         raise PointlessConcept("Graph has no nodes.")
     if G._A.nvals == 0:
@@ -32,6 +36,10 @@ def is_regular(G):
 
 
 def is_k_regular(G, k):
+    """Whether every node of an undirected graph has `k` edges, a self-loop counting twice.
+
+    True for any `k` if there are no nodes.
+    """
     degrees = undirected_degrees(G)
     if degrees.nvals != degrees.size:
         return k == 0 and degrees.nvals == 0  # a node with no entry has degree 0

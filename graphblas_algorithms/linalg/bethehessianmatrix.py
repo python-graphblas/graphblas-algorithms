@@ -6,6 +6,16 @@ __all__ = ["bethe_hessian_matrix"]
 
 
 def bethe_hessian_matrix(G, r=None, nodelist=None, *, name="bethe_hessian_matrix"):
+    """The matrix `(r**2 - 1) * I - r * A + D`, of use in finding communities.
+
+    The number of its negative eigenvalues estimates how many communities an undirected graph has.
+    `A` holds the weights and the diagonal matrix `D` their sum for each node. The result is a float
+    Matrix in which a missing entry is 0. `nodelist` is as for `laplacian_matrix`.
+
+    By default `r` is the sum of the squared degrees over the sum of the degrees, less 1. It is of
+    the whole graph, whatever `nodelist` is, and counts edges, not weights. Without edges it raises
+    ZeroDivisionError.
+    """
     d, A = _laplacian_helper(G, nodelist, is_weighted=True)
     if r is None:
         # NetworkX derives `r` from `G.degree()`, which counts a self-loop at both ends;
