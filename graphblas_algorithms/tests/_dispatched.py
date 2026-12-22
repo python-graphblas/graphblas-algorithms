@@ -203,6 +203,7 @@ CALLS = {
     "k_shell": ("undirected", ()),
     "k_truss": ("undirected", (3,)),
     "katz_centrality": ("undirected", ()),
+    "laplacian_centrality": ("undirected", ()),
     "kosaraju_strongly_connected_components": ("dag", ()),
     "laplacian_matrix": ("undirected", ()),
     "latapy_clustering": ("cycle", ()),
