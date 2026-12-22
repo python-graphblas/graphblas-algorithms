@@ -17,7 +17,6 @@ def dispatcher_functions():
 # The graphs the calls below are made on. Each carries graph attributes, and each but the
 # tournament and the cycle an isolated node: neither is visible in a graph that is only its edges.
 _SQUARE = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (1, 3)]
-_CYCLE = [(0, 1), (1, 2), (2, 3), (3, 0)]
 _CYCLE = [(0, 1), (1, 2), (2, 3), (3, 0)]  # bipartite and Eulerian
 _DAG = [(0, 1), (0, 2), (1, 3), (2, 3)]
 _DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag"}
@@ -38,8 +37,6 @@ def make_graph(kind, *, shift=0, drop=0, label="first"):
         edges = _CYCLE
     elif kind == "dag":
         edges = _DAG
-    elif kind == "cycle":
-        edges = _CYCLE  # connected and regular, so distance-regular
     elif kind in _DIRECTED_KINDS:
         edges = _SQUARE + [(v, u) for u, v in _SQUARE]
     else:
@@ -52,7 +49,6 @@ def make_graph(kind, *, shift=0, drop=0, label="first"):
         G.add_edges_from(edges)
     else:
         G.add_weighted_edges_from((u, v, float(i + 2)) for i, (u, v) in enumerate(edges))
-    if kind not in {"tournament", "cycle"}:  # each has an edge at every node
     if kind not in {"tournament", "cycle"}:  # neither can have an isolated node
         G.add_node(4 + shift)
     G.graph.update({"name": label, "extra": [1, 2], label: True})
