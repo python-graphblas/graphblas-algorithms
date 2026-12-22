@@ -52,3 +52,14 @@ def test_is_triad_reads_a_matrix_as_directed():
     assert algorithms.is_triad(A)
     assert algorithms.is_triad(DiGraph(A))
     assert not algorithms.is_triad(Graph(A.ewise_add(A.T).new()))
+
+
+def test_a_graph_without_a_weight_has_weights_of_1():
+    rows, cols = [0, 1, 0, 2, 1, 2, 2, 3], [1, 0, 2, 0, 2, 1, 3, 2]
+    G = Graph(Matrix.from_coo(rows, cols, [5, 5, 1, 1, 2, 2, 7, 7]), weight=None)
+    ones = Graph(Matrix.from_coo(rows, cols, 1))
+    assert algorithms.laplacian_centrality(G).isclose(algorithms.laplacian_centrality(ones))
+    for func in [algorithms.minimum_spanning_forest, algorithms.maximum_spanning_forest]:
+        assert func(G).isequal(func(ones))
+    expected = algorithms.triangles(ones, weighted=True)
+    assert algorithms.triangles(G, weighted=True).isclose(expected)

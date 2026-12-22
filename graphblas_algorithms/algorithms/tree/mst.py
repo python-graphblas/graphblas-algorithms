@@ -19,11 +19,13 @@ def minimum_spanning_forest(G, *, ignore_nan=False):
 
     Raises ValueError if a weight is NaN, unless `ignore_nan`, which leaves such edges out.
     """
+    G = as_undirected_graph(G)
     return _spanning_forest(G, *_ranked_edges(G, ignore_nan))
 
 
 def maximum_spanning_forest(G, *, ignore_nan=False):
     """As `minimum_spanning_forest`, with the greatest total weight."""
+    G = as_undirected_graph(G)
     return _spanning_forest(G, *_ranked_edges(G, ignore_nan, maximum=True))
 
 
@@ -47,10 +49,11 @@ def minimum_spanning_forests(G, groups, *, ignore_nan=False):
         the edges, all between nodes of the group:
         `group, node, parent = forests.to_coo(); edges = node != parent`.
     """
-    rows, cols, rank = _ranked_edges(G, ignore_nan)
+    G = as_undirected_graph(G)
     n = len(G)
     if groups.ncols != n:
         raise ValueError(f"groups needs a column for each of the {n} nodes; got {groups.ncols}")
+    rows, cols, rank = _ranked_edges(G, ignore_nan)
     R = _symmetric(n, rows, cols, rank)
     group, node, _ = as_set(groups).to_coo(values=False)
     group, node = group.astype(np.int64), node.astype(np.int64)
@@ -115,7 +118,6 @@ def _spanning_forest(G, rows, cols, rank):
 
 def _ranked_edges(G, ignore_nan, *, maximum=False):
     """The two ends of each edge but self-loops, and its place in the order to prefer them."""
-    G = as_undirected_graph(G, values=False)
     rows, cols, weights = select.triu(G._A).new().to_coo()
     if weights.dtype.kind == "c":
         raise TypeError("Complex edge weights have no order")

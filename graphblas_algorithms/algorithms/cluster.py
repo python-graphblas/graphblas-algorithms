@@ -58,7 +58,7 @@ def triangles(G, *, weighted=False, mask=None):
     the graph. `mask`, such as `v.S`, says which nodes to look at; by default all. Self-loops are
     ignored.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G, values=weighted)
     L, U = G.get_properties("L- U-")
     if weighted:
         L, U = _scaled(G, L, U)
