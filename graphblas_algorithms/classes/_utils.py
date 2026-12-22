@@ -705,3 +705,23 @@ def subgraph_of(self, A, indices=None):
         for name, column in self._node_attrs.items()
     }
     return rv
+
+
+def _relabeled(self, labels, A=None):
+    """The graph of `A`, or of this one's matrix, with this graph's data and other `labels`.
+
+    There is a label for each node of this graph. Of nodes with the same one, which `A` must have
+    as one, the last gives its data.
+    """
+    if isinstance(labels, IdLabels):
+        key_to_id = labels
+    else:
+        key_to_id = {label: i for i, label in enumerate(dict.fromkeys(labels))}
+    rv = self._of(self._A if A is None else A, self._weight, key_to_id)
+    rv.graph.update(self.graph)
+    old = dict(zip(labels, self, strict=True)) if self._node_attrs else {}
+    rv._node_attrs = {
+        name: {label: column[node] for label, node in old.items() if node in column}
+        for name, column in self._node_attrs.items()
+    }
+    return rv
