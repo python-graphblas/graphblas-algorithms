@@ -1,7 +1,7 @@
 # AGENTS.md
 
-Instructions for coding agents working in this repository. [CONTRIBUTING.md](CONTRIBUTING.md) is
-for people, and says what we ask of agent-assisted pull requests.
+Instructions for coding agents working in this repository. Before you prepare a pull request, also
+read "Using coding agents" in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 graphblas-algorithms is a library of graph algorithms written with
 [python-graphblas](https://python-graphblas.readthedocs.io), and the NetworkX backend named
@@ -32,11 +32,11 @@ What goes wrong with them:
   calls this backend declines. `nx.core_number(G, backend="graphblas")` raises `NotImplementedError`
   instead.
 - `pre-commit run --all-files` skips files git does not track, so add new files first. Most hooks
-  fix what they find and then report failure: run it again. One hook always fails on `main`.
+  fix what they find and then report failure: run it again. `no-commit-to-branch` always fails on `main`.
 - With several checkouts or git worktrees, check which one you are testing:
   `python -c "import graphblas_algorithms as ga; print(ga.__file__)"`.
 
-## Two layers
+## Layout
 
 - `graphblas_algorithms/algorithms/` holds the algorithms. They take a `Graph` or `DiGraph` of this
   package, use node ids `0..n-1`, return GraphBLAS objects or Python scalars, and know nothing of
@@ -45,11 +45,18 @@ What goes wrong with them:
   and in NetworkX's module path: `networkx/algorithms/regular.py` is `nxapi/regular.py`, and
   `networkx/classes/function.py` would be `nxapi/classes/function.py`. A wrapper converts arguments,
   results and exceptions. A public name here must be one NetworkX dispatches.
+- `graphblas_algorithms/classes/` holds `Graph` and `DiGraph`, and the properties they cache.
 
 An algorithm NetworkX lacks lives in `algorithms/` alone. One it has goes in the matching file there,
 or in any file with a clear name.
 
 `import graphblas_algorithms` must not import `networkx`. Import it inside the function that needs it.
+
+## Fixing a bug
+
+Reproduce it, then write a test that fails before the fix and passes after it. Tests of functions are in
+`nxapi/tests/`, tests of `classes/` and of the backend itself in `graphblas_algorithms/tests/`. If the
+answer depends on what was called before, suspect the cached properties: compare with a fresh graph.
 
 ## Adding a NetworkX function
 
@@ -123,7 +130,8 @@ nx.pagerank(cls.from_networkx(G, weight="weight"))
 
 ## Graph properties
 
-`G.get_property(name)` computes a property once and caches it. A trailing `+` includes self-loops and
+`G.get_property(name)` computes a property once and caches it in `G._cache`. It may work it out from
+other cached properties, and may cache others on the way. A trailing `+` includes self-loops and
 `-` leaves them out. A node with no edges has no entry.
 
 | NetworkX             | `DiGraph`               | `Graph`                                           |
