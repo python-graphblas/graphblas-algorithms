@@ -66,7 +66,8 @@ class Graph:
         takes each edge in one direction.
 
         `id_to_key` lists the nodes' labels in row order, and `key_to_id` maps each label to its
-        row; give either. With neither, a node's label is its row number.
+        row; give either. With neither, a node's label is its row number. The nodes of the graph are
+        in the order of the rows, whatever the order of `key_to_id`.
 
         What is computed from the Matrix is kept for later calls, so call `clear_cache` after
         changing its entries. Do not change its size.
