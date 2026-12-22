@@ -140,6 +140,7 @@ _ADDITIONAL_DOCS = {
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
+    "number_of_walks": "A count that does not fit a 64-bit integer raises OverflowError.",
     "periphery": _USEBOUNDS,
     "radius": _USEBOUNDS,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,

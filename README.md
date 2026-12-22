@@ -326,6 +326,8 @@ graphblas_algorithms.nxapi
 │       └── is_tree
 ├── triads
 │   └── is_triad
+├── walks
+│   └── number_of_walks
 └── wiener
     ├── gutman_index
     ├── hyper_wiener_index
