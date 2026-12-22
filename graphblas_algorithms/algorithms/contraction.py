@@ -21,10 +21,13 @@ def contract(G, labels):
     Returns
     -------
     Graph or DiGraph
-        Undirected if `G` is. Its nodes are the labels, in increasing order. The weight of an edge
-        is the sum of the weights of the edges from one group to the other, or their number if
-        `G` has no weights. The edges inside a group make a self-loop, so the degrees of the nodes
-        in a group add up to the degree of the group.
+        Undirected if `G` is. Its nodes are the labels, in increasing order. Row `i` of its matrix
+        is the `i`-th of them, not label `i`: in a result `Q`, `Q.list_to_ids([2, 5])` gives the
+        rows of labels 2 and 5.
+
+        The weight of an edge is the sum of the weights of the edges from one group to the other, or
+        their number if `G` has no weights. The edges inside a group make a self-loop, so the
+        degrees of the nodes in a group add up to the degree of the group.
     """
     G = as_graph(G)
     labels = ensure_type(labels, Vector)

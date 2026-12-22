@@ -141,8 +141,8 @@ Other results are what you would expect: a number, `True` or `False`, or another
 [0, 1, 2]
 ```
 
-The matrix of a smaller graph is smaller. `list(core)` gives, for each of its rows, the node of the
-graph it came from.
+The matrix of a smaller graph is smaller, so its rows are not those of `U`. `list(core)` gives the
+node of each row, and `core.list_to_ids(nodes)` the rows of some nodes.
 
 ## Names for nodes
 
@@ -202,6 +202,22 @@ array([0, 0, 0, 2, 2, 2])
 >>> between.matrix.to_dense(fill_value=0)
 array([[3, 1],
        [1, 3]])
+```
+
+The nodes of `between` are the labels, 0 and 2, and its matrix has rows 0 and 1. This gives the row of
+label 2:
+
+```pycon
+>>> between.list_to_ids([2])
+array([1], dtype=uint64)
+```
+
+Which nodes are most like node 0, going by the neighbors they share? `top_k=2` keeps the best two:
+
+```pycon
+>>> similar = ga.node_similarity(G, top_k=2, nodes=[0])
+>>> G.vector_to_nodemap(similar[0, :].new())
+{1: 0.3333333333333333, 2: 0.25}
 ```
 
 `ga.pagerank` also stops at a different point from `nx.pagerank`: when a step changes the ranks by less
