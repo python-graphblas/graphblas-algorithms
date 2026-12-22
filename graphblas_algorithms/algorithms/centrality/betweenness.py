@@ -23,7 +23,7 @@ __all__ = ["betweenness_centrality", "edge_betweenness_centrality"]
 _BYTES_PER_PAIR = 64
 _EDGE_BYTES_PER_PAIR = 128
 # By weight a pair also has its length, and about one edge on a shortest path to it.
-_WEIGHTED_BYTES_PER_PAIR = 512
+_WEIGHTED_BYTES_PER_PAIR = 640
 
 
 def betweenness_centrality(
@@ -38,8 +38,7 @@ def betweenness_centrality(
 
     With `weighted` a path is as long as the sum of its weights. No cycle may have weight 0, and an
     edge of weight inf or NaN is not used. Paths are equally long only if their sums, added from the
-    source on, are equal to the last bit. This is slow where shortest paths have many edges, as on
-    a road network.
+    source on, are equal to the last bit.
 
     For an estimate in `k / n` of the time, give a random sample of `k` of the `n` nodes, such as
     `sources=random.sample(list(G), k)`, and multiply the result by `n / k`. It is right on

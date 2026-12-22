@@ -19,6 +19,11 @@ WEIGHTS = {
 CASES = list(itertools.product([False, True], WEIGHTS, range(4)))
 
 
+@pytest.fixture(params=[64, 1], ids=["by level", "by solving"], autouse=True)
+def most_levels(request, monkeypatch):
+    monkeypatch.setattr(_betweenness_weighted, "_MOST_LEVELS", request.param)
+
+
 def random_graph(directed, kind, seed):
     """With a self-loop, a node apart, and an edge without a weight, which weighs 1."""
     rng = random.Random(seed)
@@ -96,12 +101,12 @@ def test_weights_that_are_not_positive():
         nxapi.betweenness_centrality(to_graph(G, weight="weight"), weight="weight")
 
 
-@pytest.mark.parametrize("weight", [0.0, 1e-20])
-def test_refuses_paths_it_cannot_count(weight):
+@pytest.mark.parametrize(("weight", "reason"), [(0.0, "must be above 0"), (1e-20, "so small")])
+def test_refuses_paths_it_cannot_count(weight, reason):
     """1 + 1e-20 is 1, so a path could go back and forth along that edge."""
     G = nx.Graph()
     G.add_weighted_edges_from([(0, 1, 1.0), (1, 2, weight), (2, 3, 1.0)])
-    with pytest.raises(NotImplementedError, match="must be above 0"):
+    with pytest.raises(NotImplementedError, match=reason):
         nxapi.betweenness_centrality(to_graph(G, weight="weight"), weight="weight")
 
 
@@ -122,3 +127,18 @@ def test_an_edge_of_inf_or_nan_is_not_used(directed, others, unusable):
     edges = {e if e in set(G.edges) else e[::-1]: v for e, v in edges.items()}
     got = nxapi.edge_betweenness_centrality(native, weight="cost", normalized=False)
     check(got, dict.fromkeys(G.edges, 0.0) | edges)
+
+
+def test_a_long_path_does_not_take_a_step_for_each_edge(monkeypatch):
+    solves = []
+    solve = _betweenness_weighted._count_paths_by_solving
+    monkeypatch.setattr(
+        _betweenness_weighted,
+        "_count_paths_by_solving",
+        lambda *args: solves.append(args) or solve(*args),
+    )
+    G = nx.path_graph(200)
+    G.add_weighted_edges_from((u, v, 1 + u % 3) for u, v in list(G.edges))
+    result = nxapi.betweenness_centrality(to_graph(G, weight="weight"), None, False, "weight")
+    assert result == pytest.approx({v: v * (199 - v) for v in G})
+    assert solves
