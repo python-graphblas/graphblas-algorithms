@@ -82,8 +82,8 @@ _ADDITIONAL_DOCS = {
         '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\n'
         "Negative edges are allowed when there is no negative cycle."
     ),
-    "betweenness_centrality": "Weighted paths are not supported.",
-    "betweenness_centrality_subset": "Weighted paths are not supported.",
+    "betweenness_centrality": "``weight`` is not supported.",
+    "betweenness_centrality_subset": "``weight`` is not supported.",
     "bfs_edges": (
         "Where a node could have several parents, the first of them in node order is used, so the\n"
         "tree and the order of its edges may differ from NetworkX's. With ``sort_neighbors`` both\n"
@@ -113,11 +113,11 @@ _ADDITIONAL_DOCS = {
     "diameter": _USEBOUNDS,
     "disjoint_union": _BARE_EDGES,
     "edge_betweenness_centrality": (
-        "Weighted paths are not supported. The edges may come in another order than ``G.edges()``."
+        "``weight`` is not supported. The edges may come in a different order from ``G.edges()``."
     ),
     "edge_betweenness_centrality_subset": (
-        "Weighted paths are not supported. Each edge's score is its share of the shortest paths,\n"
-        "which NetworkX sometimes splits equally among a node's edges."
+        "``weight`` is not supported. Each edge's score is its share of the shortest paths, which\n"
+        "NetworkX sometimes splits equally among a node's edges."
     ),
     "edge_bfs": (
         "The edges may come in another order than NetworkX's, and an edge between two nodes\n"
@@ -138,7 +138,7 @@ _ADDITIONAL_DOCS = {
     "eulerian_path": "Returns a path that may differ from NetworkX's.",
     "full_join": _BARE_EDGES,
     "global_reaching_centrality": "``weight`` is not supported.",
-    "group_closeness_centrality": "Weighted paths are not supported.",
+    "group_closeness_centrality": "``weight`` is not supported.",
     "harmonic_centrality": _NEGATIVE_EDGES,
     "hits": "On a graph with no edges every score is 0.0, where NetworkX does not converge.",
     "kosaraju_strongly_connected_components": "``source`` is not supported.",

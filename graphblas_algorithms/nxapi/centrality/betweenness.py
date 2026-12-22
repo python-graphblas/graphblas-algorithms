@@ -6,12 +6,12 @@ from networkx.utils import create_py_random_state
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import unweighted_only
+from .._utils import unsupported
 
 __all__ = ["betweenness_centrality", "edge_betweenness_centrality"]
 
 
-@unweighted_only
+@unsupported("weight")
 def betweenness_centrality(
     G, k=None, normalized=True, weight=None, endpoints=False, seed=None, *, chunksize="256 MiB"
 ):
@@ -23,7 +23,7 @@ def betweenness_centrality(
     return G.vector_to_nodemap(result, fill_value=0.0)
 
 
-@unweighted_only
+@unsupported("weight")
 def edge_betweenness_centrality(
     G, k=None, normalized=True, weight=None, seed=None, *, chunksize="256 MiB"
 ):
