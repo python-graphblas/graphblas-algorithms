@@ -41,7 +41,7 @@ def floyd_warshall_predecessor_and_distance(G, is_weighted=False):
         d[ids] = lengths
         reached = np.zeros(n, bool)
         reached[ids] = True
-        P[u] = find_parents((rows, cols, weights), d, reached, u, is_counted=is_counted)
+        P[u] = find_parents((rows, cols, weights), d, reached, np.array([u]), is_counted=is_counted)
         P[u, u] = -1
     loops = G.get_property("diag").to_coo(values=False)[0]
     P[loops, loops] = loops
