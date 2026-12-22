@@ -28,7 +28,7 @@ def modularity_matrix(G, nodelist=None, is_weighted=False, *, name="modularity_m
     a missing entry is 0. All are NaN if `k` adds up to 0. `nodelist` is as for `laplacian_matrix`.
     """
     G = as_undirected_graph(G, directed="directed_modularity_matrix")
-    k, A = _laplacian_helper(G, nodelist, is_weighted)
+    k, A = _laplacian_helper(G, nodelist, is_weighted, dtype=float)
     return _modularity_matrix(A, k, k, name)
 
 
@@ -44,6 +44,6 @@ def directed_modularity_matrix(
     `laplacian_matrix`.
     """
     G = as_graph(G)
-    k_out, A = _laplacian_helper(G, nodelist, is_weighted)
-    k_in = A.reduce_columnwise(monoid.plus[k_out.dtype]).new(name="k_in")
+    k_out, A = _laplacian_helper(G, nodelist, is_weighted, dtype=float)
+    k_in = A.reduce_columnwise(monoid.plus[float]).new(name="k_in")
     return _modularity_matrix(A, k_out, k_in, name)
