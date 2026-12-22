@@ -119,9 +119,11 @@ def only_degrees(bound):
     return "NetworkX has the degrees at hand, as the lengths of dicts"
 
 
-def one_search(bound):
-    """The `should_run` rule of a function that searches the graph once."""
-    return "NetworkX searches a graph once faster than the graph is converted"
+def one_pair(bound):
+    """The `should_run` rule of a function that can be asked for the path between two nodes."""
+    if bound.get("source") is not None and bound.get("target") is not None:
+        return "NetworkX stops at the target, often long before the graph would be converted"
+    return None
 
 
 def often_stops_early(bound):

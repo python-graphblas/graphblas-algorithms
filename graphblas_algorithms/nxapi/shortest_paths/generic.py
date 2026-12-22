@@ -1,7 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import can_run, should_run
+from .._utils import can_run, one_pair, should_run
 from ..exception import (
     NetworkXError,
     NetworkXNoPath,
@@ -51,14 +51,8 @@ def _unweighted(bound):
     return None
 
 
-def _not_one_pair(bound):
-    if bound.get("source") is not None and bound.get("target") is not None:
-        return "NetworkX finds one path faster than the graph is converted"
-    return None
-
-
 @can_run(_unweighted)
-@should_run(_not_one_pair)
+@should_run(one_pair)
 def shortest_path(G, source=None, target=None, weight=None, method="dijkstra"):
     if method not in ("dijkstra", "bellman-ford"):
         raise ValueError(f"method not supported: {method}")

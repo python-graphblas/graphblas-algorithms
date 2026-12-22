@@ -210,8 +210,7 @@ def test_edge_bfs_refuses_an_orientation_of_a_directed_graph_only():
 def test_calls_a_conversion_is_not_worth():
     """NetworkX keeps these for its own graphs, unless `backend=` asks for this one."""
     G = nx.path_graph(5, create_using=nx.DiGraph)
-    for name in ("bfs_labeled_edges", "bfs_tree"):
-        assert Dispatcher.should_run(name, (G, 0), {}) is not True
-    assert Dispatcher.should_run("shortest_path", (G, 0, 3), {}) is not True
+    for name in ("dijkstra_path_length", "shortest_path"):
+        assert Dispatcher.should_run(name, (G, 0, 3), {}) is not True
     assert Dispatcher.should_run("shortest_path", (G, 0), {}) is True
     assert nx.shortest_path(G, 0, 3, backend="graphblas") == [0, 1, 2, 3]
