@@ -1,36 +1,53 @@
 import math
 
+import numpy as np
 from graphblas import Matrix, binary
 from networkx.utils import create_py_random_state
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import unsupported
+from ..exception import NetworkXUnbounded
 
 __all__ = ["betweenness_centrality", "edge_betweenness_centrality"]
 
 
-@unsupported("weight")
 def betweenness_centrality(
     G, k=None, normalized=True, weight=None, endpoints=False, seed=None, *, chunksize="256 MiB"
 ):
-    G = to_graph(G)
+    G = to_graph(G, weight=weight)
     # NetworkX draws nothing when `k` is every node, though it does for edges.
     sources = None if k is None or k == len(G) else _sample(G, k, seed)
-    result = algorithms.betweenness_centrality(G, sources, endpoints=endpoints, chunksize=chunksize)
+    result = _by_weight(
+        algorithms.betweenness_centrality,
+        G,
+        sources,
+        weight,
+        endpoints=endpoints,
+        chunksize=chunksize,
+    )
     result = _rescale(G, result, normalized, endpoints, sources)
     return G.vector_to_nodemap(result, fill_value=0.0)
 
 
-@unsupported("weight")
 def edge_betweenness_centrality(
     G, k=None, normalized=True, weight=None, seed=None, *, chunksize="256 MiB"
 ):
-    G = to_graph(G)
+    G = to_graph(G, weight=weight)
     sources = None if k is None else _sample(G, k, seed)
-    result = algorithms.edge_betweenness_centrality(G, sources, chunksize=chunksize)
+    result = _by_weight(
+        algorithms.edge_betweenness_centrality, G, sources, weight, chunksize=chunksize
+    )
     return _edge_dict(G, _rescale(G, result, normalized, sources=sources))
+
+
+def _by_weight(func, G, *args, **kwargs):
+    """`func` by weight unless `weight`, the last of `args`, is None."""
+    *args, weight = args
+    try:
+        return func(G, *args, weighted=weight is not None, **kwargs)
+    except algorithms.exceptions.Unbounded as e:
+        raise NetworkXUnbounded("Negative cycle detected.") from e
 
 
 def _sample(G, k, seed):
@@ -58,14 +75,18 @@ def _rescale(G, result, normalized, endpoints=True, sources=None):
 def _edge_dict(G, result):
     """`result`'s values by edge, as `G.edges()` names them, 0.0 at an edge it has no entry at.
 
-    An undirected edge is named once, from its end first in node order. The edges come by
-    their first ends in node order, then by their second ends in node order.
+    An undirected edge is named once, from its end first in node order.
     """
     edges = G.get_property("A" if G.is_directed() else "U+")
     values = Matrix(float, edges.nrows, edges.ncols)
     values(edges.S) << 0.0
     values(binary.plus, mask=edges.S) << result
     rows, cols, values = values.to_coo()
+    ids = np.fromiter(G._key_to_id.values(), np.int64, len(G))
+    if not G.is_directed() and (ids[1:] < ids[:-1]).any():
+        place = np.argsort(ids)  # of each id in node order
+        swap = place[rows] > place[cols]
+        rows, cols = np.where(swap, cols, rows), np.where(swap, rows, cols)
     id_to_key = G.id_to_key
     return {
         (id_to_key[row], id_to_key[col]): value

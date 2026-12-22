@@ -12,6 +12,8 @@ from graphblas.semiring import plus_first, plus_times
 from graphblas_algorithms.utils import normalize_chunksize
 
 from .._bfs import _adjacency
+from ..shortest_paths._hop_counts import equal_weight
+from ._betweenness_weighted import weighted_betweenness
 
 __all__ = ["betweenness_centrality", "edge_betweenness_centrality"]
 
@@ -20,16 +22,28 @@ __all__ = ["betweenness_centrality", "edge_betweenness_centrality"]
 # operands, about twice that.
 _BYTES_PER_PAIR = 64
 _EDGE_BYTES_PER_PAIR = 128
+# By weight a pair also has its length, and about one edge on a shortest path to it.
+_WEIGHTED_BYTES_PER_PAIR = 512
 
 
-def betweenness_centrality(G, sources=None, *, endpoints=False, chunksize="256 MiB"):
-    """Unnormalized, unweighted betweenness over the ordered pairs of sources and targets.
+def betweenness_centrality(
+    G, sources=None, *, weighted=False, endpoints=False, chunksize="256 MiB"
+):
+    """Unnormalized betweenness over the ordered pairs of sources and targets.
 
     For each node `v`, the sum over sources `s` and targets `t` of the fraction of shortest
     `s`-`t` paths that pass through `v`. `sources` is a list of node keys, or None for every
     node. `chunksize` bounds a batch by its number of sources or by its memory, None for every
     source at once: a wider batch makes fewer, larger multiplies.
+
+    With `weighted` a path is as long as the sum of its weights. No cycle may have weight 0, and an
+    edge of weight inf or NaN is not used. Paths are equally long only if their sums, added from the
+    source on, are equal to the last bit. This is slow where shortest paths have many edges, as on
+    a road network.
     """
+    if weighted and equal_weight(G) is None:
+        batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
+        return weighted_betweenness(G, batches, endpoints=endpoints)
     A, AT = _adjacency(G), _adjacency(G, transpose=True)
     result = Vector(float, A.nrows, name="betweenness_centrality")
     for batch in _batches(G, sources, chunksize, _BYTES_PER_PAIR):
@@ -47,21 +61,25 @@ def betweenness_centrality(G, sources=None, *, endpoints=False, chunksize="256 M
     return result
 
 
-def edge_betweenness_centrality(G, sources=None, *, chunksize="256 MiB"):
-    """Unnormalized, unweighted edge betweenness over the ordered pairs of sources and targets.
+def edge_betweenness_centrality(G, sources=None, *, weighted=False, chunksize="256 MiB"):
+    """Unnormalized edge betweenness over the ordered pairs of sources and targets.
 
     A Matrix with, at each edge `v -> w`, the sum over sources `s` and targets `t` of the
     fraction of shortest `s`-`t` paths that take the edge; a self-loop, or an edge on no
-    shortest path, has no entry. An undirected graph's matrix is symmetric, each entry summing
-    the paths that take the edge either way. `sources` and `chunksize` are as for
-    `betweenness_centrality`.
+    shortest path, has no entry or 0.0. An undirected graph's matrix is symmetric, each entry
+    summing the paths that take the edge either way. `sources`, `weighted` and `chunksize` are as
+    for `betweenness_centrality`.
     """
-    A, AT = _adjacency(G), _adjacency(G, transpose=True)
-    result = Matrix(float, A.nrows, A.ncols, name="edge_betweenness_centrality")
-    for batch in _batches(G, sources, chunksize, _EDGE_BYTES_PER_PAIR):
-        sigma, levels = _forward(A, batch)
-        _, W = _backward(sigma, levels, AT, edges=True)
-        _add_edge_credit(result, A, [_sources(batch, A.ncols), *levels[:-1]], W)
+    if weighted and equal_weight(G) is None:
+        batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
+        result = weighted_betweenness(G, batches, edges=True)
+    else:
+        A, AT = _adjacency(G), _adjacency(G, transpose=True)
+        result = Matrix(float, A.nrows, A.ncols, name="edge_betweenness_centrality")
+        for batch in _batches(G, sources, chunksize, _EDGE_BYTES_PER_PAIR):
+            sigma, levels = _forward(A, batch)
+            _, W = _backward(sigma, levels, AT, edges=True)
+            _add_edge_credit(result, A, [_sources(batch, A.ncols), *levels[:-1]], W)
     if not G.is_directed():
         result << binary.plus(result | result.T)
     return result
