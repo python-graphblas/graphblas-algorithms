@@ -77,6 +77,10 @@ _ADDITIONAL_DOCS = {
     "all_pairs_dijkstra_path_length": _NEGATIVE,
     "all_pairs_shortest_path": _ONE_PATH,
     "articulation_points": _ORDER,
+    "asyn_lpa_communities": (
+        "Directed graphs and negative weights are not supported. The same ``seed`` does not give "
+        "the same communities as NetworkX."
+    ),
     "attracting_components": _ORDER,
     "attribute_mixing_matrix": (
         "Without ``mapping``, the values are in the order they first appear among the nodes."
@@ -124,6 +128,10 @@ _ADDITIONAL_DOCS = {
     "ego_graph": _join(_EDGE_DATA, _NEGATIVE),
     "eulerian_circuit": "The circuit may differ from NetworkX's.",
     "eulerian_path": "The path may differ from NetworkX's.",
+    "fast_label_propagation_communities": (
+        "Negative weights are not supported. The same ``seed`` does not give the same communities "
+        "as NetworkX."
+    ),
     "floyd_warshall_predecessor_and_distance": (
         "Among several shortest paths, the one the predecessors follow may differ from NetworkX's."
     ),
@@ -131,6 +139,10 @@ _ADDITIONAL_DOCS = {
         _EDGE_DATA, "If either graph has edge data, all edges without it get the value 1."
     ),
     "global_reaching_centrality": _UNWEIGHTED,
+    "greedy_color": (
+        'Only ``"largest_first"`` and ``"random_sequential"`` are supported, and not '
+        "``interchange``. In a directed graph, nodes with an edge either way get different colors."
+    ),
     "harmonic_centrality": _NEGATIVE,
     "harmonic_diameter": _NEGATIVE,
     "isolates": _ORDER,
@@ -146,6 +158,9 @@ _ADDITIONAL_DOCS = {
     ),
     "local_bridges": _ORDER,
     "local_reaching_centrality": _UNWEIGHTED,
+    "maximal_independent_set": (
+        "The same ``seed`` does not give the same set as NetworkX. Self-loops are ignored."
+    ),
     "maximum_spanning_edges": _join(_WITH_DATA, _ONE_MAXIMUM, _ORDER),
     "maximum_spanning_tree": _join(_EDGE_DATA, _ONE_MAXIMUM),
     "minimum_spanning_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER),

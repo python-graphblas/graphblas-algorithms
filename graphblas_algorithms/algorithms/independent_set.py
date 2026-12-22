@@ -3,11 +3,12 @@ from graphblas import Matrix, Vector, agg, binary, replace, unary
 from graphblas.semiring import any_pair, min_second, plus_pair
 
 from ._helpers import as_undirected_graph
+from .exceptions import NotIndependent
 
 __all__ = ["greedy_color", "maximal_independent_set"]
 
 
-def maximal_independent_set(G, *, seed=None):
+def maximal_independent_set(G, nodes=(), *, seed=None):
     """A set of nodes, no two of them neighbors, that no other node can join.
 
     It is large, as nodes with few neighbors are taken first more often than not, but there may
@@ -17,6 +18,8 @@ def maximal_independent_set(G, *, seed=None):
     ----------
     G : Graph
         Weights and self-loops are ignored.
+    nodes : list, optional
+        Nodes that the set must have. NotIndependent is raised if two of them are neighbors.
     seed : int or numpy.random.Generator, optional
         The same seed gives the same set.
 
@@ -28,22 +31,33 @@ def maximal_independent_set(G, *, seed=None):
     G = as_undirected_graph(G, values=False)
     draws = np.random.default_rng(seed).random(len(G))
     turn = _turns(draws * (1 + G.get_property("degrees-").to_dense(0)))
-    return _first_independent_set(G.get_property("offdiag"), turn, "maximal_independent_set")
+    A = G.get_property("offdiag")
+    given = G.list_to_vector(nodes)
+    beside = any_pair[bool](A @ given).new()
+    if (given & beside).new().nvals:
+        raise NotIndependent("some of the nodes are neighbors")
+    turn = turn.dup(mask=~(given | beside).new().S)
+    chosen = _first_independent_set(A, turn, "maximal_independent_set")
+    chosen(given.S) << True
+    return chosen
 
 
-def greedy_color(G, *, seed=None):
+def greedy_color(G, *, largest_first=True, seed=None):
     """A number for each node, different from those of its neighbors, using few numbers.
 
-    The nodes take turns, those with the most neighbors first, and each takes the smallest number
-    that no neighbor has taken. The nodes of a color can be worked on at the same time where
-    neighbors would get in each other's way.
+    The nodes take turns, and each takes the smallest number that no neighbor has taken. The nodes
+    of a color can be worked on at the same time where neighbors would get in each other's way.
 
     Parameters
     ----------
     G : Graph
         Weights and self-loops are ignored.
+    largest_first : bool
+        Whether the nodes with the most neighbors go first, which mostly takes fewer colors, or
+        all go in random order.
     seed : int or numpy.random.Generator, optional
-        Orders the nodes with equally many neighbors. The same seed gives the same colors.
+        For the random order, or that of nodes with equally many neighbors. The same seed gives
+        the same colors.
 
     Returns
     -------
@@ -52,8 +66,10 @@ def greedy_color(G, *, seed=None):
     """
     G = as_undirected_graph(G, values=False)
     n = len(G)
-    draws = np.random.default_rng(seed).random(n)
-    turn = _turns(draws - G.get_property("degrees-").to_dense(0)).to_dense()
+    order = np.random.default_rng(seed).random(n)
+    if largest_first:
+        order -= G.get_property("degrees-").to_dense(0)
+    turn = _turns(order).to_dense()
     # Each edge from the node whose turn is earlier to the later one, so no node is in a cycle.
     rows, cols, _ = G.get_property("offdiag").to_coo(values=False, sort=False)
     onward = turn[rows] < turn[cols]

@@ -91,3 +91,73 @@ def test_complex_weights_have_no_order():
     with pytest.raises(TypeError, match="not complex"):
         ga.label_propagation(A, weighted=True)
     assert ga.label_propagation(A).nvals == 2
+
+
+TIES = ["stay", "random", "largest"]
+
+
+@pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
+@pytest.mark.parametrize("weights", [None, [1, 2, 3], [0.1, 0.2, 0.3], [0, 1], [1.0, np.inf]])
+@pytest.mark.parametrize("ties", TIES)
+def test_each_settled_label_is_one_of_the_most_common_around_its_node(cls, weights, ties):
+    for seed in range(12):
+        rng = np.random.default_rng(seed)
+        n = int(rng.integers(1, 30))
+        source, target = rng.integers(0, n, (2, int(rng.integers(0, 3 * n))))
+        values = 1 if weights is None else rng.choice(weights, len(source))
+        dup_op = None if weights is None else binary.min
+        G = cls.from_coo(source, target, values, n=n, dup_op=dup_op)
+        weighted = weights is not None
+        label = ga.settled_label_propagation(G, weighted=weighted, ties=ties, seed=seed)
+        assert label.dtype == int
+        label = label.to_dense().tolist()
+        votes = [Counter() for _ in range(n)]
+        for u, v, weight in zip(*G.matrix.to_coo(), strict=True):
+            if u != v:
+                for a, b in [(u, v), (v, u)] if G.is_directed() else [(u, v)]:
+                    votes[a][label[b]] += weight
+        for node in range(n):
+            if votes[node]:
+                assert votes[node][label[node]] >= max(votes[node].values()) - 1e-9
+            else:
+                assert label[node] == node
+
+
+def test_two_nodes_settle():
+    G = ga.Graph.from_coo([0], [1])
+    for ties in TIES:
+        first, second = ga.settled_label_propagation(G, ties=ties, seed=0).to_dense().tolist()
+        assert first == second
+
+
+def test_ties():
+    G = ga.Graph.from_networkx(nx.convert_node_labels_to_integers(nx.grid_2d_graph(20, 20)))
+
+    def count(ties, seed):
+        label = ga.settled_label_propagation(G, ties=ties, seed=seed)
+        return len(np.unique(label.to_dense()))
+
+    # Any of the equals makes about half as many communities on a grid as staying does
+    assert max(count("random", seed) for seed in range(5)) < min(
+        count("stay", seed) for seed in range(5)
+    )
+    star = ga.Graph.from_coo([0, 0, 0], [1, 2, 3])
+    label = ga.settled_label_propagation(star, ties="largest", seed=0)
+    assert label.to_dense().tolist() == [3] * 4
+
+
+def test_the_seed_of_settled_labels():
+    G = ga.Graph.from_networkx(nx.grid_2d_graph(10, 10))
+    answer = ga.settled_label_propagation(G, seed=7)
+    assert ga.settled_label_propagation(G, seed=np.random.default_rng(7)).isequal(answer)
+    assert not ga.settled_label_propagation(G, seed=8).isequal(answer)
+
+
+def test_what_settled_labels_refuse():
+    A = Matrix.from_coo([0, 1], [1, 0], [-1.0, -1.0])
+    with pytest.raises(ValueError, match="negative weights"):
+        ga.settled_label_propagation(A, weighted=True)
+    assert len(set(ga.settled_label_propagation(A).to_dense().tolist())) == 1
+    with pytest.raises(ValueError, match="got 'first'"):
+        ga.settled_label_propagation(A, ties="first")
+    assert ga.settled_label_propagation(Matrix(float, 0, 0)).size == 0

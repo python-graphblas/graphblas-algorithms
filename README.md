@@ -234,10 +234,17 @@ graphblas_algorithms.nxapi
 │   ├── square_clustering
 │   ├── transitivity
 │   └── triangles
+├── coloring
+│   └── greedy_coloring
+│       └── greedy_color
 ├── community
 │   ├── community_utils
 │   │   ├── is_cover
 │   │   └── is_partition
+│   ├── label_propagation
+│   │   ├── asyn_lpa_communities
+│   │   ├── fast_label_propagation_communities
+│   │   └── label_propagation_communities
 │   └── quality
 │       ├── inter_community_edges
 │       ├── inter_community_non_edges
@@ -368,6 +375,8 @@ graphblas_algorithms.nxapi
 │   └── within_inter_cluster
 ├── lowest_common_ancestors
 │   └── lowest_common_ancestor
+├── mis
+│   └── maximal_independent_set
 ├── moral
 │   └── moral_graph
 ├── operators

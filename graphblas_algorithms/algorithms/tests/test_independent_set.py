@@ -38,6 +38,24 @@ def test_the_set_is_independent_and_maximal(G, seed):
         assert (node in members) == neighbors.isdisjoint(members)
 
 
+@each_graph
+def test_the_set_has_the_nodes_it_must(G):
+    neighbors = _neighbors(G)
+    for node in range(0, len(G), 7):
+        given = [node, *[v for v in range(len(G)) if v != node and v not in neighbors[node]][:1]]
+        members = set(ga.maximal_independent_set(G, given, seed=node).to_coo()[0].tolist())
+        assert members.issuperset(given)
+        for v, others in enumerate(neighbors):
+            assert (v in members) == others.isdisjoint(members)
+
+
+def test_neighbors_cannot_both_be_in_the_set():
+    G = GRAPHS["path"]
+    assert ga.maximal_independent_set(G, [3, 5, 3]).get(3)
+    with pytest.raises(ga.exceptions.NotIndependent):
+        ga.maximal_independent_set(G, [3, 9, 4])
+
+
 def test_few_neighbors_first():
     """The leaves of a star are a larger set than its center."""
     sizes = [ga.maximal_independent_set(GRAPHS["star"], seed=seed).nvals for seed in range(20)]
@@ -46,8 +64,9 @@ def test_few_neighbors_first():
 
 @each_graph
 @pytest.mark.parametrize("seed", range(3))
-def test_a_color_is_the_smallest_that_no_earlier_neighbor_has(G, seed):
-    color = ga.greedy_color(G, seed=seed)
+@pytest.mark.parametrize("largest_first", [False, True])
+def test_a_color_is_the_smallest_that_no_earlier_neighbor_has(G, seed, largest_first):
+    color = ga.greedy_color(G, largest_first=largest_first, seed=seed)
     assert color.nvals == len(G)
     color = color.to_dense().tolist()
     for node, neighbors in enumerate(_neighbors(G)):
@@ -63,6 +82,13 @@ def test_the_nodes_with_the_most_neighbors_choose_first():
     for node, others in enumerate(neighbors):
         earlier = {color[v] for v in others if len(neighbors[v]) >= len(others)}
         assert set(range(color[node])) <= earlier
+
+
+def test_the_center_of_a_star_goes_first_only_if_asked():
+    G = GRAPHS["star"]
+    first = [ga.greedy_color(G, largest_first=False, seed=seed)[0].get() for seed in range(20)]
+    assert set(first) == {0, 1}
+    assert all(ga.greedy_color(G, seed=seed)[0].get() == 0 for seed in range(20))
 
 
 @pytest.mark.parametrize("func", [ga.maximal_independent_set, ga.greedy_color])
