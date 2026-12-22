@@ -25,6 +25,9 @@ _UNWEIGHTED_KINDS = {"plain", "plain directed", "plain dag"}
 # Placeholders for the second graph a binary operator takes, replaced when the call is made.
 SECOND = "<the second graph, over the same nodes>"
 SECOND_DISJOINT = "<the second graph, over nodes of its own>"
+# In place of the first graph too: the call takes a list of graphs
+BOTH = "<a list of two graphs over the same nodes>"
+BOTH_DISJOINT = "<a list of two graphs over nodes of their own>"
 
 
 def make_graph(kind, *, shift=0, drop=0, label="first"):
@@ -59,6 +62,10 @@ def call_args(kind, args):
     """The graph and arguments for one call; fresh graphs, since NetworkX caches conversions."""
     G = make_graph(kind)
     built = []
+    if args[:1] == (BOTH,):
+        G, args = [G, make_graph(kind, drop=1, label="second")], args[1:]
+    elif args[:1] == (BOTH_DISJOINT,):
+        G, args = [G, make_graph(kind, shift=10, label="second")], args[1:]
     for arg in args:
         if arg is SECOND:
             built.append(make_graph(kind, drop=1, label="second"))
@@ -118,6 +125,7 @@ CALLS = {
     # Unweighted: the complement's new edges would have no weight to carry.
     "complement": ("plain", ()),
     "compose": ("undirected", (SECOND,)),
+    "compose_all": ("undirected", (BOTH,)),
     "condensation": ("directed", ()),
     "conductance": ("undirected", ([0, 1], [2, 3])),
     "connected_components": ("undirected", ()),
@@ -139,6 +147,7 @@ CALLS = {
     "dijkstra_path_length": ("undirected", (0, 2)),
     "directed_modularity_matrix": ("directed", ()),
     "disjoint_union": ("undirected", (SECOND_DISJOINT,)),
+    "disjoint_union_all": ("undirected", (BOTH_DISJOINT,)),
     "eccentricity": ("tournament", ()),
     "edge_betweenness_centrality": ("undirected", ()),
     "edge_betweenness_centrality_subset": ("undirected", ([0, 1], [2, 3])),
@@ -183,6 +192,7 @@ CALLS = {
     "inter_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "inter_community_non_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "intersection": ("plain", (SECOND,)),
+    "intersection_all": ("plain", (BOTH,)),
     "intersection_array": ("cycle", ()),
     "intra_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "is_aperiodic": ("tournament", ()),
@@ -202,6 +212,9 @@ CALLS = {
     "is_forest": ("undirected", ()),
     "is_isolate": ("undirected", (4,)),
     "is_k_regular": ("undirected", (3,)),
+    "is_matching": ("undirected", ([(0, 1), (2, 3)],)),
+    "is_maximal_matching": ("undirected", ([(0, 1), (2, 3)],)),
+    "is_perfect_matching": ("undirected", ([(0, 1), (2, 3)],)),
     "is_negatively_weighted": ("undirected", ()),
     "is_partition": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "is_regular": ("undirected", ()),
@@ -274,6 +287,7 @@ CALLS = {
     "reciprocity": ("directed", ()),
     "remove_node_attributes": ("undirected", ("colour",)),
     "resource_allocation_index": ("undirected", ([(0, 1), (0, 4)],)),
+    "resistance_distance": ("cycle", ()),
     "rich_club_coefficient": ("undirected", (False,)),  # `normalized=True` is not supported
     # Unweighted: NetworkX 3.6.1 does not ask for `reverse`'s edge data, so a weighted graph
     # is declined there and answered on 3.7; the version is not what these tests are about.
@@ -295,6 +309,10 @@ CALLS = {
     "square_clustering": ("undirected", ()),
     "strongly_connected_components": ("dag", ()),
     "symmetric_difference": ("plain", (SECOND,)),
+    "to_numpy_array": ("undirected", ()),
+    "to_pandas_adjacency": ("undirected", ()),
+    "to_pandas_edgelist": ("undirected", ()),
+    "to_scipy_sparse_array": ("undirected", ()),
     "topological_generations": ("dag", ()),
     "topological_sort": ("dag", ()),
     "tournament_matrix": ("tournament", ()),
@@ -305,6 +323,7 @@ CALLS = {
     "triadic_census": ("directed", ()),
     "triangles": ("undirected", ()),
     "union": ("undirected", (SECOND_DISJOINT,)),
+    "union_all": ("undirected", (BOTH_DISJOINT,)),
     "volume": ("undirected", ([0, 1],)),
     "weakly_connected_components": ("directed", ()),
     "wiener_index": ("tournament", ()),
