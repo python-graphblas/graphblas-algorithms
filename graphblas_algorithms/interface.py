@@ -238,8 +238,13 @@ class Dispatcher:
     floyd_warshall_predecessor_and_distance = mod.dense.floyd_warshall_predecessor_and_distance
     average_shortest_path_length = mod.generic.average_shortest_path_length
     has_path = mod.generic.has_path
+    shortest_path = mod.generic.shortest_path
+    all_pairs_shortest_path = mod.unweighted.all_pairs_shortest_path
     all_pairs_shortest_path_length = mod.unweighted.all_pairs_shortest_path_length
+    predecessor = mod.unweighted.predecessor
+    single_source_shortest_path = mod.unweighted.single_source_shortest_path
     single_source_shortest_path_length = mod.unweighted.single_source_shortest_path_length
+    single_target_shortest_path = mod.unweighted.single_target_shortest_path
     single_target_shortest_path_length = mod.unweighted.single_target_shortest_path_length
     all_pairs_bellman_ford_path_length = mod.weighted.all_pairs_bellman_ford_path_length
     bellman_ford_path = mod.weighted.bellman_ford_path
@@ -268,9 +273,12 @@ class Dispatcher:
     mod = nxapi.traversal
     # ===================
     bfs_edges = mod.breadth_first_search.bfs_edges
+    bfs_labeled_edges = mod.breadth_first_search.bfs_labeled_edges
     bfs_layers = mod.breadth_first_search.bfs_layers
     bfs_successors = mod.breadth_first_search.bfs_successors
+    bfs_tree = mod.breadth_first_search.bfs_tree
     descendants_at_distance = mod.breadth_first_search.descendants_at_distance
+    edge_bfs = mod.edgebfs.edge_bfs
 
     mod = nxapi.tree
     # ==============

@@ -83,10 +83,13 @@ _USEBOUNDS = (
     "weights or with integer weights, and never elsewhere."
 )
 
+_ONE_PATH = "Where there are several shortest paths, the one returned may differ from NetworkX's."
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
+    "all_pairs_shortest_path": _ONE_PATH,
     "average_shortest_path_length": (
         '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\n'
         "Negative edges are allowed when there is no negative cycle."
@@ -102,10 +105,18 @@ _ADDITIONAL_DOCS = {
         "tree and the order of its edges may differ from NetworkX's. With ``sort_neighbors`` both\n"
         "are the same as NetworkX's, but the search is slower."
     ),
+    "bfs_labeled_edges": (
+        "The order of the edges, and which of them are tree edges and which forward edges, may\n"
+        "differ from NetworkX's."
+    ),
     "bfs_layers": "The nodes of a layer may come in another order than NetworkX's.",
     "bfs_successors": (
         "The children are those of the ``bfs_edges`` tree, which may differ from NetworkX's\n"
         "unless ``sort_neighbors`` is given."
+    ),
+    "bfs_tree": (
+        "The tree is the one ``bfs_edges`` gives, which may differ from NetworkX's unless\n"
+        "``sort_neighbors`` is given."
     ),
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
@@ -120,6 +131,10 @@ _ADDITIONAL_DOCS = {
         "Unweighted: a call with `weight` is left to NetworkX. Each edge's score is its share\n"
         "of the shortest paths, which NetworkX sometimes splits equally among a node's edges.\n"
         "The edges may come in a different order from `G.edges()`."
+    ),
+    "edge_bfs": (
+        "The edges may come in another order than NetworkX's, and an edge between two nodes\n"
+        "equally far from ``source`` may be crossed from its other end."
     ),
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"
@@ -137,8 +152,12 @@ _ADDITIONAL_DOCS = {
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _USEBOUNDS,
+    "predecessor": "The predecessors of a node are listed in node order.",
     "radius": _USEBOUNDS,
+    "shortest_path": "``weight`` is not supported.\n" + _ONE_PATH,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
+    "single_source_shortest_path": _ONE_PATH,
+    "single_target_shortest_path": _ONE_PATH,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES,
 }

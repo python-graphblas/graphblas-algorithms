@@ -1,3 +1,5 @@
+from math import isnan
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
@@ -5,8 +7,12 @@ from .._utils import normalize_chunksize, partition
 from ..exception import NodeNotFound
 
 __all__ = [
+    "all_pairs_shortest_path",
     "all_pairs_shortest_path_length",
+    "predecessor",
+    "single_source_shortest_path",
     "single_source_shortest_path_length",
+    "single_target_shortest_path",
     "single_target_shortest_path_length",
 ]
 
@@ -43,3 +49,33 @@ def all_pairs_shortest_path_length(G, cutoff=None, *, chunksize="10 MiB"):
             for i, source in enumerate(cur_nodes):
                 d = D[i, :].new(name=f"all_pairs_shortest_path_length_{i}")
                 yield (source, G.vector_to_nodemap(d))
+
+
+def single_source_shortest_path(G, source, cutoff=None):
+    G = to_graph(G)
+    if source not in G:
+        raise NodeNotFound(f"Source {source} not in G")
+    return algorithms.single_source_shortest_path(G, source, cutoff)
+
+
+def single_target_shortest_path(G, target, cutoff=None):
+    G = to_graph(G)
+    if target not in G:
+        raise NodeNotFound(f"Target {target} not in G")
+    return algorithms.single_target_shortest_path(G, target, cutoff)
+
+
+def all_pairs_shortest_path(G, cutoff=None):
+    yield from algorithms.all_pairs_shortest_path(to_graph(G), cutoff)
+
+
+def predecessor(G, source, target=None, cutoff=None, return_seen=None):
+    G = to_graph(G)
+    if source not in G:
+        raise NodeNotFound(f"Source {source} not in G")
+    # NetworkX compares `cutoff` after each level: 0 and NaN set no limit, and any other takes one
+    cutoff = max(cutoff, 1) if cutoff and not isnan(cutoff) else None
+    pred, level = algorithms.predecessor(G, source, cutoff)
+    if target is not None:
+        pred, level = pred.get(target, []), level.get(target, -1)
+    return (pred, level) if return_seen else pred

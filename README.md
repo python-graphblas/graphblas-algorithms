@@ -272,10 +272,15 @@ graphblas_algorithms.nxapi
 │   │   └── floyd_warshall_predecessor_and_distance
 │   ├── generic
 │   │   ├── average_shortest_path_length
-│   │   └── has_path
+│   │   ├── has_path
+│   │   └── shortest_path
 │   ├── unweighted
+│   │   ├── all_pairs_shortest_path
 │   │   ├── all_pairs_shortest_path_length
+│   │   ├── predecessor
+│   │   ├── single_source_shortest_path
 │   │   ├── single_source_shortest_path_length
+│   │   ├── single_target_shortest_path
 │   │   └── single_target_shortest_path_length
 │   └── weighted
 │       ├── all_pairs_bellman_ford_path_length
@@ -294,11 +299,15 @@ graphblas_algorithms.nxapi
 │   ├── score_sequence
 │   └── tournament_matrix
 ├── traversal
-│   └── breadth_first_search
-│       ├── bfs_edges
-│       ├── bfs_layers
-│       ├── bfs_successors
-│       └── descendants_at_distance
+│   ├── breadth_first_search
+│   │   ├── bfs_edges
+│   │   ├── bfs_labeled_edges
+│   │   ├── bfs_layers
+│   │   ├── bfs_successors
+│   │   ├── bfs_tree
+│   │   └── descendants_at_distance
+│   └── edgebfs
+│       └── edge_bfs
 ├── tree
 │   └── recognition
 │       ├── is_arborescence
