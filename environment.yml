@@ -52,7 +52,6 @@ dependencies:
   - pytest-xdist
   # NetworkX's image-comparison tests skip without it.
   - pytest-mpl
-  - setuptools
   # For benchmarking
   - requests
   # For debugging
