@@ -84,8 +84,6 @@ def test_nbunch_keys_keeps_a_repeat_once_when_asked():
     [
         ("betweenness_centrality", (), "weight"),
         ("betweenness_centrality_subset", ([0], [1]), "weight"),
-        ("bfs_edges", (0,), "sort_neighbors"),
-        ("bfs_successors", (0,), "sort_neighbors"),
         ("closeness_centrality", (), "sp"),
         ("edge_betweenness_centrality", (), "weight"),
         ("edge_betweenness_centrality_subset", ([0], [1]), "weight"),

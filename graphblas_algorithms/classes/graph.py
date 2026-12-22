@@ -101,6 +101,7 @@ class Graph:
     dict_to_vector = _utils.dict_to_vector
     list_to_vector = _utils.list_to_vector
     list_to_mask = _utils.list_to_mask
+    keys_by_id = _utils.keys_by_id
     list_to_ids = _utils.list_to_ids
     list_to_keys = _utils.list_to_keys
     matrix_to_nodenodemap = _utils.matrix_to_nodenodemap

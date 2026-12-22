@@ -336,7 +336,7 @@ def operands(name, build):
         return (G, H)
     if name in {"k_corona", "k_truss"}:
         return (G, 2)
-    if name == "ego_graph":
+    if name in {"bfs_tree", "ego_graph"}:
         return (G, 0)
     return (G,)
 
@@ -344,7 +344,7 @@ def operands(name, build):
 GRAPH_RETURNING = tuple(
     name for name in sorted(dispatcher_functions()) if _registered_algorithms[name]._returns_graph
 )
-KEEPS_NO_DATA = {"complement", "difference", "intersection", "symmetric_difference"}
+KEEPS_NO_DATA = {"bfs_tree", "complement", "difference", "intersection", "symmetric_difference"}
 KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA)
 
 
@@ -395,7 +395,7 @@ def test_a_name_whose_result_has_no_data_answers_any_graph(name):
         for warm in (False, True):
             args = operands(name, every_kind_of_data)
             if warm:
-                for graph in args:
+                for graph in (arg for arg in args if isinstance(arg, nx.Graph)):
                     nx.pagerank(graph, backend="graphblas")
             got = Dispatcher.convert_to_nx(_registered_algorithms[name](*args, backend="graphblas"))
             assert nx.utils.graphs_equal(got, expected)

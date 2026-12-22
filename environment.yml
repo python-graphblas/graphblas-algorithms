@@ -1,12 +1,10 @@
-# To use:
+# To use, from the root of the repository:
 #   $ conda env create -f environment.yml
 #   $ conda activate graphblas-algorithms-dev
-#
-# Or use mamba instead of conda.
-#
-# pre-commit should be set up once after the repo is cloned (see .pre-commit-config.yaml).
-# In the `graphblas-algorithms-dev` environment, run:
+#   $ python -m pip install -e . --no-deps
 #   $ pre-commit install
+#
+# Or use mamba instead of conda. The `pip install` is needed for NetworkX to find this backend.
 #
 # At times, one may need to use a development version of networkx or python-graphblas.
 # To do this, uninstall the conda package, clone the repository, and install it in place:

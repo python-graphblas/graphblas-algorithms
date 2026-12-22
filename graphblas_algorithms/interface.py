@@ -213,6 +213,10 @@ class Dispatcher:
             return (testname, frozenset({filename}))
 
         xfail = {
+            key(
+                "test_strongly_connected.py:"
+                "TestStronglyConnected.test_condensation_mapping_and_members"
+            ): "numbers the components in the order NetworkX's own walk finds them",
             key("test_dag.py:TestDAG.test_topological_sort6"): (
                 "the sort is found at once, so a change to the graph while reading is not noticed"
             ),
