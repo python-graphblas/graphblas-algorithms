@@ -31,7 +31,7 @@ def _at_hand(bound):
 @should_run(_at_hand)
 def get_edge_attributes(G, name, default=None):
     G = to_graph(G, weight=PRESERVE)
-    if name == G._weight:
+    if name is not None and name == G._weight:  # None: an unweighted graph
         return {(u, v): value for u, v, value in G.edges(data=name)}
     return {} if default is None else dict.fromkeys(G.edges(), default)
 
