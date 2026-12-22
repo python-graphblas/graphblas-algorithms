@@ -4,6 +4,7 @@ from graphblas.semiring import any_second
 from scipy.sparse import csr_array
 from scipy.sparse.csgraph import breadth_first_order, connected_components
 
+from .._helpers import as_set
 from ..components._labels import smallest_ids
 
 __all__ = ["maximum_spanning_forest", "minimum_spanning_forest", "minimum_spanning_forests"]
@@ -33,8 +34,8 @@ def minimum_spanning_forests(G, groups, *, ignore_nan=False):
     ----------
     G : Graph
     groups : Matrix
-        A row for each group and a column for each node, with an entry, whatever its value,
-        where the node is in the group. Groups may overlap.
+        A row for each group and a column for each node, with an entry where the node is in the
+        group; in a BOOL Matrix, False means not in the group. Groups may overlap.
     ignore_nan : bool
         Leave out edges whose weight is NaN, rather than raise ValueError.
 
@@ -51,7 +52,7 @@ def minimum_spanning_forests(G, groups, *, ignore_nan=False):
         raise ValueError(f"groups needs a column for each of the {n} nodes; got {groups.ncols}")
     rows, cols, rank = _ranked_edges(G, ignore_nan)
     R = _symmetric(n, rows, cols, rank)
-    group, node, _ = groups.to_coo(values=False)
+    group, node, _ = as_set(groups).to_coo(values=False)
     group, node = group.astype(np.int64), node.astype(np.int64)
     # Each node of each group is a member, a node of one graph in which the groups are apart.
     members = Matrix.from_coo(group, node, np.arange(len(node)), nrows=groups.nrows, ncols=n)
