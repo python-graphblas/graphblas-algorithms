@@ -21,4 +21,7 @@ def ego_graph(G, n, radius=1, center=True, undirected=False, is_weighted=False):
     indices, _ = v.to_coo(values=False)
     A = G._A[indices, indices].new(name="ego")
     key_to_id = G.renumber_key_to_id(indices.tolist())
-    return type(G)(A, key_to_id=key_to_id)
+    # A subgraph, so it keeps G's values, their name and the graph attributes.
+    rv = type(G)(A, key_to_id=key_to_id, weight=G._weight)
+    rv.graph.update(G.graph)
+    return rv

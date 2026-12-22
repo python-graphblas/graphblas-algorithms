@@ -236,7 +236,7 @@ def get_iso_value(G, mask=None):
                 # SuiteSparse:GraphBLAS
                 cache["iso_value"] = A.ss.iso_value
             else:
-                cache["iso_value"]
+                cache["iso_value"] = None
 
         # min_val, max_val = G.get_properties('min_element+ max_element+')
         # SuiteSparse:GraphBLAS
@@ -360,7 +360,8 @@ class Graph:
     }
     graph_attr_dict_factory = dict
 
-    def __init__(self, incoming_graph_data=None, *, key_to_id=None, **attr):
+    def __init__(self, incoming_graph_data=None, *, key_to_id=None, weight=None, **attr):
+        """`weight`: the edge attribute the values came from, or None for structural values."""
         if incoming_graph_data is not None:
             # Does not copy if A is a Matrix!
             A = gb.core.utils.ensure_type(incoming_graph_data, Matrix)
@@ -374,6 +375,7 @@ class Graph:
 
         # Graphblas-specific properties
         self._A = A
+        self._weight = weight
         if key_to_id is None:
             key_to_id = {i: i for i in range(A.nrows)}
         self._key_to_id = key_to_id

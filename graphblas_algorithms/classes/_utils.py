@@ -15,6 +15,7 @@ def from_networkx(cls, G, weight=None, dtype=None):
         rv._A = gb.io.from_networkx(G, nodelist=rv._key_to_id, weight=weight, dtype=dtype)
     else:
         rv._A = Matrix(dtype if dtype is not None else float)
+    rv._weight = weight
     return rv
 
 
@@ -226,10 +227,16 @@ def matrix_to_dicts(self, A, *, use_row_index=False, use_column_index=False, val
     }
 
 
-def to_networkx(self, edge_attribute="weight"):
+def to_networkx(self, edge_attribute=None):
+    """Materialize as a NetworkX graph.
+
+    The values are written under `edge_attribute`, by default the attribute they were read
+    from; an unweighted graph's edges carry no data.
+    """
     import networkx as nx
 
-    # Not covered yet, but will probably be useful soon
+    if edge_attribute is None:
+        edge_attribute = self._weight
     if self.is_directed():
         G = nx.DiGraph()
         A = self._A
@@ -238,14 +245,17 @@ def to_networkx(self, edge_attribute="weight"):
         A = self.get_property("L+")
     G.add_nodes_from(self._key_to_id)
     id_to_key = self.id_to_key
-    rows, cols, vals = A.to_coo()
+    rows, cols, vals = A.to_coo(values=edge_attribute is not None)
     rows = (id_to_key[row] for row in rows.tolist())
     cols = (id_to_key[col] for col in cols.tolist())
     if edge_attribute is None:
         G.add_edges_from(zip(rows, cols, strict=True))
     else:
-        G.add_weighted_edges_from(zip(rows, cols, vals, strict=True), weight=edge_attribute)
-    # What else should we copy over?
+        # `tolist()` gives Python scalars; NetworkX rejects a numpy scalar in a result.
+        G.add_weighted_edges_from(
+            zip(rows, cols, vals.tolist(), strict=True), weight=edge_attribute
+        )
+    G.graph.update(self.graph)
     return G
 
 

@@ -5,7 +5,7 @@ from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import normalize_chunksize, partition
+from ._utils import can_run, normalize_chunksize, partition
 
 __all__ = [
     "average_clustering",
@@ -92,6 +92,14 @@ def _square_clustering_split(G, node_ids=None, *, chunksize):
     return result
 
 
+def _undirected_only(bound):
+    # The kernel reads the undirected `degrees+` property; NetworkX answers a directed graph.
+    if bound["G"].is_directed():
+        return "square_clustering is undirected-only here; networkx serves directed graphs"
+    return None
+
+
+@can_run(_undirected_only)
 def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
     # `chunksize` is used to split the computation into chunks.
     # square_clustering computes `A @ A`, which can get very large, even dense.
