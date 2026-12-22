@@ -96,6 +96,7 @@ CALLS = {
     "all_pairs_shortest_path_length": ("undirected", ()),
     "all_shortest_paths": ("undirected", (0, 2)),
     "ancestors": ("dag", (3,)),
+    "approximate_diameter": ("cycle", ()),  # 2 whatever the random start
     "articulation_points": ("undirected", ()),
     "asyn_lpa_communities": ("undirected", ()),
     "attracting_components": ("dag", ()),
@@ -125,6 +126,7 @@ CALLS = {
     "bidirectional_shortest_path": ("undirected", (0, 2)),
     "bipartite_average_clustering": ("cycle", ()),
     "boundary_expansion": ("undirected", ([0, 1],)),
+    "bridge_components": ("undirected", ()),
     "bridges": ("undirected", ()),
     # The tournament is the kind without an isolated node: eccentricity, and the names read
     # off it, raise on a graph in pieces.
@@ -203,6 +205,7 @@ CALLS = {
     # Unweighted: the backend declines a full_join with edge data (NetworkX builds it).
     "full_join": ("plain", (SECOND_DISJOINT,)),
     "generalized_degree": ("undirected", ()),
+    "generic_bfs_edges": ("undirected", (0,)),
     "generic_weighted_projected_graph": ("plain", ([0, 2],)),
     "get_edge_attributes": ("undirected", ("weight",)),
     "get_node_attributes": ("undirected", ("colour",)),
@@ -225,6 +228,7 @@ CALLS = {
     "hits": ("directed", ()),
     "hyper_wiener_index": ("undirected", ()),
     "in_degree_centrality": ("directed", ()),
+    "incidence_matrix": ("undirected", (None, [(1, 0), (2, 3)])),
     "inter_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "inter_community_non_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "intersection": ("plain", (SECOND,)),
@@ -273,6 +277,8 @@ CALLS = {
     # At k = 3 these keep edges, where a carried weight can be seen.
     "k_corona": ("undirected", (3,)),
     "k_crust": ("undirected", (3,)),
+    "k_edge_components": ("undirected", (2,)),
+    "k_edge_subgraphs": ("undirected", (2,)),
     "k_shell": ("undirected", ()),
     "k_truss": ("undirected", (3,)),
     "katz_centrality": ("undirected", ()),
@@ -384,6 +390,7 @@ CALLS = {
     "union": ("undirected", (SECOND_DISJOINT,)),
     "union_all": ("undirected", (BOTH_DISJOINT,)),
     "volume": ("undirected", ([0, 1],)),
+    "voronoi_cells": ("undirected", ([0, 1],)),
     "weakly_connected_components": ("directed", ()),
     "weighted_projected_graph": ("plain", ([0, 2],)),
     "wiener_index": ("tournament", ()),

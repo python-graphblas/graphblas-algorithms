@@ -447,3 +447,31 @@ def test_the_null_graph_is_refused(name):
     for backend in ("networkx", "graphblas"):
         with pytest.raises(NetworkXError, match="Graph has no nodes or edges"):
             func(nx.DiGraph() if directed else nx.Graph(), backend=backend)
+
+
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+@pytest.mark.parametrize("weight", [None, "weight"])
+@pytest.mark.parametrize("oriented", [False, True])
+def test_incidence_matrix(cls, weight, oriented):
+    G = cls()
+    G.add_weighted_edges_from([("c", "a", 2), ("a", "b", 7), ("b", "b", 3), ("d", "a", 5)])
+    G.add_node("e")
+    H = (DiGraph if G.is_directed() else Graph).from_networkx(G, weight="weight")
+    edges = list(H.edges)
+    for nodelist in [None, list("bdca"), list("edcbax")]:
+        for dtype in [None, int, np.float32]:
+            args = (nodelist, edges, oriented, weight)
+            expected = nx.incidence_matrix(G, *args, dtype=dtype)
+            for edgelist in [None, edges]:
+                args = (nodelist, edgelist, oriented, weight)
+                result = nx.incidence_matrix(H, *args, dtype=dtype)
+                assert (type(result), result.dtype) == (type(expected), expected.dtype)
+                np.testing.assert_array_equal(result.toarray(), expected.toarray())
+    with pytest.raises(NetworkXError, match=r"node . or . in edgelist but not in nodelist"):
+        nx.incidence_matrix(H, ["a", "b"])
+    if oriented:
+        with pytest.raises(OverflowError):
+            nx.incidence_matrix(H, oriented=True, dtype=np.uint8)
+    # The columns would be in the order of the converted graph's edges, not of G's
+    with pytest.raises(NotImplementedError):
+        nx.incidence_matrix(G, backend="graphblas")
