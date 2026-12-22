@@ -42,8 +42,8 @@ What goes wrong with them:
   package, use node ids `0..n-1`, return GraphBLAS objects or Python scalars, and know nothing of
   NetworkX.
 - `graphblas_algorithms/nxapi/` holds one wrapper per NetworkX function, with NetworkX's signature
-  and in NetworkX's module path: `networkx/algorithms/regular.py` is `nxapi/regular.py`, and
-  `networkx/classes/function.py` would be `nxapi/classes/function.py`. A wrapper converts arguments,
+  and in NetworkX's module path: `networkx/algorithms/regular.py` maps to `nxapi/regular.py`, and
+  `networkx/classes/function.py` to `nxapi/classes/function.py`. A wrapper converts arguments,
   results and exceptions. A public name here must be one NetworkX dispatches.
 - `graphblas_algorithms/classes/` holds `Graph` and `DiGraph`, and the properties they cache.
 
@@ -143,8 +143,8 @@ other cached properties, and may cache others on the way. A trailing `+` include
 | `out_degree(weight)` | `"plus_rowwise+"`       |                                                   |
 | `in_degree(weight)`  | `"plus_columnwise+"`    |                                                   |
 
-The two `Graph` rows differ because an undirected matrix stores an edge twice and a self-loop once,
-while NetworkX counts a self-loop twice: `"degrees+"` counts it once. Also useful: `"AT"` (the
+An undirected matrix stores an edge twice and a self-loop once, while NetworkX counts a self-loop
+twice. So `"degrees+"` of a `Graph` is not quite NetworkX's `degree`. Also useful: `"AT"` (the
 transpose), `"offdiag"`, `"diag"`, `"has_self_edges"`; the rest are in `classes/graph.py` and
 `classes/digraph.py`.
 
