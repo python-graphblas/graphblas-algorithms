@@ -571,7 +571,7 @@ class Dispatcher:
 
     @staticmethod
     def on_start_tests(items):
-        """Mark the tests in NetworkX's suite that this backend cannot pass; the table is empty.
+        """Mark the tests in NetworkX's suite that expect a wrong answer.
 
         A call this backend would answer wrongly is declined in `can_run` rather than marked here.
         """
@@ -588,7 +588,12 @@ class Dispatcher:
                 return (testname, frozenset({classname, filename}))
             return (testname, frozenset({filename}))
 
-        xfail = {}
+        xfail = {
+            key(
+                "test_betweenness_centrality_subset.py:"
+                "TestEdgeSubsetBetweennessCentrality.test_diamond_multi_path"
+            ): "It expects 0.2 for edge (1, 5), and 0.1 for node 5, which every path on it takes",
+        }
         for item in items:
             kset = set(item.keywords)
             # `test_foo[bar]` is marked by an entry naming `test_foo`.
