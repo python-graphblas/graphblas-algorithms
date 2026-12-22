@@ -9,7 +9,6 @@ from ..exception import (
     NetworkXNoPath,
     NetworkXPointlessConcept,
     NetworkXUnbounded,
-    NodeNotFound,
 )
 from . import unweighted, weighted
 
@@ -27,7 +26,7 @@ __all__ = [
 @should_run(not_one_pair)
 def has_path(G, source, target):
     G = to_graph(G)
-    unweighted.check_ends(G, source, target)
+    unweighted._check_ends(G, source, target)
     return algorithms.has_path(G, source, target)
 
 

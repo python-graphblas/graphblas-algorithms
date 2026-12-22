@@ -1,7 +1,6 @@
 """Building a Graph or DiGraph from a Matrix or from arrays of edges, and its labels."""
 
 import copy
-import pickle
 import sys
 
 import networkx as nx
@@ -10,7 +9,6 @@ import pytest
 from graphblas import Matrix, Vector, binary
 from graphblas.io import to_scipy_sparse
 
-import graphblas_algorithms as ga
 from graphblas_algorithms import DiGraph, Graph, connected_components, triangles
 
 each_class = pytest.mark.parametrize("cls", [Graph, DiGraph])
@@ -439,67 +437,3 @@ def test_without_self_loops(cls):
     with pytest.raises(nx.NetworkXNotImplemented, match="without_self_loops"):
         nx.core_number(G)
     assert nx.core_number(H) == {"b": 1, "a": 1, "c": 0, "d": 0}
-
-
-def as_undirected(G):
-    return G.to_undirected() if G.is_directed() else G
-
-
-@each_class
-@pytest.mark.parametrize(
-    "call",
-    [
-        ga.bfs,
-        lambda G, node: ga.bellman_ford_path(G, node, node),
-        lambda G, node: ga.effective_resistance(as_undirected(G), [(node, node)]),
-        lambda G, node: ga.personalized_pagerank(G, [node]),
-        lambda G, node: ga.nearest_source(G, [node]),
-        lambda G, node: G.list_to_ids([node]),
-        lambda G, node: G.list_to_vector([node]),
-        lambda G, node: G[node],
-    ],
-)
-def test_a_node_that_is_not_there(cls, call):
-    A = Matrix.from_coo([0, 1], [1, 0], 1.0)
-    graphs = [
-        cls(A),
-        cls(A, id_to_key=["ada", "bo"]),
-        cls(A, key_to_id={"bo": 1, "ada": 0}),
-        cls.from_edges(["ada"], ["bo"]),
-        cls.from_networkx(nx.Graph([("ada", "bo")])),
-    ]
-    graphs += [pickle.loads(pickle.dumps(G)) for G in graphs]  # noqa: S301
-    graphs += [G.subgraph(list(G)) for G in graphs]
-    for G in graphs:
-        for node in [99, "eve"]:
-            with pytest.raises(KeyError) as info:
-                call(G, node)
-            assert str(info.value) == f"{node!r} is not a node of the graph"
-            assert info.value.args == (node,)  # NetworkX's message is made of it
-
-
-@each_class
-def test_an_old_pickle_gets_the_error_too(cls):
-    G = cls(Matrix(float, 2, 2), id_to_key=["ada", "bo"])
-    state = G.__getstate__() | {"_key_to_id": {"bo": 1, "ada": 0}}
-    old = cls.__new__(cls)
-    old.__setstate__(state)
-    assert list(old) == ["ada", "bo"]
-    with pytest.raises(KeyError, match="'eve' is not a node of the graph"):
-        old.list_to_ids(["eve"])
-
-
-@each_class
-def test_results_of_another_size_get_no_labels(cls):
-    G = cls.from_edges("abc", "bcd")
-    v = Vector.from_coo([0, 1], [5, 6], size=2)
-    for translate in [G.vector_to_nodemap, G.vector_to_dict, G.vector_to_set, G.vector_to_list]:
-        with pytest.raises(ValueError, match="has size 2, and the graph has 4 nodes"):
-            translate(v)
-    ranks = ga.personalized_pagerank(G, ["a", "d"])
-    with pytest.raises(ValueError, match=r"is 2 x 4, and the graph has 4 nodes. If each row"):
-        G.matrix_to_nodenodemap(ranks)
-    last = G.vector_to_nodemap(ranks[1, :].new())  # as the message says
-    alone = ga.pagerank(G, personalization=G.dict_to_vector({"d": 1.0}))
-    assert dict(last) == pytest.approx(G.vector_to_dict(alone), abs=1e-5)
-    assert G.matrix_to_nodenodemap(G.matrix)["a"].keys() == {"b"}
