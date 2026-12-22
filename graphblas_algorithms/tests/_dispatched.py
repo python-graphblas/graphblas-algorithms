@@ -83,6 +83,7 @@ CALLS = {
     "complement": ("plain", ()),
     "compose": ("undirected", (SECOND,)),
     "conductance": ("undirected", ([0, 1], [2, 3])),
+    "connected_components": ("undirected", ()),
     "cut_size": ("undirected", ([0, 1], [2, 3])),
     "degree_centrality": ("undirected", ()),
     "descendants": ("dag", (0,)),
@@ -134,7 +135,9 @@ CALLS = {
     "node_expansion": ("undirected", ([0, 1],)),
     "normalized_cut_size": ("undirected", ([0, 1], [2, 3])),
     "normalized_laplacian_matrix": ("undirected", ()),
+    "number_connected_components": ("undirected", ()),
     "number_of_isolates": ("undirected", ()),
+    "number_weakly_connected_components": ("directed", ()),
     "out_degree_centrality": ("directed", ()),
     "overall_reciprocity": ("directed", ()),
     "pagerank": ("undirected", ()),
@@ -154,4 +157,5 @@ CALLS = {
     "triangles": ("undirected", ()),
     "union": ("undirected", (SECOND_DISJOINT,)),
     "volume": ("undirected", ([0, 1],)),
+    "weakly_connected_components": ("directed", ()),
 }
