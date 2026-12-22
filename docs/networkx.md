@@ -1,0 +1,156 @@
+# Use it with NetworkX
+
+NetworkX can hand a call to another package, called a
+[backend](https://networkx.org/documentation/stable/reference/backends.html). This one is named
+`"graphblas"`. The function you call, its arguments and its documentation stay NetworkX's.
+
+## One call
+
+Add `backend="graphblas"`:
+
+```pycon
+>>> import networkx as nx
+>>> G = nx.karate_club_graph()
+>>> nx.average_clustering(G, backend="graphblas")
+0.5706...
+```
+
+NetworkX converts `G` to a GraphBLAS graph and keeps the converted copy on `G`, so the next call
+does not convert it again. Methods such as `G.add_edge` clear that copy. Editing an edge's
+dictionary in place (`G[0][1]["weight"] = 5`) does not, so call `G.__networkx_cache__.clear()`
+after you do. NetworkX warns about this the first time it reuses a copy;
+`nx.config.warnings_to_ignore.add("cache")` turns the warning off.
+
+## Every call
+
+Give NetworkX a list of backends to try before its own code. For a block:
+
+```pycon
+>>> with nx.config(backend_priority=["graphblas"]):
+...     ranks = nx.pagerank(G)
+...     clustering = nx.clustering(G)
+```
+
+For a whole program, set `nx.config.backend_priority = ["graphblas"]` at the top, or change no code
+and set it from outside:
+
+```bash
+NETWORKX_BACKEND_PRIORITY=graphblas python my_script.py
+```
+
+A call that this backend does not support runs in NetworkX as before. Two things to know:
+
+- For a small graph, NetworkX is often faster. Time your own. A few functions that take less time than
+  a conversion, such as `nx.degree_centrality`, always run in NetworkX for an `nx.Graph`, unless you
+  say `backend="graphblas"`.
+- The list covers functions that compute something _about_ a graph. Functions that return a new
+  graph, such as `nx.complement`, have a list of their own,
+  `nx.config.backend_priority.generators`, because they give you a GraphBLAS graph in place of an
+  `nx.Graph`.
+
+## Without a NetworkX graph
+
+If your edges are in arrays, a file or a sparse matrix, you can skip `nx.Graph`, which stores
+each edge in Python dictionaries. Build a GraphBLAS graph and pass it to the same functions.
+NetworkX sees what it is and calls this backend; no `backend=`, no configuration, no conversion.
+
+```pycon
+>>> import graphblas as gb
+>>> import graphblas_algorithms as ga
+>>> source = [0, 0, 1, 2, 3]
+>>> target = [1, 2, 2, 0, 2]
+>>> D = ga.DiGraph.from_coo(source, target, [5.0, 1.0, 2.0, 4.0, 3.0])
+>>> nx.pagerank(D)
+{0: 0.335..., 1: 0.275..., 2: 0.351..., 3: 0.037...}
+>>> nx.single_source_bellman_ford_path_length(D, 3)
+{0: 7.0, 1: 12.0, 2: 3.0, 3: 0.0}
+```
+
+To NetworkX the values are the edge attribute `"weight"`, which many functions read by default. Pass
+`weight=None` to a function to ignore them. If your values are something else, `miles` say, name them
+with `ga.DiGraph(A, weight="miles")`; a function then uses them only when you ask for `weight="miles"`.
+
+For an undirected graph, use `ga.Graph.from_coo` and give each edge once. **Nodes are numbered from
+0** unless you name them:
+
+```pycon
+>>> names = ["ann", "bob", "cat", "dan", "eve"]
+>>> U = ga.Graph.from_coo([0, 1, 3], [1, 2, 4], id_to_key=names)
+>>> nx.degree_centrality(U)
+{'ann': 0.25, 'bob': 0.5, 'cat': 0.25, 'dan': 0.25, 'eve': 0.25}
+```
+
+You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` is symmetric, which is
+not checked. See [Graphs](library.md#graphs).
+
+Other ways to a graph:
+
+| You have             | Use                                                                               |
+| -------------------- | --------------------------------------------------------------------------------- |
+| a pandas edge list   | `ga.DiGraph.from_coo(df["source"], df["target"], df["weight"])`                   |
+| a SciPy sparse array | `ga.DiGraph(gb.io.from_scipy_sparse(S))`                                          |
+| a Matrix Market file | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                           |
+| an `nx.Graph`        | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph` |
+
+Edges in a text file, or between names? See [From a file to an answer](library.md#from-a-file-to-an-answer).
+The graph made there works here too.
+
+## What you get back
+
+A result with a value for each node is a mapping over a GraphBLAS vector. It prints, compares and
+iterates like the dictionary NetworkX returns. Ask for the vector, or for a real dictionary:
+
+```pycon
+>>> centrality = nx.degree_centrality(U)
+>>> centrality["bob"]
+0.5
+>>> type(centrality.vector)
+<class 'graphblas.core.vector.Vector'>
+>>> type(dict(centrality))
+<class 'dict'>
+```
+
+A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX graph:
+
+```pycon
+>>> C = nx.complement(U)
+>>> C
+<graphblas_algorithms.classes.graph.Graph object at ...>
+>>> C.number_of_edges()
+7
+>>> list(C["bob"])
+['dan', 'eve']
+```
+
+You cannot change its nodes or edges, and NetworkX's drawing functions leave out its edges. For those,
+`C.to_networkx()` gives you an `nx.Graph`. `nx.set_node_attributes(C, ...)` works.
+
+## When something is not supported
+
+What happens depends on how you asked.
+
+| You called                                   | You get               |
+| -------------------------------------------- | --------------------- |
+| with an `nx.Graph` and `backend_priority`    | NetworkX's own answer |
+| with an `nx.Graph` and `backend="graphblas"` | `NotImplementedError` |
+| with a GraphBLAS graph                       | `NotImplementedError` |
+
+An error for a GraphBLAS graph is deliberate: converting it to an `nx.Graph` can take far longer
+than the call you made. If you want that anyway, say so for one call, or for all of them:
+
+```pycon
+>>> nx.greedy_color(U)
+Traceback (most recent call last):
+NotImplementedError: 'greedy_color' is not implemented by ['graphblas'] backends. ...
+```
+
+```pycon
+>>> nx.greedy_color(U, backend="networkx")
+{'bob': 0, 'ann': 1, 'cat': 1, 'dan': 0, 'eve': 1}
+>>> nx.config.fallback_to_nx = True
+>>> nx.greedy_color(U)
+{'bob': 0, 'ann': 1, 'cat': 1, 'dan': 0, 'eve': 1}
+```
+
+[Algorithms](algorithms.md) lists what is supported, and which arguments are not. Multigraphs are
+not: a matrix has one value for each pair of nodes.
