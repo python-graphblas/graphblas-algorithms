@@ -2,9 +2,10 @@ import numpy as np
 from graphblas import Vector
 from graphblas.semiring import max_plus, plus_pair
 
-from ._bfs import _bfs_plain
+from ._bfs import walk
 from ._helpers import checked_sum_type
 from .exceptions import Unbounded
+from .shortest_paths.unweighted import single_source_shortest_path_length
 
 __all__ = [
     "ancestors",
@@ -12,20 +13,21 @@ __all__ = [
     "dag_longest_path_lengths",
     "descendants",
     "is_acyclic",
+    "is_aperiodic",
     "topological_generations",
 ]
 
 
 def descendants(G, source):
-    rv = _bfs_plain(G, source, name="descendants")
     index = G._key_to_id[source]
+    rv, _ = walk(G, [index])
     del rv[index]
     return rv
 
 
 def ancestors(G, source):
-    rv = _bfs_plain(G, source, transpose=True, name="ancestors")
     index = G._key_to_id[source]
+    rv, _ = walk(G, [index], direction="in")
     del rv[index]
     return rv
 
@@ -156,3 +158,13 @@ def dag_longest_path(G):
         path.append(i)
         i = before[i]
     return G.list_to_keys(reversed(path))
+
+
+def is_aperiodic(G):
+    """Whether no number above 1 divides the length of every cycle of a strongly connected graph."""
+    # All walks between two nodes have the same length modulo the period. So the period is what
+    # divides, for every edge, the difference between a walk along it and the shortest one.
+    level = single_source_shortest_path_length(G, next(iter(G))).to_dense()
+    rows, cols, _ = G._A.to_coo(values=False)
+    period = np.gcd.reduce(level[rows] + 1 - level[cols])  # 0 for a node with no cycle
+    return period.item() == 1

@@ -180,6 +180,19 @@ class Dispatcher:
         return True
 
     @staticmethod
+    def should_run(name, args, kwargs):
+        """True if a call of `name` is worth a conversion, else the reason it is not.
+
+        NetworkX asks after `can_run`, only where it would convert a NetworkX graph on its own
+        accord. A wrapper's rule is its `_should_run` attribute, set with `nxapi._utils.should_run`.
+        """
+        hook = getattr(getattr(Dispatcher, name, None), "_should_run", None)
+        if hook is None or (bound := _bound_args(name, args, kwargs)) is None:
+            return True
+        reason = hook(bound)
+        return True if reason is None else reason
+
+    @staticmethod
     def on_start_tests(items):
         """Mark the tests in NetworkX's suite that this backend does not pass.
 
@@ -201,6 +214,10 @@ class Dispatcher:
             return (testname, frozenset({filename}))
 
         xfail = {
+            key(
+                "test_strongly_connected.py:"
+                "TestStronglyConnected.test_condensation_mapping_and_members"
+            ): "numbers the components in the order NetworkX's own walk finds them",
             key("test_dag.py:TestDAG.test_topological_sort6"): (
                 "the sort is found at once, so a change to the graph while reading is not noticed"
             ),
