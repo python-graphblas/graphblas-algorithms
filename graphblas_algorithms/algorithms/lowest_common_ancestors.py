@@ -29,5 +29,4 @@ def lowest_common_ancestor(G, node1, node2, default=None):
     if common_ancestors.nvals == 0:
         raise Unbounded("No common ancestor is the lowest: the graph has a cycle.")
     index = common_ancestors.to_coo(values=False)[0][0]
-    # XXX: should we return index or key?
     return G.id_to_key[index]
