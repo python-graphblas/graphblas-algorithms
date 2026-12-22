@@ -63,6 +63,7 @@ _functions = (
     "butterflies",
     "center",
     "closeness_centrality",
+    "closeness_vitality",
     "clustering",
     "cn_soundarajan_hopcroft",
     "color",

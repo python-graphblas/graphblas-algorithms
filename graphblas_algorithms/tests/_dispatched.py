@@ -110,6 +110,7 @@ CALLS = {
     "butterflies": ("cycle", ()),
     "center": ("tournament", ()),
     "closeness_centrality": ("undirected", ()),
+    "closeness_vitality": ("tournament", ()),
     "clustering": ("undirected", ()),
     "cn_soundarajan_hopcroft": ("undirected", ([],)),
     "color": ("cycle", ()),

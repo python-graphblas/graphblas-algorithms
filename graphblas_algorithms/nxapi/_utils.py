@@ -119,6 +119,11 @@ def only_degrees(bound):
     return "NetworkX has the degrees at hand, as the lengths of dicts"
 
 
+def no_other_edges(bound):
+    """The `should_run` rule of a function that reads no edges but those between its arguments."""
+    return "NetworkX reads no edges but those between the nodes it is given"
+
+
 def one_search(bound):
     """The `should_run` rule of a function that searches the graph once."""
     return "NetworkX searches a graph once faster than the graph is converted"
