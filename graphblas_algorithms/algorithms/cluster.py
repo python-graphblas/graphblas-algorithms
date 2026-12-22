@@ -29,6 +29,7 @@ def _scaled(G, *matrices):
 
 
 def single_triangle(G, node, *, weighted=False):
+    """`triangles` of the node labeled `node`, as a number."""
     index = G._key_to_id[node]
     r = G._A[index, :].new()
     # Pretty much all the time is spent here taking TRIL, which is used to ignore self-edges
@@ -47,7 +48,13 @@ def single_triangle(G, node, *, weighted=False):
 
 
 def triangles(G, *, weighted=False, mask=None):
-    # Ignores self-edges
+    """The number of triangles through each node of an undirected graph.
+
+    An integer Vector in which a missing entry is 0. With `weighted` it is a float Vector, and a
+    triangle counts as the cube root of the product of its weights, each divided by the greatest in
+    the graph. `mask`, such as `v.S`, says which nodes to look at; by default all. Self-loops are
+    ignored.
+    """
     L, U = G.get_properties("L- U-")
     if weighted:
         L, U = _scaled(G, L, U)
@@ -74,6 +81,7 @@ def _triangles(L, U, *, weighted, mask=None):
 
 
 def total_triangles(G):
+    """The number of triangles in an undirected graph. Self-loops are ignored."""
     # We use SandiaDot method, because it's usually the fastest on large graphs.
     # For smaller graphs, Sandia method is usually faster: plus_pair(L @ L).new(mask=L.S)
     L, U = G.get_properties("L- U-")
@@ -295,6 +303,12 @@ def square_clustering(G, node_ids=None):
 
 
 def generalized_degree(G, *, mask=None):
+    """How many edges of each node are in no triangle, in one, in two and so on.
+
+    An integer Matrix with a row for each node of an undirected graph: the entry in column `k` is
+    the number of its edges that are in exactly `k` triangles, and a missing one is 0. `mask`, such
+    as `v.S`, says which nodes to look at; by default all. Self-loops are ignored.
+    """
     # Not benchmarked or optimized
     A = G.get_property("offdiag")
     Tri = Matrix(int, A.nrows, A.ncols, name="Tri")
@@ -317,12 +331,13 @@ def generalized_degree(G, *, mask=None):
         np.ones(vals.size, dtype=int),
         dup_op=binary.plus,
         nrows=A.nrows,
-        ncols=A.ncols - 1,
+        ncols=max(A.ncols - 1, 0),
         name="generalized_degree",
     )
 
 
 def single_generalized_degree(G, node):
+    """`generalized_degree` of the node labeled `node`: its row, as a Vector."""
     # Not benchmarked or optimized
     index = G._key_to_id[node]
     v = Vector(bool, len(G))

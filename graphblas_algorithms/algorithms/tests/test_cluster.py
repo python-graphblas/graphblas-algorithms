@@ -83,3 +83,12 @@ def test_one_name_takes_both_kinds_of_graph(directed, weight):
         nx.average_clustering(G, [1, 2, 5], weight=weight)
     )
     assert ga.transitivity(H) == pytest.approx(nx.transitivity(G))
+
+
+def test_a_graph_with_no_nodes():
+    G = Graph(gb.Matrix(bool, 0, 0))
+    assert ga.triangles(G).size == ga.clustering(G).size == 0
+    assert ga.total_triangles(G) == ga.transitivity(G) == 0
+    assert ga.generalized_degree(G).shape == (0, 0)
+    with pytest.raises(ZeroDivisionError):
+        ga.average_clustering(G)
