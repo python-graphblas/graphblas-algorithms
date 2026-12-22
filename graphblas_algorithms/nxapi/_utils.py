@@ -1,21 +1,11 @@
 import functools
 import inspect
+from itertools import pairwise
 from math import ceil
 
 from graphblas_algorithms.classes.graph import Graph
 
 from .exception import NetworkXError
-
-try:
-    from itertools import pairwise  # Added in Python 3.10
-except ImportError:
-
-    def pairwise(it):
-        it = iter(it)
-        for prev in it:
-            for cur in it:
-                yield (prev, cur)
-                prev = cur
 
 
 def partition(chunksize, L, *, evenly=True):
