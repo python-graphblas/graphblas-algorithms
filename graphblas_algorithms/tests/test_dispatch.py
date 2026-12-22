@@ -371,6 +371,8 @@ def operands(name, build):
         return (G, 2)
     if name in {"bfs_tree", "ego_graph"}:
         return (G, 0)
+    if name == "relabel_nodes":
+        return (G, {0: "a", 1: "b"})
     return (G,)
 
 
