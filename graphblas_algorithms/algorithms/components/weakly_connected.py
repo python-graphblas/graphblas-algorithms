@@ -1,4 +1,4 @@
-from .._bfs import _bfs_plain_bidirectional
+from .._bfs import walk
 from ..exceptions import PointlessConcept
 from . import _labels
 
@@ -6,7 +6,7 @@ from . import _labels
 def is_weakly_connected(G):
     if len(G) == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
-    return _bfs_plain_bidirectional(G, next(iter(G))).nvals == len(G)
+    return walk(G, [0], direction="both")[0].nvals == len(G)
 
 
 def weakly_connected_components(G):

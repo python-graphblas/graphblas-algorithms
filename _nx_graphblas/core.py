@@ -68,10 +68,13 @@ _ISOLATED = (
 _ADDED_EDGES = "In a graph with weights, the edges it adds have a weight of 1."
 _CHANGES = "A change to the graph while the result is being read is not noticed."
 
+_ONE_PATH = "Where there are several shortest paths, the one returned may differ from NetworkX's."
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
+    "all_pairs_shortest_path": _ONE_PATH,
     "average_shortest_path_length": (
         '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\n'
         "Negative edges are allowed when there is no negative cycle."
@@ -81,13 +84,22 @@ _ADDITIONAL_DOCS = {
     "betweenness_centrality": "``weight`` is not supported.",
     "betweenness_centrality_subset": "``weight`` is not supported.",
     "bfs_edges": (
-        "A breadth-first tree that may differ from NetworkX's, as may the order: a node's parent\n"
-        "is its neighbor on the level above first in node order, and each level comes by parent,\n"
-        "then child, in node order. `sort_neighbors` is left to NetworkX."
+        "Where a node could have several parents, the first of them in node order is used, so the\n"
+        "tree and the order of its edges may differ from NetworkX's. With ``sort_neighbors`` both\n"
+        "are the same as NetworkX's, but the search is slower."
     ),
+    "bfs_labeled_edges": (
+        "The order of the edges, and which of them are tree edges and which forward edges, may\n"
+        "differ from NetworkX's."
+    ),
+    "bfs_layers": "The nodes of a layer may come in another order than NetworkX's.",
     "bfs_successors": (
-        "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
-        "`sort_neighbors` is left to NetworkX."
+        "The children are those of the ``bfs_edges`` tree, which may differ from NetworkX's\n"
+        "unless ``sort_neighbors`` is given."
+    ),
+    "bfs_tree": (
+        "The tree is the one ``bfs_edges`` gives, which may differ from NetworkX's unless\n"
+        "``sort_neighbors`` is given."
     ),
     "bipartite_average_clustering": "Directed graphs are not supported.",
     "butterflies": "Self-loops are ignored.",
@@ -103,6 +115,10 @@ _ADDITIONAL_DOCS = {
     "edge_betweenness_centrality_subset": (
         "``weight`` is not supported. Each edge's score is its share of the shortest paths, which\n"
         "NetworkX sometimes splits equally among a node's edges."
+    ),
+    "edge_bfs": (
+        "The edges may come in another order than NetworkX's, and an edge between two nodes\n"
+        "equally far from ``source`` may be crossed from its other end."
     ),
     "effective_size": (
         f"{_ISOLATED}\n"
@@ -130,10 +146,14 @@ _ADDITIONAL_DOCS = {
     "negative_edge_cycle": _PATH_OVERFLOW,
     "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
     "periphery": _USEBOUNDS,
+    "predecessor": "The predecessors of a node are listed in node order.",
     "radius": _USEBOUNDS,
     "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
     "robins_alexander_clustering": "Self-loops are ignored. Directed graphs are not supported.",
+    "shortest_path": "``weight`` is not supported.\n" + _ONE_PATH,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
+    "single_source_shortest_path": _ONE_PATH,
+    "single_target_shortest_path": _ONE_PATH,
     "topological_generations": _CHANGES,
     "topological_sort": _CHANGES,
     "transitive_closure": _ADDED_EDGES,
