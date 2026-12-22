@@ -350,7 +350,7 @@ def every_kind_of_data():
 def operands(name, build):
     """`name`'s arguments with `build()` as the graph, plus what else the name needs."""
     G = build()
-    if name in {"moral_graph", "reverse"}:
+    if name in {"condensation", "moral_graph", "reverse"}:
         return (G.to_directed(),)
     if name in {"transitive_closure_dag", "transitive_reduction"}:
         G = G.to_directed()
@@ -375,6 +375,7 @@ GRAPH_RETURNING = tuple(
 KEEPS_NO_DATA = {
     "bfs_tree",
     "complement",
+    "condensation",
     "difference",
     "intersection",
     "symmetric_difference",

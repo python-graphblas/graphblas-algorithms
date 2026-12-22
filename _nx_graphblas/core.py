@@ -110,6 +110,7 @@ _ADDITIONAL_DOCS = {
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
     "compose": _BARE_EDGES,
+    "condensation": "The components may be numbered in another order than NetworkX's.",
     "constraint": _ISOLATED,
     "color": "Returns a two-coloring that may differ from NetworkX's.",
     "cut_size": _SUM_OVERFLOW + ".",
