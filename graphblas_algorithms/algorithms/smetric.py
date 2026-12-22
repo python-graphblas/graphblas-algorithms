@@ -1,6 +1,6 @@
 from graphblas.semiring import plus_second
 
-from ._helpers import undirected_degrees
+from ._helpers import as_graph, undirected_degrees
 
 __all__ = ["s_metric"]
 
@@ -12,6 +12,7 @@ def s_metric(G):
     divided by the greatest one that these degrees allow. A degree counts edges in and out if the
     graph is directed, and a self-loop twice.
     """
+    G = as_graph(G)
     A = G._A
     degrees = G.get_property("total_degrees+") if G.is_directed() else undirected_degrees(G)
     neighbors = plus_second(A @ degrees).new()
