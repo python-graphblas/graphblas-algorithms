@@ -121,6 +121,10 @@ def _correlation(values, counts, rounding=0):
     if counts.size == 0:
         return math.nan
     share = counts / counts.sum()
+    if values.dtype.kind in "iu" and values.size:
+        # Subtract first, as Python integers: a float cannot tell 2**53 from 2**53 + 1
+        lowest = int(values.min())
+        values = np.array([value - lowest for value in values.tolist()], float)
     values = values.astype(float)
     deviations = []
     for ends in [values[rows], values[cols]]:
