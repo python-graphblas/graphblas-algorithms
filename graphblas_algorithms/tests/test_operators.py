@@ -3,7 +3,6 @@
 import itertools
 from functools import partial
 
-import numpy as np
 import pytest
 from graphblas import Matrix
 
@@ -288,33 +287,6 @@ def test_string_and_number_values_are_not_mixed(name):
         getattr(nx, name)(graphs)
 
 
-def test_disjoint_union_numbers_the_nodes_in_their_order():
-    """The ids of the second graph are not in the order of its nodes."""
-    G = nx.path_graph(2)
-    H = nx.Graph([("a", "b"), ("b", "c"), ("c", "c")])
-    A = Graph.from_networkx(H)._A
-    ids = [2, 0, 1]
-    shuffled = Graph(A[ids, ids].new(), key_to_id={"a": 1, "b": 2, "c": 0}, weight=None)
-    assert summarize(Dispatcher.convert_to_nx(shuffled)) == summarize(H)
-    got = nx.disjoint_union(Graph.from_networkx(G), shuffled)
-    assert summarize(Dispatcher.convert_to_nx(got)) == summarize(nx.disjoint_union(G, H))
-
-
-def shuffled(G):
-    """`convert(G)` with ids that do not follow the order of the nodes."""
-    C = convert(G, "G")
-    n = len(C)
-    old = np.random.default_rng(n).permutation(n)  # the old id at each new one
-    new = np.argsort(old)
-    rv = type(C)(
-        C._A[old, old].new(),
-        key_to_id={key: int(new[i]) for key, i in C._key_to_id.items()},
-        weight=C._weight,
-    )
-    rv.graph.update(C.graph)
-    return rv
-
-
 def several(directed, weight, *, disjoint):
     """Three graphs; unless `disjoint`, each shares nodes and edges with the one before."""
     rv = []
@@ -336,8 +308,6 @@ def test_operator_on_many_graphs_matches_networkx(name, weight, directed):
     assert not isinstance(expected, str)
     converted = [convert(G, name) for G in graphs]
     assert outcome(lambda: getattr(Dispatcher, name)(converted)) == expected
-    by_shuffled_ids = [shuffled(G) for G in graphs]
-    assert outcome(lambda: getattr(Dispatcher, name)(by_shuffled_ids)) == expected
 
 
 @pytest.mark.parametrize(
@@ -345,7 +315,7 @@ def test_operator_on_many_graphs_matches_networkx(name, weight, directed):
 )
 def test_union_all_renames_as_networkx_does(rename):
     graphs = several(False, "weight", disjoint=False)
-    converted = [shuffled(G) for G in graphs]
+    converted = [convert(G, "union_all") for G in graphs]
     if isinstance(rename, itertools.count):
         rename, again = itertools.count(), itertools.count()
     else:

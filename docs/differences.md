@@ -1,0 +1,115 @@
+# Differences from NetworkX
+
+The aim is NetworkX's answer. This package runs NetworkX's own test suite through itself on every
+change, and counts, sets, lengths and errors are expected to match exactly. Here is what can still look
+different, starting with what you are most likely to notice. For one function, see its notes under
+[Algorithms](algorithms.md).
+
+```pycon
+>>> import networkx as nx
+>>> G = nx.karate_club_graph()
+```
+
+## The last digits of a float
+
+Sums run in another order and on several threads, so floats agree to within rounding, not to the
+last bit. Compare them with a tolerance:
+
+```pycon
+>>> import math
+>>> ours = nx.pagerank(G, backend="graphblas")
+>>> theirs = nx.pagerank(G)
+>>> all(math.isclose(ours[node], theirs[node]) for node in G)
+True
+```
+
+## The order of results
+
+Where NetworkX's order comes from the order you added the edges, ours comes from the order of the
+nodes. Dictionaries hold the same items in another order, and an algorithm that may choose between
+equally good answers can choose another one:
+
+```pycon
+>>> D = nx.DiGraph()
+>>> D.add_nodes_from([0, 1, 2, 3])
+>>> D.add_edges_from([(0, 2), (0, 1), (1, 3), (2, 3)])
+>>> list(nx.bfs_edges(D, 0))
+[(0, 2), (0, 1), (2, 3)]
+>>> list(nx.bfs_edges(D, 0, backend="graphblas"))
+[(0, 1), (0, 2), (1, 3)]
+```
+
+## The type of a result
+
+A value for each node comes back as a mapping, not a `dict`. It acts like a dictionary and compares
+equal to one with the same items, but some code insists on a real one, `json.dumps` for example. Give
+that `dict(result)`. Functions that return a graph give you a
+`ga.Graph` or `ga.DiGraph`; see [What you get back](networkx.md#what-you-get-back).
+
+```pycon
+>>> triangles = nx.triangles(G, backend="graphblas")
+>>> triangles == nx.triangles(G)
+True
+>>> isinstance(triangles, dict)
+False
+```
+
+## Very large integers
+
+NetworkX adds integer weights as Python integers, which have no limit. Here they have 64 bits. When a
+sum might not fit, the call raises `OverflowError` before it starts, and never returns a wrong number:
+
+```pycon
+>>> D = nx.DiGraph()
+>>> D.add_weighted_edges_from([(0, 1, 2**61), (1, 2, 2**61)])
+>>> nx.bellman_ford_path_length(D, 0, 2)
+4611686018427387904
+```
+
+```pycon
+>>> nx.bellman_ford_path_length(D, 0, 2, backend="graphblas")
+Traceback (most recent call last):
+OverflowError: integer edge weights up to 2305843009213693952 on 3 nodes could make ...
+```
+
+The check is cautious, so it can refuse a sum that would have fit, as this one does. Make the weights
+floats, or use `backend="networkx"`. The limits are:
+
+- for path lengths, the number of nodes times the largest weight, ignoring signs, must stay below
+  2<sup>62</sup>;
+- for sums of weights, as in `nx.volume` and `nx.cut_size`, all the weights together, ignoring signs,
+  must stay below 2<sup>63</sup>.
+
+## Negative weights
+
+Where NetworkX uses Dijkstra's algorithm, which cannot handle negative edges, some functions here use
+Bellman-Ford, which can. They answer where NetworkX raises `ValueError: Contradictory
+paths found`. A negative cycle is an error in both.
+
+## Graphs that keep their data
+
+A matrix holds one number for each edge. So a function that returns your graph, or part of it, is not
+run by this backend when the graph has data it would lose: a second edge attribute, a weight on only
+some of the edges, or weights that are not numbers. Node attributes are kept. NetworkX runs it instead, or you get
+`NotImplementedError` if you asked for this backend by name.
+
+Weights that do come back share one type. Integers mixed with floats come back as floats, so an integer
+beyond 2<sup>53</sup> among them is rounded; bools mixed with numbers come back as numbers; and NumPy
+numbers come back as Python ones:
+
+```pycon
+>>> D = nx.DiGraph()
+>>> D.add_weighted_edges_from([(0, 1, 1), (1, 2, 2.5)])
+>>> nx.compose(D, D, backend="graphblas").to_networkx().edges(data="weight")
+OutEdgeDataView([(0, 1, 1.0), (1, 2, 2.5)])
+```
+
+## What is not supported
+
+- Multigraphs.
+- A function as `weight`. Name an edge attribute.
+- Weights that are not numbers, and integers beyond 64 bits.
+- Some arguments of some functions, listed under [Algorithms](algorithms.md).
+
+What happens then depends on how you called: see
+[When something is not supported](networkx.md#when-something-is-not-supported).

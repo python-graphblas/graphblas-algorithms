@@ -44,7 +44,7 @@ def _aligned(G, H):
     """`H`'s matrix with its rows and columns in the order of `G`'s, which has the same nodes."""
     if G._key_to_id == H._key_to_id:
         return H._A
-    ids = H.list_to_ids(G.list_to_keys(range(len(G))))
+    ids = H.list_to_ids(G)
     return H._A[ids, ids].new()
 
 
@@ -170,7 +170,7 @@ def compose(G, H, *, name="compose"):
     C = Matrix(_result_dtype(A, B), n, n, name=name)
     C[: A.nrows, : A.ncols] = A
     if len(H):  # an empty id list has no dtype, and there is nothing to write
-        h_ids = [key_to_id[key] for key in H.list_to_keys(range(len(H)))]
+        h_ids = [key_to_id[key] for key in H]
         # An edge in both graphs takes H's value, as in NetworkX, unless H's edge is bare.
         bare = weight is not None and H._weight is None
         C[h_ids, h_ids](accum=binary.first if bare else binary.second) << B

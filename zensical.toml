@@ -1,0 +1,127 @@
+# The documentation site: `make docs` builds it, `make docs-serve` previews it.
+# Settings: https://zensical.org/docs/setup/basics/
+
+[project]
+site_name = "graphblas-algorithms"
+site_url = "https://python-graphblas.github.io/graphblas-algorithms/"
+site_description = "Graph algorithms in GraphBLAS: a NetworkX backend and a Python library"
+repo_url = "https://github.com/python-graphblas/graphblas-algorithms"
+repo_name = "python-graphblas/graphblas-algorithms"
+edit_uri = "edit/main/docs/"
+copyright = "Apache License 2.0"
+docs_dir = "docs"
+site_dir = "site"
+extra_css = ["_static/custom.css"]
+# The README's benchmark plots, from 2023.
+exclude_docs = "/_static/img/graphblas-vs-*.png"
+watch = ["_nx_graphblas", "scripts/docs_macros.py"]
+
+nav = [
+  { "Home" = "index.md" },
+  { "Guide" = [
+    { "Install" = "install.md" },
+    { "Use it with NetworkX" = "networkx.md" },
+    { "Differences from NetworkX" = "differences.md" },
+    { "Use it as a library" = "library.md" },
+    { "Performance" = "performance.md" },
+  ] },
+  { "Algorithms" = "algorithms.md" },
+  { "API reference" = [
+    "reference/index.md",
+    { "Graphs" = "reference/graphs.md" },
+    { "Centrality, link analysis" = "reference/centrality.md" },
+    { "Clustering, communities, cores" = "reference/clustering.md" },
+    { "Components, traversal" = "reference/components.md" },
+    { "Paths, distances" = "reference/paths.md" },
+    { "Links, boundaries, cuts" = "reference/links.md" },
+    { "Bipartite graphs" = "reference/bipartite.md" },
+    { "Graph matrices" = "reference/linalg.md" },
+    { "Operators, structure" = "reference/structure.md" },
+  ] },
+  { "Contributing" = "contributing.md" },
+]
+
+[project.theme]
+language = "en"
+logo = "_static/img/python-graphblas-logo.svg"
+favicon = "_static/img/python-graphblas-logo.svg"
+font = false # the reader's own fonts, nothing loaded from Google
+icon.repo = "fontawesome/brands/github"
+features = [
+  "content.action.edit",
+  "content.code.annotate",
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.snippets.check_paths = true
+pymdownx.superfences = {}
+pymdownx.tabbed.alternate_style = true
+
+# Only pages that ask for it, with `render_macros: true`, are run through Jinja.
+[project.plugins.macros]
+module_name = "scripts/docs_macros"
+render_by_default = false
+on_error_fail = true
+on_undefined = "strict"
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["."]
+inventories = [
+  "https://docs.python.org/3/objects.inv",
+  "https://networkx.org/documentation/stable/objects.inv",
+  "https://python-graphblas.readthedocs.io/en/stable/objects.inv",
+]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+docstring_style = "numpy"
+docstring_section_style = "list"
+heading_level = 3
+members_order = "__all__"
+show_root_heading = true
+show_root_full_path = false
+show_source = false              # each entry links to GitHub
+show_if_no_docstring = true
+separate_signature = true
+show_symbol_type_heading = false

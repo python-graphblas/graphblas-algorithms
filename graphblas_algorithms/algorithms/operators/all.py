@@ -98,10 +98,7 @@ def compose_all(graphs, *, name="compose_all"):
     for G in graphs:
         for key in G:
             key_to_id.setdefault(key, len(key_to_id))
-    places = [
-        np.fromiter(map(key_to_id.__getitem__, G.list_to_keys(range(len(G)))), np.uint64, len(G))
-        for G in graphs
-    ]
+    places = [np.fromiter(map(key_to_id.__getitem__, G), np.uint64, len(G)) for G in graphs]
     return _merged(graphs, places, key_to_id, name=name)
 
 
