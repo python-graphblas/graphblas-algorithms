@@ -533,6 +533,7 @@ def list_to_mask(self, nodes, *, size=None, name="mask"):
 
 
 def list_to_ids(self, nodes):
+    """The row number of each of `nodes`, which are labels."""
     if nodes is None:
         return None
     key_to_id = self._key_to_id
