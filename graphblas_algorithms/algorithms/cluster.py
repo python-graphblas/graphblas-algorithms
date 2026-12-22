@@ -4,19 +4,15 @@ from graphblas.semiring import any_pair, plus_first, plus_pair, plus_second, plu
 
 __all__ = [
     "average_clustering",
-    "average_clustering_directed",
     "clustering",
-    "clustering_directed",
     "generalized_degree",
     "single_clustering",
-    "single_clustering_directed",
     "single_generalized_degree",
     "single_square_clustering",
     "single_triangle",
     "square_clustering",
     "total_triangles",
     "transitivity",
-    "transitivity_directed",
     "triangles",
 ]
 
@@ -33,6 +29,7 @@ def _scaled(G, *matrices):
 
 
 def single_triangle(G, node, *, weighted=False):
+    """`triangles` of the node labeled `node`, as a number."""
     index = G._key_to_id[node]
     r = G._A[index, :].new()
     # Pretty much all the time is spent here taking TRIL, which is used to ignore self-edges
@@ -51,7 +48,13 @@ def single_triangle(G, node, *, weighted=False):
 
 
 def triangles(G, *, weighted=False, mask=None):
-    # Ignores self-edges
+    """The number of triangles through each node of an undirected graph.
+
+    An integer Vector in which a missing entry is 0. With `weighted` it is a float Vector, and a
+    triangle counts as the cube root of the product of its weights, each divided by the greatest in
+    the graph. `mask`, such as `v.S`, says which nodes to look at; by default all. Self-loops are
+    ignored.
+    """
     L, U = G.get_properties("L- U-")
     if weighted:
         L, U = _scaled(G, L, U)
@@ -78,6 +81,7 @@ def _triangles(L, U, *, weighted, mask=None):
 
 
 def total_triangles(G):
+    """The number of triangles in an undirected graph. Self-loops are ignored."""
     # We use SandiaDot method, because it's usually the fastest on large graphs.
     # For smaller graphs, Sandia method is usually faster: plus_pair(L @ L).new(mask=L.S)
     L, U = G.get_properties("L- U-")
@@ -85,33 +89,34 @@ def total_triangles(G):
 
 
 def transitivity(G):
-    numerator = total_triangles(G)
-    if numerator == 0:
-        return 0
-    degrees = G.get_property("degrees-")
-    denom = (degrees * (degrees - 1)).reduce().value
-    return 6 * numerator / denom
+    """How many of the pairs of edges that share a node are closed by a third edge, as a share.
 
-
-def transitivity_directed(G):
-    # XXX" is transitivity supposed to work on directed graphs like this?
-    A = G.get_property("offdiag")
-    numerator = plus_pair(A @ A.T).new(mask=A.S).reduce_scalar().get(0)
-    if numerator == 0:
+    In a directed graph a pair is an edge `u -> v` and then another, `u -> w`, and the edge `v -> w`
+    closes it. Self-loops are ignored. It is 0 if nothing is closed.
+    """
+    if G.is_directed():
+        A = G.get_property("offdiag")
+        closed = plus_pair(A @ A.T).new(mask=A.S).reduce_scalar().get(0)
+    else:
+        closed = 6 * total_triangles(G)
+    if closed == 0:
         return 0
     degrees = G.get_property("row_degrees-")
-    denom = (degrees * (degrees - 1)).reduce().value
-    return numerator / denom
+    return closed / (degrees * (degrees - 1)).reduce().value
 
 
 def clustering(G, *, weighted=False, mask=None):
-    tri = triangles(G, weighted=weighted, mask=mask)
-    degrees = G.get_property("degrees-")
-    denom = degrees * (degrees - 1)
-    return (2 * tri / denom).new(name="clustering")
+    """How many of the triangles that could go through each node do, as a share.
 
-
-def clustering_directed(G, *, weighted=False, mask=None):
+    A float Vector in which a missing entry is 0. In a directed graph an edge can go either way or
+    both, and each choice of directions makes a triangle. With `weighted`, a triangle counts as the
+    cube root of the product of its weights, each divided by the greatest in the graph. `mask`,
+    such as `v.S`, says which nodes to look at; by default all. Self-loops are ignored.
+    """
+    if not G.is_directed():
+        tri = 2 * triangles(G, weighted=weighted, mask=mask)
+        degrees = G.get_property("degrees-")
+        return (tri / (degrees * (degrees - 1))).new(name="clustering")
     A = G.get_property("offdiag")
     if weighted:
         [A] = _scaled(G, A)
@@ -129,18 +134,16 @@ def clustering_directed(G, *, weighted=False, mask=None):
 
 
 def single_clustering(G, node, *, weighted=False):
-    tri = single_triangle(G, node, weighted=weighted)
-    if tri == 0:
-        return 0
-    index = G._key_to_id[node]
-    degrees = G._A[index, :].nvals
-    if G._A.get(index, index) is not None:
-        degrees -= 1
-    denom = degrees * (degrees - 1)
-    return 2 * tri / denom
-
-
-def single_clustering_directed(G, node, *, weighted=False):
+    """`clustering` of the node labeled `node`, as a number."""
+    if not G.is_directed():
+        tri = 2 * single_triangle(G, node, weighted=weighted)
+        if tri == 0:
+            return 0
+        index = G._key_to_id[node]
+        degree = G._A[index, :].nvals
+        if G._A.get(index, index) is not None:
+            degree -= 1
+        return tri / (degree * (degree - 1))
     A = G.get_property("offdiag")
     index = G._key_to_id[node]
     if weighted:
@@ -166,14 +169,12 @@ def single_clustering_directed(G, node, *, weighted=False):
 
 
 def average_clustering(G, *, count_zeros=True, weighted=False, mask=None):
-    return _average(clustering(G, weighted=weighted, mask=mask), count_zeros, mask)
+    """The mean of `clustering` over the nodes, or over those where it is not 0.
 
-
-def average_clustering_directed(G, *, count_zeros=True, weighted=False, mask=None):
-    return _average(clustering_directed(G, weighted=weighted, mask=mask), count_zeros, mask)
-
-
-def _average(c, count_zeros, mask):
+    `count_zeros=False` leaves out the nodes where it is 0. `weighted` and `mask` are as for
+    `clustering`. Raises ZeroDivisionError if no node is left to take the mean of.
+    """
+    c = clustering(G, weighted=weighted, mask=mask)
     val = c.reduce().get(0)
     if not count_zeros:
         # A triangle with an edge of weight 0 leaves an explicit 0
@@ -302,6 +303,12 @@ def square_clustering(G, node_ids=None):
 
 
 def generalized_degree(G, *, mask=None):
+    """How many edges of each node are in no triangle, in one, in two and so on.
+
+    An integer Matrix with a row for each node of an undirected graph: the entry in column `k` is
+    the number of its edges that are in exactly `k` triangles, and a missing one is 0. `mask`, such
+    as `v.S`, says which nodes to look at; by default all. Self-loops are ignored.
+    """
     # Not benchmarked or optimized
     A = G.get_property("offdiag")
     Tri = Matrix(int, A.nrows, A.ncols, name="Tri")
@@ -324,12 +331,13 @@ def generalized_degree(G, *, mask=None):
         np.ones(vals.size, dtype=int),
         dup_op=binary.plus,
         nrows=A.nrows,
-        ncols=A.ncols - 1,
+        ncols=max(A.ncols - 1, 0),
         name="generalized_degree",
     )
 
 
 def single_generalized_degree(G, node):
+    """`generalized_degree` of the node labeled `node`: its row, as a Vector."""
     # Not benchmarked or optimized
     index = G._key_to_id[node]
     v = Vector(bool, len(G))
