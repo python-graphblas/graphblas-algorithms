@@ -11,6 +11,8 @@ from .._bfs import _adjacency, _visited
 
 _ALL_BITS = np.uint64(2**64 - 1)
 _MOST_WORDS = 32
+_FEWEST_FOR_BITS = 16
+_FRONTIER_SLOTS = 2**26  # pairs of a source and a node, seen or not
 _PATIENCE = 64  # levels before a bit walk that has found few nodes is given up
 _CAN_COUNT_BITS = hasattr(np, "bitwise_count")  # new in NumPy 2.0
 
@@ -45,10 +47,11 @@ def hop_counts(G, sources=None, *, reverse=False):
     A = _adjacency(G, transpose=not reverse)
     # Up to 64 MiB of bits, and of what the frontier walk has seen.
     full = 64 * min(max(2**23 // max(n, 1), 1), _MOST_WORDS)
-    rows = max(2**26 // max(n, 1), 64)
+    rows = max(_FRONTIER_SLOTS // max(n, 1), 64)
     # Measured, a word of bits costs an eighth of an entry of a frontier if its kernel is compiled.
     words_per_entry = 8 if gb.ss.config["jit_c_control"] == "on" else 0.8
-    use_bits = _CAN_COUNT_BITS
+    # A walk from a few sources is faster with a row for each.
+    use_bits = _CAN_COUNT_BITS and len(ids) >= _FEWEST_FOR_BITS
     P = _with_diagonal(A) if use_bits else None
     start = 0
     while start < len(ids):
@@ -68,9 +71,11 @@ def hop_counts(G, sources=None, *, reverse=False):
                     break
             else:
                 continue
-        for d, where, counts in _frontier_levels(_adjacency(G, reverse), batch):
-            if d > depth:
-                yield d, where, counts
+        # A batch of bits can hold more sources than fit in one frontier.
+        for i in range(0, len(batch), rows):
+            for d, where, counts in _frontier_levels(_adjacency(G, reverse), batch[i : i + rows]):
+                if d > depth:
+                    yield d, where, counts
 
 
 def total_hops(G):
