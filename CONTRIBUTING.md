@@ -21,7 +21,7 @@ You need Python 3.11 or newer and git. GraphBLAS itself is installed for you.
 ```bash
 git clone https://github.com/<your-username>/graphblas-algorithms.git   # your fork
 cd graphblas-algorithms
-python -m venv .venv && source .venv/bin/activate   # on Windows: .venv\Scripts\activate
+python3 -m venv .venv && source .venv/bin/activate   # on Windows: .venv\Scripts\activate
 python -m pip install -e ".[test]" pre-commit
 pre-commit install
 git switch -c my-change

@@ -9,7 +9,7 @@ graphblas-algorithms is a library of graph algorithms written with
 
 ## Commands
 
-Run these from the repository root, on a branch. Python 3.11 or newer.
+Run these from the repository root, on a branch, in a virtual environment. Python 3.11 or newer.
 
 ```bash
 python -m pip install -e ".[test]" pre-commit
@@ -29,10 +29,11 @@ What goes wrong with them:
   changed. `-k average_neighbor_degree` selects nothing; its tests are under `-k neighbor_degree`.
   Read the number passed.
 - A pass under `./run_nx_tests.sh` does not show that your code ran, because NetworkX answers the
-  calls this backend declines. `nx.core_number(G, backend="graphblas")` raises `NotImplementedError`
-  instead.
+  calls this backend declines. To see whether the backend serves a call, pass `backend="graphblas"`:
+  it raises `NotImplementedError` if not.
 - `pre-commit run --all-files` skips files git does not track, so add new files first. Most hooks
-  fix what they find and then report failure: run it again. `no-commit-to-branch` always fails on `main`.
+  fix what they find and then report failure: run it again. On `main`, "don't commit to
+  branch" fails, as it should.
 - With several checkouts or git worktrees, check which one you are testing:
   `python -c "import graphblas_algorithms as ga; print(ga.__file__)"`.
 
@@ -83,8 +84,9 @@ In a wrapper:
 
 - Start with `to_graph(G)`, `to_directed_graph(G)` or `to_undirected_graph(G)`. Pass `weight=weight`
   if the function reads weights; without it every value in the matrix is 1.
-- The last two raise a bare `TypeError` for the wrong kind of graph. Refuse it first as NetworkX does,
-  usually with the same `@not_implemented_for("directed")`, from `graphblas_algorithms.utils`.
+- Refuse the wrong kind of graph yourself, as NetworkX does, usually with the same
+  `@not_implemented_for("directed")`, from `graphblas_algorithms.utils`. `to_undirected_graph` accepts a
+  directed graph without complaint, and `to_directed_graph` raises a bare `TypeError`.
 - For a `nodes` argument, `nbunch_keys` in `nxapi/_utils.py` follows NetworkX's rules, and
   `G.list_to_mask(keys)` makes the mask.
 - Finish with `G.vector_to_nodemap(v, fill_value=0)`, plus `mask=` for a subset, or a sibling. Return
@@ -130,8 +132,7 @@ nx.pagerank(cls.from_networkx(G, weight="weight"))
 
 ## Graph properties
 
-`G.get_property(name)` computes a property once and caches it in `G._cache`. It may work it out from
-other cached properties, and may cache others on the way. A trailing `+` includes self-loops and
+`G.get_property(name)` computes a property once and caches it in `G._cache`. A trailing `+` includes self-loops and
 `-` leaves them out. A node with no edges has no entry.
 
 | NetworkX             | `DiGraph`               | `Graph`                                           |
@@ -161,9 +162,10 @@ own matrix. Use `.dup()`.
 - Integers wrap silently, small types sooner. Do sums and products of weights or counts in floats, or
   use `checked_sum_type` and `float_type` from `algorithms/_helpers.py`.
 - A Python loop over nodes is slow, since each GraphBLAS call has a fixed cost. Work on whole vectors,
-  or on a matrix with one row per source, split with `normalize_chunksize`.
+  or on a matrix with one row per source, split with `normalize_chunksize` from `nxapi/_utils.py`.
 - In a loop, update with an accumulator, `x(binary.minus) << delta`, whose cost follows `delta`. A
-  masked `x(mask) << x - delta` costs the size of `x` every time.
+  masked `x(mask) << x - delta` costs the size of `x` every time. Where `x` has no entry, the
+  accumulator stores `delta` as it is.
 
 ## Style, commits and pull requests
 
