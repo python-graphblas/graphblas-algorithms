@@ -208,10 +208,10 @@ graphblas_algorithms.nxapi
 │   │   └── harmonic_centrality
 │   ├── katz
 │   │   └── katz_centrality
+│   ├── laplacian
+│   │   └── laplacian_centrality
 │   └── load
 │       └── newman_betweenness_centrality
-│   └── laplacian
-│       └── laplacian_centrality
 ├── classes
 │   └── function
 │       └── number_of_selfloops
