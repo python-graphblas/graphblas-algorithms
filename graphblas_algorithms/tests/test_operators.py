@@ -196,24 +196,28 @@ def test_a_directed_and_an_undirected_graph_raise_as_in_networkx(name, graphs, w
     assert str(ours.value) == str(theirs.value)
 
 
-@pytest.mark.parametrize("order", MIXED_ORDERS)
-@pytest.mark.parametrize("graphs", ["backend graphs", "networkx graphs"])
-@pytest.mark.parametrize("name", ["difference", "symmetric_difference"])
-def test_a_difference_of_a_directed_and_an_undirected_graph_is_declined(name, graphs, order):
-    """NetworkX answers the pair by the order in which the Graph reports its edges."""
-    G, H = mixed_pair(order, MIXED_WEIGHTS["plain"])
-    if graphs == "backend graphs":
-        G, H = convert(G, name), convert(H, name)
-    assert isinstance(Dispatcher.can_run(name, (G, H), {}), str)
+# NetworkX answers these pairs by the order in which the Graph reports its edges.
+DECLINED = [("difference", False), ("symmetric_difference", False), ("symmetric_difference", True)]
+
+
+@pytest.mark.parametrize(("name", "directed_first"), DECLINED)
+def test_a_declined_difference_of_a_directed_and_an_undirected_graph(
+    name, directed_first, backend_priority
+):
+    G, H = nx.DiGraph([(0, 1), (2, 1)]), nx.Graph([(0, 1), (1, 2), (0, 2)])
+    G, H = (G, H) if directed_first else (H, G)
     with pytest.raises(NotImplementedError):
-        getattr(nx, name)(G, H, backend="graphblas")
-
-
-@pytest.mark.parametrize("order", MIXED_ORDERS)
-@pytest.mark.parametrize("name", ["difference", "symmetric_difference"])
-def test_networkx_answers_a_declined_difference(name, order, backend_priority):
-    """Offered the call first, this backend declines it and NetworkX's answer comes back."""
-    G, H = mixed_pair(order, MIXED_WEIGHTS["plain"])
+        getattr(nx, name)(convert(G, name), convert(H, name), backend="graphblas")
     expected = summarize(getattr(nx, name)(G, H))  # outside the block: nested calls dispatch too
     with backend_priority(name):
         assert summarize(getattr(nx, name)(G, H)) == expected
+
+
+def test_a_directed_graph_less_an_undirected_one():
+    """Each directed edge the Graph has, either way round, goes."""
+    G = nx.DiGraph([(0, 1), (1, 0), (1, 2), (3, 2), (0, 3), (2, 2)])
+    H = nx.Graph([(1, 0), (2, 3), (1, 3)])
+    expected = summarize(nx.difference(G, H))
+    assert outcome(lambda: nx.difference(G, H, backend="graphblas")) == expected
+    G, H = convert(G, "difference"), convert(H, "difference")
+    assert outcome(lambda: nx.difference(G, H)) == expected
