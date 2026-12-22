@@ -129,8 +129,8 @@ Or take results elsewhere:
 | a pandas `Series` by name         | `pd.Series(G.vector_to_dict(v))`            |
 | a new column for a table of nodes | `df["name"].map(G.vector_to_dict(v))`       |
 | the edges of a graph, as arrays   | `G.matrix.to_coo()`                         |
-| a pandas table of the edges       | `nx.to_pandas_edgelist(G)`                  |
-| a SciPy sparse array of them      | `nx.to_scipy_sparse_array(G)`               |
+| a SciPy sparse array of them      | `gb.io.to_scipy_sparse(G.matrix)`           |
+| a pandas table of them            | `nx.to_pandas_edgelist(G)`, with NetworkX   |
 
 Other results are what you would expect: a number, `True` or `False`, or another graph.
 
@@ -178,6 +178,21 @@ The graph translates it, and translates names into a vector for an algorithm tha
 1.0
 ```
 
+A result with a value for each edge or pair is a `Matrix`. This makes a table with names of it. A
+symmetric result has each pair twice, and `gb.select.triu` keeps one of the two:
+
+```pycon
+>>> N = ga.Graph.from_edges(["ann", "ann", "bob", "cat"], ["bob", "cat", "cat", "dan"])
+>>> truss = ga.truss_number(N)
+>>> rows, cols, values = gb.select.triu(truss).new().to_coo()
+>>> list(zip(N.list_to_keys(rows), N.list_to_keys(cols), values.tolist()))
+[('ann', 'bob', 3), ('ann', 'cat', 3), ('bob', 'cat', 3), ('cat', 'dan', 2)]
+```
+
+For pandas, that is `pd.DataFrame({"a": N.list_to_keys(rows), "b": N.list_to_keys(cols), "truss": values})`.
+To look up a few values, `N.matrix_to_nodenodemap(truss)["cat"]["dan"]` does. If the result has a row for
+each seed or source, as from `ga.personalized_pagerank`, row `i` is for `seeds[i]`.
+
 A shortest route comes back as names. It is the shortest by weight, or by the number of edges if the
 graph has no weights. There is no `ga.shortest_path` or `ga.dijkstra_path`; this one does for both:
 
@@ -206,7 +221,8 @@ You cannot call these through NetworkX, which has no such function or one that w
 | [`ga.truss_number`](reference/clustering.md#cores-and-trusses)                                           | The largest k-truss that holds each edge                         |
 | [`ga.maximal_independent_set`, `ga.greedy_color`](reference/structure.md#independent-sets-and-colorings) | Nodes with no edge between them                                  |
 
-Many of them, and `ga.pagerank`, take a plain `Matrix` as well as a graph.
+Many of them, and `ga.pagerank`, take a plain `Matrix` as well as a graph. To estimate
+`ga.betweenness_centrality` on a large graph, give it a sample of the nodes as `sources`.
 
 They fit together. Find communities, see how good they are, and how they connect:
 

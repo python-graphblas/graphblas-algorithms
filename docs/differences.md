@@ -90,7 +90,7 @@ paths found`. A negative cycle is an error in both.
 
 Functions that add up lengths do not use an edge whose weight is NaN, as if it were not there: shortest
 paths, closeness, harmonic and betweenness centrality, eccentricity, the Wiener index and the like. If it
-is the only way between two parts, the graph is not connected. NetworkX often answers NaN:
+is the only way between two parts, then to them the parts are not connected. NetworkX often answers NaN:
 
 ```pycon
 >>> N = nx.Graph()
