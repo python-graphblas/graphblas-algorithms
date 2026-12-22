@@ -51,7 +51,7 @@ class Graph:
     __networkx_backend__ = "graphblas"
     graph_attr_dict_factory = dict
 
-    def __init__(self, incoming_graph_data=None, *, key_to_id=None, weight=_utils.PRESERVE, **attr):
+    def __init__(self, incoming_graph_data=None, *, key_to_id=None, weight=_utils.AUTO, **attr):
         """Wrap a square adjacency Matrix, without copying it.
 
         What is computed from the Matrix is kept for later calls, so call `clear_cache` after
@@ -60,7 +60,7 @@ class Graph:
         `weight` names the edge attribute the values are. A call that asks for that attribute
         reads them, and any other call reads 1 for every edge. By default the values are the
         attribute "weight". With `weight=None`, or by default for a BOOL Matrix, the Matrix only
-        says which edges exist.
+        says which edges exist. A BOOL Matrix whose values are named is copied, as 0 and 1.
         """
         if incoming_graph_data is not None:
             # Does not copy if A is a Matrix!
