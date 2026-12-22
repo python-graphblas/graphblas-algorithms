@@ -156,6 +156,19 @@ dispatch pattern shown above.
 
 ```
 graphblas_algorithms.nxapi
+├── assortativity
+│   ├── connectivity
+│   │   └── average_degree_connectivity
+│   ├── correlation
+│   │   ├── degree_assortativity_coefficient
+│   │   └── degree_pearson_correlation_coefficient
+│   ├── mixing
+│   │   ├── degree_mixing_dict
+│   │   └── degree_mixing_matrix
+│   ├── neighbor_degree
+│   │   └── average_neighbor_degree
+│   └── pairs
+│       └── node_degree_xy
 ├── bipartite
 │   ├── basic
 │   │   ├── color
@@ -206,6 +219,7 @@ graphblas_algorithms.nxapi
 ├── classes
 │   └── function
 │       ├── get_node_attributes
+│       ├── number_of_selfloops
 │       ├── remove_node_attributes
 │       └── set_node_attributes
 ├── cluster
@@ -380,10 +394,14 @@ graphblas_algorithms.nxapi
 │   │   └── single_target_shortest_path_length
 │   └── weighted
 │       ├── all_pairs_bellman_ford_path_length
+│       ├── all_pairs_dijkstra_path_length
 │       ├── bellman_ford_path
 │       ├── bellman_ford_path_length
+│       ├── dijkstra_path_length
+│       ├── multi_source_dijkstra_path_length
 │       ├── negative_edge_cycle
-│       └── single_source_bellman_ford_path_length
+│       ├── single_source_bellman_ford_path_length
+│       └── single_source_dijkstra_path_length
 ├── similarity
 │   └── simrank_similarity
 ├── simple_paths
@@ -409,6 +427,11 @@ graphblas_algorithms.nxapi
 │   └── edgebfs
 │       └── edge_bfs
 ├── tree
+│   ├── mst
+│   │   ├── maximum_spanning_edges
+│   │   ├── maximum_spanning_tree
+│   │   ├── minimum_spanning_edges
+│   │   └── minimum_spanning_tree
 │   └── recognition
 │       ├── is_arborescence
 │       ├── is_branching

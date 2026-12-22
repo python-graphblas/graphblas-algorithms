@@ -250,8 +250,9 @@ def square_clustering(G, node_ids=None):
     # Numerator: number of squares
     # Based on https://arxiv.org/pdf/2007.11111.pdf (sigma_12, c_4)
     #   squares = (P2 * (P2 - 1)).reduce_rowwise() / 2
-    P2(binary.times) << P2 - 1
-    squares = P2.reduce_rowwise().new(name="squares")
+    # P2 is by far the largest thing here, so make one more matrix of its size, not two
+    squares = binary.times(P2 & P2).new().reduce_rowwise().new(name="squares")
+    squares(binary.minus) << P2.reduce_rowwise()
     del P2
     squares(squares.V, replace) << binary.cdiv(squares, 2)  # Drop zeros
 
