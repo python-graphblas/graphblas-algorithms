@@ -1,12 +1,12 @@
 """What the `Dispatcher` offers, for the tests that walk every dispatched name."""
 
 
-def dispatcher_functions(*, take_graph=True):
+def dispatcher_functions(*, every=False):
     """The algorithms the `Dispatcher` offers the running NetworkX, without the protocol hooks.
 
     A name this NetworkX predates (`_ADDED_IN`) is left out, since it has nothing to compare
     with; `_nx_graphblas.core.get_functions` has every name. So are the few that take no graph and
-    make one, unless `take_graph` is False.
+    make one, unless `every` is true.
     """
     from networkx.utils.backends import _registered_algorithms
 
@@ -15,7 +15,7 @@ def dispatcher_functions(*, take_graph=True):
     return {
         key: val
         for key, val in get_functions().items()
-        if key in _registered_algorithms and (_registered_algorithms[key].graphs or not take_graph)
+        if key in _registered_algorithms and (every or _registered_algorithms[key].graphs)
     }
 
 

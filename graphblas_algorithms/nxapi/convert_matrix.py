@@ -73,7 +73,7 @@ def from_numpy_array(
         raise ValueError("nodelist must have the same length as A.shape[0]")
     is_edge = A == A if nonedge != nonedge else A != nonedge  # noqa: PLR0124, SIM300 (NaN)
     rows, cols = np.nonzero(is_edge)
-    if edge_attr is None or edge_attr is False:
+    if edge_attr in (None, False):  # as in NetworkX: 0 too, and not ""
         values = edge_attr = None
     else:
         values = np.asarray(A[rows, cols]).ravel()  # of a matrix too, or of a masked array
