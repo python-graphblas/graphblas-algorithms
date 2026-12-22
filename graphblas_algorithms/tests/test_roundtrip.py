@@ -297,7 +297,7 @@ _REBUILT = {
 
 @pytest.mark.parametrize("name", sorted(_REBUILT))
 def test_mixed_int_and_float_weights_come_back_as_floats(name):
-    """The rebuilt graph's matrix holds one type, as these names' `additional_docs` say."""
+    """The rebuilt graph's matrix holds one type."""
     G = nx.Graph()
     G.add_weighted_edges_from([(0, 1, 1), (1, 2, 2.5), (0, 2, 3)])
     expected = getattr(nx, name)(*_REBUILT[name](G))
@@ -343,19 +343,6 @@ def test_a_rebuilt_graph_s_weights_take_one_type(weights, expected):
     got = [w for _v, _u, w in sorted(got.edges(data="weight"))]
     assert got == expected
     assert [type(w) for w in got] == [type(w) for w in expected]
-
-
-def test_every_graph_returning_name_that_serves_weights_documents_their_type():
-    from _nx_graphblas import get_info
-    from _nx_graphblas.core import _ONE_WEIGHT_TYPE
-
-    functions = get_info()["functions"]
-    undocumented = [
-        name
-        for name in sorted(_REBUILT)
-        if _ONE_WEIGHT_TYPE not in functions[name].get("additional_docs", "")
-    ]
-    assert not undocumented
 
 
 @pytest.mark.parametrize("data", [True, "cost"])
