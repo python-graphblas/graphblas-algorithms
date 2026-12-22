@@ -2,6 +2,8 @@ import graphblas as gb
 import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, monoid, unary
 
+from ._properties import ALIASES, compute_property
+
 
 class _Preserve:
     """The value of `weight` that means "whatever values this graph already carries".
@@ -119,24 +121,19 @@ def id_to_key(self):
 
 
 def get_property(self, name, *, mask=None):
-    return self._get_property[self._cache_aliases.get(name, name)](self, mask)
+    """The property `name` of the graph, computed once; `_properties.py` lists the names."""
+    name = ALIASES.get(name, name)
+    if name not in self._cache:
+        self._cache[name] = compute_property(self, name)
+    rv = self._cache[name]
+    return rv if mask is None else rv.dup(mask=mask)
 
 
 def get_properties(self, names, *, mask=None):
+    """The properties in `names`, a list or a string with spaces between them."""
     if isinstance(names, str):
-        # Separated by commas and/or spaces
-        names = [
-            self._cache_aliases.get(name, name)
-            for name in names.replace(" ", ",").split(",")
-            if name
-        ]
-    else:
-        names = [self._cache_aliases.get(name, name) for name in names]
-    results = {
-        name: self._get_property[name](self, mask)
-        for name in sorted(names, key=self._property_priority.__getitem__)
-    }
-    return [results[name] for name in names]
+        names = names.split()
+    return [self.get_property(name, mask=mask) for name in names]
 
 
 def dict_to_vector(self, d, *, size=None, dtype=None, name=None):
