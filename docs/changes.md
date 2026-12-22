@@ -1,6 +1,6 @@
 # What is new
 
-This page compares the package with its last release, 2023.10.0. If you used that one, see
+This page compares the package with the release 2023.10.0. If you used that one, see
 [What can break your code](#what-can-break-your-code) before you upgrade. If you are new, the first section
 is a short tour, and [the guides](index.md#next) show how to start.
 
