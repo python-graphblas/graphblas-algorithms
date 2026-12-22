@@ -34,7 +34,7 @@ def numeric_assortativity_coefficient(G, attribute, nodes=None):
     counted = [node for node, value in column.items() if value in chosen]
     values = np.array([column[node] for node in counted])
     if values.dtype.kind not in "biuf":
-        raise TypeError(f"The values of {attribute!r} must be real numbers")
+        raise TypeError(f"The values of {attribute!r} must be bools, floats or 64-bit integers")
     values = Vector.from_coo(G.list_to_ids(counted), values, size=len(G))
     return algorithms.numeric_assortativity_coefficient(G, values, nodes)
 
