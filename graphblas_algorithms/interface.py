@@ -5,7 +5,7 @@ from inspect import isfunction
 
 from . import nxapi
 
-_Declared = namedtuple("_Declared", ["signature", "attribute_parameters"])
+_Declared = namedtuple("_Declared", ["signature", "attribute_parameters", "graph_lists"])
 
 
 @functools.cache
@@ -21,7 +21,7 @@ def _declared(name):
 
     func = _registered_algorithms.get(name)
     if func is None:
-        return _Declared(None, ())
+        return _Declared(None, (), ())
     edge_attrs = func.edge_attrs
     if isinstance(edge_attrs, str):
         edge_attrs = {edge_attrs: 1}
@@ -32,7 +32,7 @@ def _declared(name):
     if name == "ego_graph":
         # It keeps every edge attribute, so it declares none, yet `distance` names one.
         attribute_parameters = ("distance",)
-    return _Declared(inspect.signature(func.orig_func), attribute_parameters)
+    return _Declared(inspect.signature(func.orig_func), attribute_parameters, func.list_graphs)
 
 
 def _bound_args(name, args, kwargs):
@@ -151,11 +151,15 @@ class Dispatcher:
         `convert_from_nx`, so that no call pays for a pass over the edges here. A wrapper's own
         rule is its `_can_run` attribute, set with `nxapi._utils.can_run`.
         """
-        if args and not _is_graph(args[0]):
-            # Every dispatched name takes its graph first; the converter would refuse this.
+        values = [*args, *kwargs.values()]
+        if _declared(name).graph_lists:
+            # `union_all` and its kin take a list of graphs, which NetworkX has made a list.
+            values = [G for value in values if isinstance(value, list) for G in value]
+        elif args and not _is_graph(args[0]):
+            # Every other dispatched name takes its graph first; the converter refuses the rest.
             return f"{name} takes a graph as its first argument, not {type(args[0]).__name__}"
         # Every graph argument: the two-graph operators take a second one.
-        graphs = [arg for arg in (*args, *kwargs.values()) if _is_graph(arg)]
+        graphs = [arg for arg in values if _is_graph(arg)]
         if any(graph.is_multigraph() for graph in graphs):
             return "graphblas-algorithms does not support multigraphs"
         if not graphs:
@@ -222,6 +226,9 @@ class Dispatcher:
                 "test_strongly_connected.py:"
                 "TestStronglyConnected.test_condensation_mapping_and_members"
             ): "numbers the components in the order NetworkX's own walk finds them",
+            key("test_dfs.py:TestDFS.test_dfs_labeled_edges"): (
+                "takes neighbors in node order, not in the order their edges were added"
+            ),
             key("test_dag.py:TestDAG.test_topological_sort6"): (
                 "the sort is found at once, so a change to the graph while reading is not noticed"
             ),
@@ -231,6 +238,10 @@ class Dispatcher:
             ): (
                 "NetworkX divides the paths through a node that is not a target equally among its "
                 "incoming edges, not by the number of paths each carries"
+            ),
+            key("test_richclub.py:test_rich_club_zero_division_error"): (
+                "expects a seed whose one random graph has no edge between the two hubs, and that "
+                "seed makes another graph here"
             ),
             **{
                 key(f"test_structuralholes.py:test_constraint_isolated_node_with_selfloop{name}"): (

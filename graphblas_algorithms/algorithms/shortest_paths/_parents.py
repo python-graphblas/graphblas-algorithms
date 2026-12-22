@@ -6,8 +6,8 @@ A root is its own parent, and a node that is in no tree has a negative one.
 import numpy as np
 
 
-def find_parents(edges, lengths, reached, roots, *, is_counted=False):
-    """The parents on shortest paths from `roots`, given the length to each node.
+def find_parents(edges, lengths, reached, sources, *, is_counted=False):
+    """The parents on shortest paths from `sources`, given the length to each node.
 
     `edges` is the tails, heads and weights of all but the self-loops, and `reached` says which
     nodes have a length. With `is_counted` the lengths are numbers of edges times one positive
@@ -21,6 +21,8 @@ def find_parents(edges, lengths, reached, roots, *, is_counted=False):
     if not is_counted:
         is_tight &= lengths[tails] + weights == lengths[heads]
         is_nearer &= is_tight
+    # With negative weights, the shortest path to a source may come from another one
+    roots = sources[lengths[sources] == 0]
     parents = np.full(len(lengths), -1)
     parents[heads[is_nearer]] = tails[is_nearer]
     parents[roots] = roots
@@ -30,12 +32,18 @@ def find_parents(edges, lengths, reached, roots, *, is_counted=False):
         parents[roots] = roots
         _walk(parents, tails[is_tight], heads[is_tight])
         while (parents[reached] < 0).any():
-            # Rounding round a cycle of weight 0 left no such edge to these nodes. Of the
-            # edges to them, take the one that comes closest.
+            # Rounding round a cycle of weight 0 left no such edge to these nodes, or put a source
+            # less than 0 from itself. Of the edges to them, and of the paths of no edges that
+            # begin at a source, take the one that comes closest.
+            left = sources[parents[sources] < 0]
             some = np.flatnonzero((parents[tails] >= 0) & (parents[heads] < 0))
             excess = lengths[tails[some]] + weights[some] - lengths[heads[some]]
-            edge = some[np.nanargmin(excess)]
-            parents[heads[edge]] = tails[edge]
+            best = np.nanargmin(np.concatenate([-lengths[left], excess]))
+            if best < len(left):
+                parents[left[best]] = left[best]
+            else:
+                edge = some[best - len(left)]
+                parents[heads[edge]] = tails[edge]
             _walk(parents, tails[is_tight], heads[is_tight])
     return parents
 

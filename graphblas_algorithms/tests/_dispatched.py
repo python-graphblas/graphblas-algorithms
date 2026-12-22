@@ -25,6 +25,9 @@ _UNWEIGHTED_KINDS = {"plain", "plain directed", "plain dag"}
 # Placeholders for the second graph a binary operator takes, replaced when the call is made.
 SECOND = "<the second graph, over the same nodes>"
 SECOND_DISJOINT = "<the second graph, over nodes of its own>"
+# In place of the first graph too: the call takes a list of graphs
+BOTH = "<a list of two graphs over the same nodes>"
+BOTH_DISJOINT = "<a list of two graphs over nodes of their own>"
 
 
 def make_graph(kind, *, shift=0, drop=0, label="first"):
@@ -59,6 +62,10 @@ def call_args(kind, args):
     """The graph and arguments for one call; fresh graphs, since NetworkX caches conversions."""
     G = make_graph(kind)
     built = []
+    if args[:1] == (BOTH,):
+        G, args = [G, make_graph(kind, drop=1, label="second")], args[1:]
+    elif args[:1] == (BOTH_DISJOINT,):
+        G, args = [G, make_graph(kind, shift=10, label="second")], args[1:]
     for arg in args:
         if arg is SECOND:
             built.append(make_graph(kind, drop=1, label="second"))
@@ -74,6 +81,11 @@ def call_args(kind, args):
 CALLS = {
     "adamic_adar_index": ("undirected", ([(0, 1), (0, 4)],)),
     "adjacency_matrix": ("undirected", ()),
+    "adjacency_spectrum": ("undirected", ()),
+    "bethe_hessian_spectrum": ("plain", ()),
+    "laplacian_spectrum": ("undirected", ()),
+    "modularity_spectrum": ("undirected", ()),
+    "normalized_laplacian_spectrum": ("undirected", ()),
     "all_pairs_all_shortest_paths": ("undirected", ()),
     "all_pairs_bellman_ford_path": ("undirected", ()),
     "all_pairs_bellman_ford_path_length": ("undirected", ()),
@@ -126,6 +138,12 @@ CALLS = {
     # Unweighted: the complement's new edges would have no weight to carry.
     "complement": ("plain", ()),
     "compose": ("undirected", (SECOND,)),
+    "cartesian_product": ("plain", (SECOND,)),
+    "compose_all": ("undirected", (BOTH,)),
+    "lexicographic_product": ("plain", (SECOND,)),
+    "power": ("plain", (2,)),
+    "strong_product": ("plain", (SECOND,)),
+    "tensor_product": ("plain", (SECOND,)),
     "condensation": ("directed", ()),
     "conductance": ("undirected", ([0, 1], [2, 3])),
     "connected_components": ("undirected", ()),
@@ -142,6 +160,13 @@ CALLS = {
     "density": ("cycle", ([0, 2],)),
     "descendants": ("dag", (0,)),
     "descendants_at_distance": ("dag", (0, 1)),
+    "dfs_edges": ("directed", (0,)),
+    "dfs_labeled_edges": ("directed", (0,)),
+    "dfs_postorder_nodes": ("directed", (0,)),
+    "dfs_predecessors": ("directed", (0,)),
+    "dfs_preorder_nodes": ("directed", (0,)),
+    "dfs_successors": ("directed", (0,)),
+    "dfs_tree": ("directed", (0,)),
     "diameter": ("tournament", ()),
     "difference": ("plain", (SECOND,)),
     "dijkstra_path": ("undirected", (0, 2)),
@@ -149,6 +174,7 @@ CALLS = {
     "dijkstra_predecessor_and_distance": ("undirected", (0,)),
     "directed_modularity_matrix": ("directed", ()),
     "disjoint_union": ("undirected", (SECOND_DISJOINT,)),
+    "disjoint_union_all": ("undirected", (BOTH_DISJOINT,)),
     "eccentricity": ("tournament", ()),
     "edge_betweenness_centrality": ("undirected", ()),
     "edge_betweenness_centrality_subset": ("undirected", ([0, 1], [2, 3])),
@@ -163,6 +189,7 @@ CALLS = {
     "eulerian_path": ("cycle", ()),
     "fast_could_be_isomorphic": ("undirected", (SECOND,)),
     "faster_could_be_isomorphic": ("undirected", (SECOND,)),
+    "find_cycle": ("cycle", ()),
     "flow_hierarchy": ("directed", ("weight",)),
     "floyd_warshall": ("undirected", ()),
     "floyd_warshall_numpy": ("undirected", ()),
@@ -193,6 +220,7 @@ CALLS = {
     "inter_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "inter_community_non_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "intersection": ("plain", (SECOND,)),
+    "intersection_all": ("plain", (BOTH,)),
     "intersection_array": ("cycle", ()),
     "intra_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "is_aperiodic": ("tournament", ()),
@@ -205,13 +233,18 @@ CALLS = {
     "is_connected": ("undirected", ()),
     "is_cover": ("undirected", ([{0, 1, 2}, {2, 3, 4}],)),
     "is_distance_regular": ("cycle", ()),
+    "is_connected_dominating_set": ("undirected", ([0, 1],)),
     "is_directed_acyclic_graph": ("dag", ()),
     "is_dominating_set": ("undirected", ([0, 1],)),
     "is_empty": ("undirected", ()),
     "is_eulerian": ("cycle", ()),
     "is_forest": ("undirected", ()),
     "is_isolate": ("undirected", (4,)),
+    "is_edge_cover": ("undirected", ([(0, 1), (2, 3)],)),
     "is_k_regular": ("undirected", (3,)),
+    "is_matching": ("undirected", ([(0, 1), (2, 3)],)),
+    "is_maximal_matching": ("undirected", ([(0, 1), (2, 3)],)),
+    "is_perfect_matching": ("undirected", ([(0, 1), (2, 3)],)),
     "is_negatively_weighted": ("undirected", ()),
     "is_partition": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "is_regular": ("undirected", ()),
@@ -243,6 +276,9 @@ CALLS = {
     "local_efficiency": ("undirected", ()),
     "local_reaching_centrality": ("directed", (0,)),
     "lowest_common_ancestor": ("dag", (1, 2)),
+    "boruvka_mst_edges": ("undirected", ()),
+    "kruskal_mst_edges": ("undirected", (True,)),
+    "prim_mst_edges": ("undirected", (True,)),
     "maximum_spanning_edges": ("undirected", ()),
     "maximum_spanning_tree": ("undirected", ()),
     "minimum_spanning_edges": ("undirected", ()),
@@ -275,6 +311,7 @@ CALLS = {
     "numeric_assortativity_coefficient": ("undirected", ("size", [])),
     "onion_layers": ("undirected", ()),
     "out_degree_centrality": ("directed", ()),
+    "number_of_spanning_trees": ("undirected", ()),
     "overall_reciprocity": ("directed", ()),
     "overlapping_modularity": ("undirected", ([{0, 1, 2}, {2, 3, 4}],)),
     "pagerank": ("undirected", ()),
@@ -287,7 +324,9 @@ CALLS = {
     "reciprocity": ("directed", ()),
     "remove_node_attributes": ("undirected", ("colour",)),
     "resource_allocation_index": ("undirected", ([(0, 1), (0, 4)],)),
-    "rich_club_coefficient": ("undirected", (False,)),  # `normalized=True` is not supported
+    "resistance_distance": ("cycle", ()),
+    # Unnormalized: in NetworkX, too few swaps succeed on this graph
+    "rich_club_coefficient": ("undirected", (False,)),
     # Unweighted: NetworkX 3.6.1 does not ask for `reverse`'s edge data, so a weighted graph
     # is declined there and answered on 3.7; the version is not what these tests are about.
     "reverse": ("plain directed", ()),
@@ -314,6 +353,10 @@ CALLS = {
     "square_clustering": ("undirected", ()),
     "strongly_connected_components": ("dag", ()),
     "symmetric_difference": ("plain", (SECOND,)),
+    "to_numpy_array": ("undirected", ()),
+    "to_pandas_adjacency": ("undirected", ()),
+    "to_pandas_edgelist": ("undirected", ()),
+    "to_scipy_sparse_array": ("undirected", ()),
     "topological_generations": ("dag", ()),
     "topological_sort": ("dag", ()),
     "tournament_matrix": ("tournament", ()),
@@ -324,6 +367,7 @@ CALLS = {
     "triadic_census": ("directed", ()),
     "triangles": ("undirected", ()),
     "union": ("undirected", (SECOND_DISJOINT,)),
+    "union_all": ("undirected", (BOTH_DISJOINT,)),
     "volume": ("undirected", ([0, 1],)),
     "weakly_connected_components": ("directed", ()),
     "wiener_index": ("tournament", ()),

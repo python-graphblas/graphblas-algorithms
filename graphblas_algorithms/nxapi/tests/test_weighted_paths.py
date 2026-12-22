@@ -7,7 +7,9 @@ import numpy as np
 import pytest
 
 import graphblas_algorithms as ga
+from graphblas_algorithms import nxapi
 from graphblas_algorithms.algorithms.shortest_paths import weighted
+from graphblas_algorithms.interface import Dispatcher
 
 INF = float("inf")
 WEIGHTS = {
@@ -242,3 +244,54 @@ def test_a_path_from_a_node_to_itself():
     assert nx.single_source_dijkstra(H, 1, 1) == nx.bidirectional_dijkstra(H, 1, 1) == (0, [1])
     assert nx.single_source_bellman_ford(H, 1, 1) == (0, [1])
     assert nx.multi_source_dijkstra(H, [0, 1], 1) == (0, [1])
+
+
+def test_a_source_that_rounding_puts_less_than_0_from_itself():
+    """Its path is still the one of no edges, and the paths to the others start there."""
+    G = nx.DiGraph()
+    G.add_nodes_from(range(8))  # more nodes, more rounds, and the lengths settle
+    G.add_weighted_edges_from([(0, 1, -0.1), (1, 2, -0.1), (2, 3, -0.1), (3, 0, 0.3)])
+    lengths, paths = nx.single_source_bellman_ford(G, 0, backend="graphblas")
+    assert -1e-15 < lengths[0] < 0
+    assert paths == {0: [0], 1: [0, 1], 2: [0, 1, 2], 3: [0, 1, 2, 3]}
+    assert paths == nx.single_source_bellman_ford_path(G, 0)
+    # Nor does it start at another source that is farther away
+    G.add_edge(4, 0, weight=1.0)
+    G = ga.DiGraph.from_networkx(G, weight="weight")
+    assert ga.algorithms.lengths_and_paths(G, [0, 4])[1] == {**paths, 4: [4]}
+
+
+def test_minimum_cycle_basis_by_these_paths(monkeypatch):
+    """NetworkX finds it with `shortest_path`. Of several bases of the least weight, any will do."""
+    served = []
+
+    def shortest_path(*args, **kwargs):
+        served.append(args)
+        return nxapi.shortest_path(*args, **kwargs)
+
+    monkeypatch.setattr(Dispatcher, "should_run", staticmethod(lambda *_args: True))
+    monkeypatch.setattr(Dispatcher, "shortest_path", staticmethod(shortest_path))
+    for seed in range(20):
+        G = nx.gnp_random_graph(8, 0.5, seed=seed)
+        for i, (_, _, data) in enumerate(G.edges(data=True)):
+            data["weight"] = [1, 2, 5][i % 3]
+        number = {frozenset(edge): i for i, edge in enumerate(G.edges)}
+        want = nx.minimum_cycle_basis(G, weight="weight")
+        with nx.config.backend_priority(shortest_path=["graphblas"]):
+            got = nx.minimum_cycle_basis(G, weight="weight")
+        assert sum(cycle_weight(G, c) for c in got) == sum(cycle_weight(G, c) for c in want)
+        # Independent: as sets of edges, none is the symmetric difference of others
+        basis = []
+        for cycle in got:
+            assert len(set(cycle)) == len(cycle)
+            edges = sum(1 << number[frozenset(edge)] for edge in pairwise([*cycle, cycle[0]]))
+            for other in basis:
+                edges = min(edges, edges ^ other)
+            assert edges
+            basis.append(edges)
+        assert len(got) == len(want)
+    assert served
+
+
+def cycle_weight(G, cycle):
+    return sum(G.edges[edge]["weight"] for edge in pairwise([*cycle, cycle[0]]))

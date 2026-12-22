@@ -92,3 +92,16 @@ def test_a_graph_with_no_nodes():
     assert ga.generalized_degree(G).shape == (0, 0)
     with pytest.raises(ZeroDivisionError):
         ga.average_clustering(G)
+
+
+def test_average_clustering_of_the_nodes_any_mask_lets_through():
+    G = nx.lollipop_graph(4, 5)
+    H = ga.Graph.from_networkx(G)
+    v = gb.Vector.from_coo([0, 3, 4], [True, True, False], size=9)
+    for mask, nodes in [
+        (v.S, [0, 3, 4]),
+        (~v.S, [1, 2, 5, 6, 7, 8]),
+        (v.V, [0, 3]),
+        (~v.V, [1, 2, 4, 5, 6, 7, 8]),
+    ]:
+        assert ga.average_clustering(H, mask=mask) == pytest.approx(nx.average_clustering(G, nodes))

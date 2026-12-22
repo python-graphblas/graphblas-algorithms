@@ -232,6 +232,8 @@ def test_the_attribute_parameters_are_the_ones_the_signatures_name():
     del expected["maximum_spanning_tree"], expected["minimum_spanning_tree"]
     del expected["is_weighted"]
     expected["get_edge_attributes"] = ("name",)
+    # `partition` names an edge attribute too, and no signature name says so.
+    expected["kruskal_mst_edges"] = ("weight", "partition")
     derived = {
         name: _declared(name).attribute_parameters
         for name in dispatcher_functions()
@@ -359,6 +361,12 @@ def operands(name, build):
         H = build()
         H.remove_edge(0, 2)
         return (G, H)
+    if name.endswith("_product"):
+        return (G, build())
+    if name == "power":
+        return (G, 2)
+    if name.endswith("_all"):  # the same two graphs, in a list
+        return (list(operands(name.removesuffix("_all"), build)),)
     if name in {"k_corona", "k_truss"}:
         return (G, 2)
     if name in {"bfs_tree", "ego_graph"}:
@@ -373,12 +381,28 @@ KEEPS_NO_DATA = {
     "bfs_tree",
     "complement",
     "condensation",
+    "dfs_tree",
     "difference",
     "intersection",
+    "intersection_all",
+    "power",
     "symmetric_difference",
     "transitive_reduction",
 }
 KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA)
+
+
+def _first_graph(args):
+    return args[0][0] if isinstance(args[0], list) else args[0]
+
+
+def _native(arg):
+    """`arg` with every NetworkX graph in it, or in its list, converted with its node data."""
+    if isinstance(arg, list):
+        return [_native(item) for item in arg]
+    if isinstance(arg, nx.Graph):
+        return (DiGraph if arg.is_directed() else Graph).from_networkx(arg, node_attrs=True)
+    return arg
 
 
 @pytest.mark.parametrize("name", KEEPS_ITS_DATA)
@@ -390,7 +414,7 @@ def test_data_a_matrix_cannot_hold_is_not_lost(name, backend_priority):
     for warm in (False, True):
         args = operands(name, build)
         if warm:
-            nx.pagerank(args[0], backend="graphblas")
+            nx.pagerank(_first_graph(args), backend="graphblas")
         with pytest.raises(NotImplementedError):
             func(*args, backend="graphblas")
         with backend_priority("generators"):
@@ -404,17 +428,10 @@ def test_node_attributes_are_kept(name):
     args = operands(name, node_attributes)
     # NetworkX does not hand over the attributes for `moral_graph`, nor before 3.7 for `reverse`
     if name not in {"moral_graph", "reverse"} or func.preserve_node_attrs:
-        nx.pagerank(args[0], backend="graphblas")  # caches a conversion without the attributes
+        nx.pagerank(_first_graph(args), backend="graphblas")  # caches a conversion without them
         got = Dispatcher.convert_to_nx(func(*args, backend="graphblas"))
         assert nx.utils.graphs_equal(got, expected)
-    native = [
-        (
-            (DiGraph if arg.is_directed() else Graph).from_networkx(arg, node_attrs=True)
-            if isinstance(arg, nx.Graph)
-            else arg
-        )
-        for arg in args
-    ]
+    native = [_native(arg) for arg in args]
     assert nx.utils.graphs_equal(func(*native).to_networkx(), expected)
 
 

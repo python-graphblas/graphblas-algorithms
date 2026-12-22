@@ -49,7 +49,7 @@ def nearest_source(G, sources, *, weighted=True):
         raise ValueError("nearest_source needs weights that are not negative")
     if G._A.dtype == dtypes.FP32:
         # Lengths may be added in FP64, and `_last_edges` must get the same sums.
-        G = type(G)(G._A.dup(float), key_to_id=G._key_to_id)
+        G = G._of(G._A.dup(float), "weight", G._key_to_id)
     G = without_nan(G)
     if (weight := equal_weight(G)) is not None:
         dtype = _length_dtype(G, G.get_property("offdiag"))

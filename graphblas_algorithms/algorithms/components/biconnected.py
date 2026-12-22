@@ -12,6 +12,7 @@ from graphblas import Matrix, Vector
 from scipy.sparse import csr_array
 from scipy.sparse.csgraph import breadth_first_order, connected_components
 
+from .._helpers import as_undirected_graph
 from ._labels import scipy_graph, smallest_ids
 
 __all__ = [
@@ -32,6 +33,7 @@ _Forest = namedtuple("_Forest", "ids parent pre size low high tails heads loops"
 
 
 def _forest(G):
+    G = as_undirected_graph(G, values=False)
     indptr, indices, _ = G._A.to_csr()
     n = len(G)
     count, number = connected_components(scipy_graph(indptr, indices), directed=False)

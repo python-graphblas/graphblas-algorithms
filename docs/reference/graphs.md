@@ -21,12 +21,30 @@ for `ga.DiGraph`, where `source` and `target` are row numbers.
 
 Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 
+## From edges between names
+
+`ga.Graph.from_edges(source, target, values=None, *, nodes=None, dup_op=None)`, and the same for
+`ga.DiGraph`, where `source` and `target` are names, or ids that are not row numbers.
+
+- `nodes` lists every node, in the order of the rows. Without it, the nodes are those that have an edge,
+  in the order they first appear.
+- `values` and `dup_op` are as for `from_coo`.
+
+```pycon
+>>> U = ga.Graph.from_edges(["ann", "bob"], ["bob", "cat"], nodes=["ann", "bob", "cat", "dan"])
+>>> U.number_of_nodes(), U.number_of_edges()
+(4, 2)
+```
+
 ## From a matrix
 
-`ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=...)` wraps a square `Matrix` without copying it.
+`ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=..., assume_symmetric=False)` wraps a square
+`Matrix` without copying it.
 `A[i, j]` is the edge from `i` to `j`, whatever its value: a stored 0 is an edge too.
 
-- For `ga.Graph` the matrix must be symmetric. This is not checked.
+- For `ga.Graph` the matrix must be symmetric, or it is an error. The weights of the two directions may
+  differ by rounding. The check takes about as long as transposing the matrix; `assume_symmetric=True`
+  skips it, and then a matrix that is not symmetric gives wrong answers.
 - `key_to_id`, a dictionary from each name to its row, is another way to give the names.
 - `weight` says what the values are. By default they are the weights, under the name `"weight"` for
   NetworkX calls, unless they are bools: a bool matrix only says which edges exist. Any other name
@@ -58,13 +76,12 @@ OutEdgeDataView([('a', 'b', {'weight': 0.5}), ('b', 'c', {'weight': 2.0})])
 A graph keeps what algorithms compute from its matrix, such as the degrees. If you change an entry of
 the matrix, call `G.clear_cache()`, or you get answers about the old one. Do not change its size.
 
-You cannot add or remove nodes and edges. Make a new graph from a new matrix, such as one without the
-self-loops, which `ga.k_core` and some other functions refuse:
+You cannot add or remove nodes and edges, but you can make a new graph. `G.without_self_loops()` makes
+the one that `ga.k_core` and some other functions need:
 
 ```pycon
 >>> loops = ga.Graph.from_coo([0, 0, 1], [0, 1, 2], id_to_key=["a", "b", "c"])
->>> simple = ga.Graph(loops.matrix.select("offdiag").new(), id_to_key=loops.id_to_key)
->>> simple.number_of_edges()
+>>> loops.without_self_loops().number_of_edges()
 2
 ```
 
@@ -72,13 +89,16 @@ self-loops, which `ga.k_core` and some other functions refuse:
 
 Vectors are indexed by row number. These translate:
 
-| Method                    | Result                                                          |
-| ------------------------- | --------------------------------------------------------------- |
-| `G.vector_to_nodemap(v)`  | A mapping from names to the values of `v`; it holds `v` itself. |
-| `G.vector_to_dict(v)`     | A dictionary from names to values.                              |
-| `G.vector_to_set(v)`      | The names of the nodes that have a value.                       |
-| `G.dict_to_vector(d)`     | A `Vector` of the values of `d`, whose keys are names.          |
-| `G.list_to_vector(nodes)` | A `Vector` that is `True` at the nodes named.                   |
+| Method                       | Result                                                          |
+| ---------------------------- | --------------------------------------------------------------- |
+| `G.vector_to_nodemap(v)`     | A mapping from names to the values of `v`; it holds `v` itself. |
+| `G.vector_to_dict(v)`        | A dictionary from names to values.                              |
+| `G.vector_to_set(v)`         | The names of the nodes that have a value.                       |
+| `G.dict_to_vector(d)`        | A `Vector` of the values of `d`, whose keys are names.          |
+| `G.list_to_vector(nodes)`    | A `Vector` that is `True` at the nodes named.                   |
+| `G.list_to_ids(nodes)`       | An array of the rows of the nodes named.                        |
+| `G.list_to_keys(rows)`       | A list of the names of these rows.                              |
+| `G.matrix_to_nodenodemap(A)` | A mapping from two names to a value: `m["a"]["b"]`.             |
 
 ```pycon
 >>> reached = ga.descendants(G, "a")

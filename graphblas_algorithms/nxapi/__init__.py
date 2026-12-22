@@ -7,7 +7,9 @@ from .classes import *
 from .cluster import *
 from .community import *
 from .components import *
+from .convert_matrix import *
 from .core import *
+from .covering import *
 from .cuts import *
 from .cycles import *
 from .dag import *
@@ -24,6 +26,7 @@ from .linalg import *
 from .link_analysis import *
 from .link_prediction import *
 from .lowest_common_ancestors import *
+from .matching import *
 from .moral import *
 from .operators import *
 from .reciprocity import *

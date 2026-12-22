@@ -305,5 +305,5 @@ def bellman_ford_path_length(G, source, target, weight="weight"):
 def negative_edge_cycle(G, weight="weight", heuristic=True):
     # TODO: what if weight is a function?
     # TODO: use a heuristic to try to stop early
-    G = without_nan_and_inf(to_graph(G, weight=weight))
+    G = to_graph(G, weight=weight)
     return algorithms.negative_edge_cycle(G)

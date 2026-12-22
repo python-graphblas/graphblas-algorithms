@@ -1,6 +1,6 @@
 from graphblas import monoid
 
-from ._helpers import undirected_degrees
+from ._helpers import as_undirected_graph, undirected_degrees
 from .exceptions import PointlessConcept
 
 __all__ = ["is_k_regular", "is_regular"]
@@ -40,6 +40,7 @@ def is_k_regular(G, k):
 
     True for any `k` if there are no nodes.
     """
+    G = as_undirected_graph(G, values=False)
     degrees = undirected_degrees(G)
     if degrees.nvals != degrees.size:
         return k == 0 and degrees.nvals == 0  # a node with no entry has degree 0

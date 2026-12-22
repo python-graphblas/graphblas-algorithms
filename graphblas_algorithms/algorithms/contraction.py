@@ -40,4 +40,5 @@ def contract(G, labels):
     A = plus_second[dtype](members @ A).new(name="contracted")
     if not G.is_directed():
         A(binary.plus) << select.offdiag(A).new().T
-    return type(G)(A, id_to_key=names.tolist(), weight=G._weight or "weight")
+    weight = G._weight or "weight"
+    return type(G)(A, id_to_key=names.tolist(), weight=weight, assume_symmetric=True)

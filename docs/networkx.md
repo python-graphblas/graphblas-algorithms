@@ -80,17 +80,17 @@ For an undirected graph, use `ga.Graph.from_coo` and give each edge once. **Node
 {'ann': 0.25, 'bob': 0.5, 'cat': 0.25, 'dan': 0.25, 'eve': 0.25}
 ```
 
-You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` is symmetric, which is
-not checked. See [Graphs](library.md#graphs).
+You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` is symmetric. See
+[Graphs](library.md#graphs).
 
 Other ways to a graph:
 
-| You have             | Use                                                                                    |
-| -------------------- | -------------------------------------------------------------------------------------- |
-| a pandas edge list   | `ga.DiGraph.from_coo(df["source"], df["target"], df["weight"])`, if nodes are numbered |
-| a SciPy sparse array | `ga.DiGraph(gb.io.from_scipy_sparse(S))`                                               |
-| a Matrix Market file | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                                |
-| an `nx.Graph`        | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph`      |
+| You have             | Use                                                                               |
+| -------------------- | --------------------------------------------------------------------------------- |
+| a pandas edge list   | `ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])`                 |
+| a SciPy sparse array | `ga.DiGraph(gb.io.from_scipy_sparse(S.tocsr()))`                                  |
+| a Matrix Market file | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                           |
+| an `nx.Graph`        | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph` |
 
 Edges in a text file, or between names? See [From a file to an answer](library.md#from-a-file-to-an-answer).
 The graph made there works here too.
@@ -110,6 +110,9 @@ iterates like the dictionary NetworkX returns. Ask for the vector, or for a real
 <class 'dict'>
 ```
 
+pandas takes the result as it is: `pd.Series(centrality)`, or `df["name"].map(centrality)` for a new
+column. `json.dumps` wants `dict(centrality)`.
+
 A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX graph:
 
 ```pycon
@@ -121,6 +124,9 @@ A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX g
 >>> list(C["bob"])
 ['dan', 'eve']
 ```
+
+For pandas or SciPy, use `nx.to_pandas_edgelist(C)` or `nx.to_scipy_sparse_array(C)`, which make no
+`nx.Graph`.
 
 You cannot change its nodes or edges, and NetworkX's drawing functions leave out its edges. For those,
 `C.to_networkx()` gives you an `nx.Graph`. `nx.set_node_attributes(C, ...)` works.
@@ -150,6 +156,16 @@ True
 >>> nx.config.fallback_to_nx = True
 >>> nx.is_planar(U)
 True
+```
+
+The error does not say why. NetworkX's log does, for a function that is supported but not for the
+arguments or the graph you gave it:
+
+```python
+import logging
+
+logging.basicConfig()
+logging.getLogger("networkx").setLevel(logging.DEBUG)
 ```
 
 [Algorithms](algorithms.md) lists what is supported, and which arguments are not. Multigraphs are

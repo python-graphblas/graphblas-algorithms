@@ -55,17 +55,25 @@ _NODES = "values may differ from NetworkX's, which can depend on whether ``nodes
 _ORDER = "Results may be in a different order from NetworkX's."
 _ROUNDED = "With float weights, degrees that differ only by rounding may be counted apart."
 _EDGE_ORDER = "The order and direction of the edges may differ from NetworkX's."
-_BFS = (
+_SEARCH_TREE = (
     "The tree and the order of its edges may differ from NetworkX's, unless ``sort_neighbors`` "
     "is given."
 )
+_SEARCH_ORDER = "The order may differ from NetworkX's, unless ``sort_neighbors`` is given."
+_DEPTH_FIRST = "With ``depth_limit``, the nodes that are reached may differ too."
 _NO_REPEATS = "Each path is given once. NetworkX may repeat one if edges have weight 0."
 _PREDECESSORS = "The predecessors of a node may be in a different order from NetworkX's."
 _ONE_PATH = "Among several shortest paths, the one returned may differ from NetworkX's."
 _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may differ from NetworkX's."
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
+_UNDIRECTED = "Directed graphs are not supported."
 _ADDED_EDGES = "If the graph has edge data, added edges get the value 1."
 _BARE_EDGES = "If only one graph has edge data, the other's edges get the value 1."
+_NATIVE_DATA = (
+    "Edge data is kept for graphs of this backend. "
+    "NetworkX graphs with edge data are not supported."
+)
+_NO_DATA = "Graphs with edge data are not supported."
 
 
 def _join(*notes):
@@ -92,15 +100,16 @@ _ADDITIONAL_DOCS = {
     "bellman_ford_path": _ONE_PATH,
     "bellman_ford_predecessor_and_distance": _PREDECESSORS,
     "bethe_hessian_matrix": _NO_WEIGHTED_NX,
+    "bethe_hessian_spectrum": _NO_WEIGHTED_NX,
     "betweenness_centrality": _ZERO_CYCLES,
     "betweenness_centrality_subset": _ZERO_CYCLES,
-    "bfs_edges": _BFS,
+    "bfs_edges": _SEARCH_TREE,
     "bfs_labeled_edges": (
         "The order of the edges, and which are labeled tree or forward, may differ from NetworkX's."
     ),
     "bfs_layers": "Nodes of the same layer may be in a different order from NetworkX's.",
-    "bfs_successors": _BFS,
-    "bfs_tree": _BFS,
+    "bfs_successors": _SEARCH_TREE,
+    "bfs_tree": _SEARCH_TREE,
     "biconnected_component_edges": _EDGE_ORDER,
     "biconnected_components": _ORDER,
     "bidirectional_dijkstra": _join(_ONE_PATH, _NEGATIVE),
@@ -110,7 +119,9 @@ _ADDITIONAL_DOCS = {
     "closeness_centrality": _NEGATIVE,
     "closeness_vitality": _NEGATIVE,
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
+    "cartesian_product": _join(_NATIVE_DATA, _BARE_EDGES),
     "compose": _join(_EDGE_DATA, _BARE_EDGES),
+    "compose_all": _join(_EDGE_DATA, _BARE_EDGES),
     "condensation": "The components may be numbered in a different order from NetworkX's.",
     "constraint": f"If the graph is directed or has self-loops, {_NODES}",
     "dag_longest_path": "Among several longest paths, the one returned may differ from NetworkX's.",
@@ -118,11 +129,26 @@ _ADDITIONAL_DOCS = {
     "degree_mixing_matrix": _join(
         "Without ``mapping``, the degrees are in increasing order.", _ROUNDED
     ),
+    "dfs_edges": _SEARCH_TREE + " " + _DEPTH_FIRST,
+    "dfs_labeled_edges": _SEARCH_ORDER + " " + _DEPTH_FIRST,
+    "dfs_postorder_nodes": _SEARCH_ORDER + " " + _DEPTH_FIRST,
+    "dfs_predecessors": _SEARCH_TREE + " " + _DEPTH_FIRST,
+    "dfs_preorder_nodes": _SEARCH_ORDER + " " + _DEPTH_FIRST,
+    "dfs_successors": _SEARCH_TREE + " " + _DEPTH_FIRST,
+    "dfs_tree": _SEARCH_TREE + " " + _DEPTH_FIRST,
     "diameter": _NEGATIVE,
     "dijkstra_path": _join(_ONE_PATH, _NEGATIVE),
     "dijkstra_path_length": _NEGATIVE,
     "dijkstra_predecessor_and_distance": _join(_PREDECESSORS, _NEGATIVE),
+    "lexicographic_product": _join(_NATIVE_DATA, _BARE_EDGES),
+    "strong_product": _join(
+        _NO_DATA, "``graphblas_algorithms.strong_product`` ignores the weights."
+    ),
+    "tensor_product": _join(
+        _NO_DATA, "``graphblas_algorithms.tensor_product`` ignores the weights."
+    ),
     "disjoint_union": _join(_EDGE_DATA, _BARE_EDGES),
+    "disjoint_union_all": _join(_EDGE_DATA, _BARE_EDGES),
     "eccentricity": _NEGATIVE,
     "edge_betweenness_centrality": _ZERO_CYCLES,
     "edge_betweenness_centrality_subset": _join(
@@ -136,6 +162,7 @@ _ADDITIONAL_DOCS = {
     "ego_graph": _join(_EDGE_DATA, _NEGATIVE),
     "eulerian_circuit": "The circuit may differ from NetworkX's.",
     "eulerian_path": "The path may differ from NetworkX's.",
+    "find_cycle": "Among several cycles, the one returned may differ from NetworkX's.",
     "floyd_warshall_predecessor_and_distance": (
         "Among several shortest paths, the one the predecessors follow may differ from NetworkX's."
     ),
@@ -160,6 +187,11 @@ _ADDITIONAL_DOCS = {
     ),
     "local_bridges": _ORDER,
     "local_reaching_centrality": _UNWEIGHTED,
+    "boruvka_mst_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED),
+    "kruskal_mst_edges": _join(
+        _WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED, "``partition`` is not supported."
+    ),
+    "prim_mst_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED),
     "maximum_spanning_edges": _join(_WITH_DATA, _ONE_MAXIMUM, _ORDER),
     "maximum_spanning_tree": _join(_EDGE_DATA, _ONE_MAXIMUM),
     "minimum_spanning_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER),
@@ -176,7 +208,7 @@ _ADDITIONAL_DOCS = {
     "predecessor": _PREDECESSORS,
     "radius": _NEGATIVE,
     "reverse": _EDGE_DATA,
-    "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
+    "rich_club_coefficient": "A ``seed`` gives different random graphs from NetworkX's.",
     "robins_alexander_clustering": _LOOPS_IGNORED,
     "shortest_path": _join(_ONE_PATH, _NEGATIVE),
     "shortest_path_length": _NEGATIVE,
@@ -200,6 +232,7 @@ _ADDITIONAL_DOCS = {
         "Self-loops are ignored. With ``nodelist``, they change some of NetworkX's counts."
     ),
     "union": _join(_EDGE_DATA, _BARE_EDGES),
+    "union_all": _join(_EDGE_DATA, _BARE_EDGES),
     "wiener_index": _NEGATIVE,
 }
 
