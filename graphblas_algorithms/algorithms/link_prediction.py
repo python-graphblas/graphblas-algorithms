@@ -1,4 +1,4 @@
-from math import inf, log
+from math import inf
 
 import numpy as np
 from graphblas import Matrix, Vector, binary
@@ -22,18 +22,11 @@ __all__ = [
 
 def _row_sizes(G):
     """Each node's number of neighbors, itself included when it has a self-loop."""
-
-    def compute():
-        rv = np.zeros(len(G), np.int64)
-        ids, counts = G.get_property("degrees+").to_coo()
-        rv[ids] = counts
-        return rv
-
-    return G._cacheit("row_sizes", compute)
+    return G._cacheit("row_sizes", lambda: G.get_property("degrees+").to_dense(fill_value=0))
 
 
 def _degrees(G):
-    """Each node's degree, a self-loop counted twice as NetworkX counts it."""
+    """Each node's degree, a self-loop counted twice."""
 
     def compute():
         rv = _row_sizes(G).copy()
@@ -44,23 +37,16 @@ def _degrees(G):
     return G._cacheit("nx_degrees", compute)
 
 
-def _neighbor_weights(G, kind):
-    """What each node adds to a sum over common neighbors, as a Vector."""
+def _inverse(G, name, func):
+    """`1 / func(degree)` for each node with neighbors, as a Vector."""
 
     def compute():
         degrees = _degrees(G)
         ids = np.flatnonzero(degrees)
-        if kind == "resource_allocation":
-            values = 1 / degrees[ids]
-        else:
-            # `math.log`, as NetworkX takes, so that a single term matches it exactly. A node
-            # with one neighbor gets inf where NetworkX divides by log(1) = 0.
-            distinct, inverse = np.unique(degrees[ids], return_inverse=True)
-            values = np.array([inf if d == 1 else 1 / log(d) for d in distinct.tolist()])
-            values = values[inverse]
-        return Vector.from_coo(ids, values, size=len(G))
+        with np.errstate(divide="ignore"):  # log(1) is 0
+            return Vector.from_coo(ids, 1 / func(degrees[ids]), float, size=len(G))
 
-    return G._cacheit(f"{kind}_weights", compute)
+    return G._cacheit(name, compute)
 
 
 def _pair_sums(G, u, v, weights=None, *, A=None):
@@ -139,7 +125,7 @@ def _pair_distances(G, u, v):
 
 
 def jaccard_coefficient(G, u, v):
-    """Shared neighbors over all neighbors of the two nodes; NaN where neither has any."""
+    """Shared neighbors over all neighbors of the two nodes; 0 where neither has any."""
     shared = _pair_sums(G, u, v)
     if G.get_property("has_self_edges"):
         # A self-loop makes a node its own neighbor, which the union counts.
@@ -148,21 +134,21 @@ def jaccard_coefficient(G, u, v):
         overlap = shared
     sizes = _row_sizes(G)
     union = sizes[u] + sizes[v] - overlap
-    with np.errstate(divide="ignore", invalid="ignore"):
-        return shared / union
+    return np.divide(shared, union, out=np.zeros(len(shared)), where=union != 0)
 
 
 def resource_allocation_index(G, u, v):
-    """The sum of 1 / degree over the common neighbors; 0 where there are none."""
-    return _pair_sums(G, u, v, _neighbor_weights(G, "resource_allocation"))
+    """The sum of 1 / degree over the common neighbors."""
+    return _pair_sums(G, u, v, _inverse(G, "inverse_degrees", np.asarray))
 
 
 def adamic_adar_index(G, u, v):
     """The sum of 1 / log(degree) over the common neighbors; inf where one has degree 1."""
-    return _pair_sums(G, u, v, _neighbor_weights(G, "adamic_adar"))
+    return _pair_sums(G, u, v, _inverse(G, "inverse_log_degrees", np.log))
 
 
 def preferential_attachment(G, u, v):
+    """The product of the two degrees."""
     degrees = _degrees(G)
     return degrees[u] * degrees[v]
 
@@ -177,6 +163,5 @@ def common_neighbor_centrality(G, u, v, alpha=0.8):
     if alpha == 1:
         return shared
     distances = _pair_distances(G, u, v)
-    # NetworkX's order of operations, so that the result matches it to the last bit.
     with np.errstate(divide="ignore", invalid="ignore"):
         return alpha * shared + (1 - alpha) * len(G) / distances
