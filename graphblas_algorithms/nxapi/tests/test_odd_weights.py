@@ -1,0 +1,76 @@
+"""Shortest paths over weights of NaN, inf and zero, against NetworkX."""
+
+import networkx as nx
+import numpy as np
+import pytest
+
+import graphblas_algorithms as ga
+
+pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+
+NAN, INF = float("nan"), float("inf")
+
+
+def outcome(func, *args, **kwargs):
+    try:
+        return func(*args, **kwargs)
+    except nx.NetworkXException as e:
+        return type(e), str(e)
+
+
+@pytest.mark.parametrize(
+    "weights", [[NAN], [INF], [0], [0.0], [NAN, 1.0], [INF, 1.0], [0.0, 2.0], [NAN, INF, 0.0, 1.5]]
+)
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+def test_bellman_ford_and_floyd_warshall(weights, cls):
+    """NetworkX takes no edge of NaN or inf here, so what lies past one is out of reach."""
+    rng = np.random.default_rng(0)
+    for _ in range(5):
+        G = nx.empty_graph(12, create_using=cls)
+        for u, v in rng.integers(0, 12, (18, 2)).tolist():
+            if u != v:
+                G.add_edge(u, v, weight=weights[rng.integers(len(weights))])
+        H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G, weight="weight")
+        lengths = dict(nx.all_pairs_bellman_ford_path_length(G))
+        assert {u: dict(d) for u, d in nx.all_pairs_bellman_ford_path_length(H)} == lengths
+        everywhere = {u: {v: lengths[u].get(v, INF) for v in G} for u in G}
+        assert {u: dict(d) for u, d in nx.floyd_warshall(H).items()} == everywhere
+        assert nx.negative_edge_cycle(H) is False
+        for u in G:
+            assert dict(nx.single_source_bellman_ford_path_length(H, u)) == lengths[u]
+            theirs = outcome(nx.bellman_ford_path_length, G, 0, u)
+            assert outcome(nx.bellman_ford_path_length, H, 0, u) == theirs
+            path = outcome(nx.bellman_ford_path, H, 0, u)
+            if u in lengths[0]:
+                assert nx.path_weight(G, path, "weight") == lengths[0][u]
+            else:
+                assert path == outcome(nx.bellman_ford_path, G, 0, u)
+
+
+def test_a_weight_of_nan_is_no_edge_to_the_other_names():
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, 1.0), (1, 2, NAN), (0, 3, 2.0), (3, 2, 5.0)])
+    without = G.copy()
+    without.remove_edge(1, 2)
+    kwargs = {"distance": "weight", "backend": "graphblas"}
+    for name in ("closeness_centrality", "harmonic_centrality"):
+        got = getattr(nx, name)(G, **kwargs)
+        assert dict(got) == pytest.approx(getattr(nx, name)(without, distance="weight"))
+    assert sorted(nx.ego_graph(G, 0, 4, **kwargs)) == [0, 1, 3]
+
+
+def test_a_path_through_edges_that_cancel():
+    """Rounding makes the cycle of weight 0 look negative; the walk back has to end."""
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, 1.0), (1, 2, 1e16), (2, 3, -1e16), (3, 1, 0.0), (2, 4, 1.0)])
+    H = ga.DiGraph.from_networkx(G, weight="weight")
+    for target in G:
+        path = outcome(nx.bellman_ford_path, H, 0, target)
+        assert path[0] in {0, nx.NetworkXUnbounded}
+
+
+def test_normalized_laplacian_of_a_node_whose_weights_sum_to_inf():
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, INF), (1, 2, 1.0), (2, 3, 1.0)])
+    got = nx.normalized_laplacian_matrix(G, backend="graphblas")
+    np.testing.assert_allclose(got.toarray(), nx.normalized_laplacian_matrix(G).toarray())

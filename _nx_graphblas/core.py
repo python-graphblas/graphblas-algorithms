@@ -75,7 +75,8 @@ _SUM_OVERFLOW = (
 )
 _NEGATIVE_EDGES = (
     "Lengths are Bellman-Ford's, so a negative edge without a negative cycle is answered where\n"
-    'NetworkX\'s Dijkstra raises "Contradictory paths found".'
+    'NetworkX\'s Dijkstra raises "Contradictory paths found". An edge\n'
+    "with a weight of NaN is not used."
 )
 
 _USEBOUNDS = (

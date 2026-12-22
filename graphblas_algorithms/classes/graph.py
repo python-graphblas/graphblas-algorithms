@@ -137,15 +137,6 @@ def has_negative_diagonal(G, mask=None):
     if "has_negative_diagonal" not in cache:
         if A.dtype in NONNEGATIVE_DTYPES or A.dtype._is_udt or cache.get("has_self_edges") is False:
             cache["has_negative_diagonal"] = False
-        elif (
-            cache.get("has_negative_edges+") is True
-            and cache.get("has_negative_edges-") is False
-            or cache.get("has_negative_edges+") is True
-            and cache.get("min_element-", 0) >= 0
-            or cache.get("min_element+", 0) < 0
-            and cache.get("min_element+", 0) < cache.get("min_element-", 0)
-        ):
-            cache["has_negative_diagonal"] = True
         else:
             cache["has_negative_diagonal"] = G.get_property("min_diagonal").get(0) < 0
     return cache["has_negative_diagonal"]
