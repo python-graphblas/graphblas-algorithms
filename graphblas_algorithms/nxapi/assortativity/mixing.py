@@ -5,6 +5,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .pairs import (  # noqa: F401 (NetworkX's module has the last two too)
+    _attribute_by_id,
     _check_xy,
     _members,
     node_attribute_xy,
@@ -20,13 +21,9 @@ __all__ = [
 
 
 def _groups(G, attribute):
-    """The values of a node attribute, and a Vector with the index of each node's value.
-
-    A node without the attribute has the value None, as in NetworkX.
-    """
-    column = G._node_attrs.get(attribute, {})
+    """The values of a node attribute, and a Vector with the index of each node's value."""
     index = {}
-    codes = [index.setdefault(column.get(node), len(index)) for node in G]
+    codes = [index.setdefault(value, len(index)) for value in _attribute_by_id(G, attribute)]
     return list(index), Vector.from_dense(np.array(codes, np.int64))
 
 

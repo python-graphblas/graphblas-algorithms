@@ -18,6 +18,12 @@ def _members(G, nodes):
     return None if nodes is None else [node for node in set(nodes) if node in G]
 
 
+def _attribute_by_id(G, attribute):
+    """The value of a node attribute at each id: None, as in NetworkX, for a node without it."""
+    column = G._node_attrs.get(attribute, {})
+    return [column.get(node) for node in G.keys_by_id().tolist()]
+
+
 def node_degree_xy(G, x="out", y="in", weight=None, nodes=None):
     G = to_graph(G, weight=weight)
     _check_xy(G, x, y)
@@ -32,8 +38,7 @@ def node_degree_xy(G, x="out", y="in", weight=None, nodes=None):
 
 def node_attribute_xy(G, attribute, nodes=None):
     G = to_graph(G, node_attrs=[attribute])
-    column = G._node_attrs.get(attribute, {})
-    values = [column.get(node) for node in G]
+    values = _attribute_by_id(G, attribute)
     rows, cols, _ = G._A.to_coo(values=False)
     if nodes is not None:
         chosen = np.isin(rows, G.list_to_ids(_members(G, nodes)))
