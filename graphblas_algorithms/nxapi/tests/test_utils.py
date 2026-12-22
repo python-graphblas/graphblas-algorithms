@@ -1,7 +1,10 @@
+import inspect
+
 import networkx as nx
 import pytest
 
-from graphblas_algorithms import Graph
+from graphblas_algorithms import Graph, nxapi
+from graphblas_algorithms.interface import Dispatcher
 from graphblas_algorithms.nxapi._utils import nbunch_keys
 from graphblas_algorithms.utils import normalize_chunksize
 
@@ -74,3 +77,34 @@ def test_nbunch_keys_keeps_a_repeat_once_when_asked():
     nbunch = [2, 0, 2, "absent", 0]
     assert nbunch_keys(G, nbunch) == [2, 0, 2, 0]
     assert nbunch_keys(G, nbunch, unique=True) == [2, 0]
+
+
+@pytest.mark.parametrize(
+    ("name", "args", "parameter"),
+    [
+        ("betweenness_centrality", (), "weight"),
+        ("betweenness_centrality_subset", ([0], [1]), "weight"),
+        ("bfs_edges", (0,), "sort_neighbors"),
+        ("bfs_successors", (0,), "sort_neighbors"),
+        ("closeness_centrality", (), "sp"),
+        ("edge_betweenness_centrality", (), "weight"),
+        ("edge_betweenness_centrality_subset", ([0], [1]), "weight"),
+        ("group_closeness_centrality", ([0],), "weight"),
+    ],
+)
+def test_unsupported_parameters_are_declined(name, args, parameter):
+    """By position or keyword, before a conversion, and on a direct call."""
+    if parameter not in inspect.signature(getattr(nx, name)).parameters:
+        pytest.skip("this NetworkX does not have the parameter")
+    G = nx.path_graph(3)
+    func = getattr(nxapi, name)
+    position = list(inspect.signature(func).parameters).index(parameter)
+    assert Dispatcher.can_run(name, (G, *args), {parameter: None}) is True
+    calls = [((G, *args), {parameter: "x"})]
+    if inspect.signature(func).parameters[parameter].kind is not inspect.Parameter.KEYWORD_ONLY:
+        calls.append(((G, *args, *[None] * (position - len(args) - 1), "x"), {}))
+    for call_args, kwargs in calls:
+        reason = Dispatcher.can_run(name, call_args, kwargs)
+        assert reason == f"`{parameter}` is not supported"
+        with pytest.raises(NotImplementedError, match=parameter):
+            func(*call_args, **kwargs)

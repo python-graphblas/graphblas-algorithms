@@ -1,3 +1,5 @@
+import functools
+import inspect
 from math import ceil
 
 from .exception import NetworkXError
@@ -65,6 +67,33 @@ def can_run(hook):
     def decorator(func):
         func._can_run = hook
         return func
+
+    return decorator
+
+
+def unsupported(*parameters):
+    """Decline a call that gives any of `parameters` a value other than None.
+
+    The rule for `Dispatcher.can_run`, as `can_run` sets one, and for a direct call, which raises
+    NotImplementedError.
+    """
+
+    def hook(bound):
+        for name in parameters:
+            if bound.get(name) is not None:
+                return f"`{name}` is not supported"
+        return None
+
+    def decorator(func):
+        signature = inspect.signature(func)
+
+        @functools.wraps(func)
+        def inner(*args, **kwargs):
+            if (reason := hook(signature.bind(*args, **kwargs).arguments)) is not None:
+                raise NotImplementedError(reason)
+            return func(*args, **kwargs)
+
+        return can_run(hook)(inner)
 
     return decorator
 

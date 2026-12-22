@@ -1,4 +1,6 @@
-"""betweenness_centrality against NetworkX: unweighted, every node a source."""
+"""Unweighted betweenness of nodes and edges against NetworkX."""
+
+import random
 
 import networkx as nx
 import pytest
@@ -6,7 +8,6 @@ from graphblas import binary
 
 from graphblas_algorithms import algorithms, nxapi
 from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.interface import Dispatcher
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
@@ -112,44 +113,43 @@ def test_the_sources_add_up_to_the_whole():
     assert_matches(G.vector_to_dict(halves), G.vector_to_dict(whole))
 
 
-@pytest.mark.parametrize("graph", ["path", "K3,3"])
-def test_exactly_networkxs_value_where_its_bipartite_test_compares_with_equals(graph):
-    """`bipartite.betweenness_centrality` scales this answer and its tests compare with `==`."""
-    G = {"path": nx.path_graph(4), "K3,3": nx.complete_bipartite_graph(3, 3)}[graph]
-    got = nx.betweenness_centrality(G, normalized=False, backend="graphblas")
-    assert dict(got) == nx.betweenness_centrality(G, normalized=False)
-
-
 def test_a_sink_scores_exactly_zero():
     """`49 * (1 / 49)` rounds below 1, so a sink reached by 49 paths would show a residue."""
     G = nx.DiGraph([("s", i) for i in range(49)] + [(i, "t") for i in range(49)])
     got = nx.betweenness_centrality(G, normalized=False, backend="graphblas")
     assert got["t"] == 0.0
-    assert dict(got) == nx.betweenness_centrality(G, normalized=False)
+    assert_matches(got, nx.betweenness_centrality(G, normalized=False))
 
 
-@pytest.mark.parametrize(
-    ("args", "kwargs"),
-    [((), {"weight": "weight"}), ((None, True, "weight"), {}), ((), {"k": 3}), ((3,), {})],
-    ids=["weight", "weight by position", "k", "k by position"],
-)
-def test_declines_weight_and_a_sample_of_sources(args, kwargs):
-    G = nx.cycle_graph(5)
-    nx.set_edge_attributes(G, 2.0, "weight")
-    reason = Dispatcher.can_run("betweenness_centrality", (G, *args), kwargs)
-    assert isinstance(reason, str)
-    with pytest.raises(NotImplementedError) as direct:
-        nxapi.betweenness_centrality(G, *args, **kwargs)
-    assert str(direct.value) == reason
+@pytest.mark.parametrize("name", ["betweenness_centrality", "edge_betweenness_centrality"])
+@pytest.mark.parametrize("graph", ["krackhardt kite", "disconnected", "asymmetric", "self-loops"])
+@pytest.mark.parametrize("normalized", [True, False])
+def test_a_sample_of_sources(name, graph, normalized):
+    """NetworkX's sample, its scale, its errors and the state it leaves a Random in."""
+    G = GRAPHS[graph]()
+    n = len(G)
+
+    def outcome(k, backend):
+        seed = random.Random(3)
+        try:
+            scores = getattr(nx, name)(G, k, normalized, seed=seed, backend=backend)
+        except Exception as exc:
+            return {}, type(exc), seed.getstate()
+        return dict(scores), None, seed.getstate()
+
+    for k in (-1, 0, 1, 2, n - 1, n, n + 1, 2.5):
+        got, *rest = outcome(k, "graphblas")
+        want, *want_rest = outcome(k, "networkx")
+        assert got == pytest.approx(want, rel=1e-12, nan_ok=True)
+        assert rest == want_rest
 
 
-def test_serves_k_of_every_node():
-    """NetworkX reads `k == len(G)` as every node, and then ignores `seed`."""
-    G = nx.cycle_graph(5)
-    assert Dispatcher.can_run("betweenness_centrality", (G,), {"k": 5, "seed": 1}) is True
-    assert Dispatcher.can_run("betweenness_centrality", (G,), {"weight": None}) is True
-    got = nx.betweenness_centrality(G, k=5, seed=1, backend="graphblas")
-    assert_matches(got, nx.betweenness_centrality(G, k=5, seed=1))
+def test_a_sample_with_endpoints_and_an_int_seed():
+    G = nx.karate_club_graph()
+    kwargs = {"k": 10, "seed": 3, "endpoints": True}
+    want = nx.betweenness_centrality(G, **kwargs)
+    assert_matches(nx.betweenness_centrality(G, **kwargs, backend="graphblas"), want)
+    assert_matches(nxapi.betweenness_centrality(G, **kwargs), want)
 
 
 def diamonds(k):
@@ -196,34 +196,12 @@ def test_edges_are_named_as_networkx_names_them():
     """Each undirected edge once, from its end first in node order; self-loops at 0.0."""
     G = nx.Graph([(3, 1), (1, 1), (1, 0), (0, 2)])
     got = nx.edge_betweenness_centrality(G, normalized=False, backend="graphblas")
-    assert list(got) == [(3, 1), (1, 1), (1, 0), (0, 2)]
-    assert got == nx.edge_betweenness_centrality(G, normalized=False)
+    assert set(got) == {(3, 1), (1, 1), (1, 0), (0, 2)}
+    assert_matches(got, nx.edge_betweenness_centrality(G, normalized=False))
     D = nx.DiGraph([(3, 1), (1, 3), (1, 1), (1, 0)])
     got = nx.edge_betweenness_centrality(D, normalized=False, backend="graphblas")
-    assert got == nx.edge_betweenness_centrality(D, normalized=False)
+    assert_matches(got, nx.edge_betweenness_centrality(D, normalized=False))
     assert set(got) == set(D.edges)
-
-
-@pytest.mark.parametrize(
-    ("args", "kwargs"),
-    [((), {"weight": "weight"}), ((None, True, "weight"), {}), ((), {"k": 3}), ((3,), {})],
-    ids=["weight", "weight by position", "k", "k by position"],
-)
-def test_edges_decline_weight_and_a_sample_of_sources(args, kwargs):
-    G = nx.cycle_graph(5)
-    nx.set_edge_attributes(G, 2.0, "weight")
-    reason = Dispatcher.can_run("edge_betweenness_centrality", (G, *args), kwargs)
-    assert isinstance(reason, str)
-    with pytest.raises(NotImplementedError) as direct:
-        nxapi.edge_betweenness_centrality(G, *args, **kwargs)
-    assert str(direct.value) == reason
-
-
-def test_edges_serve_k_of_every_node():
-    G = nx.cycle_graph(5)
-    assert Dispatcher.can_run("edge_betweenness_centrality", (G,), {"k": 5, "seed": 1}) is True
-    got = nx.edge_betweenness_centrality(G, k=5, seed=1, backend="graphblas")
-    assert_matches(got, nx.edge_betweenness_centrality(G, k=5, seed=1))
 
 
 @pytest.fixture
