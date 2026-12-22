@@ -17,6 +17,7 @@ from .dominating import *
 from .efficiency_measures import *
 from .euler import *
 from .hierarchy import *
+from .independent_set import *
 from .isolate import *
 from .isomorphism import *
 from .link_analysis import *
