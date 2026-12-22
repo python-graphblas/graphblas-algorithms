@@ -17,6 +17,7 @@ def bethe_hessian_matrix(G, r=None, nodelist=None, *, name="bethe_hessian_matrix
         k = degrees.reduce().get(0)
         k2 = (degrees @ degrees).get(0)
         r = k2 / k - 1
+    r = float(r)  # an integer `r` would multiply small integer weights in their own type
     n = A.nrows
     # result = (r**2 - 1) * I - r * A + D
     ri = Vector.from_scalar(r**2 - 1.0, n, name="ri")
