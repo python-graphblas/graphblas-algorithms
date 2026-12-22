@@ -7,11 +7,11 @@ __all__ = [
 ]
 
 
-def _laplacian_helper(G, nodelist=None, is_weighted=False):
+def _laplacian_helper(G, nodelist=None, is_weighted=False, *, dtype=None):
     """The row sums and the matrix they are of, restricted to `nodelist`.
 
-    Integers and booleans are added in INT64, as a narrower type could overflow, and `D - A` is
-    negative where an unsigned type cannot be.
+    Without `dtype`, integers and booleans are added in INT64, as a narrower type could overflow,
+    and `D - A` is negative where an unsigned type cannot be. Others are added in their own type.
     """
     A = G._A
     if nodelist is not None:
@@ -19,7 +19,8 @@ def _laplacian_helper(G, nodelist=None, is_weighted=False):
         A = A[ids, ids].new()
     if not is_weighted:
         A = unary.one(A).new()
-    dtype = dtypes.INT64 if A.dtype.np_type.kind in "biu" else A.dtype
+    if dtype is None:
+        dtype = dtypes.INT64 if A.dtype.np_type.kind in "biu" else A.dtype
     d = A.reduce_rowwise(monoid.plus[dtype]).new(name="d")
     return d, A
 

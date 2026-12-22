@@ -2,6 +2,7 @@
 
 from itertools import pairwise
 
+import graphblas as gb
 import networkx as nx
 import numpy as np
 import pytest
@@ -166,6 +167,80 @@ def test_negative_weights():
         lengths, paths = nx.multi_source_dijkstra(H, list(G))
         assert dict(lengths) == nearest
         check(G, paths, nearest)
+
+
+@pytest.mark.usefixtures("parts")
+@pytest.mark.parametrize("weights", [[0, 1, 2, 5], [0.0, 0.3, 1.7, 2.5], [0, 2**54, 2**55]])
+@pytest.mark.parametrize("cutoff", [None, 1, -1])
+def test_all_pairs_with_negative_weights(weights, cutoff):
+    """The same as from each node, with one search for the heights of all, unless they are large."""
+    rng = np.random.default_rng(4)
+    for _ in range(12):
+        n = int(rng.integers(2, 24))
+        tails, heads = rng.integers(0, n, (2, 2 * n))
+        height = rng.choice(weights, n)
+        # Round a cycle the heights cancel, so none is negative
+        values = rng.choice(weights, 2 * n) + height[tails] - height[heads]
+        A = gb.Matrix.from_coo(tails, heads, values, nrows=n, ncols=n, dup_op="min")
+        ids = rng.permutation(n).tolist()
+        G = ga.DiGraph(A, key_to_id=dict(zip("abcdefghijklmnopqrstuvwxyz", ids, strict=False)))
+        edges = {(G.id_to_key[i], G.id_to_key[j]): w for i, j, w in zip(*_lists(A), strict=True)}
+        got = dict(ga.algorithms.all_pairs_lengths_and_paths(G, cutoff=cutoff))
+        assert got.keys() == set(G)
+        for node, (lengths, paths) in got.items():
+            want, _ = ga.algorithms.lengths_and_paths(G, [node], cutoff=cutoff)
+            assert lengths.dtype == want.dtype
+            assert G.vector_to_nodemap(lengths) == pytest.approx(dict(G.vector_to_nodemap(want)))
+            for end, path in paths.items():
+                assert (path[0], path[-1]) == (node, end)
+                length = sum(edges[edge] for edge in pairwise(path))
+                assert length == pytest.approx(lengths[G._key_to_id[end]].new().value)
+            assert paths.keys() == set(G.vector_to_nodemap(lengths))
+
+
+def _lists(A):
+    return [x.tolist() for x in A.to_coo()]
+
+
+def test_all_pairs_with_negative_weights_search_once(monkeypatch):
+    G = ga.DiGraph(gb.Matrix.from_coo([0, 1, 2], [1, 2, 0], [-1, 2, 3]), weight="weight")
+    monkeypatch.setattr(weighted, "_search", None)
+    assert dict(nx.johnson(G))[0] == {0: [0], 1: [0, 1], 2: [0, 1, 2]}
+    assert dict(nx.all_pairs_bellman_ford_path(G))[2] == {2: [2], 0: [2, 0], 1: [2, 0, 1]}
+    G = ga.DiGraph(gb.Matrix.from_coo([0, 1, 2], [1, 2, 0], [-1, -2, 2]), weight="weight")
+    with pytest.raises(nx.NetworkXUnbounded, match="Negative cycle"):
+        nx.johnson(G)
+
+
+@pytest.mark.parametrize("large", [-1e3, -1e6, -1e12, -1e14, -1e300])
+def test_all_pairs_with_weights_large_and_small(large):
+    """The small ones count on the paths from "b", which the large one is not on."""
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([("a", "b", large), ("b", "c", 1e-3), ("b", "d", 2e-4)])
+    G.add_edge("d", "c", weight=3e-4)
+    H = ga.DiGraph.from_networkx(G, weight="weight")
+    assert nx.johnson(H)["b"]["c"] == ["b", "d", "c"]
+    lengths, paths = dict(ga.algorithms.all_pairs_lengths_and_paths(H))["b"]
+    assert paths == {"b": ["b"], "c": ["b", "d", "c"], "d": ["b", "d"]}
+    want = {"b": 0, "c": 5e-4, "d": 2e-4}
+    assert dict(H.vector_to_nodemap(lengths)) == pytest.approx(want, rel=1e-6)
+
+
+def test_all_pairs_with_a_weight_of_minus_inf():
+    A = gb.Matrix.from_coo([0, 1, 3], [1, 2, 4], [-INF, 1, 2], nrows=5, ncols=5)
+    paths = dict(nx.all_pairs_bellman_ford_path(ga.DiGraph(A, weight="weight")))
+    assert paths[0] == {0: [0], 1: [0, 1], 2: [0, 1, 2]}
+    assert paths[3] == {3: [3], 4: [3, 4]}
+
+
+def test_no_length_where_inf_follows_minus_inf():
+    A = gb.Matrix.from_coo([0, 1], [1, 2], [-INF, INF], nrows=9, ncols=9)
+    G = ga.DiGraph(A)
+    _, paths = ga.algorithms.lengths_and_paths(G, [0])
+    assert paths == {0: [0], 1: [0, 1]}
+    lengths, again = dict(ga.algorithms.all_pairs_lengths_and_paths(G))[0]
+    assert again == paths
+    assert dict(G.vector_to_nodemap(lengths)) == {0: 0, 1: -INF}
 
 
 def test_a_cycle_that_rounding_makes_shorter_than_nothing():

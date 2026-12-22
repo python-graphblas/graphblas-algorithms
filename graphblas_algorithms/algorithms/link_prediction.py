@@ -5,6 +5,7 @@ from graphblas import Matrix, Vector, binary
 from graphblas.semiring import any_first, any_second, plus_first, plus_pair
 
 from ._bfs import walk
+from ._helpers import as_undirected_graph
 from .shortest_paths._distance_batches import distance_batches
 
 __all__ = [
@@ -20,8 +21,8 @@ __all__ = [
 ]
 
 # Each function scores node pairs given by id: `u` and `v` are arrays of one length, or `u` is
-# a single id scored against every id in `v`. The graph is undirected and read for its
-# structure only.
+# a single id scored against every id in `v`. The graph is read for its structure only. A score
+# with a degree or a distance in it is defined for undirected graphs.
 
 
 def _row_sizes(G):
@@ -64,6 +65,8 @@ def _pair_sums(G, u, v, weights=None, *, A=None):
     n = A.nrows
     if np.ndim(u) == 0:
         row = A[int(u), :].new()
+        if G.is_directed():
+            A = A.T  # from the neighbors to the nodes that point to them
         if weights is None:
             row = plus_pair(row @ A).new()
         else:
@@ -129,7 +132,10 @@ def _pair_distances(G, u, v):
 
 
 def jaccard_coefficient(G, u, v):
-    """Shared neighbors over all neighbors of the two nodes; 0 where neither has any."""
+    """Shared neighbors over all neighbors of the two nodes; 0 where neither has any.
+
+    In a directed graph the neighbors are the successors.
+    """
     shared = _pair_sums(G, u, v)
     if G.get_property("has_self_edges"):
         # A self-loop makes a node its own neighbor, which the union counts.
@@ -143,16 +149,19 @@ def jaccard_coefficient(G, u, v):
 
 def resource_allocation_index(G, u, v):
     """The sum of 1 / degree over the common neighbors."""
+    G = as_undirected_graph(G)
     return _pair_sums(G, u, v, _inverse(G, "inverse_degrees", np.asarray))
 
 
 def adamic_adar_index(G, u, v):
     """The sum of 1 / log(degree) over the common neighbors; inf where one has degree 1."""
+    G = as_undirected_graph(G)
     return _pair_sums(G, u, v, _inverse(G, "inverse_log_degrees", np.log))
 
 
 def preferential_attachment(G, u, v):
     """The product of the two degrees."""
+    G = as_undirected_graph(G)
     degrees = _degrees(G)
     return degrees[u] * degrees[v]
 
@@ -163,6 +172,7 @@ def common_neighbor_centrality(G, u, v, alpha=0.8):
     The number of common neighbors alone, as integers, when `alpha` is 1. A pair of one node
     has no meaningful score.
     """
+    G = as_undirected_graph(G)
     shared = _pair_sums(G, u, v)
     if alpha == 1:
         return shared
@@ -186,16 +196,23 @@ def edges_within(G, groups):
 
 
 def cn_soundarajan_hopcroft(G, u, v, within):
-    """The number of common neighbors, where one in the same community as both counts twice."""
+    """The number of common neighbors, where one in the same community as both counts twice.
+
+    In a directed graph the neighbors are the successors.
+    """
     return _pair_sums(G, u, v) + _pair_sums(G, u, v, A=within)
 
 
 def ra_index_soundarajan_hopcroft(G, u, v, within):
     """The sum of 1 / degree over the common neighbors in the same community as both."""
+    G = as_undirected_graph(G)
     return _pair_sums(G, u, v, _inverse(G, "inverse_degrees", np.asarray), A=within)
 
 
 def within_inter_cluster(G, u, v, within, delta=0.001):
-    """The common neighbors in the same community as both, over the others plus `delta`."""
+    """The common neighbors in the same community as both, over the others plus `delta`.
+
+    In a directed graph the neighbors are the successors.
+    """
     inside = _pair_sums(G, u, v, A=within)
     return inside / (_pair_sums(G, u, v) - inside + delta)
