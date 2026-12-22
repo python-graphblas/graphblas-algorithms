@@ -3,7 +3,7 @@ from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import Graph
 
-from .._utils import can_run
+from .._utils import can_run, should_run
 from ..exception import NetworkXError
 
 __all__ = [
@@ -17,6 +17,30 @@ __all__ = [
 ]
 
 
+def _data_kept(*, join=False):
+    """Leave a conversion to NetworkX where the result would give a bare edge a weight of 1.
+
+    That is a graph with edge data beside one without, or any edge data in a `full_join`,
+    whose new edges NetworkX leaves bare.
+    """
+
+    def hook(bound):
+        graphs = [bound["G"], bound["H"]]
+        if any(isinstance(G, Graph) for G in graphs):
+            return None
+        kinds = {
+            any(data for nbrs in G._adj.values() for data in nbrs.values())
+            for G in graphs
+            if any(G._adj.values())
+        }
+        if True in kinds and (join or False in kinds):
+            return "networkx leaves bare edges without data"
+        return None
+
+    return hook
+
+
+@should_run(_data_kept())
 def union(G, H, rename=()):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
@@ -26,6 +50,7 @@ def union(G, H, rename=()):
         raise NetworkXError(*e.args) from e
 
 
+@should_run(_data_kept())
 def disjoint_union(G, H):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
@@ -80,6 +105,7 @@ def symmetric_difference(G, H):
         raise NetworkXError(*e.args) from e
 
 
+@should_run(_data_kept())
 def compose(G, H):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
@@ -89,22 +115,7 @@ def compose(G, H):
         raise NetworkXError(*e.args) from e
 
 
-def _without_edge_data(bound):
-    # NetworkX gives the edges a join adds no data, so with edge data in either graph the
-    # result has two kinds of edge, which one matrix cannot hold
-    if bound["G"].is_directed() != bound["H"].is_directed():
-        return None  # refused below as NetworkX refuses it, edge data or not
-    for graph in (bound["G"], bound["H"]):
-        if isinstance(graph, Graph):
-            has_data = graph._weight is not None and graph._A.nvals > 0
-        else:
-            has_data = any(data for nbrs in graph._adj.values() for data in nbrs.values())
-        if has_data:
-            return "full_join with edge data mixes bare and weighted edges; networkx serves it"
-    return None
-
-
-@can_run(_without_edge_data)
+@should_run(_data_kept(join=True))
 def full_join(G, H, rename=(None, None)):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
