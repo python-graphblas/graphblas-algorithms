@@ -59,7 +59,9 @@ def effective_resistance(G, pairs, *, weighted=False, conductance=False, tol=1e-
     L, inverse = _laplacian(C)
     pairs = list(pairs)
     for pair in pairs:
-        if isinstance(pair, str) or not hasattr(pair, "__len__") or len(pair) != 2:
+        is_pair = hasattr(pair, "__len__") and len(pair) == 2 and not isinstance(pair, str)
+        # A node may be a tuple itself, as in a grid
+        if not is_pair or isinstance(pair, tuple) and pair in G and pair[0] not in G:
             raise ValueError(f"pairs must be a list such as [(u, v)], but {pair!r} is not a pair")
     sources = G.list_to_ids([u for u, _ in pairs])
     targets = G.list_to_ids([v for _, v in pairs])

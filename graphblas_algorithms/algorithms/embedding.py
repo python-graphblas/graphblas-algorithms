@@ -48,8 +48,8 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=Non
 
     Notes
     -----
-    With `X = fast_random_projection(G).to_dense()`, the ten nodes most like the one in row `i` are
-    in rows `np.argsort(-(X @ X[i]))[:10]`, itself among them.
+    With `X = fast_random_projection(G).to_dense()`, the ten nodes most like the one in row `i`,
+    itself included, are in rows `np.argsort(-(X @ X[i]))[:10]`. If row `i` is all 0, none is.
 
     Every node starts with random signs. In each step it takes the mean of its neighbors' vectors,
     and the mean over all edges is taken off, which is what every node would drift to. That also
