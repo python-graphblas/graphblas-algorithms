@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 import graphblas_algorithms as ga
+from graphblas_algorithms.interface import Dispatcher
 
 KINDS = ["in", "out", "in+out"]
 
@@ -153,3 +154,35 @@ def test_numeric_assortativity(G):
 def test_attributes_of_a_networkx_graph_in_a_direct_call(G):
     expected = nx.attribute_mixing_dict(G, "color")
     assert ga.nxapi.attribute_mixing_dict(G, "color") == expected
+
+
+def test_attributes_where_ids_are_not_in_node_order(G):
+    cls = ga.DiGraph if G.is_directed() else ga.Graph
+    H = cls(cls.from_networkx(G)._A, key_to_id={node: node for node in reversed(list(G))})
+    nx.set_node_attributes(H, nx.get_node_attributes(G, "color"), "color")
+    expected = nx.attribute_mixing_dict(G, "color")
+    assert nx.attribute_mixing_dict(H, "color") == expected
+    pairs = Counter(nx.node_attribute_xy(G, "color"))
+    assert Counter(nx.node_attribute_xy(H, "color")) == pairs
+
+
+def test_numeric_assortativity_of_values_that_are_close():
+    """Times in seconds, say: they differ, but by little beside their size."""
+    G = nx.path_graph(5)
+    nx.set_node_attributes(G, dict(enumerate([0, 3, 1, 4, 2])), "size")
+    expected = nx.numeric_assortativity_coefficient(G, "size")
+    nx.set_node_attributes(G, {n: 1.7e9 + size / 2**14 for n, size in G.nodes("size")}, "size")
+    result = nx.numeric_assortativity_coefficient(G, "size", backend="graphblas")
+    assert result == pytest.approx(expected)
+
+
+def test_numeric_assortativity_of_large_integers():
+    """The correlation does not change when every value moves by the same amount."""
+    G = nx.path_graph(5, create_using=nx.DiGraph)
+    values = [0, 1, 5, 2, 7]
+    nx.set_node_attributes(G, dict(enumerate(values)), "size")
+    expected = nx.numeric_assortativity_coefficient(G, "size")
+    nx.set_node_attributes(G, {node: 2**53 + value for node, value in enumerate(values)}, "size")
+    H = ga.DiGraph.from_networkx(G, node_attrs="size")
+    got = Dispatcher.numeric_assortativity_coefficient(H, "size")
+    assert got == pytest.approx(expected, rel=1e-12)

@@ -110,19 +110,24 @@ def _mixing(G, x_ids, x, y_ids, y):
     return values[present], counts[present, present].new(name="mixing")
 
 
-def _correlation(values, counts):
-    """The correlation between the values at the two ends of an edge, given what `_mixing` does."""
+def _correlation(values, counts, rounding=0):
+    """The correlation between the values at the two ends of an edge, given what `_mixing` does.
+
+    Values that differ by at most `rounding` times the greatest count as the same.
+    """
     if values.dtype.kind == "c":
         raise TypeError("The values must be real numbers, not complex")
     rows, cols, counts = counts.to_coo()
     if counts.size == 0:
         return math.nan
     share = counts / counts.sum()
+    if values.dtype.kind in "iu" and values.size:
+        # A float cannot tell 2**53 from 2**53 + 1; unsigned, no difference can overflow
+        values = (values.astype(np.uint64) - values.min().astype(np.uint64)).astype(float)
     values = values.astype(float)
     deviations = []
     for ends in [values[rows], values[cols]]:
-        # Weighted degrees that should be equal may differ by rounding
-        if np.ptp(ends) <= 1e-12 * np.abs(ends).max():
+        if np.ptp(ends) <= rounding * np.abs(ends).max():
             return math.nan
         deviations.append(ends - share @ ends)
     dx, dy = deviations
@@ -151,7 +156,8 @@ def degree_assortativity_coefficient(G, x="out", y="in", *, weighted=False, node
     start, or all end, at nodes of one degree. The arguments are as in `degree_mixing`.
     """
     degrees, counts = degree_mixing(G, x, y, weighted=weighted, nodes=nodes)
-    return _correlation(degrees, counts)
+    # Sums of weights that should be equal may differ by rounding
+    return _correlation(degrees, counts, rounding=1e-12 if weighted else 0)
 
 
 def attribute_mixing(G, groups, nodes=None):

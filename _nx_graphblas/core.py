@@ -72,8 +72,6 @@ _ROUNDED_DEGREES = (
 
 _BARE_EDGES = "An edge without data weighs 1 in the result when the other graph is weighted."
 
-_COMMUNITY = "The communities must be hashable."
-
 _ONE_PATH = "Where there are several shortest paths, the one returned may differ from NetworkX's."
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
@@ -110,7 +108,6 @@ _ADDITIONAL_DOCS = {
     "butterflies": "Self-loops are ignored.",
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
-    "cn_soundarajan_hopcroft": _COMMUNITY,
     "constraint": _ISOLATED,
     "color": "Returns a two-coloring that may differ from NetworkX's.",
     "cut_size": _SUM_OVERFLOW + ".",
@@ -145,12 +142,8 @@ _ADDITIONAL_DOCS = {
     "kosaraju_strongly_connected_components": "``source`` is not supported.",
     "moral_graph": _ADDED_EDGES,
     "node_redundancy": "Self-loops are ignored.",
-    "numeric_assortativity_coefficient": (
-        "The result is nan if all edges start, or all end, at nodes with the same value."
-    ),
     "periphery": _USEBOUNDS,
     "predecessor": "The predecessors of a node are listed in node order.",
-    "ra_index_soundarajan_hopcroft": _COMMUNITY,
     "radius": _USEBOUNDS,
     "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
     "robins_alexander_clustering": "Self-loops are ignored. Directed graphs are not supported.",
@@ -188,7 +181,6 @@ _ADDITIONAL_DOCS = {
     "disjoint_union": _BARE_EDGES,
     "full_join": _BARE_EDGES,
     "union": _BARE_EDGES,
-    "within_inter_cluster": _COMMUNITY,
 }
 
 # A graph these names return is rebuilt from one matrix, which holds its values in one type.
