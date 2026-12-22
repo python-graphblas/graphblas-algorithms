@@ -205,11 +205,22 @@ graphblas_algorithms.nxapi
 │       ├── overlapping_modularity
 │       └── partition_quality
 ├── components
+│   ├── attracting
+│   │   ├── attracting_components
+│   │   ├── is_attracting_component
+│   │   └── number_attracting_components
 │   ├── connected
 │   │   ├── connected_components
 │   │   ├── is_connected
 │   │   ├── node_connected_component
 │   │   └── number_connected_components
+│   ├── semiconnected
+│   │   └── is_semiconnected
+│   ├── strongly_connected
+│   │   ├── is_strongly_connected
+│   │   ├── kosaraju_strongly_connected_components
+│   │   ├── number_strongly_connected_components
+│   │   └── strongly_connected_components
 │   └── weakly_connected
 │       ├── is_weakly_connected
 │       ├── number_weakly_connected_components
@@ -239,6 +250,7 @@ graphblas_algorithms.nxapi
 │   ├── dag_longest_path_length
 │   ├── descendants
 │   ├── has_cycle
+│   ├── is_aperiodic
 │   ├── is_directed_acyclic_graph
 │   ├── topological_generations
 │   └── topological_sort
@@ -268,6 +280,8 @@ graphblas_algorithms.nxapi
 ├── generators
 │   └── ego
 │       └── ego_graph
+├── hierarchy
+│   └── flow_hierarchy
 ├── isolate
 │   ├── is_isolate
 │   ├── isolates

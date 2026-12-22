@@ -140,6 +140,7 @@ _ADDITIONAL_DOCS = {
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         "iteration does not converge."
     ),
+    "kosaraju_strongly_connected_components": "``source`` is not supported.",
     "latapy_clustering": "Directed graphs are not supported.",
     "negative_edge_cycle": _PATH_OVERFLOW,
     "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
