@@ -1,3 +1,5 @@
+from math import floor, isfinite
+
 from graphblas_algorithms import algorithms, generators
 from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
@@ -16,6 +18,10 @@ def ego_graph(G, n, radius=1, center=True, undirected=False, distance=None):
         if distance is None:
             raise NodeNotFound(f"Source {n} is not in G")
         raise NodeNotFound(f"Node {n} not found in graph")
+    is_weighted = distance is not None and G._weight == distance
+    if distance is not None and not is_weighted and radius is not None:
+        # Every edge counts as 1 in a sum, so 1.5 allows one; as a number of hops it allows two.
+        radius = floor(radius) if isfinite(radius) else None
     try:
         return generators.ego_graph(
             G,
@@ -23,7 +29,7 @@ def ego_graph(G, n, radius=1, center=True, undirected=False, distance=None):
             radius=radius,
             center=center,
             undirected=undirected,
-            is_weighted=distance is not None and G._weight == distance,
+            is_weighted=is_weighted,
         )
     except algorithms.exceptions.Unbounded as e:
         # What NetworkX's Dijkstra raises on a negative cycle.

@@ -52,7 +52,8 @@ _SUM_OVERFLOW = (
 )
 _NEGATIVE_EDGES = (
     "Lengths are Bellman-Ford's, so a negative edge without a negative cycle is answered where\n"
-    'NetworkX\'s Dijkstra raises "Contradictory paths found".'
+    'NetworkX\'s Dijkstra raises "Contradictory paths found". An edge\n'
+    "with a weight of NaN is not used."
 )
 
 _USEBOUNDS = (
@@ -73,6 +74,7 @@ _ONE_PATH = "Where there are several shortest paths, the one returned may differ
 # describe.
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
+    "all_pairs_dijkstra_path_length": _NEGATIVE_EDGES,
     "all_pairs_shortest_path": _ONE_PATH,
     "average_shortest_path_length": (
         '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\n'
@@ -108,6 +110,7 @@ _ADDITIONAL_DOCS = {
     "color": "Returns a two-coloring that may differ from NetworkX's.",
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _USEBOUNDS,
+    "dijkstra_path_length": _NEGATIVE_EDGES,
     "edge_betweenness_centrality": (
         "``weight`` is not supported. The edges may come in a different order from ``G.edges()``."
     ),
@@ -146,6 +149,7 @@ _ADDITIONAL_DOCS = {
     ),
     "kosaraju_strongly_connected_components": "``source`` is not supported.",
     "latapy_clustering": "Directed graphs are not supported.",
+    "multi_source_dijkstra_path_length": _NEGATIVE_EDGES,
     "negative_edge_cycle": _PATH_OVERFLOW,
     "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
     "periphery": _USEBOUNDS,
@@ -156,6 +160,7 @@ _ADDITIONAL_DOCS = {
     "simrank_similarity": 'A NetworkX graph with an edge "weight" other than 1 is not supported.',
     "shortest_path": "``weight`` is not supported.\n" + _ONE_PATH,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
+    "single_source_dijkstra_path_length": _NEGATIVE_EDGES,
     "single_source_shortest_path": _ONE_PATH,
     "single_target_shortest_path": _ONE_PATH,
     "topological_generations": _CHANGES,
