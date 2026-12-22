@@ -67,6 +67,7 @@ _functions = (
     "closeness_centrality",
     "closeness_vitality",
     "clustering",
+    "cn_soundarajan_hopcroft",
     "color",
     "common_neighbor_centrality",
     "complement",
@@ -216,6 +217,7 @@ _functions = (
     "periphery",
     "predecessor",
     "preferential_attachment",
+    "ra_index_soundarajan_hopcroft",
     "radius",
     "reciprocity",
     "remove_node_attributes",
@@ -252,6 +254,7 @@ _functions = (
     "volume",
     "weakly_connected_components",
     "wiener_index",
+    "within_inter_cluster",
     # END: functions
 )
 

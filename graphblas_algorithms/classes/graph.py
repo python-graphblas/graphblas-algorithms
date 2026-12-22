@@ -8,7 +8,7 @@ from . import _utils
 from ._adjacency import Adjacency, Nodes
 
 
-def to_undirected_graph(G, weight=None, dtype=None):
+def to_undirected_graph(G, weight=None, dtype=None, node_attrs=()):
     # We should do some sanity checks here to ensure we're returning a valid undirected graph
     if isinstance(G, Graph):
         return _utils.drop_unrequested_values(G, weight)
@@ -21,7 +21,7 @@ def to_undirected_graph(G, weight=None, dtype=None):
         import networkx as nx
 
         if isinstance(G, nx.Graph):
-            return Graph.from_networkx(G, weight=weight, dtype=dtype)
+            return Graph.from_networkx(G, weight=weight, dtype=dtype, node_attrs=node_attrs)
     except ImportError:
         pass
 
