@@ -55,6 +55,7 @@ REFERENCE = {
     },
     "links": {
         "neighborhood": "Similar nodes",
+        "embedding": "Vectors for nodes",
         "similarity": "SimRank",
         "link_prediction": "Link prediction",
         "boundary": "Boundaries",

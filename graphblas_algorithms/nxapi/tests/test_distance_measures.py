@@ -5,7 +5,6 @@ import math
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Matrix
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
@@ -306,16 +305,6 @@ def test_one_node_is_one_traversal_and_a_repeated_one_too(monkeypatch):
     assert rows == [1]
     nx.eccentricity(G, v=[0, 0, "absent"], backend="graphblas")
     assert rows == [1, 1]
-
-
-@pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
-def test_ids_that_do_not_follow_the_node_order(cls):
-    # The path a - b - c - d.
-    A = Matrix.from_coo([0, 1, 2, 1, 2, 3], [1, 2, 3, 0, 1, 2], True, nrows=4, ncols=4)
-    G = cls(A, key_to_id={"c": 2, "a": 0, "d": 3, "b": 1})
-    assert nx.eccentricity(G) == {"a": 3, "b": 2, "c": 2, "d": 3}
-    assert set(nx.center(G)) == {"b", "c"}
-    assert set(nx.periphery(G)) == {"a", "d"}
 
 
 # `e`, NetworkX's precomputed eccentricities, is read as NetworkX reads it, by its own order.

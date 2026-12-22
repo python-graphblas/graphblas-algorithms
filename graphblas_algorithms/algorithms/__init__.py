@@ -16,6 +16,7 @@ from .distance_measures import *
 from .distance_regular import *
 from .dominating import *
 from .efficiency_measures import *
+from .embedding import *
 from .euler import *
 from .hierarchy import *
 from .independent_set import *
