@@ -242,6 +242,7 @@ ignore = [
 # A002: `format` shadows the builtin, but it is the name NetworkX gives the argument.
 "graphblas_algorithms/nxapi/convert_matrix.py" = ["A002"]
 "graphblas_algorithms/nxapi/linalg/graphmatrix.py" = ["A002"]
+"graphblas_algorithms/nxapi/bipartite/matrix.py" = ["A002"]
 "scripts/*.py" = [
   "INP001", # Not a package
   "S101",   # Allow assert

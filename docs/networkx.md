@@ -80,6 +80,25 @@ For an undirected graph, use `ga.Graph.from_coo` and give each edge once. **Node
 {'ann': 0.25, 'bob': 0.5, 'cat': 0.25, 'dan': 0.25, 'eve': 0.25}
 ```
 
+NetworkX's functions that read a table or a matrix can make such a graph too, and then no `nx.Graph`
+is made on the way. Give them `backend="graphblas"`:
+
+```pycon
+>>> import pandas as pd
+>>> trips = pd.DataFrame(
+...     {"source": ["ann", "bob", "ann"], "target": ["bob", "cat", "cat"], "miles": [5, 2, 9]}
+... )
+>>> T = nx.from_pandas_edgelist(trips, edge_attr="miles", backend="graphblas")
+>>> nx.single_source_dijkstra_path_length(T, "ann", weight="miles")
+{'ann': 0, 'bob': 5, 'cat': 7}
+```
+
+So can `nx.from_scipy_sparse_array`, `nx.from_numpy_array` and `nx.bipartite.from_biadjacency_matrix`.
+With `nx.config.backend_priority.generators = ["graphblas"]` they do it without `backend=`. They
+follow NetworkX: nodes are in the order in which the table first names them, and if an edge is given
+more than once, the last one counts. An edge can have one attribute, which must be a number, and
+`create_using` must be `nx.Graph` or `nx.DiGraph`.
+
 You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` is symmetric. See
 [Graphs](library.md#graphs).
 

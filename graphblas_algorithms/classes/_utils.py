@@ -338,6 +338,9 @@ def _edges_to_matrix(source, target, values, n, dup_op):
         array = np.array(array.tolist())
     if array.dtype.kind not in "biufc":
         raise TypeError(f"The values of edges must be numbers; got {array.dtype}")
+    if array.dtype == np.float16:  # GraphBLAS starts at 32 bits
+        array = array.astype(np.float32)
+    array = array.astype(array.dtype.newbyteorder("="), copy=False)
     if np.ndim(values) == 0:
         if dup_op is None:
             return build(values, None)

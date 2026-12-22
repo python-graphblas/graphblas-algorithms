@@ -2,6 +2,9 @@ import functools
 import inspect
 from math import ceil
 
+from graphblas import binary
+
+from graphblas_algorithms.classes.digraph import DiGraph
 from graphblas_algorithms.classes.graph import Graph
 
 from .exception import NetworkXError
@@ -236,3 +239,33 @@ def nbunch_keys(G, nbunch, *, unique=False):
         if present:
             keys.append(node)
     return list(dict.fromkeys(keys)) if unique else keys
+
+
+def class_to_make(create_using):
+    """`Graph` or `DiGraph`, whichever a function that makes a graph is asked for."""
+    import networkx as nx
+
+    if create_using is None or create_using in (nx.Graph, Graph):
+        return Graph
+    if create_using in (nx.DiGraph, DiGraph):
+        return DiGraph
+    raise NotImplementedError(
+        "`create_using` must be the class `nx.Graph` or `nx.DiGraph`. NetworkX fills a graph that "
+        "is given, and a graph of graphblas_algorithms cannot be filled"
+    )
+
+
+def make_graph(constructor, source, target, values, *, weight, **kwargs):
+    """Call `Graph.from_coo` or its like, where the last of several equal edges counts.
+
+    `values` are those of the edge attribute `weight`; if they are None, the edges have no data.
+    """
+    if values is not None:
+        if weight is None:
+            raise NotImplementedError("None is not supported as the name of an edge attribute")
+        kwargs.update(values=values, weight=weight, dup_op=binary.second)
+    try:
+        return constructor(source, target, **kwargs)
+    except (TypeError, ValueError) as exc:
+        # A label that is missing, or a value that is not a number: NetworkX may take them.
+        raise NotImplementedError(str(exc)) from exc
