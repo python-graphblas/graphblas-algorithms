@@ -14,9 +14,11 @@ __all__ = [
     "all_pairs_dijkstra_path_length",
     "bellman_ford_path",
     "bellman_ford_path_length",
+    "bellman_ford_predecessor_and_distance",
     "bidirectional_dijkstra",
     "dijkstra_path",
     "dijkstra_path_length",
+    "dijkstra_predecessor_and_distance",
     "johnson",
     "multi_source_dijkstra",
     "multi_source_dijkstra_path",
@@ -137,6 +139,16 @@ def bidirectional_dijkstra(G, source, target, weight="weight"):
         raise ValueError("Contradictory paths found: negative weights?") from e
 
 
+def dijkstra_predecessor_and_distance(G, source, cutoff=None, weight="weight"):
+    G = to_graph(G, weight=weight)
+    if source not in G:
+        raise NodeNotFound(f"Node {source} is not found in the graph")
+    try:
+        return algorithms.predecessor_and_length(G, source, cutoff=cutoff)
+    except algorithms.exceptions.Unbounded as e:
+        raise ValueError(*_CONTRADICTORY) from e
+
+
 def all_pairs_dijkstra(G, cutoff=None, weight="weight"):
     G = to_graph(G, weight=weight)
     try:
@@ -221,6 +233,19 @@ def single_source_bellman_ford(G, source, target=None, weight="weight"):
         raise NetworkXUnbounded(*e.args) from e
     except algorithms.exceptions.NoPath as e:
         raise NetworkXNoPath(*e.args) from e
+
+
+def bellman_ford_predecessor_and_distance(G, source, target=None, weight="weight", heuristic=False):
+    # In NetworkX, `target` changes nothing and `heuristic` only how soon a negative cycle is seen
+    G = without_nan_and_inf(to_graph(G, weight=weight))
+    if source not in G:
+        raise NodeNotFound(f"Node {source} is not found in the graph")
+    if G.get_property("has_negative_diagonal"):
+        raise NetworkXUnbounded("Negative cycle detected.")  # also where `source` does not reach it
+    try:
+        return algorithms.predecessor_and_length(G, source)
+    except algorithms.exceptions.Unbounded as e:
+        raise NetworkXUnbounded(*e.args) from e
 
 
 def single_source_bellman_ford_path(G, source, weight="weight"):
