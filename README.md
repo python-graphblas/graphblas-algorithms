@@ -111,6 +111,9 @@ original graph. To convert to a NetworkX Graph, use:
 T5.to_networkx()
 ```
 
+A `ga.Graph` can also be read as it is. It has `nodes`, `edges`, `adj`, `degree` and the other
+attributes and methods that read a `nx.Graph`, but none that change one.
+
 Note that even with the conversions to and from `ga.Graph`, this example still runs 10x
 faster than using the native NetworkX k-truss implementation. Speed improvements scale
 with graph size, so larger graphs will see an even larger speed-up relative to NetworkX.
