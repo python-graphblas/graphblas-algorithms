@@ -1,14 +1,34 @@
-"""BFS routines used by other algorithms"""
+"""Breadth-first search: the walks that every algorithm needing one shares."""
 
 import numpy as np
-from graphblas import Matrix, Vector, binary, indexunary, replace, semiring, unary
+from graphblas import Matrix, Vector, binary, replace, semiring
 from graphblas.semiring import any_pair
 
+# While a level has at most this many edges, a loop in Python takes less time than the calls to
+# GraphBLAS for the level. So a long path costs little more than its edges, not calls per node.
+_FEW_EDGES = 512
+# A walk looks for such levels only when its frontier is this small.
+_FEW_NODES = 64
+# Changing to Python copies the matrix as CSR arrays, the first time, and what the walk has reached.
+# In the time of one small level in GraphBLAS it can copy this many edges, or this many nodes
+# reached; a walk changes once its small levels have cost as much as the copy will.
+_EDGES_COPIED = 2**16
+_NODES_COPIED = 2**12
+# Above this share of the nodes, each unreached node looks for a parent in the frontier ("pull"),
+# instead of each frontier node visiting its neighbors ("push").
+_PULL_SHARE = 0.02
 
-def _get_cutoff(n, cutoff):
-    if cutoff is None or cutoff >= n:
-        return n  # Everything
-    return cutoff + 1  # Inclusive
+
+def _visited(x):
+    """Let `x`, the record of what a walk has reached, become a bitmap once 0.1% of it is set.
+
+    Each level then costs the level, not a merge with everything reached so far. A bitmap takes
+    memory for every entry, set or not, so `x` starts sparse, and a very large Matrix waits
+    until 5% is set.
+    """
+    small = x.ndim == 1 or x.nrows * x.ncols <= 2**26
+    x.ss.config["bitmap_switch"] = 0.001 if small else 0.05
+    return x
 
 
 def _adjacency(G, transpose=False):
@@ -20,200 +40,153 @@ def _adjacency(G, transpose=False):
     return G.get_property("offdiag")
 
 
-def _visited(x):
-    """Let `x`, the record of what a walk has reached, become a bitmap once 0.1% of it is set.
+def _directions(G, direction):
+    """`(push, pull)` for each kind of edge to walk; `pull` is None if it would have to be built."""
+    A = G._A
+    if not G.is_directed():
+        return [(A, A)]
+    if direction == "out":
+        return [(A, G._cache.get("AT"))]
+    AT = G.get_property("AT")
+    return [(AT, A)] if direction == "in" else [(A, AT), (AT, A)]
 
-    Each level then costs the level, not a merge with everything reached so far. A bitmap takes
-    memory for every entry, set or not, so `x` starts sparse, and a very large Matrix stays with
-    SuiteSparse's own choice.
+
+def walk(G, sources, *, target=None, max_level=None, direction="out", with_parent=False):
+    """Walk breadth first from the ids `sources` and return `(level, parent)`.
+
+    `level` holds the number of edges from the nearest source to each node reached. `parent`,
+    None unless `with_parent`, holds the node before it on such a path: the first in node order
+    if there are several, and the node itself for a source. `direction` is the edges to follow:
+    "out", "in" or "both". The walk stops after the level that reaches the id `target`, and takes
+    another only while the last is below `max_level`, as NetworkX's walks do: 1.5 allows two.
     """
-    if x.ndim == 1 or x.nrows * x.ncols <= 2**26:
-        x.ss.config["bitmap_switch"] = 0.001
-    return x
-
-
-# Push-pull optimization is possible, but annoying to implement
-def _bfs_plain(
-    G, source=None, target=None, *, index=None, cutoff=None, transpose=False, name="bfs_plain"
-):
-    if source is not None:
-        if source not in G._key_to_id:
-            raise KeyError(f"The node {source} is not in the graph")
-        index = G._key_to_id[source]
-    if target is not None:
-        if target not in G._key_to_id:
-            raise KeyError(f"The node {target} is not in the graph")
-        dst_id = G._key_to_id[target]
+    n = G._A.nrows
+    if max_level is None:
+        max_level = n
+    directions = _directions(G, direction)
+    level = _visited(Vector.from_coo(sources, 0, dtype=int, size=n, name="bfs_level"))
+    parent = None
+    if with_parent:
+        parent = _visited(Vector.from_coo(sources, sources, dtype=int, size=n, name="bfs_parent"))
+        # "secondi" is the frontier node's own id
+        step, either, dtype = semiring.ss.min_secondi, binary.min, int
     else:
-        dst_id = None
-    A = _adjacency(G, transpose)
-    n = A.nrows
-    v = _visited(Vector(bool, n, name=name))
-    q = Vector(bool, n, name="q")
-    v[index] = True
-    q[index] = True
-    any_pair_bool = any_pair[bool]
-    cutoff = _get_cutoff(n, cutoff)
-    for _i in range(1, cutoff):
-        q(~v.S, replace) << any_pair_bool(q @ A)
-        if q.nvals == 0:
+        step, either, dtype = any_pair[bool], binary.any, bool
+    frontier = Vector.from_coo(sources, True, dtype=dtype, size=n, name="frontier")
+    # The second kind of edge, for "both", needs a frontier of its own.
+    other = Vector(dtype, n, name="other_frontier") if len(directions) == 2 else None
+    pull_from = max(_PULL_SHARE * n, _FEW_NODES)
+    csrs = None
+    saved_up = 0  # small levels taken in GraphBLAS since the last change to Python
+    depth = 0
+    while (
+        depth < max_level and (size := frontier.nvals) and (target is None or target not in level)
+    ):
+        if size <= _FEW_NODES:
+            saved_up += 1
+            price = level.nvals / _NODES_COPIED
+            if csrs is None:
+                price += len(directions) * G._A.nvals / _EDGES_COPIED
+            if saved_up > price:
+                saved_up = 0
+                if csrs is None:
+                    csrs = [tuple(map(memoryview, push.to_csr()[:2])) for push, _pull in directions]
+                was = depth
+                frontier, depth = _walk_in_python(
+                    csrs, frontier, level, parent, depth, max_level, target
+                )
+                if depth > was:
+                    continue
+        depth += 1
+        if size > pull_from:
+            frontier.ss.config["bitmap_switch"] = 0.001  # to look a node up at once
+        found = [
+            step(frontier @ push) if pull is None or size <= pull_from else step(pull @ frontier)
+            for push, pull in directions
+        ]
+        if other is None:
+            frontier(~level.S, replace) << found[0]
+        else:
+            other(~level.S, replace) << found[1]
+            frontier(~level.S, replace) << found[0]
+            frontier << either(frontier | other)
+        level(frontier.S) << depth
+        if with_parent:
+            parent(frontier.S) << frontier
+    return level, parent
+
+
+def _walk_in_python(csrs, frontier, level, parent, depth, max_level, target):
+    """Take `walk`'s levels while they have few edges; return the frontier and depth reached."""
+    n = level.size
+    seen = np.zeros(n, bool)
+    seen[level.to_coo(values=False)[0]] = True
+    seen = memoryview(seen)
+    nodes = frontier.to_coo(values=False)[0].tolist()
+    ids, levels, parents = [], [], []
+    while nodes and depth < max_level:
+        if sum(indptr[i + 1] - indptr[i] for indptr, _ in csrs for i in nodes) > _FEW_EDGES:
             break
-        v(q.S) << True
-        if dst_id is not None and dst_id in q:
+        depth += 1
+        found = []
+        for i in nodes:
+            for indptr, indices in csrs:
+                for j in indices[indptr[i] : indptr[i + 1]]:
+                    if not seen[j]:
+                        seen[j] = True
+                        found.append(j)
+                        parents.append(i)
+        ids += found
+        levels += [depth] * len(found)
+        nodes = sorted(found)
+        if target is not None and seen[target]:
             break
-    return v
+    if ids:
+        new = Vector.from_coo(ids, levels, dtype=int, size=n)
+        level(new.S) << new
+        if parent is not None:
+            parent(new.S) << Vector.from_coo(ids, parents, dtype=int, size=n)
+    return Vector.from_coo(nodes, True, dtype=frontier.dtype, size=n, name="frontier"), depth
 
 
-def _bfs_level(G, source, target=None, *, cutoff=None, transpose=False, dtype=int):
-    if dtype == bool:
-        dtype = int
-    index = G._key_to_id[source]
-    if target is not None:
-        if target not in G._key_to_id:
-            raise KeyError(f"The node {target} is not in the graph")
-        dst_id = G._key_to_id[target]
-    else:
-        dst_id = None
-    A = _adjacency(G, transpose)
-    n = A.nrows
-    v = _visited(Vector(dtype, n, name="bfs_level"))
-    q = Vector(bool, n, name="q")
-    v[index] = 0
-    q[index] = True
-    any_pair_bool = any_pair[bool]
-    cutoff = _get_cutoff(n, cutoff)
-    for i in range(1, cutoff):
-        q(~v.S, replace) << any_pair_bool(q @ A)
-        if q.nvals == 0:
-            break
-        v(q.S) << i
-        if dst_id is not None and dst_id in q:
-            break
-    return v
+def by_level(level, values=None):
+    """Sort what `walk` returned by level: `(starts, ids, values)`.
 
-
-def _bfs_levels(G, nodes, *, cutoff=None, dtype=int):
-    if dtype == bool:
-        dtype = int
-    A = G.get_property("offdiag")
-    n = A.nrows
-    if nodes is None:
-        # TODO: `D = Vector.from_scalar(0, n, dtype).diag()`
-        D = Vector(dtype, n, name="bfs_levels_vector")
-        D << 0
-        D = D.diag(name="bfs_levels")
-    else:
-        ids = G.list_to_ids(nodes)
-        D = Matrix.from_coo(
-            np.arange(len(ids), dtype=np.uint64),
-            ids,
-            0,
-            dtype,
-            nrows=len(ids),
-            ncols=n,
-            name="bfs_levels",
-        )
-    _visited(D)
-    Q = unary.one[bool](D).new(name="Q")
-    any_pair_bool = any_pair[bool]
-    cutoff = _get_cutoff(n, cutoff)
-    for i in range(1, cutoff):
-        Q(~D.S, replace) << any_pair_bool(Q @ A)
-        if Q.nvals == 0:
-            break
-        D(Q.S) << i
-    return D
-
-
-def _bfs_parent(G, source, target=None, *, cutoff=None, transpose=False, dtype=int):
-    if dtype == bool:
-        dtype = int
-    index = G._key_to_id[source]
-    if target is not None:
-        dst_id = G._key_to_id[target]
-    else:
-        dst_id = None
-    A = _adjacency(G, transpose)
-    n = A.nrows
-    v = _visited(Vector(dtype, n, name="bfs_parent"))
-    q = Vector(dtype, n, name="q")
-    v[index] = index
-    q[index] = index
-    min_first = semiring.min_first[v.dtype]
-    index = indexunary.index[v.dtype]
-    cutoff = _get_cutoff(n, cutoff)
-    for _i in range(1, cutoff):
-        q(~v.S, replace) << min_first(q @ A)
-        if q.nvals == 0:
-            break
-        v(q.S) << q
-        if dst_id is not None and dst_id in q:
-            break
-        q << index(q)
-    return v
-
-
-def _bfs_parent_levels(G, source, *, cutoff=None, transpose=False):
-    """Yield `(child_ids, parent_ids)` for each level below `source`, nearest first.
-
-    `_bfs_parent`'s walk a level at a time: `min_first` over a frontier holding each node's own
-    index gives each newly reached node its neighbor on the level above that is first in node
-    order. The children come sorted.
+    The nodes of level `i` are `ids[starts[i] : starts[i + 1]]`, in node order. `values` is a
+    Vector with an entry for each node reached, such as `parent`.
     """
-    index = G._key_to_id[source]
-    A = _adjacency(G, transpose)
-    n = A.nrows
-    seen = _visited(Vector(bool, n, name="seen"))
-    q = Vector(int, n, name="q")
-    seen[index] = True
-    q[index] = index
-    min_first = semiring.min_first[int]
-    own_index = indexunary.index[int]
-    for _i in range(1, _get_cutoff(n, cutoff)):
-        q(~seen.S, replace) << min_first(q @ A)
-        if q.nvals == 0:
-            return
-        seen(q.S) << True
-        yield q.to_coo()
-        q << own_index(q)
+    ids, levels = level.to_coo()
+    values = True if values is None else values.to_coo(indices=False)[1]
+    # GraphBLAS sorts by row faster than NumPy sorts
+    return Matrix.from_coo(levels, ids, values, ncols=level.size).to_csr()
 
 
-# TODO: benchmark this and the version commented out below
-def _bfs_plain_bidirectional(G, source):
-    # Bi-directional BFS w/o symmetrizing the adjacency matrix
-    index = G._key_to_id[source]
-    A = G.get_property("offdiag")
-    AT = _adjacency(G, transpose=True)
+def walk_each(G, sources, *, max_level=None, with_parent=False, dtype=int):
+    """`walk` from each of `sources`, ids or None for every node, at once: a row for each."""
+    A = G._A
     n = A.nrows
-    v = _visited(Vector(bool, n, name="bfs_plain"))
-    q_out = Vector(bool, n, name="q_out")
-    q_in = Vector(bool, n, name="q_in")
-    v[index] = True
-    q_in[index] = True
-    any_pair_bool = any_pair[bool]
-    is_out_empty = True
-    is_in_empty = False
-    for _i in range(1, n):
-        # Traverse out-edges from the most recent `q_in` and `q_out`
-        if is_out_empty:
-            q_out(~v.S) << any_pair_bool(q_in @ A)
-        else:
-            q_out << binary.any(q_out | q_in)
-            q_out(~v.S, replace) << any_pair_bool(q_out @ A)
-        is_out_empty = q_out.nvals == 0
-        if not is_out_empty:
-            v(q_out.S) << True
-        elif is_in_empty:
+    if sources is None:
+        sources = np.arange(n, dtype=np.uint64)
+    if max_level is None:
+        max_level = n
+    k = len(sources)
+    rows = np.arange(k, dtype=np.uint64)
+    shape = {"nrows": k, "ncols": n}
+    level = _visited(Matrix.from_coo(rows, sources, 0, dtype=dtype, **shape, name="bfs_levels"))
+    parent = None
+    if with_parent:
+        parent = _visited(Matrix.from_coo(rows, sources, sources, dtype=int, **shape))
+        step, q_dtype = semiring.ss.min_secondi, int
+    else:
+        step, q_dtype = any_pair[bool], bool
+    frontier = Matrix.from_coo(rows, sources, True, dtype=q_dtype, **shape, name="frontier")
+    depth = 0
+    while depth < max_level:
+        depth += 1
+        frontier(~level.S, replace) << step(frontier @ A)
+        if frontier.nvals == 0:
             break
-        # Traverse in-edges from the most recent `q_in` and `q_out`
-        if is_in_empty:
-            q_in(~v.S) << any_pair_bool(q_out @ AT)
-        else:
-            q_in << binary.any(q_out | q_in)
-            q_in(~v.S, replace) << any_pair_bool(q_in @ AT)
-        is_in_empty = q_in.nvals == 0
-        if not is_in_empty:
-            v(q_in.S) << True
-        elif is_out_empty:
-            break
-    return v
+        level(frontier.S) << depth
+        if with_parent:
+            parent(frontier.S) << frontier
+    return level, parent

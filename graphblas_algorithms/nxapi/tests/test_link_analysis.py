@@ -6,8 +6,7 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from graphblas_algorithms import DiGraph, nxapi
-from graphblas_algorithms.interface import Dispatcher
+from graphblas_algorithms import DiGraph
 
 NX_HITS_TAKES_METHOD = "method" in inspect.signature(nx.hits).parameters
 
@@ -52,25 +51,30 @@ def test_hits_refuses_the_nstart_networkx_refuses(nstart, message):
         nx.hits(hits_graph(), nstart=nstart, backend="graphblas")
 
 
-def test_hits_serves_the_power_iteration():
+@pytest.mark.skipif(not NX_HITS_TAKES_METHOD, reason="NetworkX has no `method` before 3.7")
+def test_hits_svd():
     G = hits_graph()
-    assert Dispatcher.can_run("hits", (G,), {}) is True
-    assert Dispatcher.can_run("hits", (G,), {"method": "power_iteration"}) is True
+    nstart = {node: node + 1.0 for node in G}
+    # ARPACK picks the sign, which `normalized` divides out
+    for got, want in zip(
+        nx.hits(DiGraph.from_networkx(G, weight="weight"), method="svd", nstart=nstart),
+        nx.hits(G, method="svd", nstart=nstart),
+        strict=True,
+    ):
+        assert dict(got) == pytest.approx(want)
+    with pytest.raises(ValueError, match="spam"):
+        nx.hits(G, method="spam", backend="graphblas")
 
 
 @pytest.mark.skipif(not NX_HITS_TAKES_METHOD, reason="NetworkX has no `method` before 3.7")
-@pytest.mark.parametrize("method", ["svd", "spam"])
-def test_hits_declines_any_other_method(method):
-    """The methods can return different vectors for one graph, so NetworkX answers "svd"."""
+def test_hits_svd_with_bool_weights():
     G = hits_graph()
-    reason = Dispatcher.can_run("hits", (G,), {"method": method})
-    assert isinstance(reason, str)
-    assert repr(method) in reason
-    with pytest.raises(NotImplementedError, match="not implemented by 'graphblas'"):
-        nx.hits(G, method=method, backend="graphblas")
-    with pytest.raises(NotImplementedError) as excinfo:
-        nxapi.hits(DiGraph.from_networkx(G), method=method)
-    assert str(excinfo.value) == reason
+    nx.set_edge_attributes(G, True, "weight")
+    G[2][1]["weight"] = False
+    for got, want in zip(
+        nx.hits(G, method="svd", backend="graphblas"), nx.hits(G, method="svd"), strict=True
+    ):
+        assert dict(got) == pytest.approx(want, abs=1e-9)
 
 
 @pytest.mark.parametrize(
@@ -292,3 +296,26 @@ def test_pagerank_reads_the_weights_this_call_asked_for(make, weight, warm):
         nx.pagerank(G, weight="weight", backend="graphblas")
     got = nx.pagerank(G, weight=weight, backend="graphblas")
     assert got == pytest.approx(nx.pagerank(make(), weight=weight))
+
+
+@pytest.mark.parametrize("native", [False, True])
+@pytest.mark.parametrize(
+    ("name", "kwargs"),
+    [
+        ("pagerank", {}),
+        ("google_matrix", {}),
+        ("hits", {}),
+        ("eigenvector_centrality", {"weight": "weight"}),
+        ("katz_centrality", {"weight": "weight"}),
+        ("constraint", {"weight": "weight"}),
+        ("effective_size", {"weight": "weight"}),
+        ("adjacency_matrix", {"dtype": np.float64}),
+    ],
+)
+def test_complex_weights_are_refused(name, kwargs, native):
+    """Not read as their real parts."""
+    G = nx.DiGraph([(0, 1, {"weight": 1 + 2j}), (1, 2, {"weight": 2}), (2, 0, {"weight": 1j})])
+    if native:
+        G = DiGraph.from_networkx(G, weight="weight")
+    with pytest.raises(TypeError, match="must be real numbers"):
+        getattr(nx, name)(G, backend="graphblas", **kwargs)

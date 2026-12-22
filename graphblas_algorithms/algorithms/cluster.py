@@ -133,18 +133,9 @@ def single_clustering(G, node, *, weighted=False):
     if tri == 0:
         return 0
     index = G._key_to_id[node]
-    # TODO: it would be nice if we could clean this up, but still be fast
-    if "degrees-" in G._cache:
-        degrees = G.get_property("degrees-").get(index)
-    elif "degrees+" in G._cache:
-        degrees = G.get_property("degrees+").get(index)
-        if G.get_property("has_self_edges") and G._A.get(index, index) is not None:
-            degrees -= 1
-    else:
-        row = G._A[index, :]
-        degrees = row.nvals
-        if G.get_property("has_self_edges") and row.get(index) is not None:
-            degrees -= 1
+    degrees = G._A[index, :].nvals
+    if G._A.get(index, index) is not None:
+        degrees -= 1
     denom = degrees * (degrees - 1)
     return 2 * tri / denom
 

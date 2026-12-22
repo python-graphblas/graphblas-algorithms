@@ -2,6 +2,12 @@ try:
     import networkx as nx
 except ImportError:
 
+    class AmbiguousSolution(Exception):
+        pass
+
+    class ExceededMaxIterations(Exception):
+        pass
+
     class NetworkXAlgorithmError(Exception):
         pass
 
@@ -23,6 +29,9 @@ except ImportError:
     class NetworkXUnbounded(Exception):
         pass
 
+    class NetworkXUnfeasible(Exception):
+        pass
+
     class NodeNotFound(Exception):
         pass
 
@@ -31,6 +40,8 @@ except ImportError:
 
 else:
     from networkx import (
+        AmbiguousSolution,
+        ExceededMaxIterations,
         NetworkXAlgorithmError,
         NetworkXError,
         NetworkXException,
@@ -38,6 +49,7 @@ else:
         NetworkXNotImplemented,
         NetworkXPointlessConcept,
         NetworkXUnbounded,
+        NetworkXUnfeasible,
         NodeNotFound,
         PowerIterationFailedConvergence,
     )

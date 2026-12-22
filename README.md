@@ -19,8 +19,9 @@ It may be used directly or as an experimental
 
 Why use GraphBLAS Algorithms? Because it is _fast_, _flexible_, and _familiar_ by using the NetworkX API.
 
-Are we missing any [algorithms](#Plugin-Algorithms) that you want?
+Are we missing any [algorithms](#plugin-algorithms) that you want?
 [Please let us know!](https://github.com/python-graphblas/graphblas-algorithms/issues)
+Or [help us add them](#contributing).
 <br>
 <img src="https://raw.githubusercontent.com/python-graphblas/graphblas-algorithms/main/docs/_static/img/graphblas-vs-networkx.png" alt="GraphBLAS vs NetworkX" title="Even faster than scipy.sparse!" width="640" />
 <br>
@@ -55,12 +56,12 @@ M = gb.Matrix.from_coo(
 )
 ```
 
-Next wrap the Matrix as `ga.Graph`.
+Next wrap the Matrix as a `ga.DiGraph`, or as a `ga.Graph` if it is symmetric.
 
 ```python
 import graphblas_algorithms as ga
 
-G = ga.Graph(M)
+G = ga.DiGraph(M)
 ```
 
 Finally call an algorithm.
@@ -110,9 +111,34 @@ original graph. To convert to a NetworkX Graph, use:
 T5.to_networkx()
 ```
 
+A `ga.Graph` can also be read as it is. It has `nodes`, `edges`, `adj`, `degree` and the other
+attributes and methods that read a `nx.Graph`, but none that change one.
+
 Note that even with the conversions to and from `ga.Graph`, this example still runs 10x
 faster than using the native NetworkX k-truss implementation. Speed improvements scale
 with graph size, so larger graphs will see an even larger speed-up relative to NetworkX.
+
+### Converting once
+
+Converting an `nx.Graph` reads every edge in Python, which can take longer than the algorithm.
+Pay for it once. NetworkX caches the converted graph and uses it again, until you change the graph
+through its methods:
+
+```python
+nx.config.warnings_to_ignore.add("cache")  # do not warn about each use of the cache
+
+G = nx.karate_club_graph()
+nx.pagerank(G, backend="graphblas")  # converts G
+nx.pagerank(G, backend="graphblas", alpha=0.9)  # uses the converted graph again
+```
+
+Or skip the `nx.Graph`. NetworkX functions accept a `ga.Graph` made from a Matrix, whose values
+they read as the edge attribute "weight":
+
+```python
+A = gb.io.from_scipy_sparse(scipy_array)
+nx.pagerank(ga.DiGraph(A))
+```
 
 ### Plugin Algorithms
 
@@ -124,9 +150,40 @@ dispatch pattern shown above.
 
 ```
 graphblas_algorithms.nxapi
+├── assortativity
+│   ├── connectivity
+│   │   └── average_degree_connectivity
+│   ├── correlation
+│   │   ├── degree_assortativity_coefficient
+│   │   └── degree_pearson_correlation_coefficient
+│   ├── mixing
+│   │   ├── degree_mixing_dict
+│   │   └── degree_mixing_matrix
+│   ├── neighbor_degree
+│   │   └── average_neighbor_degree
+│   └── pairs
+│       └── node_degree_xy
+├── bipartite
+│   ├── basic
+│   │   ├── color
+│   │   ├── density
+│   │   ├── is_bipartite
+│   │   ├── is_bipartite_node_set
+│   │   └── sets
+│   ├── cluster
+│   │   ├── average_clustering (bipartite_average_clustering)
+│   │   ├── butterflies
+│   │   ├── latapy_clustering
+│   │   └── robins_alexander_clustering
+│   └── redundancy
+│       └── node_redundancy
 ├── boundary
 │   ├── edge_boundary
 │   └── node_boundary
+├── bridges
+│   ├── bridges
+│   ├── has_bridges
+│   └── local_bridges
 ├── centrality
 │   ├── betweenness
 │   │   ├── betweenness_centrality
@@ -149,8 +206,10 @@ graphblas_algorithms.nxapi
 │   │   └── group_out_degree_centrality
 │   ├── harmonic
 │   │   └── harmonic_centrality
-│   └── katz
-│       └── katz_centrality
+│   ├── katz
+│   │   └── katz_centrality
+│   └── laplacian
+│       └── laplacian_centrality
 ├── cluster
 │   ├── average_clustering
 │   ├── clustering
@@ -169,11 +228,27 @@ graphblas_algorithms.nxapi
 │       ├── overlapping_modularity
 │       └── partition_quality
 ├── components
+│   ├── attracting
+│   │   ├── attracting_components
+│   │   ├── is_attracting_component
+│   │   └── number_attracting_components
+│   ├── biconnected
+│   │   ├── articulation_points
+│   │   ├── biconnected_component_edges
+│   │   ├── biconnected_components
+│   │   └── is_biconnected
 │   ├── connected
 │   │   ├── connected_components
 │   │   ├── is_connected
 │   │   ├── node_connected_component
 │   │   └── number_connected_components
+│   ├── semiconnected
+│   │   └── is_semiconnected
+│   ├── strongly_connected
+│   │   ├── is_strongly_connected
+│   │   ├── kosaraju_strongly_connected_components
+│   │   ├── number_strongly_connected_components
+│   │   └── strongly_connected_components
 │   └── weakly_connected
 │       ├── is_weakly_connected
 │       ├── number_weakly_connected_components
@@ -195,9 +270,18 @@ graphblas_algorithms.nxapi
 │   ├── node_expansion
 │   ├── normalized_cut_size
 │   └── volume
+├── cycles
+│   └── girth
 ├── dag
 │   ├── ancestors
-│   └── descendants
+│   ├── dag_longest_path
+│   ├── dag_longest_path_length
+│   ├── descendants
+│   ├── has_cycle
+│   ├── is_aperiodic
+│   ├── is_directed_acyclic_graph
+│   ├── topological_generations
+│   └── topological_sort
 ├── distance_measures
 │   ├── center
 │   ├── diameter
@@ -205,15 +289,27 @@ graphblas_algorithms.nxapi
 │   ├── harmonic_diameter
 │   ├── periphery
 │   └── radius
+├── distance_regular
+│   ├── intersection_array
+│   ├── is_distance_regular
+│   └── is_strongly_regular
 ├── dominating
 │   └── is_dominating_set
 ├── efficiency_measures
 │   ├── efficiency
 │   ├── global_efficiency
 │   └── local_efficiency
+├── euler
+│   ├── eulerian_circuit
+│   ├── eulerian_path
+│   ├── has_eulerian_path
+│   ├── is_eulerian
+│   └── is_semieulerian
 ├── generators
 │   └── ego
 │       └── ego_graph
+├── hierarchy
+│   └── flow_hierarchy
 ├── isolate
 │   ├── is_isolate
 │   ├── isolates
@@ -265,6 +361,8 @@ graphblas_algorithms.nxapi
 ├── regular
 │   ├── is_k_regular
 │   └── is_regular
+├── richclub
+│   └── rich_club_coefficient
 ├── shortest_paths
 │   ├── dense
 │   │   ├── floyd_warshall
@@ -272,33 +370,50 @@ graphblas_algorithms.nxapi
 │   │   └── floyd_warshall_predecessor_and_distance
 │   ├── generic
 │   │   ├── average_shortest_path_length
-│   │   └── has_path
+│   │   ├── has_path
+│   │   └── shortest_path
 │   ├── unweighted
+│   │   ├── all_pairs_shortest_path
 │   │   ├── all_pairs_shortest_path_length
+│   │   ├── predecessor
+│   │   ├── single_source_shortest_path
 │   │   ├── single_source_shortest_path_length
+│   │   ├── single_target_shortest_path
 │   │   └── single_target_shortest_path_length
 │   └── weighted
 │       ├── all_pairs_bellman_ford_path_length
+│       ├── all_pairs_dijkstra_path_length
 │       ├── bellman_ford_path
 │       ├── bellman_ford_path_length
+│       ├── dijkstra_path_length
+│       ├── multi_source_dijkstra_path_length
 │       ├── negative_edge_cycle
-│       └── single_source_bellman_ford_path_length
+│       ├── single_source_bellman_ford_path_length
+│       └── single_source_dijkstra_path_length
+├── similarity
+│   └── simrank_similarity
 ├── simple_paths
 │   └── is_simple_path
 ├── smetric
 │   └── s_metric
 ├── structuralholes
+│   ├── constraint
+│   ├── effective_size
 │   └── mutual_weight
 ├── tournament
 │   ├── is_tournament
 │   ├── score_sequence
 │   └── tournament_matrix
 ├── traversal
-│   └── breadth_first_search
-│       ├── bfs_edges
-│       ├── bfs_layers
-│       ├── bfs_successors
-│       └── descendants_at_distance
+│   ├── breadth_first_search
+│   │   ├── bfs_edges
+│   │   ├── bfs_labeled_edges
+│   │   ├── bfs_layers
+│   │   ├── bfs_successors
+│   │   ├── bfs_tree
+│   │   └── descendants_at_distance
+│   └── edgebfs
+│       └── edge_bfs
 ├── tree
 │   └── recognition
 │       ├── is_arborescence
@@ -306,7 +421,8 @@ graphblas_algorithms.nxapi
 │       ├── is_forest
 │       └── is_tree
 ├── triads
-│   └── is_triad
+│   ├── is_triad
+│   └── triadic_census
 └── wiener
     ├── gutman_index
     ├── hyper_wiener_index
@@ -315,3 +431,11 @@ graphblas_algorithms.nxapi
 ```
 
 [//]: # "End auto-generated code"
+
+## Contributing
+
+Contributions are welcome, from bug reports to new algorithms, and so is the help of coding agents.
+[CONTRIBUTING.md](https://github.com/python-graphblas/graphblas-algorithms/blob/main/CONTRIBUTING.md)
+says how to set up and what we look for, and
+[AGENTS.md](https://github.com/python-graphblas/graphblas-algorithms/blob/main/AGENTS.md) is the short
+guide to the code, for agents and people alike.

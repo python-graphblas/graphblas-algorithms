@@ -1,5 +1,8 @@
+import functools
+import inspect
 from math import ceil
-from numbers import Number
+
+from graphblas_algorithms.classes.graph import Graph
 
 from .exception import NetworkXError
 
@@ -13,83 +16,6 @@ except ImportError:
             for cur in it:
                 yield (prev, cur)
                 prev = cur
-
-
-BYTES_UNITS = {
-    "": 1,
-    "b": 1,
-    "kb": 1000,
-    "mb": 1000**2,
-    "gb": 1000**3,
-    "tb": 1000**4,
-    "pb": 1000**5,
-    "eb": 1000**6,
-    "zb": 1000**7,
-    "kib": 1024,
-    "mib": 1024**2,
-    "gib": 1024**3,
-    "tib": 1024**4,
-    "pib": 1024**5,
-    "eib": 1024**6,
-    "zib": 1024**7,
-}
-
-
-def normalize_chunksize(chunksize, itemsize=1, N=None):
-    if chunksize is None:
-        return None
-    if not itemsize or N == 0:
-        # Nothing to split: callers pass `len(G) * itemsize`, zero for a graph with no nodes.
-        return None
-    if isinstance(chunksize, Number):
-        rv = int(chunksize)
-        if rv <= 0 or N is not None and rv >= N:
-            return None
-        return rv
-    if not isinstance(chunksize, str):
-        raise TypeError(f"chunksize must be a number or a string; got {type(chunksize)}")
-    chunkstring = chunksize.replace(" ", "").replace("_", "").lower()
-    if not chunkstring or chunkstring == "all":
-        return None
-    for i, c in enumerate(reversed(chunkstring)):
-        if c.isdigit():
-            index = len(chunkstring) - i
-            break
-    else:
-        chunkstring = f"1{chunkstring}"
-        index = 1
-
-    prefix = chunkstring[:index]
-    suffix = chunkstring[index:]
-
-    try:
-        number = float(prefix)
-    except ValueError as exc:
-        raise ValueError(
-            f"Bad chunksize: {chunksize!r}. Could not interpret {prefix!r} as a number."
-        ) from exc
-
-    if suffix in {"chunk", "chunks"}:
-        if number <= 1:
-            return None
-        if N is None:
-            raise TypeError(
-                f"N argument is required to determine chunksize to split into {int(number)} chunks"
-            )
-        rv = ceil(N / number)
-    else:
-        scale = BYTES_UNITS.get(suffix)
-        if scale is None:
-            raise ValueError(
-                f"Bad chunksize: {chunksize!r}. Could not interpret {suffix!r} as a bytes unit."
-            )
-        number *= scale
-        if chunkstring[-1] == "b":
-            number = max(1, number / itemsize)
-        rv = int(round(number))
-    if rv <= 0 or N is not None and rv >= N:
-        return None
-    return rv
 
 
 def partition(chunksize, L, *, evenly=True):
@@ -147,14 +73,81 @@ def can_run(hook):
     return decorator
 
 
-def check_nodelist(G, nodelist, *, null_graph=True):
+def should_run(hook):
+    """Give the decorated wrapper `hook` as its rule in `Dispatcher.should_run`.
+
+    `hook(bound)` gets the arguments as `can_run`'s hook does. It returns why a conversion would
+    cost more than it saves, which leaves the call to NetworkX, or None to serve it.
+    """
+
+    def decorator(func):
+        func._should_run = hook
+        return func
+
+    return decorator
+
+
+def unsupported(*parameters):
+    """Decline a call that gives any of `parameters` a value other than None.
+
+    The rule for `Dispatcher.can_run`, as `can_run` sets one, and for a direct call, which raises
+    NotImplementedError.
+    """
+
+    def hook(bound):
+        for name in parameters:
+            if bound.get(name) is not None:
+                return f"`{name}` is not supported"
+        return None
+
+    def decorator(func):
+        signature = inspect.signature(func)
+
+        @functools.wraps(func)
+        def inner(*args, **kwargs):
+            if (reason := hook(signature.bind(*args, **kwargs).arguments)) is not None:
+                raise NotImplementedError(reason)
+            return func(*args, **kwargs)
+
+        return can_run(hook)(inner)
+
+    return decorator
+
+
+def only_degrees(bound):
+    """The `should_run` rule of a function that reads nothing but the nodes' degrees."""
+    return "NetworkX has the degrees at hand, as the lengths of dicts"
+
+
+def one_search(bound):
+    """The `should_run` rule of a function that searches the graph once."""
+    return "NetworkX searches a graph once faster than the graph is converted"
+
+
+def often_stops_early(bound):
+    """The `should_run` rule of a question to which NetworkX soon finds that the answer is no."""
+    return "NetworkX reads each edge about once, and few of them where the answer is no"
+
+
+def undeclared_weight(bound):
+    """The `can_run` rule of a function that reads `weight` in NetworkX without declaring it.
+
+    A NetworkX graph loses such weights when it is converted. One of our graphs has its own.
+    """
+    G = bound["G"]
+    if not isinstance(G, Graph) and any(w != 1 for *_, w in G.edges(data="weight", default=1)):
+        return "NetworkX does not pass the weights of this graph to a backend"
+    return None
+
+
+def check_nodelist(G, nodelist):
     """Refuse what NetworkX's `to_scipy_sparse_array` refuses, in the order it checks.
 
-    The null graph (unless `null_graph` is False), an empty nodelist, a node `G` does not
+    The null graph, an empty nodelist, a node `G` does not
     have, a repeated node. Each would otherwise give a matrix where NetworkX raises: a repeated
     id is a legal index, and an absent one fails below the wrapper with a bare KeyError.
     """
-    if null_graph and len(G) == 0:
+    if len(G) == 0:
         raise NetworkXError("Graph has no nodes or edges")
     if nodelist is None:
         return

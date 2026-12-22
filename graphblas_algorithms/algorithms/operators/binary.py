@@ -14,17 +14,9 @@ __all__ = [
 
 
 def _check_kinds(G, H):
-    """Refuse a directed graph with an undirected one, then a multigraph with a graph.
-
-    NetworkX's operators check in this order, except that its `difference` and
-    `symmetric_difference` accept the first pair; the dispatcher declines it for those two.
-    """
+    """Refuse a directed graph with an undirected one."""
     if G.is_directed() != H.is_directed():
         raise GraphBlasAlgorithmException("All graphs must be directed or undirected.")
-    if G.is_multigraph() != H.is_multigraph():
-        raise GraphBlasAlgorithmException("All graphs must be graphs or multigraphs.")
-    if G.is_multigraph():
-        raise NotImplementedError("Not yet implemented for multigraphs")
 
 
 def _renamed(G, prefix):
@@ -74,6 +66,13 @@ def _shared_weight(G, H, name):
     )
 
 
+def _result_dtype(A, B):
+    """The dtype that holds the values of both; a Matrix with none has no say (it is often FP64)."""
+    if not A.nvals:
+        return B.dtype
+    return dtypes.unify(A.dtype, B.dtype) if B.nvals else A.dtype
+
+
 def union(G, H, rename=(), *, name="union"):
     _check_kinds(G, H)
     if rename:
@@ -89,7 +88,7 @@ def union(G, H, rename=(), *, name="union"):
             "disjoint_union(G1, G2, ..., GN)."
         )
     weight = _shared_weight(G, H, "union")
-    C = Matrix(dtypes.unify(A.dtype, B.dtype), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
+    C = Matrix(_result_dtype(A, B), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
     C[: A.nrows, : A.ncols] = A
     C[A.nrows :, A.ncols :] = B
     key_to_id = dict(G._key_to_id)
@@ -102,7 +101,7 @@ def disjoint_union(G, H, *, name="disjoint_union"):
     weight = _shared_weight(G, H, "disjoint_union")
     A = G._A
     B = H._A
-    C = Matrix(dtypes.unify(A.dtype, B.dtype), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
+    C = Matrix(_result_dtype(A, B), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
     C[: A.nrows, : A.ncols] = A
     C[A.nrows :, A.ncols :] = B
     return _merge_graph_attrs(type(G)(C, weight=weight), G, H)
@@ -156,7 +155,7 @@ def compose(G, H, *, name="compose"):
     for key in H._key_to_id:
         key_to_id.setdefault(key, len(key_to_id))
     n = len(key_to_id)
-    C = Matrix(dtypes.unify(A.dtype, B.dtype), n, n, name=name)
+    C = Matrix(_result_dtype(A, B), n, n, name=name)
     C[: A.nrows, : A.ncols] = A
     if len(H):  # an empty id list has no dtype, and there is nothing to write
         h_ids = [key_to_id[key] for key in H.list_to_keys(range(len(H)))]
