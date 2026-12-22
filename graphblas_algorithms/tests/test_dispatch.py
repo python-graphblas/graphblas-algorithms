@@ -1,5 +1,6 @@
 """Tests for the NetworkX backend protocol methods in `graphblas_algorithms.interface`."""
 
+import inspect
 import warnings
 from decimal import Decimal
 
@@ -269,6 +270,25 @@ def test_a_hook_gets_the_arguments_by_name_with_defaults(monkeypatch):
     # A keyword NetworkX does not declare, this backend's `chunksize`, is left out of the binding.
     assert Dispatcher.can_run("triangles", (G,), {"chunksize": "1 MiB"}) == "declined by the hook"
     assert seen == [{"G": G, "nodes": [0]}, {"G": G, "nodes": None}, {"G": G, "nodes": None}]
+
+
+@pytest.mark.parametrize(
+    ("name", "kwargs"),
+    [
+        ("closeness_centrality", {"sp": {0: {0: 0}}}),
+        ("overall_reciprocity", {}),
+        ("reciprocity", {}),
+    ],
+)
+def test_no_conversion_where_networkx_has_little_left_to_do(name, kwargs):
+    if not set(kwargs) <= set(inspect.signature(getattr(nx, name)).parameters):
+        pytest.skip("this NetworkX does not have the parameter")
+    assert isinstance(Dispatcher.should_run(name, (nx.path_graph(3),), kwargs), str)
+    directed = nx.path_graph(3, create_using=nx.DiGraph)
+    if name != "closeness_centrality":
+        assert Dispatcher.should_run(name, (directed,), kwargs) is True
+    else:
+        assert Dispatcher.should_run(name, (directed,), {}) is True
 
 
 def test_reciprocity_declines_nodes_of_an_undirected_graph():

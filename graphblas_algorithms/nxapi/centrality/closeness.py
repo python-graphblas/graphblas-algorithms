@@ -3,11 +3,19 @@ from collections import defaultdict
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
+from .._utils import should_run
 from ..exception import NodeNotFound
 
 __all__ = ["closeness_centrality"]
 
 
+def _lengths_given(bound):
+    if bound.get("sp") is not None:
+        return "networkx only sums the lengths in `sp`, which a conversion does not speed up"
+    return None
+
+
+@should_run(_lengths_given)
 def closeness_centrality(G, u=None, distance=None, wf_improved=True, *, sp=None):
     if sp is not None:  # the caller's lengths, so `distance` is not read
         return _from_lengths(to_graph(G), u, sp, wf_improved)
