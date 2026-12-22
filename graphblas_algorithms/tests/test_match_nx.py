@@ -312,7 +312,7 @@ def test_every_dispatched_name_is_called_somewhere():
 
     names = set(get_functions())
     # These make a graph, and have their tests in `nxapi/tests/test_from_tables.py`
-    names -= dispatcher_functions(take_graph=False).keys() - dispatcher_functions().keys()
+    names -= dispatcher_functions(every=True).keys() - dispatcher_functions().keys()
     assert set(CALLS) - names == set(), "calls for names that are not dispatched"
     assert names - set(CALLS) == set(), "dispatched names with no call in `CALLS`"
 
@@ -458,7 +458,7 @@ def test_signatures_match_nx():
 
     from _nx_graphblas.core import _NOT_EXTRA
 
-    functions = dispatcher_functions(take_graph=False)
+    functions = dispatcher_functions(every=True)
     assert functions, "no dispatched functions to check"
     mismatches = []
     for name, func in sorted(functions.items()):

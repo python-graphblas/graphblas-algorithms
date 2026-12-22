@@ -159,6 +159,7 @@ class Dispatcher:
         """
         if not _declared(name).takes_graph:
             # It makes a graph. If it cannot, it raises: NetworkX does not show a reason given here.
+            # A `can_run` rule of its own would not be asked.
             return True
         values = [*args, *kwargs.values()]
         if _declared(name).graph_lists:
