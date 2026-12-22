@@ -122,10 +122,19 @@ def often_stops_early(bound):
     return "NetworkX reads each edge about once, and few of them where the answer is no"
 
 
-def adds_bare_edges(bound):
-    """The `should_run` rule of a function that adds edges to those of `G`, which keep their data."""
-    if any(data for _, _, data in bound["G"].edges(data=True)):
-        return "the edges it adds would get a weight of 1, where NetworkX gives them no data"
+def no_data_to_lose(bound):
+    """The `can_run` rule where the result keeps the graph's data and NetworkX does not say so.
+
+    NetworkX then converts the graph without its data, so what is lost could not be seen later.
+    """
+    import networkx as nx
+
+    G = bound["G"]
+    if isinstance(G, nx.Graph) and (
+        any(data for *_edge, data in G.edges(data=True))
+        or any(data for _node, data in G.nodes(data=True))
+    ):
+        return "NetworkX does not hand over the edge weights and node data that the result keeps"
     return None
 
 

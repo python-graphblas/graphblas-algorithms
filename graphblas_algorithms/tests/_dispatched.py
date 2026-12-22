@@ -195,7 +195,7 @@ CALLS = {
     "mixing_expansion": ("undirected", ([0, 1], [2, 3])),
     "modularity": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "modularity_matrix": ("undirected", ()),
-    "moral_graph": ("dag", ()),
+    "moral_graph": ("plain dag", ()),
     "mutual_weight": ("directed", (0, 1)),
     "negative_edge_cycle": ("undirected", ()),
     "node_boundary": ("undirected", ([0, 1], [2, 3])),

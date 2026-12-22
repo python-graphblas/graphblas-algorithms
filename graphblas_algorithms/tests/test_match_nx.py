@@ -608,9 +608,5 @@ def test_a_weighted_graph_returning_call_carries_the_weight_or_says_it_cannot(na
     ), f"{name} carries {result._weight!r} where networkx carries {belongs!r}"
     result = _as_networkx(result)
     assert dict(result.graph) == dict(expected.graph)
-    if name == "moral_graph":
-        # The edges it adds, which NetworkX leaves bare, have the weight NetworkX reads from them.
-        for _u, _v, data in expected.edges(data=True):
-            data.setdefault("weight", 1)
     # Edge by edge: `full_join` adds edges that NetworkX leaves bare.
     assert _edges(result) == _edges(expected), f"{name} did not carry the weight networkx does"
