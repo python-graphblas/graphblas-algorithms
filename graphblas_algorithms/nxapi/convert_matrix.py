@@ -3,16 +3,81 @@ import numpy as np
 from graphblas_algorithms.classes._utils import PRESERVE, check_fits
 from graphblas_algorithms.classes.digraph import to_graph
 
-from ._utils import can_run, check_dense_nodelist
+from ._utils import can_run, check_dense_nodelist, class_to_make, make_graph
 from .exception import NetworkXError
 from .linalg import graphmatrix
 
 __all__ = [
+    "from_numpy_array",
+    "from_pandas_edgelist",
+    "from_scipy_sparse_array",
     "to_numpy_array",
     "to_pandas_adjacency",
     "to_pandas_edgelist",
     "to_scipy_sparse_array",
 ]
+
+
+def from_pandas_edgelist(
+    df, source="source", target="target", edge_attr=None, create_using=None, edge_key=None
+):
+    cls = class_to_make(create_using)
+    if edge_attr is None:
+        return make_graph(cls.from_edges, df[source], df[target], None, weight=None)
+    if edge_attr is True:
+        names = [name for name in df.columns if name not in (source, target)]
+    else:
+        names = edge_attr if isinstance(edge_attr, list | tuple) else [edge_attr]
+    if len(names) == 0:
+        raise NetworkXError(f"Invalid edge_attr argument: No columns found with name: {names}")
+    if len(names) > 1:
+        raise NotImplementedError(
+            f"A GraphBLAS graph holds one value for each edge. Pass one name of {list(names)} as "
+            "`edge_attr`, or None"
+        )
+    [name] = names
+    try:
+        values = df[name]
+    except (KeyError, TypeError) as err:
+        raise NetworkXError(f"Invalid edge_attr argument: {edge_attr}") from err
+    return make_graph(cls.from_edges, df[source], df[target], values, weight=name)
+
+
+def from_scipy_sparse_array(A, parallel_edges=False, create_using=None, edge_attribute="weight"):
+    cls = class_to_make(create_using)
+    n, m = A.shape
+    if n != m:
+        raise NetworkXError(f"Adjacency matrix not square: nx,ny={A.shape}")
+    A = A.tocoo()  # with its entries in the order in which NetworkX adds them as edges
+    return make_graph(cls.from_coo, A.row, A.col, A.data, weight=edge_attribute, n=n)
+
+
+def from_numpy_array(
+    A,
+    parallel_edges=False,
+    create_using=None,
+    edge_attr="weight",
+    *,
+    nodelist=None,
+    nonedge=0,
+):
+    cls = class_to_make(create_using)
+    if A.ndim != 2:
+        raise NetworkXError(f"Input array must be 2D, not {A.ndim}")
+    n, m = A.shape
+    if n != m:
+        raise NetworkXError(f"Adjacency matrix not square: nx,ny={A.shape}")
+    if A.dtype.kind not in "biufc":
+        raise NotImplementedError(f"The array must be of numbers; got the type {A.dtype}")
+    if nodelist is not None and len(nodelist) != n:
+        raise ValueError("nodelist must have the same length as A.shape[0]")
+    is_edge = A == A if nonedge != nonedge else A != nonedge  # noqa: PLR0124, SIM300 (NaN)
+    rows, cols = np.nonzero(is_edge)
+    if edge_attr is None or edge_attr is False:
+        values = edge_attr = None
+    else:
+        values = np.asarray(A[rows, cols]).ravel()  # of a matrix too, or of a masked array
+    return make_graph(cls.from_coo, rows, cols, values, weight=edge_attr, n=n, id_to_key=nodelist)
 
 
 def to_scipy_sparse_array(G, nodelist=None, dtype=None, weight="weight", format="csr"):

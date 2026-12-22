@@ -21,6 +21,8 @@ is a short tour, and [the guides](index.md#next) show how to start.
 **Leave NetworkX out.** Build a graph from arrays or columns, with names if you have them, and use it as you
 would use one of NetworkX's: `G.edges`, `G.degree`, `G["ann"]` and the like read it. Many functions of the
 library take a plain GraphBLAS `Matrix` as well, as a directed graph.
+NetworkX's own `nx.from_pandas_edgelist`, `nx.from_scipy_sparse_array` and `nx.from_numpy_array` make such a
+graph too, with [`backend="graphblas"`](networkx.md#without-a-networkx-graph).
 
 ```pycon
 >>> import graphblas_algorithms as ga
