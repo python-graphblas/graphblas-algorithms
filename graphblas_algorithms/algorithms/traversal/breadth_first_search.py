@@ -1,4 +1,5 @@
 from itertools import pairwise
+from typing import NamedTuple
 
 import numpy as np
 from graphblas import Matrix, Vector, select
@@ -6,8 +7,10 @@ from graphblas import Matrix, Vector, select
 from graphblas_algorithms.classes.digraph import DiGraph
 
 from .._bfs import by_level, walk
+from .._helpers import as_graph
 
 __all__ = [
+    "bfs",
     "bfs_edges",
     "bfs_labeled_edges",
     "bfs_layers",
@@ -43,6 +46,33 @@ def _in_stages(G, sources, max_level=None, **kwargs):
         if done < stop:
             return
         stop *= 8
+
+
+class BFS(NamedTuple):
+    level: Vector
+    parent: Vector
+
+
+def bfs(G, source, *, depth_limit=None):
+    """How many edges each node is from `source`, and the node before it on a shortest path.
+
+    Parameters
+    ----------
+    G : Graph, DiGraph or Matrix
+        Edges are followed in their direction. Weights are not read.
+    source : node
+    depth_limit : int, optional
+        Go no further than this many edges.
+
+    Returns
+    -------
+    level, parent : Vector
+        Integers, with no entry for a node that was not reached. A parent is given by its row
+        number, and `G.vector_to_nodemap(parent, values_are_keys=True)` gives the labels. Where
+        several would do, it is the smallest. `source` is its own parent.
+    """
+    G = as_graph(G, values=False)
+    return BFS(*walk(G, [G._key_to_id[source]], max_level=depth_limit, with_parent=True))
 
 
 def _tree(G, source, depth_limit, sort_neighbors=None, *, reverse=False):
