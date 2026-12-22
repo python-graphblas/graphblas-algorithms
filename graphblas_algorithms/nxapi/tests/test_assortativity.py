@@ -88,6 +88,19 @@ def test_assortativity_of_a_constant_degree(func):
     assert math.isnan(func(G, weight="weight", backend="graphblas"))
 
 
+def test_complex_weights():
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, 1 + 2j), (1, 2, 2 - 1j), (2, 0, 3j), (0, 2, 4)])
+    compare(nx.average_neighbor_degree, G, weight="weight")
+    for func in [
+        nx.average_degree_connectivity,
+        nx.degree_assortativity_coefficient,
+        nx.degree_pearson_correlation_coefficient,
+    ]:
+        with pytest.raises(TypeError):
+            func(G, weight="weight", backend="graphblas")
+
+
 def test_invalid_x_and_y():
     G = nx.DiGraph([(0, 1), (1, 2)])
     for func in [nx.degree_mixing_dict, nx.degree_assortativity_coefficient]:

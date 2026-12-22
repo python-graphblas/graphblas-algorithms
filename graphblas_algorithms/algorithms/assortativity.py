@@ -4,7 +4,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, monoid
 from graphblas.semiring import plus_pair, plus_second, plus_times
 
-from ._helpers import checked_sum_type, undirected_degrees
+from ._helpers import checked_sum_type, float_type, undirected_degrees
 
 __all__ = [
     "average_degree_connectivity",
@@ -42,9 +42,10 @@ def _neighbor_degrees(G, neighbors, target, *, weighted):
     """The sum of the `target` degrees of each node's `neighbors`, times the edge weights."""
     A = G._A
     directed = G.is_directed()
-    semiring = (plus_times if weighted else plus_second)[dtypes.FP64]
+    dtype = float_type(A) if weighted else dtypes.FP64
+    semiring = (plus_times if weighted else plus_second)[dtype]
     degrees = _degrees(G, target)
-    totals = Vector(dtypes.FP64, A.nrows)
+    totals = Vector(dtype, A.nrows)
     if not directed or "out" in neighbors:
         totals << semiring(A @ degrees)
     if directed and "in" in neighbors:
@@ -120,6 +121,8 @@ def degree_assortativity_coefficient(G, x="out", y="in", *, weighted=False, node
     start, or all end, at nodes of one degree. The arguments are as in `degree_mixing`.
     """
     degrees, counts = degree_mixing(G, x, y, weighted=weighted, nodes=nodes)
+    if degrees.dtype.kind == "c":
+        raise TypeError("The edge weights must be real numbers, not complex")
     rows, cols, counts = counts.to_coo()
     if counts.size == 0:
         return math.nan
