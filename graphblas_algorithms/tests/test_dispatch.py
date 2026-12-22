@@ -382,21 +382,19 @@ def test_data_a_matrix_cannot_hold_is_not_lost(name, backend_priority):
 def test_node_attributes_are_kept(name):
     func = _registered_algorithms[name]
     expected = func(*operands(name, node_attributes), backend="networkx")
-    if name == "reverse" and not func.preserve_node_attrs:  # NetworkX before 3.7
-        native = operands(name, node_attributes)[:1]
-    else:
-        args = operands(name, node_attributes)
+    args = operands(name, node_attributes)
+    # NetworkX does not hand over the attributes for `moral_graph`, nor before 3.7 for `reverse`
+    if name not in {"moral_graph", "reverse"} or func.preserve_node_attrs:
         nx.pagerank(args[0], backend="graphblas")  # caches a conversion without the attributes
         got = Dispatcher.convert_to_nx(func(*args, backend="graphblas"))
         assert nx.utils.graphs_equal(got, expected)
-        native = args
     native = [
         (
             (DiGraph if arg.is_directed() else Graph).from_networkx(arg, node_attrs=True)
             if isinstance(arg, nx.Graph)
             else arg
         )
-        for arg in native
+        for arg in args
     ]
     assert nx.utils.graphs_equal(func(*native).to_networkx(), expected)
 
