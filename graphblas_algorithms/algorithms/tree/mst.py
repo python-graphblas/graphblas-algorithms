@@ -57,22 +57,30 @@ def minimum_spanning_forests(G, groups, *, ignore_nan=False):
     members = Matrix.from_coo(group, node, np.arange(len(node)), nrows=groups.nrows, ncols=n)
     sizes = np.bincount(group, minlength=groups.nrows)
     first = np.r_[0, np.cumsum(sizes)]
-    pairs = np.r_[0, np.cumsum(sizes**2)]
+    # Small groups are searched together, by a mask with an entry for each pair of members. That
+    # takes too much memory for a large group, which counts as past the limit to be left alone.
+    limit = 2**21
+    alone = sizes > 2**8
+    cost = np.r_[0, np.cumsum(np.where(alone, limit + 1, sizes**2))]
     found = []
     start = 0
     while start < groups.nrows:
-        # As many groups as have some millions of pairs of members, which bounds the memory.
-        stop = max(start + 1, int(np.searchsorted(pairs, pairs[start] + 2**23, "right")) - 1)
+        stop = max(start + 1, int(np.searchsorted(cost, cost[start] + limit, "right")) - 1)
         lo, hi = first[start], first[stop]
         count = hi - lo
-        peers = members[group[lo:hi], :].new()
-        picks = Matrix.from_coo(np.arange(count), node[lo:hi], True, nrows=count, ncols=n)
-        ranks = any_second(picks @ R).new(mask=peers.S)
-        us, _, rank = ranks.to_coo()
-        vs = binary.second(ranks & peers).new().to_coo()[2] - lo
-        once = us < vs
-        us, vs = us[once].astype(np.int64), vs[once]
-        chosen = _forest(us, vs, rank[once], count)
+        ids = node[lo:hi]
+        if alone[start]:
+            us, vs, rank = select.triu(R[ids, ids].new()).new().to_coo()
+            us, vs = us.astype(np.int64), vs.astype(np.int64)
+        else:
+            peers = members[group[lo:hi], :].new()
+            picks = Matrix.from_coo(np.arange(count), ids, True, nrows=count, ncols=n)
+            ranks = any_second(picks @ R).new(mask=peers.S)
+            us, _, rank = ranks.to_coo()
+            vs = binary.second(ranks & peers).new().to_coo()[2] - lo
+            once = us < vs
+            us, vs, rank = us[once].astype(np.int64), vs[once], rank[once]
+        chosen = _forest(us, vs, rank, count)
         found.append((us[chosen] + lo, vs[chosen] + lo))
         start = stop
     us, vs = np.hstack(found) if found else np.empty((2, 0), np.int64)
@@ -108,15 +116,17 @@ def _ranked_edges(G, ignore_nan, *, maximum=False):
     """The two ends of each edge but self-loops, and its place in the order to prefer them."""
     if G.is_directed():
         raise TypeError("Expected an undirected graph; got a directed one")
-    rows, cols, weights = select.triu(G._A, 1).new().to_coo()
+    rows, cols, weights = select.triu(G._A).new().to_coo()
     if weights.dtype.kind == "c":
         raise TypeError("Complex edge weights have no order")
+    keep = rows != cols
     if weights.dtype.kind == "f" and (nan := np.isnan(weights)).any():
         if not ignore_nan:
             first = nan.argmax()
             u, v = G.list_to_keys([int(rows[first]), int(cols[first])])
             raise ValueError(f"NaN found as an edge weight. Edge {(u, v)}")
-        rows, cols, weights = rows[~nan], cols[~nan], weights[~nan]
+        keep &= ~nan
+    rows, cols, weights = rows[keep], cols[keep], weights[keep]
     # Stable, so that ties go to the first edge in node order on every machine.
     if maximum:
         order = len(weights) - 1 - np.argsort(weights[::-1], kind="stable")[::-1]

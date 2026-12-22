@@ -73,6 +73,15 @@ def test_nan():
     }
 
 
+def test_nan_on_a_self_loop():
+    G = ga.Graph.from_networkx(
+        nx.Graph([(0, 0, {"weight": math.nan}), (0, 1, {"weight": 1.0})]), "weight"
+    )
+    with pytest.raises(ValueError, match=r"Edge \(0, 0"):
+        nx.minimum_spanning_tree(G)
+    assert nx.minimum_spanning_tree(G, ignore_nan=True)._A.nvals == 2
+
+
 def test_errors():
     G = ga.Graph.from_networkx(nx.path_graph(3))
     for func in functions("minimum"):
@@ -137,6 +146,31 @@ def test_a_forest_as_parents():
     assert {node: key[p] for node, p in first.items()} == {3: 3, 1: 3, 2: 1, 0: 2, 4: 4}
     assert {node: key[p] for node, p in second.items()} == {0: 0, 1: 1}
     assert third == {}
+
+
+def test_small_and_large_groups_together():
+    """Those above 256 nodes are searched one at a time, and the others together."""
+    G = nx.gnm_random_graph(700, 2100, seed=1)
+    weights = np.random.default_rng(1).permutation(G.size()).tolist()
+    nx.set_edge_attributes(G, dict(zip(G.edges, weights, strict=True)), "weight")
+    groups = [
+        range(5),
+        range(300),
+        range(0),
+        range(100, 700),
+        range(7),
+        range(0),
+        range(690, 700),
+    ]
+    row = np.repeat(np.arange(len(groups)), list(map(len, groups)))
+    B = Matrix.from_coo(row, np.concatenate(groups).astype(int), True, nrows=7, ncols=700)
+    H = ga.Graph.from_networkx(G, weight="weight")
+    group, node, parent = ga.algorithms.minimum_spanning_forests(H, B).to_coo()
+    for i, nodes in enumerate(groups):
+        edges = (group == i) & (node != parent)
+        ours = {frozenset(edge) for edge in zip(node[edges], parent[edges], strict=True)}
+        expected = nx.minimum_spanning_edges(G.subgraph(nodes), data=False)
+        assert ours == {frozenset(edge) for edge in expected}
 
 
 def test_groups_of_another_shape():
