@@ -13,3 +13,12 @@ def approx(value):
     if isinstance(value, list | tuple):
         return type(value)(map(approx, value))
     return value
+
+
+def outcome(func, *args, **kwargs):
+    """What `func` returns, a mapping as a plain dict, or the type and message of its exception."""
+    try:
+        rv = func(*args, **kwargs)
+    except Exception as exc:
+        return type(exc), str(exc)
+    return dict(rv) if hasattr(rv, "keys") else rv
