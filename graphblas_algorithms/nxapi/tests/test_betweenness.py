@@ -1,6 +1,7 @@
 """Betweenness of nodes and edges by number of edges, against NetworkX."""
 
 import random
+from itertools import combinations
 
 import networkx as nx
 import pytest
@@ -242,3 +243,22 @@ def test_chunksize_bounds_a_batch(batches, name, chunksize, widths):
     getattr(algorithms, name)(to_graph(G), chunksize=chunksize)
     getattr(nxapi, name)(G, chunksize=chunksize)
     assert batches == widths * 2
+
+
+@pytest.mark.parametrize("directed", [False, True])
+def test_an_estimate_from_a_sample_is_right_on_average(directed):
+    """The mean over every sample of 2 of 6 nodes is exact, and no seed can be a lucky one."""
+    G = nx.gnp_random_graph(6, 0.5, seed=2, directed=directed)
+    H = to_graph(G)
+
+    def mean(score, **options):
+        samples = [score(H, sources, **options) for sources in combinations(G, 2)]
+        return sum(sample.to_dense(0) * (6 / 2) for sample in samples) / len(samples)
+
+    shares = mean(algorithms.betweenness_centrality) / (5 * 4)
+    assert_matches(enumerate(shares.tolist()), nx.betweenness_centrality(G))
+    shares = mean(algorithms.betweenness_centrality, endpoints=True) / (6 * 5)
+    assert_matches(enumerate(shares.tolist()), nx.betweenness_centrality(G, endpoints=True))
+    shares = mean(algorithms.edge_betweenness_centrality) / (6 * 5)
+    got = {edge: shares[edge].item() for edge in G.edges}
+    assert_matches(got, nx.edge_betweenness_centrality(G))

@@ -239,12 +239,28 @@ class Dispatcher:
                 "NetworkX divides the paths through a node that is not a target equally among its "
                 "incoming edges, not by the number of paths each carries"
             ),
+            key("test_richclub.py:test_rich_club_zero_division_error"): (
+                "expects a seed whose one random graph has no edge between the two hubs, and that "
+                "seed makes another graph here"
+            ),
             **{
                 key(f"test_structuralholes.py:test_constraint_isolated_node_with_selfloop{name}"): (
                     "a node with no edge but a self-loop is isolated, as NetworkX has it without "
                     "`nodes`"
                 )
                 for name in ["_using_nodes_kwarg", "_weighted_using_nodes_kwarg"]
+            },
+            **{
+                key(f"test_cycles.py:TestMinimumCycleBasis.{name}"): (
+                    "a basis found with this backend's `shortest_path` is as short, but the test "
+                    "expects each cycle from one node on and in one direction"
+                )
+                for name in [
+                    "test_gh6787_and_edge_attribute_names",
+                    "test_petersen_graph",
+                    "test_unweighted_diamond",
+                    "test_weighted_diamond",
+                ]
             },
         }
         if nx.__version__.startswith("3.6"):
