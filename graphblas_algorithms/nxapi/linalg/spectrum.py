@@ -17,24 +17,26 @@ __all__ = [
 def adjacency_spectrum(G, weight="weight"):
     G = to_graph(G, weight=weight)
     check_nodelist(G, None)
-    return linalg.adjacency_spectrum(G, is_weighted=weight is not None)
+    return linalg.adjacency_spectrum(G)
 
 
 def laplacian_spectrum(G, weight="weight"):
     G = to_graph(G, weight=weight)
     check_nodelist(G, None)
-    return linalg.laplacian_spectrum(G, is_weighted=weight is not None)
+    return linalg.laplacian_spectrum(G)
 
 
 def normalized_laplacian_spectrum(G, weight="weight"):
     G = to_graph(G, weight=weight)
     check_nodelist(G, None)
-    return linalg.normalized_laplacian_spectrum(G, is_weighted=weight is not None)
+    return linalg.normalized_laplacian_spectrum(G)
 
 
 def modularity_spectrum(G):
     G = to_graph(G)
     check_nodelist(G, None)
+    if G._A.nvals == 0:  # NetworkX's matrix is all NaN, and SciPy refuses it
+        raise ValueError("array must not contain infs or NaNs")
     return linalg.modularity_spectrum(G)
 
 
