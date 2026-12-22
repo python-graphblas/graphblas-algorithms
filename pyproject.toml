@@ -109,6 +109,7 @@ packages = [
   "graphblas_algorithms.generators",
   "graphblas_algorithms.linalg",
   "graphblas_algorithms.nxapi",
+  "graphblas_algorithms.nxapi.assortativity",
   "graphblas_algorithms.nxapi.bipartite",
   "graphblas_algorithms.nxapi.centrality",
   "graphblas_algorithms.nxapi.community",

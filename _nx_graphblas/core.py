@@ -85,6 +85,11 @@ _USEBOUNDS = (
 
 _CHANGES = "A change to the graph while the result is being read is not noticed."
 
+_CONSTANT_DEGREE = "The result is nan if all edges start, or all end, at nodes of the same degree."
+_ROUNDED_DEGREES = (
+    "With float weights, rounding can make equal weighted degrees count as different."
+)
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
@@ -112,6 +117,12 @@ _ADDITIONAL_DOCS = {
     "closeness_centrality": _NEGATIVE_EDGES,
     "color": "Returns a two-coloring that may differ from NetworkX's.",
     "cut_size": _SUM_OVERFLOW + ".",
+    "degree_assortativity_coefficient": _CONSTANT_DEGREE,
+    "degree_mixing_dict": f"The degrees are in increasing order. {_ROUNDED_DEGREES}",
+    "degree_mixing_matrix": (
+        "Without ``mapping``, the degrees are in increasing order.\n" + _ROUNDED_DEGREES
+    ),
+    "degree_pearson_correlation_coefficient": _CONSTANT_DEGREE,
     "diameter": _USEBOUNDS,
     "edge_betweenness_centrality": (
         "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX.\n"
@@ -140,6 +151,7 @@ _ADDITIONAL_DOCS = {
         'iteration does not converge. `method="svd"` is left to NetworkX.'
     ),
     "negative_edge_cycle": _PATH_OVERFLOW,
+    "node_degree_xy": f"The pairs are in increasing order. {_ROUNDED_DEGREES}",
     "periphery": _USEBOUNDS,
     "radius": _USEBOUNDS,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,

@@ -70,6 +70,16 @@ def _is_graph(obj):
 
 class Dispatcher:
     # Begin auto-generated code: dispatch
+    mod = nxapi.assortativity
+    # =======================
+    average_degree_connectivity = mod.connectivity.average_degree_connectivity
+    degree_assortativity_coefficient = mod.correlation.degree_assortativity_coefficient
+    degree_pearson_correlation_coefficient = mod.correlation.degree_pearson_correlation_coefficient
+    degree_mixing_dict = mod.mixing.degree_mixing_dict
+    degree_mixing_matrix = mod.mixing.degree_mixing_matrix
+    average_neighbor_degree = mod.neighbor_degree.average_neighbor_degree
+    node_degree_xy = mod.pairs.node_degree_xy
+
     mod = nxapi.bipartite
     # ===================
     color = mod.basic.color
@@ -445,6 +455,10 @@ class Dispatcher:
             return (testname, frozenset({filename}))
 
         xfail = {
+            key(
+                "test_correlation.py:TestDegreeMixingCorrelation."
+                "test_degree_pearson_assortativity_selfloop_only_graph"
+            ): "returns nan, but without the warning that SciPy gives for a constant input",
             key("test_dag.py:TestDAG.test_topological_sort6"): (
                 "the sort is found at once, so a change to the graph while reading is not noticed"
             ),

@@ -1,4 +1,5 @@
 from . import bipartite, exceptions
+from .assortativity import *
 from .bipartite import is_bipartite
 from .boundary import *
 from .centrality import *
