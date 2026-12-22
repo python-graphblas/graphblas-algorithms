@@ -1,0 +1,95 @@
+"""Reading a backend graph as NetworkX code reads a NetworkX graph."""
+
+import pickle
+
+import networkx as nx
+import pytest
+
+from graphblas_algorithms.classes import DiGraph, Graph
+
+
+@pytest.fixture(params=["graph", "digraph", "weighted graph", "weighted digraph"])
+def pair(request):
+    """A backend graph and the same graph in NetworkX, nodes and neighbors in the same order."""
+    directed = request.param.endswith("digraph")
+    G = nx.gnp_random_graph(8, 0.4, seed=5, directed=directed)
+    G.add_edges_from([(3, 3), (6, 6)])
+    G.add_node("alone")
+    weight = None
+    if request.param.startswith("weighted"):
+        weight = "cost"
+        for i, (_u, _v, data) in enumerate(G.edges(data=True)):
+            data["cost"] = i + 0.5
+    H = (DiGraph if directed else Graph).from_networkx(G, weight=weight)
+    return H, H.to_networkx()
+
+
+def plain(result):
+    """`result` as lists, dicts and tuples."""
+    if hasattr(result, "items"):
+        return {key: plain(val) for key, val in result.items()}
+    if hasattr(result, "__iter__") and not isinstance(result, str | tuple):
+        return [plain(val) for val in result]
+    return result
+
+
+READS = {
+    "nodes": lambda G: [G.nodes, G.nodes(data=True), G.nodes[3], 3 in G.nodes, len(G.nodes)],
+    "adj": lambda G: [G.adj, G[3], G[3].get(5), list(G.adjacency()), 5 in G[3], len(G[3])],
+    "edge data": lambda G: [
+        [G[u][v], G.edges[u, v], G.get_edge_data(u, v), G.has_edge(v, u)] for u, v in G.edges
+    ],
+    "edges": lambda G: [G.edges, len(G.edges), G.edges(data=True), G.edges([3, 6], data="cost")],
+    "degree": lambda G: [G.degree, G.degree(weight="cost"), G.degree(3), G.degree([3, "alone"])],
+    "neighbors": lambda G: [sorted(G.neighbors(n)) for n in range(8)],
+    "counts": lambda G: [G.number_of_nodes(), G.number_of_edges(), G.size("cost"), G.order()],
+    "pairs": lambda G: [G.number_of_edges(3, 3), G.number_of_edges("alone", 3), G.has_edge(3, "x")],
+    "nbunch": lambda G: [G.nbunch_iter(), G.nbunch_iter([3, "x"]), G.has_node(3), G.has_node("x")],
+    "functions": lambda G: [nx.density(G), nx.degree_histogram(G)],
+}
+DIRECTED_READS = {
+    "edges": lambda G: [G.in_edges, G.in_edges(3, data=True), G.out_edges, len(G.in_edges)],
+    "degree": lambda G: [G.in_degree, G.out_degree, G.in_degree(3), G.in_degree(weight="cost")],
+    "neighbors": lambda G: [[sorted(G.successors(n)), sorted(G.predecessors(n))] for n in G],
+    "adj": lambda G: [G.succ, G.pred, G.has_successor(3, 5), G.has_predecessor(3, 5)],
+}
+
+
+@pytest.mark.parametrize("read", READS)
+def test_reads(pair, read):
+    H, G = pair
+    assert plain(READS[read](H)) == plain(READS[read](G))
+
+
+@pytest.mark.parametrize("read", DIRECTED_READS)
+def test_directed_reads(pair, read):
+    H, G = pair
+    if G.is_directed():
+        assert plain(DIRECTED_READS[read](H)) == plain(DIRECTED_READS[read](G))
+
+
+def test_absent_nodes(pair):
+    for read in (lambda G: G["x"], lambda G: G[3]["x"], lambda G: G.nodes["x"]):
+        for G in pair:
+            with pytest.raises(KeyError):
+                read(G)
+    for G in pair:
+        with pytest.raises(nx.NetworkXError, match="The node x is not in the"):
+            G.neighbors("x")
+
+
+def test_copies(pair):
+    H, G = pair
+    assert nx.utils.graphs_equal(type(G)(H), G)
+    assert nx.utils.graphs_equal(H.subgraph([3, 5, 6, "x"]).to_networkx(), G.subgraph([3, 5, 6]))
+    assert len(H.subgraph([])) == 0
+    assert plain(pickle.loads(pickle.dumps(H)).edges) == plain(G.edges)  # noqa: S301
+
+
+def test_the_data_is_read_only():
+    G = Graph.from_networkx(nx.path_graph(3))
+    for data in (G.nodes[0], G[0][1]):
+        with pytest.raises(TypeError):
+            data["weight"] = 2
+    with pytest.raises(TypeError):
+        G[0][2] = {}

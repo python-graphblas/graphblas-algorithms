@@ -1,0 +1,77 @@
+"""A graph's matrix in the shape that NetworkX's views and algorithms read: dicts of dicts."""
+
+from bisect import bisect_left
+from collections.abc import Mapping
+from types import MappingProxyType
+
+NO_DATA = MappingProxyType({})
+
+
+class Nodes(Mapping):
+    """The data of each node: none."""
+
+    def __init__(self, key_to_id):
+        self._key_to_id = key_to_id
+
+    def __iter__(self):
+        return iter(self._key_to_id)
+
+    def __len__(self):
+        return len(self._key_to_id)
+
+    def __getitem__(self, node):
+        self._key_to_id[node]  # the KeyError of an absent node
+        return NO_DATA
+
+
+class Adjacency(Nodes):
+    """`{node: {neighbor: edge data}}`, one row of `A` for each node."""
+
+    def __init__(self, G, A):
+        super().__init__(G._key_to_id)
+        self._id_to_key = G.id_to_key
+        self._weight = G._weight
+        self._indptr, self._cols, self._values = A.to_csr()  # sorted by column
+
+    def __getitem__(self, node):
+        i = self._key_to_id[node]
+        return Neighbors(self, int(self._indptr[i]), int(self._indptr[i + 1]))
+
+
+class Neighbors(Mapping):
+    """`{neighbor: edge data}`, the entries `start` to `stop` of an `Adjacency`."""
+
+    __slots__ = ("_adj", "_start", "_stop")
+
+    def __init__(self, adj, start, stop):
+        self._adj = adj
+        self._start = start
+        self._stop = stop
+
+    def __len__(self):
+        return self._stop - self._start
+
+    def __iter__(self):
+        cols = self._adj._cols[self._start : self._stop].tolist()
+        return map(self._adj._id_to_key.__getitem__, cols)
+
+    def __getitem__(self, node):
+        adj = self._adj
+        i = adj._key_to_id[node]
+        k = bisect_left(adj._cols, i, self._start, self._stop)
+        if k == self._stop or adj._cols[k] != i:
+            raise KeyError(node)
+        return NO_DATA if adj._weight is None else {adj._weight: adj._values[k].item()}
+
+    # Mapping's look up each neighbor in turn
+    def items(self):
+        return dict(zip(self, self.values(), strict=True)).items()
+
+    def values(self):
+        weight = self._adj._weight
+        if weight is None:
+            return [NO_DATA] * len(self)
+        return [{weight: val} for val in self._adj._values[self._start : self._stop].tolist()]
+
+    def __repr__(self):
+        return repr(dict(self.items()))

@@ -1,9 +1,11 @@
 import graphblas as gb
+import numpy as np
 from graphblas import Matrix
 
 import graphblas_algorithms as ga
 
 from . import _utils
+from ._adjacency import Adjacency, Nodes
 
 
 def to_undirected_graph(G, weight=None, dtype=None):
@@ -24,6 +26,19 @@ def to_undirected_graph(G, weight=None, dtype=None):
         pass
 
     raise TypeError
+
+
+def _from_networkx(name):
+    """A method of NetworkX's graph classes that needs only what `Graph` defines."""
+
+    def method(self, *args, **kwargs):
+        import networkx as nx
+
+        cls = nx.DiGraph if self.is_directed() else nx.Graph
+        return getattr(cls, name)(self, *args, **kwargs)
+
+    method.__name__ = name
+    return method
 
 
 class Graph:
@@ -106,6 +121,69 @@ class Graph:
     def matrix(self):
         return self._A
 
+    # What NetworkX code reads of a graph. NetworkX's own views and methods, which are used here,
+    # read `_node` and `_adj`.
+    @property
+    def _node(self):
+        return Nodes(self._key_to_id)
+
+    @property
+    def _adj(self):
+        return self._cacheit("adjacency", lambda: Adjacency(self, self._A))
+
+    @property
+    def nodes(self):
+        from networkx.classes.reportviews import NodeView
+
+        return NodeView(self)
+
+    @property
+    def edges(self):
+        from networkx.classes.reportviews import EdgeView
+
+        return EdgeView(self)
+
+    @property
+    def degree(self):
+        from networkx.classes.reportviews import DegreeView
+
+        return DegreeView(self)
+
+    @property
+    def adj(self):
+        return self._adj
+
+    def __getitem__(self, n):
+        return self._adj[n]
+
+    adjacency = _from_networkx("adjacency")
+    get_edge_data = _from_networkx("get_edge_data")
+    nbunch_iter = _from_networkx("nbunch_iter")
+    neighbors = _from_networkx("neighbors")
+    size = _from_networkx("size")
+
+    def subgraph(self, nodes):
+        """A new graph of the given nodes and the edges between them; NetworkX returns a view."""
+        ids = sorted({self._key_to_id[node] for node in self.nbunch_iter(nodes)})
+        rows = np.array(ids, np.uint64)
+        A = self._A[rows, rows].new()
+        rv = type(self)(A, key_to_id=self.renumber_key_to_id(ids), weight=self._weight)
+        rv.graph.update(self.graph)
+        return rv
+
+    def has_node(self, n):
+        return n in self
+
+    def has_edge(self, u, v):
+        return u in self and v in self and (self._key_to_id[u], self._key_to_id[v]) in self._A
+
+    def number_of_edges(self, u=None, v=None):
+        if u is not None:
+            return int(self.has_edge(u, v))
+        if self.is_directed():
+            return self._A.nvals
+        return (self._A.nvals + self.get_property("diag").nvals) // 2
+
     def __iter__(self):
         return iter(self._key_to_id)
 
@@ -131,9 +209,4 @@ class Graph:
         return False
 
 
-class MultiGraph(Graph):
-    def is_multigraph(self):
-        return True
-
-
-__all__ = ["Graph", "MultiGraph"]
+__all__ = ["Graph"]

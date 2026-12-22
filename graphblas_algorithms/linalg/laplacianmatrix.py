@@ -13,8 +13,6 @@ def _laplacian_helper(G, nodelist=None, is_weighted=False):
     Integers and booleans are added in INT64, as a narrower type could overflow, and `D - A` is
     negative where an unsigned type cannot be.
     """
-    if G.is_multigraph():
-        is_weighted = True  # XXX
     A = G._A
     if nodelist is not None:
         ids = G.list_to_ids(nodelist)
