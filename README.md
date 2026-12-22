@@ -319,6 +319,8 @@ graphblas_algorithms.nxapi
 ├── regular
 │   ├── is_k_regular
 │   └── is_regular
+├── richclub
+│   └── rich_club_coefficient
 ├── shortest_paths
 │   ├── dense
 │   │   ├── floyd_warshall
