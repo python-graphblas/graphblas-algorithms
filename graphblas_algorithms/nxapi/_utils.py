@@ -114,6 +114,13 @@ def unsupported(*parameters):
     return decorator
 
 
+def draw_seed(seed):
+    """A seed for the library, from `seed` as NetworkX takes it: None reads Python's `random`."""
+    from networkx.utils import create_py_random_state
+
+    return create_py_random_state(seed).randrange(2**32)
+
+
 def only_degrees(bound):
     """The `should_run` rule of a function that reads nothing but the nodes' degrees."""
     return "NetworkX has the degrees at hand, as the lengths of dicts"
