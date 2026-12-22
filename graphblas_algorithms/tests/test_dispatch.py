@@ -232,6 +232,8 @@ def test_the_attribute_parameters_are_the_ones_the_signatures_name():
     del expected["maximum_spanning_tree"], expected["minimum_spanning_tree"]
     del expected["is_weighted"]
     expected["get_edge_attributes"] = ("name",)
+    # `partition` names an edge attribute too, and no signature name says so.
+    expected["kruskal_mst_edges"] = ("weight", "partition")
     derived = {
         name: _declared(name).attribute_parameters
         for name in dispatcher_functions()
@@ -380,6 +382,7 @@ KEEPS_NO_DATA = {
     "bfs_tree",
     "complement",
     "condensation",
+    "dfs_tree",
     "difference",
     "intersection",
     "intersection_all",

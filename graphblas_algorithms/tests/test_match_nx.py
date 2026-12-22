@@ -476,6 +476,9 @@ def test_signatures_match_nx():
             )
         ]
         theirs = [(pname, p.kind, p.default) for pname, p in nx_params.items()]
+        if name == "boruvka_mst_edges":
+            # `keys` is for multigraphs, and its default became True in NetworkX 3.7
+            ours, theirs = ([p for p in params if p[0] != "keys"] for params in (ours, theirs))
         if ours != theirs:
             mismatches.append(f"  {name}:\n    networkx: {theirs}\n    ours:     {ours}")
     assert not mismatches, "Signatures differ from NetworkX:\n" + "\n".join(mismatches)
@@ -490,6 +493,7 @@ _RETURNS_GRAPH = [
     "condensation",
     "contracted_edge",
     "contracted_nodes",
+    "dfs_tree",
     "difference",
     "disjoint_union",
     "disjoint_union_all",
