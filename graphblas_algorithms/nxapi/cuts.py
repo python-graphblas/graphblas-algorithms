@@ -42,17 +42,18 @@ def volume(G, S, weight=None):
 
 def _cut_and_volumes(G, S, T, weight):
     """The volumes count a repeated member each time and the cut counts it once, as in NetworkX."""
-    G = to_graph(G, weight=weight)
     T = None if T is None else _counts(G, T)
     return cuts._cut_and_volumes(G, _counts(G, S), T, weight is not None)
 
 
 def normalized_cut_size(G, S, T=None, weight=None):
+    G = to_graph(G, weight=weight)
     cut, volume_S, volume_T = _cut_and_volumes(G, S, T, weight)
     return cut * (1 / volume_S + 1 / volume_T)
 
 
 def conductance(G, S, T=None, weight=None):
+    G = to_graph(G, weight=weight)
     cut, volume_S, volume_T = _cut_and_volumes(G, S, T, weight)
     return cut / min(volume_S, volume_T)
 
