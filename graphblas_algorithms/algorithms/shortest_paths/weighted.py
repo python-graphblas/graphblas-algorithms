@@ -429,19 +429,24 @@ def bellman_ford_path(G, source, target):
 
 
 def negative_edge_cycle(G):
+    """Whether the weights of the edges of some cycle add up to less than 0.
+
+    In an undirected graph an edge can be followed there and back, so any negative edge will do.
+    """
     # TODO: use a heuristic to try to stop early
-    G = without_nan(G)
-    if G.is_directed():
-        deg = "total_degrees-"
-    else:
-        deg = "degrees-"
-    A, degrees, has_negative_diagonal, has_negative_edges = G.get_properties(
-        f"offdiag {deg} has_negative_diagonal has_negative_edges-"
-    )
-    if has_negative_diagonal:
+    G = without_nan_and_inf(G)
+    if G.get_property("has_negative_diagonal"):
         return True
-    if not has_negative_edges:
+    if not G.get_property("has_negative_edges-"):
         return False
+    if not G.is_directed():
+        return True
+    A, degrees = G.get_properties("offdiag total_degrees-")
+    if G.get_property("min_element-").get() == -np.inf:
+        # A length of -inf gets no shorter. This weight is less than the others can make up for.
+        others = unary.abs(select.valuegt(A, -np.inf)).new().reduce_scalar().get(0)
+        A = A.dup()
+        A(select.valueeq(A, -np.inf).new().S) << -2 * others - 1
     dtype = _length_dtype(G, A)
     n = A.nrows
     # Begin from every node that has edges
