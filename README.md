@@ -43,28 +43,23 @@ sparse array, and `adjacency_matrix`, `laplacian_matrix`, `normalized_laplacian_
 
 ## Basic Usage
 
-First, create a GraphBLAS Matrix.
-
-```python
-import graphblas as gb
-
-M = gb.Matrix.from_coo(
-  [0, 0, 1, 2, 2, 3],
-  [1, 3, 0, 0, 1, 2],
-  [1., 2., 3., 4., 5., 6.],
-  nrows=4, ncols=4, dtype='float32'
-)
-```
-
-Next wrap the Matrix as a `ga.DiGraph`, or as a `ga.Graph` if it is symmetric.
+Build a graph from arrays of edges.
 
 ```python
 import graphblas_algorithms as ga
 
-G = ga.DiGraph(M)
+source = [0, 0, 1, 2, 2, 3]
+target = [1, 3, 0, 0, 1, 2]
+weight = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+G = ga.DiGraph.from_coo(source, target, weight)
 ```
 
-Finally call an algorithm.
+Use `ga.Graph` for an undirected graph, and give each edge once. If you already have a square
+[`gb.Matrix`](https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html),
+`ga.DiGraph(M)` wraps it without a copy, `M[i, j]` being the edge from `i` to `j`. `ga.Graph(M)`
+does too, and needs a symmetric matrix.
+
+Then call an algorithm.
 
 ```python
 hubs, authorities = ga.hits(G)
