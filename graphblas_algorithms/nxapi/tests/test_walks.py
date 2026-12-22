@@ -47,6 +47,13 @@ def test_errors_match_networkx(G, length):
     assert str(ours.value) == str(theirs.value)
 
 
+@pytest.mark.parametrize("length", [0.0, 2.0, 2.5])
+def test_a_length_that_is_not_an_integer(length):
+    for backend in ("networkx", "graphblas"):
+        with pytest.raises(ValueError, match="nteger|Inexact"):
+            nx.number_of_walks(nx.empty_graph(2), length, backend=backend)
+
+
 def test_the_library_returns_a_matrix_of_the_walks_there_are():
     G = ga.DiGraph.from_networkx(GRAPHS["no cycle"])
     assert ga.number_of_walks(G, 2).nvals == 1
