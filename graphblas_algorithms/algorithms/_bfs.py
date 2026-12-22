@@ -22,7 +22,8 @@ _NODES_COPIED = 2**12
 # a few hundred nodes besides, so the loop always gets to find the first `_SCIPY_FROM`.
 _SCIPY_SEARCHES = 32
 _SCIPY_FROM = 512
-# A walk that finds so many nodes in fewer levels than this, as in a random graph, is nearly over.
+# The walk of a random graph or a balanced tree ends within some 25 levels. It is nearly over once
+# it has found so many nodes, and SciPy would start again. So only a deeper walk goes there.
 _SCIPY_DEPTH = 50
 # Above this share of the nodes, each unreached node looks for a parent in the frontier ("pull"),
 # instead of each frontier node visiting its neighbors ("push").
