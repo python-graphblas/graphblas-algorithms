@@ -265,6 +265,19 @@ def test_a_call_naming_weight_reads_no_values_from_a_graph_converted_for_another
     assert _agrees(got, expected), f"{got} against {expected}"
 
 
+@pytest.mark.parametrize(
+    "view",
+    [nx.subgraph_view, lambda G: G.subgraph([0, 1, 2]), lambda G: G.reverse(copy=False)],
+    ids=["subgraph_view", "subgraph", "reverse"],
+)
+def test_a_view_is_converted_again_after_the_graph_under_it_changes(view):
+    G = nx.DiGraph([(0, 1), (1, 2)])
+    V = view(G)
+    assert nx.overall_reciprocity(V, backend="graphblas") == 0
+    G.add_edge(1, 0)
+    assert nx.overall_reciprocity(V, backend="graphblas") == pytest.approx(2 / 3)
+
+
 def test_reverse_keeps_the_data_after_a_conversion_that_carried_none():
     """NetworkX 3.6.1 asks for no edge data on `reverse`, so a structural conversion is served."""
 
