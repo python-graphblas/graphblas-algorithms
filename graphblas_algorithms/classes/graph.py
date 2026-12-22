@@ -103,7 +103,8 @@ class Graph:
     ):
         """Wrap a square adjacency Matrix: `A[i, j]` is the edge i -> j.
 
-        The graph holds the Matrix itself, not a copy, if its values are weights.
+        If its values are weights, the graph holds the Matrix itself, not a copy. If not, it may
+        hold another, and then a later change to yours does not reach the graph.
 
         The Matrix of an undirected graph must be symmetric, up to rounding if its values are
         weights. This is checked once, in about the time it takes to transpose it;
@@ -114,7 +115,7 @@ class Graph:
         row; give either. With neither, a node's label is its row number. The nodes of the graph are
         in the order of the rows, whatever the order of `key_to_id`.
 
-        What is computed from the Matrix is kept for later calls, so call `clear_cache` after
+        What is computed from `G.matrix` is kept for later calls, so call `clear_cache` after
         changing its entries. Do not change its size.
 
         `weight` names the edge attribute the values are. A call that asks for that attribute
@@ -189,7 +190,7 @@ class Graph:
         return f"{type(self).__name__}{named} with {nodes} nodes and {edges} edges"
 
     def clear_cache(self):
-        """Forget what was computed from the Matrix, as after changing it."""
+        """Forget what was computed from `G.matrix`, as after changing its entries."""
         self._cache = {}
 
     from_networkx = classmethod(_utils.from_networkx)
