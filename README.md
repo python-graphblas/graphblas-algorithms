@@ -164,6 +164,10 @@ graphblas_algorithms.nxapi
 ├── boundary
 │   ├── edge_boundary
 │   └── node_boundary
+├── bridges
+│   ├── bridges
+│   ├── has_bridges
+│   └── local_bridges
 ├── centrality
 │   ├── betweenness
 │   │   ├── betweenness_centrality
@@ -210,6 +214,11 @@ graphblas_algorithms.nxapi
 │   │   ├── attracting_components
 │   │   ├── is_attracting_component
 │   │   └── number_attracting_components
+│   ├── biconnected
+│   │   ├── articulation_points
+│   │   ├── biconnected_component_edges
+│   │   ├── biconnected_components
+│   │   └── is_biconnected
 │   ├── connected
 │   │   ├── connected_components
 │   │   ├── is_connected
