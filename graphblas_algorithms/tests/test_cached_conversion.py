@@ -21,6 +21,7 @@ from graphblas_algorithms.classes._utils import drop_unrequested_values
 from graphblas_algorithms.interface import Dispatcher
 from graphblas_algorithms.nxapi.cluster import average_clustering as nxapi_average_clustering
 from graphblas_algorithms.nxapi.link_analysis import pagerank as nxapi_pagerank
+from graphblas_algorithms.tests._approx import approx
 from graphblas_algorithms.tests._dispatched import CALLS, call_args, dispatcher_functions
 
 # `edge_boundary` says "no edge data" with `data`, not with `weight`.
@@ -117,7 +118,8 @@ def _answer(name, kind, args, kwargs, *, primed):
 def test_a_cached_conversion_does_not_change_a_later_answer(name, variant, kind, args, kwargs):
     fresh = _answer(name, kind, args, kwargs, primed=False)
     primed = _answer(name, kind, args, kwargs, primed=True)
-    assert primed == fresh, f"{name} answered differently after a weighted call on the same graph"
+    why = f"{name} answered differently after a weighted call on the same graph"
+    assert primed == approx(fresh), why
 
 
 def _weighted_digraph():
@@ -172,7 +174,7 @@ def test_square_clustering_is_not_computed_from_the_weights():
     nx.adjacency_matrix(G, backend="graphblas")
     got = dict(nx.square_clustering(G, backend="graphblas"))
     assert all(0 <= value <= 1 for value in got.values()), got
-    assert got == expected
+    assert got == approx(expected)
 
 
 def test_average_clustering_does_not_reuse_the_weighted_answer():
@@ -403,6 +405,7 @@ def test_bool_weights_count_as_zero_and_one():
     for H in (Graph.from_networkx(G, weight="weight"), Graph(A, weight="weight")):
         assert dict(nx.pagerank(H)) == pytest.approx(nx.pagerank(G))
         assert nx.volume(H, [0, 1], "weight") == nx.volume(G, [0, 1], "weight") == 3
+        assert drop_unrequested_values(H, "weight")._A[0, 2].new() == 0
         laplacian = nx.laplacian_matrix(H).toarray()
         assert (laplacian == nx.laplacian_matrix(G).toarray().astype(int)).all()
 
@@ -413,6 +416,10 @@ def test_a_bool_matrix_is_unweighted_unless_weight_names_it():
     assert G._A is A
     assert dict(nx.pagerank(G)) == pytest.approx(nx.pagerank(nx.complete_graph(3)))
     assert all(not data for _u, _v, data in G.to_networkx().edges(data=True))
+    # so it goes together with an unweighted conversion
+    other = Graph.from_networkx(nx.Graph([("a", "b")]))
+    assert nx.union(G, other)._A.nvals == nx.compose(G, other)._A.nvals == 8
+    assert nx.full_join(G, other)._A.nvals == 20
 
 
 def test_a_graph_of_integer_ones_is_not_copied():

@@ -101,7 +101,13 @@ def from_networkx(cls, G, weight=None, dtype=None):
         A = gb.io.from_networkx(G, nodelist=key_to_id, weight=weight, dtype=dtype)
     else:
         A = Matrix(dtype if dtype is not None else float)
-    return cls(A, key_to_id=key_to_id, weight=weight)
+    rv = cls(A, key_to_id=key_to_id, weight=weight)
+    if G.is_directed() and not rv.is_directed():
+        raise TypeError(
+            f"{cls.__name__} is undirected and the given graph is directed: use "
+            "DiGraph.from_networkx, or pass nx.Graph(G) to ignore the directions"
+        )
+    return rv
 
 
 ##############
