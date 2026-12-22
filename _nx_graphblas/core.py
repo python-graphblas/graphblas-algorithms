@@ -85,13 +85,14 @@ _ADDITIONAL_DOCS = {
     "betweenness_centrality": "``weight`` is not supported.",
     "betweenness_centrality_subset": "``weight`` is not supported.",
     "bfs_edges": (
-        "A breadth-first tree that may differ from NetworkX's, as may the order: a node's parent\n"
-        "is its neighbor on the level above first in node order, and each level comes by parent,\n"
-        "then child, in node order. `sort_neighbors` is left to NetworkX."
+        "Where a node could have several parents, the first of them in node order is used, so the\n"
+        "tree and the order of its edges may differ from NetworkX's. With ``sort_neighbors`` both\n"
+        "are the same as NetworkX's, but the search is slower."
     ),
+    "bfs_layers": "The nodes of a layer may come in another order than NetworkX's.",
     "bfs_successors": (
-        "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
-        "`sort_neighbors` is left to NetworkX."
+        "The children are those of the ``bfs_edges`` tree, which may differ from NetworkX's\n"
+        "unless ``sort_neighbors`` is given."
     ),
     "bipartite_average_clustering": "Directed graphs are not supported.",
     "butterflies": "Self-loops are ignored.",
