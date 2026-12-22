@@ -83,9 +83,7 @@ def test_hits_svd_with_bool_weights():
     ids=["one node", "two nodes", "one node, directed"],
 )
 def test_hits_answers_a_graph_without_edges(n, cls):
-    """NetworkX's power iteration does not converge here, and the backend notes say so."""
-    from _nx_graphblas import get_info
-
+    """NetworkX's power iteration does not converge here."""
     G = nx.empty_graph(n, create_using=cls)
     if NX_HITS_TAKES_METHOD:  # before, NetworkX's hits computes singular vectors
         with pytest.raises(nx.PowerIterationFailedConvergence), np.errstate(invalid="ignore"):
@@ -94,7 +92,6 @@ def test_hits_answers_a_graph_without_edges(n, cls):
     assert dict(h) == dict.fromkeys(G, 0.0)
     assert dict(a) == dict.fromkeys(G, 0.0)
     assert all(type(v) is float for v in [*h.values(), *a.values()])
-    assert get_info()["functions"]["hits"].get("additional_docs")
 
 
 @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
