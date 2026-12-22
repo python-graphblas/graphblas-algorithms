@@ -5,6 +5,9 @@ except ImportError:
     class AmbiguousSolution(Exception):
         pass
 
+    class ExceededMaxIterations(Exception):
+        pass
+
     class NetworkXAlgorithmError(Exception):
         pass
 
@@ -38,6 +41,7 @@ except ImportError:
 else:
     from networkx import (
         AmbiguousSolution,
+        ExceededMaxIterations,
         NetworkXAlgorithmError,
         NetworkXError,
         NetworkXException,
