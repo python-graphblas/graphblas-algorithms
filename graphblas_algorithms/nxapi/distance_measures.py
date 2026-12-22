@@ -1,5 +1,7 @@
 import math
 
+from graphblas import select
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import Graph, to_undirected_graph
@@ -114,9 +116,11 @@ def _needs_positive_weights(bound):
         weights = G._A.to_coo(rows=False, columns=False)[2].tolist()
     else:
         weights = [data.get(weight, 1) for *_, data in G.edges(data=True)]
+    # Of a resistance of 0, NetworkX's error is raised below. A conductance of 0 is as no edge, but
+    # NetworkX has numbers for its own graphs even if they are not connected without that edge.
+    zero = bound["invert_weight"] or isinstance(G, Graph)
     try:
-        # Of a resistance of 0, NetworkX's error is raised below.
-        usable = all(0 < w < math.inf or bound["invert_weight"] and w == 0 for w in weights)
+        usable = all(0 < w < math.inf or zero and w == 0 for w in weights)
     except TypeError:  # complex numbers have no order
         usable = False
     if usable:
@@ -130,6 +134,8 @@ def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=Tr
     G = to_undirected_graph(G, weight=weight)
     if len(G) == 0:
         raise NetworkXError("Graph G must contain at least one node.")
+    if weight is not None and not invert_weight:
+        G = G._of(select.valuene(G._A, 0).new(), weight, G._key_to_id)
     if not algorithms.is_connected(G):
         raise NetworkXError("Graph G must be strongly connected.")
     if nodeA is not None and nodeA not in G:

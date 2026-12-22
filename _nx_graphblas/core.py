@@ -16,6 +16,7 @@ _BACKEND_METHODS = {"convert_from_nx", "convert_to_nx", "on_start_tests", "can_r
 _NOT_EXTRA = {
     ("adjacency_matrix", "format"),
     ("closeness_centrality", "sp"),
+    ("from_numpy_array", "nonedge"),
     ("hits", "method"),
     ("rich_club_coefficient", "n_samples"),
 }
@@ -47,6 +48,7 @@ _POSITIVE_CYCLES = (
     "With ``weight``, every cycle needs a positive total weight, so an undirected graph needs "
     "positive weights."
 )
+_SMALL_K = "``k`` can be at most 2, or 1 in a directed graph."
 _NO_WEIGHTED_NX = "Weighted NetworkX graphs are not supported."
 _NO_NODE_DATA = "NetworkX graphs with node data are not supported."
 _EDGE_DATA = "Edge data, if any, must be one numeric attribute, present on every edge."
@@ -56,7 +58,7 @@ _WITH_DATA = "With ``data``, edge data must be one numeric attribute, present on
 _NEGATIVE = "Directed graphs may have negative weights, but not negative cycles."
 _NEGATIVE_VALUES = "With negative weights, values may differ from NetworkX's."
 _LOOPS_IGNORED = "Self-loops are ignored."
-_OTHER_SEED = "The same ``seed`` gives different results from NetworkX's."
+_OTHER_SEED = "With the same ``seed``, results may differ from NetworkX's."
 _NODES = "values may differ from NetworkX's, which can depend on whether ``nodes`` is given."
 _ORDER = "Results may be in a different order from NetworkX's."
 _ROUNDED = "With float weights, degrees that differ only by rounding may be counted apart."
@@ -85,6 +87,12 @@ def _join(*notes):
     return "\n\n".join(notes)
 
 
+_MAKES_A_GRAPH = (
+    "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph. Edge values "
+    "must be numbers."
+)
+
+
 _CONTRACTED = _join(
     _EDGE_DATA,
     "``copy=False`` is not supported.",
@@ -102,6 +110,7 @@ _ADDITIONAL_DOCS = {
     "all_pairs_dijkstra_path": _join(_ONE_PATH, _NEGATIVE),
     "all_pairs_dijkstra_path_length": _NEGATIVE,
     "all_pairs_shortest_path": _ONE_PATH,
+    "approximate_diameter": "With the same ``seed``, the result may differ from NetworkX's.",
     "articulation_points": _ORDER,
     "asyn_lpa_communities": _join(
         "Directed graphs and negative weights are not supported.", _OTHER_SEED
@@ -186,23 +195,35 @@ _ADDITIONAL_DOCS = {
     "floyd_warshall_predecessor_and_distance": (
         "Among several shortest paths, the one the predecessors follow may differ from NetworkX's."
     ),
+    "from_biadjacency_matrix": _MAKES_A_GRAPH,
+    "from_numpy_array": _MAKES_A_GRAPH,
+    "from_pandas_edgelist": _join(_MAKES_A_GRAPH, "Several edge attributes are not supported."),
+    "from_scipy_sparse_array": _MAKES_A_GRAPH,
     "full_join": _join(
         _EDGE_DATA, "If either graph has edge data, all edges without it get the value 1."
+    ),
+    "generic_bfs_edges": (
+        "Without ``neighbors``, the tree and the order of its edges may differ from NetworkX's."
     ),
     "generic_weighted_projected_graph": "``weight_function`` is not supported.",
     "get_edge_attributes": _EDGE_DATA,
     "global_reaching_centrality": _UNWEIGHTED,
-    "greedy_color": (
-        'Only ``"largest_first"`` and ``"random_sequential"`` are supported, and not '
-        "``interchange``. In a directed graph, nodes with an edge either way get different colors."
+    "greedy_color": _join(
+        '``strategy`` must be ``"largest_first"`` or ``"random_sequential"``, and '
+        "``interchange=True`` is not supported.",
+        "In a directed graph, nodes joined by an edge always get different colors. In NetworkX "
+        "they may share one.",
     ),
     "harmonic_centrality": _NEGATIVE,
     "harmonic_diameter": _NEGATIVE,
+    "incidence_matrix": "NetworkX graphs without ``edgelist`` are not supported.",
     "isolates": _ORDER,
     "johnson": _ONE_PATH,
     "k_core": _EDGE_DATA,
     "k_corona": _EDGE_DATA,
     "k_crust": _EDGE_DATA,
+    "k_edge_components": _SMALL_K,
+    "k_edge_subgraphs": _SMALL_K,
     "k_shell": _EDGE_DATA,
     "k_truss": _EDGE_DATA,
     "kosaraju_strongly_connected_components": _join("``source`` is not supported.", _ORDER),
@@ -241,7 +262,7 @@ _ADDITIONAL_DOCS = {
     "relabel_nodes": (
         "When the mapping merges nodes, a merged edge may keep other data than in NetworkX."
     ),
-    "resistance_distance": "Weights must be positive.",
+    "resistance_distance": "Negative weights are not supported.",
     "rich_club_coefficient": "With the same ``seed``, normalized values differ from NetworkX's.",
     "robins_alexander_clustering": _join(_UNDIRECTED, _LOOPS_IGNORED),
     "shortest_path": _join(_ONE_PATH, _NEGATIVE),
@@ -269,6 +290,10 @@ _ADDITIONAL_DOCS = {
     ),
     "union": _join(_EDGE_DATA, _BARE_EDGES),
     "union_all": _join(_EDGE_DATA, _BARE_EDGES),
+    "voronoi_cells": _join(
+        "A node equally far from several centers may be in another cell than in NetworkX.",
+        _NEGATIVE,
+    ),
     "weighted_projected_graph": _NO_NODE_DATA,
     "wiener_index": _NEGATIVE,
     "all_pairs_all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),

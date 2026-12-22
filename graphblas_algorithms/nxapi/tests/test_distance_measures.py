@@ -612,3 +612,40 @@ def test_resistance_distance_declines_what_is_no_resistance(bad):
         with pytest.raises(NotImplementedError):
             nx.resistance_distance(graph, 0, 1, weight="weight", backend="graphblas")
         assert nx.resistance_distance(graph, 0, 1, backend="graphblas") == approx(2 / 3)
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_approximate_diameter(seed):
+    """A bound of the diameter, which nothing more is true of: NetworkX's can be another."""
+    G = nx.gnp_random_graph(12, 0.3, seed=seed, directed=seed % 2 == 1)
+    G.add_weighted_edges_from((u, v, 1 + (u + v) % 7) for u, v in [*G.edges])
+    H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G, weight="weight")
+    try:
+        greatest = nx.diameter(G)
+    except nx.NetworkXError:
+        with pytest.raises(nx.NetworkXError, match="onnected"):
+            nx.approximation.diameter(H)
+        with pytest.raises(ga.exceptions.NoPath):
+            ga.approximate_diameter(H)
+        return
+    bound = nx.approximation.diameter(H, seed=seed)
+    assert type(bound) is int
+    assert greatest / 2 <= bound <= greatest
+    assert nx.approximation.diameter(H, seed=seed) == bound
+    for source in [None, 5]:
+        assert ga.diameter(H) / 2 <= ga.approximate_diameter(H, source) <= ga.diameter(H)
+
+
+def test_resistance_distance_with_a_conductance_of_0():
+    """As without the edge. NetworkX has numbers even if that leaves the graph in two."""
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, 1.0), (1, 2, 2.0), (0, 2, 0.0), (2, 2, 0.0)])
+    H = ga.Graph.from_networkx(G, weight="weight")
+    kwargs = {"weight": "weight", "invert_weight": False}
+    assert nx.resistance_distance(H, 0, 2, **kwargs) == approx(1.5)
+    assert nx.resistance_distance(G, 0, 2, **kwargs, backend="networkx") == approx(1.5)
+    G[0][1]["weight"] = 0.0
+    with pytest.raises(nx.NetworkXError, match="connected"):
+        nx.resistance_distance(ga.Graph.from_networkx(G, weight="weight"), **kwargs)
+    with pytest.raises(NotImplementedError):
+        nx.resistance_distance(G, **kwargs, backend="graphblas")
