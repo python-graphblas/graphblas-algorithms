@@ -42,17 +42,14 @@ _PARAM_DOCS = {
 }
 
 # NetworkX adds integer weights as Python integers; here they are 64-bit (`checked_sum_type`).
-_PATH_OVERFLOW = (
-    "Raises OverflowError rather than add integer weights where the number of nodes times the\n"
-    "heaviest absolute weight reaches 2**62, as a length could then pass 2**63."
-)
 _SUM_OVERFLOW = (
     "Raises OverflowError rather than add integer weights whose absolute values sum to 2**63\n"
     "or more"
 )
 _NEGATIVE_EDGES = (
     "Lengths are Bellman-Ford's, so a negative edge without a negative cycle is answered where\n"
-    'NetworkX\'s Dijkstra raises "Contradictory paths found".'
+    'NetworkX\'s Dijkstra raises "Contradictory paths found". An edge\n'
+    "with a weight of NaN is not used."
 )
 
 _USEBOUNDS = (
@@ -67,16 +64,20 @@ _ISOLATED = (
 
 _CHANGES = "A change to the graph while the result is being read is not noticed."
 
+_CONSTANT_DEGREE = "The result is nan if all edges start, or all end, at nodes of the same degree."
+_ROUNDED_DEGREES = (
+    "With float weights, rounding can make equal weighted degrees count as different."
+)
+
+_ONE_PATH = "Where there are several shortest paths, the one returned may differ from NetworkX's."
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
-    "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
     "average_shortest_path_length": (
         '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\n'
         "Negative edges are allowed when there is no negative cycle."
     ),
-    "bellman_ford_path": _PATH_OVERFLOW,
-    "bellman_ford_path_length": _PATH_OVERFLOW,
     "betweenness_centrality": "``weight`` is not supported.",
     "betweenness_centrality_subset": "``weight`` is not supported.",
     "bfs_edges": (
@@ -117,27 +118,54 @@ _ADDITIONAL_DOCS = {
     ),
     "eulerian_circuit": "Returns a circuit that may differ from NetworkX's.",
     "eulerian_path": "Returns a path that may differ from NetworkX's.",
-    "floyd_warshall": _PATH_OVERFLOW,
-    "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
     "group_closeness_centrality": "``weight`` is not supported.",
     "harmonic_centrality": _NEGATIVE_EDGES,
-    "hits": (
-        "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
-        "iteration does not converge."
-    ),
+    "hits": "On a graph with no edges every score is 0.0, where NetworkX does not converge.",
     "latapy_clustering": "Directed graphs are not supported.",
-    "negative_edge_cycle": _PATH_OVERFLOW,
     "newman_betweenness_centrality": "``weight`` is not supported.",
     "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
     "periphery": _USEBOUNDS,
     "radius": _USEBOUNDS,
     "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
     "robins_alexander_clustering": "Self-loops are ignored. Directed graphs are not supported.",
-    "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "topological_generations": _CHANGES,
     "topological_sort": _CHANGES,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES,
+    "all_pairs_shortest_path": _ONE_PATH,
+    "bfs_labeled_edges": (
+        "The order of the edges, and which of them are tree edges and which forward edges, may\n"
+        "differ from NetworkX's."
+    ),
+    "bfs_tree": (
+        "The tree is the one ``bfs_edges`` gives, which may differ from NetworkX's unless\n"
+        "``sort_neighbors`` is given."
+    ),
+    "edge_bfs": (
+        "The edges may come in another order than NetworkX's, and an edge between two nodes\n"
+        "equally far from ``source`` may be crossed from its other end."
+    ),
+    "kosaraju_strongly_connected_components": "``source`` is not supported.",
+    "predecessor": "The predecessors of a node are listed in node order.",
+    "shortest_path": "``weight`` is not supported.\n" + _ONE_PATH,
+    "single_source_shortest_path": _ONE_PATH,
+    "single_target_shortest_path": _ONE_PATH,
+    "all_pairs_dijkstra_path_length": _NEGATIVE_EDGES,
+    "degree_assortativity_coefficient": _CONSTANT_DEGREE,
+    "degree_mixing_dict": f"The degrees are in increasing order. {_ROUNDED_DEGREES}",
+    "degree_mixing_matrix": (
+        "Without ``mapping``, the degrees are in increasing order.\n" + _ROUNDED_DEGREES
+    ),
+    "degree_pearson_correlation_coefficient": _CONSTANT_DEGREE,
+    "dijkstra_path_length": _NEGATIVE_EDGES,
+    "laplacian_centrality": (
+        "Directed graphs are not supported. With negative weights the values differ from\n"
+        "NetworkX, which takes the absolute value of a weight where it removes an edge."
+    ),
+    "multi_source_dijkstra_path_length": _NEGATIVE_EDGES,
+    "node_degree_xy": f"The pairs are in increasing order. {_ROUNDED_DEGREES}",
+    "simrank_similarity": 'A NetworkX graph with an edge "weight" other than 1 is not supported.',
+    "single_source_dijkstra_path_length": _NEGATIVE_EDGES,
 }
 
 # A graph these names return is rebuilt from one matrix, which holds its values in one type.

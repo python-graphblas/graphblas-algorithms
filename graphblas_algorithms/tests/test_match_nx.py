@@ -503,6 +503,7 @@ def test_signatures_match_nx():
 
 # Every name whose answer is a graph, checked against NetworkX below.
 _RETURNS_GRAPH = [
+    "bfs_tree",
     "complement",
     "compose",
     "difference",
@@ -515,6 +516,8 @@ _RETURNS_GRAPH = [
     "k_crust",
     "k_shell",
     "k_truss",
+    "maximum_spanning_tree",
+    "minimum_spanning_tree",
     "reverse",
     "symmetric_difference",
     "union",

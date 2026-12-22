@@ -7,3 +7,4 @@ from .group import *
 from .harmonic import *
 from .katz import *
 from .load import *
+from .laplacian import *
