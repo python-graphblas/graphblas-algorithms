@@ -79,6 +79,7 @@ def test_clear_cache():
 
 def test_a_graph_pickled_by_an_old_release():
     G = DiGraph(Matrix.from_dense(dense(True, False), missing_value=0))
-    del G._weight  # which graphs did not have
+    del G._weight, G._node_attrs  # which graphs did not have
     G = pickle.loads(pickle.dumps(G))  # noqa: S301 (its own bytes)
     assert G._weight == "weight"
+    assert G.to_networkx().size("weight") == 11

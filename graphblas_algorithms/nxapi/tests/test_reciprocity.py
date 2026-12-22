@@ -20,15 +20,17 @@ def _with_isolated_node():
     return G
 
 
-@pytest.mark.parametrize("name", ["reciprocity", "overall_reciprocity"])
-@pytest.mark.parametrize(
-    "make",
-    [nx.path_graph, lambda n: Graph.from_networkx(nx.path_graph(n))],
-    ids=["networkx graph", "backend graph"],
-)
-def test_reciprocity_refuses_an_undirected_graph(make, name):
+@pytest.mark.parametrize("edges", [[], [(0, 0)], [(0, 1), (1, 2), (2, 2)]])
+def test_overall_reciprocity_of_an_undirected_graph(edges):
+    G = nx.Graph(edges)
+    for name in ("overall_reciprocity", "reciprocity"):
+        func = getattr(nx, name)
+        assert _outcome(func, Graph.from_networkx(G)) == _outcome(func, G)
+
+
+def test_reciprocity_of_the_nodes_of_an_undirected_graph_is_refused():
     with pytest.raises(nx.NetworkXNotImplemented, match="undirected"):
-        getattr(nxapi, name)(make(3))
+        nxapi.reciprocity(Graph.from_networkx(nx.path_graph(3)), 0)
 
 
 @pytest.mark.parametrize(

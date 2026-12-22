@@ -113,6 +113,7 @@ CALLS = {
     # Unweighted: the complement's new edges would have no weight to carry.
     "complement": ("plain", ()),
     "compose": ("undirected", (SECOND,)),
+    "condensation": ("directed", ()),
     "conductance": ("undirected", ([0, 1], [2, 3])),
     "connected_components": ("undirected", ()),
     "constraint": ("undirected", ()),
@@ -154,6 +155,7 @@ CALLS = {
     # Unweighted: the backend declines a full_join with edge data (NetworkX builds it).
     "full_join": ("plain", (SECOND_DISJOINT,)),
     "generalized_degree": ("undirected", ()),
+    "get_node_attributes": ("undirected", ("colour",)),
     "girth": ("undirected", ()),
     "global_efficiency": ("undirected", ()),
     "global_reaching_centrality": ("directed", ()),
@@ -258,6 +260,7 @@ CALLS = {
     "preferential_attachment": ("undirected", ([(0, 1), (0, 4)],)),
     "radius": ("tournament", ()),
     "reciprocity": ("directed", ()),
+    "remove_node_attributes": ("undirected", ("colour",)),
     "resource_allocation_index": ("undirected", ([(0, 1), (0, 4)],)),
     "rich_club_coefficient": ("undirected", (False,)),  # `normalized=True` is not supported
     # Unweighted: NetworkX 3.6.1 does not ask for `reverse`'s edge data, so a weighted graph
@@ -267,6 +270,7 @@ CALLS = {
     "s_metric": ("undirected", ()),
     "schultz_index": ("undirected", ()),
     "score_sequence": ("tournament", ()),
+    "set_node_attributes": ("undirected", ("red", "colour")),
     "sets": ("cycle", ()),
     "simrank_similarity": ("plain", ()),
     "shortest_path": ("undirected", (0,)),
