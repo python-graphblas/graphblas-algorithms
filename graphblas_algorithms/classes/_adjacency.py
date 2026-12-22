@@ -2,9 +2,24 @@
 
 from bisect import bisect_left
 from collections.abc import Mapping
-from types import MappingProxyType
 
-NO_DATA = MappingProxyType({})
+
+class Data(dict):
+    """The data of a node or an edge, which refuses changes: they would not reach the graph."""
+
+    __slots__ = ()
+
+    def _refuse(self, *args, **kwargs):
+        raise TypeError("a ga.Graph cannot be changed; G.to_networkx() returns a graph that can")
+
+    __setitem__ = __delitem__ = __ior__ = _refuse
+    clear = pop = popitem = setdefault = update = _refuse
+
+    def __reduce__(self):
+        return dict, (dict(self),)  # a copy is an ordinary dict
+
+
+NO_DATA = Data()
 
 
 class Nodes(Mapping):
@@ -25,13 +40,18 @@ class Nodes(Mapping):
 
 
 class Adjacency(Nodes):
-    """`{node: {neighbor: edge data}}`, one row of `A` for each node."""
+    """`{node: {neighbor: edge data}}`, one row of `A` for each node.
+
+    It copies `A`, since reading a row out of a Matrix takes many times longer than out of an array.
+    """
 
     def __init__(self, G, A):
         super().__init__(G._key_to_id)
         self._id_to_key = G.id_to_key
         self._weight = G._weight
         self._indptr, self._cols, self._values = A.to_csr()  # sorted by column
+        if self._weight is None:
+            self._values = None
 
     def __getitem__(self, node):
         i = self._key_to_id[node]
@@ -61,7 +81,7 @@ class Neighbors(Mapping):
         k = bisect_left(adj._cols, i, self._start, self._stop)
         if k == self._stop or adj._cols[k] != i:
             raise KeyError(node)
-        return NO_DATA if adj._weight is None else {adj._weight: adj._values[k].item()}
+        return NO_DATA if adj._weight is None else Data({adj._weight: adj._values[k].item()})
 
     # Mapping's look up each neighbor in turn
     def items(self):
@@ -71,7 +91,7 @@ class Neighbors(Mapping):
         weight = self._adj._weight
         if weight is None:
             return [NO_DATA] * len(self)
-        return [{weight: val} for val in self._adj._values[self._start : self._stop].tolist()]
+        return [Data({weight: val}) for val in self._adj._values[self._start : self._stop].tolist()]
 
     def __repr__(self):
         return repr(dict(self.items()))

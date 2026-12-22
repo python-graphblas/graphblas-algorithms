@@ -77,6 +77,15 @@ class Graph:
         self._cache = {}
 
     # Graphblas-specific methods
+    def __getstate__(self):
+        # The cache can be computed again, and may be several times the size of the graph.
+        return self.__dict__ | {"_cache": {}}
+
+    def __str__(self):
+        named = f" named {self.name!r}" if self.name else ""
+        nodes, edges = self.number_of_nodes(), self.number_of_edges()
+        return f"{type(self).__name__}{named} with {nodes} nodes and {edges} edges"
+
     def clear_cache(self):
         """Forget what was computed from the Matrix, as after changing it."""
         self._cache = {}
@@ -121,8 +130,8 @@ class Graph:
     def matrix(self):
         return self._A
 
-    # What NetworkX code reads of a graph. NetworkX's own views and methods, which are used here,
-    # read `_node` and `_adj`.
+    # What NetworkX code reads of a graph, for walking it node by node: its own views and methods,
+    # which read `_node` and `_adj` and need NetworkX installed.
     @property
     def _node(self):
         return Nodes(self._key_to_id)
@@ -151,6 +160,13 @@ class Graph:
 
     @property
     def adj(self):
+        """`{node: {neighbor: edge data}}`, read-only.
+
+        The first use of this, `G[node]`, `edges`, `degree` or `neighbors` copies the edges into
+        arrays, as large as the matrix, that the graph keeps until `clear_cache()`. A directed
+        graph does so again for `pred`, `in_edges`, `in_degree` and `degree`. To work on a whole
+        graph, use an algorithm or `G.matrix`.
+        """
         return self._adj
 
     def __getitem__(self, n):
@@ -160,11 +176,24 @@ class Graph:
     get_edge_data = _from_networkx("get_edge_data")
     nbunch_iter = _from_networkx("nbunch_iter")
     neighbors = _from_networkx("neighbors")
-    size = _from_networkx("size")
+
+    def size(self, weight=None):
+        if weight is None:
+            return self.number_of_edges()
+        import networkx as nx
+
+        return nx.Graph.size(self, weight)
 
     def subgraph(self, nodes):
-        """A new graph of the given nodes and the edges between them; NetworkX returns a view."""
-        ids = sorted({self._key_to_id[node] for node in self.nbunch_iter(nodes)})
+        """A new graph of the given nodes and the edges between them; NetworkX returns a view.
+
+        `nodes` may be a single node, and those not in the graph are ignored.
+        """
+        if nodes is None:
+            nodes = self
+        elif nodes in self:
+            nodes = [nodes]
+        ids = sorted({self._key_to_id[node] for node in nodes if node in self})
         rows = np.array(ids, np.uint64)
         A = self._A[rows, rows].new()
         rv = type(self)(A, key_to_id=self.renumber_key_to_id(ids), weight=self._weight)

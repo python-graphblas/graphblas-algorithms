@@ -1,6 +1,10 @@
 """Reading a backend graph as NetworkX code reads a NetworkX graph."""
 
+import copy
+import json
 import pickle
+import subprocess
+import sys
 
 import networkx as nx
 import pytest
@@ -86,10 +90,58 @@ def test_copies(pair):
     assert plain(pickle.loads(pickle.dumps(H)).edges) == plain(G.edges)  # noqa: S301
 
 
-def test_the_data_is_read_only():
-    G = Graph.from_networkx(nx.path_graph(3))
-    for data in (G.nodes[0], G[0][1]):
-        with pytest.raises(TypeError):
-            data["weight"] = 2
+def test_the_data_is_read_only(pair):
+    G, _ = pair
+    u, v = next(iter(G.edges))
+    for data in (G.nodes[u], G[u][v], next(iter(G[u].values())), next(iter(G.edges(data=True)))[2]):
+        with pytest.raises(TypeError, match="to_networkx"):
+            data["cost"] = 9
+        with pytest.raises(TypeError, match="to_networkx"):
+            data.update(cost=9)
     with pytest.raises(TypeError):
-        G[0][2] = {}
+        G[u][v] = {}
+
+
+def test_copies_of_the_data_are_ordinary_dicts(pair):
+    G, _ = pair
+    for data in ([d for *_, d in G.edges(data=True)], [d for _, d in G.nodes(data=True)]):
+        for other in (pickle.loads(pickle.dumps(data)), copy.deepcopy(data)):  # noqa: S301
+            assert other == data
+            assert {type(d) for d in other} == {dict}
+        assert json.loads(json.dumps(data)) == data
+        assert type(data[0].copy()) is dict
+
+
+def test_counting_does_not_copy_the_edges(pair):
+    G, H = pair
+    G = G.subgraph(G)
+    assert (G.size(), str(G)) == (H.size(), str(H))
+    assert len(G.subgraph([3, 5])) == 2
+    assert len(G.subgraph(3)) == 1
+    assert G.has_edge(3, 3)
+    assert "adjacency" not in G._cache
+
+
+def test_a_pickle_leaves_the_cache_out(pair):
+    G, _ = pair
+    list(G.edges)
+    assert G._cache
+    assert not pickle.loads(pickle.dumps(G))._cache  # noqa: S301
+    assert not copy.copy(G)._cache
+    assert G._cache
+
+
+def test_what_reads_a_graph_without_networkx():
+    code = """
+import sys
+sys.modules["networkx"] = None  # so that importing it fails
+import graphblas_algorithms as ga
+from graphblas import Matrix
+for cls in [ga.Graph, ga.DiGraph]:
+    G = cls(Matrix.from_coo([0, 1, 1, 2], [1, 0, 2, 1], [1, 1, 2, 2]))
+    assert dict(G[1]) == {0: {"weight": 1}, 2: {"weight": 2}} == G.adj[1]
+    assert G.has_edge(0, 1) and not G.has_edge(0, 2) and 0 in G and list(G) == [0, 1, 2]
+    assert G.size() == G.number_of_edges() == (4 if G.is_directed() else 2)
+    assert len(G.subgraph([0, 1])) == 2 and str(G)
+"""
+    subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603
