@@ -29,7 +29,8 @@ def efficiency(G, u, v):
 def global_efficiency(G):
     """The mean of `1 / d` over the lengths `d` between ordered pairs of distinct nodes.
 
-    A pair with no path adds 0; the integer 0 for a graph of fewer than two nodes.
+    A pair with no path adds 0; the integer 0 for a graph of fewer than two nodes. In a directed
+    graph a path follows the edges, so the two orders of a pair can have different lengths.
     """
     G = as_graph(G)
     n = len(G)

@@ -108,3 +108,15 @@ def test_communities_larger_than_their_dtype_can_count():
     S = Matrix.from_dense(np.ones((300, 1), np.uint8))
     assert ga.algorithms.is_partition(G, S)
     assert ga.algorithms.partition_quality(G, S) == pytest.approx((1, 299 / (300 * 299 / 2)))
+
+
+@pytest.mark.parametrize("name", ONE_SET | TWO_SETS)
+def test_a_list_is_not_a_set(name):
+    with pytest.raises(TypeError, match="Expected a set of nodes as a Vector"):
+        answer((ONE_SET | TWO_SETS)[name], [0, 2])
+
+
+@pytest.mark.parametrize("name", ["is_cover", "is_partition", "modularity", "partition_quality"])
+def test_a_list_of_sets_is_not_a_matrix(name):
+    with pytest.raises(TypeError, match="Expected a node-by-community Matrix"):
+        answer(getattr(ga, name), [[0, 1], [2, 3, 4]])

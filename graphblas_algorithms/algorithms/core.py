@@ -60,7 +60,10 @@ def core_number(G):
 
 
 def onion_layers(G):
-    """The round, from 1, in which peeling the graph core by core removes each node."""
+    """The round, from 1, in which peeling the graph core by core removes each node.
+
+    As for `core_number`, a node's degree in a directed graph counts its edges both in and out.
+    """
     _core, layer = _peel(G)
     return Vector.from_dense(layer, name="onion_layers")
 
