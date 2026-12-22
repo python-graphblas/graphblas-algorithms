@@ -126,6 +126,11 @@ def test_path_lengths_just_below_the_bound_are_networkx_s(name):
 @pytest.mark.parametrize("name", sorted(PATHS))
 @pytest.mark.parametrize("graph", sorted(AT))
 def test_path_lengths_at_the_bound_raise(name, graph):
+    if name == "bellman_ford_path" and graph == "at the bound":
+        # Without negative weights a short search adds Python's integers, which do not wrap
+        want = call(name, AT[graph](), backend="networkx")
+        assert call(name, AT[graph](), backend="graphblas") == want
+        return
     with pytest.raises(OverflowError, match="could make a path length reach 2\\*\\*63"):
         call(name, AT[graph](), backend="graphblas")
     with graphblas_first(), pytest.raises(OverflowError):
@@ -142,10 +147,9 @@ def test_lengths_that_fit_but_whose_sums_would_wrap_raise(name, value):
     Bellman-Ford's `dist + w` wrapped into a negative cycle that is not there, and Floyd-Warshall's
     sum of two lengths did the same.
     """
-    if name == "bellman_ford_path" and value == 2**61:
-        # One weight: the path is found breadth first, adding nothing
-        want = call(name, path(4, [2**61]), backend="networkx")
-        assert call(name, path(4, [2**61]), backend="graphblas") == want
+    if name == "bellman_ford_path":  # as above
+        want = call(name, path(4, [2**61, value]), backend="networkx")
+        assert call(name, path(4, [2**61, value]), backend="graphblas") == want
         return
     with pytest.raises(OverflowError):
         call(name, path(4, [2**61, value]), backend="graphblas")
