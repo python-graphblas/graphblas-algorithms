@@ -150,6 +150,19 @@ dispatch pattern shown above.
 
 ```
 graphblas_algorithms.nxapi
+├── assortativity
+│   ├── connectivity
+│   │   └── average_degree_connectivity
+│   ├── correlation
+│   │   ├── degree_assortativity_coefficient
+│   │   └── degree_pearson_correlation_coefficient
+│   ├── mixing
+│   │   ├── degree_mixing_dict
+│   │   └── degree_mixing_matrix
+│   ├── neighbor_degree
+│   │   └── average_neighbor_degree
+│   └── pairs
+│       └── node_degree_xy
 ├── bipartite
 │   ├── basic
 │   │   ├── color
@@ -197,6 +210,9 @@ graphblas_algorithms.nxapi
 │   │   └── katz_centrality
 │   └── laplacian
 │       └── laplacian_centrality
+├── classes
+│   └── function
+│       └── number_of_selfloops
 ├── cluster
 │   ├── average_clustering
 │   ├── clustering
@@ -269,7 +285,10 @@ graphblas_algorithms.nxapi
 │   ├── is_aperiodic
 │   ├── is_directed_acyclic_graph
 │   ├── topological_generations
-│   └── topological_sort
+│   ├── topological_sort
+│   ├── transitive_closure
+│   ├── transitive_closure_dag
+│   └── transitive_reduction
 ├── distance_measures
 │   ├── center
 │   ├── diameter
@@ -405,6 +424,11 @@ graphblas_algorithms.nxapi
 │   └── edgebfs
 │       └── edge_bfs
 ├── tree
+│   ├── mst
+│   │   ├── maximum_spanning_edges
+│   │   ├── maximum_spanning_tree
+│   │   ├── minimum_spanning_edges
+│   │   └── minimum_spanning_tree
 │   └── recognition
 │       ├── is_arborescence
 │       ├── is_branching

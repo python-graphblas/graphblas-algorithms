@@ -1,12 +1,14 @@
 from itertools import pairwise
 
 import numpy as np
-from graphblas import binary, monoid
+from graphblas import binary, monoid, select, unary
 
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 from graphblas_algorithms.utils import not_implemented_for
 
+from ._utils import adds_bare_edges, should_run
 from .exception import NetworkXError, NetworkXPointlessConcept, NetworkXUnfeasible
 
 # NetworkX keeps `has_cycle` out of its top level.
@@ -19,6 +21,9 @@ __all__ = [
     "is_directed_acyclic_graph",
     "topological_generations",
     "topological_sort",
+    "transitive_closure",
+    "transitive_closure_dag",
+    "transitive_reduction",
 ]
 
 
@@ -115,3 +120,43 @@ def is_aperiodic(G):
     if not algorithms.is_strongly_connected(G):
         raise NetworkXError("Graph is not strongly connected.")
     return algorithms.is_aperiodic(G)
+
+
+def _with_closure(G, R):
+    """`G` with an edge for each entry of `R`, of weight 1 where `G` has none."""
+    A = unary.one[G._A.dtype](R).new(name=R.name)
+    A(binary.second) << G._A
+    rv = type(G)(A, key_to_id=G._key_to_id, weight=G._weight)
+    rv.graph.update(G.graph)
+    return rv
+
+
+@should_run(adds_bare_edges)
+def transitive_closure(G, reflexive=False):
+    G = to_graph(G, weight=PRESERVE)
+    if reflexive not in {None, True, False}:
+        raise NetworkXError("Incorrect value for the parameter `reflexive`")
+    R = algorithms.transitive_closure(G, reflexive=reflexive is True)
+    if reflexive is None:  # no self-loop but those `G` has
+        R = select.offdiag(R).new(name=R.name)
+    return _with_closure(G, R)
+
+
+@should_run(adds_bare_edges)
+@not_implemented_for("undirected")
+def transitive_closure_dag(G, topo_order=None):
+    # `topo_order` saves NetworkX a sort.
+    G = to_directed_graph(G, weight=PRESERVE)
+    if not algorithms.is_acyclic(G):
+        raise NetworkXUnfeasible("Graph contains a cycle.")
+    return _with_closure(G, algorithms.transitive_closure(G))
+
+
+@not_implemented_for("undirected")
+def transitive_reduction(G):
+    G = to_directed_graph(G)
+    try:
+        R = algorithms.transitive_reduction(G)
+    except algorithms.exceptions.Unbounded as e:
+        raise NetworkXError("Directed Acyclic Graph required for transitive_reduction") from e
+    return type(G)(R, key_to_id=G._key_to_id)

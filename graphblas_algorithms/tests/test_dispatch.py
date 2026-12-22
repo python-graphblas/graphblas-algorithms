@@ -223,10 +223,11 @@ def test_the_attribute_parameters_are_the_ones_the_signatures_name():
 
     Two parameters are spelled like one and are not: `descendants_at_distance` counts hops, and
     `edge_boundary`'s `data` is a real bool. `ego_graph`'s `distance` is one NetworkX does not
-    declare.
+    declare. The spanning trees keep all the data, and read a `weight` that names none of it as 1.
     """
     expected = _attribute_parameters_by_signature()
     del expected["descendants_at_distance"], expected["edge_boundary"]
+    del expected["maximum_spanning_tree"], expected["minimum_spanning_tree"]
     derived = {
         name: _declared(name).attribute_parameters
         for name in dispatcher_functions()
@@ -289,15 +290,17 @@ def test_bethe_hessian_matrix_declines_a_weighted_graph():
     weighted = nx.Graph()
     weighted.add_weighted_edges_from([(0, 1, 5.0), (1, 2, 5.0)])
     assert isinstance(Dispatcher.can_run("bethe_hessian_matrix", (weighted,), {}), str)
-    assert Dispatcher.can_run("bethe_hessian_matrix", (nx.path_graph(3),), {}) is True
+    nx.set_edge_attributes(weighted, 1, "weight")  # as good as none
+    assert Dispatcher.can_run("bethe_hessian_matrix", (weighted,), {}) is True
 
 
-def test_bethe_hessian_matrix_declines_a_backend_graph_with_values():
-    G = nx.Graph([(0, 1), (1, 2)])
-    weighted = nx.Graph([(0, 1, {"cost": 2.0}), (1, 2, {"cost": 3.0})])
-    assert Dispatcher.can_run("bethe_hessian_matrix", (Graph.from_networkx(G),), {}) is True
-    backend = Graph.from_networkx(weighted, weight="cost")
-    assert isinstance(Dispatcher.can_run("bethe_hessian_matrix", (backend,), {}), str)
+@pytest.mark.parametrize("name", ["weight", "cost", None])
+def test_bethe_hessian_matrix_serves_a_backend_graph_with_values(name):
+    """It reads its own values if they are the `weight` attribute's, as NetworkX does."""
+    G = nx.Graph([(0, 1, {"weight": 2.0, "cost": 5.0}), (1, 2, {"weight": 3.0, "cost": 7.0})])
+    want = nx.bethe_hessian_matrix(G if name == "weight" else nx.path_graph(3))
+    got = nx.bethe_hessian_matrix(Graph.from_networkx(G, weight=name))
+    np.testing.assert_allclose(got.toarray(), want.toarray())
 
 
 # Graphs carrying data a rebuilt graph would have to keep and a matrix cannot hold.
@@ -328,6 +331,10 @@ def operands(name, build):
     G = build()
     if name in {"moral_graph", "reverse"}:
         return (G.to_directed(),)
+    if name in {"transitive_closure_dag", "transitive_reduction"}:
+        G = G.to_directed()
+        G.remove_edges_from([(u, v) for u, v in G.edges if u > v])
+        return (G,)
     if name in {"disjoint_union", "full_join", "union"}:
         return (G, nx.relabel_nodes(build(), lambda node: f"b{node}"))
     if name in {"compose", "difference", "intersection", "symmetric_difference"}:
@@ -344,7 +351,14 @@ def operands(name, build):
 GRAPH_RETURNING = tuple(
     name for name in sorted(dispatcher_functions()) if _registered_algorithms[name]._returns_graph
 )
-KEEPS_NO_DATA = {"bfs_tree", "complement", "difference", "intersection", "symmetric_difference"}
+KEEPS_NO_DATA = {
+    "bfs_tree",
+    "complement",
+    "difference",
+    "intersection",
+    "symmetric_difference",
+    "transitive_reduction",
+}
 KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA)
 
 
