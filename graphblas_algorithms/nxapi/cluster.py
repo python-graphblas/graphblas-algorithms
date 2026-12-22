@@ -117,8 +117,9 @@ def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
     if len(G) == 0:
         return {}
 
-    # `A @ A` holds 8-byte counts, whatever the type of the edges
-    chunksize = normalize_chunksize(chunksize, len(G) * 8, len(G))
+    # An entry of `A @ A` takes 12 bytes, and the kernel makes a second matrix like it. It was
+    # measured at 24 bytes or more, whatever the type of the edges.
+    chunksize = normalize_chunksize(chunksize, len(G) * 32, len(G))
     ids = G.list_to_ids(keys)
     if chunksize is None:
         result = algorithms.square_clustering(G, ids)
