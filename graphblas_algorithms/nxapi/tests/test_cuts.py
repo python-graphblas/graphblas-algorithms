@@ -208,6 +208,12 @@ def test_an_omitted_second_set_follows_networkx(make, name):
     assert _outcome(func, make(), [0], backend="graphblas", **kwargs) == pytest.approx(expected)
 
 
+def test_cut_size_of_a_digraph_with_an_omitted_second_set():
+    """The complement of S, as NetworkX documents; NetworkX itself raises TypeError."""
+    G = DIRECTED["cycle"]()
+    assert nx.cut_size(G, [0], backend="graphblas") == nx.cut_size(G, [0], [1, 2])
+
+
 def test_edge_expansion_with_an_omitted_second_set_on_a_digraph():
     assert nx.edge_expansion(DIRECTED["path"](), [0], backend="graphblas") == 1.0
     assert nx.edge_expansion(DIRECTED["cycle"](), [0], backend="graphblas") == 2.0
@@ -215,3 +221,21 @@ def test_edge_expansion_with_an_omitted_second_set_on_a_digraph():
     assert nx.edge_expansion(G, [0], weight="weight", backend="graphblas") == 4.0
     with pytest.raises(ZeroDivisionError):
         nx.edge_expansion(DIRECTED["one node"](), [0], backend="graphblas")
+
+
+@pytest.mark.parametrize("create_using", [nx.Graph, nx.DiGraph])
+@pytest.mark.parametrize(
+    ("S", "T"),
+    [([0, 1], None), ([0, 1], [2, 3]), ([0, 1, 2], [1, 2, 3]), ([0, 1, 2, 3], [0, 1, 2, 3])],
+    ids=["T omitted", "disjoint", "overlapping", "every node twice"],
+)
+def test_an_edge_between_two_sets_is_found_once(create_using, S, T):
+    """Node 3 has no edge out in the digraph, and an edge can have both ends in both sets."""
+    G = create_using([(0, 1), (1, 2), (0, 2), (2, 3), (2, 2)])
+    expected = nx.edge_boundary(G, S, T)
+    got = nx.edge_boundary(G, S, T, backend="graphblas")
+    if create_using is nx.Graph:
+        expected, got = (map(frozenset, edges) for edges in (expected, got))
+    assert sorted(map(sorted, got)) == sorted(map(sorted, expected))
+    if T is not None:
+        assert nx.cut_size(G, S, T, backend="graphblas") == nx.cut_size(G, S, T)
