@@ -84,6 +84,7 @@ def gb_info():
 
     from graphblas_algorithms import nxapi  # noqa: F401  (populates sys.modules)
 
+    by_path = {fullname(func): name for name, func in _registered_algorithms.items()}
     rv = {}  # {modulepath: {dispatchname: NameInfo}}
     for modname, module in sys.modules.items():
         cur = {}
@@ -93,7 +94,9 @@ def gb_info():
             if key.startswith("_") or key not in _registered_algorithms or not callable(val):
                 continue
             if getattr(val, "__module__", "").startswith("graphblas_algorithms.nxapi."):
-                cur[key] = NameInfo(key, fullname(val), f"{modname}.{key}")
+                path = fullname(val).replace("graphblas_algorithms.nxapi", "networkx.algorithms", 1)
+                name = by_path.get(path, key)
+                cur[name] = NameInfo(name, fullname(val), f"{modname}.{key}")
         if cur:
             rv[modname] = cur
     return rv

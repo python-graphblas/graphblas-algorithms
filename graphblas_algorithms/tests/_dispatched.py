@@ -89,6 +89,7 @@ CALLS = {
     "bfs_edges": ("undirected", (0,)),
     "bfs_layers": ("undirected", ([0],)),
     "bfs_successors": ("undirected", (0,)),
+    "bipartite_average_clustering": ("cycle", ()),
     "boundary_expansion": ("undirected", ([0, 1],)),
     # The tournament is the kind without an isolated node: eccentricity, and the names read
     # off it, raise on a graph in pieces.
@@ -183,6 +184,7 @@ CALLS = {
     "k_truss": ("undirected", (3,)),
     "katz_centrality": ("undirected", ()),
     "laplacian_matrix": ("undirected", ()),
+    "latapy_clustering": ("cycle", ()),
     "local_efficiency": ("undirected", ()),
     "lowest_common_ancestor": ("dag", (1, 2)),
     "mixing_expansion": ("undirected", ([0, 1], [2, 3])),
@@ -193,6 +195,7 @@ CALLS = {
     "node_boundary": ("undirected", ([0, 1], [2, 3])),
     "node_connected_component": ("undirected", (0,)),
     "node_expansion": ("undirected", ([0, 1],)),
+    "node_redundancy": ("cycle", ()),
     "normalized_cut_size": ("undirected", ([0, 1], [2, 3])),
     "normalized_laplacian_matrix": ("undirected", ()),
     "number_connected_components": ("undirected", ()),

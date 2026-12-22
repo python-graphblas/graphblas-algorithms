@@ -77,8 +77,11 @@ class Dispatcher:
     is_bipartite = mod.basic.is_bipartite
     is_bipartite_node_set = mod.basic.is_bipartite_node_set
     sets = mod.basic.sets
+    bipartite_average_clustering = mod.cluster.average_clustering
     butterflies = mod.cluster.butterflies
+    latapy_clustering = mod.cluster.latapy_clustering
     robins_alexander_clustering = mod.cluster.robins_alexander_clustering
+    node_redundancy = mod.redundancy.node_redundancy
 
     mod = nxapi.boundary
     # ==================

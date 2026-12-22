@@ -4,8 +4,10 @@ from graphblas.dtypes import FP64, INT64
 from graphblas.semiring import plus_first, plus_pair, plus_second
 
 from ..cluster import total_triangles
+from ..exceptions import NotBipartite
+from .basic import is_bipartite
 
-__all__ = ["butterflies", "robins_alexander_clustering"]
+__all__ = ["butterflies", "latapy_clustering", "robins_alexander_clustering"]
 
 # How many paths of two edges to count at once, which bounds the memory
 _BLOCK_SIZE = 2**23
@@ -81,3 +83,43 @@ def robins_alexander_clustering(G):
     for *_, W in _wedges(G):
         n_cycles += binary.times(W & (W - 1)).reduce_scalar(monoid.plus).new().get(0) // 2
     return 4 * n_cycles / n_paths
+
+
+def _shared_neighbors(G, node_ids):
+    """Count the neighbors that each of the nodes shares with every node, itself included.
+
+    Yields `(ids, rows, cols, counts)` for blocks of the nodes, where `ids[rows]` and `cols` are
+    the pairs of nodes with a neighbor in common.
+    """
+    A, degrees = G.get_properties("offdiag degrees-")
+    n_paths = plus_second[INT64](A @ degrees).new().to_dense(0)
+    for block in _blocks(n_paths[node_ids]):
+        ids = node_ids[block]
+        yield ids, *plus_pair(A[ids, :].new() @ A).new().to_coo()
+
+
+def latapy_clustering(G, node_ids=None, *, mode="dot"):
+    """How much the neighbors of a node in a bipartite graph overlap with those of other nodes.
+
+    The mean over the other nodes with a neighbor in common: the number in common over the number
+    in the union ("dot"), or over the smaller ("min") or larger ("max") of the two degrees. It is 0
+    if there are no such nodes. With `node_ids`, the other nodes have no value.
+    """
+    if not is_bipartite(G):
+        raise NotBipartite("Graph is not bipartite")
+    if mode not in {"dot", "min", "max"}:
+        raise ValueError(f'`mode` must be "dot", "min" or "max", not {mode!r}')
+    node_ids = np.arange(len(G)) if node_ids is None else np.unique(node_ids).astype(np.int64)
+    degrees = G.get_property("degrees-").to_dense(0)
+    result = [np.empty(0)]
+    for ids, rows, cols, common in _shared_neighbors(G, node_ids):
+        other = ids[rows] != cols
+        rows, cols, common = rows[other], cols[other], common[other]
+        d1, d2 = degrees[ids[rows]], degrees[cols]
+        if mode == "dot":
+            sizes = d1 + d2 - common
+        else:
+            sizes = np.minimum(d1, d2) if mode == "min" else np.maximum(d1, d2)
+        total = np.bincount(rows, common / sizes, minlength=ids.size)
+        result.append(total / np.maximum(np.bincount(rows, minlength=ids.size), 1))
+    return Vector.from_coo(node_ids, np.concatenate(result), size=len(G), name="latapy_clustering")
