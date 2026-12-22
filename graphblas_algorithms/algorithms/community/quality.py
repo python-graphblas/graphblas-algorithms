@@ -95,11 +95,11 @@ def _memberships(labels):
 def modularity(G, S, *, resolution=1, weighted=True):
     """The modularity of the partition `S`, a node-by-community matrix of ones.
 
-    `S` may also be a Vector with the number of each node's community, such as
-    `label_propagation` or `component_labels` returns.
+    0 or False in the matrix is the same as a missing entry. `S` may also be a Vector with the
+    number of each node's community, such as `label_propagation` or `component_labels` returns.
 
     Edges count by their values if `weighted`, else once each. A graph whose degrees add up to 0
-    has modularity 0. 0 or False in `S` is the same as a missing entry.
+    has modularity 0.
     """
     S = _memberships(S) if output_type(S) is Vector else as_memberships(S)
     A = G._A
