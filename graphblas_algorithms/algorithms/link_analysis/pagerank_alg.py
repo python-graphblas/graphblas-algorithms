@@ -81,9 +81,9 @@ def pagerank(
         alike by default, and `dangling` is `personalization`.
     max_iter : int
     tol : float or None
-        Stop when a step changes the ranks by less than this in total, the sum over all nodes of
-        the absolute change. The result is then within `tol * alpha / (1 - alpha)` of the exact
-        ranks, on a graph of any size. None takes exactly `max_iter` steps.
+        Stop when the absolute changes of all nodes in a step add up to less than this share of the
+        sum of the values, which is 1. The result is then within `tol * alpha / (1 - alpha)` of the
+        exact ranks, on a graph of any size. None takes exactly `max_iter` steps.
     nstart : Vector, optional
         Where to start, such as the ranks from before a small change to the graph. By default
         every node alike.

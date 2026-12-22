@@ -4,12 +4,13 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.utils import normalize_chunksize
 
-from .._utils import partition
-from ..exception import NodeNotFound
+from .._utils import not_one_pair, partition, should_run
+from ..exception import NetworkXNoPath, NodeNotFound
 
 __all__ = [
     "all_pairs_shortest_path",
     "all_pairs_shortest_path_length",
+    "bidirectional_shortest_path",
     "predecessor",
     "single_source_shortest_path",
     "single_source_shortest_path_length",
@@ -68,6 +69,18 @@ def single_target_shortest_path(G, target, cutoff=None):
 
 def all_pairs_shortest_path(G, cutoff=None):
     yield from algorithms.all_pairs_shortest_path(to_graph(G), cutoff)
+
+
+@should_run(not_one_pair)
+def bidirectional_shortest_path(G, source, target):
+    G = to_graph(G)
+    for kind, node in (("Source", source), ("Target", target)):
+        if node not in G:
+            raise NodeNotFound(f"{kind} {node} is not in G")
+    try:
+        return algorithms.bidirectional_shortest_path(G, source, target)
+    except algorithms.exceptions.NoPath as e:
+        raise NetworkXNoPath(*e.args) from e
 
 
 def predecessor(G, source, target=None, cutoff=None, return_seen=None):

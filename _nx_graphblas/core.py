@@ -61,6 +61,8 @@ _SEARCH_TREE = (
 )
 _SEARCH_ORDER = "The order may differ from NetworkX's, unless ``sort_neighbors`` is given."
 _DEPTH_FIRST = "With ``depth_limit``, the nodes that are reached may differ too."
+_NO_REPEATS = "Each path is given once. NetworkX may repeat one if edges have weight 0."
+_PREDECESSORS = "The predecessors of a node may be in a different order from NetworkX's."
 _ONE_PATH = "Among several shortest paths, the one returned may differ from NetworkX's."
 _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may differ from NetworkX's."
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
@@ -82,11 +84,13 @@ def _join(*notes):
 # results that visibly differ. They are reStructuredText, with a blank line between two points.
 # Leave out what NetworkX does too, and what an error message says when it happens.
 _ADDITIONAL_DOCS = {
+    "all_pairs_all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
     "all_pairs_bellman_ford_path": _join(_ONE_PATH, _ORDER),
     "all_pairs_dijkstra": _join(_ONE_PATH, _NEGATIVE, _ORDER),
     "all_pairs_dijkstra_path": _join(_ONE_PATH, _NEGATIVE, _ORDER),
     "all_pairs_dijkstra_path_length": _NEGATIVE,
     "all_pairs_shortest_path": _ONE_PATH,
+    "all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
     "articulation_points": _ORDER,
     "attracting_components": _ORDER,
     "attribute_mixing_matrix": (
@@ -94,7 +98,9 @@ _ADDITIONAL_DOCS = {
     ),
     "average_shortest_path_length": _NEGATIVE,
     "bellman_ford_path": _ONE_PATH,
+    "bellman_ford_predecessor_and_distance": _PREDECESSORS,
     "bethe_hessian_matrix": _NO_WEIGHTED_NX,
+    "bethe_hessian_spectrum": _NO_WEIGHTED_NX,
     "betweenness_centrality": _ZERO_CYCLES,
     "betweenness_centrality_subset": _ZERO_CYCLES,
     "bfs_edges": _SEARCH_TREE,
@@ -107,6 +113,7 @@ _ADDITIONAL_DOCS = {
     "biconnected_component_edges": _EDGE_ORDER,
     "biconnected_components": _ORDER,
     "bidirectional_dijkstra": _join(_ONE_PATH, _NEGATIVE),
+    "bidirectional_shortest_path": _ONE_PATH,
     "bridges": _ORDER,
     "center": _NEGATIVE,
     "closeness_centrality": _NEGATIVE,
@@ -132,6 +139,7 @@ _ADDITIONAL_DOCS = {
     "diameter": _NEGATIVE,
     "dijkstra_path": _join(_ONE_PATH, _NEGATIVE),
     "dijkstra_path_length": _NEGATIVE,
+    "dijkstra_predecessor_and_distance": _join(_PREDECESSORS, _NEGATIVE),
     "lexicographic_product": _join(_NATIVE_DATA, _BARE_EDGES),
     "strong_product": _join(
         _NO_DATA, "``graphblas_algorithms.strong_product`` ignores the weights."
@@ -197,14 +205,19 @@ _ADDITIONAL_DOCS = {
     "node_degree_xy": _ORDER,
     "node_redundancy": _LOOPS_IGNORED,
     "periphery": _NEGATIVE,
-    "predecessor": "The predecessors of a node may be in a different order from NetworkX's.",
+    "predecessor": _PREDECESSORS,
     "radius": _NEGATIVE,
     "reverse": _EDGE_DATA,
+    "relabel_nodes": (
+        "When nodes become one, the last in node order gives an edge its weight. NetworkX goes by "
+        "the order in which edges were added."
+    ),
     "rich_club_coefficient": "A ``seed`` gives different random graphs from NetworkX's.",
     "robins_alexander_clustering": _LOOPS_IGNORED,
     "shortest_path": _join(_ONE_PATH, _NEGATIVE),
     "shortest_path_length": _NEGATIVE,
     "simrank_similarity": _NO_WEIGHTED_NX,
+    "single_source_all_shortest_paths": _join(_ORDER, _NO_REPEATS, _NEGATIVE),
     "single_source_bellman_ford": _ONE_PATH,
     "single_source_bellman_ford_path": _ONE_PATH,
     "single_source_dijkstra": _join(_ONE_PATH, _NEGATIVE),
