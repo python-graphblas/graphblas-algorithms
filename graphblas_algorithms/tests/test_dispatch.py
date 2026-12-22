@@ -115,6 +115,22 @@ def test_a_graph_that_overrides_adjacency_is_refused():
         Dispatcher.convert_from_nx(kcomponents._AntiGraph(nx.path_graph(4)))
 
 
+def test_an_undirected_view_of_a_digraph_is_not_read_for_weights(backend_priority):
+    """In NetworkX's view, `H[0][1]` and `H[1][0]` are two edges of `D`, here of two weights."""
+    D = nx.DiGraph()
+    D.add_weighted_edges_from([(0, 1, 1.0), (1, 0, 5.0), (1, 2, 2.0), (2, 0, 3.0)])
+    view = D.to_undirected(as_view=True)
+    with backend_priority("algos"):
+        for H in (view, view.subgraph([0, 1, 2])):
+            assert nx.volume(H, [0], "weight") == nx.volume(H, [0], "weight", backend="networkx")
+            with pytest.raises(NotImplementedError, match="two weights"):
+                Dispatcher.convert_from_nx(H, edge_attrs={"weight": 1})
+        assert nx.triangles(view, backend="graphblas") == {0: 1, 1: 1, 2: 1}
+    weights = {"weight": 1}
+    for H in (D, D.to_undirected(), nx.subgraph_view(D), nx.path_graph(3).subgraph([0, 1])):
+        Dispatcher.convert_from_nx(H, edge_attrs=weights)
+
+
 def test_multigraph_declined_in_any_graph_argument():
     """`compose(G, H)` with a multigraph second: the first argument alone is not enough."""
     G = nx.Graph([(0, 1)])
@@ -368,3 +384,25 @@ def test_a_weighted_reverse_is_served_where_networkx_hands_over_the_weights():
     served = Dispatcher.can_run("reverse", (G,), {}) is True
     assert served == bool(_registered_algorithms["reverse"].preserve_edge_attrs)
     assert Dispatcher.can_run("reverse", (nx.DiGraph([(0, 1)]),), {}) is True
+
+
+def test_should_run_leaves_only_the_conversions_networkx_would_make(backend_priority, monkeypatch):
+    """`degree_centrality` and `is_eulerian` are not worth one; a backend graph needs none."""
+    converted = []
+    convert = Dispatcher.convert_from_nx
+
+    def convert_from_nx(graph, *args, **kwargs):
+        converted.append(graph)
+        return convert(graph, *args, **kwargs)
+
+    monkeypatch.setattr(Dispatcher, "convert_from_nx", staticmethod(convert_from_nx))
+    G = nx.path_graph(4)
+    expected = nx.degree_centrality(G)
+    with backend_priority("algos"):
+        assert type(nx.degree_centrality(G)) is dict
+        assert not nx.is_eulerian(G)
+        assert converted == []
+        nx.triangles(G)
+        assert converted == [G]
+    assert nx.degree_centrality(Graph.from_networkx(G)) == expected
+    assert nx.degree_centrality(G, backend="graphblas") == expected

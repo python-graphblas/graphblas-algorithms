@@ -1,7 +1,7 @@
 from graphblas import Matrix, Vector, replace
 from graphblas.semiring import any_pair
 
-from .._bfs import _adjacency, _bfs_level, _bfs_levels, _visited
+from .._bfs import _adjacency, _visited, walk, walk_each
 from ..exceptions import NoPath
 
 __all__ = [
@@ -12,17 +12,17 @@ __all__ = [
 
 
 def single_source_shortest_path_length(G, source, cutoff=None):
-    return _bfs_level(G, source, cutoff=cutoff)
+    return walk(G, [G._key_to_id[source]], max_level=cutoff)[0]
 
 
 def single_target_shortest_path_length(G, target, cutoff=None):
-    return _bfs_level(G, target, cutoff=cutoff, transpose=True)
+    return walk(G, [G._key_to_id[target]], max_level=cutoff, direction="in")[0]
 
 
 def all_pairs_shortest_path_length(G, cutoff=None, *, nodes=None, expand_output=False):
-    D = _bfs_levels(G, nodes, cutoff=cutoff)
+    ids = G.list_to_ids(nodes)
+    D, _ = walk_each(G, ids, max_level=cutoff)
     if nodes is not None and expand_output and D.ncols != D.nrows:
-        ids = G.list_to_ids(nodes)
         rv = Matrix(D.dtype, D.ncols, D.ncols, name=D.name)
         rv[ids, :] = D
         return rv

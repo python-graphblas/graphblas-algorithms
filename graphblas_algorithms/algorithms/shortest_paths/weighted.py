@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, indexunary, monoid, replace, select, unary
 from graphblas.semiring import any_pair, min_plus
 
-from .._bfs import _bfs_level, _bfs_levels, _bfs_parent
+from .._bfs import walk, walk_each
 from .._helpers import checked_sum_type
 from ..exceptions import NoPath, Unbounded
 
@@ -42,7 +42,8 @@ def _bellman_ford_path_length(G, source, target=None, *, cutoff=None, name):
             if cutoff is not None:
                 cutoff = int(cutoff // iso_value.get())
             dtype = _length_dtype(G, G.get_property("offdiag"))
-            d = _bfs_level(G, source, target, cutoff=cutoff, dtype=dtype)
+            d, _ = walk(G, [src_id], target=dst_id, max_level=cutoff)
+            d = d.dup(dtype, name=name)
             if iso_value != 1:
                 d *= iso_value.get()  # a Python number: a UINT64 Scalar would multiply in FP64
             if dst_id is not None:
@@ -144,7 +145,9 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None)
     if G.get_property("is_iso"):
         is_negative, iso_value = G.get_properties("has_negative_edges+ iso_value")
         if not is_negative:
-            D = _bfs_levels(G, nodes, dtype=_length_dtype(G, G.get_property("offdiag"), dtype))
+            ids = G.list_to_ids(nodes)
+            dtype = _length_dtype(G, G.get_property("offdiag"), dtype)
+            D, _ = walk_each(G, ids, dtype=dtype)
             if iso_value != 1:
                 D *= iso_value.get()  # as in `_bellman_ford_path_length`
             if nodes is not None and expand_output and D.ncols != D.nrows:
@@ -234,7 +237,7 @@ def bellman_ford_path(G, source, target):
         # If the edges are iso-valued (and positive), then we can simply do level BFS
         is_negative = G.get_property("has_negative_edges+")
         if not is_negative:
-            p = _bfs_parent(G, source, target)
+            _, p = walk(G, [src_id], target=dst_id, with_parent=True)
             return _reconstruct_path_from_parents(G, p, src_id, dst_id, target)
         if not G.is_directed() and G._A[src_id, :].nvals > 0:
             # Every edge is negative, and an undirected one at the source is a cycle.
