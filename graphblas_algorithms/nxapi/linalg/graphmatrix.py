@@ -12,7 +12,7 @@ __all__ = ["adjacency_matrix"]
 def adjacency_matrix(G, nodelist=None, dtype=None, weight="weight", *, format="csr"):
     G = to_graph(G, weight=weight, dtype=dtype)
     check_nodelist(G, nodelist)
-    rv = linalg.adjacency_matrix(G, nodelist, weighted=weight is not None, dtype=dtype)
+    rv = linalg.adjacency_matrix(G, nodelist, dtype=dtype)
     try:
         return gb_io.to_scipy_sparse(rv).asformat(format)
     except ValueError as err:

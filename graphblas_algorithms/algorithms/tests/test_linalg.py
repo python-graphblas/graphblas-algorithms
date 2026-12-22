@@ -1,8 +1,9 @@
 import numpy as np
 import pytest
-from graphblas import Matrix, binary, dtypes
+from graphblas import Matrix, Vector, binary, dtypes
 
 import graphblas_algorithms as ga
+from graphblas_algorithms import linalg
 from graphblas_algorithms.linalg import (
     adjacency_matrix,
     bethe_hessian_matrix,
@@ -75,6 +76,16 @@ def test_the_type_of_the_values():
     assert adjacency_matrix(G, weighted=False, dtype=bool).dtype == bool
 
 
+@pytest.mark.parametrize("dtype", [bool, float])
+def test_a_graph_without_weights_counts_edges(dtype):
+    A = Matrix.from_coo([0, 1, 1, 2], [1, 0, 2, 1], [0, 0, 5, 5], dtype=dtype)
+    G = ga.Graph(A, weight=None)
+    got = adjacency_matrix(G)
+    assert got.dtype == int
+    assert got.to_dense(0).tolist() == [[0, 1, 0], [1, 0, 1], [0, 1, 0]]
+    assert laplacian_matrix(G).to_dense(0).tolist() == [[1, -1, 0], [-1, 2, -1], [0, -1, 1]]
+
+
 @NAMES
 def test_a_plain_matrix_and_the_direction_of_edges(func):
     G = _graph(ga.DiGraph)
@@ -129,6 +140,23 @@ def test_the_default_r_is_of_the_whole_graph_and_counts_edges():
         assert bethe_hessian_matrix(G, nodes).isclose(bethe_hessian_matrix(G, nodes, r=r))
 
 
+def test_spectra():
+    G = _graph(ga.Graph)
+    for weighted in [True, False]:
+        for spectrum, matrix in [
+            (linalg.adjacency_spectrum, adjacency_matrix),
+            (linalg.laplacian_spectrum, laplacian_matrix),
+            (linalg.normalized_laplacian_spectrum, normalized_laplacian_matrix),
+            (linalg.modularity_spectrum, modularity_matrix),
+            (linalg.bethe_hessian_spectrum, bethe_hessian_matrix),
+        ]:
+            expected = np.linalg.eigvalsh(matrix(G, weighted=weighted).to_dense(0))
+            got = spectrum(G, weighted=weighted)
+            assert np.sort(got.real) == pytest.approx(expected, abs=1e-8)
+    no_edges = ga.Graph.from_coo([], [], n=3)
+    assert linalg.modularity_spectrum(no_edges).tolist() == [0, 0, 0]
+
+
 def test_google_matrix():
     G = _graph(ga.DiGraph)
     nodes = ["n7", "n2", "n4", "n0"]
@@ -139,5 +167,11 @@ def test_google_matrix():
     expected = 0.7 * A + 0.3 / 4
     assert ga.google_matrix(G, nodes, alpha=0.7).to_dense(0) == pytest.approx(expected)
     assert ga.google_matrix(G.matrix).isclose(ga.google_matrix(G))
+    start = np.arange(12) + 1.0  # one for each node of the graph, not of `nodes`
+    share = start[ids] / start[ids].sum()
+    A = G.matrix.to_dense(0)[ids][:, ids]
+    expected = 0.7 * np.where(sums > 0, A / np.where(sums > 0, sums, 1), share) + 0.3 * share
+    got = ga.google_matrix(G, nodes, alpha=0.7, personalization=Vector.from_dense(start))
+    assert got.to_dense(0) == pytest.approx(expected)
     with pytest.raises(TypeError, match="not complex"):
         ga.google_matrix(G.matrix.dup(complex))

@@ -67,9 +67,9 @@ If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` t
 `ga.Graph(A)` refuses a matrix that is not symmetric. If yours lists each edge once,
 `ga.DiGraph(A).to_undirected()` makes an undirected graph of it.
 
-The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank` and the
-Bellman-Ford functions. Others count edges unless you ask, with `weighted=True` or `is_weighted=True`:
-`ga.clustering(U, weighted=True)`. If your values mean something else, say `ga.DiGraph(A, weight=None)`.
+The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank`, the
+Bellman-Ford functions and the matrices in `ga.linalg`. Others count edges unless you ask, with
+`weighted=True` or `is_weighted=True`: `ga.clustering(U, weighted=True)`. If your values mean something else, say `ga.DiGraph(A, weight=None)`.
 A bool matrix only says which edges exist, so its graph has no weights.
 
 The graph holds your matrix, not a copy, as `G.matrix`. It also remembers what it learns about the

@@ -16,22 +16,22 @@ def adjacency_matrix(G, nodes=None, *, weighted=True, dtype=None):
         The labels of the nodes to take, in the order of the rows. Edges to other nodes are left
         out. By default it is all nodes, in row order.
     weighted : bool
-        Whether to hold the weights, or 1 for every edge. A graph without weights has 1 either way.
+        Whether to hold the weights, or 1 for every edge. A graph without weights has only 1.
     dtype : optional
-        The type of the values, by default that of the weights, or INT64 where they are all 1. It is
-        an error if an integer type cannot hold one.
+        The type of the values. By default it is that of the weights, or INT64 without weights. It
+        is an error if an integer type cannot hold a weight.
 
     Returns
     -------
     Matrix
         A missing entry means that there is no edge.
     """
-    G = as_graph(G, values=weighted)
+    G = as_graph(G, values=False)
     A = G._A
     if nodes is not None:
         ids = G.list_to_ids(nodes)
         A = A[ids, ids].new()
-    if not weighted:
+    if not weighted or G._weight is None:
         dtype = dtypes.INT64 if dtype is None else dtypes.lookup_dtype(dtype)
         return unary.one[dtype](A).new(name="adjacency_matrix")
     dtype = A.dtype if dtype is None else dtypes.lookup_dtype(dtype)
