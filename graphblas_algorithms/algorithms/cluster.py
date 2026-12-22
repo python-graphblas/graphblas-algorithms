@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, replace, select, unary
 from graphblas.semiring import any_pair, plus_first, plus_pair, plus_second, plus_times
 
-from ._helpers import as_undirected_graph
+from ._helpers import as_undirected_graph, axb_options
 
 __all__ = [
     "average_clustering",
@@ -298,7 +298,7 @@ def square_clustering(G, node_ids=None):
     if G.is_directed():
         # Two nodes may share successors with neither within two steps of the other
         P2 << select.valuegt(P2, 1)
-        near = any_pair[bool](Asubset @ A).new(mask=P2.S, name="near")
+        near = any_pair[bool](Asubset @ A).new(mask=P2.S, name="near", **axb_options(P2.S))
         near(binary.lor) << binary.pair[bool](P2 & Asubset)
         P2 << P2.dup(mask=near.S)
         del near

@@ -172,6 +172,20 @@ def float_type(x):
     return dtypes.FC64 if x.dtype.np_type.kind == "c" else dtypes.FP64
 
 
+def axb_options(mask):
+    """Options for `(B @ A).new(mask=mask, **options)`, which without them may never return.
+
+    SuiteSparse 10.5 can loop forever if `B` and `A` are sparse, the mask is stored as a bitmap and
+    is not complemented, and a row of `A` has more than 256 entries. Gustavson's method does not.
+    `A @ x`, `B @ A.T` and a mask that is `B` itself are safe, so they do not need this.
+    The mask has to be a finished result, since pending changes to it can change how it is stored.
+    """
+    if mask.complement:
+        return {}
+    is_sparse = mask.parent.ss.format.startswith(("sparse", "csr", "csc", "hyper"))
+    return {} if is_sparse else {"axb_method": "gustavson"}
+
+
 def as_set(S):
     """`S`, a Vector or None, with an entry for each node of the set that it stands for.
 
