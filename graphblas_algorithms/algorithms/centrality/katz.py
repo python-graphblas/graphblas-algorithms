@@ -2,7 +2,7 @@ from graphblas import Scalar, Vector, binary
 from graphblas.core.utils import output_type
 from graphblas.semiring import plus_second, plus_times
 
-from .._helpers import is_converged, normalize
+from .._helpers import as_graph, check_real, normalize, step_change
 from ..exceptions import ConvergenceFailure, GraphBlasAlgorithmException
 
 __all__ = ["katz_centrality"]
@@ -13,7 +13,7 @@ def katz_centrality(
     alpha=0.1,
     beta=1.0,
     max_iter=1000,
-    tol=1.0e-6,
+    tol=1e-6,
     nstart=None,
     normalized=True,
     name="katz_centrality",
@@ -21,18 +21,44 @@ def katz_centrality(
     """How many walks end at each node, each further edge making a walk count for less.
 
     The values solve `x = alpha * A.T @ x + beta`: a walk of `k` edges counts `alpha**k` times the
-    product of its weights and the `beta` of the node it starts from. `beta` is a number, or a
-    Vector with a value for every node. The result is a float Vector with an entry for every node,
-    scaled so that its squares add up to 1 unless `normalized` is False.
+    product of its weights and the `beta` of the node it starts from.
 
-    The search starts from `nstart`, a Vector, or from 0, and stops when a step changes the values
-    by less than `n * tol` in total. It raises ConvergenceFailure if `max_iter` steps do not get
-    there. No number of steps will if `alpha` is above 1 over the greatest eigenvalue of `A`.
+    Parameters
+    ----------
+    G : Graph, DiGraph or Matrix
+        A Matrix is read as a directed graph, `G[i, j]` the weight of the edge i -> j.
+    alpha : float
+        What each further edge multiplies a walk by. There is an answer only if it is below 1 over
+        the greatest eigenvalue of the graph's matrix.
+    beta : float or Vector
+        What a walk without edges counts. A Vector has a value for every node.
+    max_iter : int
+    tol : float or None
+        Stop when the absolute changes of all nodes in a step add up to less than this share of the
+        sum of the absolute values. None takes exactly `max_iter` steps.
+    nstart : Vector, optional
+        Where to start. By default 0.
+    normalized : bool
+        Whether to scale the values so that their squares add up to 1.
+
+    Returns
+    -------
+    Vector
+        A float for every node.
+
+    Raises
+    ------
+    ConvergenceFailure
+        If `max_iter` steps were not enough. Its `result` has the values so far. If `alpha` is too
+        large there is no answer, and this is raised unless a loose `tol` stops the steps early, at
+        values that mean nothing.
     """
+    G = as_graph(G)
+    check_real(G._A, "The edge weights")
     N = len(G)
+    x = Vector(float, N, name=name)
     if N == 0:
-        return Vector(float, name=name)
-    x = Vector(float, N, name="x")
+        return x
     if nstart is None:
         x << 0.0
     else:
@@ -54,18 +80,22 @@ def katz_centrality(
     # `AT @ xprev` is many times faster than `xprev @ A`; see `pagerank`
     AT = G.get_property("AT")
 
-    # Power iteration: make up to max_iter iterations
-    xprev = Vector(float, N, name="x_prev")
-    for _i in range(max_iter):
+    # Power iteration
+    xprev = Vector(float, N, name=name)
+    change = None
+    for _ in range(max_iter):
         xprev, x = x, xprev
         # x << alpha * semiring(AT @ xprev) + beta
         x << semiring(AT @ xprev)
         x *= alpha
         # Accumulate into every node: `x += b` with a Scalar reaches only the product's entries.
         x(binary.plus) << b
-        if is_converged(xprev, x, tol):  # sum(abs(xprev - x)) < N * tol
-            x.name = name
-            if normalized:
-                normalize(x, "L2")
-            return x
-    raise ConvergenceFailure(max_iter)
+        if tol is not None:
+            change = step_change(xprev, x, tol)
+            if change < tol:
+                break
+    if normalized:
+        normalize(x, "L2")
+    if tol is None or change is not None and change < tol:
+        return x
+    raise ConvergenceFailure(max_iter, change, x)
