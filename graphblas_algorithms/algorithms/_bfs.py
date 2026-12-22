@@ -23,11 +23,11 @@ def _visited(x):
     """Let `x`, the record of what a walk has reached, become a bitmap once 0.1% of it is set.
 
     Each level then costs the level, not a merge with everything reached so far. A bitmap takes
-    memory for every entry, set or not, so `x` starts sparse, and a very large Matrix stays with
-    SuiteSparse's own choice.
+    memory for every entry, set or not, so `x` starts sparse, and a very large Matrix waits
+    until 5% is set.
     """
-    if x.ndim == 1 or x.nrows * x.ncols <= 2**26:
-        x.ss.config["bitmap_switch"] = 0.001
+    small = x.ndim == 1 or x.nrows * x.ncols <= 2**26
+    x.ss.config["bitmap_switch"] = 0.001 if small else 0.05
     return x
 
 

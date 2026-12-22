@@ -13,17 +13,46 @@ __all__ = [
 ]
 
 
-def _tree(G, source, depth_limit, reverse=False):
-    """`(nodes, parents)`, ids of the nodes a walk reaches and their parents, by level."""
-    level, parent = walk(
-        G,
-        [G._key_to_id[source]],
-        max_level=depth_limit,
-        direction="in" if reverse else "out",
-        with_parent=True,
-    )
+def _tree(G, source, depth_limit, sort_neighbors=None, *, reverse=False):
+    """`(nodes, parents)`: the ids a walk reaches, in its order, and where it reached each from.
+
+    The source comes first, as its own parent.
+    """
+    index = G._key_to_id[source]
+    if sort_neighbors is not None:
+        return _sorted_tree(G, index, depth_limit, sort_neighbors, reverse)
+    direction = "in" if reverse else "out"
+    level, parent = walk(G, [index], max_level=depth_limit, direction=direction, with_parent=True)
     _starts, nodes, parents = by_level(level, parent)
     return nodes, parents
+
+
+def _sorted_tree(G, index, depth_limit, sort_neighbors, reverse):
+    # `sort_neighbors` is a Python function of one node's neighbors, so this walks a node at a time
+    keys = G.keys_by_id()
+    key_to_id = G._key_to_id
+    indptr, indices, _ = (G.get_property("AT") if reverse else G._A).to_csr()
+    seen = {index}
+    nodes, parents = [index], [index]
+    start = depth = 0
+    while start < len(nodes) and (depth_limit is None or depth < depth_limit):
+        depth += 1
+        level, start = nodes[start:], len(nodes)
+        for i in level:
+            neighbors = keys[indices[indptr[i] : indptr[i + 1]]].tolist()
+            for child in sort_neighbors(iter(neighbors)):
+                if (j := key_to_id[child]) not in seen:
+                    seen.add(j)
+                    nodes.append(j)
+                    parents.append(i)
+    return np.array(nodes), np.array(parents)
+
+
+def _places(G, nodes):
+    """Where each id is in `nodes`; anything for an id that is not there."""
+    places = np.empty(len(G), np.int64)
+    places[nodes] = np.arange(len(nodes))
+    return places
 
 
 def bfs_edges(G, source, *, reverse=False, depth_limit=None, sort_neighbors=None):
@@ -34,34 +63,9 @@ def bfs_edges(G, source, *, reverse=False, depth_limit=None, sort_neighbors=None
     neighbors and returns them in the order to visit them, the tree and the order are the ones
     that gives.
     """
-    if sort_neighbors is not None:
-        yield from _bfs_edges_sorted(G, source, reverse, depth_limit, sort_neighbors)
-        return
-    nodes, parents = _tree(G, source, depth_limit, reverse)
+    nodes, parents = _tree(G, source, depth_limit, sort_neighbors, reverse=reverse)
     keys = G.keys_by_id()
     yield from zip(keys[parents[1:]].tolist(), keys[nodes[1:]].tolist(), strict=True)
-
-
-def _bfs_edges_sorted(G, source, reverse, depth_limit, sort_neighbors):
-    # `sort_neighbors` is a Python function of one node's neighbors, so this walks a node at a time
-    keys = G.keys_by_id()
-    key_to_id = G._key_to_id
-    indptr, indices, _ = (G.get_property("AT") if reverse else G._A).to_csr()
-    seen = {source}
-    level = [source]
-    depth = 0
-    while level and (depth_limit is None or depth < depth_limit):
-        depth += 1
-        next_level = []
-        for parent in level:
-            i = key_to_id[parent]
-            neighbors = keys[indices[indptr[i] : indptr[i + 1]]].tolist()
-            for child in sort_neighbors(iter(neighbors)):
-                if child not in seen:
-                    seen.add(child)
-                    next_level.append(child)
-                    yield parent, child
-        level = next_level
 
 
 def bfs_successors(G, source, *, depth_limit=None, sort_neighbors=None):
@@ -69,24 +73,16 @@ def bfs_successors(G, source, *, depth_limit=None, sort_neighbors=None):
 
     `source` always comes first, with an empty list if it has none.
     """
-    if sort_neighbors is not None:
-        children = {source: []}
-        for parent, child in _bfs_edges_sorted(G, source, False, depth_limit, sort_neighbors):
-            children.setdefault(parent, []).append(child)
-        yield from children.items()
-        return
-    nodes, parents = _tree(G, source, depth_limit)
+    nodes, parents = _tree(G, source, depth_limit, sort_neighbors)
     k = len(nodes)
-    place = np.empty(len(G), np.int64)
-    place[nodes] = np.arange(k)
-    # A row for each node reached, in the order of the walk, with its children
-    tree = Matrix.from_coo(place[parents[1:]], nodes[1:], True, nrows=k, ncols=len(G))
+    # A row for each node reached, with its children; both by their place in the walk
+    tree = Matrix.from_coo(_places(G, nodes)[parents[1:]], np.arange(1, k), True, nrows=k, ncols=k)
     starts, children, _ = tree.to_csr()
-    keys = G.keys_by_id()
-    children = keys[children].tolist()
+    names = G.keys_by_id()[nodes]
+    children = names[children].tolist()
     starts = starts.tolist()
     yield source, children[: starts[1]]
-    for node, start, stop in zip(keys[nodes[1:]].tolist(), starts[1:-1], starts[2:], strict=True):
+    for node, start, stop in zip(names[1:].tolist(), starts[1:-1], starts[2:], strict=True):
         if start < stop:
             yield node, children[start:stop]
 
