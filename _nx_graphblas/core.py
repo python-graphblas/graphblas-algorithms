@@ -54,7 +54,7 @@ _PARAM_DOCS = {
     ("edge_betweenness_centrality_subset", "chunksize"): (
         "chunksize : int or str, optional",
         (
-            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 160 '
+            'Sources walked together, as a count or a memory budget such as "1 GiB" (about 128 '
             "bytes a node per source); a wider batch is faster and holds more memory."
         ),
     ),
@@ -116,9 +116,9 @@ _ADDITIONAL_DOCS = {
         "order, which may differ from the order of `G.edges()`."
     ),
     "edge_betweenness_centrality_subset": (
-        "Unweighted: a call with `weight` is left to NetworkX. The edges come by their first ends\n"
-        "in node order, then by their second ends in node order, which may differ from the order\n"
-        "of `G.edges()`."
+        "Unweighted: a call with `weight` is left to NetworkX. Each edge's score is its share\n"
+        "of the shortest paths, which NetworkX sometimes splits equally among a node's edges.\n"
+        "The edges may come in a different order from `G.edges()`."
     ),
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"

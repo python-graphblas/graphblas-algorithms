@@ -400,7 +400,15 @@ class Dispatcher:
                 return (testname, frozenset({classname, filename}))
             return (testname, frozenset({filename}))
 
-        xfail = {}
+        xfail = {
+            key(
+                "test_betweenness_centrality_subset.py:"
+                "TestEdgeSubsetBetweennessCentrality.test_diamond_multi_path"
+            ): (
+                "NetworkX divides the paths through a node that is not a target equally among its "
+                "incoming edges, not by the number of paths each carries"
+            ),
+        }
         if nx.__version__.startswith("3.6"):
             xfail[key("test_distance_measures.py:TestDistance.test_eccentricity")] = (
                 "raises on the null graph, as NetworkX 3.7 does"
