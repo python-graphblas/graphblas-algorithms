@@ -26,12 +26,17 @@ def _renamed(G, prefix):
 
 
 def _relabeled(G, labels):
-    """`G` with `labels` for its nodes, in their order, keeping its weight and graph attributes."""
+    """`G` with `labels` for its nodes, in their order, keeping its weight and its other data."""
     key_to_id = dict(zip(labels, G._key_to_id.values(), strict=True))
     if len(key_to_id) < len(G):
         raise NotImplementedError("`rename` gives two nodes, such as 1 and '1', the same name")
     rv = type(G)(G._A, key_to_id=key_to_id, weight=G._weight)
     rv.graph.update(G.graph)
+    label = dict(zip(G, labels, strict=True)) if G._node_attrs else {}
+    rv._node_attrs = {
+        name: {label[node]: value for node, value in column.items()}
+        for name, column in G._node_attrs.items()
+    }
     return rv
 
 
@@ -43,10 +48,12 @@ def _aligned(G, H):
     return H._A[ids, ids].new()
 
 
-def _merge_graph_attrs(rv, G, H):
-    """Give `rv` both inputs' graph attributes, the second winning a clash, as NetworkX does."""
-    rv.graph.update(G.graph)
-    rv.graph.update(H.graph)
+def _merge_attrs(rv, G, H):
+    """Give `rv` both inputs' graph and node attributes; as in NetworkX, `H`'s win a clash."""
+    for graph in (G, H):
+        rv.graph.update(graph.graph)
+        for name, column in graph._node_attrs.items():
+            rv._node_attrs.setdefault(name, {}).update(column)
     return rv
 
 
@@ -103,7 +110,7 @@ def union(G, H, rename=(), *, name="union"):
     key_to_id = dict(G._key_to_id)
     n = len(G)
     key_to_id.update((key, n + val) for key, val in H._key_to_id.items())
-    return _merge_graph_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
+    return _merge_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
 
 
 def disjoint_union(G, H, *, name="disjoint_union"):
@@ -166,7 +173,7 @@ def compose(G, H, *, name="compose"):
         # An edge in both graphs takes H's value, as in NetworkX, unless H's edge is bare.
         bare = weight is not None and H._weight is None
         C[h_ids, h_ids](accum=binary.first if bare else binary.second) << B
-    return _merge_graph_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
+    return _merge_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
 
 
 def full_join(G, H, rename=(), *, name="full_join"):
