@@ -49,6 +49,30 @@ def test_bellman_ford_and_floyd_warshall(weights, cls):
                 assert path == outcome(nx.bellman_ford_path, G, 0, u)
 
 
+@pytest.mark.parametrize("weights", [[-INF, 1.0, 5.0], [-INF, -INF, 2.0], [-INF, 1e308, 1e308]])
+def test_a_weight_of_minus_inf_makes_any_cycle_negative(weights):
+    """NetworkX finds some of these cycles only, depending on where its search starts."""
+    path = [(0, 1, weights[0]), (1, 2, weights[1])]
+    for edges, expected in [(path, False), ([*path, (2, 0, weights[2])], True)]:
+        G = nx.DiGraph()
+        G.add_weighted_edges_from(edges)
+        assert nx.negative_edge_cycle(G, backend="graphblas") is expected
+        assert ga.negative_edge_cycle(ga.DiGraph.from_networkx(G, weight="weight")) is expected
+        # An undirected edge can be followed there and back
+        assert nx.negative_edge_cycle(G.to_undirected(), backend="graphblas") is True
+    G.add_edge(2, 0, weight=INF)  # no path takes it
+    assert nx.negative_edge_cycle(G, backend="graphblas") is False
+
+
+def test_a_cycle_past_a_weight_of_minus_inf():
+    """Its weights add up to 1.7, also beside weights that they would round away in."""
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, -INF), (1, 2, 1.9), (2, 3, -2.1), (3, 1, 1.9), (4, 5, 1e16)])
+    assert nx.negative_edge_cycle(G, backend="graphblas") is False
+    G.add_edge(3, 1, weight=0.1)
+    assert nx.negative_edge_cycle(G, backend="graphblas") is True
+
+
 def test_a_weight_of_nan_is_no_edge_to_the_other_names():
     G = nx.Graph()
     G.add_weighted_edges_from([(0, 1, 1.0), (1, 2, NAN), (0, 3, 2.0), (3, 2, 5.0)])
@@ -99,3 +123,43 @@ def test_every_pair_with_a_distance_has_a_predecessor():
                 assert nx.path_weight(G, path[::-1], "weight") == pytest.approx(D[u][v], abs=1e-12)
                 checked += 1
     assert checked > 1000
+
+
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+@pytest.mark.parametrize(
+    ("name", "keyword"),
+    [
+        ("average_shortest_path_length", "weight"),
+        ("closeness_centrality", "distance"),
+        ("harmonic_centrality", "distance"),
+        ("harmonic_diameter", "weight"),
+        ("hyper_wiener_index", "weight"),
+        ("wiener_index", "weight"),
+    ],
+)
+def test_every_weight_is_inf_or_every_weight_is_nan(name, keyword, cls):
+    """No length is a number of steps times such a weight, though all the weights are equal."""
+    if name == "hyper_wiener_index" and cls is nx.DiGraph:
+        pytest.skip("not defined for directed graphs")
+    G = nx.complete_graph(4, create_using=cls)
+    kwargs = {keyword: "weight"}
+    nx.set_edge_attributes(G, INF, "weight")
+    got, want = (getattr(nx, name)(G, **kwargs, backend=b) for b in ("graphblas", "networkx"))
+    assert got == want
+    nx.set_edge_attributes(G, NAN, "weight")  # each is no edge
+    got = outcome(getattr(nx, name), G, **kwargs, backend="graphblas")
+    assert got == outcome(getattr(nx, name), nx.empty_graph(4, create_using=cls), **kwargs)
+
+
+def test_a_path_that_needs_an_edge_of_nan():
+    """The pairs without a length must not be left out of a sum."""
+    G = nx.path_graph(4)
+    nx.set_edge_attributes(G, 1.0, "weight")
+    G.edges[1, 2]["weight"] = NAN
+    for name in ("wiener_index", "hyper_wiener_index", "schultz_index", "gutman_index"):
+        assert getattr(nx, name)(G, weight="weight", backend="graphblas") == INF
+    with pytest.raises(nx.NetworkXError, match="not connected"):
+        nx.average_shortest_path_length(G, weight="weight", backend="graphblas")
+    G.add_edge(1, 2, weight=5.0)
+    G.add_edge(0, 3, weight=NAN)  # not needed
+    assert nx.wiener_index(G, weight="weight", backend="graphblas") == 5 + 2 * 6 + 7 + 2

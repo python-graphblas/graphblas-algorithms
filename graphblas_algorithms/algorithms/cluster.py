@@ -2,9 +2,12 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, replace, select, unary
 from graphblas.semiring import any_pair, plus_first, plus_pair, plus_second, plus_times
 
+from ._helpers import as_undirected_graph
+
 __all__ = [
     "average_clustering",
     "clustering",
+    "edge_triangles",
     "generalized_degree",
     "single_clustering",
     "single_generalized_degree",
@@ -78,6 +81,28 @@ def _triangles(L, U, *, weighted, mask=None):
         + C.reduce_columnwise().new(mask=mask)
         + D.reduce_rowwise().new(mask=mask)
     ).new(name="triangles")
+
+
+def edge_triangles(G):
+    """The number of triangles each edge is in, which is how many neighbors its ends share.
+
+    Parameters
+    ----------
+    G : Graph
+        Edge weights and self-loops are ignored.
+
+    Returns
+    -------
+    Matrix
+        An integer for every edge, in both directions, and 0 for an edge in no triangle. A
+        self-loop has no value.
+    """
+    G = as_undirected_graph(G, values=False)
+    A, L = G.get_properties("offdiag L-")
+    counts = Matrix(int, len(G), len(G))
+    counts(L.S) << 0
+    counts(L.S, binary.plus) << plus_pair(A @ A.T)
+    return binary.any(counts | counts.T).new(name="edge_triangles")
 
 
 def total_triangles(G):
