@@ -354,7 +354,7 @@ def from_networkx(cls, G, weight=None, dtype=None, node_attrs=()):
     """Convert a NetworkX graph.
 
     `weight` names the edge attribute to read as the values, of type `dtype` if it is given.
-    Without it every edge counts 1.
+    Without it every edge counts 1. The graph has no other edge attribute.
     `node_attrs` names the node attributes to keep, and True keeps them all.
     """
     if G.is_multigraph():
