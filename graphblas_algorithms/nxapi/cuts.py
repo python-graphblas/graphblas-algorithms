@@ -42,14 +42,14 @@ def volume(G, S, weight=None):
 def normalized_cut_size(G, S, T=None, weight=None):
     G = to_graph(G, weight=weight)
     S = _counts(G, S)
-    T = (~S.S).new() if T is None else _counts(G, T)
+    T = None if T is None else _counts(G, T)
     return algorithms.normalized_cut_size(G, S, T, is_weighted=weight is not None)
 
 
 def conductance(G, S, T=None, weight=None):
     G = to_graph(G, weight=weight)
     S = _counts(G, S)
-    T = (~S.S).new() if T is None else _counts(G, T)
+    T = None if T is None else _counts(G, T)
     return algorithms.conductance(G, S, T, is_weighted=weight is not None)
 
 

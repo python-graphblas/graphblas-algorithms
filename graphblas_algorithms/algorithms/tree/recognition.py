@@ -19,6 +19,11 @@ def _in_degrees_at_most_one(G):
 
 
 def is_tree(G):
+    """Whether the graph is connected and has no cycle.
+
+    The direction of edges is ignored, but edges both ways between two nodes make a cycle. A
+    self-loop is one too. Raises PointlessConcept if the graph has no nodes.
+    """
     n = len(G)
     if n == 0:
         raise PointlessConcept("G has no nodes.")
@@ -26,6 +31,10 @@ def is_tree(G):
 
 
 def is_forest(G):
+    """Whether the graph has no cycle, so that each of its components is a tree.
+
+    What counts as a cycle is as for `is_tree`. Raises PointlessConcept if the graph has no nodes.
+    """
     n = len(G)
     if n == 0:
         raise PointlessConcept("G has no nodes.")
@@ -36,8 +45,17 @@ def is_forest(G):
 
 
 def is_branching(G):
+    """Whether a directed graph is a forest in which no node has two incoming edges.
+
+    Each tree's edges then all lead away from one node, its root. Raises PointlessConcept if the
+    graph has no nodes.
+    """
     return is_forest(G) and _in_degrees_at_most_one(G)
 
 
 def is_arborescence(G):
+    """Whether a directed graph is a tree whose edges all lead away from one node, its root.
+
+    Raises PointlessConcept if the graph has no nodes.
+    """
     return is_tree(G) and _in_degrees_at_most_one(G)

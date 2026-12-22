@@ -7,6 +7,10 @@ __all__ = ["is_tournament", "score_sequence", "tournament_matrix"]
 
 
 def is_tournament(G):
+    """Whether every two nodes of a directed graph are joined by exactly one edge.
+
+    No node may have an edge to itself.
+    """
     A = G._A
     if A.nvals != A.nrows * (A.ncols - 1) // 2 or G.get_property("has_self_edges"):
         return False
@@ -16,6 +20,10 @@ def is_tournament(G):
 
 
 def score_sequence(G):
+    """Each node's number of outgoing edges, sorted from the least: in a tournament, its wins.
+
+    An integer NumPy array, not a Vector, as the places in it are not those of the nodes.
+    """
     degrees = G.get_property("row_degrees+")
     _, values = degrees.to_coo(indices=False, sort=False)
     values.sort()
