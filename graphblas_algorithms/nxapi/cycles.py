@@ -1,4 +1,5 @@
-from itertools import pairwise
+from itertools import islice, pairwise
+from math import isqrt
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
@@ -11,21 +12,32 @@ from .exception import NetworkXError, NetworkXNoCycle
 __all__ = ["find_cycle", "girth"]
 
 
-def _has_cycles(bound):
-    """The `should_run` rule of `find_cycle`: with more edges than nodes there are several cycles.
+def _meets_a_cycle(bound):
+    """The `should_run` rule of `find_cycle`: does NetworkX meet a cycle in its first steps?
 
-    With as many there may be only one, and NetworkX can walk most of the graph to meet it. None of
-    this holds for cycles that follow the direction of the edges, and NetworkX is very slow on a
-    directed graph without one.
+    It mostly does, long before the graph could be converted. But it walks depth first, by the
+    order of the edges, and so goes all along a ring or a ladder before it meets one. Where the
+    direction of the edges counts, a way back to a node need not close a cycle.
     """
-    G = bound["G"]
-    any_way = not G.is_directed() or bound["orientation"] == "ignore"
-    if any_way and G.number_of_edges() > len(G):
-        return "there are cycles, and NetworkX most often meets one within a few steps"
+    import networkx as nx
+
+    G, source, orientation = bound["G"], bound["source"], bound["orientation"]
+    if G.is_directed() and orientation != "ignore" or source is not None and source not in G:
+        return None
+    # On a random graph or a grid the first cycle mostly takes 1 to 4 times the root of the number
+    # of nodes. So many steps are quick beside a conversion.
+    steps = 5 * isqrt(len(G))
+    seen = set()
+    for tail, head, *way in islice(nx.edge_dfs(G, source, orientation, backend="networkx"), steps):
+        if way == ["reverse"]:
+            tail, head = head, tail
+        if head == tail or head in seen:
+            return "NetworkX meets a cycle in its first steps"
+        seen.update((tail, head))
     return None
 
 
-@should_run(_has_cycles)
+@should_run(_meets_a_cycle)
 def find_cycle(G, source=None, orientation=None):
     G = to_graph(G)
     sources = nbunch_keys(G, source, unique=True)

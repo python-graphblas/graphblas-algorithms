@@ -122,16 +122,22 @@ def test_find_cycle_with_wrong_arguments():
         nx.find_cycle(G, 7)
 
 
-def test_networkx_looks_for_a_cycle_where_there_are_several():
-    def is_left(G, orientation):
-        return Dispatcher.should_run("find_cycle", (G, None, orientation), {}) is not True
+def test_networkx_looks_for_a_cycle_where_it_soon_meets_one():
+    def is_left(G, source=None, orientation=None):
+        return Dispatcher.should_run("find_cycle", (G, source, orientation), {}) is not True
 
-    several, one = nx.complete_graph(4), nx.cycle_graph(5)
+    loop, ladder = nx.Graph([(0, 1), (1, 1)]), nx.ladder_graph(100)
     for orientation in [None, "original", "reverse", "ignore"]:
-        assert is_left(several, orientation)
-        assert is_left(nx.DiGraph(several), orientation) == (orientation == "ignore")
-        for G in [one, nx.DiGraph([(0, 1), (0, 2), (1, 2)]), nx.Graph()]:
-            assert not is_left(G, orientation)
+        assert is_left(nx.complete_graph(4), None, orientation)
+        assert is_left(loop, None, orientation)
+        assert not is_left(ladder, None, orientation)  # it walks along one side first
+        for G in [nx.DiGraph([(0, 1), (2, 1), (0, 2)]), nx.DiGraph([(0, 1), (1, 0)])]:
+            assert is_left(G, None, orientation) == (orientation == "ignore")
+    for G in [nx.path_graph(5), nx.Graph()]:
+        assert not is_left(G)
+    assert is_left(nx.complete_graph(4), 2)
+    for source in [7, [0, 1], iter([0])]:  # a node that is not there, and several
+        assert not is_left(nx.complete_graph(4), source)
 
 
 def test_the_library_s_find_cycle():
