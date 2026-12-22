@@ -1,5 +1,5 @@
 import numpy as np
-from graphblas import Matrix, Vector, binary, replace, unary
+from graphblas import Matrix, Vector, binary, replace, select, unary
 from graphblas.semiring import plus_first, plus_pair, plus_second, plus_times
 
 __all__ = [
@@ -52,13 +52,19 @@ def single_triangle(G, node, *, weighted=False):
 
 def triangles(G, *, weighted=False, mask=None):
     # Ignores self-edges
-    # Can we apply the mask earlier in the computation?
     L, U = G.get_properties("L- U-")
     if weighted:
         L, U = _scaled(G, L, U)
-        semiring = plus_times
-    else:
-        semiring = plus_pair
+    return _triangles(L, U, weighted=weighted, mask=mask)
+
+
+def _triangles(L, U, *, weighted, mask=None):
+    """Triangles at each node of the undirected graph with lower and upper triangles L and U.
+
+    With `weighted`, a triangle counts as the product of its three edges.
+    """
+    # Can we apply the mask earlier in the computation?
+    semiring = plus_times if weighted else plus_pair
     C = semiring(L @ L.T).new(mask=L.S)
     D = semiring(U @ L.T).new(mask=U.S)
     if weighted:
@@ -106,26 +112,17 @@ def clustering(G, *, weighted=False, mask=None):
 
 
 def clustering_directed(G, *, weighted=False, mask=None):
-    # Can we apply the mask earlier in the computation?
-    A = G.get_property("offdiag")  # and `A.T`: the cached `AT` keeps the self-loops
+    A = G.get_property("offdiag")
     if weighted:
         [A] = _scaled(G, A)
-        semiring = plus_times
     else:
-        semiring = plus_pair
-    C = semiring(A @ A.T).new(mask=A.S)
-    D = semiring(A.T @ A.T).new(mask=A.S)
-    E = semiring(A.T @ A).new(mask=A.S)
-    if weighted:
-        C *= A
-        D *= A
-        E *= A
-    tri = (
-        C.reduce_rowwise().new(mask=mask)
-        + C.reduce_columnwise().new(mask=mask)
-        + D.reduce_rowwise().new(mask=mask)
-        + E.reduce_columnwise().new(mask=mask)
-    )
+        A = unary.one[int](A)
+    # A triangle counts once for each way to pick a direction along each of its sides, so an edge
+    # of the undirected graph `A + A.T` counts as 2 when it goes both ways.
+    S = binary.plus(A | A.T).new(name="S")
+    L = select.tril(S).new(name="L")
+    U = select.triu(S).new(name="U")
+    tri = _triangles(L, U, weighted=True, mask=mask)
     recip_degrees, total_degrees = G.get_properties("recip_degrees- total_degrees-", mask=mask)
     denom = total_degrees * (total_degrees - 1) - 2 * recip_degrees
     return (tri / denom).new(name="clustering")
@@ -178,20 +175,18 @@ def single_clustering_directed(G, node, *, weighted=False):
 
 
 def average_clustering(G, *, count_zeros=True, weighted=False, mask=None):
-    c = clustering(G, weighted=weighted, mask=mask)
-    val = c.reduce().get(0)
-    if not count_zeros:
-        return val / c.nvals
-    if mask is not None:
-        return val / mask.parent.nvals
-    return val / c.size
+    return _average(clustering(G, weighted=weighted, mask=mask), count_zeros, mask)
 
 
 def average_clustering_directed(G, *, count_zeros=True, weighted=False, mask=None):
-    c = clustering_directed(G, weighted=weighted, mask=mask)
+    return _average(clustering_directed(G, weighted=weighted, mask=mask), count_zeros, mask)
+
+
+def _average(c, count_zeros, mask):
     val = c.reduce().get(0)
     if not count_zeros:
-        return val / c.nvals
+        # A triangle with an edge of weight 0 leaves an explicit 0
+        return val / select.valuene(c, 0).new().nvals
     if mask is not None:
         return val / mask.parent.nvals
     return val / c.size

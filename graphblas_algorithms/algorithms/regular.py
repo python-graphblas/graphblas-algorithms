@@ -11,7 +11,7 @@ def is_regular(G):
         raise PointlessConcept("Graph has no nodes.")
     if G._A.nvals == 0:
         return True  # every node has degree 0
-    # past here, a node with no entry has degree 0 beside nodes that have edges
+    # The graph has edges, so it is not regular if any node has no entry (degree 0)
     if not G.is_directed():
         degrees = undirected_degrees(G)
         if degrees.nvals != degrees.size:
