@@ -62,10 +62,18 @@ def label_rows(n, key_to_id, id_to_key):
     if key_to_id is not None and id_to_key is not None:
         raise TypeError("Pass key_to_id or id_to_key, not both")
     if key_to_id is not None:
+        if not isinstance(key_to_id, Mapping):
+            raise TypeError(
+                "key_to_id must map each label to its row, as a dict does; got "
+                f"{type(key_to_id).__name__}. Pass labels in the order of the rows as `id_to_key`"
+            )
         if len(key_to_id) != n:
             raise ValueError(f"key_to_id has {len(key_to_id)} labels for {n} nodes")
-        if isinstance(key_to_id, IdLabels) or list(key_to_id.values()) == list(range(n)):
+        if isinstance(key_to_id, IdLabels):
             return key_to_id, None
+        rows = list(key_to_id.values())
+        if rows == list(range(n)) and set(map(type, rows)) <= {int}:  # 0.0 is equal to 0
+            return dict(key_to_id), None  # a caller may change theirs
         in_order = dict(zip(sorted(key_to_id, key=key_to_id.get), range(n), strict=True))
         if in_order != key_to_id:
             raise ValueError(f"key_to_id must map the labels to the rows 0 to {n - 1}, once each")

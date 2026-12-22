@@ -75,13 +75,12 @@ OutEdgeDataView([('a', 'b', {'weight': 0.5}), ('b', 'c', {'weight': 2.0})])
 A graph keeps what algorithms compute from its matrix, such as the degrees. If you change an entry of
 the matrix, call `G.clear_cache()`, or you get answers about the old one. Do not change its size.
 
-You cannot add or remove nodes and edges. Make a new graph from a new matrix, such as one without the
-self-loops, which `ga.k_core` and some other functions refuse:
+You cannot add or remove nodes and edges, but you can make a new graph. `G.without_self_loops()` makes
+the one that `ga.k_core` and some other functions need:
 
 ```pycon
 >>> loops = ga.Graph.from_coo([0, 0, 1], [0, 1, 2], id_to_key=["a", "b", "c"])
->>> simple = ga.Graph(loops.matrix.select("offdiag").new(), id_to_key=loops.id_to_key)
->>> simple.number_of_edges()
+>>> loops.without_self_loops().number_of_edges()
 2
 ```
 

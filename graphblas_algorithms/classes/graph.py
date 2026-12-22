@@ -1,6 +1,6 @@
 import graphblas as gb
 import numpy as np
-from graphblas import Matrix
+from graphblas import Matrix, select
 
 import graphblas_algorithms as ga
 
@@ -28,6 +28,24 @@ def to_undirected_graph(G, weight=None, dtype=None, node_attrs=()):
     raise TypeError
 
 
+# The methods of a NetworkX graph that change it, or make a copy to change
+_CHANGES = {
+    "add_edge",
+    "add_edges_from",
+    "add_node",
+    "add_nodes_from",
+    "add_weighted_edges_from",
+    "clear",
+    "clear_edges",
+    "copy",
+    "remove_edge",
+    "remove_edges_from",
+    "remove_node",
+    "remove_nodes_from",
+    "update",
+}
+
+
 def _from_networkx(name):
     """A method of NetworkX's graph classes that needs only what `Graph` defines."""
 
@@ -39,6 +57,28 @@ def _from_networkx(name):
 
     method.__name__ = name
     return method
+
+
+def _way_in(cls, data):
+    """What to do with `data`, which is no Matrix, to make a `cls` of it."""
+    kind = type(data)
+    package = kind.__module__.partition(".")[0]
+    if isinstance(data, Graph):
+        return "this is a graph already, whose Matrix is `G.matrix`"
+    if kind.__name__ == "TransposedMatrix":
+        return "use `.new()` to make one of a TransposedMatrix"
+    if package == "networkx":
+        return f"use `ga.{cls.__name__}.from_networkx` for a NetworkX graph"
+    if package == "pandas":
+        return f"use `ga.{cls.__name__}.from_edges` for the columns of a {kind.__name__}"
+    if package == "scipy":
+        return "use `graphblas.io.from_scipy_sparse` to make one of a SciPy array"
+    if package == "numpy":
+        return "use `graphblas.Matrix.from_dense(a, missing_value=0)` to make one of an array"
+    return (
+        f"got {kind.__name__}. Use `from_edges` for edges between labeled nodes, and `from_coo` "
+        "for edges between row numbers"
+    )
 
 
 class Graph:
@@ -80,13 +120,19 @@ class Graph:
         attribute "weight". With `weight=None`, or by default for a BOOL Matrix, the Matrix only
         says which edges exist. A BOOL Matrix whose values are named is copied, as 0 and 1.
         """
-        if incoming_graph_data is not None:
-            # Does not copy if A is a Matrix!
-            A = gb.core.utils.ensure_type(incoming_graph_data, Matrix)
+        if incoming_graph_data is None:
+            A = Matrix()
+        else:
+            try:
+                # Does not copy if A is a Matrix!
+                A = gb.core.utils.ensure_type(incoming_graph_data, Matrix)
+            except TypeError:
+                raise TypeError(
+                    f"ga.{type(self).__name__} wraps a graphblas.Matrix; "
+                    + _way_in(type(self), incoming_graph_data)
+                ) from None
             if A.nrows != A.ncols:
                 raise ValueError(f"Adjacency matrix must be square; got {A.nrows} x {A.ncols}")
-        else:
-            A = Matrix()
         A, weight = _utils.edge_values(A, weight)
         if not assume_symmetric and not self.is_directed():
             _utils.check_symmetric(A, values=weight is not None)
@@ -111,8 +157,17 @@ class Graph:
         """A graph of parts that are known to fit together, for this package's own use."""
         rv = cls.__new__(cls)
         A, weight = _utils.edge_values(A, weight)
-        rv._set(A, weight, *_utils.label_rows(A.nrows, key_to_id, None))
+        rv._set(A, weight, _utils.IdLabels(A.nrows) if key_to_id is None else key_to_id, None)
         return rv
+
+    def __getattr__(self, name):  # called for what the class does not have
+        if name in _CHANGES:
+            raise AttributeError(
+                f"The nodes and edges of a ga.{type(self).__name__} cannot be changed, so it has "
+                f"no `{name}`. Build another with `from_edges` or `from_coo`, which take nodes "
+                "without edges too, or change the graph that `to_networkx()` returns."
+            )
+        return object.__getattribute__(self, name)  # the usual error
 
     def __getstate__(self):
         # The cache can be computed again, and may be several times the size of the graph.
@@ -247,6 +302,10 @@ class Graph:
             raise NetworkXError(f"{nodes!r} is neither a node nor a collection of nodes") from exc
         rows = np.array(ids, np.uint64)
         return self.subgraph_of(self._A[rows, rows].new(), ids)
+
+    def without_self_loops(self):
+        """A new graph with the same nodes, and the edges that join two different ones."""
+        return self.subgraph_of(select.offdiag(self._A).new())
 
     def has_node(self, n):
         return n in self
