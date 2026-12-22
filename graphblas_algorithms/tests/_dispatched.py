@@ -215,6 +215,9 @@ CALLS = {
     "is_forest": ("undirected", ()),
     "is_isolate": ("undirected", (4,)),
     "is_k_regular": ("undirected", (3,)),
+    "is_matching": ("undirected", ([(0, 1), (2, 3)],)),
+    "is_maximal_matching": ("undirected", ([(0, 1), (2, 3)],)),
+    "is_perfect_matching": ("undirected", ([(0, 1), (2, 3)],)),
     "is_negatively_weighted": ("undirected", ()),
     "is_partition": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "is_regular": ("undirected", ()),
@@ -247,6 +250,9 @@ CALLS = {
     "local_reaching_centrality": ("directed", (0,)),
     "lowest_common_ancestor": ("dag", (1, 2)),
     "maximal_independent_set": ("undirected", ([0],)),
+    "boruvka_mst_edges": ("undirected", ()),
+    "kruskal_mst_edges": ("undirected", (True,)),
+    "prim_mst_edges": ("undirected", (True,)),
     "maximum_spanning_edges": ("undirected", ()),
     "maximum_spanning_tree": ("undirected", ()),
     "minimum_spanning_edges": ("undirected", ()),
@@ -289,6 +295,7 @@ CALLS = {
     "reciprocity": ("directed", ()),
     "remove_node_attributes": ("undirected", ("colour",)),
     "resource_allocation_index": ("undirected", ([(0, 1), (0, 4)],)),
+    "resistance_distance": ("cycle", ()),
     "rich_club_coefficient": ("undirected", (False,)),  # `normalized=True` is not supported
     # Unweighted: NetworkX 3.6.1 does not ask for `reverse`'s edge data, so a weighted graph
     # is declined there and answered on 3.7; the version is not what these tests are about.
@@ -310,6 +317,10 @@ CALLS = {
     "square_clustering": ("undirected", ()),
     "strongly_connected_components": ("dag", ()),
     "symmetric_difference": ("plain", (SECOND,)),
+    "to_numpy_array": ("undirected", ()),
+    "to_pandas_adjacency": ("undirected", ()),
+    "to_pandas_edgelist": ("undirected", ()),
+    "to_scipy_sparse_array": ("undirected", ()),
     "topological_generations": ("dag", ()),
     "topological_sort": ("dag", ()),
     "tournament_matrix": ("tournament", ()),
