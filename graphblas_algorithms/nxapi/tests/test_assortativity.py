@@ -145,7 +145,7 @@ def test_numeric_assortativity(G):
     with pytest.raises(KeyError):
         nx.numeric_assortativity_coefficient(H, "color")
     nx.set_node_attributes(H, "red", "color")
-    with pytest.raises(TypeError, match="'color' must be real numbers"):
+    with pytest.raises(TypeError, match="'color' must be bools, floats"):
         nx.numeric_assortativity_coefficient(H, "color")
     nx.set_node_attributes(H, 5, "size")
     assert math.isnan(nx.numeric_assortativity_coefficient(H, "size"))
