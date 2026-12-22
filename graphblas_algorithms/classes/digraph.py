@@ -1,11 +1,12 @@
 from copy import deepcopy
 
-from graphblas import binary, select
+from graphblas import binary, dtypes, select
 
 import graphblas_algorithms as ga
 
 from . import _utils
-from .graph import Graph
+from ._adjacency import Adjacency
+from .graph import Graph, _from_networkx
 
 
 def to_directed_graph(G, weight=None, dtype=None):
@@ -29,12 +30,22 @@ def to_directed_graph(G, weight=None, dtype=None):
 
 def to_graph(G, weight=None, dtype=None):
     if isinstance(G, (DiGraph, ga.Graph)):
-        return _utils.drop_unrequested_values(G, weight)
+        G = _utils.drop_unrequested_values(G, weight)
+        if (
+            dtype is not None
+            and G._A.dtype.np_type.kind == "c"
+            and dtypes.lookup_dtype(dtype).np_type.kind in "iuf"
+        ):
+            # GraphBLAS would drop the imaginary parts without a word
+            raise TypeError("The edge weights must be real numbers, not complex")
+        return G
     try:
         # Should we check if it can be undirected?
-        return _utils.drop_unrequested_values(DiGraph(G), weight)
+        G = DiGraph(G)
     except TypeError:
         pass
+    else:
+        return to_graph(G, weight, dtype)
 
     try:
         import networkx as nx
@@ -49,6 +60,54 @@ def to_graph(G, weight=None, dtype=None):
 
 
 class DiGraph(Graph):
+    @property
+    def _succ(self):
+        return self._adj
+
+    @property
+    def _pred(self):
+        return self._cacheit("predecessors", lambda: Adjacency(self, self.get_property("AT")))
+
+    succ = _succ
+    pred = _pred
+
+    @property
+    def edges(self):
+        from networkx.classes.reportviews import OutEdgeView
+
+        return OutEdgeView(self)
+
+    out_edges = edges
+
+    @property
+    def in_edges(self):
+        from networkx.classes.reportviews import InEdgeView
+
+        return InEdgeView(self)
+
+    @property
+    def degree(self):
+        from networkx.classes.reportviews import DiDegreeView
+
+        return DiDegreeView(self)
+
+    @property
+    def in_degree(self):
+        from networkx.classes.reportviews import InDegreeView
+
+        return InDegreeView(self)
+
+    @property
+    def out_degree(self):
+        from networkx.classes.reportviews import OutDegreeView
+
+        return OutDegreeView(self)
+
+    successors = _from_networkx("successors")
+    predecessors = _from_networkx("predecessors")
+    has_successor = _from_networkx("has_successor")
+    has_predecessor = _from_networkx("has_predecessor")
+
     def is_directed(self):
         return True
 
@@ -76,9 +135,4 @@ class DiGraph(Graph):
         return rv
 
 
-class MultiDiGraph(DiGraph):
-    def is_multigraph(self):
-        return True
-
-
-__all__ = ["DiGraph", "MultiDiGraph"]
+__all__ = ["DiGraph"]
