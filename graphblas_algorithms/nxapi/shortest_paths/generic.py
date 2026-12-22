@@ -13,6 +13,13 @@ from ..exception import (
 __all__ = ["average_shortest_path_length", "has_path", "shortest_path"]
 
 
+def _not_one_pair(bound):
+    if bound.get("source") is not None and bound.get("target") is not None:
+        return "NetworkX finds one path faster than the graph is converted"
+    return None
+
+
+@should_run(_not_one_pair)
 def has_path(G, source, target):
     G = to_graph(G)
     try:
@@ -48,12 +55,6 @@ def average_shortest_path_length(G, weight=None, method=None):
 def _unweighted(bound):
     if bound.get("weight") is not None:
         return "`weight` is not supported"
-    return None
-
-
-def _not_one_pair(bound):
-    if bound.get("source") is not None and bound.get("target") is not None:
-        return "NetworkX finds one path faster than the graph is converted"
     return None
 
 

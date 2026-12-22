@@ -418,10 +418,19 @@ def _call(name, backend):
 
     kind, args = CALLS[name]
     G, built = call_args(kind, args)
-    rv = _registered_algorithms[name](G, *built, backend=backend)
+    func = _registered_algorithms[name]
+    if func.mutates_input and backend == "graphblas":
+        G = _native(G)  # a NetworkX graph is refused: only its conversion would be changed
+    rv = func(G, *built, backend=backend)
     if isinstance(rv, Iterator):
         rv = list(rv)
     return rv
+
+
+def _native(G):
+    from graphblas_algorithms.interface import Dispatcher
+
+    return Dispatcher.convert_from_nx(G)
 
 
 def _as_networkx(value):
@@ -518,8 +527,12 @@ _RETURNS_GRAPH = [
     "k_truss",
     "maximum_spanning_tree",
     "minimum_spanning_tree",
+    "moral_graph",
     "reverse",
     "symmetric_difference",
+    "transitive_closure",
+    "transitive_closure_dag",
+    "transitive_reduction",
     "union",
 ]
 
@@ -556,8 +569,8 @@ def _messages(exc):
 
 
 # The call `CALLS` makes, with the weight put back or taken away.
-_WEIGHTED = {"plain": "undirected", "plain directed": "directed"}
-_UNWEIGHTED = {"undirected": "plain", "directed": "plain directed"}
+_UNWEIGHTED = {"undirected": "plain", "directed": "plain directed", "dag": "plain dag"}
+_WEIGHTED = {plain: weighted for weighted, plain in _UNWEIGHTED.items()}
 
 
 def _graph_call_args(name, weighted):
@@ -612,5 +625,10 @@ def test_a_weighted_graph_returning_call_carries_the_weight_or_says_it_cannot(na
     ), f"{name} carries {result._weight!r} where networkx carries {belongs!r}"
     result = _as_networkx(result)
     assert dict(result.graph) == dict(expected.graph)
-    # Edge by edge: `full_join` adds edges that NetworkX leaves bare.
+    if name in {"full_join", "transitive_closure", "transitive_closure_dag"}:
+        # NetworkX leaves the edges these add bare; here they weigh 1, which is what it reads
+        # from a bare edge.
+        for *_, data in expected.edges(data=True):
+            data.setdefault("weight", 1)
+    # Edge by edge.
     assert _edges(result) == _edges(expected), f"{name} did not carry the weight networkx does"
