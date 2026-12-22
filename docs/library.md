@@ -38,7 +38,8 @@ If the nodes in your file are already numbered from 0, use `from_coo`, which is 
 
 `from_edges` also takes the columns of a pandas `DataFrame`:
 `ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])`. Its labels may be names, or ids that
-are not row numbers. If some nodes have no edge, list all of the nodes with `nodes=`.
+are not row numbers. If some nodes have no edge, list all of the nodes with `nodes=`. If you know
+`nx.from_pandas_edgelist`, it can make [the same graph](networkx.md#from-a-table).
 
 ## Graphs
 
@@ -207,7 +208,7 @@ graph has no weights. There is no `ga.shortest_path` or `ga.dijkstra_path`; this
 
 ## Only in the library
 
-You cannot call these through NetworkX, which has no such function or one that works differently.
+NetworkX has no function like these, or one that takes or returns something else.
 
 | Function                                                                                                 | What it finds                                                    |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
@@ -221,6 +222,7 @@ You cannot call these through NetworkX, which has no such function or one that w
 | [`ga.bfs`](reference/components.md#searches)                                                             | The level and the parent of each node in a breadth-first search  |
 | [`ga.nearest_source`](reference/paths.md#shortest-paths)                                                 | Which of several nodes each node is nearest to, and how far away |
 | [`ga.effective_resistance`](reference/paths.md#effective-resistance)                                     | How far apart two nodes are when every path between them counts  |
+| [`ga.approximate_diameter`](reference/paths.md#distance-measures)                                        | A lower bound of the diameter, from two or four searches         |
 | [`ga.contract`](reference/structure.md#contraction)                                                      | The graph between groups of nodes                                |
 | [`ga.rewire`](reference/structure.md#random-graphs)                                                      | A random graph with the same degrees, to compare with            |
 | [`ga.truss_number`](reference/clustering.md#cores-and-trusses)                                           | The largest k-truss that holds each edge                         |

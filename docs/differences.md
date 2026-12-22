@@ -23,6 +23,11 @@ last bit. Compare them with a tolerance:
 True
 ```
 
+If all the weights of a graph are `np.float32`, NetworkX adds them in 32 bits and we add them in 64. Two paths
+may tie in NetworkX and not here, and `nx.center` may give other nodes. A cutoff is compared in 64 bits too:
+`np.float32(0.3)` is a little more than 0.3, so `cutoff=0.3` leaves out an edge of that weight, and
+`cutoff=np.float32(0.3)` does not. Python's own floats are added in 64 bits in both.
+
 ## The order of results
 
 Where NetworkX's order comes from the order you added the edges, ours comes from the order of the
@@ -42,8 +47,8 @@ equally good answers can choose another one:
 ## The type of a result
 
 A value for each node comes back as a mapping, not a `dict`. It acts like a dictionary and compares
-equal to one with the same items, but some code insists on a real one, `json.dumps` for example. Give
-that `dict(result)`. Functions that return a graph give you a
+equal to one with the same items, but some code insists on a real one, such as `json.dumps(result)` and
+`pd.DataFrame({"triangles": result})`. Give that `dict(result)`. Functions that return a graph give you a
 `ga.Graph` or `ga.DiGraph`; see [What you get back](networkx.md#what-you-get-back).
 
 ```pycon
@@ -102,6 +107,9 @@ nan
 >>> nx.dijkstra_path_length(N, 0, 1, backend="graphblas")
 2.0
 ```
+
+That is also the answer of a plain call if `backend_priority` chooses this backend. A NaN does not send the call
+back to NetworkX.
 
 An edge of infinite weight makes every path through it infinitely long, as in NetworkX. Betweenness
 centrality does not count such paths, and NetworkX does.
