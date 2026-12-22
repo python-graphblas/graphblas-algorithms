@@ -27,8 +27,9 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=Non
     ----------
     G : Graph, DiGraph or Matrix
         The vector of a node is made from those of the nodes it points to, by the weights of its
-        edges, which must be finite and not negative. Pass `A.T` to go by the nodes that point to
-        it.
+        edges, which must be finite and not negative. Pass `G.matrix.T` to go by the nodes that
+        point to it. With edges from diseases to genes, `G` compares diseases by their genes, and
+        `G.matrix.T` compares genes by their diseases.
     dim : int
         The length of a vector. The noise in the similarity of two nodes is about `1 / sqrt(dim)`.
     step_weights : sequence of float
@@ -47,6 +48,9 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=Non
 
     Notes
     -----
+    With `X = fast_random_projection(G).to_dense()`, the ten nodes most like the one in row `i` are
+    in rows `np.argsort(-(X @ X[i]))[:10]`, itself among them.
+
     Every node starts with random signs. In each step it takes the mean of its neighbors' vectors,
     and the mean over all edges is taken off, which is what every node would drift to. That also
     removes most of what popular nodes share, so to guess the next edge of a network, where

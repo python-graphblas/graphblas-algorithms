@@ -24,6 +24,7 @@ def effective_resistance(G, pairs, *, weighted=False, conductance=False, tol=1e-
     G : Graph
         Self-loops are ignored.
     pairs : list of pairs of nodes
+        For one pair, `[(u, v)]`.
     weighted : bool
         Whether an edge's resistance is its weight, which must be positive, or 1.
     conductance : bool
@@ -57,6 +58,9 @@ def effective_resistance(G, pairs, *, weighted=False, conductance=False, tol=1e-
     C = _conductances(G, weighted, conductance)
     L, inverse = _laplacian(C)
     pairs = list(pairs)
+    for pair in pairs:
+        if isinstance(pair, str) or not hasattr(pair, "__len__") or len(pair) != 2:
+            raise ValueError(f"pairs must be a list such as [(u, v)], but {pair!r} is not a pair")
     sources = G.list_to_ids([u for u, _ in pairs])
     targets = G.list_to_ids([v for _, v in pairs])
     label = _labels.component_labels(G._A)
