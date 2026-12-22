@@ -146,7 +146,7 @@ class Graph:
         # Graphblas-specific properties
         self._A = A
         self._weight = weight
-        self._key_to_id = key_to_id
+        self._key_to_id = _utils.Labels(key_to_id) if type(key_to_id) is dict else key_to_id
         self._id_to_key = id_to_key
         self._node_attrs = {}  # {attribute: {node: value}}
         self._cache = {}

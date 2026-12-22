@@ -71,12 +71,16 @@ def all_pairs_shortest_path(G, cutoff=None):
     yield from algorithms.all_pairs_shortest_path(to_graph(G), cutoff)
 
 
-@should_run(not_one_pair)
-def bidirectional_shortest_path(G, source, target):
-    G = to_graph(G)
+def check_ends(G, source, target):
     for kind, node in (("Source", source), ("Target", target)):
         if node not in G:
             raise NodeNotFound(f"{kind} {node} is not in G")
+
+
+@should_run(not_one_pair)
+def bidirectional_shortest_path(G, source, target):
+    G = to_graph(G)
+    check_ends(G, source, target)
     try:
         return algorithms.bidirectional_shortest_path(G, source, target)
     except algorithms.exceptions.NoPath as e:
