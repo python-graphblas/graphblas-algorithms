@@ -69,12 +69,13 @@ If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` t
 
 The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank` and the
 Bellman-Ford functions. Others count edges unless you ask, with `weighted=True` or `is_weighted=True`:
-`ga.clustering(U, weighted=True)`. If your values mean something else, say `ga.DiGraph(A, weight=None)`.
-A bool matrix only says which edges exist, so its graph has no weights.
+`ga.clustering(U, weighted=True)`. If your values mean something else, say `ga.DiGraph(A, weight=None)`:
+then each edge counts 1. A bool matrix only says which edges exist, so its graph has no weights either.
 
-The graph holds your matrix, not a copy, as `G.matrix`. It also remembers what it learns about the
-matrix, such as degrees and triangular halves, so that the next algorithm need not find it again. If
-you change an entry of the matrix, call `G.clear_cache()`.
+The graph holds your matrix, not a copy, as `G.matrix`. Without weights it holds a matrix of ones
+instead. It also remembers what it learns about the matrix, such as degrees and triangular halves, so
+that the next algorithm need not find it again. If you change an entry of `G.matrix`, call
+`G.clear_cache()`.
 
 ## Results
 
@@ -212,6 +213,7 @@ You cannot call these through NetworkX, which has no such function or one that w
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | [`ga.personalized_pagerank`, `ga.personalized_pagerank_push`](reference/centrality.md#link-analysis)     | The PageRank around each of many seeds; `_push` for large graphs |
 | [`ga.node_similarity`](reference/links.md#similar-nodes)                                                 | The nodes most like each node, by the neighbors they share       |
+| [`ga.project`](reference/links.md#similar-nodes)                                                         | Which nodes on one side share a neighbor, as a graph             |
 | [`ga.harmonic_centrality_approx`](reference/centrality.md#centrality)                                    | How close each node is to the others, estimated from a sample    |
 | [`ga.component_labels`](reference/components.md#components)                                              | The component of each node                                       |
 | [`ga.label_propagation`](reference/clustering.md#communities)                                            | Communities, quickly                                             |
@@ -233,9 +235,9 @@ They fit together. Find communities, see how good they are, and how they connect
 >>> source = [0, 0, 1, 2, 3, 3, 4]
 >>> target = [1, 2, 2, 3, 4, 5, 5]
 >>> G = ga.Graph.from_coo(source, target)
->>> labels = ga.label_propagation(G)
+>>> labels = ga.label_propagation(G, seed=0)
 >>> labels.to_dense()
-array([0, 0, 0, 2, 2, 2])
+array([0, 0, 0, 3, 3, 3])
 >>> round(ga.modularity(G, labels), 3)
 0.357
 >>> between = ga.contract(G, labels)
@@ -243,11 +245,23 @@ array([0, 0, 0, 2, 2, 2])
 array([[3, 1],
        [1, 3]])
 >>> list(between)
-[0, 2]
+[0, 3]
 ```
 
-The nodes of `between` are the labels, so its row 1 is for the group with label 2. If the nodes of `G`
-have names, `G.list_to_keys(np.flatnonzero(labels.to_dense() == 2))` gives those of the nodes in that group.
+The nodes of `between` are the labels, so its row 1 is for the group with label 3. If the nodes of `G`
+have names, `G.list_to_keys(np.flatnonzero(labels.to_dense() == 3))` gives those of the nodes in that group.
+
+Look at the modularity. If groups stand out little, as in many social networks, one community can take most
+of the nodes, and the modularity is near 0. Then try
+`nx.community.louvain_communities(G.to_networkx())`, which is slower.
+
+Which nodes are most like node 0, going by the neighbors they share? `top_k=2` keeps the best two:
+
+```pycon
+>>> similar = ga.node_similarity(G, top_k=2, nodes=[0])
+>>> G.vector_to_nodemap(similar[0, :].new())
+{1: 0.3333333333333333, 2: 0.25}
+```
 
 `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` stop when a step changes
 the values by less than `tol` times their sum, so `tol` means the same for a graph of any size. NetworkX

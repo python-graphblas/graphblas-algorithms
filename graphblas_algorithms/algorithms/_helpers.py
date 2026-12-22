@@ -1,4 +1,4 @@
-from graphblas import Matrix, binary, dtypes, monoid, select, unary
+from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
 from graphblas.core.matrix import TransposedMatrix
 from graphblas.core.utils import output_type
 
@@ -26,12 +26,16 @@ def as_graph(G, *, values=True):
     return drop_unrequested_values(G, G._weight) if values else G
 
 
-def as_undirected_graph(G, *, values=True):
-    """`as_graph` for an algorithm that has no meaning on directed graphs."""
+def as_undirected_graph(G, *, values=True, directed=None):
+    """`as_graph` for an algorithm that has no meaning on directed graphs.
+
+    `directed` names the function for those, if there is one.
+    """
     if output_type(G) in {Matrix, TransposedMatrix} or isinstance(G, DiGraph):
         raise TypeError(
             "Expected an undirected graph. Pass Graph(A) if the matrix A is symmetric, or "
             "DiGraph(A).to_undirected() to ignore the direction of the edges"
+            + (f". For a directed graph there is {directed}" if directed else "")
         )
     return as_graph(G, values=values)
 
@@ -171,6 +175,12 @@ def as_set(S):
     False in a BOOL Vector is for a node not in the set, as in `(core_number(G) >= 3).new()`. Any
     other value, a distance of 0 for one, is for a node in it. `S` may be a Matrix of many sets.
     """
-    if S is None or S.dtype != dtypes.BOOL:
+    if S is None:
+        return S
+    if output_type(S) not in {Vector, Matrix, TransposedMatrix}:
+        raise TypeError(
+            f"Expected a set of nodes as a Vector, G.list_to_vector(nodes); got {type(S)}"
+        )
+    if S.dtype != dtypes.BOOL:
         return S
     return select.valuene(S, False).new()  # not a mask, which `S.T` does not have

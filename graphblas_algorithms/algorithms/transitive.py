@@ -4,6 +4,7 @@ from graphblas.semiring import any_pair
 
 from graphblas_algorithms.classes import DiGraph
 
+from ._helpers import as_graph
 from .components import _labels
 from .components.strongly_connected import condensation
 from .dag import topological_generations
@@ -25,6 +26,7 @@ def transitive_closure(G, *, reflexive=False):
 
     The result can have an entry for every pair of nodes.
     """
+    G = as_graph(G)
     n = len(G)
     if not G.is_directed():
         S = Matrix.from_coo(np.arange(n), _labels.component_labels(G._A), True, nrows=n, ncols=n)
@@ -49,6 +51,7 @@ def transitive_reduction(G):
     They are the edges whose ends no longer path joins. Raises Unbounded if the graph has a
     cycle.
     """
+    G = as_graph(G)
     A = unary.one[bool](G._A).new(name="transitive_reduction")
     if topological_generations(G).nvals < len(G):
         raise Unbounded("The graph has a cycle.")

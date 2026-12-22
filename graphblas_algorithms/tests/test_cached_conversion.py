@@ -441,7 +441,6 @@ def test_bool_weights_count_as_zero_and_one():
 def test_a_bool_matrix_is_unweighted_unless_weight_names_it():
     A = Matrix.from_coo([0, 1, 1, 2, 0, 2], [1, 0, 2, 1, 2, 0], [True] * 4 + [False] * 2)
     G = Graph(A)
-    assert G._A is A
     assert dict(nx.pagerank(G)) == pytest.approx(nx.pagerank(nx.complete_graph(3)))
     assert all(not data for _u, _v, data in G.to_networkx().edges(data=True))
     # so it goes together with an unweighted conversion
