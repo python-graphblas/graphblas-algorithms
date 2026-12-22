@@ -5,8 +5,9 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.contraction import sums_between
 from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
+from graphblas_algorithms.classes.graph import Graph
 
-from .._utils import can_run, unsupported
+from .._utils import can_run, should_run, unsupported
 from ..exception import NetworkXError, NetworkXException
 
 __all__ = ["contracted_edge", "contracted_nodes", "identified_nodes", "quotient_graph"]
@@ -81,24 +82,33 @@ def _subgraph_data(G, block):
     return {"graph": S, "nnodes": len(S), "nedges": edges, "density": density(S)}
 
 
-def _in_place(bound):
-    return None if bound["copy"] else "`copy=False` is not supported"
+def _makes_a_copy(bound):
+    if bound["copy"] or isinstance(bound["G"], Graph):
+        return None
+    return "only a converted copy would be changed"
 
 
-@can_run(_in_place)
+def _stores_nothing(bound):
+    """A graph of ours is served all the same, because it would get an error instead."""
+    if bound["store_contraction_as"] is None:
+        return None
+    return "an edge does not keep the data of another that it takes in"
+
+
+@can_run(_makes_a_copy)
+@should_run(_stores_nothing)
 def contracted_nodes(G, u, v, self_loops=True, copy=True, *, store_contraction_as="contraction"):
     if not copy:
-        raise NotImplementedError("`copy=False` is not supported")
+        # As for a frozen graph. NetworkX would replace the text of a NotImplementedError.
+        raise NetworkXError(
+            "A graph of graphblas_algorithms is never changed in place; use `copy=True`, which "
+            "returns the contracted graph"
+        )
     G = to_graph(G, weight=PRESERVE)
     if v not in G:
         raise NetworkXError(f"Node {v} is not in the graph.")
     if u not in G or u == v:
         raise NotImplementedError("`u` must be another node of the graph")
-    if store_contraction_as is not None and _merges_edges(G, u, v, self_loops):
-        raise NotImplementedError(
-            "Two edges become one here, and a GraphBLAS matrix cannot hold what "
-            "`store_contraction_as` keeps of the second. Pass `store_contraction_as=None`"
-        )
     rv = algorithms.contracted_nodes(G, u, v, self_loops=self_loops)
     if store_contraction_as is not None:
         column = rv._node_attrs.setdefault(store_contraction_as, {})
@@ -109,22 +119,8 @@ def contracted_nodes(G, u, v, self_loops=True, copy=True, *, store_contraction_a
 identified_nodes = contracted_nodes  # NetworkX dispatches both as `contracted_nodes`
 
 
-def _merges_edges(G, u, v, self_loops):
-    """Whether an edge of `v` becomes one that is there already."""
-    A = G._A
-    i, j = G.list_to_ids([u, v]).tolist()
-    between = [(i, j), (j, i)] if G.is_directed() else [(i, j)]
-    # NetworkX reads a directed self-loop twice, as an edge in and an edge out
-    loops = [(i, i), *(between if self_loops else []), *[(j, j)] * len(between)]
-    if sum(edge in A for edge in loops) > 1:
-        return True
-    shared = [binary.pair(A[i, :].new() & A[j, :].new()).new()]
-    if G.is_directed():
-        shared.append(binary.pair(A[:, i].new() & A[:, j].new()).new())
-    return any(set(ids.to_coo(values=False)[0].tolist()) - {i, j} for ids in shared)
-
-
-@can_run(_in_place)
+@can_run(_makes_a_copy)
+@should_run(_stores_nothing)
 def contracted_edge(G, edge, self_loops=True, copy=True, *, store_contraction_as="contraction"):
     G = to_graph(G, weight=PRESERVE)
     u, v = edge[:2]

@@ -80,10 +80,9 @@ def _join(*notes):
 
 _CONTRACTED = _join(
     _EDGE_DATA,
-    "``copy=False`` is not supported. If two edges become one, ``store_contraction_as`` must be "
-    "None.",
-    "If several edges become the self-loop of ``u``, the one it takes its data from may differ "
-    "from NetworkX's.",
+    "``copy=False`` is not supported. If two edges become one, ``store_contraction_as`` does not "
+    "keep the data of the second.",
+    "A new self-loop may take its data from another edge than in NetworkX.",
 )
 
 

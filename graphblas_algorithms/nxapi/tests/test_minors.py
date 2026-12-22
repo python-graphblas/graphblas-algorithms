@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 
 import graphblas_algorithms as ga
+from graphblas_algorithms.interface import Dispatcher
 
 
 def _graph(directed, weight):
@@ -105,31 +106,29 @@ def test_quotient_graph_declines_what_one_attribute_cannot_hold(name):
 @pytest.mark.parametrize("self_loops", [True, False])
 @pytest.mark.parametrize("store", ["contraction", None])
 def test_contracted_nodes(directed, weight, self_loops, store):
+    """As in NetworkX, but an edge does not keep the data of another that it takes in."""
     G = _graph(directed, weight)
     for node in list(G)[::2]:
         G.nodes[node]["color"] = node
     H = _ours(G, weight)
     before = _data(H)
     options = {"self_loops": self_loops, "store_contraction_as": store}
-    answered = 0
+    merged = 0
     for u in G:
         for v in G:
             # A tie: which edge gives the new self-loop its weight
-            if u == v or store is None and G.has_edge(v, v) and G.has_edge(u, v):
+            if u == v or G.has_edge(v, v) and G.has_edge(u, v):
                 continue
             expected = nx.contracted_nodes(G, u, v, **options)
-            stored = any(store in data for *_, data in expected.edges(data=True))
+            for *_, data in expected.edges(data=True):
+                merged += data.pop(store, None) is not None
             calls = [(nx.contracted_nodes, (u, v))]
             if G.has_edge(u, v):
                 calls.append((nx.contracted_edge, ((u, v),)))
             for func, args in calls:
-                if stored:
-                    with pytest.raises(NotImplementedError):
-                        func(H, *args, **options)
-                else:
-                    assert _data(func(H, *args, **options)) == _data(expected)
-                    answered += 1
-    assert answered > 50
+                assert _data(func(H, *args, **options)) == _data(expected)
+                assert _data(func(G, *args, **options, backend="graphblas")) == _data(expected)
+    assert (merged > 0) == (store is not None)
     assert _data(H) == before
 
 
@@ -139,12 +138,24 @@ def test_contracting_twice_keeps_both_nodes():
     assert dict(result.nodes(data=True)) == {0: {"contraction": {1: {}, 2: {}}}}
 
 
+def test_networkx_contracts_its_own_graphs_if_edges_may_store_data():
+    G = nx.complete_graph(3)
+    for name, args in [("contracted_nodes", (G, 0, 1)), ("contracted_edge", (G, (0, 1)))]:
+        assert Dispatcher.should_run(name, args, {}) is not True
+        assert Dispatcher.should_run(name, args, {"store_contraction_as": None}) is True
+        assert Dispatcher.can_run(name, args, {}) is True
+        assert Dispatcher.can_run(name, args, {"copy": False}) is not True
+
+
 def test_contraction_errors():
     H = _ours(nx.path_graph(4), None)
     with pytest.raises(ValueError, match="does not exist"):
         nx.contracted_edge(H, (0, 3))
     with pytest.raises(nx.NetworkXError, match="Node 9 is not in the graph"):
         nx.contracted_nodes(H, 0, 9)
-    for args, options in [((0, 1), {"copy": False}), ((1, 1), {}), ((9, 1), {})]:
+    for func, args in [(nx.contracted_nodes, (0, 1)), (nx.contracted_edge, ((0, 1),))]:
+        with pytest.raises(nx.NetworkXError, match="never changed in place"):
+            func(H, *args, copy=False)
+    for args in [(1, 1), (9, 1)]:
         with pytest.raises(NotImplementedError):
-            nx.contracted_nodes(H, *args, **options)
+            nx.contracted_nodes(H, *args)
