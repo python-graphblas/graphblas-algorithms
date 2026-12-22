@@ -79,6 +79,9 @@ _ONE_PATH = "Where there are several shortest paths, the one returned may differ
 _ADDITIONAL_DOCS = {
     "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
     "all_pairs_shortest_path": _ONE_PATH,
+    "attribute_mixing_matrix": (
+        "Without ``mapping``, the values are in the order in which they first occur in the nodes."
+    ),
     "average_shortest_path_length": (
         '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\n'
         "Negative edges are allowed when there is no negative cycle."
@@ -160,6 +163,9 @@ _ADDITIONAL_DOCS = {
     "negative_edge_cycle": _PATH_OVERFLOW,
     "node_degree_xy": f"The pairs are in increasing order. {_ROUNDED_DEGREES}",
     "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
+    "numeric_assortativity_coefficient": (
+        "The result is nan if all edges start, or all end, at nodes with the same value."
+    ),
     "periphery": _USEBOUNDS,
     "predecessor": "The predecessors of a node are listed in node order.",
     "radius": _USEBOUNDS,

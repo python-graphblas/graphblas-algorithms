@@ -6,6 +6,8 @@ import networkx as nx
 import numpy as np
 import pytest
 
+import graphblas_algorithms as ga
+
 KINDS = ["in", "out", "in+out"]
 
 
@@ -14,7 +16,7 @@ def compare(func, G, **kwargs):
     for nodes in [None, [3, 1, 4, 99], []]:
         expected = func(G, nodes=nodes, **kwargs, backend="networkx")
         result = func(G, nodes=nodes, **kwargs, backend="graphblas")
-        if func is not nx.degree_mixing_dict:
+        if func not in {nx.attribute_mixing_dict, nx.degree_mixing_dict}:
             expected = pytest.approx(expected, nan_ok=True)
         assert (dict(result) if isinstance(result, Mapping) else result) == expected
 
@@ -28,6 +30,10 @@ def G(request):
     for _, _, attrs in G.edges(data=True):
         attrs["int"] = int(rng.integers(-1, 5))
         attrs["float"] = float(rng.random())
+    for node, attrs in G.nodes(data=True):
+        attrs["size"] = [2, 0.5, -1][node % 3]
+        if node % 5:
+            attrs["color"] = ["red", "blue", 3, None][node % 4]
     return G
 
 
@@ -106,3 +112,44 @@ def test_invalid_x_and_y():
     for func in [nx.degree_mixing_dict, nx.degree_assortativity_coefficient]:
         with pytest.raises(KeyError):
             func(G, x="in+out", backend="graphblas")
+
+
+def test_attribute_mixing(G):
+    """A node without the attribute counts as one with the value None."""
+    for attribute in ["color", "size", "absent"]:
+        kwargs = {"attribute": attribute}
+        compare(nx.attribute_mixing_dict, G, **kwargs)
+        compare(nx.attribute_mixing_dict, G, normalized=True, **kwargs)
+        compare(nx.attribute_assortativity_coefficient, G, **kwargs)
+        # A mapping may leave out values that occur and have others that do not
+        for mapping in [{"red": 0, None: 1, "blue": 2, 3: 3}, {2: 1, "red": 2, "green": 0}]:
+            compare(nx.attribute_mixing_matrix, G, mapping=mapping, normalized=False, **kwargs)
+        for nodes in [None, [3, 1, 4, 99]]:
+            pairs = nx.node_attribute_xy(G, nodes=nodes, **kwargs, backend="networkx")
+            result = nx.node_attribute_xy(G, nodes=nodes, **kwargs, backend="graphblas")
+            assert Counter(result) == Counter(pairs)
+    matrix = nx.attribute_mixing_matrix(G, "color", backend="graphblas")
+    assert matrix.shape == (4, 4)
+    assert matrix.sum() == pytest.approx(1)
+
+
+def test_numeric_assortativity(G):
+    H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G, node_attrs="size")
+    for nodes in [None, [0, 1, 3, 4, 6, 7], [0, 2, 3, 5, 6, 8]]:  # the last two lack a value
+        expected = nx.numeric_assortativity_coefficient(G, "size", nodes)
+        assert not math.isnan(expected)
+        assert nx.numeric_assortativity_coefficient(H, "size", nodes) == pytest.approx(expected)
+    with pytest.raises(KeyError):
+        nx.numeric_assortativity_coefficient(H, "size", [99])
+    with pytest.raises(KeyError):
+        nx.numeric_assortativity_coefficient(H, "color")
+    nx.set_node_attributes(H, "red", "color")
+    with pytest.raises(TypeError, match="'color' must be real numbers"):
+        nx.numeric_assortativity_coefficient(H, "color")
+    nx.set_node_attributes(H, 5, "size")
+    assert math.isnan(nx.numeric_assortativity_coefficient(H, "size"))
+
+
+def test_attributes_of_a_networkx_graph_in_a_direct_call(G):
+    expected = nx.attribute_mixing_dict(G, "color")
+    assert ga.nxapi.attribute_mixing_dict(G, "color") == expected

@@ -1,7 +1,9 @@
+import numpy as np
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-__all__ = ["node_degree_xy"]
+__all__ = ["node_attribute_xy", "node_degree_xy"]
 
 
 def _check_xy(G, x, y):
@@ -26,3 +28,15 @@ def node_degree_xy(G, x="out", y="in", weight=None, nodes=None):
     for i, j, count in zip(*(array.tolist() for array in counts.to_coo()), strict=True):
         for _ in range(count):
             yield degrees[i], degrees[j]
+
+
+def node_attribute_xy(G, attribute, nodes=None):
+    G = to_graph(G, node_attrs=[attribute])
+    column = G._node_attrs.get(attribute, {})
+    values = [column.get(node) for node in G]
+    rows, cols, _ = G._A.to_coo(values=False)
+    if nodes is not None:
+        chosen = np.isin(rows, G.list_to_ids(_members(G, nodes)))
+        rows, cols = rows[chosen], cols[chosen]
+    for i, j in zip(rows.tolist(), cols.tolist(), strict=True):
+        yield values[i], values[j]
