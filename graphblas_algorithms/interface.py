@@ -336,7 +336,9 @@ class Dispatcher:
 
     mod = nxapi.traversal
     # ===================
+    bfs_edges = mod.breadth_first_search.bfs_edges
     bfs_layers = mod.breadth_first_search.bfs_layers
+    bfs_successors = mod.breadth_first_search.bfs_successors
     descendants_at_distance = mod.breadth_first_search.descendants_at_distance
 
     mod = nxapi.triads

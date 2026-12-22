@@ -58,6 +58,15 @@ _ADDITIONAL_DOCS = {
     "betweenness_centrality": (
         "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX."
     ),
+    "bfs_edges": (
+        "A breadth-first tree that may differ from NetworkX's, as may the order: a node's parent\n"
+        "is its neighbor on the level above first in node order, and each level comes by parent,\n"
+        "then child, in node order. `sort_neighbors` is left to NetworkX."
+    ),
+    "bfs_successors": (
+        "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n"
+        "`sort_neighbors` is left to NetworkX."
+    ),
     "closeness_centrality": _NEGATIVE_EDGES,
     "cut_size": _SUM_OVERFLOW + ".",
     "ego_graph": (
