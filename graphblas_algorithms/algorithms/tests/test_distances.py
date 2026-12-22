@@ -142,6 +142,16 @@ def test_a_matrix_and_every_node(weighted):
         assert u == v or D[u, before].get() + step == D[u, v].get()
 
 
+def test_a_walk_that_reaches_many_nodes_at_once():
+    rng = np.random.default_rng(1)
+    source, target = rng.integers(0, 3000, (2, 9000))
+    G = ga.DiGraph.from_coo(source, target, n=3000, dup_op=binary.first)
+    turned = ga.DiGraph(G.matrix.T.new(), weight=None)
+    level = ga.distance_to(G, [0, 1], weighted=False)
+    assert np.bincount(level.to_coo()[1]).max() > 500
+    assert level.isequal(ga.distance_from(turned, [0, 1], weighted=False))
+
+
 def test_no_sources_and_no_nodes():
     G = ga.Graph.from_coo([0], [1], [2.0], n=3)
     for weighted in [True, False]:

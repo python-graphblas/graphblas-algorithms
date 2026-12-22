@@ -6,12 +6,7 @@ from ..exceptions import NoPath
 from ._distance_batches import reverse
 from ._hop_counts import equal_weight
 from .unweighted import bidirectional_shortest_path
-from .weighted import (
-    _bellman_ford_path_length,
-    bellman_ford_path_lengths,
-    length_and_path,
-    without_nan,
-)
+from .weighted import _bellman_ford_path_length, bellman_ford_path_lengths, length_and_path
 
 __all__ = [
     "distance_from",
@@ -72,7 +67,7 @@ def _distances(G, sources, weighted, cutoff, name):
     if weighted:
         check_real(G._A, "The edge weights")
         return _bellman_ford_path_length(G, sources, cutoff=cutoff, name=name)
-    level, _ = walk(G, np.unique(G.list_to_ids(sources)), max_level=_whole(cutoff))
+    level, _ = walk(G, G.list_to_ids(sources), max_level=_whole(cutoff))
     level.name = name
     return level
 
@@ -144,7 +139,6 @@ def shortest_path(G, source, target, *, weighted=True):
     G = as_graph(G)
     if weighted:
         check_real(G._A, "The edge weights")
-        G = without_nan(G)
         if equal_weight(G) is None:
             return length_and_path(G, [source], target)[1]
     return bidirectional_shortest_path(G, source, target)
