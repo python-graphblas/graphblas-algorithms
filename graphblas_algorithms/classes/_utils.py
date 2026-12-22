@@ -170,10 +170,10 @@ def matrix_to_nodenodemap(self, A, *, fill_value=None, values_are_keys=False):
     return rv
 
 
-def matrix_to_vectornodemap(self, A):
+def matrix_to_vectornodemap(self, A, *, rows=None):
     from .nodemap import VectorNodeMap
 
-    rv = VectorNodeMap(A, key_to_id=self._key_to_id)
+    rv = VectorNodeMap(A, key_to_id=self._key_to_id, rows=rows)
     rv._id_to_key = self._id_to_key
     return rv
 
