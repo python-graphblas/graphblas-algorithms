@@ -62,6 +62,7 @@ _ISOLATED = (
     "whether or not ``nodes`` is given."
 )
 
+_ADDED_EDGES = "In a graph with weights, the edges it adds have a weight of 1."
 _CHANGES = "A change to the graph while the result is being read is not noticed."
 
 _CONSTANT_DEGREE = "The result is nan if all edges start, or all end, at nodes of the same degree."
@@ -74,6 +75,7 @@ _ONE_PATH = "Where there are several shortest paths, the one returned may differ
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
+    "all_pairs_shortest_path": _ONE_PATH,
     "average_shortest_path_length": (
         '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\n'
         "Negative edges are allowed when there is no negative cycle."
@@ -85,10 +87,18 @@ _ADDITIONAL_DOCS = {
         "tree and the order of its edges may differ from NetworkX's. With ``sort_neighbors`` both\n"
         "are the same as NetworkX's, but the search is slower."
     ),
+    "bfs_labeled_edges": (
+        "The order of the edges, and which of them are tree edges and which forward edges, may\n"
+        "differ from NetworkX's."
+    ),
     "bfs_layers": "The nodes of a layer may come in another order than NetworkX's.",
     "bfs_successors": (
         "The children are those of the ``bfs_edges`` tree, which may differ from NetworkX's\n"
         "unless ``sort_neighbors`` is given."
+    ),
+    "bfs_tree": (
+        "The tree is the one ``bfs_edges`` gives, which may differ from NetworkX's unless\n"
+        "``sort_neighbors`` is given."
     ),
     "bipartite_average_clustering": "Directed graphs are not supported.",
     "butterflies": "Self-loops are ignored.",
@@ -104,6 +114,10 @@ _ADDITIONAL_DOCS = {
     "edge_betweenness_centrality_subset": (
         "``weight`` is not supported. Each edge's score is its share of the shortest paths, which\n"
         "NetworkX sometimes splits equally among a node's edges."
+    ),
+    "edge_bfs": (
+        "The edges may come in another order than NetworkX's, and an edge between two nodes\n"
+        "equally far from ``source`` may be crossed from its other end."
     ),
     "effective_size": (
         f"{_ISOLATED}\n"
@@ -121,35 +135,24 @@ _ADDITIONAL_DOCS = {
     "group_closeness_centrality": "``weight`` is not supported.",
     "harmonic_centrality": _NEGATIVE_EDGES,
     "hits": "On a graph with no edges every score is 0.0, where NetworkX does not converge.",
+    "kosaraju_strongly_connected_components": "``source`` is not supported.",
     "latapy_clustering": "Directed graphs are not supported.",
-    "newman_betweenness_centrality": "``weight`` is not supported.",
+    "moral_graph": _ADDED_EDGES,
     "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
     "periphery": _USEBOUNDS,
+    "predecessor": "The predecessors of a node are listed in node order.",
     "radius": _USEBOUNDS,
     "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
     "robins_alexander_clustering": "Self-loops are ignored. Directed graphs are not supported.",
-    "topological_generations": _CHANGES,
-    "topological_sort": _CHANGES,
-    "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
-    "wiener_index": _NEGATIVE_EDGES,
-    "all_pairs_shortest_path": _ONE_PATH,
-    "bfs_labeled_edges": (
-        "The order of the edges, and which of them are tree edges and which forward edges, may\n"
-        "differ from NetworkX's."
-    ),
-    "bfs_tree": (
-        "The tree is the one ``bfs_edges`` gives, which may differ from NetworkX's unless\n"
-        "``sort_neighbors`` is given."
-    ),
-    "edge_bfs": (
-        "The edges may come in another order than NetworkX's, and an edge between two nodes\n"
-        "equally far from ``source`` may be crossed from its other end."
-    ),
-    "kosaraju_strongly_connected_components": "``source`` is not supported.",
-    "predecessor": "The predecessors of a node are listed in node order.",
     "shortest_path": "``weight`` is not supported.\n" + _ONE_PATH,
     "single_source_shortest_path": _ONE_PATH,
     "single_target_shortest_path": _ONE_PATH,
+    "topological_generations": _CHANGES,
+    "topological_sort": _CHANGES,
+    "transitive_closure": _ADDED_EDGES,
+    "transitive_closure_dag": _ADDED_EDGES,
+    "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
+    "wiener_index": _NEGATIVE_EDGES,
     "all_pairs_dijkstra_path_length": _NEGATIVE_EDGES,
     "degree_assortativity_coefficient": _CONSTANT_DEGREE,
     "degree_mixing_dict": f"The degrees are in increasing order. {_ROUNDED_DEGREES}",
@@ -166,6 +169,10 @@ _ADDITIONAL_DOCS = {
     "node_degree_xy": f"The pairs are in increasing order. {_ROUNDED_DEGREES}",
     "simrank_similarity": 'A NetworkX graph with an edge "weight" other than 1 is not supported.',
     "single_source_dijkstra_path_length": _NEGATIVE_EDGES,
+    "global_reaching_centrality": "``weight`` is not supported.",
+    "local_reaching_centrality": "``weight`` is not supported.",
+    "number_of_walks": "A count that does not fit a 64-bit integer raises OverflowError.",
+    "newman_betweenness_centrality": "``weight`` is not supported.",
 }
 
 # A graph these names return is rebuilt from one matrix, which holds its values in one type.

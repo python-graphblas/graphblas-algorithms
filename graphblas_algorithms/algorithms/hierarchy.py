@@ -1,4 +1,4 @@
-from ._helpers import checked_sum_type
+from ._helpers import float_type
 from .components._labels import strong_component_labels
 from .exceptions import EmptyGraphError
 
@@ -14,7 +14,7 @@ def flow_hierarchy(G):
     rows, cols, weights = G._A.to_coo()
     if len(weights) == 0:
         raise EmptyGraphError("flow_hierarchy not applicable to empty graphs")
-    weights = weights.astype(checked_sum_type(G, "sum").np_type)
+    weights = weights.astype(float_type(G._A).np_type)
     labels = strong_component_labels(G._A)
     on_cycle = weights[labels[rows] == labels[cols]].sum()
     return 1 - on_cycle.item() / weights.sum().item()

@@ -111,6 +111,10 @@ def test_flow_hierarchy_weights():
     G.add_weighted_edges_from([(0, 1, 1.0), (1, 0, -0.5), (1, 2, 2.0)])
     H = ga.DiGraph.from_networkx(G, weight="weight")
     assert nx.flow_hierarchy(H, "weight") == pytest.approx(0.8)
+    large = nx.DiGraph()
+    large.add_weighted_edges_from([(0, 1, 2**62), (1, 0, 2**62), (1, 2, 2**62)])
+    large = ga.DiGraph.from_networkx(large, weight="weight")
+    assert nx.flow_hierarchy(large, "weight") == pytest.approx(1 / 3)
     G[1][2]["weight"] = -0.5
     with pytest.raises(ZeroDivisionError):
         nx.flow_hierarchy(ga.DiGraph.from_networkx(G, weight="weight"), "weight")

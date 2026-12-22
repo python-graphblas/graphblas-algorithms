@@ -210,8 +210,11 @@ graphblas_algorithms.nxapi
 │   │   └── katz_centrality
 │   ├── laplacian
 │   │   └── laplacian_centrality
-│   └── load
-│       └── newman_betweenness_centrality
+│   ├── load
+│   │   └── newman_betweenness_centrality
+│   └── reaching
+│       ├── global_reaching_centrality
+│       └── local_reaching_centrality
 ├── classes
 │   └── function
 │       └── number_of_selfloops
@@ -228,6 +231,7 @@ graphblas_algorithms.nxapi
 │   │   └── is_partition
 │   └── quality
 │       ├── inter_community_edges
+│       ├── inter_community_non_edges
 │       ├── intra_community_edges
 │       ├── modularity
 │       ├── overlapping_modularity
@@ -286,7 +290,10 @@ graphblas_algorithms.nxapi
 │   ├── is_aperiodic
 │   ├── is_directed_acyclic_graph
 │   ├── topological_generations
-│   └── topological_sort
+│   ├── topological_sort
+│   ├── transitive_closure
+│   ├── transitive_closure_dag
+│   └── transitive_reduction
 ├── distance_measures
 │   ├── center
 │   ├── diameter
@@ -348,6 +355,8 @@ graphblas_algorithms.nxapi
 │   └── resource_allocation_index
 ├── lowest_common_ancestors
 │   └── lowest_common_ancestor
+├── moral
+│   └── moral_graph
 ├── operators
 │   ├── binary
 │   │   ├── compose
@@ -433,6 +442,8 @@ graphblas_algorithms.nxapi
 ├── triads
 │   ├── is_triad
 │   └── triadic_census
+├── walks
+│   └── number_of_walks
 └── wiener
     ├── gutman_index
     ├── hyper_wiener_index
