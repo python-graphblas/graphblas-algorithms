@@ -9,6 +9,8 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, unary
 from graphblas.semiring import plus_first, plus_times
 
+from .._bfs import _adjacency
+
 __all__ = ["betweenness_centrality", "edge_betweenness_centrality"]
 
 # A batch holds up to `len(batch) * n` (source, node) pairs, at the walk's peak about 64 bytes a
@@ -27,7 +29,7 @@ def betweenness_centrality(G, sources=None, *, endpoints=False, chunksize=None):
     node. `chunksize` is the number of sources per batch, None for a batch of about 256 MiB: a
     wider batch makes fewer, larger multiplies and holds more memory.
     """
-    A, AT = _walk_matrices(G)
+    A, AT = _adjacency(G), _adjacency(G, transpose=True)
     result = Vector(float, A.nrows, name="betweenness_centrality")
     for batch in _batches(G, sources, chunksize, _BYTES_PER_PAIR):
         sigma, levels = _forward(A, batch)
@@ -53,7 +55,7 @@ def edge_betweenness_centrality(G, sources=None, *, chunksize=None):
     the paths that take the edge either way. `sources` and `chunksize` are as for
     `betweenness_centrality`, a batch holding about twice the memory.
     """
-    A, AT = _walk_matrices(G)
+    A, AT = _adjacency(G), _adjacency(G, transpose=True)
     result = Matrix(float, A.nrows, A.ncols, name="edge_betweenness_centrality")
     for batch in _batches(G, sources, chunksize, _EDGE_BYTES_PER_PAIR):
         sigma, levels = _forward(A, batch)
@@ -62,13 +64,6 @@ def edge_betweenness_centrality(G, sources=None, *, chunksize=None):
     if not G.is_directed():
         result << binary.plus(result | result.T)
     return result
-
-
-def _walk_matrices(G):
-    A = G.get_property("offdiag")
-    # A self-loop in `AT` is harmless: each step back down keeps only the level above.
-    AT = G.get_property("AT") if G.is_directed() else A
-    return A, AT
 
 
 def _batches(G, sources, chunksize, bytes_per_pair):
@@ -108,25 +103,20 @@ def _backward(sigma, levels, AT, *, targets=None, edges=False):
     """`Q = delta / sigma` on every pair the batch reaches and, with `edges`, `W` by level.
 
     `delta[s, v]` is `sigma[s, v]` times the sum, over the successors `w` of `v` on the level
-    below, of `(t(w) + delta[s, w]) / sigma[s, w]`, where `t(w)` is 1 if `w` is a target and 0
-    if not; every node is a target when `targets`, a Vector, is None. So `Q = delta / sigma` is,
-    at `v`, the sum over those `w` of `W[s, w] = t(w) / sigma[s, w] + Q[s, w]`: each level back
-    up is one multiply. A node is on one level per source, so its `Q` is found once, from the
-    level below. With `edges`, `W` is kept for every level, the first below the sources first.
+    below, of `(t(w) + delta[s, w]) / sigma[s, w]`. `t(w)` counts the paths that end at `w`:
+    its value in `targets`, a full Vector, or 1 for every node if that is None. So `Q` is, at
+    `v`, the sum over those `w` of `W[s, w] = t(w) / sigma[s, w] + Q[s, w]`: each level back up
+    is one multiply. A node is on one level per source, so its `Q` is found once, from the level
+    below. With `edges`, `W` is kept for every level, the first below the sources first.
     """
-    # Zero on every reached pair, so `inverse | Q` covers a whole level and a sink's `delta` is
-    # exactly 0.
+    # Zero on every reached pair, so a sink's `delta` is exactly 0.
     Q = binary.second(sigma, 0.0).new()
-    inverse = unary.minv(sigma).new()
+    ends = unary.minv(sigma).new()
     if targets is not None:
-        inverse << plus_first(inverse @ targets.diag())  # at the targets only
+        ends << plus_times(ends @ targets.diag())
     W = []
     for d in range(len(levels) - 1, -1 if edges else 0, -1):
-        if targets is None:
-            # `inverse` has `Q`'s pattern, so the intersection is the union, and cheaper.
-            Wd = binary.plus(inverse & Q).new(mask=levels[d].S)
-        else:
-            Wd = binary.plus(inverse | Q).new(mask=levels[d].S)
+        Wd = binary.plus(ends & Q).new(mask=levels[d].S)
         if edges:
             W.append(Wd)
         if d > 0:
