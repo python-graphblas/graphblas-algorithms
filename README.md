@@ -210,6 +210,9 @@ graphblas_algorithms.nxapi
 │   │   └── katz_centrality
 │   └── laplacian
 │       └── laplacian_centrality
+├── classes
+│   └── function
+│       └── number_of_selfloops
 ├── cluster
 │   ├── average_clustering
 │   ├── clustering
