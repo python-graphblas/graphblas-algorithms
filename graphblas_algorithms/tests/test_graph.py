@@ -213,6 +213,25 @@ def test_a_matrix_symmetric_up_to_rounding():
     assert Graph(Matrix(float, 0, 0)).number_of_nodes() == 0
 
 
+@pytest.mark.parametrize(
+    ("dtype", "there", "back", "same"),
+    [
+        ("float64", 1.0, 1 + 1e-13, True),
+        ("float64", 1700000000.0, 1700010000.0, False),  # two times, almost three hours apart
+        ("float32", 1.0, 1.000002, True),
+        ("float32", 1.0, 1.001, False),
+        ("complex128", 1j, 1j + 1e-6, False),
+    ],
+)
+def test_how_far_apart_two_directions_may_be(dtype, there, back, same):
+    A = Matrix.from_coo([0, 1], [1, 0], np.array([there, back], dtype))
+    if same:
+        assert Graph(A).matrix is A
+    else:
+        with pytest.raises(ValueError, match="must be symmetric"):
+            Graph(A)
+
+
 def test_graphs_made_of_a_symmetric_one_are_not_checked_again(monkeypatch):
     """Each check transposes the matrix, and some functions make many graphs."""
     G = nx.Graph([("a", "b"), ("b", "c"), ("c", "c")])
