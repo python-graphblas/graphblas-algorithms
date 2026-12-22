@@ -371,7 +371,7 @@ def test_a_weighted_reverse_is_served_where_networkx_hands_over_the_weights():
 
 
 def test_should_run_leaves_only_the_conversions_networkx_would_make(backend_priority, monkeypatch):
-    """`degree_centrality` and `is_eulerian` are not worth a conversion, which a native graph skips."""
+    """`degree_centrality` and `is_eulerian` are not worth one; a backend graph needs none."""
     converted = []
     convert = Dispatcher.convert_from_nx
 
