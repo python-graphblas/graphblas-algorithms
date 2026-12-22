@@ -4,12 +4,14 @@ from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
+from .._utils import often_stops_early, should_run
 from ..components import connected_components  # noqa: F401  (NetworkX's module has it too)
 from ..exception import AmbiguousSolution, NetworkXError, NetworkXPointlessConcept
 
 __all__ = ["color", "density", "is_bipartite", "is_bipartite_node_set", "sets"]
 
 
+@should_run(often_stops_early)
 def color(G):
     G = to_graph(G)
     try:
@@ -19,6 +21,7 @@ def color(G):
     return G.vector_to_nodemap(colors)
 
 
+@should_run(often_stops_early)
 def is_bipartite(G):
     return algorithms.bipartite.is_bipartite(to_graph(G))
 
