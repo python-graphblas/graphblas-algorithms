@@ -11,7 +11,6 @@ from graphblas.semiring import (
     plus_times,
 )
 
-
 from .._helpers import as_graph, check_real
 from ..exceptions import ConvergenceFailure
 

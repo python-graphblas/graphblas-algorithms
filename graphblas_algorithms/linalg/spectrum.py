@@ -1,7 +1,6 @@
 import scipy as sp
 
 from ..algorithms._helpers import as_graph
-
 from .bethehessianmatrix import bethe_hessian_matrix
 from .graphmatrix import adjacency_matrix
 from .laplacianmatrix import laplacian_matrix, normalized_laplacian_matrix
