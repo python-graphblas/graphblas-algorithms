@@ -277,7 +277,9 @@ def test_minimum_cycle_basis_by_these_paths(monkeypatch):
             data["weight"] = [1, 2, 5][i % 3]
         number = {frozenset(edge): i for i, edge in enumerate(G.edges)}
         want = nx.minimum_cycle_basis(G, weight="weight")
-        with nx.config.backend_priority(shortest_path=["graphblas"]):
+        # `with nx.config.backend_priority(shortest_path=...)` would leave the entry there
+        with monkeypatch.context() as m:
+            m.setattr(nx.config.backend_priority, "shortest_path", ["graphblas"], raising=False)
             got = nx.minimum_cycle_basis(G, weight="weight")
         assert sum(cycle_weight(G, c) for c in got) == sum(cycle_weight(G, c) for c in want)
         # Independent: as sets of edges, none is the symmetric difference of others
