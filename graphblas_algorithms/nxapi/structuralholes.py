@@ -3,11 +3,13 @@ import math
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
+from ._utils import no_other_edges, should_run
 from .exception import NetworkXError
 
 __all__ = ["constraint", "effective_size"]
 
 
+@should_run(no_other_edges)
 def mutual_weight(G, u, v, weight=None):
     G = to_graph(G, weight=weight)
     return algorithms.mutual_weight(G, u, v)
