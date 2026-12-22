@@ -1,4 +1,4 @@
-from .._bfs import _bfs_plain
+from .._bfs import walk
 from ..exceptions import PointlessConcept
 from . import _labels
 
@@ -6,11 +6,11 @@ from . import _labels
 def is_connected(G):
     if len(G) == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
-    return _bfs_plain(G, next(iter(G))).nvals == len(G)
+    return walk(G, [0])[0].nvals == len(G)
 
 
 def node_connected_component(G, n):
-    return _bfs_plain(G, n)
+    return walk(G, [G._key_to_id[n]])[0]
 
 
 def connected_components(G):

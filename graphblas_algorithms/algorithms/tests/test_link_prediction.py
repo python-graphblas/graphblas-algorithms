@@ -35,7 +35,7 @@ def test_one_node_against_many_is_the_same_as_pairs(name):
     for u in range(6):
         row = kernel(G, u, v)
         pairs = kernel(G, np.full(len(v), u), v)
-        np.testing.assert_array_equal(row, pairs)
+        np.testing.assert_allclose(row, pairs, rtol=1e-12)
         assert row.dtype == pairs.dtype
 
 

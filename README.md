@@ -55,12 +55,12 @@ M = gb.Matrix.from_coo(
 )
 ```
 
-Next wrap the Matrix as `ga.Graph`.
+Next wrap the Matrix as a `ga.DiGraph`, or as a `ga.Graph` if it is symmetric.
 
 ```python
 import graphblas_algorithms as ga
 
-G = ga.Graph(M)
+G = ga.DiGraph(M)
 ```
 
 Finally call an algorithm.
@@ -114,6 +114,28 @@ Note that even with the conversions to and from `ga.Graph`, this example still r
 faster than using the native NetworkX k-truss implementation. Speed improvements scale
 with graph size, so larger graphs will see an even larger speed-up relative to NetworkX.
 
+### Converting once
+
+Converting an `nx.Graph` reads every edge in Python, which can take longer than the algorithm.
+Pay for it once. NetworkX caches the converted graph and uses it again, until you change the graph
+through its methods:
+
+```python
+nx.config.warnings_to_ignore.add("cache")  # do not warn about each use of the cache
+
+G = nx.karate_club_graph()
+nx.pagerank(G, backend="graphblas")  # converts G
+nx.pagerank(G, backend="graphblas", alpha=0.9)  # uses the converted graph again
+```
+
+Or skip the `nx.Graph`. NetworkX functions accept a `ga.Graph` made from a Matrix, whose values
+they read as the edge attribute "weight":
+
+```python
+A = gb.io.from_scipy_sparse(scipy_array)
+nx.pagerank(ga.DiGraph(A))
+```
+
 ### Plugin Algorithms
 
 The following NetworkX algorithms have been implemented
@@ -128,32 +150,14 @@ graphblas_algorithms.nxapi
 │   ├── edge_boundary
 │   └── node_boundary
 ├── centrality
-│   ├── betweenness
-│   │   ├── betweenness_centrality
-│   │   └── edge_betweenness_centrality
-│   ├── betweenness_subset
-│   │   ├── betweenness_centrality_subset
-│   │   └── edge_betweenness_centrality_subset
-│   ├── closeness
-│   │   └── closeness_centrality
 │   ├── degree_alg
 │   │   ├── degree_centrality
 │   │   ├── in_degree_centrality
 │   │   └── out_degree_centrality
 │   ├── eigenvector
 │   │   └── eigenvector_centrality
-│   ├── group
-│   │   ├── group_closeness_centrality
-│   │   ├── group_degree_centrality
-│   │   ├── group_in_degree_centrality
-│   │   └── group_out_degree_centrality
-│   ├── harmonic
-│   │   └── harmonic_centrality
 │   └── katz
 │       └── katz_centrality
-├── classes
-│   └── function
-│       └── number_of_selfloops
 ├── cluster
 │   ├── average_clustering
 │   ├── clustering
@@ -162,33 +166,17 @@ graphblas_algorithms.nxapi
 │   ├── transitivity
 │   └── triangles
 ├── community
-│   ├── community_utils
-│   │   ├── is_cover
-│   │   └── is_partition
 │   └── quality
 │       ├── inter_community_edges
-│       ├── intra_community_edges
-│       ├── modularity
-│       ├── overlapping_modularity
-│       └── partition_quality
+│       └── intra_community_edges
 ├── components
 │   ├── connected
-│   │   ├── connected_components
 │   │   ├── is_connected
-│   │   ├── node_connected_component
-│   │   └── number_connected_components
+│   │   └── node_connected_component
 │   └── weakly_connected
-│       ├── is_weakly_connected
-│       ├── number_weakly_connected_components
-│       └── weakly_connected_components
+│       └── is_weakly_connected
 ├── core
-│   ├── core_number
-│   ├── k_core
-│   ├── k_corona
-│   ├── k_crust
-│   ├── k_shell
-│   ├── k_truss
-│   └── onion_layers
+│   └── k_truss
 ├── cuts
 │   ├── boundary_expansion
 │   ├── conductance
@@ -201,19 +189,10 @@ graphblas_algorithms.nxapi
 ├── dag
 │   ├── ancestors
 │   └── descendants
-├── distance_measures
-│   ├── center
-│   ├── diameter
-│   ├── eccentricity
-│   ├── harmonic_diameter
-│   ├── periphery
-│   └── radius
 ├── dominating
 │   └── is_dominating_set
 ├── efficiency_measures
-│   ├── efficiency
-│   ├── global_efficiency
-│   └── local_efficiency
+│   └── efficiency
 ├── generators
 │   └── ego
 │       └── ego_graph
@@ -242,12 +221,6 @@ graphblas_algorithms.nxapi
 │   └── pagerank_alg
 │       ├── google_matrix
 │       └── pagerank
-├── link_prediction
-│   ├── adamic_adar_index
-│   ├── common_neighbor_centrality
-│   ├── jaccard_coefficient
-│   ├── preferential_attachment
-│   └── resource_allocation_index
 ├── lowest_common_ancestors
 │   └── lowest_common_ancestor
 ├── operators
@@ -274,7 +247,6 @@ graphblas_algorithms.nxapi
 │   │   ├── floyd_warshall_numpy
 │   │   └── floyd_warshall_predecessor_and_distance
 │   ├── generic
-│   │   ├── average_shortest_path_length
 │   │   └── has_path
 │   ├── unweighted
 │   │   ├── all_pairs_shortest_path_length
@@ -298,23 +270,10 @@ graphblas_algorithms.nxapi
 │   └── tournament_matrix
 ├── traversal
 │   └── breadth_first_search
-│       ├── bfs_edges
 │       ├── bfs_layers
-│       ├── bfs_successors
 │       └── descendants_at_distance
-├── tree
-│   └── recognition
-│       ├── is_arborescence
-│       ├── is_branching
-│       ├── is_forest
-│       └── is_tree
-├── triads
-│   └── is_triad
-└── wiener
-    ├── gutman_index
-    ├── hyper_wiener_index
-    ├── schultz_index
-    └── wiener_index
+└── triads
+    └── is_triad
 ```
 
 [//]: # "End auto-generated code"

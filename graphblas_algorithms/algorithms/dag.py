@@ -1,43 +1,158 @@
-from graphblas import Vector, binary, select
-from graphblas.semiring import plus_pair
+import numpy as np
+from graphblas import Vector
+from graphblas.semiring import max_plus, plus_pair
 
-from ._bfs import _bfs_plain
+from ._bfs import walk
+from ._helpers import checked_sum_type
+from .exceptions import Unbounded
 
-__all__ = ["ancestors", "descendants", "is_acyclic"]
+__all__ = [
+    "ancestors",
+    "dag_longest_path",
+    "dag_longest_path_lengths",
+    "descendants",
+    "is_acyclic",
+    "topological_generations",
+]
 
 
 def descendants(G, source):
-    rv = _bfs_plain(G, source, name="descendants")
     index = G._key_to_id[source]
+    rv, _ = walk(G, [index])
     del rv[index]
     return rv
 
 
 def ancestors(G, source):
-    rv = _bfs_plain(G, source, transpose=True, name="ancestors")
     index = G._key_to_id[source]
+    rv, _ = walk(G, [index], direction="in")
     del rv[index]
     return rv
 
 
+# A round of `_peel` with fewer edges than this runs in Python, where it costs less than the calls
+# to GraphBLAS do. A path of n nodes takes n rounds.
+_FEW_EDGES = 512
+
+
+def _peel(G, dtype=None):
+    """Kahn's algorithm: remove the nodes with no in-edge left, a generation at a time.
+
+    Returns two arrays by node id. The first holds the generation each node goes in, from 0, or
+    -1 for a node on a cycle or after one. The second, None unless `dtype` is given, holds the
+    greatest sum of weights, in `dtype`, of a path that ends at each node, and 0 if all are less.
+    """
+    A = G._A
+    n = A.nrows
+    generation = np.full(n, -1, np.int64)
+    length = None if dtype is None else np.zeros(n, dtype.np_type)
+    if n == 0:
+        return generation, length
+    waiting = G.get_property("column_degrees+").to_dense(fill_value=0)  # in-edges not yet walked
+    out_degrees = G.get_property("row_degrees+").to_dense(fill_value=0)
+    csr = None
+    ids = np.flatnonzero(waiting == 0)
+    depth = 0
+    while len(ids):
+        if out_degrees[ids].sum() < _FEW_EDGES:
+            if csr is None:
+                indptr, indices, weights = A.to_csr()
+                csr = [memoryview(indptr), memoryview(indices), None]
+                if length is not None:
+                    csr[2] = memoryview(weights.astype(length.dtype))
+            ids, depth = _peel_in_python(csr, ids, depth, generation, waiting, length)
+            continue
+        generation[ids] = depth
+        depth += 1
+        if length is not None:
+            q = Vector.from_coo(ids, length[ids], size=n)
+            heads, lengths = max_plus[dtype](q @ A).new().to_coo()
+            length[heads] = np.maximum(length[heads], lengths)
+        q = Vector.from_coo(ids, True, size=n)
+        heads, walked = plus_pair[int](q @ A).new().to_coo()
+        waiting[heads] -= walked
+        ids = heads[waiting[heads] == 0]
+    return generation, length
+
+
+def _peel_in_python(csr, ids, depth, generation, waiting, length):
+    """Take rounds of `_peel` while they have few edges; return the next round's ids and depth."""
+    indptr, indices, weights = csr
+    generation = memoryview(generation)
+    waiting = memoryview(waiting)
+    if length is not None:
+        length = memoryview(length)
+    ids = ids.tolist()
+    edges = 0
+    while ids and edges < _FEW_EDGES:
+        edges = 0
+        found = []
+        for u in ids:
+            generation[u] = depth
+            start, stop = indptr[u], indptr[u + 1]
+            if length is not None:
+                base = length[u]
+                for v, w in zip(indices[start:stop], weights[start:stop], strict=True):
+                    if (total := base + w) > length[v]:
+                        length[v] = total
+            for v in indices[start:stop]:
+                waiting[v] -= 1
+                if not waiting[v]:
+                    found.append(v)
+                    edges += indptr[v + 1] - indptr[v]
+        ids = found
+        depth += 1
+    return np.array(ids, np.int64), depth
+
+
+def _by_generation(G):
+    return Vector.from_dense(_peel(G)[0], missing_value=-1, name="topological_generations")
+
+
+def topological_generations(G):
+    """The generation of each node: the number of edges on the longest path that ends at it.
+
+    Every edge goes from a lower generation to a higher one, so sorting the nodes by generation
+    is a topological sort. A node on a cycle, or after one, has no entry.
+    """
+    return G._cacheit("topological_generations", _by_generation, G).dup()
+
+
 def is_acyclic(G):
     """Whether this directed graph has no cycle; a self-loop is a cycle."""
-    return G._cacheit("is_acyclic", _is_acyclic, G)
+    return G._cacheit("topological_generations", _by_generation, G).nvals == len(G)
 
 
-def _is_acyclic(G):
-    # Kahn's algorithm a round at a time: peel the nodes with no in-edge left to walk. A round
-    # costs its nodes' out-edges, so the whole walk sees each edge once. Nodes on or after a
-    # cycle are never peeled.
-    A = G._A
-    indegrees = G.get_property("column_degrees+").dup(name="indegrees")
-    peel = Vector(int, size=A.nrows, name="peel")
-    peel(~indegrees.S) << 0
-    peeled = 0
-    while peel.nvals > 0:
-        peeled += peel.nvals
-        walked = plus_pair[int](peel @ A).new(name="walked")
-        walked << binary.minus(indegrees & walked)
-        indegrees(walked.S) << walked
-        peel << select.valueeq(walked, 0)
-    return peeled == A.nrows
+def dag_longest_path_lengths(G):
+    """The greatest total weight of a path that ends at each node; 0 if none is above 0.
+
+    A path may start anywhere, and a node alone is a path of weight 0. Raises Unbounded if the
+    graph has a cycle.
+    """
+    generation, length = _peel(G, checked_sum_type(G, "path"))
+    if (generation < 0).any():
+        raise Unbounded("The graph has a cycle.")
+    return Vector.from_dense(length, name="dag_longest_path_lengths")
+
+
+def dag_longest_path(G):
+    """The keys of the nodes on a path of greatest total weight, which may be a single node.
+
+    Raises Unbounded if the graph has a cycle.
+    """
+    length = dag_longest_path_lengths(G).to_dense()
+    if len(length) == 0:
+        return []
+    tails, heads, weights = G._A.to_coo()
+    ends = length[heads]
+    # The edges that end a greatest path to their head. Any one of them per node will do.
+    last = (ends > 0) & (length[tails] + weights == ends)
+    before = np.full(len(length), -1, np.int64)
+    before[heads[last]] = tails[last]
+    before = memoryview(before)
+    i = int(length.argmax())
+    path = []
+    while i >= 0:
+        path.append(i)
+        i = before[i]
+    return G.list_to_keys(reversed(path))
