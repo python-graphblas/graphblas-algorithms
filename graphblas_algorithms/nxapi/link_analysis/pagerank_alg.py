@@ -30,12 +30,12 @@ def pagerank(
             alpha=alpha,
             personalization=p,
             max_iter=max_iter,
-            tol=tol,
+            tol=len(G) * tol,  # NetworkX's `tol` is per node
             nstart=x,
             dangling=d,
         )
     except algorithms.exceptions.ConvergenceFailure as e:
-        raise PowerIterationFailedConvergence(*e.args) from e
+        raise PowerIterationFailedConvergence(e.iterations) from e
     else:
         return G.vector_to_nodemap(result, fill_value=0.0)
 

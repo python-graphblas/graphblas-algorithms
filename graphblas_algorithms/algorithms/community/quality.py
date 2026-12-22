@@ -1,4 +1,6 @@
-from graphblas import binary, monoid, unary
+import numpy as np
+from graphblas import Matrix, Vector, binary, monoid, unary
+from graphblas.core.utils import output_type
 from graphblas.semiring import any_first, plus_pair, plus_second, plus_times
 
 from .._helpers import float_type
@@ -80,13 +82,26 @@ def _undirected_terms(G, S, weighted):
     return k.reduce().get(0), inside, sum_K2
 
 
+def _memberships(labels):
+    """The node-by-community matrix of ones for a Vector of the number of each node's community."""
+    if labels.nvals < labels.size:
+        raise ValueError(f"{labels.size - labels.nvals} nodes have no community")
+    names, column = np.unique(labels.to_dense(), return_inverse=True)
+    return Matrix.from_coo(
+        np.arange(labels.size), column, 1, nrows=labels.size, ncols=max(len(names), 1)
+    )
+
+
 def modularity(G, S, *, resolution=1, weighted=True):
     """The modularity of the partition `S`, a node-by-community matrix of ones.
+
+    `S` may also be a Vector with the number of each node's community, such as
+    `label_propagation` or `component_labels` returns.
 
     Edges count by their values if `weighted`, else once each. A graph whose degrees add up to 0
     has modularity 0. 0 or False in `S` is the same as a missing entry.
     """
-    S = as_memberships(S)
+    S = _memberships(S) if output_type(S) is Vector else as_memberships(S)
     A = G._A
     if not G.is_directed():
         two_m, inside, sum_K2 = _undirected_terms(G, S, weighted)

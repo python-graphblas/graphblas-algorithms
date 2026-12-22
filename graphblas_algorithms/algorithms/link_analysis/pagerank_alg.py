@@ -1,12 +1,15 @@
-from graphblas import Matrix, Vector, binary, monoid
-from graphblas.semiring import plus_first, plus_second, plus_times
+import numpy as np
+from graphblas import Matrix, Vector, binary, monoid, unary
+from graphblas.core.matrix import TransposedMatrix
+from graphblas.core.utils import output_type
+from graphblas.semiring import plus_second, plus_times
 
 from graphblas_algorithms import Graph
 
-from .._helpers import is_converged
+from .._helpers import as_graph, check_real
 from ..exceptions import ConvergenceFailure
 
-__all__ = ["google_matrix", "pagerank"]
+__all__ = ["google_matrix", "pagerank", "personalized_pagerank"]
 
 
 def nonzero_out_weight_sums(A):
@@ -19,100 +22,197 @@ def nonzero_out_weight_sums(A):
     return sums.select("!=", 0).new(name="out_weight_sums")
 
 
-def pagerank(
-    G: Graph,
-    alpha=0.85,
-    personalization=None,
-    max_iter=100,
-    tol=1e-06,
-    nstart=None,
-    dangling=None,
-    name="pagerank",
-) -> Vector:
-    A = G._A
-    N = A.nrows
-    if N == 0:
-        return Vector(float, N, name=name)
+def _flow(G):
+    """What moves rank along the edges: `(AT, share, semiring)`.
 
-    # Initial vector
-    x = Vector(float, N, name="x")
-    if nstart is None:
-        x[:] = 1.0 / N
-    else:
-        denom = nstart.reduce().get(0)
-        if denom == 0:
-            raise ZeroDivisionError("nstart sums to 0")
-        x << nstart / denom
-        # A node left out weighs zero, as in NetworkX. It has to be a stored zero: a gap at
-        # every dangling node would make the dangling sum below an empty Scalar.
-        x(mask=~x.S) << 0.0
-
-    # Personalization vector or scalar
-    if personalization is None:
-        p = 1.0 / N
-    else:
-        denom = personalization.reduce().get(0)
-        if denom == 0:
-            raise ZeroDivisionError("personalization sums to 0")
-        p = (personalization / denom).new(name="p")
-        p(mask=~p.S) << 0.0  # as for `nstart`
-
-    # Inverse of the out-weight sums, with the alpha constant folded in
-    S = (alpha / nonzero_out_weight_sums(A)).new(name="S")
-
-    if (iso_value := G.get_property("iso_value")) is not None:
-        # Fold iso-value of A into S
-        # This lets us use the plus_second semiring, which is faster
-        if iso_value.get(1) != 1:
-            S *= iso_value
-        semiring = plus_second[float]
-    else:
-        semiring = plus_times[float]
-
-    is_dangling = S.nvals < N
-    if is_dangling:
-        dangling_mask = Vector(float, N, name="dangling_mask")
-        dangling_mask(mask=~S.S) << 1.0
-        # Fold alpha constant into dangling_weights (or dangling_mask)
-        if dangling is not None:
-            dangling_weights = (alpha / dangling.reduce().get(0) * dangling).new(
-                name="dangling_weights"
-            )
-        elif personalization is None:
-            # Fast case (and common case); is iso-valued
-            dangling_mask(mask=dangling_mask.S) << alpha * p
-        else:
-            dangling_weights = (alpha * p).new(name="dangling_weights")
-
-    # Fold constant into p
-    p *= 1 - alpha
-
-    # `AT @ w` sums each node's in-edges on its own, many times faster than `w @ A`, which
-    # scatters each node's out-edges. The transpose costs a few iterations, once per graph.
+    A step sends node `i`'s rank to its out-neighbors in proportion to the weights of the edges:
+    `semiring(AT @ (share * x))`. `share` has no entry for a node that sends nothing. `AT`, the
+    transpose, is kept on `G`: SuiteSparse multiplies by it many times faster than by `A`.
+    """
+    check_real(G._A, "The edge weights")
     AT = G.get_property("AT")
+    if G.get_property("iso_value"):
+        # Equal weights cancel, so an edge carries 1 / out-degree and no value is read.
+        return AT, (1.0 / G.get_property("row_degrees+")).new(name="share"), plus_second[float]
+    sums = G._cacheit("out_weight_sums", nonzero_out_weight_sums, G._A)
+    return AT, (1.0 / sums).new(name="share"), plus_times[float]
 
-    # Power iteration: make up to max_iter iterations
-    xprev = Vector(float, N, name="x_prev")
-    w = Vector(float, N, name="w")
-    for _i in range(max_iter):
-        xprev, x = x, xprev
 
-        # x << alpha * ((xprev * S) @ A + "dangling_weights") + (1 - alpha) * p
-        x << p
-        if is_dangling:
-            if dangling is None and personalization is None:
-                # Fast case: add a scalar; x is still iso-valued (b/c p is also scalar)
-                x += xprev @ dangling_mask
-            else:
-                # Add a vector
-                x += plus_first(xprev @ dangling_mask) * dangling_weights
-        w << xprev * S
-        x += semiring(AT @ w)
+def _distribution(v, name):
+    """`v` scaled to sum to 1."""
+    check_real(v, name)
+    total = v.reduce(monoid.plus[float]).get(0)  # in floats, as there may be bools or int8s
+    if total == 0:
+        raise ZeroDivisionError(f"{name} sums to 0")
+    return (v / total).new(name=name)
 
-        if is_converged(xprev, x, tol):  # sum(abs(xprev - x)) < N * tol
-            x.name = name
-            return x
-    raise ConvergenceFailure(max_iter)
+
+def pagerank(
+    G, alpha=0.85, personalization=None, max_iter=100, tol=1e-6, nstart=None, dangling=None
+):
+    """The PageRank of each node: the share of its time a random surfer spends there.
+
+    At each step the surfer follows an out-edge of the current node with probability `alpha`,
+    chosen in proportion to the edge weights, and otherwise jumps to a node drawn from
+    `personalization`. A dangling node, one whose out-weights sum to 0, has no edge to follow:
+    there the surfer jumps instead, to a node drawn from `dangling`.
+
+    Parameters
+    ----------
+    G : Graph, DiGraph or Matrix
+        A Matrix is read as a directed graph, `G[i, j]` the weight of the edge i -> j. Wrap it in
+        a DiGraph to call this more than once: the graph keeps the transpose.
+    alpha : float
+        The chance of following an edge, from 0 up to but not including 1.
+    personalization, dangling : Vector, optional
+        Weights of the nodes to jump to, in row order; `G.dict_to_vector` makes one from a dict by
+        label. They need not sum to 1, and a missing entry is 0. `personalization` is every node
+        alike by default, and `dangling` is `personalization`.
+    max_iter : int
+    tol : float or None
+        Stop when a step changes the ranks by less than this in total, the sum over all nodes of
+        the absolute change. The result is then within `tol * alpha / (1 - alpha)` of the exact
+        ranks, on a graph of any size. None takes exactly `max_iter` steps.
+    nstart : Vector, optional
+        Where to start, such as the ranks from before a small change to the graph. By default
+        every node alike.
+
+    Returns
+    -------
+    Vector
+        A float for every node. They sum to 1.
+
+    Raises
+    ------
+    ConvergenceFailure
+        If `max_iter` steps were not enough. Step `k` changes the ranks by at most
+        `2 * alpha**(k - 1)`, so the defaults always are.
+    ZeroDivisionError
+        If the weights in `personalization`, `dangling` or `nstart` sum to 0.
+    """
+    G = as_graph(G)
+    n = len(G)
+    x = Vector(float, n, name="pagerank")
+    if n == 0:
+        return x
+    if nstart is None:
+        x[:] = 1.0 / n
+    else:
+        x[:] = 0.0
+        x(binary.plus) << _distribution(nstart, "nstart")
+    p = 1.0 / n if personalization is None else _distribution(personalization, "personalization")
+    if dangling is not None:
+        dangling = _distribution(dangling, "dangling")
+
+    AT, share, semiring = _flow(G)
+    share *= alpha
+    xprev = Vector(float, n, name="pagerank")
+    sent = Vector(float, n, name="sent")
+    change = None
+    for _ in range(max_iter):
+        x, xprev = xprev, x
+        sent << share * xprev
+        x[:] = 0.0
+        x(binary.plus) << semiring(AT @ sent)
+        # The ranks summed to 1, so what is missing now did not follow an edge: it jumps.
+        jump = 1.0 - x.reduce().get(0)
+        if dangling is None:
+            x(binary.plus) << jump * p
+        else:
+            x(binary.plus) << (1.0 - alpha) * p
+            x(binary.plus) << (jump - (1.0 - alpha)) * dangling
+        if tol is not None:
+            xprev << binary.minus(xprev | x)
+            xprev << unary.abs(xprev)
+            change = xprev.reduce().get(0)
+            if change < tol:
+                return x
+    if tol is None:
+        return x
+    raise ConvergenceFailure(max_iter, change, x)
+
+
+def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
+    """The PageRank around each of many seeds, computed together.
+
+    Row `i` of the result is `pagerank` with every jump, a dangling node's too, going back to
+    `seeds[i]`: a measure of how near each node is to that seed.
+
+    Parameters
+    ----------
+    G : Graph, DiGraph or Matrix
+        As for `pagerank`.
+    seeds : list of nodes, or Matrix
+        A Matrix has a row for each set of seeds and a column for each node of `G`. Its values
+        weigh the seeds in a row; they must not be negative, and need not sum to 1.
+    alpha : float
+        The chance of following an edge: the larger, the further from the seed the ranks spread.
+    max_iter : int
+    tol : float or None
+        As for `pagerank`, for every row. All rows take the steps the slowest one needs.
+
+    Returns
+    -------
+    Matrix
+        A float for every node, in a row for each seed. Each row sums to 1. Two matrices of this
+        size are held at once, 16 bytes for every seed and node, so pass many seeds in parts.
+
+    Raises
+    ------
+    ConvergenceFailure
+        If `max_iter` steps were not enough for every row.
+    ZeroDivisionError
+        If a row of a `seeds` Matrix sums to 0.
+    """
+    if output_type(seeds) is Vector:
+        raise TypeError(
+            "seeds must be a list of nodes or a Matrix with a row for each set of seeds. "
+            "For one set, pass the Vector to `pagerank` as `personalization`"
+        )
+    if isinstance(seeds, TransposedMatrix):
+        seeds = seeds.new()
+    G = as_graph(G)
+    n = len(G)
+    # A row for each node while it runs, so that the ranks an edge moves lie side by side. With a
+    # row for each seed this takes no less time than one seed after another.
+    if output_type(seeds) is Matrix:
+        check_real(seeds, "seeds")
+        if seeds.reduce_scalar(monoid.min).get(0) < 0:
+            raise ValueError("seeds must not be negative")
+        sums = seeds.reduce_rowwise(monoid.plus[float]).new().select("!=", 0).new()
+        if sums.nvals < seeds.nrows:
+            raise ZeroDivisionError("a row of seeds sums to 0")
+        P = plus_times[float](seeds.T @ (1.0 / sums).new().diag()).new(name="seeds")
+    else:
+        ids = G.list_to_ids(seeds)
+        P = Matrix.from_coo(ids, np.arange(len(ids)), 1.0, nrows=n, ncols=len(ids), name="seeds")
+    if 0 in P.shape:
+        return Matrix(float, P.ncols, n, name="personalized_pagerank")
+    X = Matrix(float, n, P.ncols)
+    X[:, :] = 0.0
+    X(binary.plus) << P
+
+    AT, share, semiring = _flow(G)
+    flow = semiring(AT @ (alpha * share).new().diag()).new(name="flow")
+    Xprev = Matrix(float, n, P.ncols)
+    change = None
+    for _ in range(max_iter):
+        X, Xprev = Xprev, X
+        X[:, :] = 0.0
+        X(binary.plus) << plus_times(flow @ Xprev)
+        jump = (1.0 - X.reduce_columnwise()).new()
+        X(binary.plus) << plus_times(P @ jump.diag())
+        if tol is not None:
+            Xprev << binary.minus(Xprev | X)
+            Xprev << unary.abs(Xprev)
+            change = Xprev.reduce_columnwise().new().reduce(monoid.max).get(0)
+            if change < tol:
+                break
+    del Xprev  # room for the transpose
+    X = X.T.new(name="personalized_pagerank")
+    if tol is None or (change is not None and change < tol):
+        return X
+    raise ConvergenceFailure(max_iter, change, X)
 
 
 def google_matrix(
