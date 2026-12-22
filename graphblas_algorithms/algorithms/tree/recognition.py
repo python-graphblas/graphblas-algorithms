@@ -4,8 +4,9 @@ from ..exceptions import PointlessConcept
 
 __all__ = ["is_arborescence", "is_branching", "is_forest", "is_tree"]
 
-# A directed graph is read as undirected, each edge once and the components weak, as NetworkX
-# reads it here. A self-loop is an edge that joins nothing, so a graph with one is no forest.
+# As in NetworkX, a directed graph is a tree or a forest when it is one with its directions
+# ignored; edges both ways between two nodes count as two, and so make a cycle. A self-loop is
+# an edge that joins nothing, so a graph with one is no forest.
 
 
 def _number_of_components(G):
@@ -13,7 +14,7 @@ def _number_of_components(G):
 
 
 def _in_degrees_at_most_one(G):
-    # A column with two entries is a node with two incoming edges.
+    # As many nodes with an incoming edge as edges.
     return G.get_property("column_degrees+").nvals == G._A.nvals
 
 

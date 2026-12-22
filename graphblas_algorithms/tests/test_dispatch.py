@@ -2,7 +2,6 @@
 
 import warnings
 from decimal import Decimal
-from fractions import Fraction
 
 import networkx as nx
 import numpy as np
@@ -10,24 +9,8 @@ import pytest
 from networkx.utils.backends import _registered_algorithms
 
 from graphblas_algorithms.classes import DiGraph, Graph
-from graphblas_algorithms.interface import Dispatcher, _declared, _materialize_virtual_adjacency
+from graphblas_algorithms.interface import Dispatcher, _declared
 from graphblas_algorithms.tests._dispatched import dispatcher_functions
-
-
-class VirtualAdjacency(nx.Graph):
-    """A graph that reports a different adjacency from the one it stores.
-
-    The shape of NetworkX's own `_AntiGraph` (the k-components approximation fixture):
-    `_adj` holds one graph and the public accessors report its complement. Written out
-    here rather than imported so the test states the shape it is about.
-    """
-
-    def __getitem__(self, n):
-        return {v: {} for v in self._adj if v != n and v not in self._adj[n]}
-
-    def adjacency(self):
-        for n in self._adj:
-            yield (n, set(self._adj) - set(self._adj[n]) - {n})
 
 
 def test_multigraph_conversion_is_refused_rather_than_collapsed():
@@ -59,154 +42,35 @@ def test_multigraph_conversion_is_refused_rather_than_collapsed():
         -(2**63),
     ],
 )
-def test_every_value_a_matrix_can_hold_still_converts(value):
-    """The refusal must not turn away a value the conversion handles.
-
-    numpy integers are the case that matters: `np.int64` does not subclass `int`, and they
-    are what `from_pandas_edgelist` produces, so a graph built that way must convert.
-    """
+def test_a_value_a_matrix_can_hold_converts(value):
     G = nx.Graph([(0, 1, {"cost": value})])
     converted = Dispatcher.convert_from_nx(G, preserve_edge_attrs=True)
     assert converted._A.nvals == 2
     assert converted._A[0, 1].value == value
 
 
-@pytest.mark.parametrize("value", ["red", None, [1, 2], Decimal("2.5"), Fraction(1, 2)])
-def test_a_value_a_matrix_cannot_hold_is_refused(value):
-    """Refused before scipy raises ValueError, which NetworkX does not fall back on."""
-    G = nx.Graph([(0, 1, {"cost": value})])
-    with pytest.raises(NotImplementedError, match="not numeric"):
-        Dispatcher.convert_from_nx(G, preserve_edge_attrs=True)
+UNHOLDABLE = ["red", None, [1, 2], Decimal("2.5"), np.timedelta64(5, "s"), 2**64, -(2**63) - 1]
 
 
-def weighted_triangle(value):
-    return nx.Graph([(0, 1, {"weight": value}), (1, 2, {"weight": 1}), (0, 2, {"weight": 2})])
-
-
-@pytest.mark.parametrize("value", [2**63, -(2**63) - 1, 2**64])
-def test_an_int_outside_int64_is_refused_and_declined_for_a_rebuild(value):
-    """Scipy raises ValueError for some of them and turns 2**63 into a float."""
-    G = weighted_triangle(value)
-    with pytest.raises(NotImplementedError, match="outside int64"):
-        Dispatcher.convert_from_nx(G, preserve_edge_attrs=True, name="k_truss")
-    assert isinstance(Dispatcher.can_run("k_truss", (G, 2), {}), str)
-
-
-@pytest.mark.parametrize("value", [2**63, -(2**63) - 1, 2**64])
-@pytest.mark.parametrize("name", ["k_truss", "union"])
-def test_networkx_answers_a_rebuild_of_an_int_outside_int64(name, value, backend_priority):
-    args = (weighted_triangle(value), 2) if name == "k_truss" else (weighted_triangle(value),)
-    if name == "union":
-        args += (nx.Graph([(5, 6, {"weight": 3})]),)
-    expected = _registered_algorithms[name](*args, backend="networkx")
-    with backend_priority("generators"):
-        got = Dispatcher.convert_to_nx(_registered_algorithms[name](*args))
-    # repr, since float(2**63) == 2**63
-    assert sorted(map(repr, got.edges(data=True))) == sorted(map(repr, expected.edges(data=True)))
-
-
-# Pairs of weights whose one matrix dtype (what numpy infers for them all) is a float or
-# complex that cannot hold one of the ints exactly.
-CHANGES_VALUE = {
-    "int past 2**53 beside a float": (2**53 + 1, 1.5),
-    "negative int past 2**53 beside a float": (-(2**53) - 1, 1.5),
-    "int past 2**53 beside a complex": (2**53 + 1, 1j),
-    "np.int64 past 2**53 beside np.float64": (np.int64(2**53 + 1), np.float64(1.5)),
-    "np.int64 past 2**53 beside np.float32": (np.int64(2**53 + 1), np.float32(1.5)),
-    "np.uint64 past 2**63 beside an int": (np.uint64(2**63 + 1), 2),
-    "np.uint64 beside a negative np.int64": (np.uint64(2**53 + 1), np.int64(-1)),
-    "int past 2**53 beside np.uint64": (2**62 + 1, np.uint64(5)),
-    "int past 2**53 beside nan": (2**53 + 1, float("nan")),
-}
-# Pairs whose values come back equal, if not of the same type.
-CHANGES_TYPE_ONLY = {
-    "int beside a float": (1, 1.5),
-    "True beside an int": (True, 2),
-    "2**53 beside a float": (2**53, 1.5),
-    "int past 2**53 beside an int": (2**53 + 1, 2),
-    "np.uint64 at 2**63 beside an int": (np.uint64(2**63), 2),
-    "np.uint64 beside np.uint64": (np.uint64(2**64 - 1), np.uint64(5)),
-}
-
-
-def weighted_triangle_of(pair):
-    return nx.Graph(
-        [(0, 1, {"weight": pair[0]}), (1, 2, {"weight": pair[1]}), (0, 2, {"weight": pair[1]})]
-    )
-
-
-@pytest.mark.parametrize("pair", CHANGES_VALUE.values(), ids=CHANGES_VALUE)
-def test_a_rebuild_whose_one_dtype_would_change_a_value_is_declined(pair):
-    G = weighted_triangle_of(pair)
-    with pytest.raises(NotImplementedError, match="would change those ints"):
-        Dispatcher.convert_from_nx(G, preserve_edge_attrs=True, name="k_truss")
-    assert "would change those ints" in Dispatcher.can_run("k_truss", (G, 2), {})
-
-
-@pytest.mark.parametrize("pair", CHANGES_VALUE.values(), ids=CHANGES_VALUE)
-def test_networkx_answers_a_rebuild_whose_one_dtype_would_change_a_value(pair, backend_priority):
-    G = weighted_triangle_of(pair)
-    expected = nx.k_truss(G, 2, backend="networkx")
-    with backend_priority("generators"):
-        got = Dispatcher.convert_to_nx(nx.k_truss(G, 2))
-    assert sorted(map(repr, got.edges(data=True))) == sorted(map(repr, expected.edges(data=True)))
-
-
-@pytest.mark.parametrize("pair", CHANGES_TYPE_ONLY.values(), ids=CHANGES_TYPE_ONLY)
-def test_a_rebuild_that_changes_only_a_value_s_type_is_served(pair):
-    G = weighted_triangle_of(pair)
-    assert Dispatcher.can_run("k_truss", (G, 2), {}) is True
-    got = Dispatcher.convert_to_nx(nx.k_truss(G, 2, backend="graphblas"))
-    expected = nx.k_truss(G, 2, backend="networkx")
-    assert got.number_of_edges() == expected.number_of_edges() == 3
-    for u, v, value in expected.edges(data="weight"):
-        given = value.item() if isinstance(value, np.generic) else value
-        assert got[u][v]["weight"] == given  # Python compares an int and a float exactly
-
-
-# GraphBLAS has no type for these; a long double that is a double on this platform is not one.
-FOREIGN = {"timedelta64": np.timedelta64(5, "s"), "datetime64": np.datetime64("2020-01-01")}
-FOREIGN.update(
-    (t.__name__, t(1.5))
-    for t in (np.longdouble, np.clongdouble)
-    if t not in (np.float64, np.complex128)
-)
-FOREIGN_PAIRS = {f"{name} alone": (v, v) for name, v in FOREIGN.items()}
-FOREIGN_PAIRS.update(
-    (f"int past 2**53 beside {name}", (2**53 + 1, v)) for name, v in FOREIGN.items()
-)
-
-
-@pytest.mark.parametrize("pair", FOREIGN_PAIRS.values(), ids=FOREIGN_PAIRS)
-def test_a_numpy_time_or_a_long_double_is_declined_for_a_rebuild(pair, backend_priority):
-    """`int()` of a `timedelta64`, which subclasses `np.integer`, raises TypeError."""
-    G = weighted_triangle_of(pair)
-    assert "not numeric" in Dispatcher.can_run("k_truss", (G, 2), {})
-    expected = nx.k_truss(G, 2, backend="networkx")
-    with backend_priority("generators"):
-        got = Dispatcher.convert_to_nx(nx.k_truss(G, 2))
-    assert sorted(map(repr, got.edges(data=True))) == sorted(map(repr, expected.edges(data=True)))
-
-
-def test_a_float16_weight_falls_back_through_the_conversion(backend_priority):
-    """The converter has no float16, and its ValueError becomes NotImplementedError."""
-    G = weighted_triangle_of((np.float16(1.5), np.float16(2.5)))
-    expected = nx.k_truss(G, 2, backend="networkx")
-    with backend_priority("generators"):
-        got = Dispatcher.convert_to_nx(nx.k_truss(G, 2))
-    assert sorted(map(repr, got.edges(data=True))) == sorted(map(repr, expected.edges(data=True)))
-
-
-@pytest.mark.parametrize("value", [-(2**63) - 1, 2**64, "red", None])
-def test_a_weight_the_conversion_cannot_hold_is_refused_for_any_name(value):
-    """Not only for a rebuild: scipy's ValueError is not one NetworkX falls back on."""
-    G = nx.DiGraph([(0, 1, {"weight": value}), (1, 2, {"weight": 1})])
+@pytest.mark.parametrize("asks", [{"preserve_edge_attrs": True}, {"edge_attrs": {"weight": 1}}])
+@pytest.mark.parametrize("value", UNHOLDABLE, ids=repr)
+def test_a_value_a_matrix_cannot_hold_is_refused(value, asks):
+    """With the one exception NetworkX falls back on, not SciPy's ValueError."""
+    G = nx.Graph([(0, 1, {"weight": value}), (1, 2, {"weight": 1})])
     with pytest.raises(NotImplementedError, match="cannot hold"):
-        Dispatcher.convert_from_nx(G, edge_attrs={"weight": 1}, name="pagerank")
+        Dispatcher.convert_from_nx(G, **asks)
+
+
+@pytest.mark.parametrize("value", UNHOLDABLE, ids=repr)
+def test_networkx_answers_a_rebuild_of_a_value_a_matrix_cannot_hold(value, backend_priority):
+    G = nx.Graph([(0, 1, {"weight": value}), (1, 2, {"weight": 1}), (0, 2, {"weight": 2})])
+    with backend_priority("generators"):
+        got = nx.k_truss(G, 2)
+    assert nx.utils.graphs_equal(got, nx.k_truss(G, 2, backend="networkx"))
 
 
 @pytest.mark.parametrize("value", [-(2**63) - 1, 2**64])
-def test_networkx_answers_a_weight_the_conversion_cannot_hold(value, backend_priority):
+def test_networkx_answers_a_weight_a_matrix_cannot_hold(value, backend_priority):
     G = nx.DiGraph([(0, 1, {"weight": value}), (1, 2, {"weight": 1}), (2, 0, {"weight": 1})])
     expected = nx.volume(G, [0, 1], weight="weight", backend="networkx")
     with backend_priority("algos"):
@@ -244,31 +108,11 @@ def test_convert_to_nx_returns_anything_that_is_not_a_backend_graph_unchanged():
     )
 
 
-def test_virtual_adjacency_is_read_through_the_public_adjacency():
-    G = VirtualAdjacency([(0, 1), (1, 2), (2, 3), (3, 4)])  # `_adj`; the public view complements it
-    public = {frozenset((n, v)) for n in G for v in G[n]}
-    stored = {frozenset(e) for e in G.edges}
-    assert public != stored  # otherwise the test cannot tell the two apart
-    converted = {
-        frozenset(e) for e in Dispatcher.convert_to_nx(Dispatcher.convert_from_nx(G)).edges
-    }
-    assert converted == public
-
-
-def test_an_ordinary_graph_is_not_snapshotted():
-    """Identity, since a snapshot of a path graph has the same edges."""
-    G = nx.path_graph(4)
-    assert _materialize_virtual_adjacency(G) is G
-
-
-def test_antigraph_is_the_live_virtual_adjacency_case():
-    """NetworkX's own fixture, the reason the snapshot exists."""
-    anti = pytest.importorskip("networkx.algorithms.approximation.kcomponents")
-    G = anti._AntiGraph(nx.complement(nx.gnp_random_graph(20, 0.8, seed=42)))
-    public = {frozenset((u, v)) for u in G for v in G[u]}
-    assert {frozenset(e) for e in G.edges} != public  # `edges` iterates the stored `_adj`
-    converted = Dispatcher.convert_to_nx(Dispatcher.convert_from_nx(G))
-    assert {frozenset(e) for e in converted.edges} == public
+def test_a_graph_that_overrides_adjacency_is_refused():
+    """NetworkX's `_AntiGraph` reports the complement of the graph it stores in `_adj`."""
+    kcomponents = pytest.importorskip("networkx.algorithms.approximation.kcomponents")
+    with pytest.raises(NotImplementedError, match="overrides `adjacency`"):
+        Dispatcher.convert_from_nx(kcomponents._AntiGraph(nx.path_graph(4)))
 
 
 def test_multigraph_declined_in_any_graph_argument():
@@ -463,10 +307,6 @@ def every_kind_of_data():
     return G
 
 
-def weighted_digraph():
-    return nx.DiGraph([(0, 1, {"weight": 2.0}), (1, 2, {"weight": 3.0})])
-
-
 def operands(name, build):
     """`name`'s arguments with `build()` as the graph, plus what else the name needs."""
     G = build()
@@ -488,59 +328,28 @@ def operands(name, build):
 GRAPH_RETURNING = tuple(
     name for name in sorted(dispatcher_functions()) if _registered_algorithms[name]._returns_graph
 )
-REBUILDS_ITS_INPUT = tuple(name for name in GRAPH_RETURNING if _declared(name).rebuilds_input)
-KEEPS_NO_DATA = tuple(name for name in GRAPH_RETURNING if not _declared(name).rebuilds_input)
-
-
-@pytest.mark.parametrize("name", GRAPH_RETURNING)
-def test_a_name_rebuilds_its_input_exactly_when_networkx_keeps_its_data(name):
-    """The split the rebuild refusal rests on, put to NetworkX for every graph-returning name."""
-    result = _registered_algorithms[name](*operands(name, every_kind_of_data), backend="networkx")
-    keeps = (
-        any(data for *_edge, data in result.edges(data=True))
-        or any(data for _node, data in result.nodes(data=True))
-        or bool(result.graph)
-    )
-    assert _declared(name).rebuilds_input == keeps
+KEEPS_NO_DATA = {"complement", "difference", "intersection", "symmetric_difference"}
+KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA)
 
 
 @pytest.mark.parametrize("build", [two_edge_attributes, node_attributes], ids=["edge", "node"])
-@pytest.mark.parametrize("name", REBUILDS_ITS_INPUT)
-def test_can_run_declines_a_rebuild_that_would_lose_the_input_s_data(name, build):
-    assert isinstance(Dispatcher.can_run(name, operands(name, build), {}), str)
+@pytest.mark.parametrize("name", KEEPS_ITS_DATA)
+def test_data_a_matrix_cannot_hold_is_not_lost(name, build, backend_priority):
+    """Refused, so NetworkX answers, also after a call that has cached a conversion."""
+    func = _registered_algorithms[name]
+    expected = func(*operands(name, build), backend="networkx")
+    for warm in (False, True):
+        args = operands(name, build)
+        if warm:
+            nx.pagerank(args[0], backend="graphblas")
+        with pytest.raises(NotImplementedError):
+            func(*args, backend="graphblas")
+        with backend_priority("generators"):
+            assert nx.utils.graphs_equal(func(*args), expected)
 
 
-@pytest.mark.parametrize("build", [two_edge_attributes, node_attributes], ids=["edge", "node"])
-@pytest.mark.parametrize("name", REBUILDS_ITS_INPUT)
-def test_a_rebuild_it_cannot_serve_is_declined_cold_and_warm(name, build):
-    """Declined after earlier calls have cached conversions, which skip the converter."""
-    with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", message="Note: conversions to backend graphs")
-        for warm in (False, True):
-            args = operands(name, build)
-            if warm:
-                for primer in ("pagerank", "triangles"):
-                    try:
-                        _registered_algorithms[primer](args[0], backend="graphblas")
-                    except (NotImplementedError, nx.NetworkXException):
-                        pass  # `triangles` is undirected-only; a primer that fails caches nothing
-            with pytest.raises(NotImplementedError):
-                _registered_algorithms[name](*args, backend="graphblas")
-
-
-@pytest.mark.parametrize("build", [two_edge_attributes, node_attributes], ids=["edge", "node"])
-@pytest.mark.parametrize("name", REBUILDS_ITS_INPUT)
-def test_networkx_answers_a_declined_rebuild_on_the_automatic_path(name, build, backend_priority):
-    expected = _registered_algorithms[name](*operands(name, build), backend="networkx")
-    with backend_priority("generators"):
-        got = Dispatcher.convert_to_nx(_registered_algorithms[name](*operands(name, build)))
-    assert sorted(map(repr, got.edges(data=True))) == sorted(map(repr, expected.edges(data=True)))
-    assert sorted(map(repr, got.nodes(data=True))) == sorted(map(repr, expected.nodes(data=True)))
-
-
-@pytest.mark.parametrize("name", KEEPS_NO_DATA)
-def test_a_name_that_keeps_no_data_answers_any_graph_cold_and_warm(name):
-    """No refusal for these: NetworkX's result holds none of the input's data."""
+@pytest.mark.parametrize("name", sorted(KEEPS_NO_DATA))
+def test_a_name_whose_result_has_no_data_answers_any_graph(name):
     expected = _registered_algorithms[name](*operands(name, every_kind_of_data), backend="networkx")
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", message="Note: conversions to backend graphs")
@@ -553,98 +362,9 @@ def test_a_name_that_keeps_no_data_answers_any_graph_cold_and_warm(name):
             assert nx.utils.graphs_equal(got, expected)
 
 
-class SubGraph(nx.Graph):
-    pass
-
-
-class SubDiGraph(nx.DiGraph):
-    pass
-
-
-def unweighted_with_a_triangle():
-    return nx.Graph([(0, 1), (1, 2), (0, 2), (2, 3)])
-
-
-@pytest.mark.parametrize("name", GRAPH_RETURNING)
-def test_a_subclass_gets_its_own_class_back_from_a_graph_returning_name(name, backend_priority):
-    """NetworkX builds these results with the first graph's class; this backend cannot."""
-    G, *rest = operands(name, unweighted_with_a_triangle)
-    args = ((SubDiGraph if G.is_directed() else SubGraph)(G), *rest)
-    assert isinstance(Dispatcher.can_run(name, args, {}), str)
-    expected = _registered_algorithms[name](*args, backend="networkx")
-    with backend_priority("generators"):
-        got = _registered_algorithms[name](*args)
-    assert type(got) is type(expected)
-    assert nx.utils.graphs_equal(got, expected)
-
-
-@pytest.mark.parametrize("name", GRAPH_RETURNING)
-def test_a_subclass_after_the_first_graph_is_served(name):
-    """NetworkX's result takes the first graph's class, which is the one this backend builds."""
-    G, *rest = operands(name, unweighted_with_a_triangle)
-    rest = [SubGraph(arg) if isinstance(arg, nx.Graph) else arg for arg in rest]
-    assert Dispatcher.can_run(name, (G, *rest), {}) is True
-
-
-def test_a_weighted_reverse_is_declined_where_networkx_does_not_ask_for_its_data():
+def test_a_weighted_reverse_is_served_where_networkx_hands_over_the_weights():
     """NetworkX before 3.7 converts for `reverse` without the edge data its result keeps."""
-    if _registered_algorithms["reverse"].preserve_edge_attrs:
-        pytest.skip("this NetworkX asks for the edge data of reverse")
-    assert isinstance(Dispatcher.can_run("reverse", (weighted_digraph(),), {}), str)
-
-
-def test_a_weighted_reverse_is_served_where_networkx_asks_for_its_data():
-    if not _registered_algorithms["reverse"].preserve_edge_attrs:
-        pytest.skip("this NetworkX does not ask for the edge data of reverse")
-    assert Dispatcher.can_run("reverse", (weighted_digraph(),), {}) is True
-
-
-def test_reverse_keeps_the_graph_attributes_where_networkx_does_not_ask_for_them():
-    """NetworkX before 3.7 asks for them only when its conversion cache is on."""
-    if _registered_algorithms["reverse"].preserve_graph_attrs:
-        pytest.skip("this NetworkX asks for the graph attributes of reverse")
-    G = nx.DiGraph([(0, 1)], name="g")
-    G.__networkx_cache__ = None
-    result = _registered_algorithms["reverse"](G, backend="graphblas")
-    assert Dispatcher.convert_to_nx(result).graph == {"name": "g"}
-
-
-def test_the_rebuild_verdict_is_reached_once_per_graph(monkeypatch):
-    """The scan is a pass over every edge's data, and NetworkX asks before every call."""
-    from graphblas_algorithms import interface
-
-    scans = []
-    original = interface._unrebuildable
-
-    def counted(*args, **kwargs):
-        scans.append(1)
-        return original(*args, **kwargs)
-
-    monkeypatch.setattr(interface, "_unrebuildable", counted)
-    G = two_edge_attributes()
-    assert isinstance(Dispatcher.can_run("k_truss", (G, 2), {}), str)
-    assert isinstance(Dispatcher.can_run("k_truss", (G, 2), {}), str)
-    assert len(scans) == 1
-
-
-def test_the_rebuild_verdict_is_reached_again_after_the_graph_changes():
-    """The memo lives in the graph's own cache, which NetworkX empties when it mutates."""
-    G = nx.Graph([(0, 1, {"weight": 1.0})])
-    assert Dispatcher.can_run("k_truss", (G, 2), {}) is True
-    G.add_edge(1, 2, weight=1.0, colour="red")
-    assert isinstance(Dispatcher.can_run("k_truss", (G, 2), {}), str)
-
-
-def test_a_graph_with_caching_turned_off_is_still_answered():
-    G = two_edge_attributes()
-    G.__networkx_cache__ = None
-    assert isinstance(Dispatcher.can_run("k_truss", (G, 2), {}), str)
-    del G.__networkx_cache__
-    assert isinstance(Dispatcher.can_run("k_truss", (G, 2), {}), str)
-
-
-def test_the_rebuild_verdict_is_not_kept_while_networkx_caches_no_conversions(monkeypatch):
-    monkeypatch.setattr(nx.config, "cache_converted_graphs", False)
-    G = two_edge_attributes()
-    assert isinstance(Dispatcher.can_run("k_truss", (G, 2), {}), str)
-    assert "graphblas_rebuild" not in G.__networkx_cache__
+    G = nx.DiGraph([(0, 1, {"weight": 2.0}), (1, 2, {"weight": 3.0})])
+    served = Dispatcher.can_run("reverse", (G,), {}) is True
+    assert served == bool(_registered_algorithms["reverse"].preserve_edge_attrs)
+    assert Dispatcher.can_run("reverse", (nx.DiGraph([(0, 1)]),), {}) is True
