@@ -69,12 +69,14 @@ If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` t
 
 The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank`, the
 Bellman-Ford functions and the matrices in `ga.linalg`. Others count edges unless you ask, with
-`weighted=True` or `is_weighted=True`: `ga.clustering(U, weighted=True)`. If your values mean something else, say `ga.DiGraph(A, weight=None)`.
-A bool matrix only says which edges exist, so its graph has no weights.
+`weighted=True` or `is_weighted=True`: `ga.clustering(U, weighted=True)`. If your values mean something
+else, say `ga.DiGraph(A, weight=None)`: then each edge counts 1. A bool matrix only says which edges
+exist, so its graph has no weights either.
 
-The graph holds your matrix, not a copy, as `G.matrix`. It also remembers what it learns about the
-matrix, such as degrees and triangular halves, so that the next algorithm need not find it again. If
-you change an entry of the matrix, call `G.clear_cache()`.
+The graph holds your matrix, not a copy, as `G.matrix`. Without weights it holds a matrix of ones
+instead. It also remembers what it learns about the matrix, such as degrees and triangular halves, so
+that the next algorithm need not find it again. If you change an entry of `G.matrix`, call
+`G.clear_cache()`.
 
 ## Results
 
@@ -248,6 +250,14 @@ array([[3, 1],
 
 The nodes of `between` are the labels, so its row 1 is for the group with label 2. If the nodes of `G`
 have names, `G.list_to_keys(np.flatnonzero(labels.to_dense() == 2))` gives those of the nodes in that group.
+
+Which nodes are most like node 0, going by the neighbors they share? `top_k=2` keeps the best two:
+
+```pycon
+>>> similar = ga.node_similarity(G, top_k=2, nodes=[0])
+>>> G.vector_to_nodemap(similar[0, :].new())
+{1: 0.3333333333333333, 2: 0.25}
+```
 
 `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` stop when a step changes
 the values by less than `tol` times their sum, so `tol` means the same for a graph of any size. NetworkX
