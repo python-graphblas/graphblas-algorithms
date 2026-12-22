@@ -3,6 +3,7 @@ from .bipartite import is_bipartite
 from .boundary import *
 from .bridges import *
 from .centrality import *
+from .classes import *
 from .cluster import *
 from .community import *
 from .components import *
@@ -23,6 +24,7 @@ from .linalg import *
 from .link_analysis import *
 from .link_prediction import *
 from .lowest_common_ancestors import *
+from .moral import *
 from .operators import *
 from .reciprocity import *
 from .regular import *
@@ -36,6 +38,7 @@ from .traversal import *
 from .tree import *
 from .triads import *
 from .tournament import is_tournament
+from .walks import *
 from .wiener import *
 
 from . import bipartite

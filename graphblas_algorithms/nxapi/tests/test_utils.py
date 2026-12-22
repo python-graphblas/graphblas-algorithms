@@ -82,7 +82,8 @@ def test_nbunch_keys_keeps_a_repeat_once_when_asked():
 @pytest.mark.parametrize(
     ("name", "args", "parameter"),
     [
-        ("closeness_centrality", (), "sp"),
+        ("global_reaching_centrality", (), "weight"),
+        ("local_reaching_centrality", (0,), "weight"),
     ],
 )
 def test_unsupported_parameters_are_declined(name, args, parameter):
