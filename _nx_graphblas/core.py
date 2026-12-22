@@ -65,6 +65,7 @@ _ISOLATED = (
     "whether or not ``nodes`` is given."
 )
 
+_ADDED_EDGES = "In a graph with weights, the edges it adds have a weight of 1."
 _CHANGES = "A change to the graph while the result is being read is not noticed."
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
@@ -125,6 +126,7 @@ _ADDITIONAL_DOCS = {
         "iteration does not converge."
     ),
     "latapy_clustering": "Directed graphs are not supported.",
+    "moral_graph": _ADDED_EDGES,
     "negative_edge_cycle": _PATH_OVERFLOW,
     "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
     "periphery": _USEBOUNDS,

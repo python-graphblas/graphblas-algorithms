@@ -122,6 +122,13 @@ def often_stops_early(bound):
     return "NetworkX reads each edge about once, and few of them where the answer is no"
 
 
+def adds_bare_edges(bound):
+    """The `should_run` rule of a function that adds edges to those of `G`, which keep their data."""
+    if any(data for _, _, data in bound["G"].edges(data=True)):
+        return "the edges it adds would get a weight of 1, where NetworkX gives them no data"
+    return None
+
+
 def check_nodelist(G, nodelist, *, null_graph=True):
     """Refuse what NetworkX's `to_scipy_sparse_array` refuses, in the order it checks.
 

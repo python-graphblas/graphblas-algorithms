@@ -513,6 +513,7 @@ _RETURNS_GRAPH = [
     "k_crust",
     "k_shell",
     "k_truss",
+    "moral_graph",
     "reverse",
     "symmetric_difference",
     "union",
@@ -551,8 +552,8 @@ def _messages(exc):
 
 
 # The call `CALLS` makes, with the weight put back or taken away.
-_WEIGHTED = {"plain": "undirected", "plain directed": "directed"}
-_UNWEIGHTED = {"undirected": "plain", "directed": "plain directed"}
+_UNWEIGHTED = {"undirected": "plain", "directed": "plain directed", "dag": "plain dag"}
+_WEIGHTED = {plain: weighted for weighted, plain in _UNWEIGHTED.items()}
 
 
 def _graph_call_args(name, weighted):
@@ -607,5 +608,9 @@ def test_a_weighted_graph_returning_call_carries_the_weight_or_says_it_cannot(na
     ), f"{name} carries {result._weight!r} where networkx carries {belongs!r}"
     result = _as_networkx(result)
     assert dict(result.graph) == dict(expected.graph)
+    if name == "moral_graph":
+        # The edges it adds, which NetworkX leaves bare, have the weight NetworkX reads from them.
+        for _u, _v, data in expected.edges(data=True):
+            data.setdefault("weight", 1)
     # Edge by edge: `full_join` adds edges that NetworkX leaves bare.
     assert _edges(result) == _edges(expected), f"{name} did not carry the weight networkx does"

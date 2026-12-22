@@ -19,8 +19,8 @@ def dispatcher_functions():
 _SQUARE = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (1, 3)]
 _CYCLE = [(0, 1), (1, 2), (2, 3), (3, 0)]  # bipartite and Eulerian
 _DAG = [(0, 1), (0, 2), (1, 3), (2, 3)]
-_DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag"}
-_UNWEIGHTED_KINDS = {"plain", "plain directed"}
+_DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag", "plain dag"}
+_UNWEIGHTED_KINDS = {"plain", "plain directed", "plain dag"}
 
 # Placeholders for the second graph a binary operator takes, replaced when the call is made.
 SECOND = "<the second graph, over the same nodes>"
@@ -35,7 +35,7 @@ def make_graph(kind, *, shift=0, drop=0, label="first"):
         edges = _SQUARE  # exactly one edge per pair, which is what a tournament is
     elif kind == "cycle":
         edges = _CYCLE
-    elif kind == "dag":
+    elif kind in {"dag", "plain dag"}:
         edges = _DAG
     elif kind in _DIRECTED_KINDS:
         edges = _SQUARE + [(v, u) for u, v in _SQUARE]
@@ -153,6 +153,7 @@ CALLS = {
     "hyper_wiener_index": ("undirected", ()),
     "in_degree_centrality": ("directed", ()),
     "inter_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
+    "inter_community_non_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "intersection": ("plain", (SECOND,)),
     "intersection_array": ("cycle", ()),
     "intra_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
@@ -194,6 +195,7 @@ CALLS = {
     "mixing_expansion": ("undirected", ([0, 1], [2, 3])),
     "modularity": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "modularity_matrix": ("undirected", ()),
+    "moral_graph": ("dag", ()),
     "mutual_weight": ("directed", (0, 1)),
     "negative_edge_cycle": ("undirected", ()),
     "node_boundary": ("undirected", ([0, 1], [2, 3])),
