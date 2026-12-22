@@ -196,10 +196,23 @@ def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
 def single_source_bellman_ford_path_length(
     G, source, *, cutoff=None, name="single_source_bellman_ford_path_length"
 ):
+    """The least total weight of a path from the node labeled `source` to each node.
+
+    A Vector of the weights' type, or INT64 if they are integers. A node has no entry if it is not
+    reached, or is farther than `cutoff`. Weights may be negative, but if a cycle that `source`
+    reaches adds up to less than 0 there is no least, and this raises Unbounded. A negative edge of
+    an undirected graph is such a cycle. Edges with a weight of NaN are not used. Raises
+    OverflowError if integer weights are so large that a length could reach 2**63.
+    """
     return _bellman_ford_path_length(G, [source], cutoff=cutoff, name=name)
 
 
 def bellman_ford_path_length(G, source, target):
+    """The least total weight of a path from `source` to `target`, both labels.
+
+    Raises NoPath if there is no path. What `single_source_bellman_ford_path_length` says of
+    negative, NaN and large weights holds here too.
+    """
     d = _bellman_ford_path_length(G, [source], target, name="bellman_ford_path_length")
     length = d.get(G._key_to_id[target])
     if length is None:
@@ -216,17 +229,22 @@ def multi_source_bellman_ford_path_length(G, sources, *, cutoff=None):
 
 
 def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None, cutoff=None):
-    """Extra parameters: expand_output, dtype, cutoff
+    """The least total weight of a path from each node, or each of `nodes`, to every node.
+
+    A Matrix with a row for each start and a column for each end, as for
+    `all_pairs_shortest_path_length`. What `single_source_bellman_ford_path_length` says of
+    negative, NaN and large weights holds here too.
 
     Parameters
     ----------
+    nodes : list, optional
+        The labels of the nodes to start from, by default all.
     expand_output : bool, default False
-        When False, the returned Matrix has one row per node in nodes.
-        When True, the returned Matrix has the same shape as the input Matrix.
+        When False, the returned Matrix has one row per node in `nodes`, in their order.
+        When True, it has as many rows as columns.
     dtype : dtype, optional
-        The lengths' dtype. By default the values' own, or INT64 for integers, which raises
-        OverflowError where a length could reach 2**63; a caller whose answer is a float can
-        pass a floating-point type instead.
+        The type to add in, by default the weights' own, or INT64 if they are integers. A
+        floating-point type cannot overflow, for a caller whose answer is a float.
     cutoff : number, optional
         Leave out the lengths greater than this. A node's length to itself is always there.
     """
@@ -333,6 +351,11 @@ def _reconstruct_path_from_parents(G, parents, src, dst, target):
 
 
 def bellman_ford_path(G, source, target):
+    """The labels of the nodes on a path of least total weight from `source` to `target`.
+
+    Of several such paths it is any one. Raises NoPath if there is none. What
+    `single_source_bellman_ford_path_length` says of negative, NaN and large weights holds here too.
+    """
     G = without_nan(G)
     src_id = G._key_to_id[source]
     dst_id = G._key_to_id[target]
@@ -429,6 +452,12 @@ def bellman_ford_path(G, source, target):
 
 
 def negative_edge_cycle(G):
+    """Whether the graph has a cycle whose weights add up to less than 0.
+
+    No path through such a cycle is the shortest one. A negative self-loop is one, and so is a
+    negative edge of an undirected graph, which can be walked back and forth. Edges with a weight of
+    NaN are not used.
+    """
     # TODO: use a heuristic to try to stop early
     G = without_nan(G)
     if G.is_directed():

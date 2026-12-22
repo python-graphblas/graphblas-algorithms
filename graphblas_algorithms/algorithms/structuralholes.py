@@ -5,6 +5,10 @@ __all__ = ["constraint", "effective_size", "mutual_weight"]
 
 
 def mutual_weight(G, u, v):
+    """The weight of the edge from `u` to `v` plus that of the edge from `v` to `u`.
+
+    An edge or node that is not there adds 0. So an undirected edge's weight counts twice.
+    """
     key_to_id = G._key_to_id
     if u not in key_to_id or v not in key_to_id:
         return 0

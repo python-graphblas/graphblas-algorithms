@@ -24,14 +24,31 @@ _LEVELS_FROM_BOTH_ENDS = 32
 
 
 def single_source_shortest_path_length(G, source, cutoff=None):
+    """The fewest edges on a path from the node labeled `source` to each node.
+
+    An integer Vector, 0 at `source`. A node has no entry if it is not reached, or only by more than
+    `cutoff` edges.
+    """
     return walk(G, [G._key_to_id[source]], max_level=cutoff)[0]
 
 
 def single_target_shortest_path_length(G, target, cutoff=None):
+    """The fewest edges on a path from each node to the node labeled `target`.
+
+    An integer Vector, 0 at `target`. A node has no entry if it does not reach `target`, or only by
+    more than `cutoff` edges.
+    """
     return walk(G, [G._key_to_id[target]], max_level=cutoff, direction="in")[0]
 
 
 def all_pairs_shortest_path_length(G, cutoff=None, *, nodes=None, expand_output=False):
+    """The fewest edges on a path from each node, or each of `nodes`, to every node.
+
+    An integer Matrix with a row for each start and a column for each end. A missing entry means
+    that there is no path, or none of at most `cutoff` edges. The rows are in the order of `nodes`,
+    a list of labels, or by default in row order. Without a `cutoff` or `nodes`, a connected graph
+    fills all `n**2` entries.
+    """
     ids = G.list_to_ids(nodes)
     D, _ = walk_each(G, ids, max_level=cutoff)
     if nodes is not None and expand_output and D.ncols != D.nrows:

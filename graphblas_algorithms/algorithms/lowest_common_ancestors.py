@@ -7,6 +7,12 @@ __all__ = ["lowest_common_ancestor"]
 
 
 def lowest_common_ancestor(G, node1, node2, default=None):
+    """A node with paths to both `node1` and `node2`, but to no other node that has them.
+
+    Nodes are given and returned as labels, and the graph must have no cycles. A node has a path to
+    itself, so the answer can be `node1` or `node2`. If several nodes qualify it is the first of
+    them in row order, and if none does, `default`.
+    """
     common_ancestors, other_ancestors = (
         walk(G, [G._key_to_id[node]], direction="in")[0] for node in (node1, node2)
     )

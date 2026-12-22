@@ -78,6 +78,12 @@ def volume(G, S, *, weighted=False, dtype=None):
 
 
 def normalized_cut_size(G, S, T=None, *, is_weighted=False):
+    """The size of a cut relative to both its sides: `cut / volume(S) + cut / volume(T)`.
+
+    `cut` is the `cut_size` of `S` and `T`, two BOOL Vectors with True for each node of a set. Both
+    must be given. With `is_weighted`, the cut and the volumes add weights instead of counting
+    edges. Raises ZeroDivisionError if a volume is 0.
+    """
     dtype = float_type(G._A)
     num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=dtype)
     volume_S = volume(G, S, weighted=is_weighted, dtype=dtype)
@@ -86,6 +92,13 @@ def normalized_cut_size(G, S, T=None, *, is_weighted=False):
 
 
 def conductance(G, S, T=None, *, is_weighted=False):
+    """The size of a cut relative to its smaller side: `cut / min(volume(S), volume(T))`.
+
+    It is low if both sets have many edges and few of those are between them. `cut` is the
+    `cut_size` of `S` and `T`, two BOOL Vectors with True for each node of a set. Both must be
+    given. With `is_weighted`, the cut and the volumes add weights instead of counting edges. Raises
+    ZeroDivisionError if a volume is 0.
+    """
     dtype = float_type(G._A)
     num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=dtype)
     volume_S = volume(G, S, weighted=is_weighted, dtype=dtype)
@@ -108,6 +121,12 @@ def edge_expansion(G, S, T=None, *, is_weighted=False, s_size=None, t_size=None)
 
 
 def mixing_expansion(G, S, T=None, *, is_weighted=False):
+    """The size of a cut relative to the whole graph: `cut / (2 * number of edges)`.
+
+    `cut` is the `cut_size` of `S` and `T`. These are Vectors with an entry for each node of the
+    set, and `T` is by default every node not in `S`. With `is_weighted` the cut adds weights, but
+    the edges are still counted. Raises ZeroDivisionError if the graph has no edges.
+    """
     num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=float_type(G._A))
     return num_cut_edges / (2 * _number_of_edges(G))  # a count even when weighted, as in NetworkX
 

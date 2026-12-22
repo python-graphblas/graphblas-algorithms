@@ -2,6 +2,7 @@ __all__ = ["is_isolate", "isolates", "number_of_isolates"]
 
 
 def is_isolate(G, n):
+    """Whether the node labeled `n` has no edges, in or out. A self-loop is an edge."""
     index = G._key_to_id[n]
     if G.is_directed():
         degrees = G.get_property("total_degrees+")
@@ -11,6 +12,10 @@ def is_isolate(G, n):
 
 
 def isolates(G):
+    """The nodes without edges, in or out: a BOOL Vector with True for each and no other entry.
+
+    A node with a self-loop is not one of them.
+    """
     if G.is_directed():
         degrees = G.get_property("total_degrees+")
     else:
@@ -19,6 +24,7 @@ def isolates(G):
 
 
 def number_of_isolates(G):
+    """How many nodes have no edges, in or out. A self-loop is an edge."""
     if G.is_directed():
         degrees = G.get_property("total_degrees+")
     else:

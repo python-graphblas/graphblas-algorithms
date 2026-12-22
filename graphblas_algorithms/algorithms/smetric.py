@@ -6,6 +6,12 @@ __all__ = ["s_metric"]
 
 
 def s_metric(G):
+    """The sum over all edges of the product of the degrees at the two ends, a float.
+
+    It is high if the nodes with many edges are joined to each other. It is the plain sum, not
+    divided by the greatest one that these degrees allow. A degree counts edges in and out if the
+    graph is directed, and a self-loop twice.
+    """
     A = G._A
     degrees = G.get_property("total_degrees+") if G.is_directed() else undirected_degrees(G)
     neighbors = plus_second(A @ degrees).new()
