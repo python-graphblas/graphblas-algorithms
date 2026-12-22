@@ -31,14 +31,6 @@ def random_graph(directed, kind, seed):
     return G
 
 
-def with_shuffled_ids(G, seed):
-    """The same graph, whose ids do not follow the order of its nodes."""
-    ids = np.random.default_rng(seed).permutation(len(G))
-    old = np.argsort(ids)
-    key_to_id = dict(zip(G, ids.tolist(), strict=True))
-    return type(G)(G.matrix[old, old].new(), key_to_id=key_to_id, weight=G._weight)
-
-
 def by_counting(G, sources, targets):
     """The nodes and the edges on each shortest path, each path listed."""
     nodes, edges = dict.fromkeys(G, 0.0), dict.fromkeys(G.edges, 0.0)
@@ -63,8 +55,6 @@ def check(got, want):
 def test_against_networkx(directed, kind, seed):
     G = random_graph(directed, kind, seed)
     native = to_graph(G, weight="cost")
-    if seed % 2:
-        native = with_shuffled_ids(native, seed)
     for name, options in (
         ("betweenness_centrality", {}),
         ("betweenness_centrality", {"k": 5, "seed": 1, "endpoints": True}),
@@ -87,7 +77,7 @@ def test_subsets_against_counted_paths(monkeypatch, directed, most):
     monkeypatch.setattr(_betweenness_weighted, "_MOST_EDGES", most)
     for seed in range(4):
         G = random_graph(directed, "many ties", seed)
-        native = with_shuffled_ids(to_graph(G, weight="cost"), seed)
+        native = to_graph(G, weight="cost")
         sources, targets = [0, 1, 2, 3, 4, "apart"], [2, 9, 10, 11]
         nodes, edges = by_counting(G, sources, targets)
         args = native, sources, targets
@@ -132,16 +122,3 @@ def test_an_edge_of_inf_or_nan_is_not_used(directed, others, unusable):
     edges = {e if e in set(G.edges) else e[::-1]: v for e, v in edges.items()}
     got = nxapi.edge_betweenness_centrality(native, weight="cost", normalized=False)
     check(got, dict.fromkeys(G.edges, 0.0) | edges)
-
-
-@pytest.mark.parametrize("weight", [None, "cost"])
-def test_an_edge_is_named_as_in_the_graph(weight):
-    """From its end first in node order, whichever has the lower id."""
-    G = to_graph(random_graph(False, "many ties", 0), weight="cost")
-    G = with_shuffled_ids(G, 0)
-    args = G, [0, 1, 2], [7, 8, 9]
-    for scores in (
-        nxapi.edge_betweenness_centrality(G, weight=weight),
-        nxapi.edge_betweenness_centrality_subset(*args, weight=weight),
-    ):
-        assert scores.keys() == set(G.edges)

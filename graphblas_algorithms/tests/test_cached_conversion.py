@@ -106,7 +106,8 @@ def _answer(name, kind, args, kwargs, *, primed):
     """What a caller sees, on a fresh graph or on one an earlier weighted call converted."""
     G, built = call_args(kind, args)
     if primed:
-        nx.adjacency_matrix(G, backend="graphblas")  # caches a weighted conversion on G
+        for graph in G if isinstance(G, list) else [G]:
+            nx.adjacency_matrix(graph, backend="graphblas")  # caches a weighted conversion
     try:
         return _comparable(_registered(name)(G, *built, backend="graphblas", **kwargs))
     except Exception as exc:
@@ -343,6 +344,9 @@ def test_every_dispatched_wrapper_converts_through_one_of_the_three_helpers():
     assert not escapes, f"dispatched wrappers that convert without a helper: {escapes}"
 
 
+_ASKS = {"get_edge_attributes", "is_weighted"}
+
+
 def test_the_preserve_set_is_the_one_networkx_asks_for():
     """Which wrappers keep the stored values is NetworkX's declaration.
 
@@ -352,7 +356,7 @@ def test_the_preserve_set_is_the_one_networkx_asks_for():
     `tournament_matrix`). `reverse` and `moral_graph` are added: their results keep the edge
     data, which NetworkX declares for `reverse` only from 3.7 and not for `moral_graph`. The
     spanning tree names are added too: they pick edges by `weight`, and give each with all its
-    data.
+    data. `get_edge_attributes` and `is_weighted` ask which attribute the edges hold.
     """
     from networkx.utils.backends import _registered_algorithms as registry
 
@@ -365,7 +369,7 @@ def test_the_preserve_set_is_the_one_networkx_asks_for():
         if "weight" not in inspect.signature(func.orig_func).parameters:
             declared.add(name)
     spanning = {f"{m}imum_spanning_{kind}" for m in ("max", "min") for kind in ("edges", "tree")}
-    assert _helper_calls()[1] == declared | {"moral_graph", "reverse"} | spanning
+    assert _helper_calls()[1] == declared | {"moral_graph", "reverse"} | spanning | _ASKS
 
 
 def test_the_structural_twin_is_reused_and_leaves_the_weighted_graph_alone():
