@@ -132,10 +132,9 @@ _ADDITIONAL_DOCS = {
         "order, which may differ from the order of `G.edges()`."
     ),
     "edge_betweenness_centrality_subset": (
-        "Unweighted: a call with `weight` is left to NetworkX. Each edge scores the share of\n"
-        "shortest paths that take it; NetworkX's scores can differ, because at a node that is not\n"
-        "a target it divides the paths equally among the edges in. The edges may come in a\n"
-        "different order from `G.edges()`."
+        "Unweighted: a call with `weight` is left to NetworkX. Each edge's score is its share\n"
+        "of the shortest paths, which NetworkX sometimes splits equally among a node's edges.\n"
+        "The edges may come in a different order from `G.edges()`."
     ),
     "ego_graph": (
         "With `distance`, lengths are Bellman-Ford's, so a negative edge without a negative\n"

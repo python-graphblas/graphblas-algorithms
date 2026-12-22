@@ -614,7 +614,10 @@ class Dispatcher:
             key(
                 "test_betweenness_centrality_subset.py:"
                 "TestEdgeSubsetBetweennessCentrality.test_diamond_multi_path"
-            ): "It expects 0.2 for edge (1, 5), and 0.1 for node 5, which every path on it takes",
+            ): (
+                "NetworkX divides the paths through a node that is not a target equally among its "
+                "incoming edges, not by the number of paths each carries"
+            ),
         }
         for item in items:
             kset = set(item.keywords)
