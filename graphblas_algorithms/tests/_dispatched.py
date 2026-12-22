@@ -15,8 +15,9 @@ def dispatcher_functions():
 
 
 # The graphs the calls below are made on. Each carries graph attributes, and each but the
-# tournament an isolated node: neither is visible in a graph that is only its edges.
+# tournament and the cycle an isolated node: neither is visible in a graph that is only its edges.
 _SQUARE = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (1, 3)]
+_CYCLE = [(0, 1), (1, 2), (2, 3), (3, 0)]  # bipartite and Eulerian
 _DAG = [(0, 1), (0, 2), (1, 3), (2, 3)]
 _DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag"}
 _UNWEIGHTED_KINDS = {"plain", "plain directed"}
@@ -32,6 +33,8 @@ def make_graph(kind, *, shift=0, drop=0, label="first"):
 
     if kind == "tournament":
         edges = _SQUARE  # exactly one edge per pair, which is what a tournament is
+    elif kind == "cycle":
+        edges = _CYCLE
     elif kind == "dag":
         edges = _DAG
     elif kind in _DIRECTED_KINDS:
@@ -46,7 +49,7 @@ def make_graph(kind, *, shift=0, drop=0, label="first"):
         G.add_edges_from(edges)
     else:
         G.add_weighted_edges_from((u, v, float(i + 2)) for i, (u, v) in enumerate(edges))
-    if kind != "tournament":  # a tournament has an edge for every pair, so no isolates
+    if kind not in {"tournament", "cycle"}:  # neither can have an isolated node
         G.add_node(4 + shift)
     G.graph.update({"name": label, "extra": [1, 2], label: True})
     return G
@@ -89,21 +92,28 @@ CALLS = {
     "bfs_layers": ("undirected", ([0],)),
     "bfs_successors": ("undirected", (0,)),
     "bfs_tree": ("directed", (0, True)),
+    "bipartite_average_clustering": ("cycle", ()),
     "boundary_expansion": ("undirected", ([0, 1],)),
     # The tournament is the kind without an isolated node: eccentricity, and the names read
     # off it, raise on a graph in pieces.
+    "butterflies": ("cycle", ()),
     "center": ("tournament", ()),
     "closeness_centrality": ("undirected", ()),
     "clustering": ("undirected", ()),
+    "color": ("cycle", ()),
     "common_neighbor_centrality": ("undirected", ([(0, 1), (0, 4)],)),
     # Unweighted: the complement's new edges would have no weight to carry.
     "complement": ("plain", ()),
     "compose": ("undirected", (SECOND,)),
     "conductance": ("undirected", ([0, 1], [2, 3])),
     "connected_components": ("undirected", ()),
+    "constraint": ("undirected", ()),
     "core_number": ("undirected", ()),
     "cut_size": ("undirected", ([0, 1], [2, 3])),
+    "dag_longest_path": ("dag", ()),
+    "dag_longest_path_length": ("dag", ()),
     "degree_centrality": ("undirected", ()),
+    "density": ("cycle", ([0, 2],)),
     "descendants": ("dag", (0,)),
     "descendants_at_distance": ("dag", (0, 1)),
     "diameter": ("tournament", ()),
@@ -116,9 +126,12 @@ CALLS = {
     "edge_bfs": ("directed", (0, "ignore")),
     "edge_boundary": ("undirected", ([0, 1], [2, 3], True)),
     "edge_expansion": ("undirected", ([0, 1], [2, 3])),
+    "effective_size": ("undirected", ()),
     "efficiency": ("undirected", (0, 2)),
     "ego_graph": ("undirected", (0,)),
     "eigenvector_centrality": ("undirected", ()),
+    "eulerian_circuit": ("cycle", ()),
+    "eulerian_path": ("cycle", ()),
     "fast_could_be_isomorphic": ("undirected", (SECOND,)),
     "faster_could_be_isomorphic": ("undirected", (SECOND,)),
     "floyd_warshall": ("undirected", ()),
@@ -136,6 +149,8 @@ CALLS = {
     "gutman_index": ("undirected", ()),
     "harmonic_centrality": ("undirected", ()),
     "harmonic_diameter": ("undirected", ()),
+    "has_cycle": ("dag", ()),
+    "has_eulerian_path": ("cycle", ()),
     "has_path": ("undirected", (0, 2)),
     "hits": ("directed", ()),
     "hyper_wiener_index": ("undirected", ()),
@@ -144,15 +159,20 @@ CALLS = {
     "intersection": ("plain", (SECOND,)),
     "intra_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "is_arborescence": ("dag", ()),
+    "is_bipartite": ("cycle", ()),
+    "is_bipartite_node_set": ("cycle", ([0, 2],)),
     "is_branching": ("dag", ()),
     "is_connected": ("undirected", ()),
     "is_cover": ("undirected", ([{0, 1, 2}, {2, 3, 4}],)),
+    "is_directed_acyclic_graph": ("dag", ()),
     "is_dominating_set": ("undirected", ([0, 1],)),
+    "is_eulerian": ("cycle", ()),
     "is_forest": ("undirected", ()),
     "is_isolate": ("undirected", (4,)),
     "is_k_regular": ("undirected", (3,)),
     "is_partition": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "is_regular": ("undirected", ()),
+    "is_semieulerian": ("cycle", ()),
     "is_simple_path": ("undirected", ([0, 1, 2],)),
     "is_tournament": ("tournament", ()),
     "is_tree": ("undirected", ()),
@@ -168,6 +188,7 @@ CALLS = {
     "k_truss": ("undirected", (3,)),
     "katz_centrality": ("undirected", ()),
     "laplacian_matrix": ("undirected", ()),
+    "latapy_clustering": ("cycle", ()),
     "local_efficiency": ("undirected", ()),
     "lowest_common_ancestor": ("dag", (1, 2)),
     "mixing_expansion": ("undirected", ([0, 1], [2, 3])),
@@ -178,6 +199,7 @@ CALLS = {
     "node_boundary": ("undirected", ([0, 1], [2, 3])),
     "node_connected_component": ("undirected", (0,)),
     "node_expansion": ("undirected", ([0, 1],)),
+    "node_redundancy": ("cycle", ()),
     "normalized_cut_size": ("undirected", ([0, 1], [2, 3])),
     "normalized_laplacian_matrix": ("undirected", ()),
     "number_connected_components": ("undirected", ()),
@@ -198,9 +220,11 @@ CALLS = {
     # Unweighted: NetworkX 3.6.1 does not ask for `reverse`'s edge data, so a weighted graph
     # is declined there and answered on 3.7; the version is not what these tests are about.
     "reverse": ("plain directed", ()),
+    "robins_alexander_clustering": ("cycle", ()),
     "s_metric": ("undirected", ()),
     "schultz_index": ("undirected", ()),
     "score_sequence": ("tournament", ()),
+    "sets": ("cycle", ()),
     "shortest_path": ("undirected", (0,)),
     "single_source_bellman_ford_path_length": ("undirected", (0,)),
     "single_source_shortest_path": ("undirected", (0,)),
@@ -209,8 +233,11 @@ CALLS = {
     "single_target_shortest_path_length": ("undirected", (0,)),
     "square_clustering": ("undirected", ()),
     "symmetric_difference": ("plain", (SECOND,)),
+    "topological_generations": ("dag", ()),
+    "topological_sort": ("dag", ()),
     "tournament_matrix": ("tournament", ()),
     "transitivity": ("undirected", ()),
+    "triadic_census": ("directed", ()),
     "triangles": ("undirected", ()),
     "union": ("undirected", (SECOND_DISJOINT,)),
     "volume": ("undirected", ([0, 1],)),

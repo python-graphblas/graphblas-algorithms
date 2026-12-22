@@ -371,7 +371,7 @@ def test_a_weighted_reverse_is_served_where_networkx_hands_over_the_weights():
 
 
 def test_should_run_leaves_only_the_conversions_networkx_would_make(backend_priority, monkeypatch):
-    """`degree_centrality` is never worth a conversion; a backend graph needs none."""
+    """`degree_centrality` and `is_eulerian` are not worth one; a backend graph needs none."""
     converted = []
     convert = Dispatcher.convert_from_nx
 
@@ -384,6 +384,7 @@ def test_should_run_leaves_only_the_conversions_networkx_would_make(backend_prio
     expected = nx.degree_centrality(G)
     with backend_priority("algos"):
         assert type(nx.degree_centrality(G)) is dict
+        assert not nx.is_eulerian(G)
         assert converted == []
         nx.triangles(G)
         assert converted == [G]

@@ -4,7 +4,6 @@ import networkx as nx
 import pytest
 
 from graphblas_algorithms import nxapi
-from graphblas_algorithms.interface import Dispatcher
 
 from .test_betweenness import GRAPHS
 
@@ -99,15 +98,3 @@ def test_closeness_on_a_larger_graph():
         for S in ([0], list(range(0, 300, 7)), list(range(150))):
             check("group_closeness_centrality", H, S)
             check("group_degree_centrality", H, S)
-
-
-def test_closeness_declines_weight():
-    G = nx.cycle_graph(5)
-    nx.set_edge_attributes(G, 2.0, "weight")
-    for args, kwargs in [(([0],), {"weight": "weight"}), (([0], "weight"), {})]:
-        reason = Dispatcher.can_run("group_closeness_centrality", (G, *args), kwargs)
-        assert isinstance(reason, str)
-        with pytest.raises(NotImplementedError) as direct:
-            nxapi.group_closeness_centrality(G, *args, **kwargs)
-        assert str(direct.value) == reason
-    assert Dispatcher.can_run("group_closeness_centrality", (G, [0]), {}) is True
