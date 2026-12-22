@@ -4,7 +4,7 @@ from graphblas.semiring import any_second
 from scipy.sparse import csr_array
 from scipy.sparse.csgraph import breadth_first_order, connected_components
 
-from .._helpers import as_set
+from .._helpers import as_set, as_undirected_graph
 from ..components._labels import smallest_ids
 
 __all__ = ["maximum_spanning_forest", "minimum_spanning_forest", "minimum_spanning_forests"]
@@ -19,11 +19,13 @@ def minimum_spanning_forest(G, *, ignore_nan=False):
 
     Raises ValueError if a weight is NaN, unless `ignore_nan`, which leaves such edges out.
     """
+    G = as_undirected_graph(G)
     return _spanning_forest(G, *_ranked_edges(G, ignore_nan))
 
 
 def maximum_spanning_forest(G, *, ignore_nan=False):
     """As `minimum_spanning_forest`, with the greatest total weight."""
+    G = as_undirected_graph(G)
     return _spanning_forest(G, *_ranked_edges(G, ignore_nan, maximum=True))
 
 
@@ -47,6 +49,7 @@ def minimum_spanning_forests(G, groups, *, ignore_nan=False):
         the edges, all between nodes of the group:
         `group, node, parent = forests.to_coo(); edges = node != parent`.
     """
+    G = as_undirected_graph(G)
     n = len(G)
     if groups.ncols != n:
         raise ValueError(f"groups needs a column for each of the {n} nodes; got {groups.ncols}")
@@ -115,8 +118,6 @@ def _spanning_forest(G, rows, cols, rank):
 
 def _ranked_edges(G, ignore_nan, *, maximum=False):
     """The two ends of each edge but self-loops, and its place in the order to prefer them."""
-    if G.is_directed():
-        raise TypeError("Expected an undirected graph; got a directed one")
     rows, cols, weights = select.triu(G._A).new().to_coo()
     if weights.dtype.kind == "c":
         raise TypeError("Complex edge weights have no order")
