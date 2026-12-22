@@ -108,9 +108,6 @@ def all_pairs_shortest_path(G, cutoff=None):
 
 def bidirectional_shortest_path(G, source, target):
     """A shortest path from `source` to `target`, as a list of nodes. Raises NoPath if none."""
-    # TODO: have this raise NodeNotFound?
-    if source not in G or target not in G:
-        raise KeyError(f"Either source {source} or target {target} is not in G")  # NodeNotFound
     src, dst = G._key_to_id[source], G._key_to_id[target]
     # Search from both ends, the one with fewer nodes to go on from first. In a network where
     # everything is near, the two meet after reaching few of the nodes.
