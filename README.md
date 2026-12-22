@@ -314,6 +314,8 @@ graphblas_algorithms.nxapi
 ├── smetric
 │   └── s_metric
 ├── structuralholes
+│   ├── constraint
+│   ├── effective_size
 │   └── mutual_weight
 ├── tournament
 │   ├── is_tournament
@@ -332,7 +334,8 @@ graphblas_algorithms.nxapi
 │       ├── is_forest
 │       └── is_tree
 ├── triads
-│   └── is_triad
+│   ├── is_triad
+│   └── triadic_census
 └── wiener
     ├── gutman_index
     ├── hyper_wiener_index

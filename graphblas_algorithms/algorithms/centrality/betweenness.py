@@ -9,25 +9,26 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, unary
 from graphblas.semiring import plus_first, plus_times
 
+from graphblas_algorithms.utils import normalize_chunksize
+
 from .._bfs import _adjacency
 
 __all__ = ["betweenness_centrality", "edge_betweenness_centrality"]
 
-# A batch holds up to `len(batch) * n` (source, node) pairs, at the walk's peak about 64 bytes a
-# pair, so the default batch keeps a call near 256 MiB. The edge pass keeps each level's `W` and
-# copies `sigma` and `W` into the product's operands, about twice that.
-_BATCH_BUDGET = 256 * 1024**2
+# A batch holds up to `len(batch) * n` (source, node) pairs, each about 64 bytes at the walk's
+# peak. The edge pass keeps each level's `W` and copies `sigma` and `W` into the product's
+# operands, about twice that.
 _BYTES_PER_PAIR = 64
 _EDGE_BYTES_PER_PAIR = 128
 
 
-def betweenness_centrality(G, sources=None, *, endpoints=False, chunksize=None):
+def betweenness_centrality(G, sources=None, *, endpoints=False, chunksize="256 MiB"):
     """Unnormalized, unweighted betweenness over the ordered pairs of sources and targets.
 
     For each node `v`, the sum over sources `s` and targets `t` of the fraction of shortest
     `s`-`t` paths that pass through `v`. `sources` is a list of node keys, or None for every
-    node. `chunksize` is the number of sources per batch, None for a batch of about 256 MiB: a
-    wider batch makes fewer, larger multiplies and holds more memory.
+    node. `chunksize` bounds a batch by its number of sources or by its memory, None for every
+    source at once: a wider batch makes fewer, larger multiplies.
     """
     A, AT = _adjacency(G), _adjacency(G, transpose=True)
     result = Vector(float, A.nrows, name="betweenness_centrality")
@@ -46,14 +47,14 @@ def betweenness_centrality(G, sources=None, *, endpoints=False, chunksize=None):
     return result
 
 
-def edge_betweenness_centrality(G, sources=None, *, chunksize=None):
+def edge_betweenness_centrality(G, sources=None, *, chunksize="256 MiB"):
     """Unnormalized, unweighted edge betweenness over the ordered pairs of sources and targets.
 
     A Matrix with, at each edge `v -> w`, the sum over sources `s` and targets `t` of the
     fraction of shortest `s`-`t` paths that take the edge; a self-loop, or an edge on no
     shortest path, has no entry. An undirected graph's matrix is symmetric, each entry summing
     the paths that take the edge either way. `sources` and `chunksize` are as for
-    `betweenness_centrality`, a batch holding about twice the memory.
+    `betweenness_centrality`.
     """
     A, AT = _adjacency(G), _adjacency(G, transpose=True)
     result = Matrix(float, A.nrows, A.ncols, name="edge_betweenness_centrality")
@@ -69,9 +70,7 @@ def edge_betweenness_centrality(G, sources=None, *, chunksize=None):
 def _batches(G, sources, chunksize, bytes_per_pair):
     n = len(G)
     ids = np.arange(n, dtype=np.uint64) if sources is None else G.list_to_ids(sources)
-    if chunksize is None:
-        chunksize = _BATCH_BUDGET // (bytes_per_pair * max(n, 1))
-    size = max(1, chunksize)
+    size = normalize_chunksize(chunksize, bytes_per_pair * n, n) or max(len(ids), 1)
     for start in range(0, len(ids), size):
         yield ids[start : start + size]
 
