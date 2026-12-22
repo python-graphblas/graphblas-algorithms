@@ -20,6 +20,7 @@ python -m pytest graphblas_algorithms/nxapi/tests/test_core.py   # one file
 ./run_nx_tests.sh -n 4                                           # all of them, several minutes
 
 make all                                          # regenerate code after adding a function
+make docs docs-test                               # build docs/ and run its examples; needs ".[docs]"
 git add <new files> && pre-commit run --all-files # lint and format
 ```
 
@@ -48,16 +49,14 @@ What goes wrong with them:
   results and exceptions.
 - `graphblas_algorithms/classes/` holds `Graph` and `DiGraph`, and the properties they cache.
 
-An algorithm NetworkX lacks lives in `algorithms/` alone. One it has goes in the matching file there,
-or in any file with a clear name.
-
 `import graphblas_algorithms` must not import `networkx`. Import it inside the function that needs it.
 
 ## Fixing a bug
 
 Reproduce it, then write a test that fails before the fix and passes after it. Tests of functions are in
-`nxapi/tests/`, tests of `classes/` and of the backend itself in `graphblas_algorithms/tests/`. If the
-answer depends on what was called before, suspect the cached properties: compare with a fresh graph.
+`nxapi/tests/`, or in `algorithms/tests/` if NetworkX lacks them. Tests of `classes/` and of the backend
+itself are in `graphblas_algorithms/tests/`. If the answer depends on what was called before, suspect the
+cached properties: compare with a fresh graph.
 
 ## Adding a NetworkX function
 
@@ -74,8 +73,9 @@ answer depends on what was called before, suspect the cached properties: compare
    `_dispatch_name` on it, as `nxapi/bipartite/cluster.py` does.
 3. Add a call to `CALLS` in `graphblas_algorithms/tests/_dispatched.py`. The tests that walk every
    function use it.
-4. Run `make all` and commit what it changes with your code, such as the tree in `README.md` and
-   `_nx_graphblas/__init__.py`. Never edit generated blocks by hand.
+4. Run `make all` and commit what it changes in `_nx_graphblas/__init__.py` with your code. Never edit
+   generated blocks by hand. The documentation site lists functions by itself; `REFERENCE` in
+   `scripts/docs_macros.py` has the heading of each module.
 5. Add tests in `nxapi/tests/` that compare with NetworkX, on the inputs from step 1, on weighted
    graphs, and on node labels that are not `0..n-1`.
 6. NetworkX shows its users two texts from `_nx_graphblas/core.py`: `_PARAM_DOCS`, for a parameter
@@ -97,6 +97,43 @@ In a wrapper:
   NetworkX's, imported from `nxapi/exception.py`. Add what is missing; the second file lists each
   name twice, once for when NetworkX is not installed.
 - If NetworkX's function is a generator, so is the wrapper: its errors come when it is first read.
+
+## Adding a function NetworkX lacks
+
+It goes in `algorithms/` alone, and users call it as `ga.<name>`. Put it in the module for its subject, or
+in a new one that `algorithms/__init__.py` star-imports. `label_propagation` is a small example to copy:
+`algorithms/community/label_propagation.py` and `algorithms/tests/test_label_propagation.py`. Do not copy
+the function beside yours instead: one that serves NetworkX may take only our graphs, not a Matrix.
+
+- Start with `G = as_graph(G)` from `algorithms/_helpers.py`, which also accepts a plain Matrix, as a
+  directed graph. If only undirected graphs have an answer, use `as_undirected_graph`. Pass
+  `values=False` if you never read the weights. Where complex weights have no meaning, call `check_real`.
+- Arguments that name nodes take labels: `G.list_to_ids(nodes)` gives their rows. A value per node is a
+  Vector. A set of nodes is a Vector too: pass it through `as_set` from `_helpers.py`, so that `False` in
+  a BOOL Vector means not in the set.
+- Values come back in row order, without labels: a Vector with a value per node, a Matrix with a value
+  per edge or a row per question, a Python number, or a `NamedTuple` of these. A set of edges is a Matrix
+  with those entries. A new graph is a `Graph` or `DiGraph`, which keeps the labels.
+- Name it after the answer, not after the algorithm's author. `seed` goes to
+  `np.random.default_rng`. `tol` bounds the total change of a step, and `max_iter` the steps.
+- List it in its module's `__all__`, and test it in `algorithms/tests/` against the definition, written
+  out in NumPy or Python.
+- Add a row to the table in `docs/library.md` and, for a new module, its heading to `REFERENCE` in
+  `scripts/docs_macros.py`, then run `make docs docs-test`. `make all` and `run_nx_tests.sh` are for
+  NetworkX's functions, and change nothing here.
+
+## Docstrings of the library
+
+The API reference is built from the docstrings in `algorithms/`. Two or three lines do for most functions;
+`topological_generations` is a short example, `personalized_pagerank` a long one.
+
+- The first line says what the answer means, in words about graphs: "The ..." for a value, "Whether ..."
+  for a yes or no, "Yield ..." for a generator.
+- Say what comes back: a Vector, a Matrix or a number, of which type, and what a missing entry means.
+- Say what an argument is where its name does not: labels, or a Vector in row order. Use `Parameters`,
+  `Returns` and `Raises` sections, in NumPy's style, once there are three or more to explain.
+- Then what may surprise: direction, weights, self-loops, an empty graph, exceptions, slow or large cases.
+- Names go in single backticks. Add an example only where the shape of the answer needs one.
 
 ## What a correct answer is
 

@@ -1,6 +1,5 @@
 import math
 
-import numpy as np
 from graphblas import Matrix, binary
 from networkx.utils import create_py_random_state
 
@@ -82,11 +81,6 @@ def _edge_dict(G, result):
     values(edges.S) << 0.0
     values(binary.plus, mask=edges.S) << result
     rows, cols, values = values.to_coo()
-    ids = np.fromiter(G._key_to_id.values(), np.int64, len(G))
-    if not G.is_directed() and (ids[1:] < ids[:-1]).any():
-        place = np.argsort(ids)  # of each id in node order
-        swap = place[rows] > place[cols]
-        rows, cols = np.where(swap, cols, rows), np.where(swap, rows, cols)
     id_to_key = G.id_to_key
     return {
         (id_to_key[row], id_to_key[col]): value

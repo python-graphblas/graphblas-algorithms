@@ -55,7 +55,7 @@ def _pairs(G, us, vs, uids, vids, score):
 def _non_edges(G, score):
     """Each pair of nodes without an edge once, scored a node at a time."""
     n = len(G)
-    keys = G.list_to_keys(range(n))
+    keys = list(G)
     indptr, cols, _ = G._A.to_csr()
     for i, key in enumerate(keys):
         others = np.ones(n, bool)
