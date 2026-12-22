@@ -1,0 +1,208 @@
+# Use it as a library
+
+You do not need NetworkX. Make a graph from arrays of edges or an adjacency matrix, call an
+algorithm, and carry on with the GraphBLAS objects it returns.
+
+## From a file to an answer
+
+Say `edges.txt` has a line for each edge, with the names of its two ends. Who has the highest PageRank?
+
+```pycon
+>>> import io
+>>> import numpy as np
+>>> import graphblas_algorithms as ga
+>>> file = io.StringIO("ann bob\nbob cat\ndan bob\n")  # or "edges.txt"
+>>> edges = np.loadtxt(file, dtype=str)
+```
+
+A graph wants numbers, so number the names. Then make the graph and call the algorithm:
+
+```pycon
+>>> names, rows = np.unique(edges, return_inverse=True)
+>>> source, target = rows.reshape(edges.shape).T
+>>> G = ga.DiGraph.from_coo(source, target, id_to_key=names)
+>>> ranks = ga.pagerank(G)
+```
+
+`ranks` has a value for each node, in the order of `names`. The best two:
+
+```pycon
+>>> ranks = ranks.to_dense()
+>>> for i in np.argsort(-ranks)[:2]:
+...     print(names[i], round(ranks[i], 3))
+cat 0.412
+bob 0.338
+```
+
+If the nodes in your file are already numbered from 0, you need only these lines:
+
+```pycon
+>>> file = io.StringIO("0 1\n1 2\n3 1\n")  # or "edges.txt"
+>>> source, target = np.loadtxt(file, dtype=int).T
+>>> ranks = ga.pagerank(ga.DiGraph.from_coo(source, target))
+```
+
+For edges in a pandas `DataFrame`, `rows, names = pd.factorize(pd.concat([df["source"], df["target"]]))`
+numbers the names, and `source, target = rows.reshape(2, -1)`.
+
+## Graphs
+
+`ga.DiGraph` is a directed graph and `ga.Graph` an undirected one. With `from_coo`, give each
+undirected edge once, in either direction. A third array gives the weights. If an edge appears more
+than once with different weights, say what to do with them, such as `dup_op=gb.binary.plus`.
+
+```pycon
+>>> import graphblas as gb
+>>> source = [0, 0, 1, 2, 3]
+>>> target = [1, 2, 2, 0, 2]
+>>> G = ga.DiGraph.from_coo(source, target, [5.0, 1.0, 2.0, 4.0, 3.0])
+>>> U = ga.Graph.from_coo([0, 0, 1, 2], [1, 2, 2, 3])
+>>> ga.is_connected(U)
+True
+```
+
+If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` to `j` wherever
+`A[i, j]` has a value, whatever that value is: a stored 0 is an edge.
+
+```pycon
+>>> A = gb.Matrix.from_coo(source, target, [5.0, 1.0, 2.0, 4.0, 3.0], nrows=4, ncols=4)
+>>> G = ga.DiGraph(A)
+```
+
+`ga.Graph(A)` needs a symmetric matrix. That is not checked, and a matrix that lists each edge once
+gives wrong answers, so add the transpose first: `gb.binary.max(A | A.T).new()`.
+
+The values are the weights, and algorithms that can use weights do. If yours mean something else, say
+`ga.DiGraph(A, weight=None)`. A bool matrix only says which edges exist, so its graph has no weights.
+
+The graph holds your matrix, not a copy, as `G.matrix`. It also remembers what it learns about the
+matrix, such as degrees and triangular halves, so that the next algorithm need not find it again. If
+you change an entry of the matrix, call `G.clear_cache()`.
+
+## Results
+
+A value for each node is a `Vector` indexed by node number, and a value for each pair is a
+`Matrix`. New to these? Start with the
+[python-graphblas primer](https://python-graphblas.readthedocs.io/en/stable/getting_started/primer.html). **A missing entry means there is nothing to say about that node**: no triangles, not
+reachable, not in the set.
+
+```pycon
+>>> ga.triangles(U).to_dict()
+{0: 1, 1: 1, 2: 1}
+>>> ga.single_source_shortest_path_length(G, 0).to_dict()
+{0: 0, 1: 1, 2: 1}
+```
+
+Node 3 is in no triangle, and cannot be reached from node 0. When you need a value for every node,
+fill the gaps with the value you mean:
+
+```pycon
+>>> ga.triangles(U).to_dense(fill_value=0)
+array([1, 1, 1, 0])
+```
+
+Results are ordinary GraphBLAS objects, so they go straight into the next step. The nodes with a
+PageRank above 0.3, and the edges between them:
+
+```pycon
+>>> top = gb.select.valuegt(ga.pagerank(G), 0.3).new()
+>>> nodes, _ = top.to_coo(values=False)
+>>> nodes
+array([0, 2], dtype=uint64)
+>>> A[nodes, nodes].new().to_coo()
+(array([0, 1], dtype=uint64), array([1, 0], dtype=uint64), array([1., 4.]))
+```
+
+Or take them elsewhere:
+
+| You want                       | Use                                                    |
+| ------------------------------ | ------------------------------------------------------ |
+| NumPy arrays                   | `v.to_dense(fill_value=0)`, or `v.to_coo()`            |
+| a value for each node, by name | `G.vector_to_nodemap(v)`, which acts like a dictionary |
+| a SciPy sparse array           | `gb.io.to_scipy_sparse(G.matrix)`                      |
+| a pandas `Series`, by name     | `pd.Series(dict(G.vector_to_nodemap(v)))`              |
+
+Other results are what you would expect: a number, `True` or `False`, or another graph.
+
+```pycon
+>>> ga.transitivity(U)
+0.6
+>>> core = ga.k_core(U, 2)
+>>> core.matrix.shape
+(3, 3)
+>>> list(core)
+[0, 1, 2]
+```
+
+The matrix of a smaller graph is smaller. `list(core)` gives, for each of its rows, the node of the
+graph it came from.
+
+## Names for nodes
+
+Algorithms take and return node numbers unless the graph has names. List them in node order, as above, and
+arguments such as a source node are then names too:
+
+```pycon
+>>> G = ga.DiGraph(A, id_to_key=["ann", "bob", "cat", "dan"])
+>>> lengths = ga.single_source_shortest_path_length(G, "ann")
+>>> lengths.to_dict()
+{0: 0, 1: 1, 2: 1}
+```
+
+A name that is not in the graph raises `KeyError`. The result is still a vector of node numbers. The graph translates it, and translates names into a
+vector for an algorithm that takes one:
+
+```pycon
+>>> G.vector_to_nodemap(lengths)
+{'ann': 0, 'bob': 1, 'cat': 1}
+>>> G.dict_to_vector({"ann": 1.0, "dan": 3.0}).to_dict()
+{0: 1.0, 3: 3.0}
+```
+
+## Only in the library
+
+You cannot call these through NetworkX, which has no such function or one that works differently.
+Each answers for the whole graph at once.
+
+| Function                                                                                                 | What it finds                                                    |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| [`ga.personalized_pagerank`](reference/centrality.md#link-analysis)                                      | The PageRank around each of many seeds                           |
+| [`ga.node_similarity`](reference/links.md#similar-nodes)                                                 | The nodes most like each node, by the neighbors they share       |
+| [`ga.component_labels`](reference/components.md#components)                                              | The component of each node                                       |
+| [`ga.label_propagation`](reference/clustering.md#communities)                                            | Communities, quickly                                             |
+| [`ga.bfs`](reference/components.md#breadth-first-search)                                                 | The level and the parent of each node in a breadth-first search  |
+| [`ga.nearest_source`](reference/paths.md#shortest-paths)                                                 | Which of several nodes each node is nearest to, and how far away |
+| [`ga.contract`](reference/structure.md#contraction)                                                      | The graph between groups of nodes                                |
+| [`ga.truss_number`](reference/clustering.md#cores-and-trusses)                                           | The largest k-truss that holds each edge                         |
+| [`ga.maximal_independent_set`, `ga.greedy_color`](reference/structure.md#independent-sets-and-colorings) | Nodes with no edge between them                                  |
+
+Many of them, and `ga.pagerank`, take a plain `Matrix` as well as a graph.
+
+They fit together. Find communities, see how good they are, and how they connect:
+
+```pycon
+>>> source = [0, 0, 1, 2, 3, 3, 4]
+>>> target = [1, 2, 2, 3, 4, 5, 5]
+>>> G = ga.Graph.from_coo(source, target)
+>>> labels = ga.label_propagation(G)
+>>> labels.to_dense()
+array([0, 0, 0, 2, 2, 2])
+>>> round(ga.modularity(G, labels), 3)
+0.357
+>>> between = ga.contract(G, labels)
+>>> between.matrix.to_dense(fill_value=0)
+array([[3, 1],
+       [1, 3]])
+```
+
+`ga.pagerank` also stops at a different point from `nx.pagerank`: when a step changes the ranks by less
+than `tol` in total. NetworkX multiplies `tol` by the number of nodes, so on a large graph it stops
+sooner, with less accurate ranks. `tol=None` takes exactly `max_iter` steps.
+
+## With NetworkX
+
+The same graph objects work in NetworkX calls: see
+[Without a NetworkX graph](networkx.md#without-a-networkx-graph). The functions often differ in
+what they take and return. `nx.pagerank(G)` takes names and gives a mapping, and
+`ga.pagerank(G)` takes vectors and gives a vector. The [API reference](reference/index.md) has the
+library's functions.
