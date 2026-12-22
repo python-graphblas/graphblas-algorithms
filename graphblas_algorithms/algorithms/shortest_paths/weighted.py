@@ -265,7 +265,7 @@ def single_source_bellman_ford_path_length(
 ):
     """The least total weight of a path from the node labeled `source` to each node.
 
-    A Vector of the weights' type, or INT64 if they are integers. A node has no entry if it is not
+    A Vector, FP64 or, if the weights are integers, INT64. A node has no entry if it is not
     reached, or is farther than `cutoff`. Weights may be negative, but if a cycle that `source`
     reaches adds up to less than 0 there is no least, and this raises Unbounded. A negative edge of
     an undirected graph is such a cycle. Edges with a weight of NaN are not used. Raises
@@ -307,8 +307,8 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
     nodes : list, optional
         The labels of the nodes to start from, by default all.
     dtype : dtype, optional
-        The type to add in, by default the weights' own, or INT64 if they are integers. A
-        floating-point type never raises OverflowError.
+        The type to add in, and to compare with `cutoff`; by default FP64, or INT64 if the
+        weights are integers. A floating-point type never raises OverflowError.
     cutoff : number, optional
         Leave out the lengths greater than this. A node's length to itself is always there.
     """
@@ -550,8 +550,7 @@ def _from_dijkstra(lengths, parents, src_ids, dtype):
     parents = parents.astype(np.int64)
     parents[src_ids] = src_ids
     lengths[parents < 0] = 0  # not inf, which has no integer
-    # Not cut to FP32, in which adding an edge could then miss the next length
-    return lengths if dtype.kind == "f" else lengths.astype(dtype), parents
+    return lengths.astype(dtype, copy=False), parents
 
 
 def _paths_from(names, src_ids, lengths, parents, cutoff):
