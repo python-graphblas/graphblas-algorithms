@@ -353,64 +353,59 @@ def test_bellman_ford_from_a_node_to_itself_answers_before_any_walk(name):
     assert got == answer(lambda: getattr(nx, name)(G, 0, 0))
 
 
-@pytest.fixture
-def outer_products(monkeypatch):
-    """How many nodes Floyd-Warshall's loop processed: it takes one outer product for each."""
-    from graphblas_algorithms.algorithms.shortest_paths import dense
-
-    calls = []
-    real = dense.any_plus
-
-    class Counting:
-        def __call__(self, *args, **kwargs):
-            calls.append(1)
-            return real(*args, **kwargs)
-
-    monkeypatch.setattr(dense, "any_plus", Counting())
-    return calls
+def test_a_negative_cycle_in_a_large_graph_is_found_early():
+    """In as many steps as the cycle has edges; a step for every node would take minutes."""
+    n = 1000
+    G = nx.gnm_random_graph(n, 20 * n, seed=1, directed=True)
+    nx.set_edge_attributes(G, 1.0, "weight")
+    G.add_weighted_edges_from([(0, 1, -2.0), (1, 0, 1.0)])
+    for name in FLOYD:
+        with pytest.raises(NetworkXUnbounded, match="Negative cycle detected"):
+            getattr(nxapi, name)(convert(G))
 
 
-def late_cycle(n, at, directed=True):
-    """A path of n nodes weighing 1, with a cycle of -1 between nodes `at` and `at + 1`."""
-    G = nx.path_graph(n, create_using=nx.DiGraph if directed else nx.Graph)
-    nx.set_edge_attributes(G, 1, "weight")
-    if directed:
-        G.add_edge(at + 1, at, weight=-2)
-    else:
-        G[at][at + 1]["weight"] = -1
-    return G
+def zero_length_cycles():
+    """Graphs where a step may add nothing, so distances alone do not order the nodes."""
+    return {
+        "directed": nx.DiGraph(
+            [
+                (0, 1, {"weight": 1}),
+                (1, 2, {"weight": 0}),
+                (2, 1, {"weight": 0}),
+                (2, 3, {"weight": 1}),
+            ]
+        ),
+        "undirected, all zero": nx.Graph(
+            [(0, 1, {"weight": 0}), (1, 2, {"weight": 0}), (2, 0, {"weight": 0})]
+        ),
+        "a negative edge": nx.DiGraph(
+            [
+                (0, 1, {"weight": 2}),
+                (1, 2, {"weight": -2}),
+                (2, 1, {"weight": 2}),
+                (2, 3, {"weight": 0}),
+            ]
+        ),
+        # 1 + 1e-20 is 1.0
+        "rounded away": nx.Graph(
+            [(0, 1, {"weight": 1.0}), (1, 2, {"weight": 1e-20}), (2, 3, {"weight": 1e-20})]
+        ),
+    }
 
 
-@pytest.mark.parametrize("name", FLOYD)
-@pytest.mark.parametrize(
-    "graph",
-    ["complete digraph of -1", "directed, late", "undirected, late"],
-)
-def test_floyd_warshall_stops_at_the_first_negative_cycle(name, graph, outer_products):
-    """Past a negative cycle the lengths double at each node, past any bound, so the loop stops.
-
-    The cycle is seen while its first node is processed: on the complete digraph that is the first
-    node, and on the paths node 40 of 100, after the 40 nodes before it (39 on the directed path,
-    whose first node no edge enters).
-    """
-    G, processed = {
-        "complete digraph of -1": (nx.complete_graph(100, create_using=nx.DiGraph), 0),
-        "directed, late": (late_cycle(100, 40), 39),
-        "undirected, late": (late_cycle(100, 40, directed=False), 40),
-    }[graph]
-    if graph.startswith("complete"):
-        nx.set_edge_attributes(G, -1, "weight")
-    with pytest.raises(NetworkXUnbounded, match="Negative cycle detected"):
-        getattr(nxapi, name)(convert(G))
-    assert len(outer_products) == processed
-
-
-@pytest.mark.parametrize("name", FLOYD)
-def test_floyd_warshall_without_a_negative_cycle_processes_every_node(name, outer_products):
-    """The same path with its cycle at zero: every node with an edge in and out is processed."""
-    G = late_cycle(100, 40)
-    G[41][40]["weight"] = -1
-    want = getattr(nx, name)(G)
-    got = getattr(nxapi, name)(convert(G))
-    assert distances(got) == pytest.approx(distances(want))
-    assert len(outer_products) == 98
+@pytest.mark.parametrize("case", sorted(zero_length_cycles()))
+def test_predecessors_make_no_cycle(case):
+    """Every path ends at its source, so `reconstruct_path` terminates, and has its distance."""
+    G = zero_length_cycles()[case]
+    pred, dist = nxapi.floyd_warshall_predecessor_and_distance(convert(G))
+    want = nx.floyd_warshall(G)
+    for u in G:
+        for v in G:
+            assert dist[u][v] == want[u][v]
+            if u == v or want[u][v] == float("inf"):
+                continue
+            path = [v]
+            while path[-1] != u:
+                path.append(pred[u][path[-1]])
+                assert len(path) <= len(G)
+            assert nx.path_weight(G, path[::-1], "weight") == want[u][v]

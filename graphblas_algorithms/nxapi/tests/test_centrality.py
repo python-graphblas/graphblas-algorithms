@@ -15,6 +15,13 @@ def _weighted():
     return _plus_nodes(G, 3)
 
 
+@pytest.mark.parametrize("nodes", [[0, 1], [0, 1, 2, 3]], ids=["one too few", "one too many"])
+def test_katz_centrality_needs_a_beta_for_exactly_the_nodes(nodes):
+    for backend in ("networkx", "graphblas"):
+        with pytest.raises(nx.NetworkXError, match="must have a value for every node"):
+            nx.katz_centrality(nx.path_graph(3), beta=dict.fromkeys(nodes, 1), backend=backend)
+
+
 @pytest.mark.parametrize(
     ("make", "kwargs"),
     [
