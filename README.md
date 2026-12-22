@@ -199,17 +199,15 @@ graphblas_algorithms.nxapi
 │   │   └── group_out_degree_centrality
 │   ├── harmonic
 │   │   └── harmonic_centrality
-│   └── katz
-│       └── katz_centrality
+│   ├── katz
+│   │   └── katz_centrality
+│   └── laplacian
+│       └── laplacian_centrality
 ├── classes
 │   └── function
 │       ├── get_node_attributes
 │       ├── remove_node_attributes
 │       └── set_node_attributes
-│   ├── katz
-│   │   └── katz_centrality
-│   └── laplacian
-│       └── laplacian_centrality
 ├── cluster
 │   ├── average_clustering
 │   ├── clustering
