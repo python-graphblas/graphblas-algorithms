@@ -1,4 +1,5 @@
 from . import bipartite, exceptions
+from .assortativity import *
 from .bipartite import is_bipartite
 from .boundary import *
 from .centrality import *
@@ -21,17 +22,21 @@ from .isomorphism import *
 from .link_analysis import *
 from .link_prediction import *
 from .lowest_common_ancestors import *
+from .moral import *
 from .operators import *
 from .reciprocity import *
 from .regular import *
 from .richclub import *
+from .selfloops import *
 from .shortest_paths import *
 from .similarity import *
 from .simple_paths import *
 from .smetric import *
 from .structuralholes import *
 from .tournament import *
+from .transitive import *
 from .traversal import *
 from .tree import *
 from .triads import *
+from .walks import *
 from .wiener import *

@@ -71,6 +71,20 @@ def test_condensation(seed):
     assert counts.sum() == sum(number[u] != number[v] for u, v in G.edges)
 
 
+@pytest.mark.parametrize("seed", range(20))
+def test_condensation_as_a_graph(seed):
+    G = random_digraph(seed)
+    H = ga.DiGraph.from_networkx(G, weight="weight")
+    # Given the components, the numbers are theirs, and everything is NetworkX's.
+    scc = list(nx.strongly_connected_components(G))
+    assert nx.utils.graphs_equal(nx.condensation(H, scc).to_networkx(), nx.condensation(G, scc))
+    C = nx.condensation(H).to_networkx()
+    scc = [C.nodes[i]["members"] for i in range(len(C))]
+    assert nx.utils.graphs_equal(C, nx.condensation(G, scc))
+    with pytest.raises(KeyError):
+        nx.condensation(H, scc[1:])
+
+
 @pytest.mark.parametrize("lengths", [(3,), (4, 6), (4, 6, 9), (1,), (2, 2)])
 def test_period(lengths):
     """Cycles that share one node: the period is the greatest divisor of all their lengths."""
@@ -111,6 +125,10 @@ def test_flow_hierarchy_weights():
     G.add_weighted_edges_from([(0, 1, 1.0), (1, 0, -0.5), (1, 2, 2.0)])
     H = ga.DiGraph.from_networkx(G, weight="weight")
     assert nx.flow_hierarchy(H, "weight") == pytest.approx(0.8)
+    large = nx.DiGraph()
+    large.add_weighted_edges_from([(0, 1, 2**62), (1, 0, 2**62), (1, 2, 2**62)])
+    large = ga.DiGraph.from_networkx(large, weight="weight")
+    assert nx.flow_hierarchy(large, "weight") == pytest.approx(1 / 3)
     G[1][2]["weight"] = -0.5
     with pytest.raises(ZeroDivisionError):
         nx.flow_hierarchy(ga.DiGraph.from_networkx(G, weight="weight"), "weight")

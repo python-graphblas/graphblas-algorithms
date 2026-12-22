@@ -14,28 +14,29 @@ __all__ = [
 
 
 def _check_kinds(G, H):
-    """Refuse a directed graph with an undirected one, then a multigraph with a graph.
-
-    NetworkX's operators check in this order, except that its `difference` and
-    `symmetric_difference` accept the first pair; the dispatcher declines it for those two.
-    """
+    """Refuse a directed graph with an undirected one."""
     if G.is_directed() != H.is_directed():
         raise GraphBlasAlgorithmException("All graphs must be directed or undirected.")
-    if G.is_multigraph() != H.is_multigraph():
-        raise GraphBlasAlgorithmException("All graphs must be graphs or multigraphs.")
-    if G.is_multigraph():
-        raise NotImplementedError("Not yet implemented for multigraphs")
 
 
 def _renamed(G, prefix):
-    """`G` with every node key prefixed, keeping its weight and its graph attributes."""
     if prefix is None:
         return G
-    key_to_id = {f"{prefix}{key}": val for key, val in G._key_to_id.items()}
+    return _relabeled(G, [f"{prefix}{key}" for key in G])
+
+
+def _relabeled(G, labels):
+    """`G` with `labels` for its nodes, in their order, keeping its weight and its other data."""
+    key_to_id = dict(zip(labels, G._key_to_id.values(), strict=True))
     if len(key_to_id) < len(G):
         raise NotImplementedError("`rename` gives two nodes, such as 1 and '1', the same name")
     rv = type(G)(G._A, key_to_id=key_to_id, weight=G._weight)
     rv.graph.update(G.graph)
+    label = dict(zip(G, labels, strict=True)) if G._node_attrs else {}
+    rv._node_attrs = {
+        name: {label[node]: value for node, value in column.items()}
+        for name, column in G._node_attrs.items()
+    }
     return rv
 
 
@@ -47,31 +48,38 @@ def _aligned(G, H):
     return H._A[ids, ids].new()
 
 
-def _merge_graph_attrs(rv, G, H):
-    """Give `rv` both inputs' graph attributes, the second winning a clash, as NetworkX does."""
-    rv.graph.update(G.graph)
-    rv.graph.update(H.graph)
+def _merge_attrs(rv, G, H):
+    """Give `rv` both inputs' graph and node attributes; as in NetworkX, `H`'s win a clash."""
+    for graph in (G, H):
+        rv.graph.update(graph.graph)
+        for name, column in graph._node_attrs.items():
+            rv._node_attrs.setdefault(name, {}).update(column)
     return rv
 
 
 def _shared_weight(G, H, name):
     """The edge attribute the result of `name` carries, or a refusal.
 
-    NetworkX copies both inputs' edge data, so inputs that disagree make a result with two
-    kinds of edge, which one matrix cannot hold.
+    Where one graph is weighted and the other is not, the result is weighted, and each bare
+    edge weighs 1, as NetworkX reads an edge without data. One matrix cannot hold two
+    attributes.
     """
     # a graph with no edges has no weight to disagree about
-    weights = {graph._weight for graph in (G, H) if graph._A.nvals}
-    if len(weights) < 2:
-        return weights.pop() if weights else None
+    weights = {graph._weight for graph in (G, H) if graph._A.nvals} - {None}
+    if len(weights) > 1:
+        first, second = sorted(weights, key=repr)
+        raise NotImplementedError(
+            f"{name} of graphs weighted by {first!r} and by {second!r} would need two values "
+            "on an edge of one matrix"
+        )
+    return weights.pop() if weights else None
 
-    def describe(weight):
-        return "an unweighted graph" if weight is None else f"a graph weighted by {weight!r}"
 
-    raise NotImplementedError(
-        f"{name} of {describe(G._weight)} and {describe(H._weight)} would need two kinds "
-        "of edge in one matrix"
-    )
+def _weighed(G, H, weight):
+    """`G`'s matrix, with 1 on each edge if the result is weighted and `G` is bare."""
+    if weight is None or G._weight is not None or not G._A.nvals:
+        return G._A
+    return unary.one(G._A).new(dtype=H._A.dtype)
 
 
 def _result_dtype(A, B):
@@ -87,32 +95,27 @@ def union(G, H, rename=(), *, name="union"):
         G = _renamed(G, rename[0])
         if len(rename) > 1:
             H = _renamed(H, rename[1])
-    A = G._A
-    B = H._A
     if not G._key_to_id.keys().isdisjoint(H._key_to_id.keys()):
         raise GraphBlasAlgorithmException(
             "The node sets of the graphs are not disjoint.\n"
             "Use `rename` to specify prefixes for the graphs or use\n"
             "disjoint_union(G1, G2, ..., GN)."
         )
-    weight = _shared_weight(G, H, "union")
+    weight = _shared_weight(G, H, name)
+    A = _weighed(G, H, weight)
+    B = _weighed(H, G, weight)
     C = Matrix(_result_dtype(A, B), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
     C[: A.nrows, : A.ncols] = A
     C[A.nrows :, A.ncols :] = B
     key_to_id = dict(G._key_to_id)
-    key_to_id.update((key, A.nrows + val) for key, val in H._key_to_id.items())
-    return _merge_graph_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
+    n = len(G)
+    key_to_id.update((key, n + val) for key, val in H._key_to_id.items())
+    return _merge_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
 
 
 def disjoint_union(G, H, *, name="disjoint_union"):
-    _check_kinds(G, H)
-    weight = _shared_weight(G, H, "disjoint_union")
-    A = G._A
-    B = H._A
-    C = Matrix(_result_dtype(A, B), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
-    C[: A.nrows, : A.ncols] = A
-    C[A.nrows :, A.ncols :] = B
-    return _merge_graph_attrs(type(G)(C, weight=weight), G, H)
+    n = len(G)
+    return union(_relabeled(G, range(n)), _relabeled(H, range(n, n + len(H))), name=name)
 
 
 def intersection(G, H, *, name="intersection"):
@@ -156,8 +159,8 @@ def symmetric_difference(G, H, *, name="symmetric_difference"):
 def compose(G, H, *, name="compose"):
     _check_kinds(G, H)
     weight = _shared_weight(G, H, "compose")
-    A = G._A
-    B = H._A
+    A = _weighed(G, H, weight)
+    B = _weighed(H, G, weight)
     # G's nodes keep their ids, and H's other nodes follow
     key_to_id = dict(G._key_to_id)
     for key in H._key_to_id:
@@ -167,19 +170,13 @@ def compose(G, H, *, name="compose"):
     C[: A.nrows, : A.ncols] = A
     if len(H):  # an empty id list has no dtype, and there is nothing to write
         h_ids = [key_to_id[key] for key in H.list_to_keys(range(len(H)))]
-        # an edge in both graphs takes H's value, as in NetworkX
-        C[h_ids, h_ids](accum=binary.second) << B
-    return _merge_graph_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
+        # An edge in both graphs takes H's value, as in NetworkX, unless H's edge is bare.
+        bare = weight is not None and H._weight is None
+        C[h_ids, h_ids](accum=binary.first if bare else binary.second) << B
+    return _merge_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
 
 
 def full_join(G, H, rename=(), *, name="full_join"):
-    _check_kinds(G, H)  # before the edge data: NetworkX refuses a mixed pair whatever it holds
-    if _shared_weight(G, H, "full_join") is not None:
-        # NetworkX gives the edges the join adds no data, so the result mixes two kinds of edge.
-        raise NotImplementedError(
-            "full_join of weighted graphs would need weighted and unweighted edges in one "
-            "matrix: the edges it adds carry no weight"
-        )
     rv = union(G, H, rename, name=name)
     nrows, ncols = G._A.shape
     rv._A[:nrows, ncols:] = True

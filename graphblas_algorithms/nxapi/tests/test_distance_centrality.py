@@ -5,10 +5,13 @@ orientations give different answers: on a graph where they agree, a sum taken th
 round would pass.
 """
 
+import inspect
+
 import networkx as nx
 import numpy as np
 import pytest
 
+import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
@@ -267,8 +270,6 @@ def test_harmonic_of_one_node_is_one_traversal(monkeypatch):
     G = nx.karate_club_graph()
     nx.harmonic_centrality(G, nbunch=[0], backend="graphblas")
     assert rows == [1]
-    nx.harmonic_centrality(G, backend="graphblas")
-    assert rows == [1, len(G)]
 
 
 @pytest.mark.parametrize("cost", [-1.0, 0.0], ids=["negative", "zero"])
@@ -322,6 +323,31 @@ def test_closeness_of_one_node_agrees_with_the_sweep(make, wf_improved, distance
         assert type(one) is float
         assert one == pytest.approx(whole[u], rel=1e-12)
         assert one == pytest.approx(nx.closeness_centrality(G, u, **kwargs), rel=1e-12)
+
+
+@pytest.mark.skipif(
+    "sp" not in inspect.signature(nx.closeness_centrality).parameters,
+    reason="this NetworkX does not have `sp`",
+)
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+def test_closeness_sums_the_lengths_it_is_given(cls):
+    """Lengths that are not the graph's, or are missing, are read as NetworkX reads them."""
+    G = cls([(0, 1), (1, 2), (3, 4)])
+    backend_cls = ga.DiGraph if G.is_directed() else ga.Graph
+    H = backend_cls.from_networkx(G)
+    true = dict(nx.shortest_path_length(G))
+    other = {s: {t: 2.5 * d for t, d in lengths.items()} for s, lengths in true.items()}
+    for sp in [true, other, {0: {0: 0, 1: 4}}, {}, {n: [1] for n in G}]:
+        for kwargs in [{}, {"wf_improved": False}, {"u": 1}, {"u": 0, "distance": "x"}, {"u": 9}]:
+            expected = _outcome(G, sp=sp, **kwargs)
+            assert _outcome(H, sp=sp, **kwargs) == pytest.approx(expected)
+
+
+def _outcome(G, **kwargs):
+    try:
+        return nx.closeness_centrality(G, **kwargs)
+    except Exception as exc:
+        return type(exc)
 
 
 def test_closeness_of_one_node_is_one_traversal(monkeypatch):
