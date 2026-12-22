@@ -307,8 +307,8 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
     nodes : list, optional
         The labels of the nodes to start from, by default all.
     dtype : dtype, optional
-        The type to add in, by default FP64, or INT64 if the weights are integers. A
-        floating-point type never raises OverflowError.
+        The type to add in, and to compare with `cutoff`; by default FP64, or INT64 if the
+        weights are integers. A floating-point type never raises OverflowError.
     cutoff : number, optional
         Leave out the lengths greater than this. A node's length to itself is always there.
     """
