@@ -5,6 +5,10 @@ import math
 import networkx as nx
 import pytest
 
+import graphblas_algorithms as ga
+from graphblas_algorithms.algorithms import _bfs
+from graphblas_algorithms.algorithms.traversal import breadth_first_search
+
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
 CALLS = {
@@ -251,3 +255,27 @@ def test_descendants_at_distance(graph, distance):
     G = make()
     got = nx.descendants_at_distance(G, source, distance, backend="graphblas")
     assert got == nx.descendants_at_distance(G, source, distance)
+
+
+@pytest.mark.parametrize("depth_limit", [None, 0, 1, 1.5, 2, 9, 40])
+def test_a_large_graph_is_walked_a_few_levels_at_a_time(monkeypatch, depth_limit):
+    """The edges and layers are those of one walk, and the first of them wait for two levels."""
+    G = nx.convert_node_labels_to_integers(nx.grid_2d_graph(60, 3))
+    G.add_edges_from([(0, 200), (200, 201), (300, 301)])
+    G = ga.Graph.from_networkx(G)
+    edges = list(nx.bfs_edges(G, 4, depth_limit=depth_limit))
+    layers = list(nx.bfs_layers(G, [4, 90]))
+
+    limits = []
+
+    def walk(*args, max_level, **kwargs):
+        limits.append(max_level)
+        return _bfs.walk(*args, max_level=max_level, **kwargs)
+
+    monkeypatch.setattr(breadth_first_search, "walk", walk)
+    monkeypatch.setattr(breadth_first_search, "_WALKED_AT_ONCE", 0)
+    assert list(nx.bfs_edges(G, 4, depth_limit=depth_limit)) == edges
+    assert list(nx.bfs_layers(G, [4, 90])) == layers
+    limits.clear()
+    next(nx.bfs_edges(G, 4))
+    assert limits == [2]

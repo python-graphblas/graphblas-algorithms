@@ -2,7 +2,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import can_run
+from .._utils import can_run, no_data_to_lose
 from ..exception import NetworkXError
 
 __all__ = [
@@ -16,21 +16,14 @@ def complement(G):
     return algorithms.complement(G)
 
 
-def _no_data_to_lose(bound):
-    """NetworkX before 3.7 converts for `reverse` without the data its result keeps."""
+def _reverse_loses_no_data(bound):
     import networkx as nx
 
-    G = bound["G"]
-    if nx.reverse.preserve_edge_attrs or not isinstance(G, nx.Graph):
-        return None
-    if any(data for *_edge, data in G.edges(data=True)) or any(
-        data for _node, data in G.nodes(data=True)
-    ):
-        return "this NetworkX does not hand over the edge weights and node data that reverse keeps"
-    return None
+    # NetworkX before 3.7 does not say that `reverse` keeps the data.
+    return None if nx.reverse.preserve_edge_attrs else no_data_to_lose(bound)
 
 
-@can_run(_no_data_to_lose)
+@can_run(_reverse_loses_no_data)
 def reverse(G, copy=True):
     G = to_graph(G, weight=PRESERVE)
     try:
