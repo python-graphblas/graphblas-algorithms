@@ -67,6 +67,8 @@ _ISOLATED = (
 
 _CHANGES = "A change to the graph while the result is being read is not noticed."
 
+_BARE_EDGES = "An edge without data weighs 1 in the result when the other graph is weighted."
+
 _ONE_PATH = "Where there are several shortest paths, the one returned may differ from NetworkX's."
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
@@ -104,10 +106,12 @@ _ADDITIONAL_DOCS = {
     "butterflies": "Self-loops are ignored.",
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
+    "compose": _BARE_EDGES,
     "constraint": _ISOLATED,
     "color": "Returns a two-coloring that may differ from NetworkX's.",
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _USEBOUNDS,
+    "disjoint_union": _BARE_EDGES,
     "edge_betweenness_centrality": (
         "Weighted paths are not supported. The edges may come in another order than ``G.edges()``."
     ),
@@ -133,6 +137,7 @@ _ADDITIONAL_DOCS = {
     "eulerian_circuit": "Returns a circuit that may differ from NetworkX's.",
     "eulerian_path": "Returns a path that may differ from NetworkX's.",
     "floyd_warshall": _PATH_OVERFLOW,
+    "full_join": _BARE_EDGES,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
     "group_closeness_centrality": "Weighted paths are not supported.",
     "harmonic_centrality": _NEGATIVE_EDGES,
@@ -155,12 +160,12 @@ _ADDITIONAL_DOCS = {
     "single_target_shortest_path": _ONE_PATH,
     "topological_generations": _CHANGES,
     "topological_sort": _CHANGES,
+    "union": _BARE_EDGES,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES,
 }
 
 # A graph these names return is rebuilt from one matrix, which holds its values in one type.
-# full_join rebuilds its inputs too, but leaves a weighted graph to NetworkX.
 _ONE_WEIGHT_TYPE = (
     "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n"
     "`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\n"
@@ -171,6 +176,7 @@ for _name in (
     "compose",
     "disjoint_union",
     "ego_graph",
+    "full_join",
     "k_core",
     "k_corona",
     "k_crust",
