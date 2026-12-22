@@ -67,6 +67,11 @@ _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may diffe
 _UNDIRECTED = "Directed graphs are not supported."
 _ADDED_EDGES = "If the graph has edge data, added edges get the value 1."
 _BARE_EDGES = "If only one graph has edge data, the other's edges get the value 1."
+_NATIVE_DATA = (
+    "Edge data is kept for graphs of this backend. "
+    "NetworkX graphs with edge data are not supported."
+)
+_NO_DATA = "Graphs with edge data are not supported."
 
 
 def _join(*notes):
@@ -111,6 +116,7 @@ _ADDITIONAL_DOCS = {
     "closeness_centrality": _NEGATIVE,
     "closeness_vitality": _NEGATIVE,
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
+    "cartesian_product": _join(_NATIVE_DATA, _BARE_EDGES),
     "compose": _join(_EDGE_DATA, _BARE_EDGES),
     "compose_all": _join(_EDGE_DATA, _BARE_EDGES),
     "condensation": "The components may be numbered in a different order from NetworkX's.",
@@ -130,6 +136,13 @@ _ADDITIONAL_DOCS = {
     "diameter": _NEGATIVE,
     "dijkstra_path": _join(_ONE_PATH, _NEGATIVE),
     "dijkstra_path_length": _NEGATIVE,
+    "lexicographic_product": _join(_NATIVE_DATA, _BARE_EDGES),
+    "strong_product": _join(
+        _NO_DATA, "``graphblas_algorithms.strong_product`` ignores the weights."
+    ),
+    "tensor_product": _join(
+        _NO_DATA, "``graphblas_algorithms.tensor_product`` ignores the weights."
+    ),
     "disjoint_union": _join(_EDGE_DATA, _BARE_EDGES),
     "disjoint_union_all": _join(_EDGE_DATA, _BARE_EDGES),
     "eccentricity": _NEGATIVE,
@@ -149,6 +162,7 @@ _ADDITIONAL_DOCS = {
         "Negative weights are not supported. The same ``seed`` does not give the same communities "
         "as NetworkX."
     ),
+    "find_cycle": "Among several cycles, the one returned may differ from NetworkX's.",
     "floyd_warshall_predecessor_and_distance": (
         "Among several shortest paths, the one the predecessors follow may differ from NetworkX's."
     ),
@@ -177,7 +191,7 @@ _ADDITIONAL_DOCS = {
     ),
     "local_bridges": _ORDER,
     "local_reaching_centrality": _UNWEIGHTED,
-    "maximal_independent_set": ("The same ``seed`` does not give the same set as NetworkX."),
+    "maximal_independent_set": "The same ``seed`` does not give the same set as NetworkX.",
     "boruvka_mst_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED),
     "kruskal_mst_edges": _join(
         _WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED, "``partition`` is not supported."
