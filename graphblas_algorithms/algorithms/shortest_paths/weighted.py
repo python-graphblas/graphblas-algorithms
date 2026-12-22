@@ -443,12 +443,17 @@ def _without_negative_weights(G):
 
     An edge of `H` weighs what it does in `G`, plus the height of its tail, less its head's. A
     height is the least length of a path to the node from any, so it is at most the sum of the
-    first two. With a height of -inf, `H` is `G`. Raises Unbounded for a negative cycle.
+    first two. Raises Unbounded for a negative cycle.
+
+    `H` is `G` if the sums could round off more than 1e-8 or so of some weight: with an edge of
+    -1e12, one of 1e-3 is lost, also on the paths that do not take the first.
     """
     heights = _bellman_ford_path_length(G, list(G), name="heights").to_dense()
-    if heights.min() == -np.inf:
-        return G, None
     tails, heads, weights = G.get_property("offdiag").to_coo()
+    if heights.dtype.kind == "f":
+        least = np.abs(weights[weights != 0]).min()
+        if not -heights.min() * np.finfo(heights.dtype).eps < least * 2**-26:
+            return G, None
     weights = weights + heights[tails] - heights[heads]
     A = Matrix.from_coo(tails, heads, weights, nrows=len(G), ncols=len(G))
     return type(G)(A, key_to_id=G._key_to_id, weight=G._weight), heights

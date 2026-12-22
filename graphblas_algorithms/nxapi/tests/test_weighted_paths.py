@@ -212,6 +212,20 @@ def test_all_pairs_with_negative_weights_search_once(monkeypatch):
         nx.johnson(G)
 
 
+@pytest.mark.parametrize("large", [-1e3, -1e6, -1e12, -1e14, -1e300])
+def test_all_pairs_with_weights_large_and_small(large):
+    """The small ones count on the paths from "b", which the large one is not on."""
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([("a", "b", large), ("b", "c", 1e-3), ("b", "d", 2e-4)])
+    G.add_edge("d", "c", weight=3e-4)
+    H = ga.DiGraph.from_networkx(G, weight="weight")
+    assert nx.johnson(H)["b"]["c"] == ["b", "d", "c"]
+    lengths, paths = dict(ga.algorithms.all_pairs_lengths_and_paths(H))["b"]
+    assert paths == {"b": ["b"], "c": ["b", "d", "c"], "d": ["b", "d"]}
+    want = {"b": 0, "c": 5e-4, "d": 2e-4}
+    assert dict(H.vector_to_nodemap(lengths)) == pytest.approx(want, rel=1e-6)
+
+
 def test_all_pairs_with_a_weight_of_minus_inf():
     A = gb.Matrix.from_coo([0, 1, 3], [1, 2, 4], [-INF, 1, 2], nrows=5, ncols=5)
     paths = dict(nx.all_pairs_bellman_ford_path(ga.DiGraph(A, weight="weight")))
