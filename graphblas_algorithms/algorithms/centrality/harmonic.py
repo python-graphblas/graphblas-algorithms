@@ -101,9 +101,11 @@ def harmonic_centrality_approx(G, k=256, *, weighted=False, seed=None):
     squares = np.zeros(n)
     weight = equal_weight(G) if weighted else 1
     if weight is None:
-        weight = 1  # the lengths have the weights in them
+        # In units of the least weight, 1 / d is at most 1, and its square fits a float.
+        least = select.valuegt(G._A, 0).reduce_scalar(monoid.min).get(1)
+        weight = min(float(least), np.finfo(float).max)
         for _ids, D in distance_batches(G, G.list_to_keys(ids), dtype=float):
-            R = unary.minv(select.valuene(D, 0)).new()
+            R = binary.truediv(weight, select.valuene(D, 0)).new()
             sums += R.reduce_columnwise(monoid.plus).new().to_dense(0)
             R << binary.times(R & R)
             squares += R.reduce_columnwise(monoid.plus).new().to_dense(0)

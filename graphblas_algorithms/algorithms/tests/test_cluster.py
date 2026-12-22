@@ -122,3 +122,27 @@ def test_generalized_degree_answers_for_the_nodes_of_a_mask(kind, nodes):
     every = _entries(ga.generalized_degree(H))
     expected = {(i, j): x for (i, j), x in every.items() if i in nodes}
     assert _entries(ga.generalized_degree(H, mask=mask)) == expected
+
+
+SINGLE = [
+    "single_triangle",
+    "single_clustering",
+    "single_square_clustering",
+    "single_generalized_degree",
+]
+
+
+@pytest.mark.parametrize("name", SINGLE)
+def test_one_node_is_given_by_its_label(name):
+    H = nx.Graph([(3, 2), (2, 1), (1, 0), (0, 3), (3, 1), (3, 9), (9, 2)])
+    G = Graph.from_networkx(H)
+    assert list(G) != sorted(G)
+    every = getattr(nx, name.removeprefix("single_").replace("triangle", "triangles"))(H)
+    for node in H:
+        got = getattr(ga, name)(G, node)
+        if name == "single_generalized_degree":
+            got = got.to_dict()
+        assert got == pytest.approx(every[node])
+    for graph, missing in [(G, 4), (G, "absent"), (Graph(gb.Matrix(bool, 0, 0)), 0)]:
+        with pytest.raises(KeyError, match="is not a node of the graph"):
+            getattr(ga, name)(graph, missing)
