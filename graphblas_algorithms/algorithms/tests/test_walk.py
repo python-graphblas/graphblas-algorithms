@@ -18,6 +18,7 @@ WAYS = {
         "_FEW_EDGES": 10**9,
         "_SCIPY_SEARCHES": 10**9,
         "_SCIPY_FROM": 0,
+        "_SCIPY_DEPTH": -1,
     },
 }
 
@@ -94,6 +95,19 @@ def test_hubs_on_a_long_path_do_not_keep_the_walk_from_scipy(monkeypatch):
     level, parent = _bfs.walk(ga.Graph.from_networkx(G), [0], with_parent=True)
     assert len(calls) == 1
     assert (level.to_dict(), parent.to_dict()) == expected(G, [0], None, None, "out")
+
+
+def test_only_a_deep_walk_goes_to_scipy(monkeypatch):
+    """The walk of a tree with 2000 nodes is over after 10 levels, and that of a path is not."""
+    calls = []
+    finish = _bfs._walk_in_scipy
+    monkeypatch.setattr(_bfs, "_walk_in_scipy", lambda *args: calls.append(finish(*args)))
+    monkeypatch.setattr(_bfs, "_FEW_NODES", 10**9)
+    monkeypatch.setattr(_bfs, "_FEW_EDGES", 10**9)
+    for G, n_calls in [(nx.full_rary_tree(2, 2000), 0), (nx.path_graph(2000), 1)]:
+        level, _ = _bfs.walk(ga.Graph.from_networkx(G), [0])
+        assert len(calls) == n_calls
+        assert level.to_dict() == expected(G, [0], None, None, "out")[0]
 
 
 @pytest.mark.parametrize("directed", [False, True])

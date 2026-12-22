@@ -22,6 +22,8 @@ _NODES_COPIED = 2**12
 # a few hundred nodes besides, so the loop always gets to find the first `_SCIPY_FROM`.
 _SCIPY_SEARCHES = 32
 _SCIPY_FROM = 512
+# A walk that finds so many nodes in fewer levels than this, as in a random graph, is nearly over.
+_SCIPY_DEPTH = 50
 # Above this share of the nodes, each unreached node looks for a parent in the frontier ("pull"),
 # instead of each frontier node visiting its neighbors ("push").
 _PULL_SHARE = 0.02
@@ -139,7 +141,8 @@ def _walk_in_python(csrs, frontier, level, parent, depth, max_level, target, n_f
     """Take `walk`'s levels while they have few edges; return the frontier and depth reached.
 
     `n_found` is how many nodes this loop has found before in the same walk, and is returned with
-    the new ones. Once that has taken as long as SciPy would take for everything, SciPy does it all.
+    the new ones. Once that has taken as long as SciPy would take for everything, SciPy does it
+    all, if the walk is a deep one.
     """
     n = level.size
     size = n + sum(len(indices) for _, indices in csrs)
@@ -154,7 +157,7 @@ def _walk_in_python(csrs, frontier, level, parent, depth, max_level, target, n_f
     while nodes and depth < max_level:
         if sum(indptr[i + 1] - indptr[i] for indptr, _ in csrs for i in nodes) > _FEW_EDGES:
             break
-        if n_found > most:
+        if n_found > most and depth > _SCIPY_DEPTH:
             _walk_in_scipy(csrs, level, parent, max_level, target)
             return Vector(frontier.dtype, n), depth, n_found
         depth += 1
