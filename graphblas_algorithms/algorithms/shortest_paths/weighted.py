@@ -1,3 +1,4 @@
+import graphblas as gb
 import numpy as np
 import scipy as sp
 from graphblas import Matrix, Vector, binary, indexunary, monoid, replace, select, unary
@@ -21,6 +22,7 @@ __all__ = [
 # is not done after this many follows long paths, as on a road network, and SciPy's Dijkstra
 # finds those much sooner.
 _MOST_ROUNDS = 32
+_PAIRS = 2**22  # of a source and a node, whose lengths Dijkstra finds at once, 8 bytes each
 
 
 def _length_dtype(G, A, dtype=None):
@@ -88,21 +90,39 @@ def _suits_dijkstra(G):
     return greatest < np.inf if A.dtype.np_type.kind == "f" else A.nrows * greatest < 2**53
 
 
-def _dijkstra(G, src_ids, cutoff=None):
-    """Each node's length from the nearest of `src_ids`, inf if not reached, and its predecessor."""
+def _to_scipy(G):
     n = G._A.nrows
     indptr, indices, weights = G._A.to_csr()
-    A = sp.sparse.csr_array(
+    return sp.sparse.csr_array(
         (weights.astype(float), indices.astype(np.int32), indptr.astype(np.int32)), shape=(n, n)
     )
+
+
+def _dijkstra(G, src_ids, cutoff=None):
+    """Each node's length from the nearest of `src_ids`, inf if not reached, and its predecessor."""
     lengths, predecessors, _ = sp.sparse.csgraph.dijkstra(
-        A,
+        _to_scipy(G),
         indices=src_ids.astype(np.int32),
         min_only=True,
         return_predecessors=True,
         limit=np.inf if cutoff is None else cutoff,
     )
     return lengths, predecessors
+
+
+def _dijkstra_each(G, src_ids, cutoff, dtype, name):
+    """The lengths from each of `src_ids`, a row for each. A node not reached has no entry."""
+    A = _to_scipy(G)
+    size = max(1, _PAIRS // A.shape[0])
+    tiles = []
+    for start in range(0, len(src_ids), size):
+        lengths = sp.sparse.csgraph.dijkstra(
+            A,
+            indices=src_ids[start : start + size].astype(np.int32),
+            limit=np.inf if cutoff is None else cutoff,
+        )
+        tiles.append([select.valuelt(Matrix.from_dense(lengths), np.inf).new(dtype)])
+    return gb.ss.concat(tiles, name=name)
 
 
 def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
@@ -260,6 +280,7 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None,
     dtype = _length_dtype(G, A, dtype)
     n = A.nrows
     if nodes is None:
+        ids = np.arange(n)
         # TODO: `D = Vector.from_scalar(0, n, dtype).diag()`
         D = Vector(dtype, n, name="bellman_ford_path_lengths_vector")
         D << 0
@@ -281,7 +302,11 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None,
     # A walk back to its source that improves on 0 is a negative cycle. Looking there finds a
     # cycle through a source in as many steps as it has edges, instead of n.
     Sources = one(D).new(name="Sources") if G.get_property("has_negative_edges-") else None
-    for _i in range(n - 1):
+    for i in range(n - 1):
+        # Dijkstra's lengths are the same to the last bit, but for FP32, which it adds in FP64.
+        if i == _MOST_ROUNDS and D.dtype != "FP32" and _suits_dijkstra(G):
+            D = _dijkstra_each(G, ids, cutoff, dtype, D.name)
+            break
         Cur << min_plus[dtype](Cur @ A)
         if cutoff is not None and Sources is None:
             Cur << select.valuele(Cur, cutoff)

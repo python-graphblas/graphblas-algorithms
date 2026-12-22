@@ -42,6 +42,7 @@ def rounds(request, monkeypatch):
     """How many rounds a search takes before SciPy's Dijkstra takes over."""
     module = ga.algorithms.shortest_paths.weighted
     monkeypatch.setattr(module, "_MOST_ROUNDS", request.param)
+    monkeypatch.setattr(module, "_PAIRS", 30)  # so that a few sources take several parts
 
 
 @pytest.mark.usefixtures("rounds")
@@ -125,6 +126,23 @@ def test_a_negative_weight_without_a_negative_cycle(cutoff):
             for v, x in d.items():
                 nearest[v] = min(x, nearest.get(v, 0))
         assert dict(nx.multi_source_dijkstra_path_length(H, list(G))) == nearest
+
+
+@pytest.mark.parametrize("dtype", ["INT64", "FP64", "FP32"])
+@pytest.mark.parametrize("cutoff", [None, 0.9])
+def test_batched_lengths_are_the_same_to_the_last_bit(monkeypatch, dtype, cutoff):
+    """Betweenness and the Floyd-Warshall predecessors compare sums of them for equality."""
+    module = ga.algorithms.shortest_paths.weighted
+    for seed in range(20):
+        _, H = random_graph(seed, [1, 2, 3] if dtype == "INT64" else [0.1, 0.2, 0.3, 0.7])
+        H = type(H)(H._A.dup(dtype), key_to_id=H._key_to_id, weight="weight")
+        sources = [*H][::-2] * 2
+        for options in ({}, {"nodes": sources}, {"nodes": [*H][:1], "expand_output": True}):
+            results = []
+            for rounds in (1, 1000):
+                monkeypatch.setattr(module, "_MOST_ROUNDS", rounds)
+                results.append(module.bellman_ford_path_lengths(H, cutoff=cutoff, **options))
+            assert results[0].isequal(results[1], check_dtype=True)
 
 
 def test_errors():
