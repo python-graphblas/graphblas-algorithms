@@ -18,6 +18,7 @@ def dispatcher_functions():
 # tournament and the cycle an isolated node: neither is visible in a graph that is only its edges.
 _SQUARE = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (1, 3)]
 _CYCLE = [(0, 1), (1, 2), (2, 3), (3, 0)]
+_CYCLE = [(0, 1), (1, 2), (2, 3), (3, 0)]  # bipartite and Eulerian
 _DAG = [(0, 1), (0, 2), (1, 3), (2, 3)]
 _DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag"}
 _UNWEIGHTED_KINDS = {"plain", "plain directed"}
@@ -33,6 +34,8 @@ def make_graph(kind, *, shift=0, drop=0, label="first"):
 
     if kind == "tournament":
         edges = _SQUARE  # exactly one edge per pair, which is what a tournament is
+    elif kind == "cycle":
+        edges = _CYCLE
     elif kind == "dag":
         edges = _DAG
     elif kind == "cycle":
@@ -50,6 +53,7 @@ def make_graph(kind, *, shift=0, drop=0, label="first"):
     else:
         G.add_weighted_edges_from((u, v, float(i + 2)) for i, (u, v) in enumerate(edges))
     if kind not in {"tournament", "cycle"}:  # each has an edge at every node
+    if kind not in {"tournament", "cycle"}:  # neither can have an isolated node
         G.add_node(4 + shift)
     G.graph.update({"name": label, "extra": [1, 2], label: True})
     return G
@@ -95,6 +99,7 @@ CALLS = {
     "center": ("tournament", ()),
     "closeness_centrality": ("undirected", ()),
     "clustering": ("undirected", ()),
+    "color": ("cycle", ()),
     "common_neighbor_centrality": ("undirected", ([(0, 1), (0, 4)],)),
     # Unweighted: the complement's new edges would have no weight to carry.
     "complement": ("plain", ()),
@@ -103,7 +108,10 @@ CALLS = {
     "connected_components": ("undirected", ()),
     "core_number": ("undirected", ()),
     "cut_size": ("undirected", ([0, 1], [2, 3])),
+    "dag_longest_path": ("dag", ()),
+    "dag_longest_path_length": ("dag", ()),
     "degree_centrality": ("undirected", ()),
+    "density": ("cycle", ([0, 2],)),
     "descendants": ("dag", (0,)),
     "descendants_at_distance": ("dag", (0, 1)),
     "diameter": ("tournament", ()),
@@ -118,6 +126,8 @@ CALLS = {
     "efficiency": ("undirected", (0, 2)),
     "ego_graph": ("undirected", (0,)),
     "eigenvector_centrality": ("undirected", ()),
+    "eulerian_circuit": ("cycle", ()),
+    "eulerian_path": ("cycle", ()),
     "fast_could_be_isomorphic": ("undirected", (SECOND,)),
     "faster_could_be_isomorphic": ("undirected", (SECOND,)),
     "floyd_warshall": ("undirected", ()),
@@ -136,6 +146,8 @@ CALLS = {
     "gutman_index": ("undirected", ()),
     "harmonic_centrality": ("undirected", ()),
     "harmonic_diameter": ("undirected", ()),
+    "has_cycle": ("dag", ()),
+    "has_eulerian_path": ("cycle", ()),
     "has_path": ("undirected", (0, 2)),
     "hits": ("directed", ()),
     "hyper_wiener_index": ("undirected", ()),
@@ -145,16 +157,21 @@ CALLS = {
     "intersection_array": ("cycle", ()),
     "intra_community_edges": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "is_arborescence": ("dag", ()),
+    "is_bipartite": ("cycle", ()),
+    "is_bipartite_node_set": ("cycle", ([0, 2],)),
     "is_branching": ("dag", ()),
     "is_connected": ("undirected", ()),
     "is_cover": ("undirected", ([{0, 1, 2}, {2, 3, 4}],)),
     "is_distance_regular": ("cycle", ()),
+    "is_directed_acyclic_graph": ("dag", ()),
     "is_dominating_set": ("undirected", ([0, 1],)),
+    "is_eulerian": ("cycle", ()),
     "is_forest": ("undirected", ()),
     "is_isolate": ("undirected", (4,)),
     "is_k_regular": ("undirected", (3,)),
     "is_partition": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "is_regular": ("undirected", ()),
+    "is_semieulerian": ("cycle", ()),
     "is_simple_path": ("undirected", ([0, 1, 2],)),
     "is_strongly_regular": ("cycle", ()),
     "is_tournament": ("tournament", ()),
@@ -203,11 +220,14 @@ CALLS = {
     "s_metric": ("undirected", ()),
     "schultz_index": ("undirected", ()),
     "score_sequence": ("tournament", ()),
+    "sets": ("cycle", ()),
     "single_source_bellman_ford_path_length": ("undirected", (0,)),
     "single_source_shortest_path_length": ("undirected", (0,)),
     "single_target_shortest_path_length": ("undirected", (0,)),
     "square_clustering": ("undirected", ()),
     "symmetric_difference": ("plain", (SECOND,)),
+    "topological_generations": ("dag", ()),
+    "topological_sort": ("dag", ()),
     "tournament_matrix": ("tournament", ()),
     "transitivity": ("undirected", ()),
     "triangles": ("undirected", ()),
