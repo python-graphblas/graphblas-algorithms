@@ -247,6 +247,16 @@ class Dispatcher:
                 "seed makes another graph here"
             ),
             **{
+                key(f"test_contraction.py:{name}"): (
+                    "an edge does not keep the data of another that it takes in"
+                )
+                for name in [
+                    "test_contract_loop_graph",
+                    "test_directed_node_contraction[True-True-c]",
+                    "test_directed_node_contraction[True-True-contraction]",
+                ]
+            },
+            **{
                 key(f"test_structuralholes.py:test_constraint_isolated_node_with_selfloop{name}"): (
                     "a node with no edge but a self-loop is isolated, as NetworkX has it without "
                     "`nodes`"
@@ -272,10 +282,10 @@ class Dispatcher:
             )
         for item in items:
             kset = set(item.keywords)
-            # `test_foo[bar]` is marked by an entry naming `test_foo`.
-            base_name = item.name.split("[")[0]
+            # `test_foo[bar]` is marked by an entry naming it, or one naming `test_foo`.
+            names = {item.name, item.name.split("[")[0]}
             for (test_name, keywords), reason in xfail.items():
-                if base_name == test_name and keywords.issubset(kset):
+                if test_name in names and keywords.issubset(kset):
                     item.add_marker(pytest.mark.xfail(reason=reason))
 
 

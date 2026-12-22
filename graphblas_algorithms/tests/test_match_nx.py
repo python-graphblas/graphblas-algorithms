@@ -496,6 +496,8 @@ _RETURNS_GRAPH = [
     "compose",
     "compose_all",
     "condensation",
+    "contracted_edge",
+    "contracted_nodes",
     "convert_node_labels_to_integers",
     "dfs_tree",
     "difference",
@@ -513,6 +515,7 @@ _RETURNS_GRAPH = [
     "maximum_spanning_tree",
     "minimum_spanning_tree",
     "moral_graph",
+    "quotient_graph",
     "relabel_nodes",
     "reverse",
     "symmetric_difference",
@@ -578,7 +581,9 @@ def test_an_unweighted_graph_returning_call_keeps_what_networkx_keeps(name):
     """Graph attributes are NetworkX's to decide: some of these names carry them, some not."""
     expected = _graph_call(name, False, "networkx")
     result = _graph_call(name, False, "graphblas")
-    assert result._weight is None, f"{name} invented a weight for an unweighted graph"
+    # The weights of a quotient graph are NetworkX's own count of edges
+    belongs = "weight" if any(data for _u, _v, data in expected.edges(data=True)) else None
+    assert result._weight == belongs, f"{name} invented a weight for an unweighted graph"
     back = _as_networkx(result)
     assert dict(back.graph) == dict(expected.graph)
     assert _edges(back) == _edges(expected)
