@@ -186,25 +186,25 @@ _functions = (
 _extra_parameters = {
     # BEGIN: extra_parameters
     "all_pairs_bellman_ford_path_length": {
-        "chunksize : int or str, optional": 'Split the computation into chunks; may specify size as string or number of rows. Default "10 MiB"',
+        "chunksize : int or str, optional": 'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses less memory, None means all. Default "10 MiB"',
     },
     "all_pairs_shortest_path_length": {
-        "chunksize : int or str, optional": 'Split the computation into chunks; may specify size as string or number of rows. Default "10 MiB"',
+        "chunksize : int or str, optional": 'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses less memory, None means all. Default "10 MiB"',
     },
     "betweenness_centrality": {
-        "chunksize : int or str, optional": 'Sources walked together, as a count or a memory budget such as "1 GiB" (about 64 bytes a node per source); a wider batch is faster and holds more memory. Default "256 MiB"',
+        "chunksize : int or str, optional": 'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses less memory, None means all. Default "256 MiB"',
     },
     "betweenness_centrality_subset": {
-        "chunksize : int or str, optional": 'Sources walked together, as a count or a memory budget such as "1 GiB" (about 64 bytes a node per source); a wider batch is faster and holds more memory. Default "256 MiB"',
+        "chunksize : int or str, optional": 'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses less memory, None means all. Default "256 MiB"',
     },
     "edge_betweenness_centrality": {
-        "chunksize : int or str, optional": 'Sources walked together, as a count or a memory budget such as "1 GiB" (about 128 bytes a node per source); a wider batch is faster and holds more memory. Default "256 MiB"',
+        "chunksize : int or str, optional": 'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses less memory, None means all. Default "256 MiB"',
     },
     "edge_betweenness_centrality_subset": {
-        "chunksize : int or str, optional": 'Sources walked together, as a count or a memory budget such as "1 GiB" (about 128 bytes a node per source); a wider batch is faster and holds more memory. Default "256 MiB"',
+        "chunksize : int or str, optional": 'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses less memory, None means all. Default "256 MiB"',
     },
     "square_clustering": {
-        "chunksize : int or str, optional": 'Split the computation into chunks; may specify size as string or number of rows. Default "256 MiB"',
+        "chunksize : int or str, optional": 'Nodes processed at once, as a count or a memory size such as "1 GiB"; smaller uses less memory, None means all. Default "256 MiB"',
     },
     # END: extra_parameters
 }
@@ -215,8 +215,8 @@ _additional_docs = {
     "average_shortest_path_length": '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\nNegative edges are allowed when there is no negative cycle.',
     "bellman_ford_path": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
     "bellman_ford_path_length": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
-    "betweenness_centrality": "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX.",
-    "betweenness_centrality_subset": "Unweighted: a call with `weight` is left to NetworkX.",
+    "betweenness_centrality": "``weight`` is not supported.",
+    "betweenness_centrality_subset": "``weight`` is not supported.",
     "bfs_edges": "A breadth-first tree that may differ from NetworkX's, as may the order: a node's parent\nis its neighbor on the level above first in node order, and each level comes by parent,\nthen child, in node order. `sort_neighbors` is left to NetworkX.",
     "bfs_successors": "The children in `bfs_edges`'s tree, which may differ from NetworkX's, as may the order.\n`sort_neighbors` is left to NetworkX.",
     "butterflies": "Self-loops are ignored.",
@@ -228,15 +228,15 @@ _additional_docs = {
     "cut_size": "Raises OverflowError rather than add integer weights whose absolute values sum to 2**63\nor more.",
     "diameter": "`usebounds` makes no difference: bounds are always used on an undirected graph without\nweights or with integer weights, and never elsewhere.",
     "disjoint_union": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
-    "edge_betweenness_centrality": "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX.\nThe edges come by their first ends in node order, then by their second ends in node\norder, which may differ from the order of `G.edges()`.",
-    "edge_betweenness_centrality_subset": "Unweighted: a call with `weight` is left to NetworkX. Each edge's score is its share\nof the shortest paths, which NetworkX sometimes splits equally among a node's edges.\nThe edges may come in a different order from `G.edges()`.",
+    "edge_betweenness_centrality": "``weight`` is not supported. The edges may come in a different order from ``G.edges()``.",
+    "edge_betweenness_centrality_subset": "``weight`` is not supported. Each edge's score is its share of the shortest paths, which\nNetworkX sometimes splits equally among a node's edges.",
     "effective_size": "A node with no neighbor but itself, in either direction, is isolated and gets nan,\nwhether or not ``nodes`` is given.\nWithout ``nodes``, NetworkX 3.7 and earlier normalize the weights of a weighted or\ndirected graph wrongly, so values differ.",
     "ego_graph": 'With `distance`, lengths are Bellman-Ford\'s, so a negative edge without a negative\ncycle is answered where NetworkX\'s Dijkstra raises "Contradictory paths found", and the\ncall raises OverflowError rather than add integer weights where the number of nodes\ntimes the heaviest absolute weight reaches 2**62, as a length could then pass 2**63.\nEdge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.',
     "eulerian_circuit": "Returns a circuit that may differ from NetworkX's.",
     "eulerian_path": "Returns a path that may differ from NetworkX's.",
     "floyd_warshall": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
     "floyd_warshall_predecessor_and_distance": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
-    "group_closeness_centrality": "Unweighted: a call with `weight` is left to NetworkX.",
+    "group_closeness_centrality": "``weight`` is not supported.",
     "harmonic_centrality": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found".',
     "hits": 'A graph with nodes and no edges gets 0.0 for every node, where NetworkX\'s power\niteration does not converge. `method="svd"` is left to NetworkX.',
     "k_core": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
