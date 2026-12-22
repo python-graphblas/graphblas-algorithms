@@ -8,7 +8,10 @@ from graphblas.core.matrix import TransposedMatrix
 
 
 class _Preserve:
-    """The value of `weight` that means "whatever values this graph already carries"."""
+    """The value of `weight` that means "whatever values this graph already carries".
+
+    Also `to_networkx`'s default `edge_attribute`: the name those values were read from.
+    """
 
     __slots__ = ()
 
@@ -65,15 +68,32 @@ def drop_unrequested_values(G, weight):
 ################
 
 
+def _sole_edge_attribute(G):
+    """The attribute every edge of the NetworkX graph `G` carries, or None if no edge has data."""
+    data = [datadict for nbrs in G._adj.values() for datadict in nbrs.values()]
+    attrs = set().union(*data)
+    if len(attrs) > 1:
+        raise NotImplementedError(
+            "A GraphBLAS matrix holds one value per edge, so it cannot carry the edge "
+            f"attributes {sorted(attrs, key=str)}"
+        )
+    if attrs and not all(data):
+        raise NotImplementedError(
+            f"Some edges carry {next(iter(attrs))!r} and some carry nothing; a GraphBLAS matrix "
+            "has no value that means 'no attribute here'"
+        )
+    return next(iter(attrs), None)
+
+
 def from_networkx(cls, G, weight=None, dtype=None):
     if weight is PRESERVE:
-        # Reached only by a direct call: through the dispatcher the graph is already converted.
-        # So the graph is read, and refused, as the dispatcher reads one it is asked to preserve.
-        from ..interface import _unrebuildable
-
-        weight, reason = _unrebuildable(G, None, preserve_edge_attrs=True)
-        if reason is not None:
-            raise NotImplementedError(reason)
+        weight = _sole_edge_attribute(G)
+    elif weight is not None and not any(
+        weight in datadict for nbrs in G._adj.values() for datadict in nbrs.values()
+    ):
+        # NetworkX reads a missing attribute as 1, so this is the unweighted graph; naming the
+        # attribute would write it into every edge of a graph rebuilt from this one.
+        weight = None
     rv = cls()
     rv._key_to_id = {k: i for i, k in enumerate(G)}
     if rv._key_to_id:
@@ -302,15 +322,15 @@ def matrix_to_dicts(self, A, *, use_row_index=False, use_column_index=False, val
     }
 
 
-def to_networkx(self, edge_attribute=None):
+def to_networkx(self, edge_attribute=PRESERVE):
     """Materialize as a NetworkX graph.
 
     The values are written under `edge_attribute`, by default the attribute they were read
-    from; an unweighted graph's edges carry no data.
+    from. With None, or by default for an unweighted graph, the edges carry no data.
     """
     import networkx as nx
 
-    if edge_attribute is None:
+    if edge_attribute is PRESERVE:
         edge_attribute = self._weight
     if self.is_directed():
         G = nx.DiGraph()
