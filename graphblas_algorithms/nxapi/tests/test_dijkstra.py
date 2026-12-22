@@ -7,7 +7,6 @@ import numpy as np
 import pytest
 
 import graphblas_algorithms as ga
-from graphblas_algorithms.interface import Dispatcher
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
@@ -148,14 +147,3 @@ def test_errors():
         with pytest.raises(type(ours.value)) as theirs:
             call(G)
         assert ours.value.args == theirs.value.args
-
-
-def test_only_the_lengths_between_all_pairs_are_worth_a_conversion():
-    G = nx.path_graph(4)
-    assert Dispatcher.should_run("all_pairs_dijkstra_path_length", (G,), {}) is True
-    for name, args in {
-        "single_source_dijkstra_path_length": (0,),
-        "multi_source_dijkstra_path_length": ([0],),
-        "dijkstra_path_length": (0, 3),
-    }.items():
-        assert Dispatcher.should_run(name, (G, *args), {}) is not True

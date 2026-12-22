@@ -36,6 +36,7 @@ def _with_matrix(G, A):
     """`G` with other values, and an empty cache: the cached properties came from the old ones."""
     rv = type(G)(A, key_to_id=G._key_to_id, weight=None)
     rv.graph.update(G.graph)
+    rv._node_attrs = G._node_attrs  # not a copy: this graph is cached, and `G`'s may be set later
     return rv
 
 
@@ -122,7 +123,24 @@ def _adjacency(G, key_to_id, weight, dtype):
     return A
 
 
-def from_networkx(cls, G, weight=None, dtype=None):
+def _read_node_attrs(G, names):
+    """`{attribute: {node: value}}` of the NetworkX graph `G`: `names` of them, or all if True."""
+    if names is not True:
+        names = [names] if isinstance(names, str) else list(names)
+    node_attrs = {}
+    for node, data in G.nodes(data=True):
+        for name in data if names is True else names:
+            if name in data:
+                node_attrs.setdefault(name, {})[node] = data[name]
+    return node_attrs
+
+
+def from_networkx(cls, G, weight=None, dtype=None, node_attrs=()):
+    """Convert a NetworkX graph.
+
+    `weight` names the edge attribute to read as the values; without it every edge counts 1.
+    `node_attrs` names the node attributes to keep, and True keeps them all.
+    """
     if G.is_multigraph():
         raise NotImplementedError("A GraphBLAS matrix holds one edge from a node to another")
     if weight is PRESERVE:
@@ -145,6 +163,8 @@ def from_networkx(cls, G, weight=None, dtype=None):
             f"{cls.__name__} is undirected and the given graph is directed: use "
             "DiGraph.from_networkx, or pass nx.Graph(G) to ignore the directions"
         )
+    if node_attrs:
+        rv._node_attrs = _read_node_attrs(G, node_attrs)
     return rv
 
 
@@ -344,6 +364,9 @@ def to_networkx(self, edge_attribute=AUTO):
         G = nx.Graph()
         A = self.get_property("L+")
     G.add_nodes_from(self._key_to_id)
+    for name, column in self._node_attrs.items():
+        for node, value in column.items():
+            G.nodes[node][name] = value
     id_to_key = self.id_to_key
     rows, cols, vals = A.to_coo(values=edge_attribute is not None)
     rows = (id_to_key[row] for row in rows.tolist())
@@ -372,3 +395,15 @@ def renumber_key_to_id(self, indices):
     # Alternative (about the same performance)
     # keys = self.list_to_keys(indices)
     # return dict(zip(keys, range(len(indices)), strict=True))
+
+
+def subgraph_of(self, A, indices=None):
+    """The graph of `A`, whose nodes are this graph's (at `indices`), with this graph's data."""
+    key_to_id = self._key_to_id if indices is None else self.renumber_key_to_id(indices)
+    rv = type(self)(A, key_to_id=key_to_id, weight=self._weight)
+    rv.graph.update(self.graph)
+    rv._node_attrs = {
+        name: {node: column[node] for node in rv if node in column}
+        for name, column in self._node_attrs.items()
+    }
+    return rv

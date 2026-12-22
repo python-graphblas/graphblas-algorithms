@@ -50,7 +50,6 @@ class Graph:
 
     __networkx_backend__ = "graphblas"
     graph_attr_dict_factory = dict
-    _weight = "weight"  # for a graph that was pickled before graphs had this attribute
 
     def __init__(self, incoming_graph_data=None, *, key_to_id=None, weight=_utils.AUTO, **attr):
         """Wrap a square adjacency Matrix, without copying it.
@@ -80,12 +79,17 @@ class Graph:
             key_to_id = {i: i for i in range(A.nrows)}
         self._key_to_id = key_to_id
         self._id_to_key = None
+        self._node_attrs = {}  # {attribute: {node: value}}
         self._cache = {}
 
     # Graphblas-specific methods
     def __getstate__(self):
         # The cache can be computed again, and may be several times the size of the graph.
         return self.__dict__ | {"_cache": {}}
+
+    def __setstate__(self, state):
+        # The first two are for a graph that was pickled before graphs had them.
+        self.__dict__.update({"_weight": "weight", "_node_attrs": {}} | state)
 
     def __str__(self):
         named = f" named {self.name!r}" if self.name else ""
@@ -116,6 +120,7 @@ class Graph:
     vector_to_set = _utils.vector_to_set
     _cacheit = _utils._cacheit
     renumber_key_to_id = _utils.renumber_key_to_id
+    subgraph_of = _utils.subgraph_of
 
     # NetworkX methods
     def to_directed_class(self):
@@ -141,7 +146,7 @@ class Graph:
     # which read `_node` and `_adj` and need NetworkX installed.
     @property
     def _node(self):
-        return Nodes(self._key_to_id)
+        return Nodes(self._key_to_id, self._node_attrs)
 
     @property
     def _adj(self):
@@ -207,10 +212,7 @@ class Graph:
 
             raise NetworkXError(f"{nodes!r} is neither a node nor a collection of nodes") from exc
         rows = np.array(ids, np.uint64)
-        A = self._A[rows, rows].new()
-        rv = type(self)(A, key_to_id=self.renumber_key_to_id(ids), weight=self._weight)
-        rv.graph.update(self.graph)
-        return rv
+        return self.subgraph_of(self._A[rows, rows].new(), ids)
 
     def has_node(self, n):
         return n in self
