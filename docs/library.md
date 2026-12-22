@@ -141,8 +141,8 @@ Other results are what you would expect: a number, `True` or `False`, or another
 [0, 1, 2]
 ```
 
-The matrix of a smaller graph is smaller, so its rows are not those of `U`. `list(core)` gives the
-node of each row, and `core.list_to_ids(nodes)` the rows of some nodes.
+The matrix of a smaller graph is smaller. `list(core)` gives, for each of its rows, the node of the
+graph it came from.
 
 ## Names for nodes
 
