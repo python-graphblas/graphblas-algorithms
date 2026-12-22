@@ -173,7 +173,7 @@ def test_lengths_in_a_dtype_that_cuts_the_weights(monkeypatch):
     module = ga.algorithms.shortest_paths.weighted
     for rounds in (1, 32):
         monkeypatch.setattr(module, "_MOST_ROUNDS", rounds)
-        D = ga.algorithms.floyd_warshall(H, is_weighted=True, dtype=int)
+        D = ga.shortest_path_lengths(H, dtype=int)
         assert D[0, :].new().to_coo()[1].tolist() == [0, 1, 2, 3, 4]
 
 
@@ -208,19 +208,19 @@ def test_a_memory_size_counts_the_nodes_a_search_can_reach(monkeypatch, chunksiz
     G = nx.disjoint_union_all([nx.path_graph(5)] * 12)
     for i, (_, _, data) in enumerate(G.edges(data=True)):
         data["weight"] = 1.0 + i % 3
-    calls = [
-        ("all_pairs_dijkstra_path_length", "bellman_ford_path_lengths", "weight"),
-        ("all_pairs_bellman_ford_path_length", "bellman_ford_path_lengths", "weight"),
-        ("all_pairs_shortest_path_length", "all_pairs_shortest_path_length", None),
-    ]
-    for name, inner, weight in calls:
-        found, seen = getattr(ga.algorithms, inner), []
+    found, seen = ga.algorithms.shortest_path_lengths, []
 
-        def spy(G, nodes=None, *, _found=found, _seen=seen, **kwargs):
-            _seen.append(len(nodes))
-            return _found(G, nodes=nodes, **kwargs)
+    def spy(G, nodes=None, **kwargs):
+        seen.append(len(nodes))
+        return found(G, nodes, **kwargs)
 
-        monkeypatch.setattr(ga.algorithms, inner, spy)
+    monkeypatch.setattr(ga.algorithms, "shortest_path_lengths", spy)
+    for name, weight in [
+        ("all_pairs_dijkstra_path_length", "weight"),
+        ("all_pairs_bellman_ford_path_length", "weight"),
+        ("all_pairs_shortest_path_length", None),
+    ]:
+        seen.clear()
         H = ga.Graph.from_networkx(G, weight=weight)
         got = dict(getattr(nx, name)(H, chunksize=chunksize, backend="graphblas"))
         want = dict(getattr(nx, name)(G))

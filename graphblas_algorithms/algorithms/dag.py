@@ -1,11 +1,10 @@
 import numpy as np
-from graphblas import Vector
+from graphblas import Vector, unary
 from graphblas.semiring import max_plus, plus_pair
 
 from ._bfs import walk
-from ._helpers import checked_sum_type
+from ._helpers import as_graph, checked_sum_type
 from .exceptions import Unbounded
-from .shortest_paths.unweighted import single_source_shortest_path_length
 
 __all__ = [
     "ancestors",
@@ -21,25 +20,26 @@ __all__ = [
 def descendants(G, source):
     """The nodes that can be reached from the node labeled `source`, itself left out.
 
-    An integer Vector with an entry for each of them: the fewest edges on a path to it. The graph
-    may have cycles.
+    The result is a set: a Vector with True at each of them, and no entry elsewhere. The graph may
+    have cycles. `distance_from` says how far away they are.
     """
-    index = G._key_to_id[source]
-    rv, _ = walk(G, [index])
-    del rv[index]
-    return rv
+    return _reached(as_graph(G), source, "out", "descendants")
 
 
 def ancestors(G, source):
     """The nodes from which the node labeled `source` can be reached, itself left out.
 
-    An integer Vector with an entry for each of them: the fewest edges on a path from it. The graph
-    may have cycles.
+    The result is a set: a Vector with True at each of them, and no entry elsewhere. The graph may
+    have cycles. `distance_to` says how far away they are.
     """
+    return _reached(as_graph(G), source, "in", "ancestors")
+
+
+def _reached(G, source, direction, name):
     index = G._key_to_id[source]
-    rv, _ = walk(G, [index], direction="in")
-    del rv[index]
-    return rv
+    level, _ = walk(G, [index], direction=direction)
+    del level[index]
+    return unary.one[bool](level).new(name=name)
 
 
 # A round of `_peel` with fewer edges than this runs in Python, where it costs less than the calls
@@ -174,7 +174,7 @@ def is_aperiodic(G):
     """Whether no number above 1 divides the length of every cycle of a strongly connected graph."""
     # All walks between two nodes have the same length modulo the period. So the period is what
     # divides, for every edge, the difference between a walk along it and the shortest one.
-    level = single_source_shortest_path_length(G, next(iter(G))).to_dense()
+    level = walk(G, [0])[0].to_dense()
     rows, cols, _ = G._A.to_coo(values=False)
     period = np.gcd.reduce(level[rows] + 1 - level[cols])  # 0 for a node with no cycle
     return period.item() == 1

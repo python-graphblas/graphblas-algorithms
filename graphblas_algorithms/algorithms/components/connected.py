@@ -1,3 +1,5 @@
+from graphblas import unary
+
 from .._bfs import walk
 from .._helpers import as_undirected_graph
 from ..exceptions import PointlessConcept
@@ -25,10 +27,11 @@ def is_connected(G):
 def node_connected_component(G, n):
     """The nodes of an undirected graph that can be reached from the node labeled `n`.
 
-    An integer Vector with an entry for each, `n` included: the fewest edges on a path to it.
+    The result is a set: a Vector with True at each of them, `n` included, and no entry elsewhere.
     """
     G = as_undirected_graph(G, values=False)
-    return walk(G, [G._key_to_id[n]])[0]
+    level, _ = walk(G, [G._key_to_id[n]])
+    return unary.one[bool](level).new(name="node_connected_component")
 
 
 def connected_components(G):

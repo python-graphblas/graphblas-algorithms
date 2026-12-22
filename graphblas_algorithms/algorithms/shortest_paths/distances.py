@@ -1,0 +1,150 @@
+import numpy as np
+
+from .._bfs import walk, walk_each
+from .._helpers import as_graph, check_real
+from ..exceptions import NoPath
+from ._distance_batches import reverse
+from ._hop_counts import equal_weight
+from .unweighted import bidirectional_shortest_path
+from .weighted import (
+    _bellman_ford_path_length,
+    bellman_ford_path_lengths,
+    length_and_path,
+    without_nan,
+)
+
+__all__ = [
+    "distance_from",
+    "distance_to",
+    "shortest_path",
+    "shortest_path_length",
+    "shortest_path_lengths",
+]
+
+
+def distance_from(G, sources, *, weighted=True, cutoff=None):
+    """How far each node is from the nearest of `sources`.
+
+    Parameters
+    ----------
+    G : Graph, DiGraph or Matrix
+        Paths follow the direction of the edges.
+    sources : list
+        Labels of nodes. For one node, give a list of one.
+    weighted : bool
+        Whether a path is as long as the sum of its weights, or as the number of its edges.
+    cutoff : number, optional
+        Leave out the nodes that are farther than this.
+
+    Returns
+    -------
+    Vector
+        The distances, 0 for a source, with no entry for a node that is not reached. They are
+        integers if `weighted` is False, the weights are integers or no edge joins two nodes, and
+        otherwise of the weights' type.
+
+    Raises
+    ------
+    Unbounded
+        If the weights of a cycle that a source reaches add up to less than 0, so that there is no
+        shortest path. A negative edge of an undirected graph is such a cycle, back and forth.
+        Other negative weights are fine.
+    OverflowError
+        If integer weights are so large that a distance could reach 2**63.
+
+    Notes
+    -----
+    An edge whose weight is NaN is not used. `nearest_source` also says which source is nearest.
+    """
+    return _distances(as_graph(G), sources, weighted, cutoff, "distance_from")
+
+
+def distance_to(G, targets, *, weighted=True, cutoff=None):
+    """How far it is from each node to the nearest of `targets`.
+
+    This is `distance_from` with every edge turned round, and the arguments, the result and the
+    errors are the same.
+    """
+    return _distances(reverse(as_graph(G)), targets, weighted, cutoff, "distance_to")
+
+
+def _distances(G, sources, weighted, cutoff, name):
+    if weighted:
+        check_real(G._A, "The edge weights")
+        return _bellman_ford_path_length(G, sources, cutoff=cutoff, name=name)
+    level, _ = walk(G, np.unique(G.list_to_ids(sources)), max_level=_whole(cutoff))
+    level.name = name
+    return level
+
+
+def _whole(cutoff):
+    # A walk takes another step while it is below its limit, so 1.5 would allow 2
+    return None if cutoff is None else np.floor(cutoff)
+
+
+def shortest_path_lengths(G, nodes=None, *, weighted=True, cutoff=None, dtype=None):
+    """How far it is from each node, or each of `nodes`, to every node.
+
+    Parameters
+    ----------
+    G : Graph, DiGraph or Matrix
+        Paths follow the direction of the edges.
+    nodes : list, optional
+        The labels of the nodes to start from, in the order of the rows. By default it is all
+        nodes, in row order.
+    weighted : bool
+        Whether a path is as long as the sum of its weights, or as the number of its edges.
+    cutoff : number, optional
+        Leave out the lengths greater than this. Without it, a connected graph fills the matrix:
+        `n**2` lengths if `nodes` is not given.
+    dtype : optional
+        The type to add in, by default as for `distance_from`. A float type never raises
+        OverflowError.
+
+    Returns
+    -------
+    Matrix
+        A row for each start and a column for each end, and no entry where there is no path.
+
+    Notes
+    -----
+    What `distance_from` says of negative, NaN and large weights holds here too.
+    """
+    G = as_graph(G)
+    if weighted:
+        check_real(G._A, "The edge weights")
+        return bellman_ford_path_lengths(G, nodes, dtype=dtype, cutoff=cutoff)
+    dtype = int if dtype is None else dtype
+    level, _ = walk_each(G, G.list_to_ids(nodes), max_level=_whole(cutoff), dtype=dtype)
+    level.name = "shortest_path_lengths"
+    return level
+
+
+def shortest_path_length(G, source, target, *, weighted=True):
+    """How long a shortest path from `source` to `target` is, as a number. Both are labels.
+
+    Without a path it raises NoPath. Otherwise `weighted` and the errors are as for `distance_from`.
+    """
+    G = as_graph(G)
+    if not weighted:
+        return len(bidirectional_shortest_path(G, source, target)) - 1
+    check_real(G._A, "The edge weights")
+    lengths = _bellman_ford_path_length(G, [source], target, name="lengths")
+    length = lengths.get(G._key_to_id[target])
+    if length is None:
+        raise NoPath(f"node {target} not reachable from {source}")
+    return length
+
+
+def shortest_path(G, source, target, *, weighted=True):
+    """A shortest path from `source` to `target`, both labels, as a list of labels.
+
+    Without a path it raises NoPath. Otherwise `weighted` and the errors are as for `distance_from`.
+    """
+    G = as_graph(G)
+    if weighted:
+        check_real(G._A, "The edge weights")
+        G = without_nan(G)
+        if equal_weight(G) is None:
+            return length_and_path(G, [source], target)[1]
+    return bidirectional_shortest_path(G, source, target)
