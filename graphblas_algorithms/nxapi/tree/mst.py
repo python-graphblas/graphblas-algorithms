@@ -134,4 +134,4 @@ def number_of_spanning_trees(G, *, root=None, weight=None):
             raise NetworkXError("Input `root` must be provided when G is directed")
         if root not in G:
             raise NetworkXError("The node root is not in the graph G.")
-    return algorithms.number_of_spanning_trees(G, root=root, is_weighted=weight is not None)
+    return algorithms.number_of_spanning_trees(G, root=root, weighted=weight is not None)

@@ -16,6 +16,7 @@ CALLS = {
     "bfs_layers": lambda G, **kw: list(nx.bfs_layers(G, [0, "absent"], **kw)),
     "bfs_successors": lambda G, **kw: list(nx.bfs_successors(G, "absent", **kw)),
     "descendants_at_distance": lambda G, **kw: nx.descendants_at_distance(G, "absent", 1, **kw),
+    "generic_bfs_edges": lambda G, **kw: list(nx.generic_bfs_edges(G, "absent", **kw)),
 }
 
 
@@ -279,3 +280,15 @@ def test_a_large_graph_is_walked_a_few_levels_at_a_time(monkeypatch, depth_limit
     limits.clear()
     next(nx.bfs_edges(G, 4))
     assert limits == [2]
+
+
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+def test_generic_bfs_edges(cls):
+    G = nx.gnp_random_graph(30, 0.1, seed=1, directed=cls is nx.DiGraph)
+    H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G)
+    for depth_limit in [None, 0, 2]:
+        edges = list(nx.generic_bfs_edges(H, 3, depth_limit=depth_limit))
+        assert edges == list(nx.bfs_edges(H, 3, depth_limit=depth_limit))
+        for neighbors in [lambda node: iter(sorted(G[node], key=str)), lambda node: [node // 2]]:
+            expected = list(nx.generic_bfs_edges(G, 3, neighbors, depth_limit))
+            assert list(nx.generic_bfs_edges(H, 3, neighbors, depth_limit)) == expected

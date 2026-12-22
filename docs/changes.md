@@ -18,11 +18,11 @@ is a short tour, and [the guides](index.md#next) show how to start.
 
 [Algorithms](algorithms.md) lists them all, with what each does not support.
 
-**Leave NetworkX out.** Build a graph from arrays or columns, with names if you have them, and use it as you
-would use one of NetworkX's: `G.edges`, `G.degree`, `G["ann"]` and the like read it. Many functions of the
-library take a plain GraphBLAS `Matrix` as well, as a directed graph.
-NetworkX's own `nx.from_pandas_edgelist`, `nx.from_scipy_sparse_array` and `nx.from_numpy_array` make such a
-graph too, with [`backend="graphblas"`](networkx.md#without-a-networkx-graph).
+**Leave `nx.Graph` out.** NetworkX's `nx.from_pandas_edgelist`, `nx.from_scipy_sparse_array` and
+`nx.from_numpy_array` make our graph [if you add `backend="graphblas"`](networkx.md#from-a-table). Or build one
+from arrays, with names if you have them. Use it as you would use one of NetworkX's: `G.edges`, `G.degree`,
+`G["ann"]` and the like read it. Many functions of the library take a plain GraphBLAS `Matrix` as well, as a
+directed graph.
 
 ```pycon
 >>> import graphblas_algorithms as ga

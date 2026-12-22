@@ -75,6 +75,9 @@ reading its edge values from the attribute `weight`, or none.
 OutEdgeDataView([('a', 'b', {'weight': 0.5}), ('b', 'c', {'weight': 2.0})])
 ```
 
+`G.nodes`, `G.edges`, `G.degree`, `G.neighbors(u)` and others like them need NetworkX installed.
+`list(G)`, `list(G[u])`, `G.has_edge(u, v)` and `G.matrix` do not.
+
 A graph keeps what algorithms compute from its matrix, such as the degrees. If you change an entry of
 the matrix, call `G.clear_cache()`, or you get answers about the old one. Do not change its size.
 

@@ -8,6 +8,7 @@ from ..exceptions import GraphBlasAlgorithmException
 from .binary import (
     _check_kinds,
     _merge_attrs,
+    _numbered,
     _renamed,
     _shared_weight,
     _weighed,
@@ -25,7 +26,10 @@ def _listed(graphs, name):
 
 
 def _merged(graphs, places, key_to_id, *, name):
-    """One graph of all the edges, where `places[i]` gives the new id of each id of `graphs[i]`."""
+    """One graph of all the edges, where `places[i]` gives the new id of each id of `graphs[i]`.
+
+    Without `key_to_id`, the ids are the labels.
+    """
     weight = _shared_weight(graphs, name)
     matrices = [_weighed(G, graphs, weight) for G in graphs]
     # A matrix with no entries has no say: it is often FP64
@@ -46,7 +50,7 @@ def _merged(graphs, places, key_to_id, *, name):
         cols.append(places[i][c])
         # The empty FP64 values of an edgeless graph would make floats of everyone's ints
         values.append(v.astype(dtype.np_type.base, copy=False))
-    n = len(key_to_id)
+    n = sum(map(len, places)) if key_to_id is None else len(key_to_id)
     C = Matrix.from_coo(
         np.concatenate(rows),
         np.concatenate(cols),
@@ -82,12 +86,14 @@ def union_all(graphs, rename=(), *, name="union_all"):
 
 
 def disjoint_union_all(graphs, *, name="disjoint_union_all"):
-    relabeled = []
+    numbered = []
+    places = []
     n = 0
     for G in graphs:
-        relabeled.append(G._relabeled(range(n, n + len(G))))
+        numbered.append(_numbered(G, n))
+        places.append(np.arange(n, n + len(G), dtype=np.uint64))
         n += len(G)
-    return union_all(relabeled, name=name)
+    return _merged(_listed(numbered, name), places, None, name=name)
 
 
 def compose_all(graphs, *, name="compose_all"):
