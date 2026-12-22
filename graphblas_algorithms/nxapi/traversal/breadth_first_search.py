@@ -1,12 +1,15 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
+from .._utils import one_search, should_run
 from ..exception import NetworkXError
 
 __all__ = [
     "bfs_edges",
+    "bfs_labeled_edges",
     "bfs_layers",
     "bfs_successors",
+    "bfs_tree",
     "descendants_at_distance",
 ]
 
@@ -35,6 +38,28 @@ def bfs_successors(G, source, depth_limit=None, sort_neighbors=None):
     yield from algorithms.bfs_successors(
         G, source, depth_limit=depth_limit, sort_neighbors=sort_neighbors
     )
+
+
+@should_run(one_search)
+def bfs_tree(G, source, reverse=False, depth_limit=None, sort_neighbors=None):
+    G = to_graph(G)
+    _check_source(G, source)
+    return algorithms.bfs_tree(
+        G, source, reverse=reverse, depth_limit=depth_limit, sort_neighbors=sort_neighbors
+    )
+
+
+@should_run(one_search)
+def bfs_labeled_edges(G, sources):
+    G = to_graph(G)
+    if sources in G:
+        sources = [sources]
+    sources = list(dict.fromkeys(sources))
+    if not sources:
+        return
+    tails, heads, labels = algorithms.bfs_labeled_edges(G, sources)
+    keys = G.keys_by_id()
+    yield from zip(keys[tails].tolist(), keys[heads].tolist(), labels.tolist(), strict=True)
 
 
 def bfs_layers(G, sources):
