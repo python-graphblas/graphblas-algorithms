@@ -19,7 +19,7 @@ def bethe_hessian_matrix(G, nodes=None, *, r=None, weighted=True):
     the whole graph, whatever `nodes` is, and counts edges, not weights. Without edges it has no
     value, and EmptyGraphError is raised.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     A = adjacency_matrix(G, nodes, weighted=weighted)
     if r is None:
         degrees = undirected_degrees(G)

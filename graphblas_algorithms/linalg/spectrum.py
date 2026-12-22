@@ -49,7 +49,7 @@ def modularity_spectrum(G, *, weighted=True):
     A directed graph takes `directed_modularity_matrix`. SciPy raises ValueError where the matrix
     is not finite. The cost is that of `adjacency_spectrum`.
     """
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     matrix = directed_modularity_matrix if G.is_directed() else modularity_matrix
     return sp.linalg.eigvals(matrix(G, weighted=weighted).to_dense(0))
 

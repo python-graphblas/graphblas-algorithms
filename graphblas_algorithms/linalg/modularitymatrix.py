@@ -33,7 +33,7 @@ def modularity_matrix(G, nodes=None, *, weighted=True):
     all, and a missing entry is 0. It is empty if there are no edges. If there are, but `k` adds up
     to 0, all is infinite or NaN.
     """
-    A = adjacency_matrix(as_undirected_graph(G, values=False), nodes, weighted=weighted)
+    A = adjacency_matrix(as_undirected_graph(G), nodes, weighted=weighted)
     k = row_sums(A)
     return _modularity_matrix(A, k, k, "modularity_matrix")
 

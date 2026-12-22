@@ -26,12 +26,12 @@ def adjacency_matrix(G, nodes=None, *, weighted=True, dtype=None):
     Matrix
         A missing entry means that there is no edge.
     """
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     A = G._A
     if nodes is not None:
         ids = G.list_to_ids(nodes)
         A = A[ids, ids].new()
-    if not weighted or G._weight is None:
+    if not weighted:
         dtype = dtypes.INT64 if dtype is None else dtypes.lookup_dtype(dtype)
         return unary.one[dtype](A).new(name="adjacency_matrix")
     dtype = A.dtype if dtype is None else dtypes.lookup_dtype(dtype)
