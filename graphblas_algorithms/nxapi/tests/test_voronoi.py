@@ -27,6 +27,16 @@ def test_voronoi_cells(seed, weight):
             assert far[center][node] == min(far[c].get(node, math.inf) for c in centers)
 
 
+def test_voronoi_cells_with_negative_weights():
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([("a", "b", 4), ("b", "c", -3), ("d", "c", 2), ("c", "e", 1)])
+    H = ga.DiGraph.from_networkx(G, weight="weight")
+    assert nx.voronoi_cells(H, {"a", "d"}) == {"a": {"a", "b", "c", "e"}, "d": {"d"}}
+    G.add_edge("e", "b", weight=1)
+    with pytest.raises(ValueError, match="Contradictory paths found"):
+        nx.voronoi_cells(ga.DiGraph.from_networkx(G, weight="weight"), {"a", "d"})
+
+
 def test_voronoi_cells_errors():
     G = ga.Graph.from_networkx(nx.path_graph(3))
     with pytest.raises(ValueError, match="sources must not be empty"):

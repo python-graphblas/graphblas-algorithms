@@ -216,7 +216,7 @@ _ADDITIONAL_DOCS = {
     ),
     "harmonic_centrality": _NEGATIVE,
     "harmonic_diameter": _NEGATIVE,
-    "incidence_matrix": "NetworkX graphs need an ``edgelist``.",
+    "incidence_matrix": "NetworkX graphs without ``edgelist`` are not supported.",
     "isolates": _ORDER,
     "johnson": _ONE_PATH,
     "k_core": _EDGE_DATA,
@@ -290,8 +290,9 @@ _ADDITIONAL_DOCS = {
     ),
     "union": _join(_EDGE_DATA, _BARE_EDGES),
     "union_all": _join(_EDGE_DATA, _BARE_EDGES),
-    "voronoi_cells": (
-        "A node equally far from several centers may be in another cell than in NetworkX."
+    "voronoi_cells": _join(
+        "A node equally far from several centers may be in another cell than in NetworkX.",
+        _NEGATIVE,
     ),
     "weighted_projected_graph": _NO_NODE_DATA,
     "wiener_index": _NEGATIVE,

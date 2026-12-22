@@ -458,7 +458,7 @@ _additional_docs = {
     "greedy_color": '``strategy`` must be ``"largest_first"`` or ``"random_sequential"``, and ``interchange=True`` is not supported.\n\nIn a directed graph, nodes joined by an edge always get different colors. In NetworkX they may share one.',
     "harmonic_centrality": "Directed graphs may have negative weights, but not negative cycles.",
     "harmonic_diameter": "Directed graphs may have negative weights, but not negative cycles.",
-    "incidence_matrix": "NetworkX graphs need an ``edgelist``.",
+    "incidence_matrix": "NetworkX graphs without ``edgelist`` are not supported.",
     "isolates": "Results may be in a different order from NetworkX's.",
     "johnson": "Among several shortest paths, the one returned may differ from NetworkX's.",
     "k_core": "Edge data, if any, must be one numeric attribute, present on every edge.",
@@ -522,7 +522,7 @@ _additional_docs = {
     "triadic_census": "Self-loops are ignored. NetworkX's counts with ``nodelist`` are not free of them, so the two may differ.",
     "union": "Edge data, if any, must be one numeric attribute, present on every edge.\n\nIf only one graph has edge data, the other's edges get the value 1.",
     "union_all": "Edge data, if any, must be one numeric attribute, present on every edge.\n\nIf only one graph has edge data, the other's edges get the value 1.",
-    "voronoi_cells": "A node equally far from several centers may be in another cell than in NetworkX.",
+    "voronoi_cells": "A node equally far from several centers may be in another cell than in NetworkX.\n\nDirected graphs may have negative weights, but not negative cycles.",
     "weighted_projected_graph": "NetworkX graphs with node data are not supported.",
     "wiener_index": "Directed graphs may have negative weights, but not negative cycles.",
     # END: additional_docs
