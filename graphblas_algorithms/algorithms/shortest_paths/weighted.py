@@ -7,6 +7,7 @@ from .._bfs import walk, walk_each
 from .._helpers import checked_sum_type
 from ..components._labels import strong_component_labels
 from ..exceptions import NoPath, Unbounded
+from ._hop_counts import equal_weight
 
 __all__ = [
     "bellman_ford_path",
@@ -63,11 +64,6 @@ def _keep_edges(G, name, compare):
     return G if H is None else H
 
 
-def _is_uniform(G):
-    """Whether every weight is the same positive number, so that a length counts edges."""
-    return G.get_property("is_iso") and 0 < G.get_property("iso_value").get() < np.inf
-
-
 def _most_edges(cutoff, weight, n):
     """The most edges of `weight` that a path no longer than `cutoff` has; None for no limit."""
     if cutoff is None:
@@ -115,9 +111,7 @@ def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
     src_ids = np.unique(G.list_to_ids(sources))
     dst_id = None if target is None else G._key_to_id[target]
 
-    if _is_uniform(G):
-        # A Python number: a UINT64 Scalar would multiply in FP64
-        weight = G.get_property("iso_value").get()
+    if (weight := equal_weight(G)) is not None:
         dtype = _length_dtype(G, G.get_property("offdiag"))
         d, _ = walk(G, src_ids, target=dst_id, max_level=_most_edges(cutoff, weight, len(G)))
         d = d.dup(dtype, name=name)
@@ -251,8 +245,7 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
     G = without_nan(G)
     if cutoff is not None and not cutoff < np.inf:
         cutoff = None
-    if _is_uniform(G):
-        weight = G.get_property("iso_value").get()
+    if (weight := equal_weight(G)) is not None:
         ids = G.list_to_ids(nodes)
         dtype = _length_dtype(G, G.get_property("offdiag"), dtype)
         D, _ = walk_each(G, ids, max_level=_most_edges(cutoff, weight, len(G)), dtype=dtype)

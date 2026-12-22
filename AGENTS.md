@@ -20,6 +20,7 @@ python -m pytest graphblas_algorithms/nxapi/tests/test_core.py   # one file
 ./run_nx_tests.sh -n 4                                           # all of them, several minutes
 
 make all                                          # regenerate code after adding a function
+make docs docs-test                               # build docs/ and run its examples; needs ".[docs]"
 git add <new files> && pre-commit run --all-files # lint and format
 ```
 
@@ -74,8 +75,9 @@ answer depends on what was called before, suspect the cached properties: compare
    `_dispatch_name` on it, as `nxapi/bipartite/cluster.py` does.
 3. Add a call to `CALLS` in `graphblas_algorithms/tests/_dispatched.py`. The tests that walk every
    function use it.
-4. Run `make all` and commit what it changes with your code, such as the tree in `README.md` and
-   `_nx_graphblas/__init__.py`. Never edit generated blocks by hand.
+4. Run `make all` and commit what it changes in `_nx_graphblas/__init__.py` with your code. Never edit
+   generated blocks by hand. The documentation site lists functions by itself; `REFERENCE` in
+   `scripts/docs_macros.py` has the heading of each module.
 5. Add tests in `nxapi/tests/` that compare with NetworkX, on the inputs from step 1, on weighted
    graphs, and on node labels that are not `0..n-1`.
 6. NetworkX shows its users two texts from `_nx_graphblas/core.py`: `_PARAM_DOCS`, for a parameter

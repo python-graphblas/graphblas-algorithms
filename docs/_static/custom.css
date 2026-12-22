@@ -1,0 +1,61 @@
+/* The logo's blue and orange, darkened on light pages and lightened on dark ones so that text in
+   them stays readable. */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #23718f;
+  --md-accent-fg-color: #b8430f;
+  --md-accent-fg-color--transparent: #23718f14;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #6cbcdb;
+  --md-accent-fg-color: #ff8552;
+  --md-accent-fg-color--transparent: #6cbcdb1f;
+}
+
+/* The tables of the Algorithms page share one set of column widths. */
+.algorithms .md-typeset__table {
+  min-width: 100%;
+}
+
+.algorithms table:not([class]) {
+  display: table;
+  width: 100%;
+}
+
+.algorithms td:not(:last-child) {
+  white-space: nowrap;
+}
+
+.algorithms th:first-child {
+  width: 13rem;
+}
+
+.algorithms th:nth-child(2) {
+  width: 4rem;
+}
+
+/* On a narrow screen a row becomes a block: the function, its library link, its notes. */
+@media screen and (max-width: 44.984375em) {
+  .algorithms table:not([class]) :is(tbody, tr, td) {
+    display: block;
+  }
+
+  .algorithms table:not([class]) thead,
+  .algorithms td:empty {
+    display: none !important;
+  }
+
+  .algorithms table:not([class]) td + td {
+    border-top: none;
+    padding-top: 0;
+  }
+}
+
+/* The copy button takes the code of a Python session, without its prompts and output. */
+[data-md-copying] :is(.gp, .go, .gt, .gr) {
+  display: none;
+}
+
+.highlight .gp {
+  user-select: none;
+}
