@@ -223,7 +223,11 @@ graphblas_algorithms.nxapi
 │       └── local_reaching_centrality
 ├── classes
 │   └── function
+│       ├── get_edge_attributes
 │       ├── get_node_attributes
+│       ├── is_empty
+│       ├── is_negatively_weighted
+│       ├── is_weighted
 │       ├── number_of_selfloops
 │       ├── remove_node_attributes
 │       └── set_node_attributes
