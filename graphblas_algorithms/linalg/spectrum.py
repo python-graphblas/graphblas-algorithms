@@ -1,4 +1,4 @@
-from graphblas import io as gb_io
+import scipy as sp
 
 from graphblas_algorithms.algorithms._helpers import as_graph
 
@@ -22,63 +22,43 @@ def adjacency_spectrum(G, is_weighted=False):
     The matrix is made dense and the solver takes cubic time, so this suits graphs of a few
     thousand nodes at most.
     """
-    from scipy.linalg import eigvals
-
-    G = as_graph(G)
-    return eigvals(gb_io.to_scipy_sparse(adjacency_matrix(G, is_weighted=is_weighted)).toarray())
+    return sp.linalg.eigvals(adjacency_matrix(as_graph(G), is_weighted=is_weighted).to_dense(0))
 
 
 def laplacian_spectrum(G, is_weighted=False):
     """The eigenvalues of `laplacian_matrix` in rising order, a NumPy array.
 
     As in NetworkX, only the lower triangle of the dense matrix is read, in row order, so for a
-    directed graph these are not the eigenvalues of its Laplacian.
-
-    The matrix is made dense and the solver takes cubic time, so this suits graphs of a few
-    thousand nodes at most.
+    directed graph these are not the eigenvalues of its Laplacian. The cost is that of
+    `adjacency_spectrum`.
     """
-    from scipy.linalg import eigvalsh
-
-    G = as_graph(G)
-    return eigvalsh(gb_io.to_scipy_sparse(laplacian_matrix(G, is_weighted=is_weighted)).toarray())
+    return sp.linalg.eigvalsh(laplacian_matrix(as_graph(G), is_weighted=is_weighted).to_dense(0))
 
 
 def normalized_laplacian_spectrum(G, is_weighted=False):
     """The eigenvalues of `normalized_laplacian_matrix` in rising order, a NumPy array.
 
-    Only the lower triangle is read, as in `laplacian_spectrum`.
-    The matrix is made dense and the solver takes cubic time, so this suits graphs of a few
-    thousand nodes at most.
+    Only the lower triangle is read, as in `laplacian_spectrum`. The cost is that of
+    `adjacency_spectrum`.
     """
-    from scipy.linalg import eigvalsh
-
-    G = as_graph(G)
-    A = normalized_laplacian_matrix(G, is_weighted=is_weighted)
-    return eigvalsh(gb_io.to_scipy_sparse(A).toarray())
+    L = normalized_laplacian_matrix(as_graph(G), is_weighted=is_weighted)
+    return sp.linalg.eigvalsh(L.to_dense(0))
 
 
 def modularity_spectrum(G, is_weighted=False):
     """The eigenvalues of the modularity matrix, a NumPy array of complex numbers in no set order.
 
     A directed graph takes `directed_modularity_matrix`. SciPy raises ValueError where the matrix
-    is NaN, which is where there are no edges.
-    The matrix is made dense and the solver takes cubic time, so this suits graphs of a few
-    thousand nodes at most.
+    is NaN, which is where there are no edges. The cost is that of `adjacency_spectrum`.
     """
-    from scipy.linalg import eigvals
-
     G = as_graph(G)
     matrix = directed_modularity_matrix if G.is_directed() else modularity_matrix
-    return eigvals(matrix(G, is_weighted=is_weighted).to_dense(fill_value=0))
+    return sp.linalg.eigvals(matrix(G, is_weighted=is_weighted).to_dense(0))
 
 
 def bethe_hessian_spectrum(G, r=None):
     """The eigenvalues of `bethe_hessian_matrix` in rising order, a NumPy array.
 
-    The matrix is made dense and the solver takes cubic time, so this suits graphs of a few
-    thousand nodes at most.
+    The cost is that of `adjacency_spectrum`.
     """
-    from scipy.linalg import eigvalsh
-
-    G = as_graph(G)
-    return eigvalsh(gb_io.to_scipy_sparse(bethe_hessian_matrix(G, r=r)).toarray())
+    return sp.linalg.eigvalsh(bethe_hessian_matrix(as_graph(G), r=r).to_dense(0))

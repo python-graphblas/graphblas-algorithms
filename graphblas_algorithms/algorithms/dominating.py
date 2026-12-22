@@ -27,7 +27,7 @@ def is_connected_dominating_set(G, S):
     G, S = as_undirected_graph(G, values=False), as_set(S)
     if not is_dominating_set(G, S):
         return False
-    ids = S.to_coo()[0][S.to_coo()[1].astype(bool)]
+    ids = S.to_coo(values=False)[0]
     if len(ids) == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
     labels = component_labels(G._A[ids, ids].new())

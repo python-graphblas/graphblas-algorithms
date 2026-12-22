@@ -348,6 +348,7 @@ _additional_docs = {
     "average_shortest_path_length": "Negative edge weights are allowed, but not negative cycles.",
     "bellman_ford_path": "Among several shortest paths, the one returned may differ from NetworkX's.",
     "bethe_hessian_matrix": "Weighted NetworkX graphs are not supported.",
+    "bethe_hessian_spectrum": "Weighted NetworkX graphs are not supported.",
     "betweenness_centrality": "Cycles of weight 0 are not supported.",
     "betweenness_centrality_subset": "Cycles of weight 0 are not supported.",
     "bfs_edges": "The tree and the order of its edges may differ from NetworkX's, unless ``sort_neighbors`` is given.",

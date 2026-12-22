@@ -116,6 +116,11 @@ def test_library_functions_take_a_matrix():
     G = ga.Graph(A)
     assert ga.is_edge_cover(A, [(0, 1), (1, 2)])
     assert ga.is_connected_dominating_set(G, Vector.from_coo([0], True, size=3))
+    path = ga.Graph.from_coo([0, 1], [1, 2], n=3)
+    # A value of 0 is in the set, and the path needs its middle
+    assert ga.is_connected_dominating_set(path, Vector.from_coo([0, 1, 2], [1, 0, 1], size=3))
+    middle_out = Vector.from_coo([0, 1, 2], [True, False, True], size=3)
+    assert not ga.is_connected_dominating_set(path, middle_out)
     assert ga.number_of_spanning_trees(G) == pytest.approx(3)
     np.testing.assert_allclose(ga.linalg.laplacian_spectrum(A), [0, 3, 3], atol=1e-8)
 
