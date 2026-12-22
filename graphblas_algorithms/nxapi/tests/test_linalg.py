@@ -475,3 +475,11 @@ def test_incidence_matrix(cls, weight, oriented):
     # The columns would be in the order of the converted graph's edges, not of G's
     with pytest.raises(NotImplementedError):
         nx.incidence_matrix(G, backend="graphblas")
+    if weight is not None:
+        # An integer that a float would round
+        H = type(H).from_coo([0], [1], [2**60 + 1])
+        for dtype in ["int64"] if oriented else ["int64", "uint64"]:
+            result = nx.incidence_matrix(H, None, None, oriented, weight, dtype=dtype)
+            assert result.toarray()[1].tolist() == [2**60 + 1]
+        with pytest.raises(TypeError, match="real numbers"):
+            nx.incidence_matrix(type(H).from_coo([0], [1], [1j]), weight=weight)

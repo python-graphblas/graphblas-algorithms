@@ -2,6 +2,7 @@ import numpy as np
 from graphblas import io as gb_io
 
 from graphblas_algorithms import linalg
+from graphblas_algorithms.algorithms._helpers import check_real
 from graphblas_algorithms.classes._utils import check_fits
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import Graph
@@ -53,7 +54,10 @@ def incidence_matrix(G, nodelist=None, edgelist=None, oriented=False, weight=Non
         tails, heads = rows[tails], rows[heads]
         shape = (len(nodelist), A.nvals)
     dtype = np.dtype(dtype)  # float64 for None
-    weights = weights.astype(np.result_type(weights, dtype, np.int8))  # a signed type
+    if dtype.kind in "iuf":
+        check_real(A, "The weights")
+    if oriented:  # needs a signed type
+        weights = weights.astype(np.result_type(weights, np.int64))
     values = np.r_[-weights if oriented else weights, weights]
     check_fits(values, dtype)
     ends = (np.r_[tails, heads], np.r_[columns, columns])
