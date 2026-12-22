@@ -62,6 +62,7 @@ _ISOLATED = (
     "whether or not ``nodes`` is given."
 )
 
+_ADDED_EDGES = "In a graph with weights, the edges it adds have a weight of 1."
 _CHANGES = "A change to the graph while the result is being read is not noticed."
 
 _CONSTANT_DEGREE = "The result is nan if all edges start, or all end, at nodes of the same degree."
@@ -142,6 +143,7 @@ _ADDITIONAL_DOCS = {
     "latapy_clustering": "Directed graphs are not supported.",
     "local_reaching_centrality": "``weight`` is not supported.",
     "node_redundancy": "Self-loops are ignored. Directed graphs are not supported.",
+    "number_of_walks": "A count that does not fit a 64-bit integer raises OverflowError.",
     "numeric_assortativity_coefficient": (
         "The result is nan if all edges start, or all end, at nodes with the same value."
     ),
@@ -155,6 +157,8 @@ _ADDITIONAL_DOCS = {
     "single_target_shortest_path": _ONE_PATH,
     "topological_generations": _CHANGES,
     "topological_sort": _CHANGES,
+    "transitive_closure": _ADDED_EDGES,
+    "transitive_closure_dag": _ADDED_EDGES,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES,
     "newman_betweenness_centrality": "``weight`` is not supported.",
