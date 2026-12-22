@@ -64,6 +64,7 @@ _functions = (
     "center",
     "closeness_centrality",
     "clustering",
+    "cn_soundarajan_hopcroft",
     "color",
     "common_neighbor_centrality",
     "complement",
@@ -210,6 +211,7 @@ _functions = (
     "periphery",
     "predecessor",
     "preferential_attachment",
+    "ra_index_soundarajan_hopcroft",
     "radius",
     "reciprocity",
     "remove_node_attributes",
@@ -246,6 +248,7 @@ _functions = (
     "volume",
     "weakly_connected_components",
     "wiener_index",
+    "within_inter_cluster",
     # END: functions
 )
 
@@ -295,6 +298,7 @@ _additional_docs = {
     "butterflies": "Self-loops are ignored.",
     "center": "`usebounds` makes no difference: bounds are always used on an undirected graph without\nweights or with integer weights, and never elsewhere.",
     "closeness_centrality": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found". An edge\nwith a weight of NaN is not used.',
+    "cn_soundarajan_hopcroft": "The communities must be hashable.",
     "color": "Returns a two-coloring that may differ from NetworkX's.",
     "compose": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
     "constraint": "A node with no neighbor but itself, in either direction, is isolated and gets nan,\nwhether or not ``nodes`` is given.",
@@ -334,6 +338,7 @@ _additional_docs = {
     "numeric_assortativity_coefficient": "The result is nan if all edges start, or all end, at nodes with the same value.",
     "periphery": "`usebounds` makes no difference: bounds are always used on an undirected graph without\nweights or with integer weights, and never elsewhere.",
     "predecessor": "The predecessors of a node are listed in node order.",
+    "ra_index_soundarajan_hopcroft": "The communities must be hashable.",
     "radius": "`usebounds` makes no difference: bounds are always used on an undirected graph without\nweights or with integer weights, and never elsewhere.",
     "reverse": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
     "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
@@ -350,6 +355,7 @@ _additional_docs = {
     "union": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
     "volume": "Raises OverflowError rather than add integer weights whose absolute values sum to 2**63\nor more, or to 2**63 over the most times `S` names one node.",
     "wiener_index": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found". An edge\nwith a weight of NaN is not used.',
+    "within_inter_cluster": "The communities must be hashable.",
     # END: additional_docs
 }
 # fmt: on

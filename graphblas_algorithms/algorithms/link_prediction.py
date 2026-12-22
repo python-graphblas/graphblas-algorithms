@@ -2,17 +2,21 @@ from math import inf
 
 import numpy as np
 from graphblas import Matrix, Vector, binary
-from graphblas.semiring import any_second, plus_first, plus_pair
+from graphblas.semiring import any_first, any_second, plus_first, plus_pair
 
 from ._bfs import walk
 from .shortest_paths._distance_batches import distance_batches
 
 __all__ = [
     "adamic_adar_index",
+    "cn_soundarajan_hopcroft",
     "common_neighbor_centrality",
+    "edges_within",
     "jaccard_coefficient",
     "preferential_attachment",
+    "ra_index_soundarajan_hopcroft",
     "resource_allocation_index",
+    "within_inter_cluster",
 ]
 
 # Each function scores node pairs given by id: `u` and `v` are arrays of one length, or `u` is
@@ -165,3 +169,33 @@ def common_neighbor_centrality(G, u, v, alpha=0.8):
     distances = _pair_distances(G, u, v)
     with np.errstate(divide="ignore", invalid="ignore"):
         return alpha * shared + (1 - alpha) * len(G) / distances
+
+
+def edges_within(G, groups):
+    """The edges between two nodes of one group, as a Matrix. Self-loops are left out.
+
+    `groups` is a Vector with a number for each node, which says what group it is in.
+    """
+    A = G.get_property("offdiag")
+    D = groups.diag()
+    same = binary.eq(any_first(D @ A) & any_second(A @ D)).new()
+    return same.select("==", True).new(name="edges_within")
+
+
+# In the next three, `within` is `edges_within` of the communities of the nodes.
+
+
+def cn_soundarajan_hopcroft(G, u, v, within):
+    """The number of common neighbors, where one in the same community as both counts twice."""
+    return _pair_sums(G, u, v) + _pair_sums(G, u, v, A=within)
+
+
+def ra_index_soundarajan_hopcroft(G, u, v, within):
+    """The sum of 1 / degree over the common neighbors in the same community as both."""
+    return _pair_sums(G, u, v, _inverse(G, "inverse_degrees", np.asarray), A=within)
+
+
+def within_inter_cluster(G, u, v, within, delta=0.001):
+    """The common neighbors in the same community as both, over the others plus `delta`."""
+    inside = _pair_sums(G, u, v, A=within)
+    return inside / (_pair_sums(G, u, v) - inside + delta)

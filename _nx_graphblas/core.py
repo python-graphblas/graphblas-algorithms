@@ -70,6 +70,8 @@ _ROUNDED_DEGREES = (
     "With float weights, rounding can make equal weighted degrees count as different."
 )
 
+_COMMUNITY = "The communities must be hashable."
+
 _ONE_PATH = "Where there are several shortest paths, the one returned may differ from NetworkX's."
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
@@ -107,6 +109,7 @@ _ADDITIONAL_DOCS = {
     "butterflies": "Self-loops are ignored.",
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
+    "cn_soundarajan_hopcroft": _COMMUNITY,
     "constraint": _ISOLATED,
     "color": "Returns a two-coloring that may differ from NetworkX's.",
     "cut_size": _SUM_OVERFLOW + ".",
@@ -149,6 +152,7 @@ _ADDITIONAL_DOCS = {
     ),
     "periphery": _USEBOUNDS,
     "predecessor": "The predecessors of a node are listed in node order.",
+    "ra_index_soundarajan_hopcroft": _COMMUNITY,
     "radius": _USEBOUNDS,
     "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
     "robins_alexander_clustering": "Self-loops are ignored. Directed graphs are not supported.",
@@ -178,6 +182,7 @@ _ADDITIONAL_DOCS = {
     "node_degree_xy": f"The pairs are in increasing order. {_ROUNDED_DEGREES}",
     "simrank_similarity": 'A NetworkX graph with an edge "weight" other than 1 is not supported.',
     "single_source_dijkstra_path_length": _NEGATIVE_EDGES,
+    "within_inter_cluster": _COMMUNITY,
 }
 
 # A graph these names return is rebuilt from one matrix, which holds its values in one type.
