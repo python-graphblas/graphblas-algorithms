@@ -135,6 +135,10 @@ def test_networkx_looks_for_a_cycle_where_it_soon_meets_one():
             assert is_left(G, None, orientation) == (orientation == "ignore")
     for G in [nx.path_graph(5), nx.Graph()]:
         assert not is_left(G)
+    late = nx.empty_graph(100)  # its only cycle is behind many nodes without edges
+    late.add_edges_from([(97, 98), (98, 99), (99, 97)])
+    assert not is_left(late)
+    assert is_left(late, 98)
     assert is_left(nx.complete_graph(4), 2)
     for source in [7, [0, 1], iter([0])]:  # a node that is not there, and several
         assert not is_left(nx.complete_graph(4), source)

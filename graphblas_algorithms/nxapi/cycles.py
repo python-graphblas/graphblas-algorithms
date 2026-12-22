@@ -27,6 +27,8 @@ def _meets_a_cycle(bound):
     # On a random graph or a grid the first cycle mostly takes 1 to 4 times the root of the number
     # of nodes. So many steps are quick beside a conversion.
     steps = 5 * isqrt(len(G))
+    if source is None:  # nodes without edges are steps too
+        source = list(islice(G, steps))
     seen = set()
     for tail, head, *way in islice(nx.edge_dfs(G, source, orientation, backend="networkx"), steps):
         if way == ["reverse"]:
