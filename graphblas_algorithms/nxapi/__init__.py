@@ -1,3 +1,4 @@
+from .assortativity import *
 from .bipartite import is_bipartite
 from .boundary import *
 from .bridges import *
@@ -28,6 +29,7 @@ from .regular import *
 from .richclub import *
 from .shortest_paths import *
 from .simple_paths import *
+from .similarity import *
 from .smetric import *
 from .structuralholes import *
 from .traversal import *
