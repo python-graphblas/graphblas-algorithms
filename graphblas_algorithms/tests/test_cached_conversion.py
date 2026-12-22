@@ -156,8 +156,6 @@ _UNWEIGHTED_CALLS = {
 def test_an_unweighted_call_after_a_weighted_one_gets_the_unweighted_answer(name):
     args, kwargs = _UNWEIGHTED_CALLS[name]
     G = _weighted_digraph()
-    if name == "square_clustering":  # undirected only here
-        G = G.to_undirected()
     expected = _comparable(_registered(name)(G.copy(), *args, **kwargs))
     nx.adjacency_matrix(G, backend="graphblas")  # caches a weighted conversion on G
     got = _comparable(_registered(name)(G, *args, backend="graphblas", **kwargs))
