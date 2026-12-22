@@ -15,7 +15,8 @@ def eigenvector_centrality(G, max_iter=100, tol=1.0e-6, nstart=None, name="eigen
 
     The search starts from `nstart`, a Vector, or from equal values. It stops when a step changes
     the values by less than `n * tol` in total, and raises ConvergenceFailure if `max_iter` steps do
-    not get there, as is usual for a directed graph without cycles.
+    not get there, as is usual for a directed graph without cycles. Raises PointlessConcept if the
+    graph has no nodes.
     """
     N = len(G)
     if N == 0:

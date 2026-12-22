@@ -9,14 +9,15 @@ __all__ = ["hits"]
 def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True):
     """How good each node is as a hub, with edges to good authorities, and as an authority.
 
-    Returns `(hubs, authorities)`, two float Vectors in which a missing entry is 0. A hub's score is
-    proportional to the sum of the authorities it has edges to, times their weights, and an
-    authority's to that of the hubs with edges to it. Each Vector adds up to 1, or has a greatest
-    value of 1 if `normalized` is False.
+    Returns `(hubs, authorities)`, two float Vectors in which a missing entry is 0. A node's hub
+    score is proportional to the sum of the authority scores that its edges lead to, times their
+    weights, and its authority score to the sum of the hub scores that its edges come from. Each
+    Vector adds up to 1, or has a greatest value of 1 if `normalized` is False. Both are empty if
+    the graph has no edges.
 
-    The search starts from `nstart`, a Vector of hub scores, or from equal ones. It stops when a
-    step changes the hub scores by less than `tol` in total, where the greatest is 1, and raises
-    ConvergenceFailure if `max_iter` steps do not get there.
+    The search starts from `nstart`, a Vector of hub scores, or from equal ones. Each step scales
+    the greatest hub score to 1. The search stops when a step changes the hub scores by less than
+    `tol` in total, and raises ConvergenceFailure if `max_iter` steps do not get there.
     """
     N = len(G)
     h = Vector(float, N, name="h")
