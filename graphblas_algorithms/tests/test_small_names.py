@@ -78,3 +78,17 @@ def test_adjacency_spectrum(create_using, weight):
         rel = 1e-6 if create_using is nx.Graph else 1e-2
         np.testing.assert_allclose(ordered(native), ordered(expected), atol=rel)
         np.testing.assert_allclose(ordered(converted), ordered(expected), atol=rel)
+
+
+@pytest.mark.parametrize("weight", ["weight", None])
+@pytest.mark.parametrize("create_using", [nx.Graph, nx.DiGraph])
+def test_laplacian_spectrum(create_using, weight):
+    rng = random.Random(4)
+    for _ in range(50):
+        G = random_graph(rng, create_using, weighted=True)
+        expected, native, converted = calls("laplacian_spectrum", G, weight=weight)
+        if len(G) == 0:
+            assert native == converted == expected
+            continue
+        np.testing.assert_allclose(native, expected, atol=1e-8)
+        np.testing.assert_allclose(converted, expected, atol=1e-8)

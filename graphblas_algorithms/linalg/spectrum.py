@@ -1,8 +1,11 @@
 from graphblas import io as gb_io
 
-from .graphmatrix import adjacency_matrix
+from graphblas_algorithms.algorithms._helpers import as_graph
 
-__all__ = ["adjacency_spectrum"]
+from .graphmatrix import adjacency_matrix
+from .laplacianmatrix import laplacian_matrix
+
+__all__ = ["adjacency_spectrum", "laplacian_spectrum"]
 
 
 def adjacency_spectrum(G, is_weighted=False):
@@ -12,4 +15,17 @@ def adjacency_spectrum(G, is_weighted=False):
     """
     from scipy.linalg import eigvals
 
+    G = as_graph(G)
     return eigvals(gb_io.to_scipy_sparse(adjacency_matrix(G, is_weighted=is_weighted)).toarray())
+
+
+def laplacian_spectrum(G, is_weighted=False):
+    """The eigenvalues of `laplacian_matrix` in rising order, a NumPy array.
+
+    As in NetworkX, only the lower triangle of the dense matrix is read, so for a directed graph
+    these are not the eigenvalues of its Laplacian.
+    """
+    from scipy.linalg import eigvalsh
+
+    G = as_graph(G)
+    return eigvalsh(gb_io.to_scipy_sparse(laplacian_matrix(G, is_weighted=is_weighted)).toarray())

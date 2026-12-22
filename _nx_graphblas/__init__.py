@@ -185,6 +185,7 @@ _functions = (
     "kosaraju_strongly_connected_components",
     "laplacian_centrality",
     "laplacian_matrix",
+    "laplacian_spectrum",
     "latapy_clustering",
     "local_bridges",
     "local_efficiency",
