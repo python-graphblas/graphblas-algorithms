@@ -51,8 +51,22 @@ class Graph:
     __networkx_backend__ = "graphblas"
     graph_attr_dict_factory = dict
 
-    def __init__(self, incoming_graph_data=None, *, key_to_id=None, weight=_utils.AUTO, **attr):
-        """Wrap a square adjacency Matrix, without copying it.
+    def __init__(
+        self,
+        incoming_graph_data=None,
+        *,
+        key_to_id=None,
+        id_to_key=None,
+        weight=_utils.AUTO,
+        **attr,
+    ):
+        """Wrap a square adjacency Matrix, without copying it: `A[i, j]` is the edge i -> j.
+
+        The Matrix of an undirected graph must be symmetric, which is not checked. `from_coo`
+        takes each edge in one direction.
+
+        `id_to_key` lists the nodes' labels in row order, and `key_to_id` maps each label to its
+        row; give either. With neither, a node's label is its row number.
 
         What is computed from the Matrix is kept for later calls, so call `clear_cache` after
         changing its entries. Do not change its size.
@@ -75,10 +89,7 @@ class Graph:
 
         # Graphblas-specific properties
         self._A, self._weight = _utils.edge_values(A, weight)
-        if key_to_id is None:
-            key_to_id = {i: i for i in range(A.nrows)}
-        self._key_to_id = key_to_id
-        self._id_to_key = None
+        self._key_to_id, self._id_to_key = _utils.label_rows(A.nrows, key_to_id, id_to_key)
         self._node_attrs = {}  # {attribute: {node: value}}
         self._cache = {}
 
@@ -101,6 +112,7 @@ class Graph:
         self._cache = {}
 
     from_networkx = classmethod(_utils.from_networkx)
+    from_coo = classmethod(_utils.from_coo)
     id_to_key = property(_utils.id_to_key)
     get_property = _utils.get_property
     get_properties = _utils.get_properties
