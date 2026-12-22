@@ -60,6 +60,7 @@ def test_rewire_leaves_out_weights_and_self_loops():
         (nx.path_graph(5), 7),
         (nx.complement(nx.path_graph(5)), 7),
         (nx.cycle_graph(5), 12),
+        (nx.disjoint_union(nx.cycle_graph(4), nx.empty_graph(1)), 3),
     ],
 )
 def test_rewire_makes_each_graph_equally_often(G, number):
@@ -69,6 +70,11 @@ def test_rewire_makes_each_graph_equally_often(G, number):
     assert len(seen) == number
     chi2 = sum((count - 50) ** 2 / 50 for count in seen.values())
     assert chi2 < number - 1 + 4 * (2 * (number - 1)) ** 0.5
+
+
+def test_rewire_refuses_a_negative_number_of_rounds():
+    with pytest.raises(ValueError, match="negative"):
+        ga.rewire(ga.Graph.from_networkx(nx.path_graph(4)), -1)
 
 
 def test_rewire_refuses_a_directed_graph():

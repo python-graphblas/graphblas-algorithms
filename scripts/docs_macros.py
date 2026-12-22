@@ -74,6 +74,7 @@ REFERENCE = {
         "operators": "Operators",
         "generators": "Subgraphs",
         "contraction": "Contraction",
+        "swap": "Random graphs",
         "isolate": "Isolates",
         "selfloops": "Self-loops",
         "reciprocity": "Reciprocity",

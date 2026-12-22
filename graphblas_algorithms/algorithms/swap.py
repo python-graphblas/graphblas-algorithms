@@ -16,8 +16,10 @@ def rewire(G, rounds=100, *, seed=None):
 
     In each round every edge is paired with another, and most pairs swap ends: `u-v` and `x-y`
     become `u-x` and `v-y`, unless that makes a self-loop or an edge that is there already. Given
-    enough rounds, every graph with these degrees is equally likely. The default is enough for any
-    graph measured; 10 were enough for sparse ones without large hubs.
+    enough rounds, every graph with these degrees is equally likely. The default was enough for the
+    graphs measured, and 10 for sparse ones without large hubs. Only where the degrees leave little
+    choice, as with a core that is tied to nearly every node, did it take 1000.
+    `nx.double_edge_swap` makes such a graph one swap at a time.
 
     Parameters
     ----------
@@ -33,6 +35,8 @@ def rewire(G, rounds=100, *, seed=None):
         With the labels of `G`, without weights and without self-loops.
     """
     G = as_undirected_graph(G, values=False)
+    if rounds < 0:
+        raise ValueError(f"rounds must not be negative; got {rounds}")
     n = len(G)
     rows, cols, _ = G.get_property("U-").to_coo(values=False)
     # To swap in a graph is to swap in its complement, and the fewer edges, the fewer swaps fail
@@ -44,7 +48,7 @@ def rewire(G, rounds=100, *, seed=None):
         rows, cols = _complement(rows, cols, n)
     rows, cols = np.concatenate([rows, cols]), np.concatenate([cols, rows])
     A = Matrix.from_coo(rows, cols, True, nrows=n, ncols=n)
-    return Graph(A, key_to_id=G._key_to_id, weight=None)
+    return Graph._of(A, None, G._key_to_id)
 
 
 def _complement(rows, cols, n):
@@ -78,9 +82,13 @@ def _swap_edges(rows, cols, rounds, rng):
         x, y = np.where(turned, y, x), np.where(turned, x, y)
         new_first = np.minimum(u, x) << half | np.maximum(u, x)
         new_second = np.minimum(v, y) << half | np.maximum(v, y)
+        # Some pairs sit out, so that any one swap can happen alone and every graph be reached. Such
+        # a pair proposes the edges it has. They are then there twice, which rules out its swap
+        # below, and it keeps no other pair from a new edge.
+        np.copyto(new_first, first, where=coins < 2)
+        np.copyto(new_second, second, where=coins < 2)
         swap = np.ones(k + 1, bool)
-        # Some pairs sit out, so that any one swap can happen alone and every graph be reached
-        swap[:k] = (coins > 1) & (u != x) & (v != y)
+        swap[:k] = (u != x) & (v != y)
         # To find equal edges with one sort, which also says whose they are, the low bits of each
         # hash give way to the pair's number. Two edges may hash alike; the next round has another
         # multiplier.
