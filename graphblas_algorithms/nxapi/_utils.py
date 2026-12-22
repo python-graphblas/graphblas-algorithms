@@ -71,6 +71,20 @@ def can_run(hook):
     return decorator
 
 
+def should_run(hook):
+    """Give the decorated wrapper `hook` as its rule in `Dispatcher.should_run`.
+
+    `hook(bound)` gets the arguments as `can_run`'s hook does. It returns why a conversion would
+    cost more than it saves, which leaves the call to NetworkX, or None to serve it.
+    """
+
+    def decorator(func):
+        func._should_run = hook
+        return func
+
+    return decorator
+
+
 def unsupported(*parameters):
     """Decline a call that gives any of `parameters` a value other than None.
 
@@ -96,6 +110,16 @@ def unsupported(*parameters):
         return can_run(hook)(inner)
 
     return decorator
+
+
+def only_degrees(bound):
+    """The `should_run` rule of a function that reads nothing but the nodes' degrees."""
+    return "NetworkX has the degrees at hand, as the lengths of dicts"
+
+
+def often_stops_early(bound):
+    """The `should_run` rule of a question to which NetworkX soon finds that the answer is no."""
+    return "NetworkX reads each edge about once, and few of them where the answer is no"
 
 
 def check_nodelist(G, nodelist, *, null_graph=True):

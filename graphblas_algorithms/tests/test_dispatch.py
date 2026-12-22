@@ -384,3 +384,25 @@ def test_a_weighted_reverse_is_served_where_networkx_hands_over_the_weights():
     served = Dispatcher.can_run("reverse", (G,), {}) is True
     assert served == bool(_registered_algorithms["reverse"].preserve_edge_attrs)
     assert Dispatcher.can_run("reverse", (nx.DiGraph([(0, 1)]),), {}) is True
+
+
+def test_should_run_leaves_only_the_conversions_networkx_would_make(backend_priority, monkeypatch):
+    """`degree_centrality` and `is_eulerian` are not worth one; a backend graph needs none."""
+    converted = []
+    convert = Dispatcher.convert_from_nx
+
+    def convert_from_nx(graph, *args, **kwargs):
+        converted.append(graph)
+        return convert(graph, *args, **kwargs)
+
+    monkeypatch.setattr(Dispatcher, "convert_from_nx", staticmethod(convert_from_nx))
+    G = nx.path_graph(4)
+    expected = nx.degree_centrality(G)
+    with backend_priority("algos"):
+        assert type(nx.degree_centrality(G)) is dict
+        assert not nx.is_eulerian(G)
+        assert converted == []
+        nx.triangles(G)
+        assert converted == [G]
+    assert nx.degree_centrality(Graph.from_networkx(G)) == expected
+    assert nx.degree_centrality(G, backend="graphblas") == expected
