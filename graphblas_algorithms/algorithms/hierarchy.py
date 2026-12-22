@@ -1,0 +1,20 @@
+from ._helpers import checked_sum_type
+from .components._labels import strong_component_labels
+from .exceptions import EmptyGraphError
+
+__all__ = ["flow_hierarchy"]
+
+
+def flow_hierarchy(G):
+    """The share of the edges' total weight on edges that lie on no cycle, from 0 to 1.
+
+    An edge lies on a cycle when its ends are in the same strongly connected component. Raises
+    ZeroDivisionError if the weights sum to 0.
+    """
+    rows, cols, weights = G._A.to_coo()
+    if len(weights) == 0:
+        raise EmptyGraphError("flow_hierarchy not applicable to empty graphs")
+    weights = weights.astype(checked_sum_type(G, "sum").np_type)
+    labels = strong_component_labels(G._A)
+    on_cycle = weights[labels[rows] == labels[cols]].sum()
+    return 1 - on_cycle.item() / weights.sum().item()

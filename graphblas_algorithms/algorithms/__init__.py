@@ -9,11 +9,13 @@ from .core import *
 from .cuts import *
 from .cycles import *
 from .dag import *
+from .detours import *
 from .distance_measures import *
 from .distance_regular import *
 from .dominating import *
 from .efficiency_measures import *
 from .euler import *
+from .hierarchy import *
 from .isolate import *
 from .isomorphism import *
 from .link_analysis import *
