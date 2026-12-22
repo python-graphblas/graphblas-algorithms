@@ -24,7 +24,7 @@ def _ties(G, mask):
     A tie is the weight between two nodes in both directions. The rows of a node whose only tie is
     to itself, and of one not in `mask`, are left out of the last matrix.
     """
-    A = G._A if G._weight is not None else unary.one(G._A).new()
+    A = G._A
     if G.is_directed():
         ties = binary.plus[dtypes.FP64](A | A.T).new()
     else:

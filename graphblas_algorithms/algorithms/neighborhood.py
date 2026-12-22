@@ -3,9 +3,11 @@ from operator import index
 import graphblas as gb
 import numpy as np
 from graphblas import Matrix, Vector, agg, binary, dtypes, select, unary
+from graphblas.core.matrix import TransposedMatrix
 from graphblas.core.utils import output_type
 from graphblas.semiring import plus_pair, plus_second, plus_times
 
+from ..classes._utils import IdLabels
 from ._helpers import as_graph, check_real
 
 __all__ = ["node_similarity"]
@@ -23,7 +25,7 @@ _SHARE = {
 _METHODS = ["jaccard", "overlap", "cosine", "shared", *_SHARE]
 
 
-def node_similarity(G, method="jaccard", *, top_k=None):
+def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
     """How alike the neighbors of each two nodes are.
 
     Parameters
@@ -47,13 +49,16 @@ def node_similarity(G, method="jaccard", *, top_k=None):
         Keep the `top_k` most similar nodes of each node, or all if there are fewer; of equals,
         those of smallest row number. By default every similar pair is kept, which can be nearly
         every pair where some node is a neighbor of most.
+    nodes : list of nodes, optional
+        Compare only these with every node, which is much faster if they are few. By default all.
 
     Returns
     -------
     Matrix
-        A row and a column for each row of `G`, and an entry for each two nodes that share a
-        neighbor; a missing entry is 0. The diagonal is left out. Symmetric, unless `top_k` is
-        given. The values are integers for "shared" and floats otherwise.
+        A row and a column for each node of `G`; with `nodes`, only the rows, row `i` for
+        `nodes[i]`. An entry for each two nodes that share a neighbor; a missing entry is 0, and
+        that of a node and itself is left out. The values are integers for "shared" and floats
+        otherwise. For row `i` by name, use `G.vector_to_nodemap(S[i, :].new())`.
 
     Notes
     -----
@@ -64,19 +69,21 @@ def node_similarity(G, method="jaccard", *, top_k=None):
         raise ValueError(f"method must be one of {', '.join(_METHODS)}; got {method!r}")
     if top_k is not None and index(top_k) < 1:
         raise ValueError(f"top_k must be at least 1; got {top_k}")
+    if isinstance(G, TransposedMatrix):
+        G = G.new()
     if output_type(G) is Matrix:
         # As in a graph, bools only say which entries exist
         B = unary.one[int](G).new() if G.dtype == dtypes.BOOL else G
         BT = B.T.new()
+        key_to_id = IdLabels(B.nrows)
     else:
         G = as_graph(G, values=method == "cosine")
         B = G._A
         BT = G.get_property("AT")
+        key_to_id = G._key_to_id
     n = B.nrows
     sizes = _count_rows(B)
     degrees = _count_rows(BT)
-    # Row i is compared with one row for each node that shares each of its neighbors.
-    pairs = plus_second[int](B @ degrees).new()
     if method == "cosine":
         check_real(B, "The weights")
         B = B.dup(float)
@@ -93,15 +100,24 @@ def node_similarity(G, method="jaccard", *, top_k=None):
     else:
         semiring = plus_pair[int]
 
+    row_sizes = sizes
+    ids = np.arange(n)
+    if nodes is not None:
+        ids = np.array([key_to_id[node] for node in nodes], int)
+        B = B[ids, :].new()
+        row_sizes = sizes[ids].new()
+    itself = Matrix.from_coo(np.arange(len(ids)), ids, True, nrows=len(ids), ncols=n)
+    # A row is compared with one row for each node that shares each of its neighbors.
+    pairs = plus_second[int](B @ degrees).new()
     chunks = []
     for start, stop in _chunks(np.minimum(pairs.to_dense(0), n)):
-        C = semiring(B[start:stop, :].new() @ BT).new()
-        C = select.offdiag(C, start).new()
+        not_itself = ~itself[start:stop, :].new().S
+        C = semiring(B[start:stop, :].new() @ BT).new(mask=not_itself)
         if method in {"jaccard", "overlap"}:
-            C = _relative(C, sizes[start:stop].new(), sizes, method)
+            C = _relative(C, row_sizes[start:stop].new(), sizes, method)
         chunks.append(C if top_k is None else _largest(C, top_k))
     if not chunks:
-        return Matrix(int if method == "shared" else float, n, n)
+        return Matrix(int if method == "shared" else float, len(ids), n)
     return gb.ss.concat([[C] for C in chunks], name="node_similarity")
 
 

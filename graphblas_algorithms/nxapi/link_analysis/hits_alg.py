@@ -2,6 +2,7 @@ from graphblas import Vector
 from graphblas.io import to_scipy_sparse
 
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms._helpers import TotalChange
 from graphblas_algorithms.classes.digraph import to_graph
 
 from ..exception import NetworkXError, PowerIterationFailedConvergence
@@ -25,7 +26,9 @@ def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True, *, method="p
     if x is not None and x.reduce().get(0) == 0:
         raise NetworkXError("nstart values must not sum to zero")
     try:
-        h, a = algorithms.hits(G, max_iter=max_iter, tol=tol, nstart=x, normalized=normalized)
+        h, a = algorithms.hits(
+            G, max_iter=max_iter, tol=TotalChange(tol), nstart=x, normalized=normalized
+        )
     except algorithms.exceptions.ConvergenceFailure as e:
         raise PowerIterationFailedConvergence(e.iterations) from e
     return G.vector_to_nodemap(h, fill_value=0.0), G.vector_to_nodemap(a, fill_value=0.0)

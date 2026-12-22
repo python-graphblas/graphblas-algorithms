@@ -12,7 +12,13 @@ from ..components._labels import component_numbers, strong_component_labels, wea
 from ..exceptions import NoPath, Unbounded
 from ._hop_counts import equal_weight
 from ._parents import find_parents, in_tree_order
-from .unweighted import bidirectional_shortest_path, follow, paths_in_trees
+from .unweighted import (
+    bidirectional_shortest_path,
+    by_nearest,
+    follow,
+    paths_in_trees,
+    predecessor,
+)
 
 __all__ = [
     "all_pairs_lengths_and_paths",
@@ -23,6 +29,7 @@ __all__ = [
     "lengths_and_paths",
     "multi_source_bellman_ford_path_length",
     "negative_edge_cycle",
+    "predecessor_and_length",
     "single_source_bellman_ford_path_length",
 ]
 
@@ -460,6 +467,32 @@ def length_and_path(G, sources, target, *, cutoff=None):
     return length, G.list_to_keys(reversed(ids))
 
 
+def predecessor_and_length(G, source, *, cutoff=None):
+    """`(predecessors, length)`, dicts by node in order of length from `source`, by weight.
+
+    The predecessors of a node are all the nodes before it on a shortest path from `source`. With
+    edges of weight 0 they can go round in a cycle. `cutoff` is the greatest length to give.
+    """
+    G = without_nan(G)
+    if (weight := equal_weight(G)) is not None:
+        most = _most_edges(_limit(cutoff), weight, len(G))
+        preds, levels = predecessor(G, source, most)
+        return preds, {node: level * weight for node, level in levels.items()}
+    src_id = G._key_to_id[source]
+    lengths, parents = _search(G, np.array([src_id]), cutoff)
+    reached = parents >= 0
+    if cutoff is not None:
+        reached &= ~(lengths > cutoff)
+    tails, heads, weights = G._A.to_coo()
+    if weights.dtype.kind != "f":
+        weights = weights.astype(np.int64)
+    keep = reached[tails] & reached[heads]
+    keep &= lengths[tails] + weights == lengths[heads]
+    reached[src_id] = True
+    ids = np.flatnonzero(reached)
+    return by_nearest(G, ids, lengths[ids], tails[keep], heads[keep])
+
+
 def bellman_ford_path(G, source, target):
     """A shortest path from `source` to `target`, as a list of nodes. Raises NoPath if none."""
     G = without_nan(G)
@@ -472,7 +505,8 @@ def _search(G, src_ids, cutoff=None, *, target=None):
     """Each node's length from the nearest of `src_ids`, and its parent, as `find_parents` has it.
 
     With negative weights there are lengths over `cutoff`, as a path may come back under it. With
-    `target`, only the length and the parents on the path to that id are sure to be there.
+    `target`, only the length and the parents on the path to that id are sure to be there. Unless
+    all weights are equal, a length is to the last bit the sum of weights in its own dtype.
     """
     cutoff = _limit(cutoff)
     dtype = _numpy_dtype(G)
@@ -511,7 +545,8 @@ def _from_dijkstra(lengths, parents, src_ids, dtype):
     parents = parents.astype(np.int64)
     parents[src_ids] = src_ids
     lengths[parents < 0] = 0  # not inf, which has no integer
-    return lengths.astype(dtype), parents
+    # Not cut to FP32, in which adding an edge could then miss the next length
+    return lengths if dtype.kind == "f" else lengths.astype(dtype), parents
 
 
 def _paths_from(names, src_ids, lengths, parents, cutoff):
