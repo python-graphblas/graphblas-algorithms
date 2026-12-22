@@ -244,6 +244,12 @@ class Dispatcher:
                 for name in ["_using_nodes_kwarg", "_weighted_using_nodes_kwarg"]
             },
         }
+        for case in ["None-None-7.21", "None-weight-25.45"]:
+            name = f"test_non_randomness[{case}]"
+            xfail[name, frozenset({"test_non_randomness.py"})] = (
+                "depends on how many communities label_propagation_communities finds, which with "
+                "NetworkX too changes with the order of the nodes"
+            )
         if nx.__version__.startswith("3.6"):
             xfail[key("test_distance_measures.py:TestDistance.test_eccentricity")] = (
                 "raises on the null graph, as NetworkX 3.7 does"
@@ -252,10 +258,10 @@ class Dispatcher:
                 xfail[key(f"test_mis.py:{name}")] = "returns a set, as NetworkX 3.7 does"
         for item in items:
             kset = set(item.keywords)
-            # `test_foo[bar]` is marked by an entry naming `test_foo`.
-            base_name = item.name.split("[")[0]
+            # `test_foo[bar]` is marked by an entry naming it or `test_foo`.
+            names = {item.name, item.name.split("[")[0]}
             for (test_name, keywords), reason in xfail.items():
-                if base_name == test_name and keywords.issubset(kset):
+                if test_name in names and keywords.issubset(kset):
                     item.add_marker(pytest.mark.xfail(reason=reason))
 
 
