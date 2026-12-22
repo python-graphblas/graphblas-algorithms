@@ -214,6 +214,19 @@ def list_to_ids(self, nodes):
     return np.fromiter((key_to_id[key] for key in nodes), np.uint64)
 
 
+def keys_by_id(self):
+    """The nodes in an object array, each at its id: `keys[ids]` is faster than a dict lookup."""
+
+    def compute():
+        key_to_id = self._key_to_id
+        n = len(key_to_id)
+        keys = np.empty(n, object)
+        keys[np.fromiter(key_to_id.values(), np.int64, n)] = np.fromiter(key_to_id, object, n)
+        return keys
+
+    return self._cacheit("keys_by_id", compute)
+
+
 def list_to_keys(self, indices):
     if indices is None:
         return None
