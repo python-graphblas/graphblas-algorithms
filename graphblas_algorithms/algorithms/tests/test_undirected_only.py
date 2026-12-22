@@ -62,8 +62,11 @@ def test_undirected_only(name):
 
 
 def test_modularity_matrix_names_the_directed_one():
-    with pytest.raises(TypeError, match="there is directed_modularity_matrix"):
-        ga.modularity_matrix(DiGraph(Matrix.from_coo([0], [1], 1, nrows=2, ncols=2)))
+    A = Matrix.from_coo([0, 1], [1, 0], 1)
+    for G in [A, A.T, DiGraph(A)]:
+        with pytest.raises(TypeError, match="there is directed_modularity_matrix"):
+            ga.modularity_matrix(G)
+        assert ga.directed_modularity_matrix(G).isclose(ga.modularity_matrix(Graph(A)))
 
 
 def test_a_directed_graph_where_the_answer_has_a_meaning():

@@ -1,6 +1,6 @@
 from graphblas import Matrix, binary, monoid
 
-from ..algorithms._helpers import as_undirected_graph
+from ..algorithms._helpers import as_graph, as_undirected_graph
 from .laplacianmatrix import _laplacian_helper
 
 __all__ = ["directed_modularity_matrix", "modularity_matrix"]
@@ -43,6 +43,7 @@ def directed_modularity_matrix(
     incoming ones; a missing entry is 0. All are NaN if `k_out` adds up to 0. `nodelist` is as for
     `laplacian_matrix`.
     """
+    G = as_graph(G)
     k_out, A = _laplacian_helper(G, nodelist, is_weighted)
     k_in = A.reduce_columnwise(monoid.plus[k_out.dtype]).new(name="k_in")
     return _modularity_matrix(A, k_out, k_in, name)
