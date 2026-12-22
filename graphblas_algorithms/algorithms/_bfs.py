@@ -18,8 +18,10 @@ _FEW_NODES = 64
 _EDGES_COPIED = 2**16
 _NODES_COPIED = 2**12
 # SciPy searches much faster than that loop, but it needs a copy of the whole graph. In the time of
-# one node in the loop, it copies and searches this many nodes and edges.
+# one node in the loop, it copies and searches this many nodes and edges. Its calls take the time of
+# a few hundred nodes besides, so the loop always gets to find the first `_SCIPY_FROM`.
 _SCIPY_SEARCHES = 32
+_SCIPY_FROM = 512
 # Above this share of the nodes, each unreached node looks for a parent in the frontier ("pull"),
 # instead of each frontier node visiting its neighbors ("push").
 _PULL_SHARE = 0.02
@@ -141,7 +143,9 @@ def _walk_in_python(csrs, frontier, level, parent, depth, max_level, target, n_f
     """
     n = level.size
     size = n + sum(len(indices) for _, indices in csrs)
-    most = size // _SCIPY_SEARCHES if size < 2**31 else n  # SciPy's indices have 32 bits
+    most = max(size // _SCIPY_SEARCHES, _SCIPY_FROM)
+    if size >= 2**31:
+        most = n  # SciPy's indices have 32 bits
     seen = np.zeros(n, bool)
     seen[level.to_coo(values=False)[0]] = True
     seen = memoryview(seen)

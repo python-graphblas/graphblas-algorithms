@@ -13,7 +13,12 @@ WAYS = {
     "push": {"_FEW_NODES": 0, "_PULL_SHARE": 1},
     "pull": {"_FEW_NODES": 0, "_PULL_SHARE": 0},
     "python": {"_FEW_NODES": 10**9, "_FEW_EDGES": 10**9, "_SCIPY_SEARCHES": 1e-9},
-    "scipy": {"_FEW_NODES": 10**9, "_FEW_EDGES": 10**9, "_SCIPY_SEARCHES": 10**9},
+    "scipy": {
+        "_FEW_NODES": 10**9,
+        "_FEW_EDGES": 10**9,
+        "_SCIPY_SEARCHES": 10**9,
+        "_SCIPY_FROM": 0,
+    },
 }
 
 
