@@ -76,6 +76,9 @@ _ADDITIONAL_DOCS = {
     "all_pairs_shortest_path": _ONE_PATH,
     "articulation_points": _ORDER,
     "attracting_components": _ORDER,
+    "attribute_mixing_matrix": (
+        "Without ``mapping``, the values are in the order they first appear among the nodes."
+    ),
     "average_shortest_path_length": _NEGATIVE,
     "bellman_ford_path": _ONE_PATH,
     "bethe_hessian_matrix": _NO_WEIGHTED_NX,
@@ -93,6 +96,7 @@ _ADDITIONAL_DOCS = {
     "bridges": _ORDER,
     "center": _NEGATIVE,
     "closeness_centrality": _NEGATIVE,
+    "closeness_vitality": _NEGATIVE,
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
     "compose": _join(_EDGE_DATA, _BARE_EDGES),
     "condensation": "The components may be numbered in a different order from NetworkX's.",
@@ -145,6 +149,7 @@ _ADDITIONAL_DOCS = {
     "moral_graph": "NetworkX graphs with node or edge data are not supported.",
     "multi_source_dijkstra_path_length": _NEGATIVE,
     "newman_betweenness_centrality": _UNWEIGHTED,
+    "node_attribute_xy": _ORDER,
     "node_degree_xy": _ORDER,
     "node_redundancy": _LOOPS_IGNORED,
     "periphery": _NEGATIVE,
