@@ -8,9 +8,9 @@ on:
 permissions:
   contents: read
 
-# Cancel superseded runs of a PR; never cancel runs on main.
+# A newer push replaces the run in progress, on a pull request and on main alike.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -34,6 +34,13 @@ jobs:
           # NetworkX 3.7 requires Python 3.12, so "latest" would be 3.6.1 again.
           - python-version: "3.11"
             networkx-version: "latest"
+          # The floor is tested on the oldest and the middle Python; the rest get the newest release.
+          - python-version: "3.12"
+            networkx-version: "3.6.1"
+          - python-version: "3.14"
+            networkx-version: "3.6.1"
+          - python-version: "3.15"
+            networkx-version: "3.6.1"
         include:
           # Additional architectures, at one Python version to limit the cost.
           - os: macos-15-intel
@@ -51,8 +58,8 @@ jobs:
       - name: Setup mamba
         uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
         id: setup_mamba
-        # Setup takes up to about 16 minutes (Windows), but a hung one (macOS, 2026-12-02) held the
-        # job for 6 hours. Time out, then fall back to conda.
+        # Takes up to 16 minutes on Windows and has been seen to hang on macOS. Time out, then fall
+        # back to conda.
         timeout-minutes: 30
         continue-on-error: true
         with:
@@ -66,8 +73,7 @@ jobs:
       - name: Setup conda
         uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
         id: setup_conda
-        # A step stopped by its timeout reports outcome failure, and continue-on-error keeps the
-        # job going (checked in a probe run, 2026-12-03), so this fallback runs after a hang too.
+        # A timed-out step also has the outcome "failure".
         if: steps.setup_mamba.outcome == 'failure'
         timeout-minutes: 30
         continue-on-error: false
@@ -132,8 +138,8 @@ jobs:
       - name: Setup mamba
         uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
         id: setup_mamba
-        # Setup takes up to about 16 minutes (Windows), but a hung one (macOS, 2026-12-02) held the
-        # job for 6 hours. Time out, then fall back to conda.
+        # Takes up to 16 minutes on Windows and has been seen to hang on macOS. Time out, then fall
+        # back to conda.
         timeout-minutes: 30
         continue-on-error: true
         with:
@@ -146,8 +152,7 @@ jobs:
           activate-environment: graphblas
       - name: Setup conda
         uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
-        # A step stopped by its timeout reports outcome failure, and continue-on-error keeps the
-        # job going (checked in a probe run, 2026-12-03), so this fallback runs after a hang too.
+        # A timed-out step also has the outcome "failure".
         if: steps.setup_mamba.outcome == 'failure'
         timeout-minutes: 30
         continue-on-error: false
