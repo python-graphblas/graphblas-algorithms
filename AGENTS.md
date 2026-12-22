@@ -26,31 +26,30 @@ git add <new files> && pre-commit run --all-files # lint and format
 What goes wrong with them:
 
 - `-k` matches the names of NetworkX's test files, classes and functions, not the function you
-  changed. `-k average_neighbor_degree` selects nothing, and its tests are under `-k neighbor_degree`.
-  Look at the number passed, not only at the absence of failures.
+  changed. `-k average_neighbor_degree` selects nothing; its tests are under `-k neighbor_degree`.
+  Read the number passed.
 - A pass under `./run_nx_tests.sh` does not show that your code ran, because NetworkX answers the
   calls this backend declines. `nx.core_number(G, backend="graphblas")` raises `NotImplementedError`
-  instead. (`x` marks tests of functions we do not have.)
+  instead.
 - `pre-commit run --all-files` skips files git does not track, so add new files first. Most hooks
-  fix what they find and then report failure: run it again. The `no-commit-to-branch` hook always
-  fails on `main`.
-- In a git worktree, an editable install still points at the checkout it was made from. Check with
+  fix what they find and then report failure: run it again. One hook always fails on `main`.
+- With several checkouts or git worktrees, check which one you are testing:
   `python -c "import graphblas_algorithms as ga; print(ga.__file__)"`.
 
 ## Two layers
 
 - `graphblas_algorithms/algorithms/` holds the algorithms. They take a `Graph` or `DiGraph` of this
-  package, use node ids `0..n-1`, return GraphBLAS objects or Python scalars, and raise the
-  exceptions in `algorithms/exceptions.py` (add one if it is missing). They know nothing of NetworkX.
+  package, use node ids `0..n-1`, return GraphBLAS objects or Python scalars, and know nothing of
+  NetworkX.
 - `graphblas_algorithms/nxapi/` holds one wrapper per NetworkX function, with NetworkX's signature
   and in NetworkX's module path: `networkx/algorithms/regular.py` is `nxapi/regular.py`, and
-  `networkx/classes/function.py` would be `nxapi/classes/function.py`. A wrapper converts arguments
-  and results, and raises NetworkX's exceptions.
-- A public name in `nxapi/` must be one NetworkX dispatches. An algorithm NetworkX lacks lives in
-  `algorithms/` alone.
+  `networkx/classes/function.py` would be `nxapi/classes/function.py`. A wrapper converts arguments,
+  results and exceptions. A public name here must be one NetworkX dispatches.
 
-`import graphblas_algorithms` must not import `networkx`. Import it inside the function that needs
-it, or take exceptions from `nxapi/exception.py`, which lists each one twice.
+An algorithm NetworkX lacks lives in `algorithms/` alone. One it has goes in the matching file there,
+or in any file with a clear name.
+
+`import graphblas_algorithms` must not import `networkx`. Import it inside the function that needs it.
 
 ## Adding a NetworkX function
 
@@ -69,38 +68,43 @@ it, or take exceptions from `nxapi/exception.py`, which lists each one twice.
    `interface.py`, and `_nx_graphblas/__init__.py`. Never edit those blocks by hand.
 5. Add tests in `nxapi/tests/` that compare with NetworkX, on the inputs from step 1, on weighted
    graphs, and on node labels that are not `0..n-1`.
-6. If the function has a parameter NetworkX lacks, describe it in `_PARAM_DOCS` in
-   `_nx_graphblas/core.py`. If it behaves in a way NetworkX's docstring does not say, describe that in
-   `_ADDITIONAL_DOCS`. NetworkX shows this text to users.
+6. NetworkX shows its users two texts from `_nx_graphblas/core.py`: `_PARAM_DOCS`, for a parameter
+   NetworkX lacks, and `_ADDITIONAL_DOCS`, for behavior that visibly differs. Keep each to a
+   sentence or two.
 
-Useful in a wrapper:
+In a wrapper:
 
-- Start with `to_graph(G)`, or with `to_directed_graph(G)` or `to_undirected_graph(G)` after refusing
-  the other kind as NetworkX does. Pass `weight=weight` if the function reads weights; without it
-  every value in the matrix is 1.
-- If NetworkX's function is a generator, so is the wrapper: its errors come when it is first read.
+- Start with `to_graph(G)`, `to_directed_graph(G)` or `to_undirected_graph(G)`. Pass `weight=weight`
+  if the function reads weights; without it every value in the matrix is 1.
+- The last two raise a bare `TypeError` for the wrong kind of graph. Refuse it first as NetworkX does,
+  usually with the same `@not_implemented_for("directed")`, from `graphblas_algorithms.utils`.
 - For a `nodes` argument, `nbunch_keys` in `nxapi/_utils.py` follows NetworkX's rules, and
   `G.list_to_mask(keys)` makes the mask.
 - Finish with `G.vector_to_nodemap(v, fill_value=0)`, plus `mask=` for a subset, or a sibling. Return
   Python numbers, never NumPy scalars or GraphBLAS objects.
+- An algorithm raises an exception from `algorithms/exceptions.py`, and the wrapper turns it into
+  NetworkX's, imported from `nxapi/exception.py`. Add what is missing; the second file lists each
+  name twice, once for when NetworkX is not installed.
+- If NetworkX's function is a generator, so is the wrapper: its errors come when it is first read.
 
 ## What a correct answer is
 
-- Integers, booleans, sets, partitions and the validity of paths match NetworkX exactly. So do the
-  exceptions NetworkX raises on purpose; where it fails by accident, any clear error will do. If
+- Integers, booleans, sets, partitions and the validity of paths match NetworkX exactly. If
   NetworkX's answer is wrong or overflows, return the true one and say so in the pull request.
+- Raise the exception type NetworkX raises, wherever a caller could meet it. Do not imitate errors it
+  raises by accident.
 - Floats match within a tolerance: compare with `pytest.approx`. Do not slow the code down to
   reproduce NetworkX's rounding.
 - Where several answers are valid (order, tie-breaks, which BFS tree), return any valid one, and
-  test that it is valid. Do not imitate NetworkX's order. Do honor `nodelist=`, `seed=` and the like.
-- If one of NetworkX's own tests fails and our answer is right by these rules, do not bend the code to
-  it. Add the test to `xfail` in `on_start_tests` in `interface.py` with the reason, and point it out
-  in the pull request.
+  test that it is valid. Do honor `nodelist=`, `seed=` and the like.
+- One of NetworkX's own tests may expect a wrong value, or something a converted graph cannot show,
+  such as a change made while iterating. Only then add it to `xfail` in `on_start_tests` in
+  `interface.py`, with the reason, and point it out in the pull request.
 
 ## Backend graphs come first
 
 The user to design for already holds one of our graphs and passes it to NetworkX. Test that call
-too, with the class and the weight spelled out, because neither mistake raises:
+too, with the class and the weight spelled out, because leaving out the weight raises no error:
 
 ```python
 import graphblas_algorithms as ga
@@ -111,34 +115,39 @@ nx.pagerank(cls.from_networkx(G, weight="weight"))
 
 - By default NetworkX does not convert such a graph back, so a call we decline raises
   `NotImplementedError`. Decline only what the backend cannot compute, with the `@can_run(...)` hook
-  from `nxapi/_utils.py` (`nxapi/cluster.py` has examples). A function that is correct but slower than
-  NetworkX on some graphs is still welcome; say which graphs in the pull request.
+  from `nxapi/_utils.py` (`nxapi/cluster.py` has examples).
+- A correct function that is slower than NetworkX on some graphs is still welcome. Say which graphs.
+  Speed is never a reason for `can_run` to decline.
 - Leave conversion from NetworkX out of benchmarks. Results may be lazy, so time reading them too,
   for example with `dict(result)`.
 
 ## Graph properties
 
 `G.get_property(name)` computes a property once and caches it. A trailing `+` includes self-loops and
-`-` leaves them out.
+`-` leaves them out. A node whose value would be 0 has no entry.
 
-- Both classes: `"AT"` (the transpose), `"offdiag"`, `"diag"`, `"has_self_edges"`, `"row_degrees+"`,
-  `"column_degrees+"`, and others in `classes/graph.py` and `classes/digraph.py`.
-- `Graph` only: `"degrees+"`. `DiGraph` only: `"total_degrees+"`, which is NetworkX's `degree`; its row
-  degrees are `out_degree` and its column degrees `in_degree`.
-- An undirected matrix stores an edge twice and a self-loop once, while NetworkX counts a self-loop as
-  degree 2. For NetworkX's degree of a `Graph`, use `undirected_degrees` from
-  `algorithms/_helpers.py`. A sum of weights needs the diagonal added in the same way.
+| NetworkX             | `DiGraph`               | `Graph`                                           |
+| -------------------- | ----------------------- | ------------------------------------------------- |
+| `degree`             | `"total_degrees+"`      | `undirected_degrees(G)`, `algorithms/_helpers.py` |
+| `out_degree`         | `"row_degrees+"`        |                                                   |
+| `in_degree`          | `"column_degrees+"`     |                                                   |
+| `degree(weight=...)` | the sum of the next two | `"plus_rowwise+"` plus `"diag"`                   |
+| `out_degree(weight)` | `"plus_rowwise+"`       |                                                   |
+| `in_degree(weight)`  | `"plus_columnwise+"`    |                                                   |
+
+The two `Graph` rows differ because an undirected matrix stores an edge twice and a self-loop once,
+while NetworkX counts a self-loop twice: `"degrees+"` counts it once. Also useful: `"AT"` (the
+transpose), `"offdiag"`, `"diag"`, `"has_self_edges"`; the rest are in `classes/graph.py` and
+`classes/digraph.py`.
 
 Never modify a property, or `G._A`, in place: the first is cached, and the second may be the caller's
 own matrix. Use `.dup()`.
 
 ## GraphBLAS mistakes that raise no error
 
-- A missing entry is not zero. `v == 0` tests only the entries that exist, and a node with no edges
-  has no entry in a degree vector.
-- `v | w` is the union of the entries and `v & w` the intersection; `v + w` is a union too, and
-  `v * w` an intersection. In `binary.minus(v | w)` an entry only in `w` keeps its sign; `v - w`
-  negates it.
+- A missing entry is not zero. `v == 0` tests only the entries that exist.
+- `v | w` is the union of the entries and `v & w` the intersection. In `binary.minus(v | w)` an entry
+  only in `w` keeps its sign; `v - w` negates it.
 - `w(mask) << expr` keeps what `w` had outside the mask; `w(mask, replace=True) << expr` drops it. A
   BFS frontier needs `replace`.
 - Integers wrap silently, small types sooner. Do sums and products of weights or counts in floats, or
@@ -148,22 +157,18 @@ own matrix. Use `.dup()`.
 - In a loop, update with an accumulator, `x(binary.minus) << delta`, whose cost follows `delta`. A
   masked `x(mask) << x - delta` costs the size of `x` every time.
 
-## Style
+## Style, commits and pull requests
 
-- Comments say why, in a few words, for a reader who has not seen the change being made. No comment
-  that restates the code, no history, no banners.
-- Add a guard only for an input someone will really pass. Shorter code is better code here.
+- Comments say why, in a few words, for a reader who has not seen the change being made. Add a guard
+  only for an input someone will really pass. Shorter code is better code here.
 - Plain ASCII punctuation. The linter refuses em-dashes and `--`.
-
-## Commits and pull requests
-
 - A commit subject is under 72 characters and names the change, like `Add number_of_selfloops`. The
   body says why in a few lines. Do not add yourself as a co-author.
 - Open a pull request or issue, or post a comment, only when the person you work for has read the
   text and told you to post it.
-- One topic per pull request, with [our template](.github/PULL_REQUEST_TEMPLATE.md). Say what changed
-  and why, name the commands you ran, and say in one line which tool helped. Do not claim a test or a speedup you did not run. For a speedup, give the graph,
-  its size and the timings.
+- One topic per pull request, described with
+  [our template](.github/PULL_REQUEST_TEMPLATE.md). Name the commands you ran, and do not claim a test
+  or a speedup you did not run. For a speedup, give the graph, its size and the timings.
 - Ask before adding a dependency, changing a public name, or reformatting code you did not change.
 - Do not copy code from GPL or LGPL projects such as igraph and graph-tool. NetworkX and LAGraph have
   BSD licenses: port from them with credit.

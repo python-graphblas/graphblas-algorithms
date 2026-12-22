@@ -4,7 +4,7 @@ Thank you for being here. Bug reports, questions, algorithm requests, documentat
 code are all welcome, and you do not need to know GraphBLAS to start. We are a small project, so a
 reply can take a while. If a week or two goes by, please leave a comment to remind us.
 
-Everyone taking part is asked to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+Everyone taking part is asked to follow our [Code of Conduct](https://github.com/python-graphblas/graphblas-algorithms/blob/main/CODE_OF_CONDUCT.md).
 
 ## Questions, bugs and ideas
 
@@ -28,9 +28,9 @@ git switch -c my-change
 python -m pytest
 ```
 
-If you prefer conda, [environment.yml](environment.yml) says how to use it.
+If you prefer conda, [environment.yml](https://github.com/python-graphblas/graphblas-algorithms/blob/main/environment.yml) says how to use it.
 
-[AGENTS.md](AGENTS.md) is written for coding agents, but it is also our shortest developer guide: the
+[AGENTS.md](https://github.com/python-graphblas/graphblas-algorithms/blob/main/AGENTS.md) is written for coding agents, but it is also our shortest developer guide: the
 commands, how to add an algorithm step by step, and the GraphBLAS mistakes everyone makes once.
 
 Small fixes can go straight to a pull request. For a new dependency, a change to public names, or a
@@ -58,7 +58,7 @@ We merge by squashing, so there is no need to tidy your commits.
 
 **You are welcome to use AI coding agents here, and we encourage it.** GraphBLAS code is short but
 unusual, and a good agent with a careful person can do real work in this repository. That is why
-[AGENTS.md](AGENTS.md) exists: most agents read it on their own, and if yours does not, point it there.
+[AGENTS.md](https://github.com/python-graphblas/graphblas-algorithms/blob/main/AGENTS.md) exists: most agents read it on their own, and if yours does not, point it there.
 
 What we ask in return is what makes review possible:
 
@@ -75,7 +75,7 @@ What we ask in return is what makes review possible:
   do not send bulk changes, reports nobody has checked, or pull requests that an agent opens on its own.
   We may close those without a detailed review.
 - **Be sure we may use the code.** Contributions are under this project's
-  [Apache 2.0 license](LICENSE). Agents can reproduce code they have seen, so take care with
+  [Apache 2.0 license](https://github.com/python-graphblas/graphblas-algorithms/blob/main/LICENSE). Agents can reproduce code they have seen, so take care with
   well-known algorithms: do not copy from GPL or LGPL projects such as igraph and graph-tool. Code from
   BSD projects such as NetworkX and LAGraph is fine with credit.
 
