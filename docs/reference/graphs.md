@@ -21,6 +21,21 @@ for `ga.DiGraph`, where `source` and `target` are row numbers.
 
 Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 
+## From edges between names
+
+`ga.Graph.from_edges(source, target, values=None, *, nodes=None, dup_op=None)`, and the same for
+`ga.DiGraph`, where `source` and `target` are names, or ids that are not row numbers.
+
+- `nodes` lists every node, in the order of the rows. Without it, the nodes are those that have an edge,
+  in the order they first appear.
+- `values` and `dup_op` are as for `from_coo`.
+
+```pycon
+>>> U = ga.Graph.from_edges(["ann", "bob"], ["bob", "cat"], nodes=["ann", "bob", "cat", "dan"])
+>>> U.number_of_nodes(), U.number_of_edges()
+(4, 2)
+```
+
 ## From a matrix
 
 `ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=..., assume_symmetric=False)` wraps a square `Matrix` without copying it.

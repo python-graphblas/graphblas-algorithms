@@ -1,5 +1,7 @@
 """Building a Graph or DiGraph from a Matrix or from arrays of edges, and its labels."""
 
+import sys
+
 import networkx as nx
 import numpy as np
 import pytest
@@ -224,6 +226,36 @@ def test_graphs_made_of_a_symmetric_one_are_not_checked_again(monkeypatch):
     assert DiGraph.from_networkx(nx.DiGraph(G)).to_undirected().to_networkx().size() == 3
 
 
+@pytest.fixture(params=["with pandas", "without pandas"])
+def numbering(request, monkeypatch):
+    """`from_edges` numbers labels with pandas if the caller has it loaded."""
+    if request.param == "with pandas":
+        pytest.importorskip("pandas")
+    else:
+        monkeypatch.delitem(sys.modules, "pandas", raising=False)
+
+
+@pytest.mark.usefixtures("numbering")
+@pytest.mark.parametrize(
+    "labels",
+    [
+        [3, 1, 3, 2, 1, 0],
+        np.array([10**12, 7, 7, 3, 10**12, 5]),
+        np.array(["b", "a", "b", "ccc", "a", "d"]),
+        [1, "a", 1.0, (0, 1), "b", True],
+        [0.5, float("inf"), 0.5, -1.0, 2, 3],
+        ["a", b"a", frozenset([1]), 2**80, "a", 1j],
+    ],
+)
+def test_labels_are_numbered_as_a_dict_would(labels):
+    expected = list(dict.fromkeys(labels[k] for k in (0, 3, 1, 4, 2, 5)))
+    G = DiGraph.from_edges(labels[:3], labels[3:])
+    assert list(G) == expected
+    assert set(G.edges) == set(zip(labels[:3], labels[3:], strict=True))
+    assert not any(isinstance(node, np.generic) for node in G)
+
+
+@pytest.mark.usefixtures("numbering")
 @each_class
 def test_from_edges_numbers_the_labels_as_they_appear(cls):
     source, target = ["b", "a", "b", 7], ["a", "c", "a", "b"]
@@ -269,12 +301,13 @@ def test_from_edges_combines_an_edge_given_twice(cls):
     assert cls.from_edges("aa", "bb", [1, 2], dup_op=binary.plus).matrix[0, 1].new() == 3
 
 
+@pytest.mark.usefixtures("numbering")
 @each_class
 @pytest.mark.parametrize("missing", [None, NAN, np.datetime64("NaT")])
 def test_from_edges_refuses_a_missing_label(cls, missing):
     with pytest.raises(ValueError, match="target has no label at position 1"):
         cls.from_edges(["a", "b"], ["b", missing])
-    with pytest.raises(ValueError, match="nodes has no label at position 2"):
+    with pytest.raises(ValueError, match="nodes has a missing value"):
         cls.from_edges(["a"], ["b"], nodes=["a", "b", missing])
     with pytest.raises(ValueError, match="2 sources and 1 targets"):
         cls.from_edges(["a", "b"], ["b"])
@@ -287,3 +320,35 @@ def test_from_edges_with_columns_of_a_dataframe():
     assert list(G.edges(data="weight")) == [("x", "y", 1.5), ("y", "z", 2.5)]
     with pytest.raises(ValueError, match="source has no label at position 1"):
         DiGraph.from_edges(pd.array(["a", pd.NA], dtype="string"), ["b", "c"])
+
+
+@each_class
+def test_labels_that_are_no_sequence_are_refused(cls):
+    pd = pytest.importorskip("pandas")
+    df = pd.DataFrame({"a": ["x"], "b": ["y"]})
+    for labels in [{"x": 0}, {"x"}]:
+        with pytest.raises(TypeError, match="source must be a sequence of labels"):
+            cls.from_edges(labels, ["y"])
+        with pytest.raises(TypeError, match="nodes must be a sequence of labels"):
+            cls.from_edges(["x"], ["x"], nodes=labels)
+    with pytest.raises(ValueError, match=r"target must have 1 dimension; got 2.*df\['name'\]"):
+        cls.from_edges(df["a"], df[["b"]])
+    with pytest.raises(TypeError, match="the labels of all nodes as `nodes`"):
+        cls.from_edges(["x"], ["y"], id_to_key=["x", "y"])
+
+
+@each_class
+@pytest.mark.parametrize("labels", [{0: "ada", 1: "bo"}, {"ada", "bo"}])
+def test_id_to_key_must_be_a_sequence(cls, labels):
+    with pytest.raises(TypeError, match="id_to_key must be a sequence of labels"):
+        cls.from_coo([0], [1], id_to_key=labels)
+    with pytest.raises(TypeError, match="id_to_key must be a sequence of labels"):
+        cls(Matrix(float, 2, 2), id_to_key=labels)
+
+
+@each_class
+def test_values_that_are_no_numbers_are_refused(cls):
+    for values in [["5"], "5", np.array(["2026-01-01"], "M8[D]"), [None]]:
+        with pytest.raises(TypeError, match="values of edges must be numbers"):
+            cls.from_coo([0], [1], values)
+    assert cls.from_coo([0], [1], np.array([5], object)).matrix.dtype == int

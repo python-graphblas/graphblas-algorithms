@@ -12,21 +12,15 @@ Say `edges.txt` has a line for each edge, with the names of its two ends. Who ha
 >>> import numpy as np
 >>> import graphblas_algorithms as ga
 >>> file = io.StringIO("ann bob\nbob cat\ndan bob\n")  # or "edges.txt"
->>> edges = np.loadtxt(file, dtype=str)
-```
-
-A graph wants numbers, so number the names. Then make the graph and call the algorithm:
-
-```pycon
->>> names, rows = np.unique(edges, return_inverse=True)
->>> source, target = rows.reshape(edges.shape).T
->>> G = ga.DiGraph.from_coo(source, target, id_to_key=names)
+>>> source, target = np.loadtxt(file, dtype=str).T
+>>> G = ga.DiGraph.from_edges(source, target)
 >>> ranks = ga.pagerank(G)
 ```
 
-`ranks` has a value for each node, in the order of `names`. The best two:
+`ranks` has a value for each node, in the order of `list(G)`. The best two:
 
 ```pycon
+>>> names = list(G)
 >>> ranks = ranks.to_dense()
 >>> for i in np.argsort(-ranks)[:2]:
 ...     print(names[i], round(ranks[i], 3))
@@ -34,7 +28,7 @@ cat 0.412
 bob 0.338
 ```
 
-If the nodes in your file are already numbered from 0, you need only these lines:
+If the nodes in your file are already numbered from 0, use `from_coo`, which is faster:
 
 ```pycon
 >>> file = io.StringIO("0 1\n1 2\n3 1\n")  # or "edges.txt"
@@ -42,8 +36,9 @@ If the nodes in your file are already numbered from 0, you need only these lines
 >>> ranks = ga.pagerank(ga.DiGraph.from_coo(source, target))
 ```
 
-For edges in a pandas `DataFrame`, `rows, names = pd.factorize(pd.concat([df["source"], df["target"]]))`
-numbers the names, and `source, target = rows.reshape(2, -1)`.
+`from_edges` also takes the columns of a pandas `DataFrame`:
+`ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])`. Its labels may be names, or ids that
+are not row numbers. If some nodes have no edge, list all of the nodes with `nodes=`.
 
 ## Graphs
 

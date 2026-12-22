@@ -1,3 +1,4 @@
+import sys
 from collections import defaultdict
 from collections.abc import Mapping
 from itertools import chain, count
@@ -36,16 +37,20 @@ class IdLabels(Mapping):
         return super().__eq__(other)
 
 
-def _label_list(labels):
-    """A list of our own, of Python objects.
-
-    A caller may change theirs, and a pandas Series looks labels up by its index, not by position.
-    """
-    if isinstance(labels, np.ndarray) and labels.dtype.kind not in "mM":
-        return labels.tolist()  # which would turn dates into integers
-    if hasattr(labels, "to_pylist"):  # PyArrow's, whose items are objects of its own
-        return labels.to_pylist()
-    return list(labels)
+def _label_array(labels, name):
+    """The labels in an array of our own: of integers if they are, or else of Python objects."""
+    if isinstance(labels, (Mapping, set, frozenset)):
+        raise TypeError(f"{name} must be a sequence of labels; got {type(labels).__name__}")
+    if (ndim := getattr(labels, "ndim", 1)) != 1:
+        raise ValueError(
+            f"{name} must have 1 dimension; got {ndim}. One column of a DataFrame is `df['name']`"
+        )
+    if hasattr(labels, "__array__"):  # also a pandas Series, whose items are slow to iterate over
+        array = np.asarray(labels)
+        if array.dtype.kind not in "mM":  # for dates, the items as they are
+            return array.copy() if array.dtype.kind in "iu" else array.astype(object)
+    labels = list(labels)
+    return np.fromiter(labels, object, len(labels))
 
 
 def label_rows(n, key_to_id, id_to_key):
@@ -67,9 +72,9 @@ def label_rows(n, key_to_id, id_to_key):
         return in_order, None
     if id_to_key is None:
         return IdLabels(n), None
-    id_to_key = _label_list(id_to_key)
     if len(id_to_key) != n:
         raise ValueError(f"id_to_key has {len(id_to_key)} labels for {n} nodes")
+    id_to_key = _label_array(id_to_key, "id_to_key").tolist()
     key_to_id = dict(zip(id_to_key, range(n), strict=True))
     if len(key_to_id) != n:
         twice = next(key for i, key in enumerate(id_to_key) if key_to_id[key] != i)
@@ -294,11 +299,17 @@ def _edges_to_matrix(source, target, values, n, dup_op):
     def build(values, dup_op):
         return Matrix.from_coo(source, target, values, nrows=n, ncols=n, dup_op=dup_op)
 
+    array = np.asarray(values)
+    if array.dtype == object:  # such as a column of Python numbers
+        array = np.array(array.tolist())
+    if array.dtype.kind not in "biufc":
+        raise TypeError(f"The values of edges must be numbers; got {array.dtype}")
     if np.ndim(values) == 0:
         if dup_op is None:
             return build(values, None)
         values = np.full(source.shape, values)  # to combine, such as to count equal edges
-    values = np.asarray(values)
+    else:
+        values = array
     if values.shape != source.shape:
         raise ValueError(f"There are {len(values)} values for {len(source)} edges")
     A = build(values, binary.any if dup_op is None else dup_op)
@@ -375,6 +386,20 @@ def _is_missing(label):
     return label is None
 
 
+def _number_labels(labels):
+    """The number of each label, and the labels in order: numbered as they first appear."""
+    if (pd := sys.modules.get("pandas")) is not None:
+        # Faster than a dict: twice for strings, and 20 times for integers
+        ids, unique = pd.factorize(labels)
+        return ids, unique.tolist()  # the number of a missing label is -1
+    key_to_id = defaultdict(count().__next__)
+    ids = np.fromiter(map(key_to_id.__getitem__, labels.tolist()), np.int64, len(labels))
+    unique = list(key_to_id)
+    if labels.dtype == object and any(missing := [_is_missing(label) for label in unique]):
+        ids[np.isin(ids, np.flatnonzero(missing))] = -1
+    return ids, unique
+
+
 def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **kwargs):
     """Build a graph from edges between labeled nodes, edge `k` joining `source[k]` and `target[k]`.
 
@@ -396,27 +421,33 @@ def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **k
     **kwargs
         As for the class: `weight` and graph attributes.
     """
-    source, target = _label_list(source), _label_list(target)
+    if not kwargs.keys().isdisjoint(["id_to_key", "key_to_id"]):
+        raise TypeError("from_edges takes the labels of all nodes as `nodes`")
+    source, target = _label_array(source, "source"), _label_array(target, "target")
     if len(source) != len(target):
         raise ValueError(f"There are {len(source)} sources and {len(target)} targets")
-    # Source and target in turn, which numbers the nodes in the order NetworkX adds them.
-    ends = chain.from_iterable(zip(source, target, strict=True))
+    # Source and target in turn, which numbers the nodes in the order NetworkX adds them
+    ends = np.empty(2 * len(source), source.dtype if source.dtype == target.dtype else object)
+    ends[::2], ends[1::2] = source, target
+    ids, labels = _number_labels(ends)
+    if ids.size and ids.min() < 0:
+        k, end = divmod(int(ids.argmin()), 2)
+        raise ValueError(
+            f"{('source', 'target')[end]} has no label at position {k}: a missing value"
+        )
     if nodes is None:
-        key_to_id = defaultdict(count().__next__)
+        kwargs["id_to_key"] = labels
     else:
-        nodes = _label_list(nodes)
+        nodes = _label_array(nodes, "nodes").tolist()
         key_to_id, _ = label_rows(len(nodes), None, nodes)
-    try:
-        ids = np.fromiter(map(key_to_id.__getitem__, ends), np.uint64, 2 * len(source))
-    except KeyError as exc:
-        raise ValueError(f"An edge has the node {exc.args[0]!r}, which is not in `nodes`") from None
-    if any(map(_is_missing, key_to_id)):
-        for name, labels in [("nodes", nodes or ()), ("source", source), ("target", target)]:
-            for k, label in enumerate(labels):
-                if _is_missing(label):
-                    raise ValueError(f"{name} has no label at position {k}: {label!r}")
-    key_to_id = dict(key_to_id)  # one that looking up a node does not add to
-    return cls.from_coo(ids[::2], ids[1::2], values, key_to_id=key_to_id, dup_op=dup_op, **kwargs)
+        if any(map(_is_missing, nodes)):
+            raise ValueError("nodes has a missing value")
+        for label in labels:
+            if label not in key_to_id:
+                raise ValueError(f"An edge has the node {label!r}, which is not in `nodes`")
+        ids = np.fromiter(map(key_to_id.__getitem__, labels), np.int64, len(labels))[ids]
+        kwargs["id_to_key"] = nodes
+    return cls.from_coo(ids[::2], ids[1::2], values, dup_op=dup_op, **kwargs)
 
 
 ##############
