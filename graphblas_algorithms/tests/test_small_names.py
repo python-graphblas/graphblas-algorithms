@@ -109,8 +109,8 @@ def test_number_of_spanning_trees(create_using, weight):
         if isinstance(expected, tuple):
             assert native == converted == expected
             continue
-        assert native == pytest.approx(expected, abs=1e-6)
-        assert converted == pytest.approx(expected, abs=1e-6)
+        assert native == pytest.approx(expected, rel=1e-9, abs=1e-9)
+        assert converted == pytest.approx(expected, rel=1e-9, abs=1e-9)
 
 
 def test_library_functions_take_a_matrix():
@@ -165,3 +165,21 @@ def test_bethe_hessian_spectrum_leaves_weights_to_networkx():
         nx.bethe_hessian_spectrum(G, backend="graphblas")
     with pytest.raises(nx.NetworkXNotImplemented):
         nx.bethe_hessian_spectrum(ga.DiGraph.from_networkx(nx.DiGraph([(0, 1)])))
+
+
+@pytest.mark.parametrize(
+    "G",
+    [
+        nx.empty_graph(1),
+        nx.Graph([(5, 5)]),
+        nx.disjoint_union(nx.path_graph(3), nx.path_graph(2)),
+        nx.complete_graph(40),
+        nx.complete_graph(200),  # more trees than a float holds
+    ],
+    ids=["one node", "one loop", "two parts", "K40", "K200"],
+)
+def test_number_of_spanning_trees_at_the_ends(G):
+    with np.errstate(over="ignore"):
+        expected, native, converted = calls("number_of_spanning_trees", G)
+    assert native == pytest.approx(expected, rel=1e-9)
+    assert converted == pytest.approx(expected, rel=1e-9)
