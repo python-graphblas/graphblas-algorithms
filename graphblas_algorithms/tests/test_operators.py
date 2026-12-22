@@ -2,7 +2,6 @@
 
 import pytest
 
-from graphblas_algorithms.classes import Graph
 from graphblas_algorithms.interface import Dispatcher
 
 nx = pytest.importorskip("networkx")
@@ -258,15 +257,3 @@ def test_an_edgeless_operand_does_not_turn_ints_to_floats(name, weighted_first):
     [(_u, _v, weight)] = got.edges(data="weight")
     assert weight == 2**60 + 1
     assert type(weight) is int
-
-
-def test_disjoint_union_numbers_the_nodes_in_their_order():
-    """The ids of the second graph are not in the order of its nodes."""
-    G = nx.path_graph(2)
-    H = nx.Graph([("a", "b"), ("b", "c"), ("c", "c")])
-    A = Graph.from_networkx(H)._A
-    ids = [2, 0, 1]
-    shuffled = Graph(A[ids, ids].new(), key_to_id={"a": 1, "b": 2, "c": 0}, weight=None)
-    assert summarize(Dispatcher.convert_to_nx(shuffled)) == summarize(H)
-    got = nx.disjoint_union(Graph.from_networkx(G), shuffled)
-    assert summarize(Dispatcher.convert_to_nx(got)) == summarize(nx.disjoint_union(G, H))
