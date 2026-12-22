@@ -1,3 +1,5 @@
+from itertools import pairwise
+
 import graphblas as gb
 import numpy as np
 import scipy as sp
@@ -24,6 +26,7 @@ __all__ = [
 _MOST_ROUNDS = 32
 # How many lengths Dijkstra finds at a time: 32 MiB, as it gives one for every node, reached or not
 _MOST_LENGTHS = 2**22
+_LEAST_NODES = 256  # that Dijkstra searches at a time: many components at once if they are small
 
 
 def _length_dtype(G, A, dtype=None):
@@ -111,13 +114,52 @@ def _dijkstra(A, src_ids, cutoff=None, **options):
 
 def _dijkstra_each(G, src_ids, cutoff, dtype, name):
     """The lengths from each of `src_ids`, a row for each. A node not reached has no entry."""
+    n = len(G)
+    tiles, order = [], []
+    for rows, nodes, lengths in _dijkstra_by_part(G, src_ids, cutoff):
+        tile = select.valuelt(Matrix.from_dense(lengths), np.inf).new(dtype)
+        if len(nodes) < n:
+            row, col, values = tile.to_coo()
+            tile = Matrix.from_coo(row, nodes[col], values, nrows=len(rows), ncols=n)
+        tiles.append([tile])
+        order.append(rows)
+    D = gb.ss.concat(tiles, name=name)
+    order = np.concatenate(order)
+    if (order[1:] < order[:-1]).any():
+        D = D[np.argsort(order), :].new(name=name)
+    return D
+
+
+def _dijkstra_by_part(G, src_ids, cutoff, **options):
+    """Yield `(rows, nodes, found)`, where `found` is what `_dijkstra` returns for a part of `G`.
+
+    Its rows are for the sources `src_ids[rows]`, and its columns for the ids `nodes`, in order.
+    SciPy gives each source a value for every node, reached or not. In a graph of many small
+    components that would take longer than the search, so each search is over a part that has no
+    edge to the others: a component, or some that together have few nodes.
+    """
     A = _to_scipy(G)
-    size = max(1, _MOST_LENGTHS // A.shape[0])
-    tiles = []
-    for start in range(0, len(src_ids), size):
-        lengths = Matrix.from_dense(_dijkstra(A, src_ids[start : start + size], cutoff))
-        tiles.append([select.valuelt(lengths, np.inf).new(dtype)])
-    return gb.ss.concat(tiles, name=name)
+    _, component = sp.sparse.csgraph.connected_components(A, connection="weak")
+    sizes = np.bincount(component)
+    windows, part = np.unique((np.cumsum(sizes) - sizes) // _LEAST_NODES, return_inverse=True)
+    part = part[component]
+    nodes = np.argsort(part, kind="stable")
+    rows = np.argsort(part[src_ids], kind="stable")
+    if len(windows) > 1:
+        A = A[nodes][:, nodes]
+    place = np.empty(len(nodes), np.int64)
+    place[nodes] = np.arange(len(nodes))
+    ends = np.arange(len(windows) + 1)
+    node_ends = np.searchsorted(part[nodes], ends).tolist()
+    row_ends = np.searchsorted(part[src_ids[rows]], ends).tolist()
+    for (i, j), (start, stop) in zip(pairwise(node_ends), pairwise(row_ends), strict=True):
+        if start == stop:
+            continue
+        A_part = A[i:j, i:j]
+        size = max(1, _MOST_LENGTHS // (j - i))
+        for first in range(start, stop, size):
+            batch = rows[first : min(first + size, stop)]
+            yield batch, nodes[i:j], _dijkstra(A_part, place[src_ids[batch]] - i, cutoff, **options)
 
 
 def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
@@ -308,9 +350,11 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
     # A walk back to its source that improves on 0 is a negative cycle. Looking there finds a
     # cycle through a source in as many steps as it has edges, instead of n.
     Sources = one(D).new(name="Sources") if G.get_property("has_negative_edges-") else None
+    # Dijkstra adds the weights in FP64, which gives the same sums to the last bit in these types.
+    is_float = A.dtype.np_type.kind == "f"
+    is_exact = D.dtype == "FP64" or (D.dtype == "INT64" and not is_float)
     for i in range(n - 1):
-        # Dijkstra's lengths are the same to the last bit, but for FP32, which it adds in FP64.
-        if i == _MOST_ROUNDS and D.dtype != "FP32" and _suits_dijkstra(G):
+        if i == _MOST_ROUNDS and is_exact and _suits_dijkstra(G):
             D = _dijkstra_each(G, ids, cutoff, dtype, D.name)
             break
         Cur << min_plus[dtype](Cur @ A)
