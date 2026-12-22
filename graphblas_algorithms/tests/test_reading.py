@@ -49,7 +49,7 @@ READS = {
     "counts": lambda G: [G.number_of_nodes(), G.number_of_edges(), G.size("cost"), G.order()],
     "pairs": lambda G: [G.number_of_edges(3, 3), G.number_of_edges("alone", 3), G.has_edge(3, "x")],
     "nbunch": lambda G: [G.nbunch_iter(), G.nbunch_iter([3, "x"]), G.has_node(3), G.has_node("x")],
-    "functions": lambda G: [nx.density(G), nx.degree_histogram(G)],
+    "functions": lambda G: [nx.density(G), nx.degree_histogram(G), nx.to_dict_of_dicts(G)],
 }
 DIRECTED_READS = {
     "edges": lambda G: [G.in_edges, G.in_edges(3, data=True), G.out_edges, len(G.in_edges)],
@@ -97,6 +97,17 @@ def test_copies(pair):
     assert nx.utils.graphs_equal(H.subgraph([3, 5, 6, "x"]).to_networkx(), G.subgraph([3, 5, 6]))
     assert len(H.subgraph([])) == 0
     assert plain(pickle.loads(pickle.dumps(H)).edges) == plain(G.edges)  # noqa: S301
+
+
+@pytest.mark.parametrize("nodes", ["absent", 99, [3, []]])
+def test_subgraph_of_what_is_not_nodes(pair, nodes):
+    H, G = pair
+    if nodes == "absent":  # its letters, none of them a node
+        assert len(H.subgraph(nodes)) == len(G.subgraph(nodes)) == 0
+        return
+    for graph in pair:
+        with pytest.raises(nx.NetworkXError):
+            graph.subgraph(nodes)
 
 
 def test_the_data_is_read_only(pair):

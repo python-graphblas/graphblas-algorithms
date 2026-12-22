@@ -83,6 +83,9 @@ class Neighbors(Mapping):
             raise KeyError(node)
         return NO_DATA if adj._weight is None else Data({adj._weight: adj._values[k].item()})
 
+    def copy(self):
+        return dict(self.items())
+
     # Mapping's look up each neighbor in turn
     def items(self):
         return dict(zip(self, self.values(), strict=True)).items()
