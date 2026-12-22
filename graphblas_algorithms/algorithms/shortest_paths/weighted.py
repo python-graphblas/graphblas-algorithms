@@ -27,30 +27,74 @@ def _length_dtype(G, A, dtype=None):
     return int if A.nvals == 0 else checked_sum_type(G, "path")
 
 
+def without_nan(G):
+    """`G`, or a copy without the edges whose weight is NaN: no path is shorter for taking one."""
+    return _keep_edges(G, "without_nan", select.valuele)
+
+
+def without_nan_and_inf(G):
+    """`G`, or a copy without the edges whose weight is NaN or inf.
+
+    With them gone, a node that only an infinite path reaches counts as not reached.
+    """
+    return _keep_edges(G, "without_nan_and_inf", select.valuelt)
+
+
+def _keep_edges(G, name, compare):
+    if G._A.dtype.np_type.kind != "f":
+        return G
+
+    def compute():
+        A = compare(G._A, np.inf).new()  # false for NaN, whichever way it compares
+        if A.nvals == G._A.nvals:
+            return None
+        return type(G)(A, key_to_id=G._key_to_id, weight=G._weight)
+
+    H = G._cacheit(name, compute)
+    return G if H is None else H
+
+
+def _is_uniform(G):
+    """Whether every weight is the same positive number, so that a length counts edges."""
+    return G.get_property("is_iso") and 0 < G.get_property("iso_value").get() < np.inf
+
+
+def _most_edges(cutoff, weight, n):
+    """The most edges of `weight` that a path no longer than `cutoff` has; None for no limit."""
+    if cutoff is None:
+        return None
+    if cutoff < weight:
+        return 0
+    # Added one by one, as a search adds them: 0.1 six times is 0.6, and 6 * 0.1 is more.
+    lengths = np.cumsum(np.full(int(min(cutoff // weight + 1, n)), weight))
+    return int(np.searchsorted(lengths, cutoff, side="right"))
+
+
 def _bellman_ford_path_length(G, source, target=None, *, cutoff=None, name):
     # No need for `is_weighted=` keyword, b/c this is assumed to be weighted (I think)
+    G = without_nan(G)
+    if cutoff is not None and not cutoff < np.inf:
+        cutoff = None  # inf, or NaN, which no length is greater than
     src_id = G._key_to_id[source]
     if target is not None:
         dst_id = G._key_to_id[target]
     else:
         dst_id = None
 
-    if G.get_property("is_iso"):
-        # If the edges are iso-valued (and positive), then we can simply do level BFS
-        is_negative, iso_value = G.get_properties("has_negative_edges+ iso_value")
-        if not is_negative:
-            if cutoff is not None:
-                cutoff = int(cutoff // iso_value.get())
-            dtype = _length_dtype(G, G.get_property("offdiag"))
-            d, _ = walk(G, [src_id], target=dst_id, max_level=cutoff)
-            d = d.dup(dtype, name=name)
-            if iso_value != 1:
-                d *= iso_value.get()  # a Python number: a UINT64 Scalar would multiply in FP64
-            if dst_id is not None:
-                d = d.get(dst_id)
-                if d is None:
-                    raise NoPath(f"node {target} not reachable from {source}")
-            return d
+    if _is_uniform(G):
+        # A Python number: a UINT64 Scalar would multiply in FP64
+        weight = G.get_property("iso_value").get()
+        dtype = _length_dtype(G, G.get_property("offdiag"))
+        d, _ = walk(G, [src_id], target=dst_id, max_level=_most_edges(cutoff, weight, len(G)))
+        d = d.dup(dtype, name=name)
+        if weight != 1:
+            d *= weight
+        if dst_id is not None:
+            d = d.get(dst_id)
+            if d is None:
+                raise NoPath(f"node {target} not reachable from {source}")
+        return d
+    if G.get_property("is_iso") and G.get_property("has_negative_edges+"):
         # It's difficult to detect negative cycles with BFS
         if G._A[src_id, src_id].get() is not None:
             raise Unbounded("Negative cycle detected.")
@@ -142,28 +186,27 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None)
     """
     # Same algorithms as in `single_source_bellman_ford_path_length`, but with
     # `Cur` as a Matrix with each row corresponding to a source node.
-    if G.get_property("is_iso"):
-        is_negative, iso_value = G.get_properties("has_negative_edges+ iso_value")
-        if not is_negative:
+    G = without_nan(G)
+    if _is_uniform(G):
+        weight = G.get_property("iso_value").get()
+        ids = G.list_to_ids(nodes)
+        dtype = _length_dtype(G, G.get_property("offdiag"), dtype)
+        D, _ = walk_each(G, ids, dtype=dtype)
+        if weight != 1:
+            D *= weight
+        if nodes is not None and expand_output and D.ncols != D.nrows:
+            rv = Matrix(D.dtype, D.ncols, D.ncols, name=D.name)
+            rv[ids, :] = D
+            return rv
+        return D
+    if G.get_property("is_iso") and G.get_property("has_negative_edges+") and not G.is_directed():
+        # For undirected graphs, any negative edge is a cycle
+        if nodes is not None:
             ids = G.list_to_ids(nodes)
-            dtype = _length_dtype(G, G.get_property("offdiag"), dtype)
-            D, _ = walk_each(G, ids, dtype=dtype)
-            if iso_value != 1:
-                D *= iso_value.get()  # as in `_bellman_ford_path_length`
-            if nodes is not None and expand_output and D.ncols != D.nrows:
-                ids = G.list_to_ids(nodes)
-                rv = Matrix(D.dtype, D.ncols, D.ncols, name=D.name)
-                rv[ids, :] = D
-                return rv
-            return D
-        if not G.is_directed():
-            # For undirected graphs, any negative edge is a cycle
-            if nodes is not None:
-                ids = G.list_to_ids(nodes)
-                if G._A[ids, :].nvals > 0:
-                    raise Unbounded("Negative cycle detected.")
-            elif G._A.nvals > 0:
+            if G._A[ids, :].nvals > 0:
                 raise Unbounded("Negative cycle detected.")
+        elif G._A.nvals > 0:
+            raise Unbounded("Negative cycle detected.")
 
     A, has_negative_diagonal = G.get_properties("offdiag has_negative_diagonal")
     dtype = _length_dtype(G, A, dtype)
@@ -225,12 +268,15 @@ def _reconstruct_path_from_parents(G, parents, src, dst, target):
     cur = dst
     path = [cur]
     while cur != src:
+        if len(path) > len(d):  # rounding made a cycle of weight 0 look negative
+            raise Unbounded("Negative cycle detected.")
         cur = d[cur]
         path.append(cur)
     return G.list_to_keys(reversed(path))
 
 
 def bellman_ford_path(G, source, target):
+    G = without_nan(G)
     src_id = G._key_to_id[source]
     dst_id = G._key_to_id[target]
     if G.get_property("is_iso"):
@@ -318,6 +364,7 @@ def bellman_ford_path(G, source, target):
 
 def negative_edge_cycle(G):
     # TODO: use a heuristic to try to stop early
+    G = without_nan(G)
     if G.is_directed():
         deg = "total_degrees-"
     else:
