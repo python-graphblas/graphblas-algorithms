@@ -8,6 +8,7 @@ from .cluster import *
 from .coloring import *
 from .community import *
 from .components import *
+from .convert import *
 from .convert_matrix import *
 from .core import *
 from .covering import *

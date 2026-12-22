@@ -368,6 +368,8 @@ CALLS = {
     "square_clustering": ("undirected", ()),
     "strongly_connected_components": ("dag", ()),
     "symmetric_difference": ("plain", (SECOND,)),
+    "to_dict_of_lists": ("undirected", ()),
+    "to_edgelist": ("undirected", ()),
     "to_numpy_array": ("undirected", ()),
     "to_pandas_adjacency": ("undirected", ()),
     "to_pandas_edgelist": ("undirected", ()),

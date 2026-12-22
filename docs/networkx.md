@@ -129,7 +129,8 @@ For pandas or SciPy, use `nx.to_pandas_edgelist(C)` or `nx.to_scipy_sparse_array
 `nx.Graph`.
 
 You cannot change its nodes or edges, and NetworkX's drawing functions leave out its edges. For those,
-`C.to_networkx()` gives you an `nx.Graph`. `nx.set_node_attributes(C, ...)` works.
+`C.to_networkx()` gives you an `nx.Graph`. `nx.set_node_attributes(C, ...)` works. Where NetworkX makes a
+view, as `nx.induced_subgraph(C, nodes)` and `nx.to_undirected(C)` do, you get a new graph.
 
 ## When something is not supported
 
