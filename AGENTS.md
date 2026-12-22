@@ -45,7 +45,7 @@ What goes wrong with them:
 - `graphblas_algorithms/nxapi/` holds one wrapper per NetworkX function, with NetworkX's signature
   and in NetworkX's module path: `networkx/algorithms/regular.py` maps to `nxapi/regular.py`, and
   `networkx/classes/function.py` to `nxapi/classes/function.py`. A wrapper converts arguments,
-  results and exceptions. A public name here must be one NetworkX dispatches.
+  results and exceptions.
 - `graphblas_algorithms/classes/` holds `Graph` and `DiGraph`, and the properties they cache.
 
 An algorithm NetworkX lacks lives in `algorithms/` alone. One it has goes in the matching file there,
@@ -87,8 +87,8 @@ In a wrapper:
 - Start with `to_graph(G)`, `to_directed_graph(G)` or `to_undirected_graph(G)`. Pass `weight=weight`
   if the function reads weights; without it every value in the matrix is 1.
 - Refuse the wrong kind of graph yourself, as NetworkX does, usually with the same
-  `@not_implemented_for("directed")`, from `graphblas_algorithms.utils`. `to_undirected_graph` accepts a
-  directed graph without complaint, and `to_directed_graph` raises a bare `TypeError`.
+  `@not_implemented_for("directed")`, from `graphblas_algorithms.utils`. The converters raise a
+  `TypeError` at best: `to_undirected_graph` accepts one of our own `DiGraph`s without complaint.
 - For a `nodes` argument, `nbunch_keys` in `nxapi/_utils.py` follows NetworkX's rules, and
   `G.list_to_mask(keys)` makes the mask.
 - Finish with `G.vector_to_nodemap(v, fill_value=0)`, plus `mask=` for a subset, or a sibling. Return
@@ -128,14 +128,15 @@ nx.pagerank(cls.from_networkx(G, weight="weight"))
   `NotImplementedError`. Decline only what the backend cannot compute, with the `@can_run(...)` hook
   from `nxapi/_utils.py` (`nxapi/cluster.py` has examples).
 - A correct function that is slower than NetworkX on some graphs is still welcome. Say which graphs.
-  Speed is never a reason for `can_run` to decline.
+  Speed is never a reason for `can_run` to decline. If NetworkX usually has the answer before the
+  graph could be converted, say so with `@should_run(...)`, which backend graphs skip.
 - Leave conversion from NetworkX out of benchmarks. Results may be lazy, so time reading them too,
   for example with `dict(result)`.
 
 ## Graph properties
 
-`G.get_property(name)` computes a property once and caches it in `G._cache`. A trailing `+` includes self-loops and
-`-` leaves them out. A node with no edges has no entry.
+`G.get_property(name)` computes a property once and caches it in `G._cache`. A trailing `+` includes
+self-loops and `-` leaves them out. A node with no edges has no entry.
 
 | NetworkX             | `DiGraph`               | `Graph`                                           |
 | -------------------- | ----------------------- | ------------------------------------------------- |
@@ -148,8 +149,7 @@ nx.pagerank(cls.from_networkx(G, weight="weight"))
 
 An undirected matrix stores an edge twice and a self-loop once, while NetworkX counts a self-loop
 twice. So `"degrees+"` of a `Graph` is not quite NetworkX's `degree`. Also useful: `"AT"` (the
-transpose), `"offdiag"`, `"diag"`, `"has_self_edges"`; the rest are in `classes/graph.py` and
-`classes/digraph.py`.
+transpose), `"offdiag"`, `"diag"`, `"has_self_edges"`; `classes/_properties.py` lists them all.
 
 Never modify a property, or `G._A`, in place: the first is cached, and the second may be the caller's
 own matrix. Use `.dup()`.
