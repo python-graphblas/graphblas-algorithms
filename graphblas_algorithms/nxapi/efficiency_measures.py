@@ -7,3 +7,15 @@ from graphblas_algorithms.utils import not_implemented_for
 def efficiency(G, u, v):
     G = to_undirected_graph(G)
     return algorithms.efficiency(G, u, v)
+
+
+@not_implemented_for("directed")
+def global_efficiency(G):
+    G = to_undirected_graph(G)
+    return algorithms.global_efficiency(G)
+
+
+@not_implemented_for("directed")
+def local_efficiency(G):
+    G = to_undirected_graph(G)
+    return algorithms.local_efficiency(G)

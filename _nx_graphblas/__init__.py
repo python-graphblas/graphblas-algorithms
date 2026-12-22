@@ -77,15 +77,18 @@ _functions = (
     "floyd_warshall_predecessor_and_distance",
     "full_join",
     "generalized_degree",
+    "global_efficiency",
     "google_matrix",
     "group_closeness_centrality",
     "group_degree_centrality",
     "group_in_degree_centrality",
     "group_out_degree_centrality",
+    "gutman_index",
     "harmonic_centrality",
     "harmonic_diameter",
     "has_path",
     "hits",
+    "hyper_wiener_index",
     "in_degree_centrality",
     "inter_community_edges",
     "intersection",
@@ -114,6 +117,7 @@ _functions = (
     "k_truss",
     "katz_centrality",
     "laplacian_matrix",
+    "local_efficiency",
     "lowest_common_ancestor",
     "mixing_expansion",
     "modularity",
@@ -141,6 +145,7 @@ _functions = (
     "resource_allocation_index",
     "reverse",
     "s_metric",
+    "schultz_index",
     "score_sequence",
     "single_source_bellman_ford_path_length",
     "single_source_shortest_path_length",
@@ -153,6 +158,7 @@ _functions = (
     "union",
     "volume",
     "weakly_connected_components",
+    "wiener_index",
     # END: functions
 )
 
@@ -218,6 +224,7 @@ _additional_docs = {
     "single_source_bellman_ford_path_length": "Raises OverflowError rather than add integer weights where the number of nodes times the\nheaviest absolute weight reaches 2**62, as a length could then pass 2**63.",
     "union": "Edge weights come back in the one type their matrix holds: mixed ints and floats, or\n`np.uint64` beside signed ints, as floats (1 as 1.0), bools mixed with numbers as\nnumbers (True as 1 or 1.0), and NumPy scalars as Python numbers. A mix that would\nchange a value, such as an int past 2**53 beside a float, is left to NetworkX.",
     "volume": "Raises OverflowError rather than add integer weights whose absolute values sum to 2**63\nor more, or to 2**63 over the most times `S` names one node.",
+    "wiener_index": 'Lengths are Bellman-Ford\'s, so a negative edge without a negative cycle is answered where\nNetworkX\'s Dijkstra raises "Contradictory paths found".',
     # END: additional_docs
 }
 # fmt: on

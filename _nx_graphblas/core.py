@@ -139,6 +139,7 @@ _ADDITIONAL_DOCS = {
     "radius": _USEBOUNDS,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
+    "wiener_index": _NEGATIVE_EDGES,
 }
 
 # A graph these names return is rebuilt from one matrix, which holds its values in one type.
