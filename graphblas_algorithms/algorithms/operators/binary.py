@@ -14,17 +14,9 @@ __all__ = [
 
 
 def _check_kinds(G, H):
-    """Refuse a directed graph with an undirected one, then a multigraph with a graph.
-
-    NetworkX's operators check in this order, except that its `difference` and
-    `symmetric_difference` accept the first pair; the dispatcher declines it for those two.
-    """
+    """Refuse a directed graph with an undirected one."""
     if G.is_directed() != H.is_directed():
         raise GraphBlasAlgorithmException("All graphs must be directed or undirected.")
-    if G.is_multigraph() != H.is_multigraph():
-        raise GraphBlasAlgorithmException("All graphs must be graphs or multigraphs.")
-    if G.is_multigraph():
-        raise NotImplementedError("Not yet implemented for multigraphs")
 
 
 def _renamed(G, prefix):

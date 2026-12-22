@@ -1,6 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
+from graphblas_algorithms.classes.graph import Graph
 
 from .._utils import can_run, should_run
 from ..exception import NetworkXError
@@ -25,7 +26,7 @@ def _data_kept(*, join=False):
 
     def hook(bound):
         graphs = [bound["G"], bound["H"]]
-        if not all(hasattr(G, "_adj") for G in graphs):
+        if any(isinstance(G, Graph) for G in graphs):
             return None
         kinds = {
             any(data for nbrs in G._adj.values() for data in nbrs.values())

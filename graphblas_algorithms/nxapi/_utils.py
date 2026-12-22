@@ -2,6 +2,8 @@ import functools
 import inspect
 from math import ceil
 
+from graphblas_algorithms.classes.graph import Graph
+
 from .exception import NetworkXError
 
 try:
@@ -112,7 +114,7 @@ def unweighted_only(func):
         G, weight = bound["G"], bound.get("weight")
         if weight is None:
             return None
-        if not hasattr(G, "_adj"):  # a graph of this backend
+        if isinstance(G, Graph):
             if G._weight != weight or not G._A.nvals:
                 return None
             value = G.get_property("iso_value")  # cached on the graph
@@ -155,14 +157,25 @@ def often_stops_early(bound):
     return "NetworkX reads each edge about once, and few of them where the answer is no"
 
 
-def check_nodelist(G, nodelist, *, null_graph=True):
+def undeclared_weight(bound):
+    """The `can_run` rule of a function that reads `weight` in NetworkX without declaring it.
+
+    A NetworkX graph loses such weights when it is converted. One of our graphs has its own.
+    """
+    G = bound["G"]
+    if not isinstance(G, Graph) and any(w != 1 for *_, w in G.edges(data="weight", default=1)):
+        return "NetworkX does not pass the weights of this graph to a backend"
+    return None
+
+
+def check_nodelist(G, nodelist):
     """Refuse what NetworkX's `to_scipy_sparse_array` refuses, in the order it checks.
 
-    The null graph (unless `null_graph` is False), an empty nodelist, a node `G` does not
+    The null graph, an empty nodelist, a node `G` does not
     have, a repeated node. Each would otherwise give a matrix where NetworkX raises: a repeated
     id is a legal index, and an absent one fails below the wrapper with a bare KeyError.
     """
-    if null_graph and len(G) == 0:
+    if len(G) == 0:
         raise NetworkXError("Graph has no nodes or edges")
     if nodelist is None:
         return

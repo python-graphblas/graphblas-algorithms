@@ -1,4 +1,4 @@
-from graphblas import Vector, binary, monoid, unary
+from graphblas import binary, monoid, unary
 from graphblas.semiring import any_first, plus_pair, plus_second, plus_times
 
 from .._helpers import float_type
@@ -12,32 +12,30 @@ __all__ = [
 ]
 
 
-def intra_community_edges(G, partition):
-    A = G._A
-    count = 0
-    for block in partition:
-        count += plus_pair(A @ block).new(mask=block.S).reduce().get(0)
+def _entries_inside(A, S):
+    """The number of entries of `A` between two members of one community."""
+    return plus_pair(A @ S).new(mask=S.S).reduce_scalar().get(0)
+
+
+def intra_community_edges(G, S):
+    """The number of edges inside the communities of `S`, a node-by-community matrix."""
+    count = _entries_inside(G._A, S)
     if not G.is_directed():
-        # an undirected edge is stored twice and a self-loop once, so count the loops again
-        diag = G.get_property("diag")
-        count += sum(diag.dup(mask=block.S).nvals for block in partition)
-        count //= 2
+        # An undirected edge is stored twice and a self-loop once, so count the loops again
+        loops = binary.pair(G.get_property("diag") & S).new().nvals
+        count = (count + loops) // 2
     return count
 
 
-def inter_community_edges(G, partition):
-    A = G._A
-    count = 0
-    # an edge to a node no block holds is not counted
-    covered = Vector(bool, size=A.nrows)
-    for block in partition:
-        covered(block.S) << True
-    for block in partition:
-        outside = covered.dup(mask=~block.S)
-        count += plus_pair(A @ block).new(mask=outside.S).reduce().get(0)
-    if not G.is_directed():
-        count //= 2  # once from each end's block
-    return count
+def inter_community_edges(G, S):
+    """The number of edges between communities of `S`, where no node is in two of them.
+
+    An edge to a node in no community is not counted.
+    """
+    covered = S.reduce_rowwise(monoid.any).new()
+    count = plus_pair(G._A @ covered).new(mask=covered.S).reduce().get(0)
+    count -= _entries_inside(G._A, S)
+    return count if G.is_directed() else count // 2
 
 
 def _inside(A, S, weighted):
@@ -120,7 +118,7 @@ def partition_quality(G, S):
     """The coverage and performance of the partition `S`, a node-by-community matrix of ones."""
     A = G._A
     n = len(G)
-    inside = plus_pair(A @ S).new(mask=S.S).reduce_scalar().get(0)
+    inside = _entries_inside(A, S)
     edges = A.nvals
     pairs = n * (n - 1)
     sizes = S.reduce_columnwise(monoid.plus).new()
