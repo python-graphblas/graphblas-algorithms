@@ -486,12 +486,15 @@ _RETURNS_GRAPH = [
     "bfs_tree",
     "complement",
     "compose",
+    "compose_all",
     "condensation",
     "difference",
     "disjoint_union",
+    "disjoint_union_all",
     "ego_graph",
     "full_join",
     "intersection",
+    "intersection_all",
     "k_core",
     "k_corona",
     "k_crust",
@@ -506,6 +509,7 @@ _RETURNS_GRAPH = [
     "transitive_closure_dag",
     "transitive_reduction",
     "union",
+    "union_all",
 ]
 
 
