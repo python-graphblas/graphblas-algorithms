@@ -1,21 +1,21 @@
 from graphblas import Vector, binary, select
 from graphblas.semiring import plus_pair
 
-from ._bfs import _bfs_plain
+from ._bfs import walk
 
 __all__ = ["ancestors", "descendants", "is_acyclic"]
 
 
 def descendants(G, source):
-    rv = _bfs_plain(G, source, name="descendants")
     index = G._key_to_id[source]
+    rv, _ = walk(G, [index])
     del rv[index]
     return rv
 
 
 def ancestors(G, source):
-    rv = _bfs_plain(G, source, transpose=True, name="ancestors")
     index = G._key_to_id[source]
+    rv, _ = walk(G, [index], direction="in")
     del rv[index]
     return rv
 

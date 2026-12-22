@@ -462,13 +462,13 @@ def bfs_calls(monkeypatch):
     from graphblas_algorithms.algorithms.shortest_paths import weighted
 
     seen = []
-    real = weighted._bfs_level
+    real = weighted.walk
 
     def spy(*args, **kwargs):
-        seen.append(args[1])
+        seen.extend(args[1])
         return real(*args, **kwargs)
 
-    monkeypatch.setattr(weighted, "_bfs_level", spy)
+    monkeypatch.setattr(weighted, "walk", spy)
     return seen
 
 
