@@ -21,12 +21,29 @@ for `ga.DiGraph`, where `source` and `target` are row numbers.
 
 Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 
+## From edges between names
+
+`ga.Graph.from_edges(source, target, values=None, *, nodes=None, dup_op=None)`, and the same for
+`ga.DiGraph`, where `source` and `target` are names, or ids that are not row numbers.
+
+- `nodes` lists every node, in the order of the rows. Without it, the nodes are those that have an edge,
+  in the order they first appear.
+- `values` and `dup_op` are as for `from_coo`.
+
+```pycon
+>>> U = ga.Graph.from_edges(["ann", "bob"], ["bob", "cat"], nodes=["ann", "bob", "cat", "dan"])
+>>> U.number_of_nodes(), U.number_of_edges()
+(4, 2)
+```
+
 ## From a matrix
 
-`ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=...)` wraps a square `Matrix` without copying it.
+`ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=..., assume_symmetric=False)` wraps a square `Matrix` without copying it.
 `A[i, j]` is the edge from `i` to `j`, whatever its value: a stored 0 is an edge too.
 
-- For `ga.Graph` the matrix must be symmetric. This is not checked.
+- For `ga.Graph` the matrix must be symmetric, or it is an error. The weights of the two directions may
+  differ by rounding. The check takes about as long as transposing the matrix; `assume_symmetric=True`
+  skips it, and then a matrix that is not symmetric gives wrong answers.
 - `key_to_id`, a dictionary from each name to its row, is another way to give the names.
 - `weight` says what the values are. By default they are the weights, under the name `"weight"` for
   NetworkX calls, unless they are bools: a bool matrix only says which edges exist. Any other name

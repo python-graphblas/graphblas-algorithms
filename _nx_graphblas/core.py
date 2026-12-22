@@ -103,6 +103,7 @@ _ADDITIONAL_DOCS = {
     "collaboration_weighted_projected_graph": _NO_NODE_DATA,
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
     "compose": _join(_EDGE_DATA, _BARE_EDGES),
+    "compose_all": _join(_EDGE_DATA, _BARE_EDGES),
     "condensation": "The components may be numbered in a different order from NetworkX's.",
     "constraint": f"If the graph is directed or has self-loops, {_NODES}",
     "dag_longest_path": "Among several longest paths, the one returned may differ from NetworkX's.",
@@ -113,6 +114,7 @@ _ADDITIONAL_DOCS = {
     "diameter": _NEGATIVE,
     "dijkstra_path_length": _NEGATIVE,
     "disjoint_union": _join(_EDGE_DATA, _BARE_EDGES),
+    "disjoint_union_all": _join(_EDGE_DATA, _BARE_EDGES),
     "eccentricity": _NEGATIVE,
     "edge_betweenness_centrality": _ZERO_CYCLES,
     "edge_betweenness_centrality_subset": _join(
@@ -184,6 +186,7 @@ _ADDITIONAL_DOCS = {
         "Self-loops are ignored. With ``nodelist``, they change some of NetworkX's counts."
     ),
     "union": _join(_EDGE_DATA, _BARE_EDGES),
+    "union_all": _join(_EDGE_DATA, _BARE_EDGES),
     "weighted_projected_graph": _NO_NODE_DATA,
     "wiener_index": _NEGATIVE,
 }

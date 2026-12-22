@@ -80,17 +80,17 @@ For an undirected graph, use `ga.Graph.from_coo` and give each edge once. **Node
 {'ann': 0.25, 'bob': 0.5, 'cat': 0.25, 'dan': 0.25, 'eve': 0.25}
 ```
 
-You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` is symmetric, which is
-not checked. See [Graphs](library.md#graphs).
+You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` is symmetric. See
+[Graphs](library.md#graphs).
 
 Other ways to a graph:
 
-| You have             | Use                                                                                    |
-| -------------------- | -------------------------------------------------------------------------------------- |
-| a pandas edge list   | `ga.DiGraph.from_coo(df["source"], df["target"], df["weight"])`, if nodes are numbered |
-| a SciPy sparse array | `ga.DiGraph(gb.io.from_scipy_sparse(S))`                                               |
-| a Matrix Market file | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                                |
-| an `nx.Graph`        | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph`      |
+| You have             | Use                                                                               |
+| -------------------- | --------------------------------------------------------------------------------- |
+| a pandas edge list   | `ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])`                 |
+| a SciPy sparse array | `ga.DiGraph(gb.io.from_scipy_sparse(S))`                                          |
+| a Matrix Market file | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                           |
+| an `nx.Graph`        | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph` |
 
 Edges in a text file, or between names? See [From a file to an answer](library.md#from-a-file-to-an-answer).
 The graph made there works here too.
