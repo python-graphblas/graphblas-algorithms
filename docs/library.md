@@ -12,7 +12,7 @@ Say `edges.txt` has a line for each edge, with the names of its two ends. Who ha
 >>> import numpy as np
 >>> import graphblas_algorithms as ga
 >>> file = io.StringIO("ann bob\nbob cat\ndan bob\n")  # or "edges.txt"
->>> source, target = np.loadtxt(file, dtype=str).T
+>>> source, target = np.loadtxt(file, dtype=str, ndmin=2).T
 >>> G = ga.DiGraph.from_edges(source, target)
 >>> ranks = ga.pagerank(G)
 ```
@@ -32,7 +32,7 @@ If the nodes in your file are already numbered from 0, use `from_coo`, which is 
 
 ```pycon
 >>> file = io.StringIO("0 1\n1 2\n3 1\n")  # or "edges.txt"
->>> source, target = np.loadtxt(file, dtype=int).T
+>>> source, target = np.loadtxt(file, dtype=int, ndmin=2).T
 >>> ranks = ga.pagerank(ga.DiGraph.from_coo(source, target))
 ```
 
@@ -122,12 +122,15 @@ leave the 2-core:
 
 Or take results elsewhere:
 
-| You want                       | Use                                                    |
-| ------------------------------ | ------------------------------------------------------ |
-| NumPy arrays                   | `v.to_dense(fill_value=0)`, or `v.to_coo()`            |
-| a value for each node, by name | `G.vector_to_nodemap(v)`, which acts like a dictionary |
-| a SciPy sparse array           | `gb.io.to_scipy_sparse(G.matrix)`                      |
-| a pandas `Series`, by name     | `pd.Series(dict(G.vector_to_nodemap(v)))`              |
+| You want                          | Use                                         |
+| --------------------------------- | ------------------------------------------- |
+| NumPy arrays                      | `v.to_dense(fill_value=0)`, or `v.to_coo()` |
+| a dictionary by name              | `G.vector_to_dict(v)`                       |
+| a pandas `Series` by name         | `pd.Series(G.vector_to_dict(v))`            |
+| a new column for a table of nodes | `df["name"].map(G.vector_to_dict(v))`       |
+| the edges of a graph, as arrays   | `G.matrix.to_coo()`                         |
+| a SciPy sparse array of them      | `gb.io.to_scipy_sparse(G.matrix)`           |
+| a pandas table of them            | `nx.to_pandas_edgelist(G)`, with NetworkX   |
 
 Other results are what you would expect: a number, `True` or `False`, or another graph.
 
@@ -146,8 +149,8 @@ graph it came from.
 
 ## Names for nodes
 
-Algorithms take and return node numbers unless the graph has names. List them in node order, as above, and
-arguments such as a source node are then names too:
+`from_edges` makes a graph with names. With `from_coo` or a matrix, list them in node order as
+`id_to_key`. An argument such as a source node is then a name:
 
 ```pycon
 >>> G = ga.DiGraph(A, id_to_key=["ann", "bob", "cat", "dan"])
@@ -164,6 +167,41 @@ The graph translates it, and translates names into a vector for an algorithm tha
 {'ann': 0, 'bob': 1, 'cat': 1}
 >>> G.dict_to_vector({"ann": 1.0, "dan": 3.0}).to_dict()
 {0: 1.0, 3: 3.0}
+```
+
+`G.list_to_ids` gives the rows of some names, to look them up in `G.matrix` or in a result that is a
+`Matrix`, and `list(G)[i]` is the name of row `i`:
+
+```pycon
+>>> ann, cat = G.list_to_ids(["ann", "cat"])
+>>> G.matrix[ann, cat].new().get()
+1.0
+```
+
+A result with a value for each edge or pair is a `Matrix`. This makes a table with names of it. A
+symmetric result has each pair twice, and `gb.select.triu` keeps one of the two:
+
+```pycon
+>>> N = ga.Graph.from_edges(["ann", "ann", "bob", "cat"], ["bob", "cat", "cat", "dan"])
+>>> truss = ga.truss_number(N)
+>>> rows, cols, values = gb.select.triu(truss).new().to_coo()
+>>> list(zip(N.list_to_keys(rows), N.list_to_keys(cols), values.tolist()))
+[('ann', 'bob', 3), ('ann', 'cat', 3), ('bob', 'cat', 3), ('cat', 'dan', 2)]
+```
+
+For pandas, that is `pd.DataFrame({"a": N.list_to_keys(rows), "b": N.list_to_keys(cols), "truss": values})`.
+Leave `triu` out if the result is not symmetric, or it drops entries that you need. With `top_k`,
+`ga.node_similarity` gives each node a row with the nodes most like it, and `a` can be in the row of `b` without
+`b` in the row of `a`.
+To look up a few values, `N.matrix_to_nodenodemap(truss)["cat"]["dan"]` does. If the result has a row for
+each seed or source, as from `ga.personalized_pagerank`, row `i` is for `seeds[i]`.
+
+A shortest route comes back as names. It is the shortest by weight, or by the number of edges if the
+graph has no weights. There is no `ga.shortest_path` or `ga.dijkstra_path`; this one does for both:
+
+```pycon
+>>> ga.bellman_ford_path(G, "dan", "bob")
+['dan', 'cat', 'ann', 'bob']
 ```
 
 ## Only in the library
@@ -187,7 +225,8 @@ You cannot call these through NetworkX, which has no such function or one that w
 | [`ga.truss_number`](reference/clustering.md#cores-and-trusses)                                           | The largest k-truss that holds each edge                         |
 | [`ga.maximal_independent_set`, `ga.greedy_color`](reference/structure.md#independent-sets-and-colorings) | Nodes with no edge between them                                  |
 
-Many of them, and `ga.pagerank`, take a plain `Matrix` as well as a graph.
+Many of them, and `ga.pagerank`, take a plain `Matrix` as well as a graph. To estimate
+`ga.betweenness_centrality` on a large graph, give it a sample of the nodes as `sources`.
 
 They fit together. Find communities, see how good they are, and how they connect:
 
@@ -204,15 +243,12 @@ array([0, 0, 0, 2, 2, 2])
 >>> between.matrix.to_dense(fill_value=0)
 array([[3, 1],
        [1, 3]])
+>>> list(between)
+[0, 2]
 ```
 
-The nodes of `between` are the labels, 0 and 2, and its matrix has rows 0 and 1. This gives the row of
-label 2:
-
-```pycon
->>> between.list_to_ids([2])
-array([1], dtype=uint64)
-```
+The nodes of `between` are the labels, so its row 1 is for the group with label 2. If the nodes of `G`
+have names, `G.list_to_keys(np.flatnonzero(labels.to_dense() == 2))` gives those of the nodes in that group.
 
 Which nodes are most like node 0, going by the neighbors they share? `top_k=2` keeps the best two:
 

@@ -96,6 +96,7 @@ _ADDITIONAL_DOCS = {
     "average_shortest_path_length": _NEGATIVE,
     "bellman_ford_path": _ONE_PATH,
     "bethe_hessian_matrix": _NO_WEIGHTED_NX,
+    "bethe_hessian_spectrum": _NO_WEIGHTED_NX,
     "betweenness_centrality": _ZERO_CYCLES,
     "betweenness_centrality_subset": _ZERO_CYCLES,
     "bfs_edges": _SEARCH_TREE,
