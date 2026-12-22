@@ -18,7 +18,20 @@ def katz_centrality(
     normalized=True,
     name="katz_centrality",
 ):
+    """How many walks end at each node, each further edge making a walk count for less.
+
+    The values solve `x = alpha * A.T @ x + beta`: a walk of `k` edges counts `alpha**k` times the
+    product of its weights and the `beta` of the node it starts from. `beta` is a number, or a
+    Vector with a value for every node. The result is a float Vector with an entry for every node,
+    scaled so that its squares add up to 1 unless `normalized` is False.
+
+    The search starts from `nstart`, a Vector, or from 0, and stops when a step changes the values
+    by less than `n * tol` in total. It raises ConvergenceFailure if `max_iter` steps do not get
+    there. No number of steps will if `alpha` is above 1 over the greatest eigenvalue of `A`.
+    """
     N = len(G)
+    if N == 0:
+        return Vector(float, name=name)
     x = Vector(float, N, name="x")
     if nstart is None:
         x << 0.0

@@ -19,6 +19,11 @@ __all__ = [
 
 
 def descendants(G, source):
+    """The nodes that can be reached from the node labeled `source`, itself left out.
+
+    An integer Vector with an entry for each of them: the fewest edges on a path to it. The graph
+    may have cycles.
+    """
     index = G._key_to_id[source]
     rv, _ = walk(G, [index])
     del rv[index]
@@ -26,6 +31,11 @@ def descendants(G, source):
 
 
 def ancestors(G, source):
+    """The nodes from which the node labeled `source` can be reached, itself left out.
+
+    An integer Vector with an entry for each of them: the fewest edges on a path from it. The graph
+    may have cycles.
+    """
     index = G._key_to_id[source]
     rv, _ = walk(G, [index], direction="in")
     del rv[index]

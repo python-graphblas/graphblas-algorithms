@@ -3,6 +3,9 @@ from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring,
 
 from graphblas_algorithms import Graph
 
+from ._helpers import as_undirected_graph
+from .cluster import edge_triangles
+
 __all__ = [
     "core_number",
     "k_core",
@@ -11,6 +14,7 @@ __all__ = [
     "k_shell",
     "k_truss",
     "onion_layers",
+    "truss_number",
 ]
 
 
@@ -109,6 +113,12 @@ def k_corona(G, k, core=None):
 
 
 def k_truss(G: Graph, k) -> Graph:
+    """The largest subgraph of an undirected graph with every edge in `k - 2` triangles or more.
+
+    The triangles are those of the subgraph. It is a new Graph of the nodes that still have an edge,
+    with their labels and the weights of `G`, and without self-loops. A `k` below 3 asks for no
+    triangles.
+    """
     # TODO: should we have an option to keep the output matrix the same size?
     # Ignore self-edges
     A = S = G.get_property("offdiag")
@@ -137,3 +147,47 @@ def k_truss(G: Graph, k) -> Graph:
     Ktruss = A[indices, indices].new(mask=C[indices, indices].new().S, name="k_truss")
 
     return G.subgraph_of(Ktruss, indices.tolist())
+
+
+def truss_number(G):
+    """How tightly knit the surroundings of each edge are: the largest k of a k-truss it is in.
+
+    The k-truss is what is left after removing, again and again, every edge that is in fewer than
+    k - 2 triangles. Selecting the edges with a number of at least k gives the k-truss, for every k.
+    The time is up to the number of edges times the number of rounds of removal, so a graph that
+    comes apart a few edges at a time, such as a long tube of triangles, is slow.
+
+    Parameters
+    ----------
+    G : Graph
+        Edge weights and self-loops are ignored.
+
+    Returns
+    -------
+    Matrix
+        An integer for every edge, in both directions, and 2 for an edge in no triangle. A
+        self-loop has no value.
+    """
+    G = as_undirected_graph(G, values=False)
+    n = len(G)
+    plus_pair = semiring.plus_pair[np.int64]
+    triangles = edge_triangles(G)  # of the edges that are left
+    k = 2
+    numbers = []
+    while triangles.nvals:
+        k = max(k, triangles.reduce_scalar(monoid.min).get() + 2)
+        weak = select.valuele(triangles, k - 2).new()
+        rows, cols, _ = weak.to_coo(values=False)
+        numbers.append((rows, cols, np.full(rows.size, k)))
+        left = select.valuegt(triangles, k - 2).new()
+        # A triangle is lost with one weak edge or two, so count on each edge left the triangles
+        # whose second edge is weak, and those whose third edge is weak but not the second.
+        second = plus_pair(weak @ triangles).new(mask=left.S)
+        third = plus_pair(weak @ left).new(mask=left.S)
+        left(binary.minus) << binary.plus(second | third.T)
+        triangles = left
+    if not numbers:
+        return Matrix(np.int64, n, n, name="truss_number")
+    return Matrix.from_coo(
+        *map(np.concatenate, zip(*numbers, strict=True)), nrows=n, ncols=n, name="truss_number"
+    )

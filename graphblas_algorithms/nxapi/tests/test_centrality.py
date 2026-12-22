@@ -3,6 +3,8 @@
 import networkx as nx
 import pytest
 
+import graphblas_algorithms as ga
+
 
 def _plus_nodes(G, *nodes):
     G.add_nodes_from(nodes)
@@ -63,6 +65,11 @@ def test_katz_centrality_gives_every_node_its_beta(make, kwargs):
     got = dict(nx.katz_centrality(make(), backend="graphblas", **kwargs))
     assert got.keys() == expected.keys()
     assert got == pytest.approx(expected, abs=1e-8)
+
+
+def test_the_library_gives_an_empty_katz_centrality_without_nodes():
+    x = ga.algorithms.katz_centrality(ga.Graph.from_networkx(nx.Graph()))
+    assert (x.size, x.dtype) == (0, float)
 
 
 @pytest.mark.parametrize(
