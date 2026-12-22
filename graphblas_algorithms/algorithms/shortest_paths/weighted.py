@@ -8,7 +8,7 @@ from graphblas.semiring import any_pair, min_plus
 
 from .._bfs import walk, walk_each
 from .._helpers import checked_sum_type
-from ..components._labels import strong_component_labels
+from ..components._labels import component_numbers, strong_component_labels, weak_labels
 from ..exceptions import NoPath, Unbounded
 from ._hop_counts import equal_weight
 from ._parents import find_parents, in_tree_order
@@ -148,7 +148,7 @@ def _dijkstra_by_part(G, src_ids, cutoff, **options):
     edge to the others: a component, or some that together have few nodes.
     """
     A = _to_scipy(G)
-    _, component = sp.sparse.csgraph.connected_components(A, connection="weak")
+    component, _ = component_numbers(weak_labels(G))
     sizes = np.bincount(component)
     windows, part = np.unique((np.cumsum(sizes) - sizes) // _LEAST_NODES, return_inverse=True)
     part = part[component]
@@ -418,19 +418,45 @@ def all_pairs_lengths_and_paths(G, *, cutoff=None):
     n = len(G)
     keys, names = list(G), G.keys_by_id()
     src_ids = np.fromiter(G._key_to_id.values(), np.int64, n)
-    if not _suits_dijkstra(G) or (cutoff is not None and cutoff < 0):
+    H, heights, limit = G, None, _limit(cutoff)
+    if G.get_property("has_negative_edges-"):
+        H, heights = _without_negative_weights(G)
+        limit = None  # a path may come back under `cutoff`
+    if not _suits_dijkstra(H) or (limit is not None and limit < 0):
         for key in keys:
             yield key, lengths_and_paths(G, [key], cutoff=cutoff)
         return
     dtype = _numpy_dtype(G)
-    options = {"return_predecessors": True}
-    for rows, nodes, found in _dijkstra_by_part(G, src_ids, _limit(cutoff), **options):
+    for rows, nodes, found in _dijkstra_by_part(H, src_ids, limit, return_predecessors=True):
         sources = np.searchsorted(nodes, src_ids[rows])
         some_names = names[nodes]
         for row, i, lengths, parents in zip(rows.tolist(), sources, *found, strict=True):
             lengths, parents = _from_dijkstra(lengths, parents, i, dtype)
+            if heights is not None:
+                lengths += heights[nodes] - heights[nodes[i]]
             ids, paths = _paths_from(some_names, i, lengths, parents, cutoff)
             yield keys[row], (Vector.from_coo(nodes[ids], lengths[ids], size=n), paths)
+
+
+def _without_negative_weights(G):
+    """`(H, heights)`, where `H` has the shortest paths of `G`, as Johnson finds them.
+
+    An edge of `H` weighs what it does in `G`, plus the height of its tail, less its head's. A
+    height is the least length of a path to the node from any, so it is at most the sum of the
+    first two. Raises Unbounded for a negative cycle.
+
+    `H` is `G` if the sums could round off more than 1e-8 or so of some weight: with an edge of
+    -1e12, one of 1e-3 is lost, also on the paths that do not take the first.
+    """
+    heights = _bellman_ford_path_length(G, list(G), name="heights").to_dense()
+    tails, heads, weights = G.get_property("offdiag").to_coo()
+    if heights.dtype.kind == "f":
+        least = np.abs(weights[weights != 0]).min()
+        if not -heights.min() * np.finfo(heights.dtype).eps < least * 2**-26:
+            return G, None
+    weights = weights + heights[tails] - heights[heads]
+    A = Matrix.from_coo(tails, heads, weights, nrows=len(G), ncols=len(G))
+    return type(G)(A, key_to_id=G._key_to_id, weight=G._weight), heights
 
 
 def length_and_path(G, sources, target, *, cutoff=None):
@@ -505,7 +531,7 @@ def _search(G, src_ids, cutoff=None, *, target=None):
     lengths = np.zeros(len(G), dtype)
     lengths[ids] = values
     reached = np.zeros(len(G), bool)
-    reached[ids] = True
+    reached[ids] = ~np.isnan(values)  # as inf after -inf is
     tails, heads, weights = G.get_property("offdiag").to_coo()
     edges = tails, heads, weights.astype(dtype)
     return lengths, find_parents(edges, lengths, reached, src_ids)
