@@ -12,13 +12,15 @@ is a short tour, and [the guides](index.md#next) show how to start.
 - closeness, harmonic, betweenness, load and group centrality;
 - connected, strongly connected and biconnected components, and bridges;
 - breadth-first and depth-first search, topological sorting, cycles and longest paths;
-- modularity, k-cores, spanning trees, matchings and bipartite graphs;
+- modularity, communities by label propagation, k-cores, spanning trees, matchings, colorings and bipartite
+  graphs;
 - link prediction, assortativity, and products and unions of graphs.
 
 [Algorithms](algorithms.md) lists them all, with what each does not support.
 
 **Leave NetworkX out.** Build a graph from arrays or columns, with names if you have them, and use it as you
-would use one of NetworkX's: `G.edges`, `G.degree`, `G["ann"]` and the like read it.
+would use one of NetworkX's: `G.edges`, `G.degree`, `G["ann"]` and the like read it. Many functions of the
+library take a plain GraphBLAS `Matrix` as well, as a directed graph.
 
 ```pycon
 >>> import graphblas_algorithms as ga
@@ -81,7 +83,7 @@ These are gone or have another name:
 | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `ga.clustering_directed`, `average_clustering_directed`, `single_clustering_directed`, `transitivity_directed` | The names without `_directed`, which take both kinds of graph            |
 | `ga.MultiGraph`, `ga.MultiDiGraph`                                                                             | Gone. They kept one edge between two nodes, so they were not multigraphs |
-| `nbunch`, `nbunch1` and `nbunch2`, given by name                                                               | `S` and `T`                                                              |
+| `nbunch`, `nbunch1`, `nbunch2` and `partition`, given by name                                                  | `S` and `T`                                                              |
 | A list of Vectors in `ga.inter_community_edges` and `ga.intra_community_edges`                                 | A Matrix with a row for each node and a column for each community        |
 | `row_degrees=` and `name=` in `ga.pagerank`, `with_authority=` in `ga.hits`                                    | Gone. To name a result, set its `name`                                   |
 | `expand_output=` in `ga.all_pairs_shortest_path_length` and `ga.bellman_ford_path_lengths`                     | Gone                                                                     |
@@ -97,6 +99,7 @@ These have the same name and do something else:
 - `ga.triangles`, `ga.k_truss`, `ga.is_connected` and others that are about undirected graphs raise `TypeError`
   for a `DiGraph`. Their answers were wrong.
 - `ga.bfs_layers` gives lists of nodes, not Vectors.
+- `ga.bellman_ford_path` raises `NoPath` if there is no path. It gave an empty list.
 - `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` take more steps on a large
   graph and are more accurate, because `tol` no longer grows with the number of nodes. They stop when a step
   changes the values by less than `tol` times their sum.
@@ -107,17 +110,18 @@ These have the same name and do something else:
 
 ### If you call NetworkX
 
-- **Weights are used only if you name them.** A graph converted with weights used them in every call. Now
-  `nx.eigenvector_centrality(G)` ignores them, as in NetworkX, and
-  `nx.eigenvector_centrality(G, weight="weight")` uses them.
+- **Weights are used only if the call asks for them,** as in NetworkX. A graph converted with weights used them
+  in every call. Now `nx.eigenvector_centrality(G)` ignores them, and
+  `nx.eigenvector_centrality(G, weight="weight")` uses them. So does `nx.pagerank(G)`, where that is the
+  default.
 - **Matrices are SciPy's and NumPy's.** `nx.adjacency_matrix`, `nx.laplacian_matrix`, `nx.google_matrix` and
   the like returned a GraphBLAS `Matrix`. For that, take `G.matrix` or the function of the library, such as
   `ga.laplacian_matrix(G)`.
 - **Graphs keep their weights.** `nx.compose`, `nx.union`, `nx.ego_graph`, `nx.reverse` and others lost them.
 - **Errors instead of wrong answers.** Integer weights whose sum may pass 64 bits raise `OverflowError`; the
   sum could come out negative. `nx.bellman_ford_path` raises `NetworkXNoPath` if there is no path. A
-  multigraph, which one matrix cannot hold, is left to NetworkX; it was read as if it had one edge between two
-  nodes.
+  multigraph, which one matrix cannot hold, was read as if it had one edge between two nodes. Now NetworkX
+  runs the call, or it raises `NotImplementedError` if you named the backend.
 
 ### Answers that were wrong
 
@@ -127,8 +131,11 @@ If you have kept results, these may differ now:
   `normalized_cut_size`, `mixing_expansion`, `s_metric`, `bethe_hessian_matrix`, and `clustering` and
   `average_clustering` of a directed graph;
 - **with nodes that no edge leads to:** `katz_centrality` and `generalized_degree`, which left them out;
-- **where there is no path between two nodes:** the `floyd_warshall` functions, which left the pair out;
-- **on undirected graphs:** `inter_community_edges` and `intra_community_edges`, which were twice too large;
+- **where there is no path between two nodes:** `floyd_warshall`, which left the pair out;
+- **on undirected graphs:** `inter_community_edges` and `intra_community_edges`, which were twice too large, and
+  the predecessors of `floyd_warshall_predecessor_and_distance`;
+- **after `to_undirected()` of a `ga.DiGraph`:** results that read weights, if the two directions of an edge had
+  different ones. The matrix of the new graph was not symmetric;
 - **on directed graphs:** `s_metric`, `square_clustering`, `volume` with weights, and `edge_boundary` with one
   set;
 - **with weights:** `conductance`, `normalized_cut_size`, `edge_expansion`, `mixing_expansion` and
