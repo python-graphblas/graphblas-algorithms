@@ -336,8 +336,11 @@ def _helper_calls():
 def test_every_dispatched_wrapper_converts_through_one_of_the_three_helpers():
     """The invariant binds at the helpers, so a wrapper that skips them escapes it."""
     calls, _ = _helper_calls()
+    only_nodes = {"get_node_attributes", "remove_node_attributes", "set_node_attributes"}
     escapes = sorted(
-        name for name, func in dispatcher_functions().items() if not calls.get(func.__name__)
+        name
+        for name, func in dispatcher_functions().items()
+        if not calls.get(func.__name__) and name not in only_nodes
     )
     assert not escapes, f"dispatched wrappers that convert without a helper: {escapes}"
 

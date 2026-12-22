@@ -111,6 +111,7 @@ packages = [
   "graphblas_algorithms.nxapi",
   "graphblas_algorithms.nxapi.bipartite",
   "graphblas_algorithms.nxapi.centrality",
+  "graphblas_algorithms.nxapi.classes",
   "graphblas_algorithms.nxapi.community",
   "graphblas_algorithms.nxapi.components",
   "graphblas_algorithms.nxapi.generators",

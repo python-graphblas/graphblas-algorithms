@@ -311,8 +311,8 @@ def two_edge_attributes():
 
 def node_attributes():
     G = nx.Graph([(0, 1), (1, 2), (0, 2)])
-    for node in G:
-        G.nodes[node]["colour"] = f"c{node}"
+    G.add_node(0, colour="red", tags=["a"])
+    G.add_node(1, colour="blue")
     return G
 
 
@@ -348,11 +348,11 @@ KEEPS_NO_DATA = {"complement", "difference", "intersection", "symmetric_differen
 KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA)
 
 
-@pytest.mark.parametrize("build", [two_edge_attributes, node_attributes], ids=["edge", "node"])
 @pytest.mark.parametrize("name", KEEPS_ITS_DATA)
-def test_data_a_matrix_cannot_hold_is_not_lost(name, build, backend_priority):
+def test_data_a_matrix_cannot_hold_is_not_lost(name, backend_priority):
     """Refused, so NetworkX answers, also after a call that has cached a conversion."""
     func = _registered_algorithms[name]
+    build = two_edge_attributes
     expected = func(*operands(name, build), backend="networkx")
     for warm in (False, True):
         args = operands(name, build)
@@ -362,6 +362,29 @@ def test_data_a_matrix_cannot_hold_is_not_lost(name, build, backend_priority):
             func(*args, backend="graphblas")
         with backend_priority("generators"):
             assert nx.utils.graphs_equal(func(*args), expected)
+
+
+@pytest.mark.parametrize("name", KEEPS_ITS_DATA)
+def test_node_attributes_are_kept(name):
+    func = _registered_algorithms[name]
+    expected = func(*operands(name, node_attributes), backend="networkx")
+    if name == "reverse" and not func.preserve_node_attrs:  # NetworkX before 3.7
+        native = operands(name, node_attributes)[:1]
+    else:
+        args = operands(name, node_attributes)
+        nx.pagerank(args[0], backend="graphblas")  # caches a conversion without the attributes
+        got = Dispatcher.convert_to_nx(func(*args, backend="graphblas"))
+        assert nx.utils.graphs_equal(got, expected)
+        native = args
+    native = [
+        (
+            (DiGraph if arg.is_directed() else Graph).from_networkx(arg, node_attrs=True)
+            if isinstance(arg, nx.Graph)
+            else arg
+        )
+        for arg in native
+    ]
+    assert nx.utils.graphs_equal(func(*native).to_networkx(), expected)
 
 
 @pytest.mark.parametrize("name", sorted(KEEPS_NO_DATA))

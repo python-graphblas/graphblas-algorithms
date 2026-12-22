@@ -114,7 +114,14 @@ class DiGraph(Graph):
         # NetworkX keeps the edge data and the graph attributes here.
         rv = Graph(B, key_to_id=self._key_to_id, weight=self._weight)
         rv.graph.update(deepcopy(self.graph))
+        rv._node_attrs = self._copied_node_attrs()
         return rv
+
+    def _copied_node_attrs(self):
+        return {
+            name: {node: deepcopy(value) for node, value in column.items()}
+            for name, column in self._node_attrs.items()
+        }
 
     def reverse(self, copy=True):
         # `__init__` refuses a TransposedMatrix, so `copy=False` gets a copy too; a backend
@@ -122,6 +129,7 @@ class DiGraph(Graph):
         A = self._A.T.new()
         rv = type(self)(A, key_to_id=self._key_to_id, weight=self._weight)
         rv.graph.update(deepcopy(self.graph))
+        rv._node_attrs = self._copied_node_attrs()
         return rv
 
 

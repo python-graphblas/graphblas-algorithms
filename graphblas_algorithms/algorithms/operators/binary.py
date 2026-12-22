@@ -19,8 +19,16 @@ def _check_kinds(G, H):
         raise GraphBlasAlgorithmException("All graphs must be directed or undirected.")
 
 
+def _relabeled(node_attrs, label):
+    """`node_attrs`, `{attribute: {node: value}}`, with `label(node)` for each node."""
+    return {
+        name: {label(node): value for node, value in column.items()}
+        for name, column in node_attrs.items()
+    }
+
+
 def _renamed(G, prefix):
-    """`G` with every node key prefixed, keeping its weight and its graph attributes."""
+    """`G` with every node key prefixed, keeping its weight and its other data."""
     if prefix is None:
         return G
     key_to_id = {f"{prefix}{key}": val for key, val in G._key_to_id.items()}
@@ -28,6 +36,7 @@ def _renamed(G, prefix):
         raise NotImplementedError("`rename` gives two nodes, such as 1 and '1', the same name")
     rv = type(G)(G._A, key_to_id=key_to_id, weight=G._weight)
     rv.graph.update(G.graph)
+    rv._node_attrs = _relabeled(G._node_attrs, lambda node: f"{prefix}{node}")
     return rv
 
 
@@ -39,10 +48,16 @@ def _aligned(G, H):
     return H._A[ids, ids].new()
 
 
-def _merge_graph_attrs(rv, G, H):
-    """Give `rv` both inputs' graph attributes, the second winning a clash, as NetworkX does."""
+def _merge_attrs(rv, G, H, *node_attrs):
+    """Give `rv` both inputs' graph and node attributes; as in NetworkX, `H`'s win a clash.
+
+    `node_attrs` are theirs relabeled, where the nodes of `rv` have other labels.
+    """
     rv.graph.update(G.graph)
     rv.graph.update(H.graph)
+    for attrs in node_attrs or (G._node_attrs, H._node_attrs):
+        for name, column in attrs.items():
+            rv._node_attrs.setdefault(name, {}).update(column)
     return rv
 
 
@@ -93,7 +108,7 @@ def union(G, H, rename=(), *, name="union"):
     C[A.nrows :, A.ncols :] = B
     key_to_id = dict(G._key_to_id)
     key_to_id.update((key, A.nrows + val) for key, val in H._key_to_id.items())
-    return _merge_graph_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
+    return _merge_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
 
 
 def disjoint_union(G, H, *, name="disjoint_union"):
@@ -104,7 +119,13 @@ def disjoint_union(G, H, *, name="disjoint_union"):
     C = Matrix(_result_dtype(A, B), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
     C[: A.nrows, : A.ncols] = A
     C[A.nrows :, A.ncols :] = B
-    return _merge_graph_attrs(type(G)(C, weight=weight), G, H)
+    return _merge_attrs(
+        type(G)(C, weight=weight),
+        G,
+        H,
+        _relabeled(G._node_attrs, lambda node: G._key_to_id[node]),
+        _relabeled(H._node_attrs, lambda node: A.nrows + H._key_to_id[node]),
+    )
 
 
 def intersection(G, H, *, name="intersection"):
@@ -161,7 +182,7 @@ def compose(G, H, *, name="compose"):
         h_ids = [key_to_id[key] for key in H.list_to_keys(range(len(H)))]
         # an edge in both graphs takes H's value, as in NetworkX
         C[h_ids, h_ids](accum=binary.second) << B
-    return _merge_graph_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
+    return _merge_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
 
 
 def full_join(G, H, rename=(), *, name="full_join"):

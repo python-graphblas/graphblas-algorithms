@@ -111,7 +111,13 @@ T5.to_networkx()
 ```
 
 A `ga.Graph` can also be read as it is. It has `nodes`, `edges`, `adj`, `degree` and the other
-attributes and methods that read a `nx.Graph`, but none that change one.
+attributes and methods that read a `nx.Graph`, but none that change one. Its nodes can have
+attributes, which NetworkX's functions set and read:
+
+```python
+nx.set_node_attributes(T5, nx.pagerank(T5), "rank")
+T5.nodes[0]["rank"]
+```
 
 Note that even with the conversions to and from `ga.Graph`, this example still runs 10x
 faster than using the native NetworkX k-truss implementation. Speed improvements scale
@@ -190,6 +196,11 @@ graphblas_algorithms.nxapi
 │   │   └── harmonic_centrality
 │   └── katz
 │       └── katz_centrality
+├── classes
+│   └── function
+│       ├── get_node_attributes
+│       ├── remove_node_attributes
+│       └── set_node_attributes
 ├── cluster
 │   ├── average_clustering
 │   ├── clustering

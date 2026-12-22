@@ -108,9 +108,6 @@ class Dispatcher:
                 f"{type(graph).__name__} overrides `adjacency`, so its edges may not be the ones "
                 "it stores"
             )
-        if node_attrs or (preserve_node_attrs and any(data for _n, data in graph.nodes(data=True))):
-            raise NotImplementedError("A GraphBLAS matrix holds no node attributes")
-
         weight = None
         if preserve_edge_attrs:
             weight = PRESERVE
@@ -126,7 +123,9 @@ class Dispatcher:
         # Ask the graph, not its class: `PlanarEmbedding` subclasses `DiGraph` but is undirected.
         cls = DiGraph if graph.is_directed() else Graph
         try:
-            G = cls.from_networkx(graph, weight=weight)
+            G = cls.from_networkx(
+                graph, weight=weight, node_attrs=bool(preserve_node_attrs) or node_attrs or ()
+            )
         except (TypeError, ValueError) as exc:
             # The values have no GraphBLAS type: strings, None, dates, ints beyond 64 bits.
             raise NotImplementedError(
