@@ -160,14 +160,19 @@ graphblas_algorithms.nxapi
 │   ├── connectivity
 │   │   └── average_degree_connectivity
 │   ├── correlation
+│   │   ├── attribute_assortativity_coefficient
 │   │   ├── degree_assortativity_coefficient
-│   │   └── degree_pearson_correlation_coefficient
+│   │   ├── degree_pearson_correlation_coefficient
+│   │   └── numeric_assortativity_coefficient
 │   ├── mixing
+│   │   ├── attribute_mixing_dict
+│   │   ├── attribute_mixing_matrix
 │   │   ├── degree_mixing_dict
 │   │   └── degree_mixing_matrix
 │   ├── neighbor_degree
 │   │   └── average_neighbor_degree
 │   └── pairs
+│       ├── node_attribute_xy
 │       └── node_degree_xy
 ├── bipartite
 │   ├── basic
@@ -452,6 +457,8 @@ graphblas_algorithms.nxapi
 ├── triads
 │   ├── is_triad
 │   └── triadic_census
+├── vitality
+│   └── closeness_vitality
 ├── walks
 │   └── number_of_walks
 └── wiener
