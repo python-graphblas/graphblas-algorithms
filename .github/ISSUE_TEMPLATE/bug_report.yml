@@ -1,0 +1,28 @@
+name: Bug report
+description: Something gives a wrong answer, an error, or is surprisingly slow
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: If a coding agent found this, please check it yourself first and say so.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code that shows it
+      description: The smaller the graph, the better.
+      render: python
+      placeholder: |
+        import networkx as nx
+
+        G = nx.path_graph(3)
+        nx.pagerank(G, backend="graphblas")
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: |
+        The output of `python -c "import sys, networkx, graphblas, graphblas_algorithms as ga; print(sys.version, networkx.__version__, graphblas.__version__, ga.__version__)"`, and your operating system.
