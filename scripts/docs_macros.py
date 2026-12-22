@@ -47,6 +47,7 @@ REFERENCE = {
     "paths": {
         "shortest_paths": "Shortest paths",
         "distance_measures": "Distance measures",
+        "resistance": "Effective resistance",
         "efficiency_measures": "Efficiency",
         "wiener": "Wiener index",
         "simple_paths": "Simple paths",

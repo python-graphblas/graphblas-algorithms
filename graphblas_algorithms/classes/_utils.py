@@ -148,7 +148,8 @@ def check_symmetric(A, *, values):
         if ours.dtype.kind in "fc":
             # The product of the same numbers in another order can differ in the last digits, and
             # a NaN is not equal to itself.
-            wrong = ~np.isclose(ours, theirs, rtol=1e-5, atol=0, equal_nan=True)
+            rtol = 1e-5 if np.finfo(ours.dtype).eps > 1e-10 else 1e-12  # 32 or 64 bits
+            wrong = ~np.isclose(ours, theirs, rtol=rtol, atol=0, equal_nan=True)
             if not wrong.any():
                 return
             k = wrong.argmax()
