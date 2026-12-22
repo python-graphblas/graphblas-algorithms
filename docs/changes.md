@@ -1,0 +1,132 @@
+# What is new
+
+This page compares the package with its last release, 2023.10.0. If you used that one, see
+[What can break your code](#what-can-break-your-code) before you upgrade. If you are new, the first section
+is a short tour, and [the guides](index.md#next) show how to start.
+
+## What you can do now
+
+**Run most of NetworkX's common algorithms.** The backend had 81 functions and has more than 260. New are:
+
+- shortest paths with Dijkstra's names, `shortest_path`, eccentricity, diameter and average path length;
+- closeness, harmonic, betweenness, load and group centrality;
+- connected, strongly connected and biconnected components, and bridges;
+- breadth-first and depth-first search, topological sorting, cycles and longest paths;
+- modularity, k-cores, spanning trees, matchings and bipartite graphs;
+- link prediction, assortativity, and products and unions of graphs.
+
+[Algorithms](algorithms.md) lists them all, with what each does not support.
+
+**Leave NetworkX out.** Build a graph from arrays or columns, with names if you have them, and use it as you
+would use one of NetworkX's: `G.edges`, `G.degree`, `G["ann"]` and the like read it.
+
+```pycon
+>>> import graphblas_algorithms as ga
+>>> G = ga.DiGraph.from_edges(["ann", "ann", "bob", "cat"], ["bob", "cat", "cat", "ann"])
+>>> G.vector_to_nodemap(ga.out_degree_centrality(G))
+{'ann': 1.0, 'bob': 0.5, 'cat': 0.5}
+```
+
+**Ask what NetworkX cannot answer.** The library has functions of its own: PageRank around many seeds at once,
+the nodes most similar to each node, communities as a vector of labels, the graph between groups of nodes,
+effective resistance, and more. See [Only in the library](library.md#only-in-the-library).
+
+**Decide how much memory a call may take,** with `chunksize="256 MiB"`, in betweenness centrality and other
+functions that search from every node.
+
+## What is faster
+
+Seconds for the first call on a graph that is already converted, with four threads and the same version of
+python-graphblas for both. The machine was busy, so read them as a rough guide:
+
+| Function                                 | Graph                                           | 2023.10.0 | Now   |
+| ---------------------------------------- | ----------------------------------------------- | --------- | ----- |
+| `bellman_ford_path`                      | Grid of 250,000 nodes with weights              | 6.4       | 0.06  |
+| `single_source_bellman_ford_path_length` | The same                                        | 1.9       | 0.1   |
+| `single_source_shortest_path_length`     | Path of 100,000 nodes                           | 2.6       | 0.09  |
+| `floyd_warshall_numpy`                   | 500 nodes, about 2,500 edges                    | 0.4       | 0.006 |
+| `ancestors`                              | Links between web pages, 5 million (web-Google) | 1.0       | 0.13  |
+| `pagerank` with `tol=1e-10`              | The same                                        | 2.1       | 0.4   |
+| `intersection` with itself               | The same                                        | 0.17      | 0.01  |
+| `inter_community_edges`, 100 groups      | 500,000 links between people (soc-Epinions1)    | 1.5       | 0.04  |
+| `square_clustering`                      | 200,000 nodes, about 400,000 edges              | 4.2       | 0.12  |
+
+Later calls on the same graph can be faster still, because it
+[remembers](performance.md#what-a-graph-remembers) what it has worked out. Triangles, and clustering of
+undirected graphs, take about as long as before.
+
+## What can break your code
+
+You need Python 3.11 or newer, python-graphblas 2026.11.0 or newer, and SciPy. If you use NetworkX, it must be
+3.6 or newer.
+
+### If you call the library
+
+`ga.Graph` is for undirected graphs, and now refuses a matrix that is not symmetric. Many functions gave wrong
+answers for one. The first example of the old README has such a matrix, and needs a `ga.DiGraph`:
+
+```pycon
+>>> import graphblas as gb
+>>> M = gb.Matrix.from_coo([0, 0, 1, 2], [1, 2, 2, 0], 1.0)
+>>> ga.Graph(M)
+Traceback (most recent call last):
+ValueError: The matrix of an undirected graph must be symmetric, but ...
+>>> hubs, authorities = ga.hits(ga.DiGraph(M))
+```
+
+These are gone or have another name:
+
+| In 2023.10.0                                                                                                   | Now                                                                      |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `ga.clustering_directed`, `average_clustering_directed`, `single_clustering_directed`, `transitivity_directed` | The names without `_directed`, which take both kinds of graph            |
+| `ga.MultiGraph`, `ga.MultiDiGraph`                                                                             | Gone. They kept one edge between two nodes, so they were not multigraphs |
+| `nbunch`, `nbunch1` and `nbunch2`, given by name                                                               | `S` and `T`                                                              |
+| A list of Vectors in `ga.inter_community_edges` and `ga.intra_community_edges`                                 | A Matrix with a row for each node and a column for each community        |
+| `row_degrees=` and `name=` in `ga.pagerank`, `with_authority=` in `ga.hits`                                    | Gone. To name a result, set its `name`                                   |
+| `expand_output=` in `ga.all_pairs_shortest_path_length` and `ga.bellman_ford_path_lengths`                     | Gone                                                                     |
+| `compute_predecessors=` and `permutation=` in `ga.floyd_warshall_predecessor_and_distance`                     | Gone. `ga.floyd_warshall` gives only the distances                       |
+| `G.matrix_to_dicts`, `G.matrix_to_vectornodemap`                                                               | `G.matrix_to_nodenodemap`                                                |
+| `ga.PointlessConcept`                                                                                          | `PointlessConcept` in `graphblas_algorithms.algorithms.exceptions`       |
+
+These have the same name and do something else:
+
+- `ga.ancestors`, `ga.descendants` and `ga.node_connected_component` gave `True` for each node they found.
+  They now give the number of steps to it. That is 0 for the start, which `ga.node_connected_component`
+  includes, so as a mask use `v.S`, not `v.V`.
+- `ga.triangles`, `ga.k_truss`, `ga.is_connected` and others that are about undirected graphs raise `TypeError`
+  for a `DiGraph`. Their answers were wrong.
+- `ga.bfs_layers` gives lists of nodes, not Vectors.
+- `ga.pagerank` takes more steps on a large graph and is more accurate, because `tol` no longer grows with the
+  number of nodes.
+- `ga.k_truss` keeps the weights of the graph. The values were numbers of triangles.
+- A set of nodes given as a Vector of bools leaves out those that are `False`. They counted as in the set.
+
+### If you call NetworkX
+
+- **Weights are used only if you name them.** A graph converted with weights used them in every call. Now
+  `nx.eigenvector_centrality(G)` ignores them, as in NetworkX, and
+  `nx.eigenvector_centrality(G, weight="weight")` uses them.
+- **Matrices are SciPy's and NumPy's.** `nx.adjacency_matrix`, `nx.laplacian_matrix`, `nx.google_matrix` and
+  the like returned a GraphBLAS `Matrix`. For that, take `G.matrix` or the function of the library, such as
+  `ga.laplacian_matrix(G)`.
+- **Graphs keep their weights.** `nx.compose`, `nx.union`, `nx.ego_graph`, `nx.reverse` and others lost them.
+- **Errors instead of wrong answers.** Integer weights whose sum may pass 64 bits raise `OverflowError`; the
+  sum could come out negative. `nx.bellman_ford_path` raises `NetworkXNoPath` if there is no path. A
+  multigraph, which one matrix cannot hold, is left to NetworkX; it was read as if it had one edge between two
+  nodes.
+
+### Answers that were wrong
+
+If you have kept results, these may differ now:
+
+- **with self-loops:** `degree_centrality`, `square_clustering`, `volume`, `conductance`,
+  `normalized_cut_size`, `mixing_expansion`, `s_metric`, `bethe_hessian_matrix`, and `clustering` and
+  `average_clustering` of a directed graph;
+- **with nodes that no edge leads to:** `katz_centrality` and `generalized_degree`, which left them out;
+- **where there is no path between two nodes:** the `floyd_warshall` functions, which left the pair out;
+- **on undirected graphs:** `inter_community_edges` and `intra_community_edges`, which were twice too large;
+- **on directed graphs:** `s_metric`, `square_clustering`, `volume` with weights, and `edge_boundary` with one
+  set;
+- **with weights:** `conductance`, `normalized_cut_size`, `edge_expansion`, `mixing_expansion` and
+  `tournament_matrix`, which ignored them;
+- **where the two sets overlap:** `edge_boundary`, which gave some edges twice.
