@@ -209,7 +209,7 @@ def compose(G, H, *, name="compose"):
 def full_join(G, H, rename=(), *, name="full_join"):
     """The `union` of two graphs, with an edge between each node of `G` and each node of `H`.
 
-    They are `len(G) * len(H)` more edges, or twice that if directed, one in each direction. If a
+    That adds `len(G) * len(H)` edges, or twice that if directed, one in each direction. If a
     graph has weights, the new edges get 1.
     """
     rv = union(G, H, rename, name=name)
