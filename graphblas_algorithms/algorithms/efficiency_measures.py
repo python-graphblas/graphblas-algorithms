@@ -35,7 +35,6 @@ def local_efficiency(G):
     """The mean over the nodes of the global efficiency of the subgraph their neighbors induce.
 
     A node with a self-loop is its own neighbor, so it is in that subgraph, as NetworkX has it.
-    The null graph raises ZeroDivisionError, as NetworkX's mean does.
     """
     n = len(G)
     A = G.get_property("A")
@@ -45,10 +44,8 @@ def local_efficiency(G):
     # A walk from each neighbor of each node; its mask holds that node's neighbors.
     for lo, hi in _chunks(sizes[owners]):
         _add_inverse_lengths(totals, owners[lo:hi], starts[lo:hi], A, G.get_property("offdiag"))
-    pairs = sizes * (sizes - 1)
-    # Summed in node order, as NetworkX sums the subgraphs' efficiencies.
-    efficiencies = np.divide(totals, pairs, out=np.zeros(n), where=pairs > 0)
-    return sum(efficiencies.tolist()) / n
+    pairs = np.maximum(sizes * (sizes - 1), 1)  # a node of degree 0 or 1 adds 0
+    return float((totals / pairs).sum()) / n
 
 
 def _chunks(costs):
