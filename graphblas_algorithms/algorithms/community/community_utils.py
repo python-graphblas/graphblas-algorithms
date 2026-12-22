@@ -1,4 +1,6 @@
-from graphblas import dtypes, monoid, select
+from graphblas import Matrix, dtypes, monoid, select
+from graphblas.core.matrix import TransposedMatrix
+from graphblas.core.utils import output_type
 
 __all__ = ["is_cover", "is_partition"]
 
@@ -8,6 +10,8 @@ def as_memberships(S):
 
     `S` is node by community, and may be BOOL. The counts become wide enough to add up.
     """
+    if output_type(S) not in {Matrix, TransposedMatrix}:
+        raise TypeError(f"Expected a node-by-community Matrix; got {type(S)}")
     return select.valuene(S, 0).new(dtypes.unify(S.dtype, dtypes.INT64))
 
 

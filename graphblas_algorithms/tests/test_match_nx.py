@@ -14,6 +14,7 @@ expectation is NetworkX's own answer to the same call, not a value written down 
 """
 
 import inspect
+import random
 import re
 import sys
 from collections import namedtuple
@@ -392,7 +393,10 @@ def _call(name, backend):
     func = _registered_algorithms[name]
     if func.mutates_input and backend == "graphblas":
         G = _native(G)  # a NetworkX graph is refused: only its conversion would be changed
-    rv = func(G, *built, backend=backend)
+    kwargs = {}
+    if "seed" in inspect.signature(func.orig_func).parameters:
+        kwargs["seed"] = random.Random(0)  # a decorator that this call goes round makes these
+    rv = func(G, *built, **kwargs, backend=backend)
     if isinstance(rv, Iterator):
         rv = list(rv)
     return rv
@@ -441,10 +445,6 @@ def _declared_extra(name):
     return {line.split(":")[0].strip() for line in lines}
 
 
-# `s_metric(G, **kwargs)` warns about the `normalized` argument NetworkX dropped.
-_TAKES_VARARGS = {"s_metric"}
-
-
 def test_signatures_match_nx():
     """The wrappers take the arguments NetworkX documents, on the version that is installed.
 
@@ -465,15 +465,7 @@ def test_signatures_match_nx():
         ours = [
             (pname, param.kind, param.default)
             for pname, param in inspect.signature(func).parameters.items()
-            if pname in nx_params
-            or not (
-                pname in allowed
-                or (name, pname) in _NOT_EXTRA
-                or (
-                    name in _TAKES_VARARGS
-                    and param.kind in (param.VAR_KEYWORD, param.VAR_POSITIONAL)
-                )
-            )
+            if pname in nx_params or not (pname in allowed or (name, pname) in _NOT_EXTRA)
         ]
         theirs = [(pname, p.kind, p.default) for pname, p in nx_params.items()]
         if name == "boruvka_mst_edges":

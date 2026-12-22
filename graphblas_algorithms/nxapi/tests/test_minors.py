@@ -171,6 +171,6 @@ def test_networkx_contracts_its_own_graph_into_the_same_or_a_new_node(u):
         calls.append((nx.contracted_edge, ((u, 1),)))
     for func, args in calls:
         expected = func(G, *args, store_contraction_as=None, backend="networkx")
-        with nx.config(backend_priority=["graphblas"]):
+        with nx.config.backend_priority(generators=["graphblas"]):
             result = func(G, *args, store_contraction_as=None)
         assert nx.utils.graphs_equal(result, expected)

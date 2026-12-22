@@ -1,21 +1,34 @@
 import functools
 import inspect
+from itertools import pairwise
 from math import ceil
 
+from graphblas_algorithms.algorithms.components._labels import largest_piece
 from graphblas_algorithms.classes.graph import Graph
+from graphblas_algorithms.utils import normalize_chunksize
 
 from .exception import NetworkXError
 
-try:
-    from itertools import pairwise  # Added in Python 3.10
-except ImportError:
 
-    def pairwise(it):
-        it = iter(it)
-        for prev in it:
-            for cur in it:
-                yield (prev, cur)
-                prev = cur
+def all_pairs_lengths(G, chunksize, from_one, from_many):
+    """Yield `(node, lengths)` for each node, by `from_many`, or `from_one` if one by one.
+
+    `chunksize` is how many nodes to start from at a time, or the memory for the lengths they find.
+    """
+    n = len(G)
+    row = largest_piece(G) * G._A.dtype.np_type.itemsize
+    chunksize = normalize_chunksize(chunksize, row, n) or n
+    if chunksize == 1:
+        for node in G:
+            yield node, G.vector_to_nodemap(from_one(G, node))
+        return
+    names = G.keys_by_id()
+    for nodes in partition(chunksize, list(G)):
+        ends, ids, lengths = from_many(G, nodes=nodes).to_csr()
+        # Not `D[i, :]`: a call for each row takes longer than finding a short one
+        for node, (start, stop) in zip(nodes, pairwise(ends.tolist()), strict=True):
+            found = names[ids[start:stop]].tolist()
+            yield node, dict(zip(found, lengths[start:stop].tolist(), strict=True))
 
 
 def partition(chunksize, L, *, evenly=True):
@@ -112,6 +125,13 @@ def unsupported(*parameters):
         return can_run(hook)(inner)
 
     return decorator
+
+
+def draw_seed(seed):
+    """A seed for the library, from `seed` as NetworkX takes it: None reads Python's `random`."""
+    from networkx.utils import create_py_random_state
+
+    return create_py_random_state(seed).randrange(2**32)
 
 
 def only_degrees(bound):

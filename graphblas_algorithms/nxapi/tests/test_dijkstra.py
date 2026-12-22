@@ -230,3 +230,54 @@ def test_errors():
         with pytest.raises(type(ours.value)) as theirs:
             call(G)
         assert ours.value.args == theirs.value.args
+
+
+@pytest.mark.parametrize(
+    ("chunksize", "widths"),
+    [("400 B", [10] * 6), ("80 B", [2] * 30), (4, [4] * 15), ("2 chunks", [30, 30]), (None, [60])],
+)
+def test_a_memory_size_counts_the_nodes_a_search_can_reach(monkeypatch, chunksize, widths):
+    """12 paths of 5 nodes: 40 bytes of lengths for a source, not 480."""
+    G = nx.disjoint_union_all([nx.path_graph(5)] * 12)
+    for i, (_, _, data) in enumerate(G.edges(data=True)):
+        data["weight"] = 1.0 + i % 3
+    calls = [
+        ("all_pairs_dijkstra_path_length", "bellman_ford_path_lengths", "weight"),
+        ("all_pairs_bellman_ford_path_length", "bellman_ford_path_lengths", "weight"),
+        ("all_pairs_shortest_path_length", "all_pairs_shortest_path_length", None),
+    ]
+    for name, inner, weight in calls:
+        found, seen = getattr(ga.algorithms, inner), []
+
+        def spy(G, nodes=None, *, _found=found, _seen=seen, **kwargs):
+            _seen.append(len(nodes))
+            return _found(G, nodes=nodes, **kwargs)
+
+        monkeypatch.setattr(ga.algorithms, inner, spy)
+        H = ga.Graph.from_networkx(G, weight=weight)
+        got = dict(getattr(nx, name)(H, chunksize=chunksize, backend="graphblas"))
+        want = dict(getattr(nx, name)(G))
+        assert list(got) == list(want)
+        assert got == want
+        assert seen == widths
+
+
+def test_many_small_components_make_one_batch():
+    G = nx.disjoint_union_all([nx.path_graph(5)] * 12)
+    H = ga.Graph.from_networkx(G, weight=None)
+    distance_batches = ga.algorithms.shortest_paths._distance_batches
+    size = distance_batches._BYTES_PER_PAIR * 5 * 60
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(distance_batches, "_BATCH_BUDGET", size)
+        assert [len(ids) for ids, _ in distance_batches.distance_batches(H)] == [60]
+        patch.setattr(distance_batches, "_BATCH_BUDGET", size // 6)
+        assert [len(ids) for ids, _ in distance_batches.distance_batches(H)] == [10] * 6
+
+
+@pytest.mark.parametrize(
+    "name", ["all_pairs_dijkstra_path_length", "all_pairs_shortest_path_length"]
+)
+def test_no_nodes_and_one(name):
+    for n in range(2):
+        H = ga.Graph.from_networkx(nx.empty_graph(n), weight=None)
+        assert dict(getattr(nx, name)(H, backend="graphblas")) == {i: {i: 0} for i in range(n)}

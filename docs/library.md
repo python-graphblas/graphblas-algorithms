@@ -235,9 +235,9 @@ They fit together. Find communities, see how good they are, and how they connect
 >>> source = [0, 0, 1, 2, 3, 3, 4]
 >>> target = [1, 2, 2, 3, 4, 5, 5]
 >>> G = ga.Graph.from_coo(source, target)
->>> labels = ga.label_propagation(G)
+>>> labels = ga.label_propagation(G, seed=0)
 >>> labels.to_dense()
-array([0, 0, 0, 2, 2, 2])
+array([0, 0, 0, 3, 3, 3])
 >>> round(ga.modularity(G, labels), 3)
 0.357
 >>> between = ga.contract(G, labels)
@@ -245,11 +245,15 @@ array([0, 0, 0, 2, 2, 2])
 array([[3, 1],
        [1, 3]])
 >>> list(between)
-[0, 2]
+[0, 3]
 ```
 
-The nodes of `between` are the labels, so its row 1 is for the group with label 2. If the nodes of `G`
-have names, `G.list_to_keys(np.flatnonzero(labels.to_dense() == 2))` gives those of the nodes in that group.
+The nodes of `between` are the labels, so its row 1 is for the group with label 3. If the nodes of `G`
+have names, `G.list_to_keys(np.flatnonzero(labels.to_dense() == 3))` gives those of the nodes in that group.
+
+Look at the modularity. If groups stand out little, as in many social networks, one community can take most
+of the nodes, and the modularity is near 0. Then try
+`nx.community.louvain_communities(G.to_networkx())`, which is slower.
 
 Which nodes are most like node 0, going by the neighbors they share? `top_k=2` keeps the best two:
 
