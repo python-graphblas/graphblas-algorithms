@@ -1,0 +1,143 @@
+import numpy as np
+import pytest
+from graphblas import Matrix, binary, dtypes
+
+import graphblas_algorithms as ga
+from graphblas_algorithms.linalg import (
+    adjacency_matrix,
+    bethe_hessian_matrix,
+    directed_modularity_matrix,
+    laplacian_matrix,
+    modularity_matrix,
+    normalized_laplacian_matrix,
+)
+
+UNDIRECTED = [modularity_matrix, bethe_hessian_matrix]
+EITHER = [
+    adjacency_matrix,
+    laplacian_matrix,
+    normalized_laplacian_matrix,
+    directed_modularity_matrix,
+]
+NAMES = pytest.mark.parametrize("func", [*EITHER, *UNDIRECTED])
+
+
+def _graph(cls, dtype=float, n=12, seed=0):
+    rng = np.random.default_rng(seed)
+    source, target = rng.integers(0, n - 1, (2, 25))  # with self-loops, and a node without edges
+    values = rng.integers(2, 9, 25).astype(dtype)
+    G = cls.from_coo(source, target, values, n=n, dup_op=binary.first)
+    return cls(G.matrix, id_to_key=[f"n{i}" for i in range(n)])
+
+
+def _expected(func, A):
+    """The definitions in NumPy."""
+    d = A.sum(axis=1)
+    if func is adjacency_matrix:
+        return A
+    L = np.diag(d) - A
+    if func is laplacian_matrix:
+        return L
+    if func is normalized_laplacian_matrix:
+        root = np.array([x**-0.5 if x else 0 for x in d])
+        return root[:, None] * L * root
+    if func is bethe_hessian_matrix:
+        return (2.5**2 - 1) * np.eye(len(A)) - 2.5 * A + np.diag(d)
+    return A - np.outer(d, A.sum(axis=0)) / d.sum()
+
+
+@NAMES
+@pytest.mark.parametrize("weighted", [True, False, None])
+@pytest.mark.parametrize("nodes", [None, ["n7", "n2", "n11", "n4", "n0", "n5"]])
+@pytest.mark.parametrize("dtype", [float, int, np.uint8])
+def test_the_matrices_of_a_graph(func, weighted, nodes, dtype):
+    kwargs = {"r": 2.5} if func is bethe_hessian_matrix else {}
+    if weighted is not None:
+        kwargs["weighted"] = weighted
+    for cls in [ga.Graph] if func in UNDIRECTED else [ga.Graph, ga.DiGraph]:
+        G = _graph(cls, dtype)
+        A = G.matrix.to_dense(0).astype(float)
+        if weighted is False:
+            A = (A != 0).astype(float)
+        ids = slice(None) if nodes is None else [int(node[1:]) for node in nodes]
+        expected = _expected(func, A[ids][:, ids])
+        assert func(G, nodes, **kwargs).to_dense(0) == pytest.approx(expected)
+
+
+def test_the_type_of_the_values():
+    for dtype in [float, np.uint8]:
+        G = _graph(ga.Graph, dtype)
+        assert adjacency_matrix(G).dtype == dtype
+        assert adjacency_matrix(G, dtype="FP32").dtype == dtypes.FP32
+        assert laplacian_matrix(G).dtype == (float if dtype is float else int)
+        for func in [adjacency_matrix, laplacian_matrix]:
+            assert func(G, weighted=False).dtype == int
+    assert adjacency_matrix(G, weighted=False, dtype=bool).dtype == bool
+
+
+@NAMES
+def test_a_plain_matrix_and_the_direction_of_edges(func):
+    G = _graph(ga.DiGraph)
+    kwargs = {"r": 2} if func is bethe_hessian_matrix else {}
+    if func in EITHER:
+        assert func(G.matrix).isequal(func(G))
+        assert func(G.matrix.T).isequal(func(ga.DiGraph(G.matrix.T.new())))
+        return
+    for directed in [G, G.matrix, G.matrix.T]:
+        with pytest.raises(TypeError, match="undirected"):
+            func(directed, **kwargs)
+    assert func(G.to_undirected(), **kwargs).nvals > 0
+
+
+@NAMES
+@pytest.mark.parametrize("n", [0, 3])
+def test_no_edges(func, n):
+    G = ga.Graph.from_coo([], [], n=n)
+    if func is bethe_hessian_matrix:
+        assert func(G, r=3).to_dense(0).tolist() == (8 * np.eye(n)).tolist()
+        with pytest.raises(ga.exceptions.EmptyGraphError):
+            func(G)
+    else:
+        assert func(G).shape == (n, n)
+        assert func(G).nvals == 0
+
+
+@NAMES
+def test_complex_weights_stay_complex(func):
+    if func is normalized_laplacian_matrix:
+        pytest.skip("the root of a complex number is one of two")
+    A = np.array([[0, 1 + 1j, 0], [1 + 1j, 0, 2], [0, 2, 0]])
+    kwargs = {"r": 2.5} if func is bethe_hessian_matrix else {}
+    got = func(ga.Graph(Matrix.from_dense(A, missing_value=0)), **kwargs).to_dense(0)
+    assert np.allclose(got, _expected(func, A))
+
+
+@pytest.mark.parametrize("func", [modularity_matrix, directed_modularity_matrix])
+def test_weights_that_add_up_to_zero(func):
+    G = ga.Graph.from_coo([0, 1], [1, 2], [1.0, -1.0], n=4)
+    A = G.matrix.to_dense(0)
+    with np.errstate(all="ignore"):
+        expected = _expected(func, A)
+    np.testing.assert_array_equal(func(G).to_dense(0), expected)
+
+
+def test_the_default_r_is_of_the_whole_graph_and_counts_edges():
+    G = ga.Graph.from_coo([0, 0, 0, 3], [1, 2, 3, 3], [5.0, 7.0, 1.0, 2.0])
+    degrees = np.array([3, 1, 1, 3])  # a self-loop has two ends
+    r = (degrees**2).sum() / degrees.sum() - 1
+    for nodes in [None, [0, 1]]:
+        assert bethe_hessian_matrix(G, nodes).isclose(bethe_hessian_matrix(G, nodes, r=r))
+
+
+def test_google_matrix():
+    G = _graph(ga.DiGraph)
+    nodes = ["n7", "n2", "n4", "n0"]
+    ids = [7, 2, 4, 0]
+    A = G.matrix.to_dense(0)[ids][:, ids]
+    sums = A.sum(axis=1, keepdims=True)
+    A = np.where(sums > 0, A / np.where(sums > 0, sums, 1), 1 / 4)
+    expected = 0.7 * A + 0.3 / 4
+    assert ga.google_matrix(G, nodes, alpha=0.7).to_dense(0) == pytest.approx(expected)
+    assert ga.google_matrix(G.matrix).isclose(ga.google_matrix(G))
+    with pytest.raises(TypeError, match="not complex"):
+        ga.google_matrix(G.matrix.dup(complex))

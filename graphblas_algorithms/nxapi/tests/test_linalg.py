@@ -115,7 +115,8 @@ def _kwargs(G, weight, order):
 
 def assert_matches(name, case, want, got):
     assert type(want) is type(got), f"{name}({case}) returned {type(got)}, want {type(want)}"
-    assert want.dtype == got.dtype
+    # Without edges NetworkX's matrix has the type that NumPy gives an empty list
+    assert want.dtype == got.dtype or not dense(want).any()
     assert want.shape == got.shape
     assert np.allclose(dense(want), dense(got), equal_nan=True)
 
