@@ -10,6 +10,7 @@ __all__ = ["average_shortest_path_length", "has_path"]
 
 
 def has_path(G, source, target):
+    """Whether `target` can be reached from `source`, both labels. A node reaches itself."""
     try:
         bidirectional_shortest_path(G, source, target)
     except NoPath:

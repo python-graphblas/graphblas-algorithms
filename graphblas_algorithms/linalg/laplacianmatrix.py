@@ -30,6 +30,13 @@ def _laplacian(d, A, name):
 
 
 def laplacian_matrix(G, nodelist=None, is_weighted=False, *, name="laplacian_matrix"):
+    """The matrix `D - A`, where the diagonal matrix `D` holds the sum of each row of `A`.
+
+    `A` is the `adjacency_matrix`, so the sums are degrees (out-degrees if directed), or sums of
+    weights with `is_weighted`. A missing entry is 0. The type is that of the weights, or INT64 if
+    they are integers. `nodelist`, a list of labels, says which nodes to take and in what order;
+    edges to other nodes then do not count.
+    """
     d, A = _laplacian_helper(G, nodelist, is_weighted)
     return _laplacian(d, A, name)
 
@@ -37,6 +44,11 @@ def laplacian_matrix(G, nodelist=None, is_weighted=False, *, name="laplacian_mat
 def normalized_laplacian_matrix(
     G, nodelist=None, is_weighted=False, *, name="normalized_laplacian_matrix"
 ):
+    """The Laplacian `D - A`, each entry divided by the square roots of its two nodes' degrees.
+
+    That is `D**-0.5 @ (D - A) @ D**-0.5`, a float Matrix in which a missing entry is 0. The row and
+    column of a node whose degree is 0 are empty. The arguments are those of `laplacian_matrix`.
+    """
     d, A = _laplacian_helper(G, nodelist, is_weighted)
     # A node whose weights sum to zero or inf is left out of the scaling, which zeroes its row and
     # column; NetworkX takes its 1 / sqrt(0) as 0.

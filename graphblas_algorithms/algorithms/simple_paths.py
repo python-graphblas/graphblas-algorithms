@@ -4,6 +4,10 @@ __all__ = ["is_simple_path"]
 
 
 def is_simple_path(G, nodes):
+    """Whether `nodes`, a list of labels, is a path that visits no node twice.
+
+    Each node needs an edge to the next. One node of the graph is a path; an empty list is not.
+    """
     if len(nodes) == 0:
         return False
     if len(nodes) == 1:
