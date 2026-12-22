@@ -3,7 +3,7 @@ from graphblas import Vector, binary, monoid, select
 from graphblas.dtypes import FP64, INT64
 from graphblas.semiring import plus_first, plus_pair, plus_second
 
-from ..cluster import total_triangles
+from ..cluster import _offdiag_transpose, total_triangles
 from ..exceptions import NotBipartite
 from .basic import is_bipartite
 
@@ -85,25 +85,39 @@ def robins_alexander_clustering(G):
     return 4 * n_cycles / n_paths
 
 
-def _shared_neighbors(G, node_ids):
+def _shared_neighbors(G, node_ids, *, near=False):
     """Count the neighbors that each of the nodes shares with every node, itself included.
 
     Yields `(ids, rows, cols, counts)` for blocks of the nodes, where `ids[rows]` and `cols` are
-    the pairs of nodes with a neighbor in common.
+    the pairs of nodes with a neighbor in common. With `near` they are the pairs that are two
+    steps apart, which is the same unless the graph is directed; a count can then be 0. The
+    neighbors in a directed graph are the successors.
     """
-    A, degrees = G.get_properties("offdiag degrees-")
+    A, AT = G.get_property("offdiag"), _offdiag_transpose(G)
+    near = near and G.is_directed()
+    degrees = G.get_property("total_degrees-" if near else "column_degrees-")
     n_paths = plus_second[INT64](A @ degrees).new().to_dense(0)
     for block in _blocks(n_paths[node_ids]):
         ids = node_ids[block]
-        yield ids, *plus_pair(A[ids, :].new() @ A).new().to_coo()
+        neighbors = A[ids, :].new()
+        if near:
+            pairs = plus_pair(neighbors @ A).new()
+            shared = plus_pair(neighbors @ AT).new(mask=pairs.S)
+            pairs(pairs.S) << 0
+            pairs(binary.plus) << shared
+        else:
+            pairs = plus_pair(neighbors @ AT).new()
+        yield ids, *pairs.to_coo()
 
 
 def latapy_clustering(G, node_ids=None, *, mode="dot"):
     """How much the neighbors of a node in a bipartite graph overlap with those of other nodes.
 
-    The mean over the other nodes with a neighbor in common: the number in common over the number
-    in the union ("dot"), or over the smaller ("min") or larger ("max") of the two degrees. It is 0
-    if there are no such nodes. With `node_ids`, the other nodes have no value.
+    The mean over the nodes two steps away: the number of neighbors in common over the number in
+    the union ("dot"), or over the smaller ("min") or larger ("max") of the two degrees. It is 0 if
+    there are no such nodes. With `node_ids`, the other nodes have no value. In a directed graph
+    the neighbors are the successors, and "min" raises ZeroDivisionError if a node two steps away
+    has none.
     """
     if not is_bipartite(G):
         raise NotBipartite("Graph is not bipartite")
@@ -112,7 +126,7 @@ def latapy_clustering(G, node_ids=None, *, mode="dot"):
     node_ids = np.arange(len(G)) if node_ids is None else np.unique(node_ids).astype(np.int64)
     degrees = G.get_property("degrees-").to_dense(0)
     result = [np.empty(0)]
-    for ids, rows, cols, common in _shared_neighbors(G, node_ids):
+    for ids, rows, cols, common in _shared_neighbors(G, node_ids, near=True):
         other = ids[rows] != cols
         rows, cols, common = rows[other], cols[other], common[other]
         d1, d2 = degrees[ids[rows]], degrees[cols]
@@ -120,6 +134,8 @@ def latapy_clustering(G, node_ids=None, *, mode="dot"):
             sizes = d1 + d2 - common
         else:
             sizes = np.minimum(d1, d2) if mode == "min" else np.maximum(d1, d2)
+            if not sizes.all():
+                raise ZeroDivisionError("a node two steps away has no successors")
         total = np.bincount(rows, common / sizes, minlength=ids.size)
         result.append(total / np.maximum(np.bincount(rows, minlength=ids.size), 1))
     return Vector.from_coo(node_ids, np.concatenate(result), size=len(G), name="latapy_clustering")

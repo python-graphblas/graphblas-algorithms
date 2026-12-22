@@ -6,6 +6,12 @@ __all__ = ["overall_reciprocity", "reciprocity"]
 
 
 def reciprocity(G, mask=None):
+    """The share of each node's edges, in and out, that have an edge the other way.
+
+    A float Vector with no entry for a node without edges. `mask`, such as `v.S`, says which nodes
+    to answer for; by default all. A self-loop counts as its own edge the other way here, and not in
+    `overall_reciprocity`.
+    """
     overlap, total_degrees = G.get_properties("recip_degrees+ total_degrees+", mask=mask)
     return binary.truediv(2 * overlap | total_degrees, left_default=0, right_default=0).new(
         name="reciprocity"
@@ -13,6 +19,10 @@ def reciprocity(G, mask=None):
 
 
 def overall_reciprocity(G):
+    """The share of a directed graph's edges that have an edge the other way.
+
+    A self-loop counts as an edge without one. Raises EmptyGraphError if there are no edges.
+    """
     n_all_edge = G._A.nvals
     if n_all_edge == 0:
         raise EmptyGraphError("Not defined for empty graphs")

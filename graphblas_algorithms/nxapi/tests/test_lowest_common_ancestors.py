@@ -68,6 +68,13 @@ def test_lowest_common_ancestor_on_a_dag_still_works():
     )
 
 
+def test_the_library_answers_beside_a_cycle_and_raises_on_one():
+    G = DiGraph.from_networkx(nx.DiGraph([(0, 1), (1, 0), (1, 2), (2, 3), (2, 4)]))
+    assert algorithms.lowest_common_ancestor(G, 3, 4) == 2
+    with pytest.raises(algorithms.exceptions.Unbounded, match="has a cycle"):
+        algorithms.lowest_common_ancestor(G, 0, 1)
+
+
 @pytest.mark.parametrize(("case", "pair"), [("one missing", (0, 99)), ("both missing", (98, 99))])
 def test_missing_node_raises_node_not_found(case, pair):
     G = nx.DiGraph([(0, 1), (0, 2)])

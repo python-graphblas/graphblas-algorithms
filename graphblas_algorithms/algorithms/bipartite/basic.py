@@ -8,8 +8,9 @@ breadth-first search takes one per level.
 """
 
 import numpy as np
-from graphblas import Matrix, Vector, binary
+from graphblas import Matrix, Vector, binary, unary
 
+from .._helpers import as_set
 from ..components._labels import component_labels
 from ..cuts import _number_of_edges
 from ..exceptions import NotBipartite
@@ -50,13 +51,17 @@ def color(G):
     return Vector.from_dense(colors.astype(np.int64), name="color")
 
 
-def is_bipartite_node_set(G, nodes):
-    """Whether `nodes` is one side of a two-coloring of `G`; raises NotBipartite if none exists."""
+def is_bipartite_node_set(G, S):
+    """Whether a set is one side of a two-coloring of `G`; raises NotBipartite if none exists.
+
+    A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
+    set.
+    """
     component, two_colorable, colors = _two_coloring(G)
     if not two_colorable.all():
         raise NotBipartite("Graph is not bipartite.")
-    chosen = nodes.to_dense(fill_value=False)
-    # In each component `nodes` must hold all of one color and none of the other
+    chosen = unary.one[bool](as_set(S)).new().to_dense(fill_value=False)
+    # In each component `S` must hold all of one color and none of the other
     n_agree = np.bincount(component, weights=chosen == colors)
     return bool(((n_agree == 0) | (n_agree == np.bincount(component))).all())
 
