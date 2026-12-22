@@ -38,7 +38,8 @@ If the nodes in your file are already numbered from 0, use `from_coo`, which is 
 
 `from_edges` also takes the columns of a pandas `DataFrame`:
 `ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])`. Its labels may be names, or ids that
-are not row numbers. If some nodes have no edge, list all of the nodes with `nodes=`.
+are not row numbers. If some nodes have no edge, list all of the nodes with `nodes=`. If you know
+`nx.from_pandas_edgelist`, it can make [the same graph](networkx.md#from-a-table).
 
 ## Graphs
 
@@ -270,7 +271,7 @@ less accurate values. `tol=None` takes exactly `max_iter` steps.
 
 ## With NetworkX
 
-The same graph objects work in NetworkX calls, and NetworkX can make them from a table: see
+The same graph objects work in NetworkX calls: see
 [Without a NetworkX graph](networkx.md#without-a-networkx-graph). The functions often differ in
 what they take and return. `nx.pagerank(G)` takes names and gives a mapping, and
 `ga.pagerank(G)` takes vectors and gives a vector. The [API reference](reference/index.md) has the

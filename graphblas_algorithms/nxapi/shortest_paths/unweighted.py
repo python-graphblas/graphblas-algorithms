@@ -1,10 +1,10 @@
+from functools import partial
 from math import isnan
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.utils import normalize_chunksize
 
-from .._utils import not_one_pair, partition, should_run
+from .._utils import all_pairs_lengths, not_one_pair, should_run
 from ..exception import NetworkXNoPath, NodeNotFound
 
 __all__ = [
@@ -36,21 +36,12 @@ def single_target_shortest_path_length(G, target, cutoff=None):
 
 
 def all_pairs_shortest_path_length(G, cutoff=None, *, chunksize="10 MiB"):
-    G = to_graph(G)
-    chunksize = normalize_chunksize(chunksize, len(G) * G._A.dtype.np_type.itemsize, len(G))
-    if chunksize is None:
-        D = algorithms.all_pairs_shortest_path_length(G, cutoff)
-        yield from G.matrix_to_nodenodemap(D).items()
-    elif chunksize < 2:
-        for source in G:
-            d = algorithms.single_source_shortest_path_length(G, source, cutoff)
-            yield (source, G.vector_to_nodemap(d))
-    else:
-        for cur_nodes in partition(chunksize, list(G)):
-            D = algorithms.all_pairs_shortest_path_length(G, cutoff, nodes=cur_nodes)
-            for i, source in enumerate(cur_nodes):
-                d = D[i, :].new(name=f"all_pairs_shortest_path_length_{i}")
-                yield (source, G.vector_to_nodemap(d))
+    yield from all_pairs_lengths(
+        to_graph(G),
+        chunksize,
+        partial(algorithms.single_source_shortest_path_length, cutoff=cutoff),
+        partial(algorithms.all_pairs_shortest_path_length, cutoff=cutoff),
+    )
 
 
 def single_source_shortest_path(G, source, cutoff=None):

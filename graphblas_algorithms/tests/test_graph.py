@@ -478,3 +478,17 @@ def test_only_a_matrix_that_is_not_ones_is_replaced():
     assert Graph(ones, weight=None).matrix is ones
     weights = Matrix.from_coo([0, 1], [1, 0], [2, 2])
     assert Graph(weights).matrix is weights
+
+
+@each_class
+def test_a_masked_entry_is_a_missing_value(cls):
+    """NumPy would use what is under the mask."""
+    masked = np.ma.array([1, 2], mask=[False, True])
+    for make in [cls.from_coo, cls.from_edges]:
+        with pytest.raises(ValueError, match="source has masked entries"):
+            make(masked, [1, 2])
+        with pytest.raises(ValueError, match="target has masked entries"):
+            make([1, 2], masked)
+        with pytest.raises(ValueError, match="values has masked entries"):
+            make([1, 2], [2, 3], masked)
+        assert make([0, 1], [1, 2], np.ma.array([1, 2])).number_of_edges() == 2

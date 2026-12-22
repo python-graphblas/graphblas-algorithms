@@ -82,9 +82,9 @@ which: `nx.from_pandas_edgelist(df, "from", "to")`. It is undirected unless you 
 and if an edge is in the table twice, the last row counts. It can have one column of values, which must be
 numbers. Two things to look for in real data:
 
-- A missing value in that column is a weight of NaN. Paths
-  [avoid such an edge](differences.md#nan-and-infinite-weights), but PageRank fails and sums are NaN. Drop
-  those rows first, `df.dropna(subset=["miles"])`, or fill them.
+- A missing weight is NaN. Paths [avoid such an edge](differences.md#nan-and-infinite-weights), but
+  PageRank fails and sums are NaN. If pandas shows it as `<NA>` or `None`, it is an error, and so is a
+  missing name. Drop those rows first, `df.dropna(subset=["source", "target", "miles"])`, or fill them.
 - A row with the same name twice is a self-loop, which some functions refuse, such as `nx.core_number`.
   `T.without_self_loops()` is the graph without them.
 
@@ -92,7 +92,9 @@ From a table of a million rows with names to a table of PageRank and triangles t
 more than 7 with an `nx.Graph` in between.
 
 `nx.from_scipy_sparse_array`, `nx.from_numpy_array` and `nx.bipartite.from_biadjacency_matrix` can do this
-too. With `nx.config.backend_priority.generators = ["graphblas"]`, none of them needs `backend=`.
+too. With `nx.config.backend_priority.generators = ["graphblas"]`, or
+`NETWORKX_BACKEND_PRIORITY_GENERATORS=graphblas` from outside, none of them needs `backend=`. They return a
+graph, so `nx.config.backend_priority = ["graphblas"]` does not cover them.
 
 ### From arrays
 

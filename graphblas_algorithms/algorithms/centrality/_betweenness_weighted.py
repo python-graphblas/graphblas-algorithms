@@ -78,10 +78,8 @@ def _shortest_path_edges(G, batches, tails, heads, weights):
     its weight add up to its head's length, exactly: lengths are such sums themselves, added in the
     same order.
     """
-    # FP32 weights are added in FP64, as in the functions that give the paths, so that ties are too
-    dtype = float if weights.dtype.kind == "f" else None
     for batch in batches:
-        D = bellman_ford_path_lengths(G, G.list_to_keys(batch.tolist()), dtype=dtype)
+        D = bellman_ford_path_lengths(G, G.list_to_keys(batch.tolist()))
         none = np.inf if D.dtype.np_type.kind == "f" else np.iinfo(np.int64).max
         lengths = np.ascontiguousarray(D.to_dense(fill_value=none).T)
         todo = [(batch, lengths)]

@@ -165,6 +165,19 @@ def test_from_numpy_array(dtype, create_using):
             _same(nx.from_numpy_array, A, create_using=create_using, nonedge=np.nan)
 
 
+@each_class
+def test_from_numpy_array_of_another_kind(create_using):
+    """What is under a mask is no edge."""
+    A = np.zeros((5, 5))
+    A[ROWS, COLS] = VALUES
+    masked = np.ma.masked_equal(A, 5)
+    assert _same(nx.from_numpy_array, masked, create_using=create_using)._A.nvals > 0
+    _same(nx.from_numpy_array, np.ma.masked_equal(A, 0), create_using=create_using)
+    _same(nx.from_numpy_array, np.ma.array(A), create_using=create_using)
+    _same(nx.from_numpy_array, np.ma.array(A, mask=True), create_using=create_using)
+    _same(nx.from_numpy_array, np.asmatrix(A), create_using=create_using)
+
+
 @pytest.mark.parametrize("func", [nx.from_numpy_array, nx.from_scipy_sparse_array])
 def test_a_matrix_that_is_not_square(func):
     A = np.ones((2, 3)) if func is nx.from_numpy_array else sp.coo_array((2, 3))
