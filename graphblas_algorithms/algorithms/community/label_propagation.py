@@ -99,7 +99,8 @@ def _most_common(totals, old, ties, rng):
     if totals.dtype.np_type.kind == "f":
         most *= 1 - 1e-12  # rounding must not make two nodes change places for ever
     row, best, _ = select.valueeq(binary.le(most & totals), True).new().to_coo()
-    counts = np.bincount(row, minlength=len(old))
+    # NumPy counts unsigned ids only from version 2.3 on
+    counts = np.bincount(row.astype(np.int64), minlength=len(old))
     place = counts - 1 if ties == "largest" else (rng.random(len(old)) * counts).astype(int)
     place += np.cumsum(counts) - counts
     new = old.copy()

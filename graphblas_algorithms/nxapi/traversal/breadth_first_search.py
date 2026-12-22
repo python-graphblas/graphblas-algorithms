@@ -11,6 +11,7 @@ __all__ = [
     "bfs_successors",
     "bfs_tree",
     "descendants_at_distance",
+    "generic_bfs_edges",
 ]
 
 
@@ -29,6 +30,17 @@ def bfs_edges(G, source, reverse=False, depth_limit=None, sort_neighbors=None):
     yield from algorithms.bfs_edges(
         G, source, reverse=reverse, depth_limit=depth_limit, sort_neighbors=sort_neighbors
     )
+
+
+@should_run(one_search)
+def generic_bfs_edges(G, source, neighbors=None, depth_limit=None):
+    G = to_graph(G)
+    if neighbors is None:
+        return bfs_edges(G, source, depth_limit=depth_limit)
+    import networkx as nx
+
+    # It walks by what `neighbors` returns, not by the edges.
+    return nx.generic_bfs_edges.orig_func(G, source, neighbors, depth_limit)
 
 
 def bfs_successors(G, source, depth_limit=None, sort_neighbors=None):
