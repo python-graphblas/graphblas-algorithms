@@ -430,9 +430,10 @@ def test_overlapping_modularity_refuses_a_member_that_is_not_a_node():
     ids=["no nodes", "no edges", "weights that cancel"],
 )
 def test_overlapping_modularity_is_0_when_the_degrees_add_up_to_0(G):
-    rv = nxapi.community.overlapping_modularity(G, [set(G)] if len(G) else [])
-    assert rv == 0
-    assert isinstance(rv, float)
+    for cover in [[set(G)] if len(G) else [], [{*G, "absent"}]]:
+        rv = nxapi.community.overlapping_modularity(G, cover)
+        assert rv == 0
+        assert isinstance(rv, float)
 
 
 def test_overlapping_modularity_refuses_what_does_not_cover_the_graph():

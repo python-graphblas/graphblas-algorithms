@@ -50,12 +50,13 @@ def overlapping_modularity(G, communities, *, weight="weight", resolution=1):
     S = _memberships(G, communities)
     if not algorithms.is_cover(G, S):
         raise NetworkXError("`communities` is not a valid cover of the nodes of G")
-    if S.reduce_scalar(monoid.plus).get(0) < sum(map(len, communities)):
-        # A cover may name nodes that G does not have, but NetworkX then looks up their degrees
+    weighted = weight is not None
+    absent = S.reduce_scalar(monoid.plus).get(0) < sum(map(len, communities))
+    if absent and algorithms.volume(G, S.reduce_rowwise(monoid.any).new(), weighted=weighted) != 0:
+        # A cover may name nodes that G does not have, but NetworkX looks up their degrees unless
+        # the degrees add up to 0
         raise KeyError(next(n for n in chain.from_iterable(communities) if n not in G))
-    return algorithms.overlapping_modularity(
-        G, S, resolution=resolution, weighted=weight is not None
-    )
+    return algorithms.overlapping_modularity(G, S, resolution=resolution, weighted=weighted)
 
 
 def partition_quality(G, partition):
