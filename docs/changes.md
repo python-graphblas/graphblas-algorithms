@@ -84,6 +84,8 @@ These are gone or have another name:
 | `ga.clustering_directed`, `average_clustering_directed`, `single_clustering_directed`, `transitivity_directed` | The names without `_directed`, which take both kinds of graph            |
 | `ga.MultiGraph`, `ga.MultiDiGraph`                                                                             | Gone. They kept one edge between two nodes, so they were not multigraphs |
 | `nbunch`, `nbunch1`, `nbunch2` and `partition`, given by name                                                  | `S` and `T`                                                              |
+| `nodelist=`, `is_weighted=` and `name=` in the functions that make a matrix, such as `ga.laplacian_matrix`     | `nodes=` and `weighted=`. `name=` is gone                                |
+| `ga.bethe_hessian_matrix(G, r)`, `ga.google_matrix(G, alpha)`                                                  | `r=` and `alpha=`, by name. The second argument is `nodes`               |
 | A list of Vectors in `ga.inter_community_edges` and `ga.intra_community_edges`                                 | A Matrix with a row for each node and a column for each community        |
 | `row_degrees=` and `name=` in `ga.pagerank`, `with_authority=` in `ga.hits`                                    | Gone. To name a result, set its `name`                                   |
 | `expand_output=` in `ga.all_pairs_shortest_path_length` and `ga.bellman_ford_path_lengths`                     | Gone                                                                     |
@@ -99,6 +101,9 @@ These have the same name and do something else:
 - `ga.triangles`, `ga.single_triangle`, `ga.k_truss`, `ga.is_connected`, `ga.modularity_matrix`,
   `ga.bethe_hessian_matrix` and others that are about undirected graphs raise `TypeError` for a `DiGraph`. They
   gave a wrong answer, or a `KeyError`.
+- `ga.laplacian_matrix`, `ga.normalized_laplacian_matrix`, `ga.modularity_matrix`,
+  `ga.directed_modularity_matrix` and `ga.adjacency_matrix` use the weights of the graph. They counted edges
+  unless asked. For counts, give `weighted=False`.
 - `ga.bfs_layers` gives lists of nodes, not Vectors.
 - `ga.bellman_ford_path` raises `NoPath` if there is no path. It gave an empty list.
 - `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` take more steps on a large
