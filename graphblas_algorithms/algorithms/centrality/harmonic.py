@@ -99,7 +99,9 @@ def harmonic_centrality_approx(G, k=256, *, weighted=False, seed=None):
     known = 0
     sums = np.zeros(n)
     squares = np.zeros(n)
-    if weighted and (weight := equal_weight(G)) is None:
+    weight = equal_weight(G) if weighted else 1
+    if weight is None:
+        weight = 1  # the lengths have the weights in them
         for _ids, D in distance_batches(G, G.list_to_keys(ids), dtype=float):
             R = unary.minv(select.valuene(D, 0)).new()
             sums += R.reduce_columnwise(monoid.plus).new().to_dense(0)
@@ -112,12 +114,9 @@ def harmonic_centrality_approx(G, k=256, *, weighted=False, seed=None):
             counts = counts * (d > 1)
             sums[where] += counts / d
             squares[where] += counts / d**2
-        if weighted:
-            # Twice, as the square of a weight can be too large
-            known, sums, squares = known / weight, sums / weight, squares / weight / weight
     # Of a mean over `k` of `n` values: the last factor is for drawing none of them twice.
     variance = np.maximum(squares - sums**2 / k, 0) / (k - 1) / k * (1 - k / n)
     return HarmonicCentralityApprox(
-        Vector.from_dense(known + sums * (n / k), name="centrality"),
-        Vector.from_dense(n * np.sqrt(variance), name="standard_error"),
+        Vector.from_dense((known + sums * (n / k)) / weight, name="centrality"),
+        Vector.from_dense(n * np.sqrt(variance) / weight, name="standard_error"),
     )

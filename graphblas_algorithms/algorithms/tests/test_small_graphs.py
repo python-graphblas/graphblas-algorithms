@@ -2,7 +2,7 @@
 
 import numpy as np
 import pytest
-from graphblas import Matrix, Vector
+from graphblas import Matrix, Vector, unary
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms.exceptions import (
@@ -81,6 +81,25 @@ def test_small_graphs(name, cls, graph, kwargs, expected):
         assert plain(getattr(ga, name)(G, **kwargs)) == expected
 
 
-def test_harmonic_centrality_approx_with_huge_weights():
-    result = ga.harmonic_centrality_approx(ga.Graph(GRAPHS["huge triangle"]), 2, weighted=True)
-    assert result.centrality.to_dense() == pytest.approx([2 / HUGE] * 3, abs=0)
+@pytest.mark.parametrize("weight", [HUGE, 1e-200])
+def test_harmonic_centrality_approx_with_extreme_weights(weight):
+    path = Matrix.from_coo([0, 1, 1, 2], [1, 0, 2, 1], weight)
+    result = ga.harmonic_centrality_approx(path, 2, weighted=True, seed=0)
+    ones = ga.harmonic_centrality_approx(path, 2, seed=0)
+    for got, steps in zip(result, ones, strict=True):
+        assert got.to_dense() == pytest.approx(steps.to_dense() / weight, abs=0)
+
+
+@pytest.mark.parametrize("name", ["laplacian_centrality", "all_pairs_effective_resistance"])
+@pytest.mark.parametrize(
+    "graph",
+    [
+        ga.Graph(GRAPHS["null"]),
+        ga.Graph(unary.one(Matrix(int, 0, 0)).new()),
+        ga.Graph.from_coo([], []),
+        ga.Graph(GRAPHS["two nodes"]).subgraph([]),
+    ],
+    ids=["bool", "stored full", "from_coo", "subgraph"],
+)
+def test_null_graphs_are_alike_however_they_are_made(name, graph):
+    assert getattr(ga, name)(graph).nvals == 0
