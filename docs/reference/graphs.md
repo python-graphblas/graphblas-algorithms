@@ -1,0 +1,97 @@
+# Graphs
+
+`ga.Graph` is an undirected graph and `ga.DiGraph` a directed one. Both hold an adjacency
+`Matrix` and the names of the nodes.
+
+```pycon
+>>> import graphblas_algorithms as ga
+>>> G = ga.DiGraph.from_coo([0, 1], [1, 2], [0.5, 2.0], id_to_key=["a", "b", "c"])
+```
+
+## From arrays of edges
+
+`ga.Graph.from_coo(source, target, values=None, *, n=None, id_to_key=None, dup_op=None)`, and the same
+for `ga.DiGraph`, where `source` and `target` are row numbers.
+
+- `values` are the weights of the edges. Without them the graph is unweighted.
+- `n` is the number of nodes. Give it, or `id_to_key`, if the last nodes may have no edges.
+- `id_to_key` lists the nodes' names in row order. Without it, a node's name is its row number.
+- `dup_op`, such as `gb.binary.plus`, combines the values of an edge that you give more than once.
+  Without it, such an edge is an error, unless its values are the same.
+
+Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
+
+## From a matrix
+
+`ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=...)` wraps a square `Matrix` without copying it.
+`A[i, j]` is the edge from `i` to `j`, whatever its value: a stored 0 is an edge too.
+
+- For `ga.Graph` the matrix must be symmetric. This is not checked.
+- `key_to_id`, a dictionary from each name to its row, is another way to give the names.
+- `weight` says what the values are. By default they are the weights, under the name `"weight"` for
+  NetworkX calls, unless they are bools: a bool matrix only says which edges exist. Any other name
+  works too, and `weight=None` makes the graph unweighted.
+
+## From NetworkX
+
+`ga.Graph.from_networkx(G, weight=None, dtype=None)` converts a NetworkX graph,
+reading its edge values from the attribute `weight`, or none.
+
+## Using one
+
+| Expression                       | Value                                               |
+| -------------------------------- | --------------------------------------------------- |
+| `G.matrix`                       | The adjacency matrix.                               |
+| `len(G)`, `list(G)`, `node in G` | The nodes, by name, in row order.                   |
+| `G.is_directed()`                | `False` for `ga.Graph` and `True` for `ga.DiGraph`. |
+| `G.edges`, `G.degree`, `G[u][v]` | As in NetworkX, but only to read.                   |
+| `G.to_networkx()`                | The same graph as an `nx.Graph` or `nx.DiGraph`.    |
+| `G.clear_cache()`                | Forgets what was computed; see below.               |
+
+```pycon
+>>> list(G)
+['a', 'b', 'c']
+>>> G.to_networkx().edges(data=True)
+OutEdgeDataView([('a', 'b', {'weight': 0.5}), ('b', 'c', {'weight': 2.0})])
+```
+
+A graph keeps what algorithms compute from its matrix, such as the degrees. If you change an entry of
+the matrix, call `G.clear_cache()`, or you get answers about the old one. Do not change its size.
+
+You cannot add or remove nodes and edges. Make a new graph from a new matrix, such as one without the
+self-loops, which `ga.k_core` and some other functions refuse:
+
+```pycon
+>>> loops = ga.Graph.from_coo([0, 0, 1], [0, 1, 2], id_to_key=["a", "b", "c"])
+>>> simple = ga.Graph(loops.matrix.select("offdiag").new(), id_to_key=loops.id_to_key)
+>>> simple.number_of_edges()
+2
+```
+
+## Between names and numbers
+
+Vectors are indexed by row number. These translate:
+
+| Method                    | Result                                                          |
+| ------------------------- | --------------------------------------------------------------- |
+| `G.vector_to_nodemap(v)`  | A mapping from names to the values of `v`; it holds `v` itself. |
+| `G.vector_to_dict(v)`     | A dictionary from names to values.                              |
+| `G.vector_to_set(v)`      | The names of the nodes that have a value.                       |
+| `G.dict_to_vector(d)`     | A `Vector` of the values of `d`, whose keys are names.          |
+| `G.list_to_vector(nodes)` | A `Vector` that is `True` at the nodes named.                   |
+
+```pycon
+>>> reached = ga.descendants(G, "a")
+>>> sorted(G.vector_to_set(reached))
+['b', 'c']
+>>> G.list_to_vector(["a", "c"]).to_dict()
+{0: True, 2: True}
+```
+
+Some results hold row numbers as values, such as the node that stands for each component. With
+`values_are_keys=True`, `vector_to_nodemap` translates those as well:
+
+```pycon
+>>> G.vector_to_nodemap(ga.component_labels(G), values_are_keys=True)
+{'a': 'a', 'b': 'a', 'c': 'a'}
+```
