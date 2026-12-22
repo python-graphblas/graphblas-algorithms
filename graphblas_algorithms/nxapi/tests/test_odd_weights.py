@@ -1,5 +1,7 @@
 """Shortest paths over weights of NaN, inf and zero, against NetworkX."""
 
+import itertools
+
 import networkx as nx
 import numpy as np
 import pytest
@@ -74,3 +76,26 @@ def test_normalized_laplacian_of_a_node_whose_weights_sum_to_inf():
     G.add_weighted_edges_from([(0, 1, INF), (1, 2, 1.0), (2, 3, 1.0)])
     got = nx.normalized_laplacian_matrix(G, backend="graphblas")
     np.testing.assert_allclose(got.toarray(), nx.normalized_laplacian_matrix(G).toarray())
+
+
+def test_every_pair_with_a_distance_has_a_predecessor():
+    """Around a cycle of weight 0, rounding can leave no edge that is exactly on a shortest path."""
+    rng = np.random.default_rng(0)
+    checked = 0
+    for _ in range(300):
+        G = nx.empty_graph(8, create_using=nx.DiGraph)
+        for u, v in rng.integers(0, 8, (14, 2)).tolist():
+            if u != v:
+                G.add_edge(u, v, weight=[-0.1, 0.2, 0.3][rng.integers(3)])
+        P, D = outcome(nx.floyd_warshall_predecessor_and_distance, G, backend="graphblas")
+        if P is nx.NetworkXUnbounded:
+            continue
+        for u, v in itertools.permutations(G, 2):
+            if D[u][v] < INF:
+                path = [v]
+                while path[-1] != u:
+                    path.append(P[u][path[-1]])
+                    assert len(path) <= len(G)
+                assert nx.path_weight(G, path[::-1], "weight") == pytest.approx(D[u][v], abs=1e-12)
+                checked += 1
+    assert checked > 1000
