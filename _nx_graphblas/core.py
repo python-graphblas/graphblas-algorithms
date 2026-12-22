@@ -141,6 +141,7 @@ _ADDITIONAL_DOCS = {
     "ego_graph": _join(_EDGE_DATA, _NEGATIVE),
     "eulerian_circuit": "The circuit may differ from NetworkX's.",
     "eulerian_path": "The path may differ from NetworkX's.",
+    "find_cycle": "Among several cycles, the one returned may differ from NetworkX's.",
     "floyd_warshall_predecessor_and_distance": (
         "Among several shortest paths, the one the predecessors follow may differ from NetworkX's."
     ),
