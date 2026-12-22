@@ -22,22 +22,10 @@ def _check_kinds(first, *others):
 def _renamed(G, prefix):
     if prefix is None:
         return G
-    return _relabeled(G, [f"{prefix}{key}" for key in G])
-
-
-def _relabeled(G, labels):
-    """`G` with `labels` for its nodes, in their order, keeping its weight and its other data."""
-    key_to_id = dict(zip(labels, G._key_to_id.values(), strict=True))
-    if len(key_to_id) < len(G):
+    labels = [f"{prefix}{key}" for key in G]
+    if len(set(labels)) < len(G):
         raise NotImplementedError("`rename` gives two nodes, such as 1 and '1', the same name")
-    rv = G._of(G._A, G._weight, key_to_id)
-    rv.graph.update(G.graph)
-    label = dict(zip(G, labels, strict=True)) if G._node_attrs else {}
-    rv._node_attrs = {
-        name: {label[node]: value for node, value in column.items()}
-        for name, column in G._node_attrs.items()
-    }
-    return rv
+    return G.relabeled(labels)
 
 
 def _aligned(G, H):
@@ -125,7 +113,7 @@ def union(G, H, rename=(), *, name="union"):
 def disjoint_union(G, H, *, name="disjoint_union"):
     """The `union` of two graphs with nodes numbered from 0: those of `G`, then those of `H`."""
     n = len(G)
-    return union(_relabeled(G, range(n)), _relabeled(H, range(n, n + len(H))), name=name)
+    return union(G.relabeled(range(n)), H.relabeled(range(n, n + len(H))), name=name)
 
 
 def intersection(G, H, *, name="intersection"):

@@ -79,7 +79,8 @@ def effective_resistance(G, pairs, *, weighted=False, conductance=False, tol=1e-
 def all_pairs_effective_resistance(G, *, weighted=False, conductance=False):
     """The `effective_resistance` between every two nodes of a small graph.
 
-    It inverts a dense matrix, so 10,000 nodes take gigabytes, and time grows with their cube.
+    It inverts a dense matrix, so 10,000 nodes take gigabytes, and time grows with their cube. One
+    node against all the others would cost as much, so take a row of the result for that.
 
     Parameters
     ----------

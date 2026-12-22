@@ -12,7 +12,7 @@ Say `edges.txt` has a line for each edge, with the names of its two ends. Who ha
 >>> import numpy as np
 >>> import graphblas_algorithms as ga
 >>> file = io.StringIO("ann bob\nbob cat\ndan bob\n")  # or "edges.txt"
->>> source, target = np.loadtxt(file, dtype=str).T
+>>> source, target = np.loadtxt(file, dtype=str, ndmin=2).T
 >>> G = ga.DiGraph.from_edges(source, target)
 >>> ranks = ga.pagerank(G)
 ```
@@ -32,7 +32,7 @@ If the nodes in your file are already numbered from 0, use `from_coo`, which is 
 
 ```pycon
 >>> file = io.StringIO("0 1\n1 2\n3 1\n")  # or "edges.txt"
->>> source, target = np.loadtxt(file, dtype=int).T
+>>> source, target = np.loadtxt(file, dtype=int, ndmin=2).T
 >>> ranks = ga.pagerank(ga.DiGraph.from_coo(source, target))
 ```
 
