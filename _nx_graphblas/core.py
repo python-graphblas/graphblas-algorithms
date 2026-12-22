@@ -45,6 +45,7 @@ _PARAM_DOCS = {
 _UNWEIGHTED = "``weight`` is not supported."
 _ZERO_CYCLES = "Cycles of weight 0 are not supported."
 _NO_WEIGHTED_NX = "Weighted NetworkX graphs are not supported."
+_NO_NODE_DATA = "NetworkX graphs with node data are not supported."
 _EDGE_DATA = "Edge data is limited to one numeric attribute, present on every edge."
 _WITH_DATA = "With ``data``, edge data is limited to one numeric attribute, present on every edge."
 
@@ -99,6 +100,7 @@ _ADDITIONAL_DOCS = {
     "center": _NEGATIVE,
     "closeness_centrality": _NEGATIVE,
     "closeness_vitality": _NEGATIVE,
+    "collaboration_weighted_projected_graph": _NO_NODE_DATA,
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
     "compose": _join(_EDGE_DATA, _BARE_EDGES),
     "condensation": "The components may be numbered in a different order from NetworkX's.",
@@ -130,6 +132,7 @@ _ADDITIONAL_DOCS = {
     "full_join": _join(
         _EDGE_DATA, "If either graph has edge data, all edges without it get the value 1."
     ),
+    "generic_weighted_projected_graph": "``weight_function`` is not supported.",
     "get_edge_attributes": _EDGE_DATA,
     "global_reaching_centrality": _UNWEIGHTED,
     "harmonic_centrality": _NEGATIVE,
@@ -157,8 +160,10 @@ _ADDITIONAL_DOCS = {
     "node_attribute_xy": _ORDER,
     "node_degree_xy": _ORDER,
     "node_redundancy": _LOOPS_IGNORED,
+    "overlap_weighted_projected_graph": _NO_NODE_DATA,
     "periphery": _NEGATIVE,
     "predecessor": "The predecessors of a node may be in a different order from NetworkX's.",
+    "projected_graph": "``multigraph=True`` is not supported.",
     "radius": _NEGATIVE,
     "reverse": _EDGE_DATA,
     "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
@@ -179,6 +184,7 @@ _ADDITIONAL_DOCS = {
         "Self-loops are ignored. With ``nodelist``, they change some of NetworkX's counts."
     ),
     "union": _join(_EDGE_DATA, _BARE_EDGES),
+    "weighted_projected_graph": _NO_NODE_DATA,
     "wiener_index": _NEGATIVE,
 }
 

@@ -113,6 +113,7 @@ CALLS = {
     "closeness_vitality": ("tournament", ()),
     "clustering": ("undirected", ()),
     "cn_soundarajan_hopcroft": ("undirected", ([],)),
+    "collaboration_weighted_projected_graph": ("plain", ([0, 2],)),
     "color": ("cycle", ()),
     "common_neighbor_centrality": ("undirected", ([(0, 1), (0, 4)],)),
     # Unweighted: the complement's new edges would have no weight to carry.
@@ -160,6 +161,7 @@ CALLS = {
     # Unweighted: the backend declines a full_join with edge data (NetworkX builds it).
     "full_join": ("plain", (SECOND_DISJOINT,)),
     "generalized_degree": ("undirected", ()),
+    "generic_weighted_projected_graph": ("plain", ([0, 2],)),
     "get_edge_attributes": ("undirected", ("weight",)),
     "get_node_attributes": ("undirected", ("colour",)),
     "girth": ("undirected", ()),
@@ -263,12 +265,14 @@ CALLS = {
     "onion_layers": ("undirected", ()),
     "out_degree_centrality": ("directed", ()),
     "overall_reciprocity": ("directed", ()),
+    "overlap_weighted_projected_graph": ("plain", ([0, 2],)),
     "overlapping_modularity": ("undirected", ([{0, 1, 2}, {2, 3, 4}],)),
     "pagerank": ("undirected", ()),
     "partition_quality": ("undirected", ([{0, 1}, {2, 3, 4}],)),
     "periphery": ("tournament", ()),
     "predecessor": ("undirected", (0,)),
     "preferential_attachment": ("undirected", ([(0, 1), (0, 4)],)),
+    "projected_graph": ("plain", ([0, 2],)),
     "ra_index_soundarajan_hopcroft": ("undirected", ([],)),
     "radius": ("tournament", ()),
     "reciprocity": ("directed", ()),
@@ -307,6 +311,7 @@ CALLS = {
     "union": ("undirected", (SECOND_DISJOINT,)),
     "volume": ("undirected", ([0, 1],)),
     "weakly_connected_components": ("directed", ()),
+    "weighted_projected_graph": ("plain", ([0, 2],)),
     "wiener_index": ("tournament", ()),
     "within_inter_cluster": ("undirected", ([],)),
 }

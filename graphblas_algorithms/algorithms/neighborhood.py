@@ -4,11 +4,11 @@ import graphblas as gb
 import numpy as np
 from graphblas import Matrix, Vector, agg, binary, dtypes, select, unary
 from graphblas.core.utils import output_type
-from graphblas.semiring import plus_pair, plus_second, plus_times
+from graphblas.semiring import any_pair, plus_pair, plus_second, plus_times
 
 from ._helpers import as_graph, check_real
 
-__all__ = ["node_similarity"]
+__all__ = ["node_similarity", "project"]
 
 # Rows are compared in chunks whose results may hold up to this many pairs, at about 50 bytes a
 # pair while a chunk is worked on.
@@ -72,37 +72,100 @@ def node_similarity(G, method="jaccard", *, top_k=None):
         G = as_graph(G, values=method == "cosine")
         B = G._A
         BT = G.get_property("AT")
-    n = B.nrows
-    sizes = _count_rows(B)
-    degrees = _count_rows(BT)
-    # Row i is compared with one row for each node that shares each of its neighbors.
-    pairs = plus_second[int](B @ degrees).new()
     if method == "cosine":
         check_real(B, "The weights")
         B = B.dup(float)
         inverse = (1.0 / B.reduce_rowwise(agg.L2norm).new().select("!=", 0)).new()
         B = binary.times(inverse & B).new()
         BT = binary.times(BT.dup(float) & inverse).new()
+    elif method in _SHARE:
+        BT = _shares(BT, method, _count_rows(BT))
+    return _compare(B, BT, method, top_k, name="node_similarity")
+
+
+def project(G, nodes, method=None):
+    """The graph between some of the nodes, with an edge where two share a neighbor.
+
+    Parameters
+    ----------
+    G : Graph, DiGraph or Matrix
+        Usually bipartite, such as users and the items they chose, though it need not be.
+    nodes : iterable of nodes
+        The nodes to keep, usually one side of `G`.
+    method : {"shared", "jaccard", "overlap", "collaboration"}, optional
+        What the weight of an edge is, as in `node_similarity`. By default the edges have none.
+
+    Returns
+    -------
+    Graph or DiGraph
+        Its nodes are `nodes`, in that order, with the data they have in `G`. If `G` is directed,
+        an edge u -> v says that `G` has u -> w -> v for some w. Its weight then compares the
+        nodes that u has an edge to with those that have an edge to v, and "collaboration" counts
+        the nodes that w has an edge to.
+
+    Notes
+    -----
+    A node with `d` neighbors among `nodes` joins them all to each other, which is `d * (d - 1)`
+    entries of up to 16 bytes. Where that is too many, `node_similarity` can keep the `top_k`
+    best of each node.
+    """
+    if method not in {None, "shared", "jaccard", "overlap", "collaboration"}:
+        raise ValueError(
+            f"method must be shared, jaccard, overlap, collaboration or None; got {method!r}"
+        )
+    G = as_graph(G, values=False)
+    return project_ids(G, G.list_to_ids(dict.fromkeys(nodes)), method)
+
+
+def project_ids(G, ids, method, others=()):
+    """`project` to the nodes `ids` and `others`, but with no edge from one of `others` to another.
+
+    In a directed graph there is no edge from one of `others` at all.
+    """
+    ids_and_others = np.concatenate([ids, np.asarray(others, np.uint64)])
+    BT = G._A[:, ids_and_others].new()
+    if method in _SHARE:
+        BT = _shares(BT, method, _count_rows(G._A))
+    P = _compare(G._A[ids, :].new(), BT, method, name="projection")
+    if len(others) > 0:
+        P.resize(P.ncols, P.ncols)
+        if not G.is_directed():
+            P << binary.first(P | select.colgt(P, len(ids) - 1).new().T)
+    return G.subgraph_of(P, ids_and_others.tolist(), weight=None if method is None else "weight")
+
+
+def _shares(BT, method, degrees):
+    """`BT` with what each of its rows adds to a similarity. One of degree 1 adds nothing."""
+    degrees = degrees.to_dense()
+    share = np.where(degrees > 1, _SHARE[method](np.maximum(degrees, 2)), 0.0)
+    return binary.first[float](Vector.from_dense(share) & BT).new()
+
+
+def _compare(B, BT, method, top_k=None, *, name):
+    """How alike each row of `B` and each column of `BT` are, but for those of the same number."""
+    if method is None:
+        semiring = any_pair[bool]
+    elif method == "cosine":
         semiring = plus_times[float]
     elif method in _SHARE:
-        # A neighbor of one node is shared by no two, whatever its share.
-        with np.errstate(divide="ignore"):
-            share = Vector.from_dense(_SHARE[method](np.maximum(degrees.to_dense(), 1)))
-        BT = binary.first[float](share & BT).new()
         semiring = plus_second[float]
     else:
         semiring = plus_pair[int]
-
+    n = BT.ncols
+    if is_relative := method in {"jaccard", "overlap"}:
+        row_sizes, column_sizes = _count_rows(B), _count_rows(BT.T)
+    # Row i is compared with one column for each node that shares each of its neighbors.
+    pairs = plus_second[int](B @ _count_rows(BT)).new()
     chunks = []
     for start, stop in _chunks(np.minimum(pairs.to_dense(0), n)):
         C = semiring(B[start:stop, :].new() @ BT).new()
         C = select.offdiag(C, start).new()
-        if method in {"jaccard", "overlap"}:
-            C = _relative(C, sizes[start:stop].new(), sizes, method)
+        if is_relative:
+            C = _relative(C, row_sizes[start:stop].new(), column_sizes, method)
         chunks.append(C if top_k is None else _largest(C, top_k))
     if not chunks:
-        return Matrix(int if method == "shared" else float, n, n)
-    return gb.ss.concat([[C] for C in chunks], name="node_similarity")
+        return Matrix({None: bool, "shared": int}.get(method, float), B.nrows, n, name=name)
+    return gb.ss.concat([[C] for C in chunks], name=name)
 
 
 def _count_rows(A):
@@ -122,11 +185,11 @@ def _chunks(pairs):
         done = totals[stop - 1]
 
 
-def _relative(shared, row_sizes, sizes, method):
+def _relative(shared, row_sizes, column_sizes, method):
     row_size = binary.first(row_sizes & shared).new()
     if method == "overlap":
-        return binary.truediv(shared & binary.min(row_size & sizes).new()).new()
-    either = binary.minus(binary.plus(row_size & sizes).new() & shared).new()
+        return binary.truediv(shared & binary.min(row_size & column_sizes).new()).new()
+    either = binary.minus(binary.plus(row_size & column_sizes).new() & shared).new()
     return binary.truediv(shared & either).new()
 
 
