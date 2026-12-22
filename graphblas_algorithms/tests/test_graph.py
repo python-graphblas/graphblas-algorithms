@@ -1,11 +1,13 @@
 """Building a Graph or DiGraph from a Matrix or from arrays of edges, and its labels."""
 
+import copy
 import sys
 
 import networkx as nx
 import numpy as np
 import pytest
 from graphblas import Matrix, Vector, binary
+from graphblas.io import to_scipy_sparse
 
 from graphblas_algorithms import DiGraph, Graph, connected_components, triangles
 
@@ -371,3 +373,67 @@ def test_values_that_are_no_numbers_are_refused(cls):
         with pytest.raises(TypeError, match="values of edges must be numbers"):
             cls.from_coo([0], [1], values)
     assert cls.from_coo([0], [1], np.array([5], object)).matrix.dtype == int
+
+
+@each_class
+def test_a_graph_says_that_it_cannot_be_changed(cls):
+    G = cls.from_edges("ab", "bc")
+    for name in ["add_node", "add_edges_from", "remove_node", "clear", "copy"]:
+        assert not hasattr(G, name)
+        with pytest.raises(AttributeError, match=f"cannot be changed, so it has no `{name}`"):
+            getattr(G, name)
+    with pytest.raises(AttributeError, match="has no attribute 'colour_of'"):
+        G.colour_of  # noqa: B018
+    H = copy.deepcopy(G)
+    assert list(H.edges) == list(G.edges)
+    # NetworkX's readers fill the graph they are given.
+    with pytest.raises(AttributeError, match="from_edges"):
+        nx.from_edgelist([("a", "b")], create_using=cls)
+
+
+@each_class
+def test_what_is_no_matrix_gets_the_way_in_for_it(cls):
+    pd = pytest.importorskip("pandas")
+    A = Matrix.from_coo([0, 1], [1, 0], [2.0, 2.0])
+    for data, hint in [
+        (nx.path_graph(2), rf"use `ga.{cls.__name__}.from_networkx`"),
+        (pd.DataFrame({"a": ["x"], "b": ["y"]}), r"use `ga.\w+.from_edges` for the columns"),
+        (to_scipy_sparse(A), "use `graphblas.io.from_scipy_sparse`"),
+        (np.eye(2), r"use `graphblas.Matrix.from_dense\(a, missing_value=0\)`"),
+        (A.T, r"use `.new\(\)` to make one of a TransposedMatrix"),
+        (cls(A), "a graph already, whose Matrix is `G.matrix`"),
+        ([(0, 1)], "got list. Use `from_edges` .* `from_coo`"),
+    ]:
+        with pytest.raises(TypeError, match="wraps a graphblas.Matrix; .*" + hint):
+            cls(data)
+
+
+@each_class
+def test_key_to_id_must_be_a_mapping(cls):
+    for labels in [["a", "b", "c"], np.array(["a", "b", "c"])]:
+        with pytest.raises(TypeError, match="as `id_to_key`"):
+            cls(Matrix(float, 3, 3), key_to_id=labels)
+
+
+@each_class
+@pytest.mark.parametrize("rows", [[0.0, 1.0, 2.0], [2.0, 0.0, 1.0], np.arange(3)])
+def test_rows_that_are_equal_to_ints_become_ints(cls, rows):
+    given = dict(zip("abc", rows, strict=True))
+    G = cls(Matrix.from_coo([0, 1], [1, 0], 1, nrows=3, ncols=3), key_to_id=given)
+    assert all(type(row) is int for row in G._key_to_id.values())
+    assert {frozenset(edge) for edge in G.edges} == {frozenset(list(G)[:2])}
+    given.clear()  # the graph has a dict of its own
+    assert "a" in G
+
+
+@each_class
+def test_without_self_loops(cls):
+    G = cls.from_edges("aab", "abb", [1.0, 2.0, 3.0], nodes="bacd", name="G")
+    H = G.without_self_loops()
+    assert type(H) is cls
+    assert (list(H), H.name) == (list("bacd"), "G")
+    assert [(*sorted(edge), w) for *edge, w in H.edges(data="weight")] == [("a", "b", 2.0)]
+    assert G.number_of_edges() == 3
+    with pytest.raises(nx.NetworkXNotImplemented, match="without_self_loops"):
+        nx.core_number(G)
+    assert nx.core_number(H) == {"b": 1, "a": 1, "c": 0, "d": 0}

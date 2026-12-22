@@ -15,7 +15,8 @@ def _refuse_self_loops(G, *, has="has"):
     if G.get_property("has_self_edges"):
         raise NetworkXNotImplemented(
             f"Input graph {has} self loops which is not permitted; "
-            "Consider using G.remove_edges_from(nx.selfloop_edges(G))."
+            "Consider using G.remove_edges_from(nx.selfloop_edges(G)), or "
+            "G.without_self_loops() for a graphblas graph."
         )
 
 
