@@ -7,6 +7,8 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
+from .._utils import often_stops_early, should_run
+
 __all__ = [
     "articulation_points",
     "biconnected_component_edges",
@@ -15,6 +17,7 @@ __all__ = [
 ]
 
 
+@should_run(often_stops_early)
 @not_implemented_for("directed")
 def is_biconnected(G):
     G = to_undirected_graph(G)
