@@ -247,6 +247,7 @@ CALLS = {
     "schultz_index": ("undirected", ()),
     "score_sequence": ("tournament", ()),
     "sets": ("cycle", ()),
+    "simrank_similarity": ("plain", ()),
     "shortest_path": ("undirected", (0,)),
     "single_source_bellman_ford_path_length": ("undirected", (0,)),
     "single_source_shortest_path": ("undirected", (0,)),

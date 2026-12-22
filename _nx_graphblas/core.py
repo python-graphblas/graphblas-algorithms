@@ -153,6 +153,7 @@ _ADDITIONAL_DOCS = {
     "radius": _USEBOUNDS,
     "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
     "robins_alexander_clustering": "Self-loops are ignored. Directed graphs are not supported.",
+    "simrank_similarity": 'A NetworkX graph with an edge "weight" other than 1 is not supported.',
     "shortest_path": "``weight`` is not supported.\n" + _ONE_PATH,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "single_source_shortest_path": _ONE_PATH,
