@@ -10,6 +10,7 @@ __all__ = ["is_triad", "triadic_census"]
 
 
 def is_triad(G):
+    """Whether `G` is a directed graph of three nodes without self-loops, whatever its edges."""
     return (
         isinstance(G, (Graph, DiGraph))
         and G.is_directed()

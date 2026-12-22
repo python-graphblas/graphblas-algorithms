@@ -30,6 +30,11 @@ def edge_boundary(G, nbunch1, nbunch2=None, *, is_weighted=False):
 
 
 def node_boundary(G, nbunch1, *, mask=None):
+    """The nodes outside a set that an edge from the set leads to.
+
+    `nbunch1` is a Vector with an entry for each node of the set, whatever its value, and so is the
+    result for the nodes found. `mask`, such as `v.S`, says which nodes to look at; by default all.
+    """
     if mask is None:
         mask = ~nbunch1.S
     else:

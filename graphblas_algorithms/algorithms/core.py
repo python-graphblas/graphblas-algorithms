@@ -109,6 +109,12 @@ def k_corona(G, k, core=None):
 
 
 def k_truss(G: Graph, k) -> Graph:
+    """The largest subgraph of an undirected graph with every edge in `k - 2` triangles or more.
+
+    The triangles are those of the subgraph. It is a new Graph of the nodes that still have an edge,
+    with their labels and the weights of `G`, and without self-loops. A `k` below 3 asks for no
+    triangles.
+    """
     # TODO: should we have an option to keep the output matrix the same size?
     # Ignore self-edges
     A = S = G.get_property("offdiag")
