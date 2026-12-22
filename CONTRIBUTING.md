@@ -33,9 +33,9 @@ If you prefer conda, [environment.yml](https://github.com/python-graphblas/graph
 [AGENTS.md](https://github.com/python-graphblas/graphblas-algorithms/blob/main/AGENTS.md) is written for coding agents, but it is also our shortest developer guide: the
 commands, how to add an algorithm step by step, and the GraphBLAS mistakes everyone makes once.
 
-Small fixes can go straight to a pull request. For a new dependency, a change to public names, or a
-large piece of work, please open an issue first, so that nobody spends a weekend on something we
-cannot merge.
+Small fixes can go straight to a pull request. For a new dependency, a function NetworkX lacks, a change
+to public names, or a large piece of work, please open an issue first, so that nobody spends a weekend
+on something we cannot merge.
 
 Looking for something to do? This lists the NetworkX functions we do not have yet:
 
