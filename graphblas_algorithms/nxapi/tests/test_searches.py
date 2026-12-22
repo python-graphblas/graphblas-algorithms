@@ -152,11 +152,20 @@ def test_astar_of_absent_nodes_and_functions():
             func(H, 0, 2, weight=lambda u, v, d: 1)
 
 
-def test_a_networkx_graph_is_left_to_networkx():
+@pytest.mark.parametrize("name", ["all_simple_paths", "all_simple_edge_paths"])
+def test_short_paths_of_a_networkx_graph_are_left_to_networkx(name):
+    for cutoff, converts in [(None, True), (4, True), (3, False), (0, False)]:
+        G = nx.path_graph(3)
+        with nx.config(backend_priority=["graphblas"]):
+            list(getattr(nx, name)(G, 0, 2, cutoff))
+        assert bool(G.__networkx_cache__.get("backends")) == converts
+
+
+def test_astar_of_a_networkx_graph_is_left_to_networkx():
     G = nx.path_graph(3)
     with nx.config(backend_priority=["graphblas"]):
         assert nx.astar_path(G, 0, 2) == [0, 1, 2]
-        assert list(nx.all_simple_paths(G, 0, 2)) == [[0, 1, 2]]
+        assert nx.astar_path_length(G, 0, 2) == 2
     assert not G.__networkx_cache__.get("backends")
     # An explicit call converts it; the heuristic reads the caller's own graph
     nx.set_node_attributes(G, {0: 2.0, 1: 1.0, 2: 0.0}, "left")

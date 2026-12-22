@@ -42,9 +42,9 @@ _MOST_ROUNDS = 32
 # How many lengths Dijkstra finds at a time: 32 MiB, as it gives one for every node, reached or not
 _MOST_LENGTHS = 2**22
 # SciPy copies and searches the whole graph even if the target is near, so Python searches first.
-# It looks at these edges and one more for so many nodes and edges, about half of SciPy's time.
+# It looks at these edges and one more for so many nodes and edges, about a tenth of SciPy's time.
 _FIRST_EDGES = 64
-_EDGES_FOR_AN_EDGE = 64
+_EDGES_FOR_AN_EDGE = 256
 _LEAST_NODES = 256  # that Dijkstra searches at a time: many components at once if they are small
 
 
@@ -509,6 +509,7 @@ def length_and_path(G, sources, target, *, cutoff=None, heuristic=None):
     G = without_nan(G)
     src_ids = np.unique(G.list_to_ids(sources))
     dst_id = G._key_to_id[target]
+    # With equal weights `_search` walks breadth first and stops at the target, so it is fast as it is
     if (heuristic is not None or equal_weight(G) is None) and not G.get_property(
         "has_negative_edges+"
     ):
@@ -603,16 +604,13 @@ def _search_by_node(G, src_ids, target, cutoff, heuristic):
     patience = _FIRST_EDGES + (len(G) + len(cols)) // _EDGES_FOR_AN_EDGE
 
     lengths = dict.fromkeys(src_ids, 0)
-    parents = {}
-    still = {}  # what the heuristic says of each node
+    parents = dict(zip(src_ids, src_ids, strict=True))
+    estimates = {}
     queue = [(0, 0, node, 0) for node in src_ids]  # sorted, so a heap
     while queue:
         _, _, node, length = heappop(queue)
         if node == dst_id:
-            path = [node]
-            while (node := parents.get(node)) is not None:
-                path.append(node)
-            return length, G.list_to_keys(reversed(path))
+            return length, G.list_to_keys(reversed(follow(parents.__getitem__, node)))
         if length > lengths[node]:
             continue
         start, stop = starts[node], starts[node + 1]
@@ -625,15 +623,15 @@ def _search_by_node(G, src_ids, target, cutoff, heuristic):
             if other in lengths and lengths[other] <= total:
                 continue
             if heuristic is None:
-                more = 0
-            elif (more := still.get(other)) is None:
-                more = still[other] = heuristic(label(other), target)
-            if total + more > cutoff:
+                estimate = 0
+            elif (estimate := estimates.get(other)) is None:
+                estimate = estimates[other] = heuristic(label(other), target)
+            if total + estimate > cutoff:
                 continue
             lengths[other] = total
             parents[other] = node
             # Of nodes that seem as good, the one nearest to the target goes first
-            heappush(queue, (total + more, more, other, total))
+            heappush(queue, (total + estimate, estimate, other, total))
     raise NoPath(f"Target {target} cannot be reached from given sources")
 
 
