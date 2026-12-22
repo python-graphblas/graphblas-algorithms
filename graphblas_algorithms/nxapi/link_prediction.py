@@ -1,4 +1,4 @@
-from functools import cache, partial
+from functools import partial
 from itertools import repeat
 
 import numpy as np
@@ -118,21 +118,20 @@ def preferential_attachment(G, ebunch=None):
 
 def _predict_within(G, ebunch, community, score_within):
     """`_predict` with a score that is given the edges within the communities."""
-
-    @cache
-    def communities():
-        column = G._node_attrs.get(community, {})
-        index = {}
-        codes = np.full(len(G), -1)
-        codes[G.list_to_ids(list(column))] = [
-            index.setdefault(value, len(index)) for value in column.values()
-        ]
-        ids, missing = np.flatnonzero(codes >= 0), np.flatnonzero(codes < 0)
-        within = algorithms.edges_within(G, Vector.from_coo(ids, codes[ids], size=len(G)))
-        return codes, within, Vector.from_coo(missing, 1.0, size=len(G))
+    column = G._node_attrs.get(community, {})
+    index = {}
+    try:
+        numbers = [index.setdefault(value, len(index)) for value in column.values()]
+    except TypeError as exc:
+        # Not later, when a score is read, so that NetworkX can still answer for its own graphs
+        raise NotImplementedError("A community must be hashable") from exc
+    codes = np.full(len(G), -1)
+    codes[G.list_to_ids(list(column))] = numbers
+    ids = np.flatnonzero(codes >= 0)
+    within = algorithms.edges_within(G, Vector.from_coo(ids, codes[ids], size=len(G)))
+    missing = Vector.from_coo(np.flatnonzero(codes < 0), 1.0, size=len(G))
 
     def score(G, u, v):
-        codes, within, missing = communities()
         if missing.nvals:
             # Two nodes in one community need to know it for their common neighbors too
             unknown = (codes[u] == codes[v]) & (_pair_sums(G, u, v, missing) > 0)
