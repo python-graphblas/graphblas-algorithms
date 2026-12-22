@@ -140,3 +140,28 @@ def test_modularity_spectrum(create_using):
         atol = 1e-6 if create_using is nx.Graph else 1e-2
         np.testing.assert_allclose(ordered(native), ordered(expected), atol=atol)
         np.testing.assert_allclose(ordered(converted), ordered(expected), atol=atol)
+
+
+@pytest.mark.parametrize("r", [None, 2, 0.5])
+def test_bethe_hessian_spectrum(r):
+    rng = random.Random(7)
+    for _ in range(50):
+        G = random_graph(rng)
+        func = nx.bethe_hessian_spectrum
+        ours = Dispatcher.convert_from_nx(G, name="bethe_hessian_spectrum")
+        try:
+            expected = func(G, r, backend="networkx")
+        except (ZeroDivisionError, nx.NetworkXError) as exc:
+            with pytest.raises(type(exc)):
+                func(ours, r)
+            continue
+        np.testing.assert_allclose(func(ours, r), expected, atol=1e-8)
+        np.testing.assert_allclose(func(G, r, backend="graphblas"), expected, atol=1e-8)
+
+
+def test_bethe_hessian_spectrum_leaves_weights_to_networkx():
+    G = nx.Graph([(0, 1, {"weight": 3})])
+    with pytest.raises(NotImplementedError):
+        nx.bethe_hessian_spectrum(G, backend="graphblas")
+    with pytest.raises(nx.NetworkXNotImplemented):
+        nx.bethe_hessian_spectrum(ga.DiGraph.from_networkx(nx.DiGraph([(0, 1)])))

@@ -51,6 +51,7 @@ _functions = (
     "bellman_ford_path",
     "bellman_ford_path_length",
     "bethe_hessian_matrix",
+    "bethe_hessian_spectrum",
     "betweenness_centrality",
     "betweenness_centrality_subset",
     "bfs_edges",

@@ -82,6 +82,7 @@ CALLS = {
     "adamic_adar_index": ("undirected", ([(0, 1), (0, 4)],)),
     "adjacency_matrix": ("undirected", ()),
     "adjacency_spectrum": ("undirected", ()),
+    "bethe_hessian_spectrum": ("undirected", ()),
     "laplacian_spectrum": ("undirected", ()),
     "modularity_spectrum": ("undirected", ()),
     "normalized_laplacian_spectrum": ("undirected", ()),
