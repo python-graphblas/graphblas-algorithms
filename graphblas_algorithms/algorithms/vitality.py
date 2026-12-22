@@ -6,6 +6,7 @@ import numpy as np
 from graphblas import Matrix, Vector
 from graphblas.semiring import bor_band
 
+from ._helpers import as_graph
 from .exceptions import PointlessConcept
 from .shortest_paths._hop_counts import _ALL_BITS, _CAN_COUNT_BITS, _with_diagonal, equal_weight
 from .wiener import wiener_index as _wiener_index
@@ -26,6 +27,7 @@ def closeness_vitality(G, nodes=None, *, wiener_index=None):
     Unequal weights are slow, tens of times slower than equal ones: they take a Wiener index for
     each node that can go without disconnecting the rest.
     """
+    G = as_graph(G)
     n = len(G)
     ids = np.arange(n) if nodes is None else np.asarray(G.list_to_ids(nodes), np.int64)
     if wiener_index is None:

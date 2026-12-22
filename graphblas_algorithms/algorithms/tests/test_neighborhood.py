@@ -194,3 +194,18 @@ def test_complex_weights_have_no_cosine():
     with pytest.raises(TypeError, match="not complex"):
         ga.node_similarity(A, "cosine")
     assert ga.node_similarity(A).nvals == 2
+
+
+def test_project():
+    """Only the nodes given are in it, in their order."""
+    G = ga.Graph.from_networkx(nx.path_graph(7))
+    P = ga.project(G, [4, 0, 2, 4])
+    assert list(P) == [4, 0, 2]
+    assert not P.is_directed()
+    assert set(map(frozenset, P.edges)) == {frozenset({0, 2}), frozenset({2, 4})}
+    assert not any(data for *_, data in P.edges(data=True))
+    assert list(ga.project(G, [])) == []
+    one_way = ga.project(G.get_property("U+"), [4, 0, 2], "jaccard")
+    assert set(one_way.edges(data="weight")) == {(0, 2, 1.0), (2, 4, 1.0)}
+    with pytest.raises(ValueError, match="method must be"):
+        ga.project(G, [0], "cosine")
