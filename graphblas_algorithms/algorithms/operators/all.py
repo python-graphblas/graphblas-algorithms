@@ -58,8 +58,7 @@ def _merged(graphs, places, key_to_id, *, name):
         dup_op=binary.second,
         name=name,
     )
-    rv = type(graphs[0])(C, key_to_id=key_to_id, weight=weight)
-    return _merge_attrs(rv, graphs)
+    return _merge_attrs(graphs[0]._of(C, weight, key_to_id), graphs)
 
 
 def union_all(graphs, rename=(), *, name="union_all"):
@@ -114,4 +113,4 @@ def intersection_all(graphs, *, name="intersection_all"):
             A = A[ids, ids].new()
         C = binary.pair[int](A & (A if C is None else C)).new(name=name)
     # Bare edges, as in NetworkX
-    return type(first)(C, key_to_id=key_to_id, weight=None)
+    return first._of(C, None, key_to_id)

@@ -64,6 +64,7 @@ _DEPTH_FIRST = "With ``depth_limit``, the nodes that are reached may differ too.
 _ONE_PATH = "Among several shortest paths, the one returned may differ from NetworkX's."
 _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may differ from NetworkX's."
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
+_UNDIRECTED = "Directed graphs are not supported."
 _ADDED_EDGES = "If the graph has edge data, added edges get the value 1."
 _BARE_EDGES = "If only one graph has edge data, the other's edges get the value 1."
 
@@ -159,6 +160,11 @@ _ADDITIONAL_DOCS = {
     ),
     "local_bridges": _ORDER,
     "local_reaching_centrality": _UNWEIGHTED,
+    "boruvka_mst_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED),
+    "kruskal_mst_edges": _join(
+        _WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED, "``partition`` is not supported."
+    ),
+    "prim_mst_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED),
     "maximum_spanning_edges": _join(_WITH_DATA, _ONE_MAXIMUM, _ORDER),
     "maximum_spanning_tree": _join(_EDGE_DATA, _ONE_MAXIMUM),
     "minimum_spanning_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER),
