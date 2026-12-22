@@ -1,6 +1,6 @@
 import numpy as np
-from graphblas import binary
 
+from .._helpers import undirected_degrees
 from ..cluster import triangles
 
 __all__ = [
@@ -9,48 +9,28 @@ __all__ = [
 ]
 
 
+def _degrees(G):
+    """Every node's degree, a self-loop counted at both of its ends, as a NumPy array."""
+    if G.is_directed():
+        degrees = G.get_property("total_degrees+")
+    else:
+        degrees = undirected_degrees(G)
+    return degrees.to_dense(0)
+
+
 def fast_could_be_isomorphic(G1, G2):
+    """Whether two undirected graphs have the same pairs of degree and triangles at their nodes."""
     if len(G1) != len(G2):
         return False
-    d1 = G1.get_property("total_degrees+" if G1.is_directed() else "degrees+")
-    d2 = G2.get_property("total_degrees+" if G2.is_directed() else "degrees+")
-    if d1.nvals != d2.nvals:
-        return False
-    t1 = triangles(G1)
-    t2 = triangles(G2)
-    if t1.nvals != t2.nvals:
-        return False
-    # Make ds and ts the same shape as numpy arrays so we can sort them lexicographically.
-    if t1.nvals != d1.nvals:
-        # Assign 0 to t1 where present in d1 but not t1
-        t1(~t1.S) << binary.second(d1, 0)
-    if t2.nvals != d2.nvals:
-        # Assign 0 to t2 where present in d2 but not t2
-        t2(~t2.S) << binary.second(d2, 0)
-    d1 = d1.to_coo(indices=False)[1]
-    d2 = d2.to_coo(indices=False)[1]
-    t1 = t1.to_coo(indices=False)[1]
-    t2 = t2.to_coo(indices=False)[1]
-    ind1 = np.lexsort((d1, t1))
-    ind2 = np.lexsort((d2, t2))
-    if not np.array_equal(d1[ind1], d2[ind2]):
-        return False
-    if not np.array_equal(t1[ind1], t2[ind2]):
-        return False
-    return True
+    pairs = [
+        np.sort(_degrees(G) + 1j * triangles(G).to_dense(0))  # sorted by degree, then triangles
+        for G in (G1, G2)
+    ]
+    return np.array_equal(*pairs)
 
 
 def faster_could_be_isomorphic(G1, G2):
+    """Whether two graphs have the same degrees."""
     if len(G1) != len(G2):
         return False
-    d1 = G1.get_property("total_degrees+" if G1.is_directed() else "degrees+")
-    d2 = G2.get_property("total_degrees+" if G2.is_directed() else "degrees+")
-    if d1.nvals != d2.nvals:
-        return False
-    d1 = d1.to_coo(indices=False)[1]
-    d2 = d2.to_coo(indices=False)[1]
-    d1.sort()
-    d2.sort()
-    if not np.array_equal(d1, d2):
-        return False
-    return True
+    return np.array_equal(np.sort(_degrees(G1)), np.sort(_degrees(G2)))
