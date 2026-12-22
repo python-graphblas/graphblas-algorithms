@@ -1,5 +1,6 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.exceptions import NotBipartite
+from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
@@ -48,9 +49,8 @@ def _latapy_clustering(G, nodes, mode):
     return result, ids
 
 
-@can_run(_undirected_only)
 def latapy_clustering(G, nodes=None, mode="dot"):
-    G = to_undirected_graph(G)
+    G = to_graph(G)
     nodes = None if nodes is None else list(nodes)
     result, ids = _latapy_clustering(G, nodes, mode)
     if nodes is None:
@@ -61,9 +61,8 @@ def latapy_clustering(G, nodes=None, mode="dot"):
 clustering = latapy_clustering
 
 
-@can_run(_undirected_only)
 def average_clustering(G, nodes=None, mode="dot"):
-    G = to_undirected_graph(G)
+    G = to_graph(G)
     result, ids = _latapy_clustering(G, nodes, mode)
     values = result.to_dense(0)
     if nodes is not None:

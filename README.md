@@ -43,28 +43,23 @@ sparse array, and `adjacency_matrix`, `laplacian_matrix`, `normalized_laplacian_
 
 ## Basic Usage
 
-First, create a GraphBLAS Matrix.
-
-```python
-import graphblas as gb
-
-M = gb.Matrix.from_coo(
-  [0, 0, 1, 2, 2, 3],
-  [1, 3, 0, 0, 1, 2],
-  [1., 2., 3., 4., 5., 6.],
-  nrows=4, ncols=4, dtype='float32'
-)
-```
-
-Next wrap the Matrix as a `ga.DiGraph`, or as a `ga.Graph` if it is symmetric.
+Build a graph from arrays of edges.
 
 ```python
 import graphblas_algorithms as ga
 
-G = ga.DiGraph(M)
+source = [0, 0, 1, 2, 2, 3]
+target = [1, 3, 0, 0, 1, 2]
+weight = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+G = ga.DiGraph.from_coo(source, target, weight)
 ```
 
-Finally call an algorithm.
+Use `ga.Graph` for an undirected graph, and give each edge once. If you already have a square
+[`gb.Matrix`](https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html),
+`ga.DiGraph(M)` wraps it without a copy, `M[i, j]` being the edge from `i` to `j`. `ga.Graph(M)`
+does too, and needs a symmetric matrix.
+
+Then call an algorithm.
 
 ```python
 hubs, authorities = ga.hits(G)
@@ -112,7 +107,13 @@ T5.to_networkx()
 ```
 
 A `ga.Graph` can also be read as it is. It has `nodes`, `edges`, `adj`, `degree` and the other
-attributes and methods that read a `nx.Graph`, but none that change one.
+attributes and methods that read a `nx.Graph`, but none that change one. Its nodes can have
+attributes, which NetworkX's functions set and read:
+
+```python
+nx.set_node_attributes(T5, nx.pagerank(T5), "rank")
+T5.nodes[0]["rank"]
+```
 
 Note that even with the conversions to and from `ga.Graph`, this example still runs 10x
 faster than using the native NetworkX k-truss implementation. Speed improvements scale
@@ -154,14 +155,19 @@ graphblas_algorithms.nxapi
 │   ├── connectivity
 │   │   └── average_degree_connectivity
 │   ├── correlation
+│   │   ├── attribute_assortativity_coefficient
 │   │   ├── degree_assortativity_coefficient
-│   │   └── degree_pearson_correlation_coefficient
+│   │   ├── degree_pearson_correlation_coefficient
+│   │   └── numeric_assortativity_coefficient
 │   ├── mixing
+│   │   ├── attribute_mixing_dict
+│   │   ├── attribute_mixing_matrix
 │   │   ├── degree_mixing_dict
 │   │   └── degree_mixing_matrix
 │   ├── neighbor_degree
 │   │   └── average_neighbor_degree
 │   └── pairs
+│       ├── node_attribute_xy
 │       └── node_degree_xy
 ├── bipartite
 │   ├── basic
@@ -217,7 +223,10 @@ graphblas_algorithms.nxapi
 │       └── local_reaching_centrality
 ├── classes
 │   └── function
-│       └── number_of_selfloops
+│       ├── get_node_attributes
+│       ├── number_of_selfloops
+│       ├── remove_node_attributes
+│       └── set_node_attributes
 ├── cluster
 │   ├── average_clustering
 │   ├── clustering
@@ -254,6 +263,7 @@ graphblas_algorithms.nxapi
 │   ├── semiconnected
 │   │   └── is_semiconnected
 │   ├── strongly_connected
+│   │   ├── condensation
 │   │   ├── is_strongly_connected
 │   │   ├── kosaraju_strongly_connected_components
 │   │   ├── number_strongly_connected_components
@@ -349,10 +359,13 @@ graphblas_algorithms.nxapi
 │       └── pagerank
 ├── link_prediction
 │   ├── adamic_adar_index
+│   ├── cn_soundarajan_hopcroft
 │   ├── common_neighbor_centrality
 │   ├── jaccard_coefficient
 │   ├── preferential_attachment
-│   └── resource_allocation_index
+│   ├── ra_index_soundarajan_hopcroft
+│   ├── resource_allocation_index
+│   └── within_inter_cluster
 ├── lowest_common_ancestors
 │   └── lowest_common_ancestor
 ├── moral
@@ -442,6 +455,8 @@ graphblas_algorithms.nxapi
 ├── triads
 │   ├── is_triad
 │   └── triadic_census
+├── vitality
+│   └── closeness_vitality
 ├── walks
 │   └── number_of_walks
 └── wiener

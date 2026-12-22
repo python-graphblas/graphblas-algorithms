@@ -203,16 +203,69 @@ def test_a_weighted_conversion_in_the_cache_is_read_for_its_structure(call):
         assert _run(call, G, [(0, 3), (1, 3), (0, 1)], backend="graphblas") == expected
 
 
-@pytest.mark.parametrize(
-    "name", ["cn_soundarajan_hopcroft", "ra_index_soundarajan_hopcroft", "within_inter_cluster"]
-)
-def test_the_community_attribute_names_are_left_to_networkx(name):
-    """They read a node attribute, which a backend graph does not hold."""
-    from _nx_graphblas import get_info
+COMMUNITY_CALLS = [
+    (nx.cn_soundarajan_hopcroft, {}),
+    (nx.ra_index_soundarajan_hopcroft, {}),
+    (nx.within_inter_cluster, {}),
+    (nx.within_inter_cluster, {"delta": 0.5}),
+]
 
-    assert name not in get_info()["functions"]
-    assert not hasattr(ga.interface.Dispatcher, name)
-    G = nx.path_graph(4)
-    nx.set_node_attributes(G, {0: 0, 1: 0, 2: 1, 3: 1}, "community")
-    with pytest.raises(NotImplementedError, match="not implemented by 'graphblas'"):
-        getattr(nx, name)(G, [(0, 2)], backend="graphblas")
+
+@pytest.mark.parametrize(("func", "kwargs"), COMMUNITY_CALLS)
+def test_communities_follow_networkx(func, kwargs):
+    G, pairs = _random_case(3)
+    nx.set_node_attributes(G, {node: "abc"[node % 3] for node in G}, "side")
+    H = ga.Graph.from_networkx(G, node_attrs="side")
+    expected = list(func(G, pairs, community="side", **kwargs))
+    assert any(score for *_, score in expected)
+    for result in [
+        func(H, pairs, community="side", **kwargs),
+        func(G, pairs, community="side", **kwargs, backend="graphblas"),
+        getattr(nxapi, func.__name__)(G, pairs, community="side", **kwargs),
+    ]:
+        assert [score for *_, score in result] == pytest.approx([p for *_, p in expected])
+    expected = {frozenset((u, v)): p for u, v, p in func(G, community="side", **kwargs)}
+    result = {frozenset((u, v)): p for u, v, p in func(H, community="side", **kwargs)}
+    assert result == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(("func", "kwargs"), COMMUNITY_CALLS)
+def test_only_the_communities_that_count_must_be_known(func, kwargs):
+    G = nx.Graph([(0, 1), (0, 2), (1, 3), (2, 3), (1, 4), (3, 5)])
+    nx.set_node_attributes(G, {0: "a", 1: "a", 3: "a", 4: "b"}, "community")
+    H = ga.Graph.from_networkx(G, node_attrs="community")
+    # The communities of 0 and 4 differ, so that of a common neighbor makes no difference
+    pairs = [(0, 4), (1, 0), (4, 3)]
+    result = [score for *_, score in func(H, pairs, **kwargs)]
+    assert result == pytest.approx([score for *_, score in func(G, pairs, **kwargs)])
+    for pair in [(0, 5), (5, 0), (0, 3)]:  # 2, a common neighbor of 0 and 3, has none
+        for graph in (G, H):
+            with pytest.raises(nx.NetworkXAlgorithmError):
+                list(func(graph, [pair], **kwargs))
+
+
+def test_within_inter_cluster_needs_a_positive_delta():
+    with pytest.raises(nx.NetworkXAlgorithmError, match="greater than zero"):
+        nx.within_inter_cluster(ga.Graph.from_networkx(nx.path_graph(3)), delta=0)
+
+
+@pytest.mark.parametrize(("func", "kwargs"), COMMUNITY_CALLS)
+def test_communities_where_ids_are_not_in_node_order(func, kwargs):
+    G, pairs = _random_case(4)
+    nx.set_node_attributes(G, {node: "abc"[node % 3] for node in G}, "community")
+    H = ga.Graph(ga.Graph.from_networkx(G)._A, key_to_id={node: node for node in reversed(list(G))})
+    nx.set_node_attributes(H, nx.get_node_attributes(G, "community"), "community")
+    expected = [score for *_, score in func(G, pairs, **kwargs)]
+    assert [score for *_, score in func(H, pairs, **kwargs)] == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(("func", "kwargs"), COMMUNITY_CALLS)
+def test_networkx_answers_for_communities_that_are_not_hashable(func, kwargs):
+    G = nx.complete_graph(4)
+    nx.set_node_attributes(G, {node: [node % 2] for node in G}, "community")
+    expected = list(func(G, [(0, 2)], **kwargs))
+    with nx.config.backend_priority(algos=["graphblas"]):
+        assert list(func(G, [(0, 2)], **kwargs)) == expected
+    H = ga.Graph.from_networkx(G, node_attrs="community")
+    with pytest.raises(NotImplementedError, match="must be hashable"):
+        getattr(nxapi, func.__name__)(H, [(0, 2)], **kwargs)
