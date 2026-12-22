@@ -65,10 +65,6 @@ _PARAM_DOCS = {
 }
 
 # NetworkX adds integer weights as Python integers; here they are 64-bit (`checked_sum_type`).
-_PATH_OVERFLOW = (
-    "Raises OverflowError rather than add integer weights where the number of nodes times the\n"
-    "heaviest absolute weight reaches 2**62, as a length could then pass 2**63."
-)
 _SUM_OVERFLOW = (
     "Raises OverflowError rather than add integer weights whose absolute values sum to 2**63\n"
     "or more"
@@ -86,13 +82,10 @@ _USEBOUNDS = (
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
-    "all_pairs_bellman_ford_path_length": _PATH_OVERFLOW,
     "average_shortest_path_length": (
         '`method` makes no difference to the lengths, except that "unweighted" ignores `weight`.\n'
         "Negative edges are allowed when there is no negative cycle."
     ),
-    "bellman_ford_path": _PATH_OVERFLOW,
-    "bellman_ford_path_length": _PATH_OVERFLOW,
     "betweenness_centrality": (
         "Unweighted: a call with `weight`, or with `k` short of every node, is left to NetworkX."
     ),
@@ -126,18 +119,14 @@ _ADDITIONAL_DOCS = {
         "call raises OverflowError rather than add integer weights where the number of nodes\n"
         "times the heaviest absolute weight reaches 2**62, as a length could then pass 2**63."
     ),
-    "floyd_warshall": _PATH_OVERFLOW,
-    "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
     "group_closeness_centrality": "Unweighted: a call with `weight` is left to NetworkX.",
     "harmonic_centrality": _NEGATIVE_EDGES,
     "hits": (
-        "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
-        'iteration does not converge. `method="svd"` is left to NetworkX.'
+        "On a graph with no edges every score is 0.0, where NetworkX does not converge.\n"
+        'Only ``method="power_iteration"`` is supported.'
     ),
-    "negative_edge_cycle": _PATH_OVERFLOW,
     "periphery": _USEBOUNDS,
     "radius": _USEBOUNDS,
-    "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES,
 }
