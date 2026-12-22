@@ -328,6 +328,15 @@ def test_bethe_hessian_matrix_self_loop():
     assert np.allclose(dense(want), dense(got))
 
 
+@pytest.mark.parametrize("dtype", [dtypes.UINT8, dtypes.INT8])
+def test_bethe_hessian_matrix_with_an_integer_r_and_small_integer_weights(dtype):
+    G = nx.Graph([(0, 1, {"weight": 100}), (1, 2, {"weight": 3})])
+    want = nx.bethe_hessian_matrix(G, r=2)
+    native = Graph.from_networkx(G, weight="weight")
+    got = nxapi.bethe_hessian_matrix(Graph(native.matrix.dup(dtype), weight="weight"), r=2)
+    assert np.allclose(dense(want), dense(got))
+
+
 NODELIST_NAMES = [
     "adjacency_matrix",
     "bethe_hessian_matrix",
