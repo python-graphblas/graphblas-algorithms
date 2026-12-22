@@ -70,6 +70,19 @@ def _is_graph(obj):
 
 class Dispatcher:
     # Begin auto-generated code: dispatch
+    mod = nxapi.bipartite
+    # ===================
+    color = mod.basic.color
+    density = mod.basic.density
+    is_bipartite = mod.basic.is_bipartite
+    is_bipartite_node_set = mod.basic.is_bipartite_node_set
+    sets = mod.basic.sets
+    bipartite_average_clustering = mod.cluster.average_clustering
+    butterflies = mod.cluster.butterflies
+    latapy_clustering = mod.cluster.latapy_clustering
+    robins_alexander_clustering = mod.cluster.robins_alexander_clustering
+    node_redundancy = mod.redundancy.node_redundancy
+
     mod = nxapi.boundary
     # ==================
     edge_boundary = mod.edge_boundary
@@ -146,7 +159,13 @@ class Dispatcher:
     mod = nxapi.dag
     # =============
     ancestors = mod.ancestors
+    dag_longest_path = mod.dag_longest_path
+    dag_longest_path_length = mod.dag_longest_path_length
     descendants = mod.descendants
+    has_cycle = mod.has_cycle
+    is_directed_acyclic_graph = mod.is_directed_acyclic_graph
+    topological_generations = mod.topological_generations
+    topological_sort = mod.topological_sort
 
     mod = nxapi.distance_measures
     # ===========================
@@ -166,6 +185,14 @@ class Dispatcher:
     efficiency = mod.efficiency
     global_efficiency = mod.global_efficiency
     local_efficiency = mod.local_efficiency
+
+    mod = nxapi.euler
+    # ===============
+    eulerian_circuit = mod.eulerian_circuit
+    eulerian_path = mod.eulerian_path
+    has_eulerian_path = mod.has_eulerian_path
+    is_eulerian = mod.is_eulerian
+    is_semieulerian = mod.is_semieulerian
 
     mod = nxapi.generators
     # ====================
@@ -257,6 +284,8 @@ class Dispatcher:
 
     mod = nxapi.structuralholes
     # =========================
+    constraint = mod.constraint
+    effective_size = mod.effective_size
     mutual_weight = mod.mutual_weight
 
     mod = nxapi.tournament
@@ -282,6 +311,7 @@ class Dispatcher:
     mod = nxapi.triads
     # ================
     is_triad = mod.is_triad
+    triadic_census = mod.triadic_census
 
     mod = nxapi.wiener
     # ================
@@ -436,6 +466,9 @@ class Dispatcher:
             return (testname, frozenset({filename}))
 
         xfail = {
+            key("test_dag.py:TestDAG.test_topological_sort6"): (
+                "the sort is found at once, so a change to the graph while reading is not noticed"
+            ),
             key(
                 "test_betweenness_centrality_subset.py:"
                 "TestEdgeSubsetBetweennessCentrality.test_diamond_multi_path"
@@ -443,6 +476,13 @@ class Dispatcher:
                 "NetworkX divides the paths through a node that is not a target equally among its "
                 "incoming edges, not by the number of paths each carries"
             ),
+            **{
+                key(f"test_structuralholes.py:test_constraint_isolated_node_with_selfloop{name}"): (
+                    "a node with no edge but a self-loop is isolated, as NetworkX has it without "
+                    "`nodes`"
+                )
+                for name in ["_using_nodes_kwarg", "_weighted_using_nodes_kwarg"]
+            },
         }
         if nx.__version__.startswith("3.6"):
             xfail[key("test_distance_measures.py:TestDistance.test_eccentricity")] = (
