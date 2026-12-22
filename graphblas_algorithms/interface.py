@@ -323,6 +323,10 @@ class Dispatcher:
                 "graphblas-algorithms does not support multigraphs: a GraphBLAS matrix "
                 "holds one value per node pair, so parallel edges would be combined"
             )
+        if hasattr(graph, "_graph"):
+            # A view. NetworkX does not empty its cache when the graph under it changes, so ask
+            # it not to keep this conversion.
+            graph.__networkx_cache__ = None
         if type(graph).adjacency is not nx.Graph.adjacency:
             # The conversion reads `_adj`. NetworkX's `_AntiGraph` stores a graph there and
             # reports its complement.
