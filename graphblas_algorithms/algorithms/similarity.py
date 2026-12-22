@@ -18,7 +18,8 @@ def simrank_similarity(G, *, importance_factor=0.9, tol=1e-4, max_iter=1000):
     A = G._A
     n = A.nrows
     into = A.reduce_columnwise(monoid.plus[float]).new(name="into")
-    into << unary.minv(select.valuene(into, 0))
+    into(select.valueeq(into, 0).new().S) << 1  # weights that cancel are left as they are
+    into << unary.minv(into)
     P = plus_times[float](A @ into.diag()).new(name="P")
     identity = Vector.from_scalar(1.0, n).diag(name="identity")
     S = identity
@@ -28,11 +29,12 @@ def simrank_similarity(G, *, importance_factor=0.9, tol=1e-4, max_iter=1000):
         S = Matrix(float, n, n, name="simrank_similarity")
         # `half.T` is `P.T @ previous`, as `previous` is symmetric.
         S << plus_times(half.T @ P)
+        del half
         S << importance_factor * S
         S(identity.S) << identity
         change = previous.ewise_union(S, binary.minus, 0.0, 0.0).new(name="change")
         change << unary.abs(change)
         change(binary.minus) << 1e-5 * unary.abs(S).new()
-        if change.reduce_scalar(monoid.max).get(0.0) <= tol:
+        if select.valuele(change, tol).new().nvals == change.nvals:  # false for NaN
             return S
     raise ConvergenceFailure(max_iter)

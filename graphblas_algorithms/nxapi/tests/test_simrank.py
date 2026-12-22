@@ -52,6 +52,13 @@ def test_weights(name):
         ga.nxapi.simrank_similarity(G)
 
 
+def test_weights_that_cancel():
+    """The two edges into node 2 weigh 0 in all, so NetworkX does not scale them."""
+    G = nx.DiGraph([(0, 1, {"weight": 2}), (0, 2, {"weight": 0.5}), (1, 2, {"weight": -0.5})])
+    H = ga.DiGraph.from_networkx(G, weight="weight")
+    assert_same(nx.simrank_similarity(H), nx.simrank_similarity(G))
+
+
 def test_errors_match_networkx():
     G = GRAPHS["undirected"]()
     converged = next(
