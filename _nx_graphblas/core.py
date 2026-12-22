@@ -65,6 +65,7 @@ _ISOLATED = (
     "whether or not ``nodes`` is given."
 )
 
+_ADDED_EDGES = "In a graph with weights, the edges it adds have a weight of 1."
 _CHANGES = "A change to the graph while the result is being read is not noticed."
 
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
@@ -135,6 +136,8 @@ _ADDITIONAL_DOCS = {
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "topological_generations": _CHANGES,
     "topological_sort": _CHANGES,
+    "transitive_closure": _ADDED_EDGES,
+    "transitive_closure_dag": _ADDED_EDGES,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES,
 }
