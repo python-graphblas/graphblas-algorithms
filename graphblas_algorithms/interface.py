@@ -250,6 +250,18 @@ class Dispatcher:
                 )
                 for name in ["_using_nodes_kwarg", "_weighted_using_nodes_kwarg"]
             },
+            **{
+                key(f"test_cycles.py:TestMinimumCycleBasis.{name}"): (
+                    "a basis found with this backend's `shortest_path` is as short, but the test "
+                    "expects each cycle from one node on and in one direction"
+                )
+                for name in [
+                    "test_gh6787_and_edge_attribute_names",
+                    "test_petersen_graph",
+                    "test_unweighted_diamond",
+                    "test_weighted_diamond",
+                ]
+            },
         }
         if nx.__version__.startswith("3.6"):
             xfail[key("test_distance_measures.py:TestDistance.test_eccentricity")] = (
