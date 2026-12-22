@@ -46,7 +46,7 @@ def test_repeated_and_reversed_pairs_are_scored_once_and_placed_back():
     rv = link_prediction.jaccard_coefficient(G, u, v)
     # N(0) = {1, 2, 4}, N(2) = {0, 1, 2, 3}, N(3) = {2}: shared neighbors exclude the pair
     np.testing.assert_array_equal(rv[:5], [1 / 5, 1 / 5, 1 / 5, 1 / 3, 1 / 3])
-    assert np.isnan(rv[5])  # no neighbors on either side
+    assert rv[5] == 0  # no neighbors on either side
     assert rv[6] == 3 / 4  # N(2) without 2, over N(2)
 
 

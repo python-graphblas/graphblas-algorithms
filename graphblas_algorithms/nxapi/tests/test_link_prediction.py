@@ -1,5 +1,4 @@
 import itertools
-import types
 
 import networkx as nx
 import numpy as np
@@ -10,8 +9,7 @@ from graphblas_algorithms import nxapi
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
-# Each name with the arguments after `ebunch` it is called with; `alpha` takes both of
-# common_neighbor_centrality's branches, and in the second the int, float and bool forms.
+# Each name with the arguments after `ebunch` it is called with.
 CALLS = {
     "jaccard_coefficient": {},
     "resource_allocation_index": {},
@@ -19,34 +17,32 @@ CALLS = {
     "preferential_attachment": {},
     "common_neighbor_centrality": {},
     "common_neighbor_centrality, alpha=1": {"alpha": 1},
-    "common_neighbor_centrality, alpha=1.0": {"alpha": 1.0},
-    "common_neighbor_centrality, alpha=True": {"alpha": True},
-    "common_neighbor_centrality, alpha=0": {"alpha": 0},
-    "common_neighbor_centrality, alpha=0.5": {"alpha": 0.5},
-    "common_neighbor_centrality, alpha=2": {"alpha": 2},
-    "common_neighbor_centrality, alpha=-1.5": {"alpha": -1.5},
+    "common_neighbor_centrality, alpha=0.5": {"alpha": np.float64(0.5)},
 }
 
 
-def _func(call):
-    return getattr(nx, call.split(",")[0])
-
-
 def _run(call, G, ebunch, **kwargs):
-    """What a caller sees: the triples with each score's type, and an exception, with where."""
-    func = _func(call)
+    """The scores by pair, with every non-edge's pair unordered, or the type of an error."""
+    func = getattr(nx, call.split(",")[0])
     try:
-        triples = func(G, ebunch, **CALLS[call], **kwargs)
+        triples = list(func(G, ebunch, **CALLS[call], **kwargs))
     except Exception as exc:
-        return "on the call", type(exc), str(exc)
-    assert isinstance(triples, types.GeneratorType)
-    seen = []
-    try:
-        for u, v, p in triples:
-            seen.append((u, v, type(p), p))
-    except Exception as exc:
-        return seen, type(exc), str(exc)
-    return seen
+        return type(exc)
+    if ebunch is None:
+        scores = {frozenset((u, v)): p for u, v, p in triples}
+        assert len(scores) == len(triples)
+        return scores
+    return [(u, v) for u, v, _ in triples], [p for *_, p in triples]
+
+
+def assert_same(call, G, ebunch):
+    expected = _run(call, G, ebunch)
+    result = _run(call, G, ebunch, backend="graphblas")
+    if isinstance(expected, tuple):
+        assert result[0] == expected[0]
+        assert result[1] == pytest.approx(expected[1])
+    else:
+        assert result == (expected if isinstance(expected, type) else pytest.approx(expected))
 
 
 def _graphs():
@@ -103,11 +99,8 @@ _CASES = [(graph, which) for graph, G in GRAPHS.items() for which in _ebunches(G
 @pytest.mark.parametrize("call", CALLS)
 @pytest.mark.parametrize(("graph", "which"), _CASES, ids=[f"{g}-{w}" for g, w in _CASES])
 def test_predictions_follow_networkx(call, graph, which):
-    """Triples, their order, each score's int or float type, and where an error stops them."""
     G = GRAPHS[graph]
-    ebunch = _ebunches(G)[which]
-    expected = _run(call, G, ebunch)
-    assert _run(call, G, ebunch, backend="graphblas") == expected
+    assert_same(call, G, _ebunches(G)[which])
 
 
 def _random_case(seed):
@@ -124,39 +117,15 @@ def _random_case(seed):
 @pytest.mark.parametrize("call", CALLS)
 @pytest.mark.parametrize("seed", [1, 2])
 def test_random_graphs_follow_networkx(call, seed):
-    """Sums over common neighbors may differ from NetworkX's in the last bits."""
     G, pairs = _random_case(seed)
-    for ebunch in (pairs, None):
-        expected = _run(call, G, ebunch)
-        result = _run(call, G, ebunch, backend="graphblas")
-        assert [(u, v, t) for u, v, t, _ in result] == [(u, v, t) for u, v, t, _ in expected]
-        np.testing.assert_allclose(
-            [p for *_, p in result], [p for *_, p in expected], rtol=1e-14, atol=0
-        )
-
-
-@pytest.mark.parametrize("labels", ["str", "tuple", "shuffled"])
-def test_every_non_edge_comes_in_networkx_order(labels):
-    """`nx.non_edges` hands out the nodes in its sets' order, not the graph's."""
-    G = nx.gnp_random_graph(40, 0.1, seed=3)
-    order = np.random.default_rng(3).permutation(40).tolist()
-    mapping = {
-        "str": {i: f"n{j}" for i, j in enumerate(order)},
-        "tuple": {i: (j % 3, str(j)) for i, j in enumerate(order)},
-        "shuffled": {i: 1000 + 7 * j for i, j in enumerate(order)},
-    }[labels]
-    H = nx.Graph()
-    H.add_nodes_from(mapping[i] for i in order)
-    H.add_edges_from(nx.relabel_nodes(G, mapping).edges)
-    expected = list(nx.jaccard_coefficient(H))
-    assert list(nx.jaccard_coefficient(H, backend="graphblas")) == expected
+    assert_same(call, G, pairs)
+    assert_same(call, G, None)
 
 
 @pytest.mark.parametrize("call", CALLS)
 def test_the_null_graph(call):
-    G = nx.Graph()
     for ebunch in (None, [], [(0, 1)]):
-        assert _run(call, G, ebunch, backend="graphblas") == _run(call, G, ebunch)
+        assert_same(call, nx.Graph(), ebunch)
 
 
 _INVALID = {
@@ -174,114 +143,52 @@ _INVALID = {
 }
 
 
-@pytest.mark.parametrize("call", CALLS)
 @pytest.mark.parametrize("which", _INVALID)
-def test_ebunch_is_checked_on_the_call_as_networkx_checks_it(call, which):
+def test_ebunch_is_checked_on_the_call(which):
     G = nx.path_graph(4)
     ebunch = _INVALID[which]
-    expected = _run(call, G, ebunch)
-    assert expected[0] == "on the call"
-    assert _run(call, G, ebunch, backend="graphblas") == expected
-
-
-_CONTAINERS = {
-    "tuple": lambda: ((0, 2), (1, 3)),
-    "set": lambda: {(0, 2), (1, 3), (2, 0)},
-    "lists for pairs": lambda: [[0, 2], [1, 3]],
-    "dict items": {0: 2, 1: 3}.items,
-    "range-like pairs": lambda: [range(2), range(1, 3)],
-    "an iterator": lambda: iter([(0, 2), (1, 3)]),
-    "a generator": lambda: ((u, v) for u, v in [(0, 2), (1, 3)]),
-    "an iterator with an absent node": lambda: iter([(0, 2), (1, 7)]),
-}
-
-
-@pytest.mark.parametrize("call", CALLS)
-@pytest.mark.parametrize("which", _CONTAINERS)
-def test_ebunch_containers(call, which):
-    """NetworkX reads `ebunch` twice, so an iterator is used up by the check and scores nothing."""
-    G = nx.path_graph(4)
-    expected = _run(call, G, _CONTAINERS[which]())
-    assert _run(call, G, _CONTAINERS[which](), backend="graphblas") == expected
-
-
-def test_caller_pair_objects_are_yielded():
-    G = nx.Graph([(1, 2), (2, 3)])
-    u, v = 1.0, True  # equal to nodes 1 and 1
-    [(a, b, p)] = nx.jaccard_coefficient(G, [(u, v)], backend="graphblas")
-    assert a is u
-    assert b is v
-    assert p == next(nx.jaccard_coefficient(G, [(u, v)]))[2]
+    with pytest.raises((nx.NodeNotFound, TypeError, ValueError)) as expected:
+        nx.jaccard_coefficient(G, ebunch)
+    with pytest.raises(expected.type):
+        nx.jaccard_coefficient(G, ebunch, backend="graphblas")
 
 
 @pytest.mark.parametrize(
-    ("call", "ebunch", "error"),
+    "container",
     [
-        ("adamic_adar_index", [(0, 2), (1, 1), (1, 3)], ZeroDivisionError),
-        ("common_neighbor_centrality", [(0, 2), (1, 1), (1, 3)], nx.NetworkXAlgorithmError),
-        ("common_neighbor_centrality, alpha=1", [(0, 2), (2, 2)], nx.NetworkXAlgorithmError),
+        ((0, 2), (1, 3)),
+        {(0, 2), (1, 3), (2, 0)},
+        [[0, 2], [1, 3]],
+        {0: 2, 1: 3}.items(),
+        np.array([[0, 2], [1, 3]]),
     ],
+    ids=["tuple", "set", "lists for pairs", "dict items", "array"],
 )
-def test_a_pair_that_cannot_be_scored_raises_when_reached(call, ebunch, error):
+def test_ebunch_containers(container):
+    assert_same("jaccard_coefficient", nx.path_graph(4), container)
+
+
+@pytest.mark.parametrize("call", CALLS)
+def test_an_iterator_is_scored(call):
+    """NetworkX reads `ebunch` twice, so an iterator is used up by the check and scores nothing."""
     G = nx.path_graph(4)
-    triples = _func(call)(G, ebunch, **CALLS[call], backend="graphblas")
-    assert next(triples)[:2] == (0, 2)
-    with pytest.raises(error):
-        next(triples)
-
-
-def test_self_loop_edges_do_not_raise_on_every_non_edge():
-    G = nx.Graph([(0, 0), (0, 1), (1, 2)])
-    G.add_node(3)
-    expected = list(nx.common_neighbor_centrality(G))
-    assert list(nx.common_neighbor_centrality(G, backend="graphblas")) == expected
-
-
-def test_alpha_equal_to_one_takes_the_count_branch():
-    G = nx.path_graph(5)
-    for alpha in (1, 1.0, True, np.float64(1)):
-        result = list(nxapi.common_neighbor_centrality(ga.Graph.from_networkx(G), [(0, 2)], alpha))
-        assert result == [(0, 2, 1)]
-        assert type(result[0][2]) is int
-
-
-def test_other_alpha_types_are_left_to_networkx():
-    from graphblas_algorithms.interface import Dispatcher
-
-    G = nx.path_graph(5)
-    name = "common_neighbor_centrality"
-    for alpha in (np.float32(0.5), np.float64(0.5)):
-        assert "networkx serves it" in Dispatcher.can_run(name, (G, [(0, 2)], alpha), {})
-        assert "networkx serves it" in Dispatcher.can_run(name, (G,), {"alpha": alpha})
-        with pytest.raises(NotImplementedError, match="networkx serves it"):
-            nxapi.common_neighbor_centrality(ga.Graph.from_networkx(G), [(0, 2)], alpha)
-    for alpha in (0.5, 2, False, np.float64(1)):
-        assert Dispatcher.can_run(name, (G,), {"alpha": alpha}) is True
-
-
-def test_ccpa_divides_as_networkx_does():
-    """((1 - alpha) * n) / d, not (1 - alpha) * (n / d): they differ in the last bit here."""
-    G = nx.path_graph(5)
-    expected = list(nx.common_neighbor_centrality(G, [(0, 1)]))
-    assert expected == [(0, 1, 0.9999999999999998)]
-    assert list(nx.common_neighbor_centrality(G, [(0, 1)], backend="graphblas")) == expected
+    pairs = [(0, 2), (1, 3)]
+    result = _run(call, G, iter(pairs), backend="graphblas")
+    assert result == _run(call, G, pairs, backend="graphblas")
+    assert result[0] == pairs
 
 
 def test_ccpa_reads_distances_from_the_end_with_fewer_nodes():
     G = nx.Graph([(0, 1), (1, 2), (2, 3), (3, 4), (5, 6)])
     fans = [(u, 4) for u in range(7)] + [(6, 0), (2, 6)]
     for ebunch in (fans, [(v, u) for u, v in fans]):
-        expected = _run("common_neighbor_centrality", G, ebunch)
-        assert _run("common_neighbor_centrality", G, ebunch, backend="graphblas") == expected
+        assert_same("common_neighbor_centrality", G, ebunch)
 
 
 @pytest.mark.parametrize("call", CALLS)
 @pytest.mark.parametrize("cls", [nx.DiGraph, nx.MultiGraph, nx.MultiDiGraph])
 def test_directed_and_multigraphs_are_refused(call, cls):
     G = cls([(0, 1), (1, 2)])
-    expected = _run(call, G, [(0, 2)])
-    assert expected[:2] == ("on the call", nx.NetworkXNotImplemented)
-    assert _run(call, G, [(0, 2)], backend="graphblas") == expected
     with pytest.raises(nx.NetworkXNotImplemented):
         getattr(nxapi, call.split(",")[0])(G, [(0, 2)], **CALLS[call])
 

@@ -91,9 +91,6 @@ _ADDITIONAL_DOCS = {
     ),
     "center": _ECCENTRICITY_BOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
-    "common_neighbor_centrality": (
-        "An `alpha` other than a Python int or float, unless it equals 1, is left to NetworkX."
-    ),
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _ECCENTRICITY_BOUNDS,
     "eccentricity": "A precomputed `sp`, and the null graph, are left to NetworkX.\n"
