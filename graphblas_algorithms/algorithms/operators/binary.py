@@ -20,10 +20,14 @@ def _check_kinds(G, H):
 
 
 def _renamed(G, prefix):
-    """`G` with every node key prefixed, keeping its weight and its graph attributes."""
     if prefix is None:
         return G
-    key_to_id = {f"{prefix}{key}": val for key, val in G._key_to_id.items()}
+    return _relabeled(G, [f"{prefix}{key}" for key in G])
+
+
+def _relabeled(G, labels):
+    """`G` with `labels` for its nodes, in their order, keeping its weight and graph attributes."""
+    key_to_id = dict(zip(labels, G._key_to_id.values(), strict=True))
     if len(key_to_id) < len(G):
         raise NotImplementedError("`rename` gives two nodes, such as 1 and '1', the same name")
     rv = type(G)(G._A, key_to_id=key_to_id, weight=G._weight)
@@ -90,26 +94,21 @@ def union(G, H, rename=(), *, name="union"):
             "Use `rename` to specify prefixes for the graphs or use\n"
             "disjoint_union(G1, G2, ..., GN)."
         )
-    weight = _shared_weight(G, H, "union")
+    weight = _shared_weight(G, H, name)
     A = _weighed(G, H, weight)
     B = _weighed(H, G, weight)
     C = Matrix(_result_dtype(A, B), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
     C[: A.nrows, : A.ncols] = A
     C[A.nrows :, A.ncols :] = B
     key_to_id = dict(G._key_to_id)
-    key_to_id.update((key, A.nrows + val) for key, val in H._key_to_id.items())
+    n = len(G)
+    key_to_id.update((key, n + val) for key, val in H._key_to_id.items())
     return _merge_graph_attrs(type(G)(C, key_to_id=key_to_id, weight=weight), G, H)
 
 
 def disjoint_union(G, H, *, name="disjoint_union"):
-    _check_kinds(G, H)
-    weight = _shared_weight(G, H, "disjoint_union")
-    A = _weighed(G, H, weight)
-    B = _weighed(H, G, weight)
-    C = Matrix(_result_dtype(A, B), A.nrows + B.nrows, A.ncols + B.ncols, name=name)
-    C[: A.nrows, : A.ncols] = A
-    C[A.nrows :, A.ncols :] = B
-    return _merge_graph_attrs(type(G)(C, weight=weight), G, H)
+    n = len(G)
+    return union(_relabeled(G, range(n)), _relabeled(H, range(n, n + len(H))), name=name)
 
 
 def intersection(G, H, *, name="intersection"):
