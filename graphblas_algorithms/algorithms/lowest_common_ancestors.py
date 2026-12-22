@@ -2,6 +2,7 @@ from graphblas import binary, replace
 from graphblas.semiring import any_pair
 
 from ._bfs import walk
+from .exceptions import Unbounded
 
 __all__ = ["lowest_common_ancestor"]
 
@@ -9,9 +10,10 @@ __all__ = ["lowest_common_ancestor"]
 def lowest_common_ancestor(G, node1, node2, default=None):
     """A node with paths to both `node1` and `node2`, but to no other node that has them.
 
-    Nodes are given and returned as labels, and the graph must have no cycles. A node has a path to
-    itself, so the answer can be `node1` or `node2`. If several nodes qualify it is the first of
-    them in row order, and if none does, `default`.
+    Nodes are given and returned as labels. A node has a path to itself, so the answer can be
+    `node1` or `node2`. If several nodes qualify it is the first of them in row order, and if no
+    node has paths to both, `default`. The graph should have no cycles: this raises Unbounded if
+    they leave no node that qualifies, and a node with a self-loop never does.
     """
     common_ancestors, other_ancestors = (
         walk(G, [G._key_to_id[node]], direction="in")[0] for node in (node1, node2)
@@ -24,6 +26,8 @@ def lowest_common_ancestor(G, node1, node2, default=None):
     AT = G.get_property("AT")
     other_ancestors(common_ancestors.S, replace) << any_pair[bool](common_ancestors @ AT)
     common_ancestors(~other_ancestors.S, replace) << common_ancestors
+    if common_ancestors.nvals == 0:
+        raise Unbounded("No common ancestor is the lowest: the graph has a cycle.")
     index = common_ancestors.to_coo(values=False)[0][0]
     # XXX: should we return index or key?
     return G.id_to_key[index]

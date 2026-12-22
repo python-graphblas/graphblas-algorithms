@@ -228,7 +228,7 @@ def multi_source_bellman_ford_path_length(G, sources, *, cutoff=None):
     return _bellman_ford_path_length(G, sources, cutoff=cutoff, name="multi_source_path_length")
 
 
-def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None, cutoff=None):
+def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
     """The least total weight of a path from each node, or each of `nodes`, to every node.
 
     A Matrix with a row for each start and a column for each end, as for
@@ -239,9 +239,6 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None,
     ----------
     nodes : list, optional
         The labels of the nodes to start from, by default all.
-    expand_output : bool, default False
-        When False, the returned Matrix has one row per node in `nodes`, in their order.
-        When True, it has as many rows as columns.
     dtype : dtype, optional
         The type to add in, by default the weights' own, or INT64 if they are integers. A
         floating-point type cannot overflow, for a caller whose answer is a float.
@@ -260,10 +257,6 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None,
         D, _ = walk_each(G, ids, max_level=_most_edges(cutoff, weight, len(G)), dtype=dtype)
         if weight != 1:
             D *= weight
-        if nodes is not None and expand_output and D.ncols != D.nrows:
-            rv = Matrix(D.dtype, D.ncols, D.ncols, name=D.name)
-            rv[ids, :] = D
-            return rv
         return D
     if G.get_property("is_iso") and G.get_property("has_negative_edges+") and not G.is_directed():
         # For undirected graphs, any negative edge is a cycle
@@ -328,10 +321,6 @@ def bellman_ford_path_lengths(G, nodes=None, *, expand_output=False, dtype=None,
         Within = select.valuele(D, cutoff).new(name=D.name)
         Within(Sources.S, binary.first) << D
         D = Within
-    if nodes is not None and expand_output and D.ncols != D.nrows:
-        rv = Matrix(D.dtype, n, n, name=D.name)
-        rv[ids, :] = D
-        return rv
     return D
 
 

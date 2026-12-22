@@ -41,7 +41,7 @@ def single_target_shortest_path_length(G, target, cutoff=None):
     return walk(G, [G._key_to_id[target]], max_level=cutoff, direction="in")[0]
 
 
-def all_pairs_shortest_path_length(G, cutoff=None, *, nodes=None, expand_output=False):
+def all_pairs_shortest_path_length(G, cutoff=None, *, nodes=None):
     """The fewest edges on a path from each node, or each of `nodes`, to every node.
 
     An integer Matrix with a row for each start and a column for each end. A missing entry means
@@ -49,13 +49,7 @@ def all_pairs_shortest_path_length(G, cutoff=None, *, nodes=None, expand_output=
     a list of labels, or by default in row order. Without a `cutoff` or `nodes`, a connected graph
     fills all `n**2` entries.
     """
-    ids = G.list_to_ids(nodes)
-    D, _ = walk_each(G, ids, max_level=cutoff)
-    if nodes is not None and expand_output and D.ncols != D.nrows:
-        rv = Matrix(D.dtype, D.ncols, D.ncols, name=D.name)
-        rv[ids, :] = D
-        return rv
-    return D
+    return walk_each(G, G.list_to_ids(nodes), max_level=cutoff)[0]
 
 
 def _paths(names, nodes, parents, *, toward):

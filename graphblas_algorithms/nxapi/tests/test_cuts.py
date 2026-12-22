@@ -1,6 +1,8 @@
 import networkx as nx
 import pytest
 
+import graphblas_algorithms as ga
+
 SHAPES = {
     "a self-loop": lambda: nx.Graph([(0, 0), (0, 1), (1, 2), (2, 3)]),
     "directed": lambda: nx.path_graph(4, create_using=nx.DiGraph),
@@ -239,3 +241,13 @@ def test_an_edge_between_two_sets_is_found_once(create_using, S, T):
     assert sorted(map(sorted, got)) == sorted(map(sorted, expected))
     if T is not None:
         assert nx.cut_size(G, S, T, backend="graphblas") == nx.cut_size(G, S, T)
+
+
+@pytest.mark.parametrize(
+    "name", ["conductance", "cut_size", "mixing_expansion", "normalized_cut_size"]
+)
+def test_the_library_takes_the_rest_as_the_second_set(name):
+    G = ga.Graph.from_networkx(nx.barbell_graph(3, 0))
+    S, rest = G.set_to_vector({0, 1}), G.set_to_vector({2, 3, 4, 5})
+    func = getattr(ga.algorithms, name)
+    assert func(G, S) == func(G, S, rest) > 0

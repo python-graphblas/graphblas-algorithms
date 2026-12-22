@@ -80,10 +80,12 @@ def volume(G, S, *, weighted=False, dtype=None):
 def normalized_cut_size(G, S, T=None, *, is_weighted=False):
     """The size of a cut relative to both its sides: `cut / volume(S) + cut / volume(T)`.
 
-    `cut` is the `cut_size` of `S` and `T`, two BOOL Vectors with True for each node of a set. Both
-    must be given. With `is_weighted`, the cut and the volumes add weights instead of counting
-    edges. Raises ZeroDivisionError if a volume is 0.
+    `cut` is the `cut_size` of `S` and `T`, two BOOL Vectors with True for each node of a set. `T`
+    is by default every node not in `S`. With `is_weighted`, the cut and the volumes add weights
+    instead of counting edges. Raises ZeroDivisionError if a volume is 0.
     """
+    if T is None:
+        T = (~S.S).new()
     dtype = float_type(G._A)
     num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=dtype)
     volume_S = volume(G, S, weighted=is_weighted, dtype=dtype)
@@ -95,10 +97,12 @@ def conductance(G, S, T=None, *, is_weighted=False):
     """The size of a cut relative to its smaller side: `cut / min(volume(S), volume(T))`.
 
     It is low if both sets have many edges and few of those are between them. `cut` is the
-    `cut_size` of `S` and `T`, two BOOL Vectors with True for each node of a set. Both must be
-    given. With `is_weighted`, the cut and the volumes add weights instead of counting edges. Raises
-    ZeroDivisionError if a volume is 0.
+    `cut_size` of `S` and `T`, two BOOL Vectors with True for each node of a set. `T` is by default
+    every node not in `S`. With `is_weighted`, the cut and the volumes add weights instead of
+    counting edges. Raises ZeroDivisionError if a volume is 0.
     """
+    if T is None:
+        T = (~S.S).new()
     dtype = float_type(G._A)
     num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=dtype)
     volume_S = volume(G, S, weighted=is_weighted, dtype=dtype)
