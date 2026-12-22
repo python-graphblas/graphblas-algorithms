@@ -76,6 +76,14 @@ def test_walk_changes_ways_and_back():
     assert (level.to_dict(), parent.to_dict()) == expected(G, [0], None, None, "out")
 
 
+@pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
+def test_a_direction_that_does_not_exist(cls):
+    G = cls.from_coo([0, 1], [1, 2])
+    for walk in [_bfs.walk, ga.edge_bfs]:
+        with pytest.raises(ValueError, match="got 'reverse'"):
+            walk(G, [0], direction="reverse")
+
+
 @pytest.mark.parametrize("directed", [False, True])
 @pytest.mark.parametrize("max_level", [None, 1.5, 0])
 def test_walk_each_is_a_walk_from_each(directed, max_level):
