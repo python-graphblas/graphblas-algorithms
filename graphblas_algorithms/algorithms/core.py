@@ -129,6 +129,7 @@ def k_truss(G: Graph, k) -> Graph:
     with their labels and the weights of `G`, and without self-loops. A `k` below 3 asks for no
     triangles. Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_undirected_graph(G, values=False)
     # TODO: should we have an option to keep the output matrix the same size?
     # Ignore self-edges
     A = S = G.get_property("offdiag")
