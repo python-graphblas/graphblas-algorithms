@@ -179,7 +179,13 @@ graphblas_algorithms.nxapi
 │       ├── number_weakly_connected_components
 │       └── weakly_connected_components
 ├── core
-│   └── k_truss
+│   ├── core_number
+│   ├── k_core
+│   ├── k_corona
+│   ├── k_crust
+│   ├── k_shell
+│   ├── k_truss
+│   └── onion_layers
 ├── cuts
 │   ├── boundary_expansion
 │   ├── conductance
