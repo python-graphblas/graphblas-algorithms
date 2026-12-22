@@ -1,10 +1,8 @@
-from copy import deepcopy
-
-from graphblas import binary, dtypes, select
+from graphblas import binary, dtypes, monoid, select
 
 from . import _utils
 from ._adjacency import Adjacency
-from .graph import Graph, _from_networkx
+from .graph import Graph, _from_networkx, _set_by_a_view
 
 
 def to_graph(G, weight=None, dtype=None, node_attrs=()):
@@ -45,6 +43,8 @@ class DiGraph(Graph):
 
     succ = _succ
     pred = _pred
+    _succ = _succ.setter(_set_by_a_view)
+    _pred = _pred.setter(_set_by_a_view)
 
     @property
     def edges(self):
@@ -87,35 +87,27 @@ class DiGraph(Graph):
         return True
 
     def to_undirected(self, reciprocal=False, as_view=False, *, name=None):
-        if as_view:
-            raise NotImplementedError("`as_view=True` is not implemented in `G.to_undirected`")
-        # Edges in both directions may hold different values. As in NetworkX, the edge out of the
-        # later node wins, so take the lower triangle's value first and mirror the result.
+        """A new undirected graph of the same edges, or of those in both directions (`reciprocal`).
+
+        As in NetworkX, if the two directions of an edge hold different values, the edge out of the
+        later node wins. NetworkX's view keeps both, so `as_view=True` is an error for such a graph,
+        and gives a new graph for any other.
+        """
         A = self._A
         L = select.tril(A).new()
         U = select.triu(A).new()
-        B = binary.first(L & U.T if reciprocal else L | U.T).new()
-        B = binary.any(B | B.T).new(name=name)
-        # NetworkX keeps the edge data and the graph attributes here.
-        rv = Graph._of(B, self._weight, self._key_to_id)
-        rv.graph.update(deepcopy(self.graph))
-        rv._node_attrs = self._copied_node_attrs()
-        return rv
-
-    def _copied_node_attrs(self):
-        return {
-            name: {node: deepcopy(value) for node, value in column.items()}
-            for name, column in self._node_attrs.items()
-        }
+        if as_view and binary.ne(L & U.T).new().reduce_scalar(monoid.lor).get(False):
+            raise NotImplementedError(
+                "An undirected view of this graph would have two weights for one edge: use "
+                "`G.to_undirected()`, which picks one"
+            )
+        B = binary.first(L & U.T if reciprocal else L | U.T).new()  # then mirror it
+        return self._copied(binary.any(B | B.T).new(name=name), Graph)
 
     def reverse(self, copy=True):
         # `__init__` refuses a TransposedMatrix, so `copy=False` gets a copy too; a backend
         # graph has no way to mutate its edges, so a caller cannot tell the two apart.
-        A = self._A.T.new()
-        rv = self._of(A, self._weight, self._key_to_id)
-        rv.graph.update(deepcopy(self.graph))
-        rv._node_attrs = self._copied_node_attrs()
-        return rv
+        return self._copied(self._A.T.new(), type(self))
 
 
 __all__ = ["DiGraph"]
