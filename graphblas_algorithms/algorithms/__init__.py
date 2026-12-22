@@ -33,7 +33,9 @@ from .simple_paths import *
 from .smetric import *
 from .structuralholes import *
 from .tournament import *
+from .transitive import *
 from .traversal import *
 from .tree import *
 from .triads import *
+from .walks import *
 from .wiener import *

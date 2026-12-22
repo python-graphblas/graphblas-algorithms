@@ -298,7 +298,10 @@ graphblas_algorithms.nxapi
 │   ├── is_aperiodic
 │   ├── is_directed_acyclic_graph
 │   ├── topological_generations
-│   └── topological_sort
+│   ├── topological_sort
+│   ├── transitive_closure
+│   ├── transitive_closure_dag
+│   └── transitive_reduction
 ├── distance_measures
 │   ├── center
 │   ├── diameter
@@ -445,6 +448,8 @@ graphblas_algorithms.nxapi
 ├── triads
 │   ├── is_triad
 │   └── triadic_census
+├── walks
+│   └── number_of_walks
 └── wiener
     ├── gutman_index
     ├── hyper_wiener_index
