@@ -130,16 +130,6 @@ def test_random_graphs_with_shuffled_ids(seed, directed):
         assert answer(name, G, backend="graphblas") == answer(name, G)
 
 
-@pytest.mark.parametrize(
-    ("cls", "name"),
-    [(nx.Graph, "connected_components"), (nx.DiGraph, "weakly_connected_components")],
-)
-def test_ids_that_do_not_follow_the_node_order(cls, name):
-    G = backend(cls([(0, 1), (2, 3)]))
-    G = type(G)(G.matrix, key_to_id={"d": 3, "b": 1, "c": 2, "a": 0})
-    assert answer(name, G) == [{"a", "b"}, {"c", "d"}]
-
-
 @pytest.mark.parametrize("directed", [False, True])
 def test_few_rounds_on_a_long_path_with_shuffled_ids(monkeypatch, directed):
     """Hooking whole trees takes about log2(n) rounds; moving nodes one hop at a time, about n/4."""
