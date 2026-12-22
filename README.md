@@ -231,6 +231,7 @@ graphblas_algorithms.nxapi
 │   │   └── is_partition
 │   └── quality
 │       ├── inter_community_edges
+│       ├── inter_community_non_edges
 │       ├── intra_community_edges
 │       ├── modularity
 │       ├── overlapping_modularity
@@ -289,7 +290,10 @@ graphblas_algorithms.nxapi
 │   ├── is_aperiodic
 │   ├── is_directed_acyclic_graph
 │   ├── topological_generations
-│   └── topological_sort
+│   ├── topological_sort
+│   ├── transitive_closure
+│   ├── transitive_closure_dag
+│   └── transitive_reduction
 ├── distance_measures
 │   ├── center
 │   ├── diameter
@@ -351,6 +355,8 @@ graphblas_algorithms.nxapi
 │   └── resource_allocation_index
 ├── lowest_common_ancestors
 │   └── lowest_common_ancestor
+├── moral
+│   └── moral_graph
 ├── operators
 │   ├── binary
 │   │   ├── compose
