@@ -6,7 +6,7 @@ is a short tour, and [the guides](index.md#next) show how to start.
 
 ## What you can do now
 
-**Run most of NetworkX's common algorithms.** The backend had 81 functions and has more than 260. New are:
+**Run most of NetworkX's common algorithms.** The backend had 81 functions and has more than 280. New are:
 
 - shortest paths with Dijkstra's names, `shortest_path`, eccentricity, diameter and average path length;
 - closeness, harmonic, betweenness, load and group centrality;
@@ -96,10 +96,13 @@ These have the same name and do something else:
 - `ga.triangles`, `ga.k_truss`, `ga.is_connected` and others that are about undirected graphs raise `TypeError`
   for a `DiGraph`. Their answers were wrong.
 - `ga.bfs_layers` gives lists of nodes, not Vectors.
-- `ga.pagerank` takes more steps on a large graph and is more accurate, because `tol` no longer grows with the
-  number of nodes.
+- `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` take more steps on a large
+  graph and are more accurate, because `tol` no longer grows with the number of nodes. They stop when a step
+  changes the values by less than `tol` times their sum.
 - `ga.k_truss` keeps the weights of the graph. The values were numbers of triangles.
 - A set of nodes given as a Vector of bools leaves out those that are `False`. They counted as in the set.
+- `G.matrix` holds the integer 1 for each edge if yours held bools. It was your own Matrix, so a change to that
+  one changed the graph.
 
 ### If you call NetworkX
 
