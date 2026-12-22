@@ -113,6 +113,7 @@ CALLS = {
     # Unweighted: the complement's new edges would have no weight to carry.
     "complement": ("plain", ()),
     "compose": ("undirected", (SECOND,)),
+    "condensation": ("directed", ()),
     "conductance": ("undirected", ([0, 1], [2, 3])),
     "connected_components": ("undirected", ()),
     "constraint": ("undirected", ()),
