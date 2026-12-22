@@ -101,10 +101,10 @@ def find_cycle(G, sources=None, *, direction="out"):
     if not G.is_directed() or direction == "both":
         cycle = _cycle_off_a_tree(G, ids)
     else:
-        reached = None if sources is None else walk(G, ids, direction=direction)[0]
-        cycle = _cycle_in_a_strong_component(G._A, reached)
-        if direction == "in":
-            cycle.reverse()
+        level = np.zeros(len(G), np.int64)
+        if sources is not None:
+            level = walk(G, ids, direction=direction)[0].to_dense(-1)
+        cycle = _cycle_in_a_strong_component(G._A, level, direction)
     return G.list_to_keys(cycle)
 
 
@@ -135,26 +135,26 @@ def _cycle_off_a_tree(G, ids):
     while node != top:
         node = int(parent[node])
         cycle.append(node)
-    return cycle
+    return cycle[::-1]  # down the tree, as a search finds it
 
 
-def _cycle_in_a_strong_component(A, reached):
-    """The ids of a cycle through nodes in `reached`, a Vector, or through any if it is None.
+def _cycle_in_a_strong_component(A, level, direction):
+    """The ids of a cycle near the sources, where `level` is each node's distance from them.
 
-    A node of a strong component has an edge to another node of it, or to itself if it has a
-    self-loop. So following such edges comes back to a node.
+    It is -1 for a node they do not reach. A node of a strong component has an edge to another node
+    of it, or to itself if it has a self-loop. So following such edges comes back to a node.
     """
     labels = _labels.strong_component_labels(A)
     tails, heads, _ = A.to_coo(values=False)
-    inside = labels[tails] == labels[heads]
-    if reached is not None:
-        inside &= reached.to_dense(-1)[tails] >= 0
+    inside = (labels[tails] == labels[heads]) & (level[tails] >= 0)
     tails, heads = tails[inside], heads[inside]
     if len(tails) == 0:
         return []
+    if direction == "in":
+        tails, heads = heads, tails
     after = np.empty(A.nrows, np.int64)
     after[tails] = heads
-    node = int(tails[0])
+    node = int(tails[level[tails] == level[tails].min()].min())
     path = {}  # in the order of the walk
     while node not in path:
         path[node] = len(path)
