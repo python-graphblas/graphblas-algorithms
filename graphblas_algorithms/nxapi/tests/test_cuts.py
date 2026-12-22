@@ -1,6 +1,5 @@
 import networkx as nx
 import pytest
-from graphblas import Vector
 
 import graphblas_algorithms as ga
 
@@ -252,15 +251,3 @@ def test_the_library_takes_the_rest_as_the_second_set(name):
     S, rest = G.set_to_vector({0, 1}), G.set_to_vector({2, 3, 4, 5})
     func = getattr(ga.algorithms, name)
     assert func(G, S) == func(G, S, rest) > 0
-
-
-@pytest.mark.parametrize(
-    "name", ["conductance", "cut_size", "mixing_expansion", "normalized_cut_size"]
-)
-def test_the_library_reads_only_the_structure_of_a_set(name):
-    G = ga.Graph.from_networkx(nx.path_graph(4))
-    func = getattr(ga.algorithms, name)
-    expected = func(G, Vector.from_coo([0, 1], True, size=4), Vector.from_coo([2, 3], True, size=4))
-    S, T = Vector.from_coo([0, 1], [True, False]), Vector.from_coo([2, 3], [0, 5])
-    S.resize(4)
-    assert func(G, S, T) == expected

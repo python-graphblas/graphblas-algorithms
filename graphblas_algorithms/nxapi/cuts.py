@@ -37,7 +37,7 @@ def _counts(G, nbunch):
 
 def volume(G, S, weight=None):
     G = to_graph(G, weight=weight)
-    return algorithms.volume(G, _counts(G, S), weighted=weight is not None)
+    return cuts._volume(G, _counts(G, S), weighted=weight is not None)
 
 
 def _cut_and_volumes(G, S, T, weight):
