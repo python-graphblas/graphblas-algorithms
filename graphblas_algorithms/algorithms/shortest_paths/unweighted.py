@@ -108,9 +108,6 @@ def all_pairs_shortest_path(G, cutoff=None):
 
 def bidirectional_shortest_path(G, source, target):
     """A shortest path from `source` to `target`, as a list of nodes. Raises NoPath if none."""
-    # TODO: have this raise NodeNotFound?
-    if source not in G or target not in G:
-        raise KeyError(f"Either source {source} or target {target} is not in G")  # NodeNotFound
     src, dst = G._key_to_id[source], G._key_to_id[target]
     # Search from both ends, the one with fewer nodes to go on from first. In a network where
     # everything is near, the two meet after reaching few of the nodes.
@@ -168,14 +165,23 @@ def predecessor(G, source, cutoff=None):
     rows, heads, _ = G._A[ids, :].new().to_coo(values=False)
     tails = ids[rows]
     keep = level_of[tails] + 1 == level_of[heads]
+    return by_nearest(G, ids, levels, tails[keep], heads[keep])
+
+
+def by_nearest(G, ids, lengths, tails, heads):
+    """`(predecessors, length)`, dicts by node, the nearest first.
+
+    `lengths` has the length to each of `ids`, the nodes reached. `tails` and `heads` are the
+    edges on shortest paths.
+    """
     # A row for each node, with its predecessors
-    into = Matrix.from_coo(heads[keep], tails[keep], True, nrows=len(G), ncols=len(G))
-    order = np.argsort(levels, kind="stable")
+    into = Matrix.from_coo(heads, tails, True, nrows=len(G), ncols=len(G))
+    order = np.argsort(lengths, kind="stable")
     starts, preds, _ = into[ids[order], :].new().to_csr()
     keys = G.keys_by_id()
     nodes, preds = keys[ids[order]].tolist(), keys[preds].tolist()
     preds = [preds[i:j] for i, j in pairwise(starts.tolist())]
     return (
         dict(zip(nodes, preds, strict=True)),
-        dict(zip(nodes, levels[order].tolist(), strict=True)),
+        dict(zip(nodes, lengths[order].tolist(), strict=True)),
     )

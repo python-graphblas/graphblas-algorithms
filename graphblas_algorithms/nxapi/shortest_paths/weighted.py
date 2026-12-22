@@ -1,9 +1,10 @@
+from functools import partial
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.shortest_paths.weighted import without_nan_and_inf
 from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.utils import normalize_chunksize
 
-from .._utils import not_one_pair, partition, should_run
+from .._utils import all_pairs_lengths, not_one_pair, should_run
 from ..exception import NetworkXNoPath, NetworkXUnbounded, NodeNotFound
 
 __all__ = [
@@ -14,9 +15,11 @@ __all__ = [
     "all_pairs_dijkstra_path_length",
     "bellman_ford_path",
     "bellman_ford_path_length",
+    "bellman_ford_predecessor_and_distance",
     "bidirectional_dijkstra",
     "dijkstra_path",
     "dijkstra_path_length",
+    "dijkstra_predecessor_and_distance",
     "johnson",
     "multi_source_dijkstra",
     "multi_source_dijkstra_path",
@@ -36,25 +39,12 @@ _CONTRADICTORY = ("Contradictory paths found:", "negative weights?")
 
 
 def _all_pairs(G, chunksize, cutoff=None):
-    # Larger chunksize offers more parallelism, but uses more memory.
-    # Chunksize indicates for how many source nodes to compute at one time.
-    # The default is to choose the number of rows so the result, if dense,
-    # will be about 10MB.
-    chunksize = normalize_chunksize(chunksize, len(G) * G._A.dtype.np_type.itemsize, len(G))
-    if chunksize is None:
-        # All at once
-        D = algorithms.bellman_ford_path_lengths(G, cutoff=cutoff)
-        yield from G.matrix_to_nodenodemap(D).items()
-    elif chunksize < 2:
-        for source in G:
-            d = algorithms.single_source_bellman_ford_path_length(G, source, cutoff=cutoff)
-            yield (source, G.vector_to_nodemap(d))
-    else:
-        for cur_nodes in partition(chunksize, list(G)):
-            D = algorithms.bellman_ford_path_lengths(G, cur_nodes, cutoff=cutoff)
-            for i, source in enumerate(cur_nodes):
-                d = D[i, :].new(name=f"all_pairs_path_length_{i}")
-                yield (source, G.vector_to_nodemap(d))
+    return all_pairs_lengths(
+        G,
+        chunksize,
+        partial(algorithms.single_source_bellman_ford_path_length, cutoff=cutoff),
+        partial(algorithms.bellman_ford_path_lengths, cutoff=cutoff),
+    )
 
 
 def all_pairs_bellman_ford_path_length(G, weight="weight", *, chunksize="10 MiB"):
@@ -135,6 +125,16 @@ def bidirectional_dijkstra(G, source, target, weight="weight"):
         raise NetworkXNoPath(f"No path between {source} and {target}.") from e
     except algorithms.exceptions.Unbounded as e:
         raise ValueError("Contradictory paths found: negative weights?") from e
+
+
+def dijkstra_predecessor_and_distance(G, source, cutoff=None, weight="weight"):
+    G = to_graph(G, weight=weight)
+    if source not in G:
+        raise NodeNotFound(f"Node {source} is not found in the graph")
+    try:
+        return algorithms.predecessor_and_length(G, source, cutoff=cutoff)
+    except algorithms.exceptions.Unbounded as e:
+        raise ValueError(*_CONTRADICTORY) from e
 
 
 def all_pairs_dijkstra(G, cutoff=None, weight="weight"):
@@ -221,6 +221,19 @@ def single_source_bellman_ford(G, source, target=None, weight="weight"):
         raise NetworkXUnbounded(*e.args) from e
     except algorithms.exceptions.NoPath as e:
         raise NetworkXNoPath(*e.args) from e
+
+
+def bellman_ford_predecessor_and_distance(G, source, target=None, weight="weight", heuristic=False):
+    # In NetworkX, `target` changes nothing and `heuristic` only how soon a negative cycle is seen
+    G = without_nan_and_inf(to_graph(G, weight=weight))
+    if source not in G:
+        raise NodeNotFound(f"Node {source} is not found in the graph")
+    if G.get_property("has_negative_diagonal"):
+        raise NetworkXUnbounded("Negative cycle detected.")  # also where `source` does not reach it
+    try:
+        return algorithms.predecessor_and_length(G, source)
+    except algorithms.exceptions.Unbounded as e:
+        raise NetworkXUnbounded(*e.args) from e
 
 
 def single_source_bellman_ford_path(G, source, weight="weight"):

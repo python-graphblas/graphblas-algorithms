@@ -1,4 +1,5 @@
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms._helpers import TotalChange
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.utils import not_implemented_for
 
@@ -30,7 +31,13 @@ def katz_centrality(
         b = G.dict_to_vector(beta, dtype=float, name="beta")
     try:
         result = algorithms.katz_centrality(
-            G, alpha=alpha, beta=b, max_iter=max_iter, tol=tol, nstart=x, normalized=normalized
+            G,
+            alpha=alpha,
+            beta=b,
+            max_iter=max_iter,
+            tol=TotalChange(len(G) * tol),  # NetworkX's `tol` is per node
+            nstart=x,
+            normalized=normalized,
         )
     except algorithms.exceptions.ConvergenceFailure as e:
         raise PowerIterationFailedConvergence(e.iterations) from e

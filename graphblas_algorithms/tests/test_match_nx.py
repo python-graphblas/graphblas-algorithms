@@ -14,6 +14,7 @@ expectation is NetworkX's own answer to the same call, not a value written down 
 """
 
 import inspect
+import random
 import re
 import sys
 from collections import namedtuple
@@ -392,7 +393,10 @@ def _call(name, backend):
     func = _registered_algorithms[name]
     if func.mutates_input and backend == "graphblas":
         G = _native(G)  # a NetworkX graph is refused: only its conversion would be changed
-    rv = func(G, *built, backend=backend)
+    kwargs = {}
+    if "seed" in inspect.signature(func.orig_func).parameters:
+        kwargs["seed"] = random.Random(0)  # a decorator that this call goes round makes these
+    rv = func(G, *built, **kwargs, backend=backend)
     if isinstance(rv, Iterator):
         rv = list(rv)
     return rv
@@ -487,16 +491,26 @@ def test_signatures_match_nx():
 # Every name whose answer is a graph, checked against NetworkX below.
 _RETURNS_GRAPH = [
     "bfs_tree",
+    "cartesian_product",
+    "lexicographic_product",
+    "power",
+    "strong_product",
+    "tensor_product",
+    "collaboration_weighted_projected_graph",
     "complement",
     "compose",
     "compose_all",
     "condensation",
+    "contracted_edge",
+    "contracted_nodes",
+    "convert_node_labels_to_integers",
     "dfs_tree",
     "difference",
     "disjoint_union",
     "disjoint_union_all",
     "ego_graph",
     "full_join",
+    "generic_weighted_projected_graph",
     "intersection",
     "intersection_all",
     "k_core",
@@ -507,6 +521,10 @@ _RETURNS_GRAPH = [
     "maximum_spanning_tree",
     "minimum_spanning_tree",
     "moral_graph",
+    "overlap_weighted_projected_graph",
+    "projected_graph",
+    "quotient_graph",
+    "relabel_nodes",
     "reverse",
     "symmetric_difference",
     "transitive_closure",
@@ -514,6 +532,7 @@ _RETURNS_GRAPH = [
     "transitive_reduction",
     "union",
     "union_all",
+    "weighted_projected_graph",
 ]
 
 
@@ -566,12 +585,16 @@ def _graph_call(name, weighted, backend):
     return _registered_algorithms[name](G, *built, backend=backend)
 
 
+def _weight_of(G):
+    return "weight" if any(data for _u, _v, data in G.edges(data=True)) else None
+
+
 @pytest.mark.parametrize("name", _RETURNS_GRAPH)
 def test_an_unweighted_graph_returning_call_keeps_what_networkx_keeps(name):
     """Graph attributes are NetworkX's to decide: some of these names carry them, some not."""
     expected = _graph_call(name, False, "networkx")
     result = _graph_call(name, False, "graphblas")
-    assert result._weight is None, f"{name} invented a weight for an unweighted graph"
+    assert result._weight == _weight_of(expected), f"{name} invented or lost a weight"
     back = _as_networkx(result)
     assert dict(back.graph) == dict(expected.graph)
     assert _edges(back) == _edges(expected)
@@ -599,7 +622,7 @@ def test_a_weighted_graph_returning_call_carries_the_weight_or_says_it_cannot(na
         return
     # The set operators and `complement` build their results with none of the input's data,
     # so a weight there would be one this backend invented.
-    belongs = "weight" if any(data for _u, _v, data in expected.edges(data=True)) else None
+    belongs = _weight_of(expected)
     assert (
         result._weight == belongs
     ), f"{name} carries {result._weight!r} where networkx carries {belongs!r}"

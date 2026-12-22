@@ -1,5 +1,6 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.shortest_paths._distance_batches import reverse
+from graphblas_algorithms.algorithms.shortest_paths.generic import paths_back
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import not_one_pair, should_run
@@ -8,20 +9,25 @@ from ..exception import (
     NetworkXNoPath,
     NetworkXPointlessConcept,
     NetworkXUnbounded,
-    NodeNotFound,
 )
 from . import unweighted, weighted
 
-__all__ = ["average_shortest_path_length", "has_path", "shortest_path", "shortest_path_length"]
+__all__ = [
+    "all_pairs_all_shortest_paths",
+    "all_shortest_paths",
+    "average_shortest_path_length",
+    "has_path",
+    "shortest_path",
+    "shortest_path_length",
+    "single_source_all_shortest_paths",
+]
 
 
 @should_run(not_one_pair)
 def has_path(G, source, target):
     G = to_graph(G)
-    try:
-        return algorithms.has_path(G, source, target)
-    except KeyError as e:
-        raise NodeNotFound(*e.args) from e
+    unweighted._check_ends(G, source, target)
+    return algorithms.has_path(G, source, target)
 
 
 _METHODS = {"unweighted", "dijkstra", "bellman-ford", "floyd-warshall", "floyd-warshall-numpy"}
@@ -87,13 +93,7 @@ def shortest_path(G, source=None, target=None, weight=None, method="dijkstra"):
         if method == "dijkstra":
             return weighted.bidirectional_dijkstra(G, source, target, weight)[1]
         return weighted.bellman_ford_path(G, source, target, weight)
-    for kind, node in (("Source", source), ("Target", target)):
-        if node not in G:
-            raise NodeNotFound(f"{kind} {node} is not in G")
-    try:
-        return algorithms.bidirectional_shortest_path(G, source, target)
-    except algorithms.exceptions.NoPath as e:
-        raise NetworkXNoPath(*e.args) from e
+    return unweighted.bidirectional_shortest_path(G, source, target)
 
 
 def _not_one_unweighted_length(bound):
@@ -112,3 +112,38 @@ def shortest_path_length(G, source=None, target=None, weight=None, method="dijks
     if method == "dijkstra":
         return weighted.dijkstra_path_length(G, source, target, weight)
     return weighted.bellman_ford_path_length(G, source, target, weight)
+
+
+def _predecessors(G, source, weight, method):
+    if weight is None or method == "unweighted":
+        return unweighted.predecessor(G, source)
+    if method == "dijkstra":
+        return weighted.dijkstra_predecessor_and_distance(G, source, weight=weight)[0]
+    if method == "bellman-ford":
+        return weighted.bellman_ford_predecessor_and_distance(G, source, weight=weight)[0]
+    raise ValueError(f"method not supported: {method}")
+
+
+def all_shortest_paths(G, source, target, weight=None, method="dijkstra"):
+    G = to_graph(G, weight=weight)
+    # Not a generator, so that these errors are raised at once, as in NetworkX
+    return _to_target(_predecessors(G, source, weight, method), source, target)
+
+
+def _to_target(preds, source, target):
+    if target not in preds:
+        raise NetworkXNoPath(f"Target {target} cannot be reached from given sources")
+    yield from paths_back(preds, source, target)
+
+
+def single_source_all_shortest_paths(G, source, weight=None, method="dijkstra"):
+    G = to_graph(G, weight=weight)
+    preds = _predecessors(G, source, weight, method)
+    for node in preds:
+        yield node, list(paths_back(preds, source, node))
+
+
+def all_pairs_all_shortest_paths(G, weight=None, method="dijkstra"):
+    G = to_graph(G, weight=weight)
+    for source in G:
+        yield source, dict(single_source_all_shortest_paths(G, source, weight, method))

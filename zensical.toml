@@ -24,6 +24,7 @@ nav = [
     { "Differences from NetworkX" = "differences.md" },
     { "Use it as a library" = "library.md" },
     { "Performance" = "performance.md" },
+    { "What is new" = "changes.md" },
   ] },
   { "Algorithms" = "algorithms.md" },
   { "API reference" = [

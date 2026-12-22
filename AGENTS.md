@@ -101,9 +101,9 @@ In a wrapper:
 ## Adding a function NetworkX lacks
 
 It goes in `algorithms/` alone, and users call it as `ga.<name>`. Put it in the module for its subject, or
-in a new one that `algorithms/__init__.py` star-imports. `label_propagation` is a small example to copy:
-`algorithms/community/label_propagation.py` and `algorithms/tests/test_label_propagation.py`. Do not copy
-the function beside yours instead: one that serves NetworkX may take only our graphs, not a Matrix.
+in a new one that `algorithms/__init__.py` star-imports. `component_labels` is a small example to copy:
+`algorithms/components/labels.py` and `algorithms/tests/test_component_labels.py`. Do not copy the
+function beside yours instead: one that serves NetworkX may take only our graphs, not a Matrix.
 
 - Start with `G = as_graph(G)` from `algorithms/_helpers.py`, which also accepts a plain Matrix, as a
   directed graph. If only undirected graphs have an answer, use `as_undirected_graph`. Pass
@@ -115,7 +115,8 @@ the function beside yours instead: one that serves NetworkX may take only our gr
   per edge or a row per question, a Python number, or a `NamedTuple` of these. A set of edges is a Matrix
   with those entries. A new graph is a `Graph` or `DiGraph`, which keeps the labels.
 - Name it after the answer, not after the algorithm's author. `seed` goes to
-  `np.random.default_rng`. `tol` bounds the total change of a step, and `max_iter` the steps.
+  `np.random.default_rng`. In a power iteration, `tol` bounds the change of a step as a share of
+  the sum of the values (`step_change` in `_helpers.py`), and `max_iter` the steps.
 - List it in its module's `__all__`, and test it in `algorithms/tests/` against the definition, written
   out in NumPy or Python.
 - Add a row to the table in `docs/library.md` and, for a new module, its heading to `REFERENCE` in

@@ -38,8 +38,8 @@ Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 
 ## From a matrix
 
-`ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=..., assume_symmetric=False)` wraps a square `Matrix` without copying it.
-`A[i, j]` is the edge from `i` to `j`, whatever its value: a stored 0 is an edge too.
+`ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=..., assume_symmetric=False)` wraps a square
+`Matrix`. `A[i, j]` is the edge from `i` to `j`, whatever its value: a stored 0 is an edge too.
 
 - For `ga.Graph` the matrix must be symmetric, or it is an error. The weights of the two directions may
   differ by rounding. The check takes about as long as transposing the matrix; `assume_symmetric=True`
@@ -47,7 +47,10 @@ Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 - `key_to_id`, a dictionary from each name to its row, is another way to give the names.
 - `weight` says what the values are. By default they are the weights, under the name `"weight"` for
   NetworkX calls, unless they are bools: a bool matrix only says which edges exist. Any other name
-  works too, and `weight=None` makes the graph unweighted.
+  works too. With `weight=None` the graph is unweighted: each edge counts 1, whatever its value.
+
+If `A` holds weights, the graph holds `A` itself, not a copy. An unweighted graph holds the integer 1 for
+each edge, usually in a matrix of its own, so do not count on a later change to `A` reaching it.
 
 ## From NetworkX
 
@@ -88,13 +91,16 @@ the one that `ga.k_core` and some other functions need:
 
 Vectors are indexed by row number. These translate:
 
-| Method                    | Result                                                          |
-| ------------------------- | --------------------------------------------------------------- |
-| `G.vector_to_nodemap(v)`  | A mapping from names to the values of `v`; it holds `v` itself. |
-| `G.vector_to_dict(v)`     | A dictionary from names to values.                              |
-| `G.vector_to_set(v)`      | The names of the nodes that have a value.                       |
-| `G.dict_to_vector(d)`     | A `Vector` of the values of `d`, whose keys are names.          |
-| `G.list_to_vector(nodes)` | A `Vector` that is `True` at the nodes named.                   |
+| Method                       | Result                                                          |
+| ---------------------------- | --------------------------------------------------------------- |
+| `G.vector_to_nodemap(v)`     | A mapping from names to the values of `v`; it holds `v` itself. |
+| `G.vector_to_dict(v)`        | A dictionary from names to values.                              |
+| `G.vector_to_set(v)`         | The names of the nodes that have a value.                       |
+| `G.dict_to_vector(d)`        | A `Vector` of the values of `d`, whose keys are names.          |
+| `G.list_to_vector(nodes)`    | A `Vector` that is `True` at the nodes named.                   |
+| `G.list_to_ids(nodes)`       | An array of the rows of the nodes named.                        |
+| `G.list_to_keys(rows)`       | A list of the names of these rows.                              |
+| `G.matrix_to_nodenodemap(A)` | A mapping from two names to a value: `m["a"]["b"]`.             |
 
 ```pycon
 >>> reached = ga.descendants(G, "a")
