@@ -14,21 +14,21 @@ def _get_cutoff(n, cutoff):
 def _adjacency(G, transpose=False):
     """The matrix a walk multiplies its frontier by: out-edges, or in-edges if `transpose`."""
     if transpose and G.is_directed():
-        # The cached transpose, so a step costs the frontier's in-edges, not a pass over all of
-        # `A`. Its self-loops do no harm: a walk never steps onto a node it has visited.
+        # Cached, so a step costs the frontier's in-edges, not a pass over all of `A`. Its
+        # self-loops do no harm: a walk never steps onto a node it has visited.
         return G.get_property("AT")
     return G.get_property("offdiag")
 
 
 def _visited(x):
-    """Set `x`, where a walk records what it reaches, to become a bitmap once a thousandth is.
+    """Let `x`, the record of what a walk has reached, become a bitmap once 0.1% of it is set.
 
-    A bitmap costs memory for every node of the graph, not only those reached. The switch bounds
-    that: it happens only once a thousandth of the entries are set.
+    Each level then costs the level, not a merge with everything reached so far. A bitmap takes
+    memory for every entry, set or not, so `x` starts sparse, and a very large Matrix stays with
+    SuiteSparse's own choice.
     """
-    # Sparse while little is reached, so a short walk holds little. Past that, marking a level and
-    # masking the next step with it cost the level, not a merge with everything reached so far.
-    x.ss.config["bitmap_switch"] = 0.001
+    if x.ndim == 1 or x.nrows * x.ncols <= 2**26:
+        x.ss.config["bitmap_switch"] = 0.001
     return x
 
 

@@ -71,7 +71,7 @@ def edge_betweenness_centrality(
 
 
 def _rescale(G, result, normalized, endpoints=True):
-    """NetworkX's rescale when every node is a source; edges count a path's endpoints."""
+    """NetworkX's rescale when every node is a source; edge scores use `endpoints=True`."""
     # `N` is the targets a path through a node can have.
     N = len(G) if endpoints else len(G) - 1
     if N >= 2 and (normalized or not G.is_directed()):

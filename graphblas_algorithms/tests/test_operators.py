@@ -137,6 +137,19 @@ def test_a_renamed_operand_keeps_its_graph_attributes(name, weight):
     assert summarize(Dispatcher.convert_to_nx(result)) == summarize(expected)
 
 
+def test_a_rename_that_merges_two_nodes_is_declined():
+    G, H = nx.Graph([(1, "1")]), nx.Graph([(5, 6)])
+    with pytest.raises(NotImplementedError, match="same name"):
+        Dispatcher.union(convert(G, "union"), convert(H, "union"), rename=("g", "h"))
+
+
+@pytest.mark.parametrize("name", ["union", "compose", "disjoint_union"])
+def test_the_first_graph_s_nodes_come_first(name):
+    G, H = nx.Graph([(3, 1), (1, 2)]), nx.Graph([(9, 7), (7, 8)])
+    result = getattr(Dispatcher, name)(convert(G, name), convert(H, name))
+    assert list(result) == list(getattr(nx, name)(G, H))
+
+
 @pytest.mark.parametrize("name", ["union", "full_join"])
 def test_the_not_disjoint_message_says_what_to_do_instead(name):
     G, H = operands("partial overlap", False, None)
