@@ -121,7 +121,7 @@ _ADDITIONAL_DOCS = {
     "harmonic_centrality": _NEGATIVE_EDGES,
     "hits": (
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
-        'iteration does not converge. `method="svd"` is left to NetworkX.'
+        "iteration does not converge."
     ),
     "latapy_clustering": "Directed graphs are not supported.",
     "negative_edge_cycle": _PATH_OVERFLOW,
