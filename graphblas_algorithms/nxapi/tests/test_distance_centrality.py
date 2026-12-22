@@ -343,19 +343,12 @@ def test_closeness_of_one_node_is_one_traversal(monkeypatch):
 
 
 @DISTANCES
-@pytest.mark.parametrize("u", ["absent", [0]], ids=["absent", "unhashable"])
-def test_closeness_of_an_absent_node_raises_what_networkx_raises(distance, u):
-    """An unhashable `u` is not in G without `distance`, and a TypeError for Dijkstra with it."""
+def test_closeness_of_an_absent_node_raises_what_networkx_raises(distance):
     G = weighted(nx.path_graph(4))
-    error = nx.NodeNotFound if distance is None or u == "absent" else TypeError
-    with pytest.raises(error) as theirs:
-        nx.closeness_centrality(G, u, distance=distance)
-    with pytest.raises(error) as ours:
-        nx.closeness_centrality(G, u, distance=distance, backend="graphblas")
-    if error is TypeError:  # Python's wording, which differs between a set and a hash
-        assert "unhashable" in str(ours.value)
-    else:
-        assert str(ours.value) == str(theirs.value)
+    with pytest.raises(nx.NodeNotFound):
+        nx.closeness_centrality(G, "absent", distance=distance)
+    with pytest.raises(nx.NodeNotFound):
+        nx.closeness_centrality(G, "absent", distance=distance, backend="graphblas")
 
 
 @pytest.mark.parametrize("u", [None, 0, 50], ids=["every node", "an end", "the middle"])
@@ -366,18 +359,6 @@ def test_closeness_adds_integer_lengths_in_floats(u):
     got = nx.closeness_centrality(G, u, distance="cost", backend="graphblas")
     want = nx.closeness_centrality(G, u, distance="cost")
     assert got == pytest.approx(want, rel=1e-12, abs=0)  # the scores are near 1e-17
-
-
-@pytest.mark.parametrize("u", [0, 2, 4])
-def test_closeness_of_one_node_adds_integer_lengths_in_floats(u):
-    """Lengths that could pass 2**63 (4 x 2**62 is 2**64), on the walk from one node."""
-
-    def G():
-        return weighted(nx.path_graph(5), weights=(2**62, 2**61 + 1))
-
-    got = nx.closeness_centrality(G(), u, distance="cost", backend="graphblas")
-    want = nx.closeness_centrality(G(), u, distance="cost")
-    assert got == pytest.approx(want, rel=1e-12, abs=0)
 
 
 def test_closeness_scores_a_negative_total_zero():

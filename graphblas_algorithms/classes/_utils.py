@@ -127,8 +127,9 @@ def dict_to_vector(self, d, *, size=None, dtype=None, name=None):
     if size is None:
         size = len(self)
     key_to_id = self._key_to_id
-    indices, values = zip(*((key_to_id[key], val) for key, val in d.items()), strict=True)
-    return Vector.from_coo(indices, values, size=size, dtype=dtype, name=name)
+    # NetworkX looks up each node, and so does not notice other keys
+    items = {key_to_id[key]: val for key, val in d.items() if key in key_to_id}
+    return Vector.from_dict(items, dtype, size=size, name=name)
 
 
 def list_to_vector(self, nodes, dtype=None, *, values=True, size=None, name=None):
@@ -239,10 +240,10 @@ def matrix_to_nodenodemap(self, A, *, fill_value=None, values_are_keys=False):
     return rv
 
 
-def matrix_to_vectornodemap(self, A):
+def matrix_to_vectornodemap(self, A, *, rows=None):
     from .nodemap import VectorNodeMap
 
-    rv = VectorNodeMap(A, key_to_id=self._key_to_id)
+    rv = VectorNodeMap(A, key_to_id=self._key_to_id, rows=rows)
     rv._id_to_key = self._id_to_key
     return rv
 

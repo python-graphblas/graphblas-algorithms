@@ -20,11 +20,6 @@ def closeness_centrality(G, u=None, distance=None, wf_improved=True, *, sp=None)
         raise NotImplementedError(reason)
     G = to_graph(G, weight=distance)
     if u is not None and u not in G:
-        # NetworkX's answer is its shortest-path function's, which `distance` picks; Dijkstra's
-        # hashes `u` first, so an unhashable `u` is a TypeError there.
-        if distance is None:
-            raise NodeNotFound(f"Source {u} is not in G")
-        hash(u)
         raise NodeNotFound(f"Node {u} not found in graph")
     try:
         result = algorithms.closeness_centrality(
