@@ -58,6 +58,8 @@ _USEBOUNDS = (
     "weights or with integer weights, and never elsewhere."
 )
 
+_CHANGES = "A change to the graph while the result is being read is not noticed."
+
 # Prose NetworkX shows under a function's documentation, for behaviour its docstring does not
 # describe.
 _ADDITIONAL_DOCS = {
@@ -81,6 +83,7 @@ _ADDITIONAL_DOCS = {
     ),
     "center": _USEBOUNDS,
     "closeness_centrality": _NEGATIVE_EDGES,
+    "color": "Returns a two-coloring that may differ from NetworkX's.",
     "cut_size": _SUM_OVERFLOW + ".",
     "diameter": _USEBOUNDS,
     "edge_betweenness_centrality": (
@@ -96,6 +99,8 @@ _ADDITIONAL_DOCS = {
         "call raises OverflowError rather than add integer weights where the number of nodes\n"
         "times the heaviest absolute weight reaches 2**62, as a length could then pass 2**63."
     ),
+    "eulerian_circuit": "Returns a circuit that may differ from NetworkX's.",
+    "eulerian_path": "Returns a path that may differ from NetworkX's.",
     "floyd_warshall": _PATH_OVERFLOW,
     "floyd_warshall_predecessor_and_distance": _PATH_OVERFLOW,
     "group_closeness_centrality": "``weight`` is not supported.",
@@ -108,6 +113,8 @@ _ADDITIONAL_DOCS = {
     "periphery": _USEBOUNDS,
     "radius": _USEBOUNDS,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
+    "topological_generations": _CHANGES,
+    "topological_sort": _CHANGES,
     "volume": _SUM_OVERFLOW + ", or to 2**63 over the most times `S` names one node.",
     "wiener_index": _NEGATIVE_EDGES,
 }

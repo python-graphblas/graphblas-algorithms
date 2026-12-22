@@ -124,6 +124,13 @@ dispatch pattern shown above.
 
 ```
 graphblas_algorithms.nxapi
+├── bipartite
+│   └── basic
+│       ├── color
+│       ├── density
+│       ├── is_bipartite
+│       ├── is_bipartite_node_set
+│       └── sets
 ├── boundary
 │   ├── edge_boundary
 │   └── node_boundary
@@ -197,7 +204,13 @@ graphblas_algorithms.nxapi
 │   └── volume
 ├── dag
 │   ├── ancestors
-│   └── descendants
+│   ├── dag_longest_path
+│   ├── dag_longest_path_length
+│   ├── descendants
+│   ├── has_cycle
+│   ├── is_directed_acyclic_graph
+│   ├── topological_generations
+│   └── topological_sort
 ├── distance_measures
 │   ├── center
 │   ├── diameter
@@ -211,6 +224,12 @@ graphblas_algorithms.nxapi
 │   ├── efficiency
 │   ├── global_efficiency
 │   └── local_efficiency
+├── euler
+│   ├── eulerian_circuit
+│   ├── eulerian_path
+│   ├── has_eulerian_path
+│   ├── is_eulerian
+│   └── is_semieulerian
 ├── generators
 │   └── ego
 │       └── ego_graph
