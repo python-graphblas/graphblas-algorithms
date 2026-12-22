@@ -142,6 +142,13 @@ CALLS = {
     "density": ("cycle", ([0, 2],)),
     "descendants": ("dag", (0,)),
     "descendants_at_distance": ("dag", (0, 1)),
+    "dfs_edges": ("directed", (0,)),
+    "dfs_labeled_edges": ("directed", (0,)),
+    "dfs_postorder_nodes": ("directed", (0,)),
+    "dfs_predecessors": ("directed", (0,)),
+    "dfs_preorder_nodes": ("directed", (0,)),
+    "dfs_successors": ("directed", (0,)),
+    "dfs_tree": ("directed", (0,)),
     "diameter": ("tournament", ()),
     "difference": ("plain", (SECOND,)),
     "dijkstra_path_length": ("undirected", (0, 2)),
@@ -245,6 +252,9 @@ CALLS = {
     "local_efficiency": ("undirected", ()),
     "local_reaching_centrality": ("directed", (0,)),
     "lowest_common_ancestor": ("dag", (1, 2)),
+    "boruvka_mst_edges": ("undirected", ()),
+    "kruskal_mst_edges": ("undirected", (True,)),
+    "prim_mst_edges": ("undirected", (True,)),
     "maximum_spanning_edges": ("undirected", ()),
     "maximum_spanning_tree": ("undirected", ()),
     "minimum_spanning_edges": ("undirected", ()),
@@ -288,7 +298,8 @@ CALLS = {
     "remove_node_attributes": ("undirected", ("colour",)),
     "resource_allocation_index": ("undirected", ([(0, 1), (0, 4)],)),
     "resistance_distance": ("cycle", ()),
-    "rich_club_coefficient": ("undirected", (False,)),  # `normalized=True` is not supported
+    # Unnormalized: in NetworkX, too few swaps succeed on this graph
+    "rich_club_coefficient": ("undirected", (False,)),
     # Unweighted: NetworkX 3.6.1 does not ask for `reverse`'s edge data, so a weighted graph
     # is declined there and answered on 3.7; the version is not what these tests are about.
     "reverse": ("plain directed", ()),

@@ -226,6 +226,9 @@ class Dispatcher:
                 "test_strongly_connected.py:"
                 "TestStronglyConnected.test_condensation_mapping_and_members"
             ): "numbers the components in the order NetworkX's own walk finds them",
+            key("test_dfs.py:TestDFS.test_dfs_labeled_edges"): (
+                "takes neighbors in node order, not in the order their edges were added"
+            ),
             key("test_dag.py:TestDAG.test_topological_sort6"): (
                 "the sort is found at once, so a change to the graph while reading is not noticed"
             ),
@@ -235,6 +238,10 @@ class Dispatcher:
             ): (
                 "NetworkX divides the paths through a node that is not a target equally among its "
                 "incoming edges, not by the number of paths each carries"
+            ),
+            key("test_richclub.py:test_rich_club_zero_division_error"): (
+                "expects a seed whose one random graph has no edge between the two hubs, and that "
+                "seed makes another graph here"
             ),
             **{
                 key(f"test_structuralholes.py:test_constraint_isolated_node_with_selfloop{name}"): (
