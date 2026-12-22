@@ -1,5 +1,6 @@
 import collections
 
+import graphblas as gb
 import networkx as nx
 import numpy as np
 import pytest
@@ -36,7 +37,7 @@ def walk(request, monkeypatch):
 
 @pytest.mark.parametrize("name", GRAPHS)
 @pytest.mark.parametrize("reverse", [False, True])
-@pytest.mark.parametrize("sources", [None, [3, 0, *range(20, 66)]])
+@pytest.mark.parametrize("sources", [None, [5], [3, 0, *range(20, 66)]])
 def test_counts_are_those_of_networkx_lengths(name, reverse, sources, walk):
     G = GRAPHS[name]()
     if sources is None and name == "random":
@@ -55,6 +56,27 @@ def test_counts_are_those_of_networkx_lengths(name, reverse, sources, walk):
         nodes = np.arange(len(G))[where]
         got.update({(v, d): c for v, c in zip(nodes.tolist(), counts.tolist(), strict=True) if c})
     assert got == expected
+
+
+def test_a_batch_given_up_on_bits_is_walked_in_parts(monkeypatch):
+    """A frontier holds as many sources as its memory allows, fewer than a batch of bits."""
+    if not _hop_counts._CAN_COUNT_BITS:
+        pytest.skip("needs NumPy 2.0")
+    G = ga.Graph.from_networkx(nx.path_graph(300))
+    expected = _hop_counts.total_hops(G)
+    sizes = []
+    frontier_levels = _hop_counts._frontier_levels
+
+    def spy(A, ids):
+        sizes.append(len(ids))
+        return frontier_levels(A, ids)
+
+    monkeypatch.setattr(_hop_counts, "_frontier_levels", spy)
+    monkeypatch.setattr(_hop_counts, "_FRONTIER_SLOTS", 300 * 100)
+    monkeypatch.setattr(_hop_counts, "_PATIENCE", 1)
+    monkeypatch.setitem(gb.ss.config, "jit_c_control", "run")  # gives up on bits sooner
+    assert _hop_counts.total_hops(G) == expected
+    assert sizes == [100, 100, 100]
 
 
 @pytest.mark.parametrize(
