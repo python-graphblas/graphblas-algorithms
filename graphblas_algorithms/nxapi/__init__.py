@@ -9,6 +9,7 @@ from .community import *
 from .components import *
 from .convert_matrix import *
 from .core import *
+from .covering import *
 from .cuts import *
 from .cycles import *
 from .dag import *
