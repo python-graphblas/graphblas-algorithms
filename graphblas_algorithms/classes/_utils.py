@@ -2,6 +2,7 @@ import sys
 from collections import defaultdict
 from collections.abc import Mapping
 from itertools import chain, count
+from numbers import Integral
 
 import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
@@ -53,10 +54,16 @@ class IdLabels(Mapping):
         return super().__eq__(other)
 
 
+def _name_of(column, parameter):
+    """How an error names an argument: a column of pandas or polars has a name of its own."""
+    name = getattr(column, "name", None)
+    return parameter if name is None else f"{parameter} (the column {name!r})"
+
+
 def _check_not_masked(array, name):
     """NumPy would use what is under the mask."""
     if np.ma.is_masked(array):
-        raise ValueError(f"{name} has masked entries: a missing value")
+        raise ValueError(f"{name} has masked entries. Drop those rows, or fill them in")
 
 
 def _label_array(labels, name):
@@ -337,20 +344,68 @@ def _row_numbers(ids, name):
     return ids.astype(np.uint64, copy=False)
 
 
+def _edge_numbers(values):
+    """The values of edges in an array of a type that GraphBLAS has, with none of them rounded."""
+    name = _name_of(values, "values")
+    _check_not_masked(values, name)
+    array = np.asarray(values)
+    items = None if isinstance(getattr(values, "dtype", None), np.dtype) else values
+    if array.dtype == object:  # such as a column of Python numbers
+        items = array.tolist()
+        array = np.array(items)
+    # NumPy makes one type of them all: a float of an integer beside a float, and NaN of `pd.NA`. A
+    # column that has a type, and no NaN, lost nothing.
+    kind = array.dtype.kind
+    if (
+        array.ndim
+        and items is not None
+        and kind not in "biu"
+        and (isinstance(items, (list, tuple)) or kind not in "fc" or np.isnan(array).any())
+    ):
+        _check_items(items, array, name)
+    if kind not in "biufc":
+        raise TypeError(f"{name} must be numbers; got {array.dtype}")
+    if array.dtype == np.float16:  # GraphBLAS starts at 32 bits
+        array = array.astype(np.float32)
+    return array.astype(array.dtype.newbyteorder("="), copy=False)
+
+
+def _check_items(items, array, name):
+    """Raise for the first of `items` that is not a number, or else not the same one in `array`."""
+    rounded = None
+    for k, item in enumerate(items):
+        if isinstance(item, (float, complex, np.inexact)):
+            continue
+        if _is_missing(item):
+            raise ValueError(
+                f"{name} has {item!r} at position {k}. Drop the rows without a number, or fill "
+                "it in"
+            )
+        if not isinstance(item, (Integral, np.bool_)):
+            raise TypeError(
+                f"{name} must be numbers; got {item!r} at position {k}. Convert them, such as to "
+                "float, or leave them out"
+            )
+        if rounded is None:
+            # Python compares an integer with a float exactly. NumPy would round it first
+            item = int(item)
+            kept = -(2**63) <= item < 2**64 if array.dtype == object else array[k].item() == item
+            if not kept:
+                rounded = k, item
+    if rounded is not None:
+        k, item = rounded
+        raise ValueError(
+            f"{name} has the integer {item} at position {k}, which would be rounded: no type of "
+            "NumPy's holds all of the values exactly. If that is fine, convert them to float"
+        )
+
+
 def _edges_to_matrix(source, target, values, n, dup_op):
     def build(values, dup_op):
         return Matrix.from_coo(source, target, values, nrows=n, ncols=n, dup_op=dup_op)
 
-    _check_not_masked(values, "values")
-    array = np.asarray(values)
-    if array.dtype == object:  # such as a column of Python numbers
-        array = np.array(array.tolist())
-    if array.dtype.kind not in "biufc":
-        raise TypeError(f"The values of edges must be numbers; got {array.dtype}")
-    if array.dtype == np.float16:  # GraphBLAS starts at 32 bits
-        array = array.astype(np.float32)
-    array = array.astype(array.dtype.newbyteorder("="), copy=False)
-    if np.ndim(values) == 0:
+    array = _edge_numbers(values)
+    if array.ndim == 0:
         if dup_op is None:
             return build(values, None)
         values = np.full(source.shape, values)  # to combine, such as to count equal edges
@@ -469,7 +524,8 @@ def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **k
     """
     if not kwargs.keys().isdisjoint(["id_to_key", "key_to_id"]):
         raise TypeError("from_edges takes the labels of all nodes as `nodes`")
-    source, target = _label_array(source, "source"), _label_array(target, "target")
+    names = _name_of(source, "source"), _name_of(target, "target")
+    source, target = _label_array(source, names[0]), _label_array(target, names[1])
     if len(source) != len(target):
         raise ValueError(f"There are {len(source)} sources and {len(target)} targets")
     # Source and target in turn, which numbers the nodes in the order NetworkX adds them
@@ -479,7 +535,7 @@ def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **k
     if ids.size and ids.min() < 0:
         k, end = divmod(int(ids.argmin()), 2)
         raise ValueError(
-            f"{('source', 'target')[end]} has no label at position {k}: a missing value"
+            f"{names[end]} has no label at position {k}. Drop the rows without one, or fill it in"
         )
     if nodes is None:
         kwargs["id_to_key"] = labels

@@ -270,8 +270,8 @@ def class_to_make(create_using):
     if create_using in (nx.DiGraph, DiGraph):
         return DiGraph
     raise NotImplementedError(
-        "`create_using` must be the class `nx.Graph` or `nx.DiGraph`. NetworkX fills a graph that "
-        "is given, and a graph of graphblas_algorithms cannot be filled"
+        f"Pass the class `nx.Graph` or `nx.DiGraph` as `create_using`, not {create_using!r}. There "
+        "are no multigraphs here, and a graph that is given cannot be filled"
     )
 
 
@@ -282,7 +282,7 @@ def make_graph(constructor, source, target, values, *, weight, **kwargs):
     """
     if values is not None:
         if weight is None:
-            raise NotImplementedError("None is not supported as the name of an edge attribute")
+            raise NotImplementedError("Pass the name of the edge attribute, not None")
         kwargs.update(values=values, weight=weight, dup_op=binary.second)
     try:
         return constructor(source, target, **kwargs)
