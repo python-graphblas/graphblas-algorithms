@@ -1,6 +1,14 @@
-.PHONY: all plugin-info readme check lint test test-nx clean
+.PHONY: all help plugin-info readme check lint test test-nx clean
 
 all: readme plugin-info
+
+help:
+	@echo "make          regenerate the README tree, the dispatch table and the plugin info"
+	@echo "make check    check that our functions match NetworkX's names and signatures"
+	@echo "make test     run this package's tests"
+	@echo "make test-nx  run NetworkX's tests through this backend"
+	@echo "make lint     run the linters and formatters"
+	@echo "make clean    remove caches and build output"
 
 # The plugin info is read off the dispatch table that `readme` writes; a prerequisite, unlike
 # the order in `all`, also holds under `make -j`.
