@@ -129,7 +129,11 @@ graphblas_algorithms.nxapi
 │   └── node_boundary
 ├── centrality
 │   ├── betweenness
-│   │   └── betweenness_centrality
+│   │   ├── betweenness_centrality
+│   │   └── edge_betweenness_centrality
+│   ├── betweenness_subset
+│   │   ├── betweenness_centrality_subset
+│   │   └── edge_betweenness_centrality_subset
 │   ├── closeness
 │   │   └── closeness_centrality
 │   ├── degree_alg
@@ -138,6 +142,11 @@ graphblas_algorithms.nxapi
 │   │   └── out_degree_centrality
 │   ├── eigenvector
 │   │   └── eigenvector_centrality
+│   ├── group
+│   │   ├── group_closeness_centrality
+│   │   ├── group_degree_centrality
+│   │   ├── group_in_degree_centrality
+│   │   └── group_out_degree_centrality
 │   ├── harmonic
 │   │   └── harmonic_centrality
 │   └── katz
