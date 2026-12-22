@@ -6,8 +6,6 @@ __all__ = ["adjacency_matrix"]
 def adjacency_matrix(G, nodelist=None, dtype=None, is_weighted=False, *, name="adjacency_matrix"):
     if dtype is None:
         dtype = G._A.dtype
-    if G.is_multigraph():
-        is_weighted = True  # XXX
     if nodelist is None:
         if not is_weighted:
             return unary.one[dtype](G._A).new(name=name)

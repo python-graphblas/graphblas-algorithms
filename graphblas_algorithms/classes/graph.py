@@ -1,9 +1,11 @@
 import graphblas as gb
+import numpy as np
 from graphblas import Matrix
 
 import graphblas_algorithms as ga
 
 from . import _utils
+from ._adjacency import Adjacency, Nodes
 
 
 def to_undirected_graph(G, weight=None, dtype=None):
@@ -26,7 +28,26 @@ def to_undirected_graph(G, weight=None, dtype=None):
     raise TypeError
 
 
+def _from_networkx(name):
+    """A method of NetworkX's graph classes that needs only what `Graph` defines."""
+
+    def method(self, *args, **kwargs):
+        import networkx as nx
+
+        cls = nx.DiGraph if self.is_directed() else nx.Graph
+        return getattr(cls, name)(self, *args, **kwargs)
+
+    method.__name__ = name
+    return method
+
+
 class Graph:
+    """A graph whose edges are a GraphBLAS Matrix, for this package's and NetworkX's functions.
+
+    To draw it, pass `G.to_networkx()`: NetworkX's layouts take a graph that is not a `nx.Graph`
+    as a list of nodes, and leave out its edges without a word.
+    """
+
     __networkx_backend__ = "graphblas"
     graph_attr_dict_factory = dict
     _weight = "weight"  # for a graph that was pickled before graphs had this attribute
@@ -62,6 +83,15 @@ class Graph:
         self._cache = {}
 
     # Graphblas-specific methods
+    def __getstate__(self):
+        # The cache can be computed again, and may be several times the size of the graph.
+        return self.__dict__ | {"_cache": {}}
+
+    def __str__(self):
+        named = f" named {self.name!r}" if self.name else ""
+        nodes, edges = self.number_of_nodes(), self.number_of_edges()
+        return f"{type(self).__name__}{named} with {nodes} nodes and {edges} edges"
+
     def clear_cache(self):
         """Forget what was computed from the Matrix, as after changing it."""
         self._cache = {}
@@ -107,6 +137,98 @@ class Graph:
     def matrix(self):
         return self._A
 
+    # What NetworkX code reads of a graph, for walking it node by node: its own views and methods,
+    # which read `_node` and `_adj` and need NetworkX installed.
+    @property
+    def _node(self):
+        return Nodes(self._key_to_id)
+
+    @property
+    def _adj(self):
+        return self._cacheit("adjacency", lambda: Adjacency(self, self._A))
+
+    @property
+    def nodes(self):
+        from networkx.classes.reportviews import NodeView
+
+        return NodeView(self)
+
+    @property
+    def edges(self):
+        from networkx.classes.reportviews import EdgeView
+
+        return EdgeView(self)
+
+    @property
+    def degree(self):
+        from networkx.classes.reportviews import DegreeView
+
+        return DegreeView(self)
+
+    @property
+    def adj(self):
+        """`{node: {neighbor: edge data}}`, read-only.
+
+        The first use of this, `G[node]`, `edges`, `degree` or `neighbors` copies the edges into
+        arrays, as large as the matrix, that the graph keeps until `clear_cache()`. A directed
+        graph does so again for `pred`, `in_edges`, `in_degree` and `degree`. To work on a whole
+        graph, use an algorithm or `G.matrix`.
+        """
+        return self._adj
+
+    def __getitem__(self, n):
+        return self._adj[n]
+
+    adjacency = _from_networkx("adjacency")
+    get_edge_data = _from_networkx("get_edge_data")
+    nbunch_iter = _from_networkx("nbunch_iter")
+    neighbors = _from_networkx("neighbors")
+
+    def size(self, weight=None):
+        if weight is None:
+            return self.number_of_edges()
+        import networkx as nx
+
+        return nx.Graph.size(self, weight)
+
+    def subgraph(self, nodes):
+        """A new graph of the given nodes and the edges between them; NetworkX returns a view.
+
+        `nodes` may be a single node, and those not in the graph are ignored.
+        """
+        if nodes is None:
+            nodes = self
+        elif nodes in self:
+            nodes = [nodes]
+        try:
+            ids = sorted({self._key_to_id[node] for node in nodes if node in self._key_to_id})
+        except TypeError as exc:
+            from networkx import NetworkXError
+
+            raise NetworkXError(f"{nodes!r} is neither a node nor a collection of nodes") from exc
+        rows = np.array(ids, np.uint64)
+        A = self._A[rows, rows].new()
+        rv = type(self)(A, key_to_id=self.renumber_key_to_id(ids), weight=self._weight)
+        rv.graph.update(self.graph)
+        return rv
+
+    def has_node(self, n):
+        return n in self
+
+    def has_edge(self, u, v):
+        try:
+            return (self._key_to_id[u], self._key_to_id[v]) in self._A
+        except KeyError:
+            return False
+
+    def number_of_edges(self, u=None, v=None):
+        if u is not None:
+            self._key_to_id[u]  # the KeyError of an absent node
+            return int(self.has_edge(u, v))
+        if self.is_directed():
+            return self._A.nvals
+        return (self._A.nvals + self.get_property("diag").nvals) // 2
+
     def __iter__(self):
         return iter(self._key_to_id)
 
@@ -132,9 +254,4 @@ class Graph:
         return False
 
 
-class MultiGraph(Graph):
-    def is_multigraph(self):
-        return True
-
-
-__all__ = ["Graph", "MultiGraph"]
+__all__ = ["Graph"]
