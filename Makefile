@@ -1,5 +1,8 @@
 .PHONY: all help plugin-info readme check lint test test-nx clean
 
+# Import the package from this checkout, also in a git worktree when another one is installed.
+export PYTHONPATH := $(CURDIR)$(if $(PYTHONPATH),:$(PYTHONPATH))
+
 all: readme plugin-info
 
 help:
