@@ -143,6 +143,10 @@ _ADDITIONAL_DOCS = {
         "A graph with nodes and no edges gets 0.0 for every node, where NetworkX's power\n"
         "iteration does not converge."
     ),
+    "laplacian_centrality": (
+        "Directed graphs are not supported. With negative weights the values differ from\n"
+        "NetworkX, which takes the absolute value of a weight where it removes an edge."
+    ),
     "kosaraju_strongly_connected_components": "``source`` is not supported.",
     "latapy_clustering": "Directed graphs are not supported.",
     "multi_source_dijkstra_path_length": _NEGATIVE_EDGES,
@@ -153,6 +157,7 @@ _ADDITIONAL_DOCS = {
     "radius": _USEBOUNDS,
     "rich_club_coefficient": "``normalized=True``, the default, is not supported.",
     "robins_alexander_clustering": "Self-loops are ignored. Directed graphs are not supported.",
+    "simrank_similarity": 'A NetworkX graph with an edge "weight" other than 1 is not supported.',
     "shortest_path": "``weight`` is not supported.\n" + _ONE_PATH,
     "single_source_bellman_ford_path_length": _PATH_OVERFLOW,
     "single_source_dijkstra_path_length": _NEGATIVE_EDGES,
