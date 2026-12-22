@@ -9,24 +9,18 @@ from .._utils import can_run, check_nodelist
 __all__ = ["bethe_hessian_matrix"]
 
 
-def _unweighted_only(bound):
-    """Decline a weighted graph.
+def _weights_would_be_lost(bound):
+    """Decline a weighted NetworkX graph: NetworkX reads `weight` here without declaring it.
 
-    NetworkX reads `weight` here without declaring it, so a NetworkX graph's weights never
-    reach this backend; a backend graph's values may be another attribute's, so it is
-    declined whenever it has any.
+    So its weights are dropped when it is converted. A backend graph still has its own.
     """
     G = bound["G"]
-    if isinstance(G, Graph):
-        weighted = G._weight is not None
-    else:
-        weighted = any("weight" in data for _u, _v, data in G.edges(data=True))
-    if weighted:
-        return "bethe_hessian_matrix is unweighted here; networkx serves a weighted graph"
+    if not isinstance(G, Graph) and any("weight" in data for _u, _v, data in G.edges(data=True)):
+        return "networkx does not pass the weights of this graph to a backend"
     return None
 
 
-@can_run(_unweighted_only)
+@can_run(_weights_would_be_lost)
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 def bethe_hessian_matrix(G, r=None, nodelist=None):

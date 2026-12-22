@@ -276,12 +276,13 @@ def test_bethe_hessian_matrix_declines_a_weighted_graph():
     assert Dispatcher.can_run("bethe_hessian_matrix", (nx.path_graph(3),), {}) is True
 
 
-def test_bethe_hessian_matrix_declines_a_backend_graph_with_values():
-    G = nx.Graph([(0, 1), (1, 2)])
-    weighted = nx.Graph([(0, 1, {"cost": 2.0}), (1, 2, {"cost": 3.0})])
-    assert Dispatcher.can_run("bethe_hessian_matrix", (Graph.from_networkx(G),), {}) is True
-    backend = Graph.from_networkx(weighted, weight="cost")
-    assert isinstance(Dispatcher.can_run("bethe_hessian_matrix", (backend,), {}), str)
+@pytest.mark.parametrize("name", ["weight", "cost", None])
+def test_bethe_hessian_matrix_serves_a_backend_graph_with_values(name):
+    """It reads its own values if they are the `weight` attribute's, as NetworkX does."""
+    G = nx.Graph([(0, 1, {"weight": 2.0, "cost": 5.0}), (1, 2, {"weight": 3.0, "cost": 7.0})])
+    want = nx.bethe_hessian_matrix(G if name == "weight" else nx.path_graph(3))
+    got = nx.bethe_hessian_matrix(Graph.from_networkx(G, weight=name))
+    np.testing.assert_allclose(got.toarray(), want.toarray())
 
 
 # Graphs carrying data a rebuilt graph would have to keep and a matrix cannot hold.
