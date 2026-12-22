@@ -228,6 +228,7 @@ _functions = (
     "radius",
     "reciprocity",
     "remove_node_attributes",
+    "resistance_distance",
     "resource_allocation_index",
     "reverse",
     "rich_club_coefficient",
