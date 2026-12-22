@@ -123,7 +123,7 @@ def often_stops_early(bound):
 
 
 def adds_bare_edges(bound):
-    """The `should_run` rule of a function that adds edges to those of `G`, which keep their data."""
+    """The `should_run` rule of a function that adds edges to `G` and keeps its edges' data."""
     if any(data for _, _, data in bound["G"].edges(data=True)):
         return "the edges it adds would get a weight of 1, where NetworkX gives them no data"
     return None
