@@ -99,6 +99,35 @@ def test_a_map_copies_and_pickles_as_a_dict(pair):
         assert made == expected
 
 
+def test_a_map_is_not_an_array():
+    # pandas made a column of the nodes, without an error
+    pd = pytest.importorskip("pandas")
+    H = nx.path_graph(["a", "b", "c"])
+    expected = nx.pagerank(H)
+    result = nx.pagerank(H, backend="graphblas")
+    table = nx.floyd_warshall(H, backend="graphblas")
+    for read in (
+        lambda: pd.DataFrame({"pagerank": result}),
+        lambda: pd.DataFrame(table),
+        lambda: np.array(result),
+        lambda: nx.to_pandas_adjacency(H, nodelist=result),
+    ):
+        with pytest.raises(TypeError, match="a mapping, not an array"):
+            read()
+    assert list(nx.to_pandas_adjacency(H, nodelist=list(result))) == list(H)
+    rows = pd.DataFrame.from_dict(table, orient="index")
+    assert rows.to_dict(orient="index") == nx.floyd_warshall(H)
+    for column in (
+        pd.Series(result),
+        pd.DataFrame({"pagerank": pd.Series(result)})["pagerank"],
+        pd.DataFrame({"node": list(H)}).set_index("node").assign(pagerank=result)["pagerank"],
+        pd.DataFrame.from_dict(result, orient="index")[0],
+    ):
+        assert column.to_dict() == pytest.approx(expected)
+    assert pd.Series(list(H)).map(result).tolist() == pytest.approx(list(expected.values()))
+    assert np.array(list(result.values())) == pytest.approx(np.array(list(expected.values())))
+
+
 def test_a_map_holds_python_numbers():
     """`json.dumps` refuses a numpy scalar."""
     G = nx.karate_club_graph()

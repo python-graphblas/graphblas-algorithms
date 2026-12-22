@@ -50,9 +50,54 @@ A call that this backend does not support runs in NetworkX as before. Two things
 
 ## Without a NetworkX graph
 
-If your edges are in arrays, a file or a sparse matrix, you can skip `nx.Graph`, which stores
-each edge in Python dictionaries. Build a GraphBLAS graph and pass it to the same functions.
+If your edges are in a table, arrays, a file or a sparse matrix, you can skip `nx.Graph`, which stores
+each edge in Python dictionaries. Make a GraphBLAS graph and pass it to the same functions.
 NetworkX sees what it is and calls this backend; no `backend=`, no configuration, no conversion.
+
+### From a table
+
+NetworkX's functions that read a table or a matrix make a GraphBLAS graph if you add
+`backend="graphblas"`. Results go back into a table by name, each as a `Series`:
+
+```pycon
+>>> import pandas as pd
+>>> trips = pd.DataFrame(
+...     {
+...         "source": ["ann", "bob", "ann"],
+...         "target": ["bob", "cat", "cat"],
+...         "miles": [5, 2, 9],
+...     }
+... )
+>>> T = nx.from_pandas_edgelist(trips, edge_attr="miles", backend="graphblas")
+>>> miles = nx.single_source_dijkstra_path_length(T, "ann", weight="miles")
+>>> pd.DataFrame({"miles": pd.Series(miles), "triangles": pd.Series(nx.triangles(T))})
+     miles  triangles
+ann      0          1
+bob      5          1
+cat      7          1
+```
+
+The graph is the one NetworkX would make. The names are in the columns `source` and `target` unless you say
+which: `nx.from_pandas_edgelist(df, "from", "to")`. It is undirected unless you add `create_using=nx.DiGraph`,
+and if an edge is in the table twice, the last row counts. It can have one column of values, which must be
+numbers. Two things to look for in real data:
+
+- A missing weight is NaN. Paths [avoid such an edge](differences.md#nan-and-infinite-weights), but
+  PageRank fails and sums are NaN. If pandas shows it as `<NA>` or `None`, it is an error that
+  [names the row](#when-something-is-not-supported), and so is a missing name. Drop those rows first,
+  `df.dropna(subset=["source", "target", "miles"])`, or fill them.
+- A row with the same name twice is a self-loop, which some functions refuse, such as `nx.core_number`.
+  `T.without_self_loops()` is the graph without them.
+
+From a table of a million rows with names to a table of PageRank and triangles took 0.7 seconds this way, and
+more than 7 with an `nx.Graph` in between.
+
+`nx.from_scipy_sparse_array`, `nx.from_numpy_array` and `nx.bipartite.from_biadjacency_matrix` can do this
+too. With `nx.config.backend_priority.generators = ["graphblas"]`, or
+`NETWORKX_BACKEND_PRIORITY_GENERATORS=graphblas` from outside, none of them needs `backend=`. They return a
+graph, so `nx.config.backend_priority = ["graphblas"]` does not cover them.
+
+### From arrays
 
 ```pycon
 >>> import graphblas as gb
@@ -83,17 +128,23 @@ For an undirected graph, use `ga.Graph.from_coo` and give each edge once. **Node
 You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` is symmetric. See
 [Graphs](library.md#graphs).
 
-Other ways to a graph:
+### Which way to make a graph
 
-| You have             | Use                                                                               |
-| -------------------- | --------------------------------------------------------------------------------- |
-| a pandas edge list   | `ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])`                 |
-| a SciPy sparse array | `ga.DiGraph(gb.io.from_scipy_sparse(S.tocsr()))`                                  |
-| a Matrix Market file | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                           |
-| an `nx.Graph`        | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph` |
+| You have                                   | Use                                                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| a pandas table of edges                    | `nx.from_pandas_edgelist(df, backend="graphblas")`; for a directed graph, add `create_using=nx.DiGraph` |
+| the same, with repeated edges to add up    | `ga.DiGraph.from_edges(df["source"], df["target"], df["n"], dup_op=gb.binary.plus)`                     |
+| the same, and nodes without edges          | `ga.DiGraph.from_edges(df["source"], df["target"], nodes=names)`                                        |
+| names of nodes, without pandas or NetworkX | `ga.DiGraph.from_edges(source, target)`                                                                 |
+| nodes that are numbered from 0             | `ga.DiGraph.from_coo(source, target)`, the fastest                                                      |
+| a SciPy sparse array                       | `nx.from_scipy_sparse_array(S, create_using=nx.DiGraph, backend="graphblas")`                           |
+| a Matrix Market file                       | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                                                 |
+| an `nx.Graph`                              | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph`                       |
 
-Edges in a text file, or between names? See [From a file to an answer](library.md#from-a-file-to-an-answer).
-The graph made there works here too.
+All of them make the same kind of graph, for NetworkX's functions and the library's. `ga.Graph` and `ga.DiGraph`
+have the same methods, for undirected and directed graphs.
+
+Edges in a text file? See [From a file to an answer](library.md#from-a-file-to-an-answer).
 
 ## What you get back
 
@@ -111,7 +162,8 @@ iterates like the dictionary NetworkX returns. Ask for the vector, or for a real
 ```
 
 pandas takes the result as it is: `pd.Series(centrality)`, or `df["name"].map(centrality)` for a new
-column. `json.dumps` wants `dict(centrality)`.
+column. For several results in one table, make each a `Series`: `pd.DataFrame({"degree": pd.Series(centrality)})`.
+`json.dumps` wants `dict(centrality)`.
 
 A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX graph:
 
@@ -125,11 +177,24 @@ A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX g
 ['dan', 'eve']
 ```
 
+Where NetworkX returns a view, such as from `nx.induced_subgraph(C, nodes)` or `nx.to_undirected(C)`, you
+get a new graph.
+
 For pandas or SciPy, use `nx.to_pandas_edgelist(C)` or `nx.to_scipy_sparse_array(C)`, which make no
 `nx.Graph`.
 
-You cannot change its nodes or edges, and NetworkX's drawing functions leave out its edges. For those,
-`C.to_networkx()` gives you an `nx.Graph`. `nx.set_node_attributes(C, ...)` works.
+You cannot change its nodes or edges; `C.to_networkx()` gives you an `nx.Graph`, which you can.
+`nx.set_node_attributes(C, ...)` works.
+
+## Drawing
+
+Convert a GraphBLAS graph before you draw it: `nx.draw(C.to_networkx())`. For a part of a large one,
+use `C.subgraph(nodes).to_networkx()`.
+
+Do not give our graph to a layout. `nx.spring_layout`, which `nx.draw` and `nx.display` use, and the
+Kamada-Kawai, spectral and planar layouts take it for a list of nodes and **place them as if there were no
+edges, without an error**. The picture has every edge, but between nodes in the wrong places. If you have
+positions already, `nx.draw(C, pos)` is right.
 
 ## When something is not supported
 
@@ -158,8 +223,10 @@ True
 True
 ```
 
-The error does not say why. NetworkX's log does, for a function that is supported but not for the
-arguments or the graph you gave it:
+NetworkX writes the last line of the error, without the reason. If that line says
+`'graphblas' backend raised NotImplementedError`, the reason is higher up, just above the last "The above
+exception was the direct cause". If it says `is not implemented by`, NetworkX's log has the reason, unless the
+function is not supported at all:
 
 ```python
 import logging

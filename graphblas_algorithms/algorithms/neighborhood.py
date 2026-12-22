@@ -164,7 +164,7 @@ def _compare(B, BT, ids, sizes, method, top_k=None, *, name):
     `sizes` counts the entries of each column.
     """
     if method is None:
-        semiring = any_pair[bool]
+        semiring = any_pair[int]
     elif method == "cosine":
         semiring = plus_times[float]
     elif method in _SHARE:
@@ -188,7 +188,7 @@ def _compare(B, BT, ids, sizes, method, top_k=None, *, name):
             C = C.new(mask=not_itself)
         chunks.append(C if top_k is None else _largest(C, top_k))
     if not chunks:
-        return Matrix({None: bool, "shared": int}.get(method, float), B.nrows, n, name=name)
+        return Matrix(int if method in {None, "shared"} else float, B.nrows, n, name=name)
     return gb.ss.concat([[C] for C in chunks], name=name)
 
 

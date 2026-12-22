@@ -38,6 +38,54 @@ def test_without_labels_a_node_is_its_row_number(cls):
     assert G.list_to_keys([2, 0]) == [2, 0]
 
 
+def test_the_labels_of_a_graph_without_labels_are_read_as_a_dicts():
+    ids = Graph(Matrix(float, 3, 3))._key_to_id
+    expected = {0: 0, 1: 1, 2: 2}
+    assert list(ids.values()) == [0, 1, 2]
+    assert list(ids.items()) == list(expected.items())
+    assert ids.copy() == expected
+    assert type(ids.copy()) is dict
+    assert ids == expected
+    assert expected == ids
+    for other in [{}, {0: 0}, expected, {2: 0, 1: 0, 0: 0}, {5: 0, 6: 0, 7: 0}]:
+        assert (ids.keys() == other.keys()) == (expected.keys() == other.keys())
+        assert (other.keys() == ids.keys()) == (other.keys() == expected.keys())
+        assert (ids.keys() != other.keys()) == (expected.keys() != other.keys())
+        assert ids.keys().isdisjoint(other.keys()) == expected.keys().isdisjoint(other.keys())
+    empty = Graph(Matrix(float, 0, 0))._key_to_id
+    assert ids.keys() != empty.keys()
+    assert ids.keys().isdisjoint(empty.keys())
+    assert not ids.keys().isdisjoint(ids.keys())
+
+
+@pytest.mark.parametrize("nodes", [[2, 0], [0, 0], [], [1.0, True], [np.int64(2)], [3, 1], [-1]])
+def test_nodes_are_found_in_a_graph_without_labels_as_with_them(nodes):
+    A = Matrix(float, 3, 3)
+    G, H = DiGraph(A), DiGraph(A, key_to_id={0: 0, 1: 1, 2: 2})
+    v = G.set_to_vector(nodes, ignore_extra=True)
+    assert v.isequal(H.set_to_vector(nodes, ignore_extra=True))
+    if all(node in H for node in nodes):
+        assert G.list_to_ids(iter(nodes)).tolist() == H.list_to_ids(nodes).tolist()
+    else:
+        with pytest.raises(KeyError):
+            G.list_to_ids(nodes)
+
+
+@each_class
+def test_disjoint_union_numbers_the_nodes_and_keeps_their_attributes(cls):
+    G = cls.from_edges(["a", "b"], ["b", "c"])
+    H = cls(Matrix.from_coo([0, 1], [1, 0], 1, nrows=2, ncols=2))
+    nx.set_node_attributes(G, {"c": "red"}, "color")
+    nx.set_node_attributes(H, {1: "blue"}, "color")
+    for rv in [nx.disjoint_union(G, H), nx.disjoint_union_all([G, H])]:
+        assert list(rv) == [0, 1, 2, 3, 4]
+        assert {type(node) for node in rv} == {int}
+        assert nx.get_node_attributes(rv, "color") == {2: "red", 4: "blue"}
+        assert rv.has_edge(1, 2)
+        assert rv.has_edge(3, 4)
+        assert not rv.has_edge(2, 3)
+
+
 @each_class
 @pytest.mark.parametrize(
     "labels",
@@ -375,9 +423,11 @@ def test_id_to_key_must_be_a_sequence(cls, labels):
 
 @each_class
 def test_values_that_are_no_numbers_are_refused(cls):
-    for values in [["5"], "5", np.array(["2026-01-01"], "M8[D]"), [None]]:
-        with pytest.raises(TypeError, match="values of edges must be numbers"):
+    for values in [["5"], "5", np.array(["2026-01-01"], "M8[D]"), np.array([1j, "a"], object)[1:]]:
+        with pytest.raises(TypeError, match="values must be numbers; got"):
             cls.from_coo([0], [1], values)
+    with pytest.raises(ValueError, match="values has None at position 0"):
+        cls.from_coo([0], [1], [None])
     assert cls.from_coo([0], [1], np.array([5], object)).matrix.dtype == int
 
 
@@ -478,3 +528,57 @@ def test_only_a_matrix_that_is_not_ones_is_replaced():
     assert Graph(ones, weight=None).matrix is ones
     weights = Matrix.from_coo([0, 1], [1, 0], [2, 2])
     assert Graph(weights).matrix is weights
+
+
+@each_class
+def test_a_masked_entry_is_a_missing_value(cls):
+    """NumPy would use what is under the mask."""
+    masked = np.ma.array([1, 2], mask=[False, True])
+    for make in [cls.from_coo, cls.from_edges]:
+        with pytest.raises(ValueError, match="source has masked entries"):
+            make(masked, [1, 2])
+        with pytest.raises(ValueError, match="target has masked entries"):
+            make([1, 2], masked)
+        with pytest.raises(ValueError, match="values has masked entries"):
+            make([1, 2], [2, 3], masked)
+        assert make([0, 1], [1, 2], np.ma.array([1, 2])).number_of_edges() == 2
+
+
+BIG = 2**53 + 1  # a float cannot hold it
+
+
+@each_class
+@pytest.mark.parametrize("values", [[BIG, 0.5], [0.5, BIG], [2**64 - 1, -1], [1, 2**70], [BIG, 1j]])
+def test_no_integer_is_rounded(cls, values):
+    for column in [values, np.array(values, object)]:
+        with pytest.raises(ValueError, match="which would be rounded"):
+            cls.from_coo([0, 1], [1, 2], column)
+
+
+@each_class
+def test_integers_that_fit_are_kept(cls):
+    for values in [
+        [BIG, 1],
+        [2**53, 0.5],
+        [2**63, 2**64 - 2**11],
+        [True, 2.5],
+        [np.True_, 2.5],
+        [3, np.nan],
+    ]:
+        for column in [values, np.array(values, object)]:
+            G = cls.from_coo([0, 1], [1, 2], column)
+            got = [G.matrix[0, 1].new().value, G.matrix[1, 2].new().value]
+            np.testing.assert_equal(got, values)
+
+
+def test_errors_name_the_column():
+    pd = pytest.importorskip("pandas")
+    df = pd.DataFrame({"from": ["a", None], "to": ["b", "c"], "w": pd.array([BIG, None], "Int64")})
+    with pytest.raises(
+        ValueError, match=r"source \(the column 'from'\) has no label at position 1"
+    ):
+        Graph.from_edges(df["from"], df["to"])
+    with pytest.raises(ValueError, match=r"values \(the column 'w'\) has <NA> at position 1"):
+        Graph.from_edges(df["to"], df["to"], df["w"])
+    with pytest.raises(TypeError, match=r"values \(the column 'to'\) must be numbers; got 'b'"):
+        Graph.from_edges(df["to"], df["to"], df["to"])

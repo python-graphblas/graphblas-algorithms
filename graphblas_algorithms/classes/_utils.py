@@ -1,7 +1,8 @@
 import sys
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import ItemsView, KeysView, Mapping, Set
 from itertools import chain, count
+from numbers import Integral
 
 import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
@@ -25,6 +26,35 @@ class Labels(dict):
         raise NodeKeyError(key)
 
 
+class _IdKeys(KeysView):
+    """`IdLabels.keys()`, which compares with another without a look at each node."""
+
+    __slots__ = ()
+    __hash__ = None
+
+    def __eq__(self, other):
+        if isinstance(other, _IdKeys):
+            return len(self) == len(other)
+        if isinstance(other, Set):
+            return len(self) == len(other) and set(self) == other
+        return NotImplemented
+
+    def isdisjoint(self, other):
+        if isinstance(other, _IdKeys):
+            return not (self and other)
+        return set(self).isdisjoint(other)
+
+
+class _IdItems(ItemsView):
+    """`IdLabels.items()`."""
+
+    __slots__ = ()
+
+    def __iter__(self):
+        ids = range(len(self))
+        return zip(ids, ids, strict=True)
+
+
 class IdLabels(Mapping):
     """`key_to_id` of a graph built without labels: `{0: 0, 1: 1, ...}`, computed, not stored."""
 
@@ -41,16 +71,57 @@ class IdLabels(Mapping):
             return i
         raise NodeKeyError(key)
 
+    def __contains__(self, key):
+        i = hash(key)
+        return 0 <= i < self._n and key == i
+
     def __iter__(self):
         return iter(range(self._n))
 
     def __len__(self):
         return self._n
 
+    # `Mapping` would read these a node at a time, in Python: 30 times as long as a dict takes
+    def keys(self):
+        return _IdKeys(self)
+
+    def values(self):
+        return range(self._n)
+
+    def items(self):
+        return _IdItems(self)
+
+    def copy(self):
+        """The labels in a dict, which can take more."""
+        ids = range(self._n)
+        return dict(zip(ids, ids, strict=True))
+
+    def ids_of(self, nodes):
+        """The ids of `nodes`, a collection, read at once if all are ints that are here."""
+        if set(map(type, nodes)) <= {int}:
+            try:
+                ids = np.fromiter(nodes, np.int64, len(nodes))
+            except OverflowError:
+                return None
+            return ids[(ids >= 0) & (ids < self._n)].astype(np.uint64)
+        return None
+
     def __eq__(self, other):
         if isinstance(other, IdLabels):
             return self._n == other._n
         return super().__eq__(other)
+
+
+def _name_of(column, parameter):
+    """How an error names an argument: a column of pandas or polars has a name of its own."""
+    name = getattr(column, "name", None)
+    return parameter if name is None else f"{parameter} (the column {name!r})"
+
+
+def _check_not_masked(array, name):
+    """NumPy would use what is under the mask."""
+    if np.ma.is_masked(array):
+        raise ValueError(f"{name} has masked entries. Drop those rows, or fill them in")
 
 
 def _label_array(labels, name):
@@ -61,6 +132,7 @@ def _label_array(labels, name):
         raise ValueError(
             f"{name} must have 1 dimension; got {ndim}. One column of a DataFrame is `df['name']`"
         )
+    _check_not_masked(labels, name)
     if hasattr(labels, "__array__"):  # also a pandas Series, whose items are slow to iterate over
         array = np.asarray(labels)
         if array.dtype.kind not in "mM":  # for dates, the items as they are
@@ -313,6 +385,7 @@ def from_networkx(cls, G, weight=None, dtype=None, node_attrs=()):
 
 
 def _row_numbers(ids, name):
+    _check_not_masked(ids, name)
     ids = np.asarray(ids)
     if ids.ndim != 1:
         raise ValueError(
@@ -329,16 +402,68 @@ def _row_numbers(ids, name):
     return ids.astype(np.uint64, copy=False)
 
 
+def _edge_numbers(values):
+    """The values of edges in an array of a type that GraphBLAS has, with none of them rounded."""
+    name = _name_of(values, "values")
+    _check_not_masked(values, name)
+    array = np.asarray(values)
+    items = None if isinstance(getattr(values, "dtype", None), np.dtype) else values
+    if array.dtype == object:  # such as a column of Python numbers
+        items = array.tolist()
+        array = np.array(items)
+    # NumPy makes one type of them all: a float of an integer beside a float, and NaN of `pd.NA`. A
+    # column that has a type, and no NaN, lost nothing.
+    kind = array.dtype.kind
+    if (
+        array.ndim
+        and items is not None
+        and kind not in "biu"
+        and (isinstance(items, (list, tuple)) or kind not in "fc" or np.isnan(array).any())
+    ):
+        _check_items(items, array, name)
+    if kind not in "biufc":
+        raise TypeError(f"{name} must be numbers; got {array.dtype}")
+    if array.dtype == np.float16:  # GraphBLAS starts at 32 bits
+        array = array.astype(np.float32)
+    return array.astype(array.dtype.newbyteorder("="), copy=False)
+
+
+def _check_items(items, array, name):
+    """Raise for the first of `items` that is not a number, or else not the same one in `array`."""
+    rounded = None
+    for k, item in enumerate(items):
+        if isinstance(item, (float, complex, np.inexact)):
+            continue
+        if _is_missing(item):
+            raise ValueError(
+                f"{name} has {item!r} at position {k}. Drop the rows without a number, or fill "
+                "it in"
+            )
+        if not isinstance(item, (Integral, np.bool_)):
+            raise TypeError(
+                f"{name} must be numbers; got {item!r} at position {k}. Convert them, such as to "
+                "float, or leave them out"
+            )
+        if rounded is None:
+            # Python compares an integer with a float exactly. NumPy would round it first
+            item = int(item)
+            kept = -(2**63) <= item < 2**64 if array.dtype == object else array[k].item() == item
+            if not kept:
+                rounded = k, item
+    if rounded is not None:
+        k, item = rounded
+        raise ValueError(
+            f"{name} has the integer {item} at position {k}, which would be rounded: no type of "
+            "NumPy's holds all of the values exactly. If that is fine, convert them to float"
+        )
+
+
 def _edges_to_matrix(source, target, values, n, dup_op):
     def build(values, dup_op):
         return Matrix.from_coo(source, target, values, nrows=n, ncols=n, dup_op=dup_op)
 
-    array = np.asarray(values)
-    if array.dtype == object:  # such as a column of Python numbers
-        array = np.array(array.tolist())
-    if array.dtype.kind not in "biufc":
-        raise TypeError(f"The values of edges must be numbers; got {array.dtype}")
-    if np.ndim(values) == 0:
+    array = _edge_numbers(values)
+    if array.ndim == 0:
         if dup_op is None:
             return build(values, None)
         values = np.full(source.shape, values)  # to combine, such as to count equal edges
@@ -457,7 +582,8 @@ def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **k
     """
     if not kwargs.keys().isdisjoint(["id_to_key", "key_to_id"]):
         raise TypeError("from_edges takes the labels of all nodes as `nodes`")
-    source, target = _label_array(source, "source"), _label_array(target, "target")
+    names = _name_of(source, "source"), _name_of(target, "target")
+    source, target = _label_array(source, names[0]), _label_array(target, names[1])
     if len(source) != len(target):
         raise ValueError(f"There are {len(source)} sources and {len(target)} targets")
     # Source and target in turn, which numbers the nodes in the order NetworkX adds them
@@ -467,7 +593,7 @@ def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **k
     if ids.size and ids.min() < 0:
         k, end = divmod(int(ids.argmin()), 2)
         raise ValueError(
-            f"{('source', 'target')[end]} has no label at position {k}: a missing value"
+            f"{names[end]} has no label at position {k}. Drop the rows without one, or fill it in"
         )
     if nodes is None:
         kwargs["id_to_key"] = labels
@@ -549,6 +675,11 @@ def list_to_ids(self, nodes):
     """The row number of each of `nodes`, which are labels."""
     if nodes is None:
         return None
+    if isinstance(self._key_to_id, IdLabels):
+        nodes = list(nodes)
+        ids = self._key_to_id.ids_of(nodes)
+        if ids is not None and len(ids) == len(nodes):
+            return ids
     return np.fromiter(map(self._key_to_id.__getitem__, nodes), np.uint64)
 
 
@@ -569,11 +700,17 @@ def set_to_vector(self, nodes, dtype=bool, *, ignore_extra=False, size=None, nam
         return None
     if size is None:
         size = len(self)
+    ids = None
     if ignore_extra:
         if not isinstance(nodes, set):
             nodes = set(nodes)
-        nodes = nodes & self._key_to_id.keys()
-    return Vector.from_coo(self.list_to_ids(nodes), True, size=size, dtype=dtype, name=name)
+        if isinstance(self._key_to_id, IdLabels):
+            ids = self._key_to_id.ids_of(nodes)
+        if ids is None:
+            nodes = nodes & self._key_to_id.keys()
+    if ids is None:
+        ids = self.list_to_ids(nodes)
+    return Vector.from_coo(ids, True, size=size, dtype=dtype, name=name)
 
 
 def vector_to_dict(self, v, *, mask=None, fill_value=None):
@@ -617,7 +754,8 @@ def vector_to_nodemap(self, v, *, mask=None, fill_value=None, values_are_keys=Fa
 
     _check_size(self, v)
     if mask is not None:
-        if fill_value is not None and v.nvals < mask.parent.nvals:
+        if fill_value is not None:
+            v = v.dup()  # not into the caller's
             v(mask, binary.first) << fill_value
         fill_value = None
     id_to_key = self.id_to_key  # not `self` in the closure: the answer must not hold the graph

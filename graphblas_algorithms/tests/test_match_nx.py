@@ -311,6 +311,8 @@ def test_every_dispatched_name_is_called_somewhere():
     from _nx_graphblas.core import get_functions
 
     names = set(get_functions())
+    # These make a graph, and have their tests in `nxapi/tests/test_from_tables.py`
+    names -= dispatcher_functions(every=True).keys() - dispatcher_functions().keys()
     assert set(CALLS) - names == set(), "calls for names that are not dispatched"
     assert names - set(CALLS) == set(), "dispatched names with no call in `CALLS`"
 
@@ -445,10 +447,6 @@ def _declared_extra(name):
     return {line.split(":")[0].strip() for line in lines}
 
 
-# `s_metric(G, **kwargs)` warns about the `normalized` argument NetworkX dropped.
-_TAKES_VARARGS = {"s_metric"}
-
-
 def test_signatures_match_nx():
     """The wrappers take the arguments NetworkX documents, on the version that is installed.
 
@@ -460,7 +458,7 @@ def test_signatures_match_nx():
 
     from _nx_graphblas.core import _NOT_EXTRA
 
-    functions = dispatcher_functions()
+    functions = dispatcher_functions(every=True)
     assert functions, "no dispatched functions to check"
     mismatches = []
     for name, func in sorted(functions.items()):
@@ -469,15 +467,7 @@ def test_signatures_match_nx():
         ours = [
             (pname, param.kind, param.default)
             for pname, param in inspect.signature(func).parameters.items()
-            if pname in nx_params
-            or not (
-                pname in allowed
-                or (name, pname) in _NOT_EXTRA
-                or (
-                    name in _TAKES_VARARGS
-                    and param.kind in (param.VAR_KEYWORD, param.VAR_POSITIONAL)
-                )
-            )
+            if pname in nx_params or not (pname in allowed or (name, pname) in _NOT_EXTRA)
         ]
         theirs = [(pname, p.kind, p.default) for pname, p in nx_params.items()]
         if name == "boruvka_mst_edges":
