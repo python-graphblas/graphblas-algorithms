@@ -30,7 +30,7 @@ def to_undirected_graph(G, weight=None, dtype=None, node_attrs=()):
     raise TypeError
 
 
-# The methods of a NetworkX graph that change it, or make a copy to change
+# The methods of a NetworkX graph that change it
 _CHANGES = {
     "add_edge",
     "add_edges_from",
@@ -39,7 +39,6 @@ _CHANGES = {
     "add_weighted_edges_from",
     "clear",
     "clear_edges",
-    "copy",
     "remove_edge",
     "remove_edges_from",
     "remove_node",
@@ -349,6 +348,14 @@ class Graph:
         if not G.is_directed():
             mask = monoid.any(mask | mask.T).new()
         return G.subgraph_of(G._A.dup(mask=mask.S))
+
+    def copy(self, as_view=False):
+        """A new graph with a Matrix of its own, for a change to its values, and this one's data.
+
+        As in NetworkX, the dicts of attributes are new and the values in them are not copied.
+        `as_view=True` gives a new graph too, as for `to_directed`.
+        """
+        return self.subgraph_of(self._A.dup())
 
     def to_directed(self, as_view=False):
         """A new directed graph, with an edge in both directions for each undirected one.
