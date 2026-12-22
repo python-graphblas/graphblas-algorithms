@@ -1,6 +1,6 @@
 from copy import deepcopy
 
-from graphblas import binary, select
+from graphblas import binary, dtypes, select
 
 import graphblas_algorithms as ga
 
@@ -30,12 +30,22 @@ def to_directed_graph(G, weight=None, dtype=None):
 
 def to_graph(G, weight=None, dtype=None):
     if isinstance(G, (DiGraph, ga.Graph)):
-        return _utils.drop_unrequested_values(G, weight)
+        G = _utils.drop_unrequested_values(G, weight)
+        if (
+            dtype is not None
+            and G._A.dtype.np_type.kind == "c"
+            and dtypes.lookup_dtype(dtype).np_type.kind in "iuf"
+        ):
+            # GraphBLAS would drop the imaginary parts without a word
+            raise TypeError("The edge weights must be real numbers, not complex")
+        return G
     try:
         # Should we check if it can be undirected?
-        return _utils.drop_unrequested_values(DiGraph(G), weight)
+        G = DiGraph(G)
     except TypeError:
         pass
+    else:
+        return to_graph(G, weight, dtype)
 
     try:
         import networkx as nx

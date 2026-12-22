@@ -1,6 +1,9 @@
-# Development dependencies for a pip environment: roughly what `environment.yml`
-# installs with conda. `pyproject.toml`'s `test` extra is a smaller set, only what
-# running this package's own tests needs.
+# Everything `environment.yml` installs with conda, for a pip environment. To use:
+#   $ python -m pip install -r dev-requirements.txt
+#   $ python -m pip install -e . --no-deps
+#
+# Most changes need less: `python -m pip install -e ".[test]" pre-commit` is enough to run the
+# tests and the linter.
 python-graphblas
 networkx
 scipy

@@ -1,4 +1,4 @@
-from ..algorithms.components.connected import _bfs_plain
+from ..algorithms._bfs import walk
 from ..algorithms.shortest_paths.weighted import single_source_bellman_ford_path_length
 
 __all__ = ["ego_graph"]
@@ -17,7 +17,7 @@ def ego_graph(G, n, radius=1, center=True, undirected=False, is_weighted=False):
         v = single_source_bellman_ford_path_length(G2, n, cutoff=radius)
     else:
         # Hops: a radius of 1.5 reaches what 1 does.
-        v = _bfs_plain(G2, n, cutoff=None if radius is None else int(radius))
+        v, _ = walk(G2, [G2._key_to_id[n]], max_level=None if radius is None else int(radius))
     if not center:
         del v[G._key_to_id[n]]
 
