@@ -214,8 +214,13 @@ graphblas_algorithms.nxapi
 │   │   └── harmonic_centrality
 │   ├── katz
 │   │   └── katz_centrality
-│   └── laplacian
-│       └── laplacian_centrality
+│   ├── laplacian
+│   │   └── laplacian_centrality
+│   ├── load
+│   │   └── newman_betweenness_centrality
+│   └── reaching
+│       ├── global_reaching_centrality
+│       └── local_reaching_centrality
 ├── classes
 │   └── function
 │       ├── get_node_attributes
