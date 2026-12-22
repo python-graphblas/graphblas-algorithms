@@ -1,6 +1,9 @@
+from .assortativity import *
 from .bipartite import is_bipartite
 from .boundary import *
+from .bridges import *
 from .centrality import *
+from .classes import *
 from .cluster import *
 from .community import *
 from .components import *
@@ -14,6 +17,7 @@ from .dominating import *
 from .efficiency_measures import *
 from .euler import *
 from .generators import *
+from .hierarchy import *
 from .isolate import *
 from .isomorphism import fast_could_be_isomorphic, faster_could_be_isomorphic
 from .linalg import *
@@ -26,6 +30,7 @@ from .regular import *
 from .richclub import *
 from .shortest_paths import *
 from .simple_paths import *
+from .similarity import *
 from .smetric import *
 from .structuralholes import *
 from .traversal import *

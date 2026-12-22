@@ -6,6 +6,8 @@ import numpy as np
 from graphblas import Matrix, Vector, binary
 from graphblas.dtypes import INT64
 from graphblas.semiring import min_second
+from scipy.sparse import csr_array
+from scipy.sparse.csgraph import connected_components
 
 # SECOND never reads `A`'s values. Typed INT64, since a float `A` would otherwise give
 # min_second[FP64], which SuiteSparse runs on INT64 labels in its slow generic kernel.
@@ -44,6 +46,39 @@ def component_labels(A, *, directed=False):
         if gp_next.isequal(gp):
             return px
         gp = gp_next
+
+
+def strong_component_labels(A):
+    """Each node's smallest node id in its strongly connected component, as an int64 array.
+
+    SciPy's walk is linear in the nodes and edges whatever their shape. Values are ignored.
+    """
+    indptr, indices, _ = A.to_csr()
+    count, number = connected_components(scipy_graph(indptr, indices), connection="strong")
+    return smallest_ids(count, number)[number]
+
+
+def scipy_graph(indptr, indices):
+    """The graph of these CSR arrays, for `scipy.sparse.csgraph` functions that read no weight."""
+    n = len(indptr) - 1
+    # SciPy takes no other type of index.
+    return csr_array(
+        (np.ones(len(indices)), indices.astype(np.int32), indptr.astype(np.int32)), (n, n)
+    )
+
+
+def smallest_ids(count, number):
+    """The smallest id with each of the numbers below `count`; `number` holds one for each id."""
+    ids = np.arange(len(number))
+    smallest = np.empty(count, np.int64)
+    smallest[number[::-1]] = ids[::-1]  # the last assignment to a place is the one that stays
+    return smallest
+
+
+def component_numbers(labels):
+    """Number the components from 0 by smallest node id: each node's number, and how many."""
+    roots = labels == np.arange(len(labels))
+    return (np.cumsum(roots) - 1)[labels], int(np.count_nonzero(roots))
 
 
 def count_roots(labels):

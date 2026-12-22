@@ -1,6 +1,17 @@
-.PHONY: all plugin-info readme check lint test test-nx clean
+.PHONY: all help plugin-info readme check lint test test-nx clean
+
+# Import the package from this checkout, also in a git worktree when another one is installed.
+export PYTHONPATH := $(CURDIR)$(if $(PYTHONPATH),:$(PYTHONPATH))
 
 all: readme plugin-info
+
+help:
+	@echo "make          regenerate the README tree and the plugin info"
+	@echo "make check    check that our functions match NetworkX's names and signatures"
+	@echo "make test     run this package's tests"
+	@echo "make test-nx  run NetworkX's tests through this backend"
+	@echo "make lint     run the linters and formatters"
+	@echo "make clean    remove caches and build output"
 
 plugin-info:
 	python _nx_graphblas/__init__.py

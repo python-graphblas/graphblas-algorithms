@@ -50,7 +50,7 @@ def test_errors_match_networkx(G, length):
 @pytest.mark.parametrize("length", [0.0, 2.0, 2.5])
 def test_a_length_that_is_not_an_integer(length):
     for backend in ("networkx", "graphblas"):
-        with pytest.raises(ValueError, match="nteger|Inexact"):
+        with pytest.raises(ValueError, match=r"must be an integer|Inexact"):
             nx.number_of_walks(nx.empty_graph(2), length, backend=backend)
 
 
