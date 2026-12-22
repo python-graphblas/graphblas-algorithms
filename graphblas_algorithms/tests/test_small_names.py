@@ -4,7 +4,10 @@ import random
 
 import numpy as np
 import pytest
+from graphblas import Matrix, Vector
 
+import graphblas_algorithms as ga
+from graphblas_algorithms import linalg  # noqa: F401
 from graphblas_algorithms.interface import Dispatcher
 
 nx = pytest.importorskip("networkx")
@@ -92,3 +95,28 @@ def test_laplacian_spectrum(create_using, weight):
             continue
         np.testing.assert_allclose(native, expected, atol=1e-8)
         np.testing.assert_allclose(converted, expected, atol=1e-8)
+
+
+@pytest.mark.parametrize("weight", ["weight", None])
+@pytest.mark.parametrize("create_using", [nx.Graph, nx.DiGraph])
+def test_number_of_spanning_trees(create_using, weight):
+    rng = random.Random(5)
+    for _ in range(100):
+        G = random_graph(rng, create_using, weighted=True)
+        root = rng.choice([None, 101, *G, *G, *G])
+        kwargs = {"root": root, "weight": weight}
+        expected, native, converted = calls("number_of_spanning_trees", G, **kwargs)
+        if isinstance(expected, tuple):
+            assert native == converted == expected
+            continue
+        assert native == pytest.approx(expected, abs=1e-6)
+        assert converted == pytest.approx(expected, abs=1e-6)
+
+
+def test_library_functions_take_a_matrix():
+    A = Matrix.from_coo([0, 1, 1, 2, 2, 0], [1, 0, 2, 1, 0, 2], 1, nrows=3, ncols=3)
+    G = ga.Graph(A)
+    assert ga.is_edge_cover(A, [(0, 1), (1, 2)])
+    assert ga.is_connected_dominating_set(G, Vector.from_coo([0], True, size=3))
+    assert ga.number_of_spanning_trees(G) == pytest.approx(3)
+    np.testing.assert_allclose(ga.linalg.laplacian_spectrum(A), [0, 3, 3], atol=1e-8)

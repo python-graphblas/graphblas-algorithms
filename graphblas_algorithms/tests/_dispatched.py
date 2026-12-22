@@ -276,6 +276,7 @@ CALLS = {
     "numeric_assortativity_coefficient": ("undirected", ("size", [])),
     "onion_layers": ("undirected", ()),
     "out_degree_centrality": ("directed", ()),
+    "number_of_spanning_trees": ("undirected", ()),
     "overall_reciprocity": ("directed", ()),
     "overlapping_modularity": ("undirected", ([{0, 1, 2}, {2, 3, 4}],)),
     "pagerank": ("undirected", ()),

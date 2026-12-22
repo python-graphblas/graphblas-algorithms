@@ -215,6 +215,7 @@ _functions = (
     "number_connected_components",
     "number_of_isolates",
     "number_of_selfloops",
+    "number_of_spanning_trees",
     "number_of_walks",
     "number_strongly_connected_components",
     "number_weakly_connected_components",
