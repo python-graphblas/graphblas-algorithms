@@ -64,6 +64,8 @@ _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may diffe
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
 _ADDED_EDGES = "If the graph has edge data, added edges get the value 1."
 _BARE_EDGES = "If only one graph has edge data, the other's edges get the value 1."
+_NATIVE_DATA = "Edge data is kept for graphs of this backend. NetworkX graphs with edge data are not supported."
+_NO_DATA = "Graphs with edge data are not supported."
 
 
 def _join(*notes):
@@ -100,6 +102,7 @@ _ADDITIONAL_DOCS = {
     "closeness_centrality": _NEGATIVE,
     "closeness_vitality": _NEGATIVE,
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
+    "cartesian_product": _join(_NATIVE_DATA, _BARE_EDGES),
     "compose": _join(_EDGE_DATA, _BARE_EDGES),
     "compose_all": _join(_EDGE_DATA, _BARE_EDGES),
     "condensation": "The components may be numbered in a different order from NetworkX's.",
@@ -111,6 +114,9 @@ _ADDITIONAL_DOCS = {
     ),
     "diameter": _NEGATIVE,
     "dijkstra_path_length": _NEGATIVE,
+    "lexicographic_product": _join(_NATIVE_DATA, _BARE_EDGES),
+    "strong_product": _NO_DATA,
+    "tensor_product": _NO_DATA,
     "disjoint_union": _join(_EDGE_DATA, _BARE_EDGES),
     "disjoint_union_all": _join(_EDGE_DATA, _BARE_EDGES),
     "eccentricity": _NEGATIVE,

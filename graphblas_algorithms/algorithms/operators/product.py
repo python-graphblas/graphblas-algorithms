@@ -1,0 +1,156 @@
+import os
+from itertools import product
+from math import inf
+
+import numpy as np
+from graphblas import Matrix, binary, select
+from graphblas.semiring import any_pair
+
+from .._helpers import as_graph
+from ..exceptions import GraphBlasAlgorithmException
+from .binary import _shared_weight, _weighed
+
+__all__ = ["cartesian_product", "lexicographic_product", "power", "strong_product", "tensor_product"]
+
+
+def cartesian_product(G, H):
+    """The graph on the pairs of nodes, with an edge where one of the two follows an edge.
+
+    `(u, x)` joins `(v, x)` for each edge `u`-`v` of G, and `(u, x)` joins `(u, y)` for each
+    edge `x`-`y` of H, each with that edge's weight. Where self-loops give both, H's is kept.
+    Each node has a pair of the two nodes' values for each node attribute either has.
+    """
+    G, H, weight = _factors(G, H, "cartesian_product")
+    n, m = len(G), len(H)
+    _check_size("cartesian_product", n * m, G._A.nvals * m + n * H._A.nvals)
+    A, B = _weighed(G, (G, H), weight), _weighed(H, (G, H), weight)
+    parts = [_along_g(A, m), _along_h(n, B)]
+    if H._weight is None and G._weight is not None:
+        parts.reverse()  # a bare edge does not replace a weight
+    return _result(G, H, _last_wins(*parts), weight)
+
+
+def lexicographic_product(G, H):
+    """The graph on the pairs of nodes, ordered by G first.
+
+    `(u, x)` joins `(v, y)` for each edge `u`-`v` of G, whatever `x` and `y` are, and `(u, x)`
+    joins `(u, y)` for each edge `x`-`y` of H, each with that edge's weight. Where a self-loop of
+    G gives both, H's is kept. Node attributes are as in `cartesian_product`.
+    """
+    G, H, weight = _factors(G, H, "lexicographic_product")
+    n, m = len(G), len(H)
+    _check_size("lexicographic_product", n * m, G._A.nvals * m * m + n * H._A.nvals)
+    A, B = _weighed(G, (G, H), weight), _weighed(H, (G, H), weight)
+    full = Matrix.from_scalar(True, m, m)
+    parts = [A.kronecker(full, binary.first).new(), _along_h(n, B)]
+    if H._weight is None and G._weight is not None:
+        parts.reverse()
+    return _result(G, H, _last_wins(*parts), weight)
+
+
+def tensor_product(G, H):
+    """The graph with an edge from `(u, x)` to `(v, y)` where G has `u`-`v` and H has `x`-`y`.
+
+    Weights are not read, and the result has none. Node attributes are as in
+    `cartesian_product`.
+    """
+    G, H, _ = _factors(G, H, "tensor_product", values=False)
+    n, m = len(G), len(H)
+    _check_size("tensor_product", n * m, G._A.nvals * H._A.nvals)
+    return _result(G, H, G._A.kronecker(H._A, binary.pair[int]).new(), None)
+
+
+def strong_product(G, H):
+    """The edges of both `cartesian_product` and `tensor_product`.
+
+    Weights are not read, and the result has none.
+    """
+    G, H, _ = _factors(G, H, "strong_product", values=False)
+    n, m = len(G), len(H)
+    nvals = G._A.nvals * m + n * H._A.nvals + G._A.nvals * H._A.nvals
+    _check_size("strong_product", n * m, nvals)
+    one_g = G._A.apply(binary.pair[int], right=0).new()
+    one_h = H._A.apply(binary.pair[int], right=0).new()
+    C = one_g.kronecker(one_h, binary.pair[int]).new()
+    C = _last_wins(C, _along_g(one_g, m), _along_h(n, one_h))
+    return _result(G, H, C, None)
+
+
+def power(G, k):
+    """The graph with an edge from each node to the others within `k` steps of it.
+
+    The result has no weights, no self-loops and no node or graph data.
+    """
+    G = as_graph(G, values=False)
+    if k <= 0:
+        raise ValueError("k must be a positive integer")
+    A = select.offdiag(G._A).new()
+    reach = A.apply(binary.pair[int], right=0).new(name="power")
+    frontier = reach
+    level = 1
+    limit = inf if k == inf else k
+    while level < limit and frontier.nvals:
+        step = any_pair[int](frontier @ A).new(mask=~reach.S)
+        frontier = select.offdiag(step).new()
+        reach(frontier.S) << frontier
+        level += 1
+    return type(G)(reach, key_to_id=G._key_to_id, weight=None)
+
+
+def _factors(G, H, name, *, values=True):
+    G, H = as_graph(G, values=values), as_graph(H, values=values)
+    if G.is_directed() != H.is_directed():
+        raise GraphBlasAlgorithmException("G and H must be both directed or both undirected")
+    return G, H, _shared_weight((G, H), name) if values else None
+
+
+def _check_size(name, nnodes, nvals):
+    """Refuse a product that cannot be built, before anything is allocated for it."""
+    # A node costs its pair of labels and an entry in the dict of ids; an edge an index and a value
+    need = 200 * nnodes + 16 * nvals
+    try:
+        have = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    except (AttributeError, ValueError, OSError):  # Windows
+        have = 2**60
+    if need > have:
+        raise MemoryError(
+            f"{name} would have {nnodes} nodes and up to {nvals} entries, which needs about "
+            f"{need / 2**30:.0f} GiB"
+        )
+
+
+def _identity(n):
+    ids = np.arange(n, dtype=np.uint64)
+    return Matrix.from_coo(ids, ids, True, nrows=n, ncols=n)
+
+
+def _along_g(A, m):
+    return A.kronecker(_identity(m), binary.first).new()
+
+
+def _along_h(n, B):
+    return _identity(n).kronecker(B, binary.second).new()
+
+
+def _last_wins(first, *others):
+    """All the entries, a later matrix's value for an entry replacing an earlier one's."""
+    rv = first
+    for other in others:
+        if not rv.nvals:  # an empty matrix is often FP64, which would make floats of ints
+            rv = other
+        elif other.nvals:
+            rv = rv.ewise_add(other, binary.second).new()
+    return rv
+
+
+def _result(G, H, C, weight):
+    keys = list(product(G, H))
+    rv = type(G)(C, key_to_id=dict(zip(keys, range(len(keys)))), weight=weight)
+    for name in {*G._node_attrs, *H._node_attrs}:
+        in_g, in_h = G._node_attrs.get(name, {}), H._node_attrs.get(name, {})
+        column = {
+            (u, v): (in_g.get(u), in_h.get(v)) for u, v in keys if u in in_g or v in in_h
+        }
+        if column:
+            rv._node_attrs[name] = column
+    return rv
