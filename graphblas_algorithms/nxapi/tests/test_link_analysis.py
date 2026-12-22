@@ -66,6 +66,17 @@ def test_hits_svd():
         nx.hits(G, method="spam", backend="graphblas")
 
 
+@pytest.mark.skipif(not NX_HITS_TAKES_METHOD, reason="NetworkX has no `method` before 3.7")
+def test_hits_svd_with_bool_weights():
+    G = hits_graph()
+    nx.set_edge_attributes(G, True, "weight")
+    G[2][1]["weight"] = False
+    for got, want in zip(
+        nx.hits(G, method="svd", backend="graphblas"), nx.hits(G, method="svd"), strict=True
+    ):
+        assert dict(got) == pytest.approx(want, abs=1e-9)
+
+
 @pytest.mark.parametrize(
     ("n", "cls"),
     [(1, nx.Graph), (2, nx.Graph), (1, nx.DiGraph)],
