@@ -208,8 +208,16 @@ graphblas_algorithms.nxapi
 │   │   └── harmonic_centrality
 │   ├── katz
 │   │   └── katz_centrality
-│   └── laplacian
-│       └── laplacian_centrality
+│   ├── laplacian
+│   │   └── laplacian_centrality
+│   ├── load
+│   │   └── newman_betweenness_centrality
+│   └── reaching
+│       ├── global_reaching_centrality
+│       └── local_reaching_centrality
+├── classes
+│   └── function
+│       └── number_of_selfloops
 ├── cluster
 │   ├── average_clustering
 │   ├── clustering
@@ -415,6 +423,11 @@ graphblas_algorithms.nxapi
 │   └── edgebfs
 │       └── edge_bfs
 ├── tree
+│   ├── mst
+│   │   ├── maximum_spanning_edges
+│   │   ├── maximum_spanning_tree
+│   │   ├── minimum_spanning_edges
+│   │   └── minimum_spanning_tree
 │   └── recognition
 │       ├── is_arborescence
 │       ├── is_branching

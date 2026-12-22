@@ -23,6 +23,7 @@ GRAPHS = {
     "directed path": nx.path_graph(4, create_using=nx.DiGraph),
     "two nodes": nx.path_graph(2),
     "equal weights": weighted(nx.cycle_graph(6), 2.5),
+    "equal weights that add up past 2**63": weighted(nx.complete_graph(5), 2**62),
     "weights": weighted(nx.gnp_random_graph(15, 0.4, seed=3), 1, 4, 2, 7),
     "directed weights": weighted(nx.gnp_random_graph(12, 0.5, seed=4, directed=True), 3, 1, 2),
 }
@@ -50,10 +51,12 @@ def test_matches_networkx(name, can_count_bits):
         assert one == pytest.approx(nx.closeness_vitality(G, **kwargs), rel=1e-9, nan_ok=True)
 
 
-def test_small_blocks_give_the_same_answer(monkeypatch):
+@pytest.mark.parametrize("words", [1, 2])
+def test_small_blocks_give_the_same_answer(monkeypatch, words):
+    """The bits of 70 nodes need two words; with one, each node is taken in turn."""
     G = ga.Graph.from_networkx(GRAPHS["undirected"])
     expected = ga.closeness_vitality(G)
-    monkeypatch.setattr(ga.algorithms.vitality, "_BLOCK_WORDS", 1)
+    monkeypatch.setattr(ga.algorithms.vitality, "_BLOCK_WORDS", words)
     assert ga.closeness_vitality(G).isequal(expected)
     nodes = [5, 2, 69]
     some = ga.closeness_vitality(G, nodes)

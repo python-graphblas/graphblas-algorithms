@@ -37,8 +37,12 @@ def closeness_vitality(G, nodes=None, *, wiener_index=None):
     if G.is_directed():
         connected &= _all_reached_without(_with_diagonal(G.get_property("AT")), ids)
     without = np.full(len(ids), math.inf)
-    if _CAN_COUNT_BITS and (weight := equal_weight(G)) is not None:
-        without[connected] = _hops_without(P, ids[connected]) * weight
+    # On more nodes than fit in a block, bits would save a third of the time, but their memory
+    # grows with the square of the number of nodes.
+    use_bits = _CAN_COUNT_BITS and n <= 64 * _BLOCK_WORDS
+    if use_bits and (weight := equal_weight(G)) is not None:
+        # As a float, since the product can pass 2**63.
+        without[connected] = _hops_without(P, ids[connected]) * float(weight)
         if not G.is_directed():
             without /= 2
     else:

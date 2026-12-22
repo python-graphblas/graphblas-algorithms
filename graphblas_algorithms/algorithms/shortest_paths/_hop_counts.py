@@ -126,7 +126,4 @@ def _frontier_levels(A, ids):
         if frontier.nvals == 0:
             return
         seen(frontier.S) << True
-        if frontier.nvals < n // 64:  # a reduction takes longer than this on a small frontier
-            yield depth, *np.unique(frontier.to_coo(values=False)[1], return_counts=True)
-        else:
-            yield depth, *frontier.reduce_columnwise(agg.count).new().to_coo()
+        yield depth, *frontier.reduce_columnwise(agg.count).new().to_coo()

@@ -26,6 +26,7 @@ from .operators import *
 from .reciprocity import *
 from .regular import *
 from .richclub import *
+from .selfloops import *
 from .shortest_paths import *
 from .similarity import *
 from .simple_paths import *
