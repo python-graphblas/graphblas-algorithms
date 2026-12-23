@@ -70,8 +70,8 @@ If nearly everything is linked, keep the best few of each node, here the greates
 
 ```pycon
 >>> best = ga.strongest_neighbors(trade, 1)
->>> list(best.edges(data="weight"))
-[('us', 'cn', 100), ('cn', 'us', 400), ('de', 'cn', 50)]
+>>> best.matrix_to_nodenodemap(best.matrix)
+{'us': {'cn': 100}, 'cn': {'us': 400}, 'de': {'cn': 50}}
 ```
 
 ## New weights
@@ -105,7 +105,8 @@ that you trust. To keep a graph for years, or to read it in another program, sav
 >>> np.savez(file, rows=rows, cols=cols, values=values, nodes=list(trade))
 >>> _ = file.seek(0)
 >>> saved = np.load(file)
->>> again = ga.DiGraph.from_coo(saved["rows"], saved["cols"], saved["values"], id_to_key=saved["nodes"])
+>>> rows, cols, values = saved["rows"], saved["cols"], saved["values"]
+>>> again = ga.DiGraph.from_coo(rows, cols, values, id_to_key=saved["nodes"])
 ```
 
 - The list of nodes keeps their order, and those without edges. NumPy stores names as they are if all are text or
@@ -119,3 +120,5 @@ that you trust. To keep a graph for years, or to read it in another program, sav
 **Several processes.** First try threads, which [may share a graph](performance.md#threads). If you need processes,
 load the graph once in each, and do not pass it with every task: each task would have to work out again
 [what the graph remembers](performance.md#what-a-graph-remembers).
+
+Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)

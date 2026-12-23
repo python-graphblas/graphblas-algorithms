@@ -88,7 +88,7 @@ def test_clustering_of_all_but_the_hubs(name):
 def test_minimum_spanning_forests():
     G = ga.Graph.from_networkx(nx.star_graph(299))
     groups = Matrix.from_coo(np.zeros(200, int), np.arange(200), 1, nrows=1, ncols=300)
-    _, node, parent = ga.minimum_spanning_forests(G, groups).to_coo()
+    _, node, parent = ga.minimum_spanning_forest_per_group(G, groups).to_coo()
     assert node.tolist() == list(range(200))
     assert not parent.any()
 

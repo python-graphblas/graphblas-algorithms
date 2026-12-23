@@ -8,6 +8,7 @@ from graphblas.semiring import plus_times
 from ._helpers import _ADVICE, as_graph, as_undirected_graph, undirected_degrees
 from .shortest_paths._distance_batches import distance_batches, every_pair_has_a_length
 from .shortest_paths._hop_counts import equal_weight, hop_counts, total_hops
+from .shortest_paths.weighted import without_nan
 
 __all__ = ["gutman_index", "hyper_wiener_index", "schultz_index", "wiener_index"]
 
@@ -68,7 +69,7 @@ def schultz_index(G, *, weighted=True):
     if not every_pair_has_a_length(G):
         return math.inf
     # The lengths are symmetric, so each of the two terms sums to the same.
-    degrees = undirected_degrees(G)
+    degrees = undirected_degrees(without_nan(G))
     return _total(G, lambda ids, D: plus_times(D @ degrees).new().reduce(monoid.plus).get(0.0))
 
 
@@ -83,7 +84,7 @@ def gutman_index(G, *, weighted=True):
     G = as_undirected_graph(G, weighted=weighted)
     if not every_pair_has_a_length(G):
         return math.inf
-    degrees = undirected_degrees(G)
+    degrees = undirected_degrees(without_nan(G))
 
     def term(ids, D):
         return plus_times(degrees[ids].new() @ plus_times(D @ degrees).new()).get(0.0)

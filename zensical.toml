@@ -57,6 +57,7 @@ nav = [
 
 [project.theme]
 language = "en"
+custom_dir = "overrides" # the line at the top of every page, until the release
 logo = "_static/img/python-graphblas-logo.svg"
 favicon = "_static/img/python-graphblas-logo.svg"
 font = false # the reader's own fonts, nothing loaded from Google

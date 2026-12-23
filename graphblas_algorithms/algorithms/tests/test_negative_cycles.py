@@ -12,8 +12,8 @@ FROM_A = {
     "distance_to": lambda G: ga.distance_to(G, ["a"]),
     "shortest_path": lambda G: ga.shortest_path(G, "a", "b"),
     "shortest_path_length": lambda G: ga.shortest_path_length(G, "a", "b"),
-    "shortest_path_lengths": lambda G: ga.shortest_path_lengths(G, ["a"]),
-    "from every node": ga.shortest_path_lengths,
+    "distances": lambda G: ga.distances(G, ["a"]),
+    "from every node": ga.distances,
     "nearest_source": lambda G: ga.nearest_source(G, ["a"]),
     "all_shortest_paths": lambda G: list(ga.all_shortest_paths(G, "a", "b")),
 }
@@ -42,8 +42,8 @@ def test_a_negative_edge_that_is_not_reached(name):
 def test_no_sources_reach_no_cycle(cls):
     for source, target in [("ab", "ba"), ("aa", "ab"), ("ab", "bc")]:
         G = cls.from_edges(source, target, [-1, -1])
-        assert ga.shortest_path_lengths(G, []).shape == (0, len(G))
-        assert ga.shortest_path_lengths(G, [], ["a"]).shape == (0, 1)
+        assert ga.distances(G, []).shape == (0, len(G))
+        assert ga.distances(G, [], ["a"]).shape == (0, 1)
         assert ga.distance_from(G, []).nvals == 0
 
 
@@ -55,7 +55,7 @@ def test_it_does_not_take_as_many_rounds_as_nodes(monkeypatch):
     rounds = []
     check = weighted._check_two_way
     monkeypatch.setattr(weighted, "_check_two_way", lambda *args: rounds.append(1) or check(*args))
-    for call in (ga.distance_from, ga.shortest_path_lengths):
+    for call in (ga.distance_from, ga.distances):
         with pytest.raises(Unbounded, match=r"between (3 and 4|4 and 3) is"):
             call(G, [0])
     assert 0 < len(rounds) < 20

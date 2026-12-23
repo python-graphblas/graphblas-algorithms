@@ -18,8 +18,8 @@ def _plain(x):
     [
         lambda G: ga.distance_from(G, [0], cutoff=0.3),
         lambda G: ga.distance_from(G, [0, 1], cutoff=0.3),
-        lambda G: ga.shortest_path_lengths(G, [0, 1], cutoff=0.3),
-        ga.shortest_path_lengths,
+        lambda G: ga.distances(G, [0, 1], cutoff=0.3),
+        ga.distances,
         lambda G: ga.ego_graph(G, 0, radius=0.3, weighted=True),
         ga.floyd_warshall_predecessor_and_distance,
         ga.center,
