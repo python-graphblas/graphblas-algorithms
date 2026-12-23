@@ -19,7 +19,7 @@ def test_matches_networkx(name, length):
     expected = nx.number_of_walks(G, length)
     got = nx.number_of_walks(G, length, backend="graphblas")
     assert list(got) == list(expected)
-    assert {u: dict(row) for u, row in got.items()} == expected
+    assert got == expected
 
 
 def test_counts_up_to_the_limit():

@@ -15,7 +15,6 @@ pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend gra
 
 def assert_matches(got, want, rtol=1e-12):
     """The two sum the same terms in another order, so to a tolerance scaled by the values."""
-    got, want = dict(got), dict(want)
     assert got.keys() == want.keys()
     assert all(type(value) is float for value in got.values())
     scale = max((abs(v) for v in want.values()), default=1.0) or 1.0
@@ -136,7 +135,7 @@ def test_a_sample_of_sources(name, graph, normalized):
             scores = getattr(nx, name)(G, k, normalized, seed=seed, backend=backend)
         except Exception as exc:
             return {}, type(exc), seed.getstate()
-        return dict(scores), None, seed.getstate()
+        return scores, None, seed.getstate()
 
     for k in (-1, 0, 1, 2, n - 1, n, n + 1, 2.5):
         got, *rest = outcome(k, "graphblas")

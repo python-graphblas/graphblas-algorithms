@@ -19,7 +19,6 @@ def is_tournament(G):
 @not_implemented_for("multigraph")
 def score_sequence(G):
     G = to_directed_graph(G)
-    # TODO: can we return a different, more native object?
     return algorithms.score_sequence(G).tolist()
 
 

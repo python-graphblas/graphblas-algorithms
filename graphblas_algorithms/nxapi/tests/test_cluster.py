@@ -150,4 +150,4 @@ def test_nbunch_follows_networkx(make, name, nodes):
 )
 def test_square_clustering_in_chunks_follows_networkx(make, nodes):
     got = nx.square_clustering(make(), nodes(), chunksize=2, backend="graphblas")
-    assert dict(got) == approx(nx.square_clustering(make(), nodes()))
+    assert got == approx(nx.square_clustering(make(), nodes()))

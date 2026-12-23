@@ -1,5 +1,3 @@
-from collections.abc import Mapping
-
 import networkx as nx
 import numpy as np
 import pytest
@@ -17,8 +15,8 @@ def _outcome(func, *args, **kwargs):
         rv = func(*args, **kwargs)
     except Exception as exc:
         return type(exc)
-    if isinstance(rv, Mapping):
-        return dict(rv)
+    if isinstance(rv, dict):
+        return rv
     rv = Dispatcher.convert_to_nx(rv)
     # Each value with its type: 1 and 1.0 are equal.
     edges = [

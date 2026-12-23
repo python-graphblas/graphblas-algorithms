@@ -28,12 +28,12 @@ def test_bellman_ford_and_floyd_warshall(weights, cls):
                 G.add_edge(u, v, weight=weights[rng.integers(len(weights))])
         H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G, weight="weight")
         lengths = dict(nx.all_pairs_bellman_ford_path_length(G))
-        assert {u: dict(d) for u, d in nx.all_pairs_bellman_ford_path_length(H)} == lengths
+        assert dict(nx.all_pairs_bellman_ford_path_length(H)) == lengths
         everywhere = {u: {v: lengths[u].get(v, INF) for v in G} for u in G}
-        assert {u: dict(d) for u, d in nx.floyd_warshall(H).items()} == everywhere
+        assert nx.floyd_warshall(H) == everywhere
         assert nx.negative_edge_cycle(H) is False
         for u in G:
-            assert dict(nx.single_source_bellman_ford_path_length(H, u)) == lengths[u]
+            assert nx.single_source_bellman_ford_path_length(H, u) == lengths[u]
             theirs = outcome(nx.bellman_ford_path_length, G, 0, u)
             assert outcome(nx.bellman_ford_path_length, H, 0, u) == theirs
             path = outcome(nx.bellman_ford_path, H, 0, u)
@@ -75,7 +75,7 @@ def test_a_weight_of_nan_is_no_edge_to_the_other_names():
     kwargs = {"distance": "weight", "backend": "graphblas"}
     for name in ("closeness_centrality", "harmonic_centrality"):
         got = getattr(nx, name)(G, **kwargs)
-        assert dict(got) == pytest.approx(getattr(nx, name)(without, distance="weight"))
+        assert got == pytest.approx(getattr(nx, name)(without, distance="weight"))
     assert sorted(nx.ego_graph(G, 0, 4, **kwargs)) == [0, 1, 3]
 
 

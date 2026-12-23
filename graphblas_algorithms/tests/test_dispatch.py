@@ -282,7 +282,7 @@ def test_networkx_answers_a_declined_weight_on_the_automatic_path(value, backend
     katz = _registered_algorithms["katz_centrality"]
     expected = katz(G, alpha=0.1, weight=value, backend="networkx")
     with backend_priority("algos"):
-        got = dict(katz(G, alpha=0.1, weight=value))
+        got = katz(G, alpha=0.1, weight=value)
     assert got == pytest.approx(expected)
 
 

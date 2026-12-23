@@ -59,12 +59,12 @@ def test_lengths(weights, cutoff):
         want = {u: pytest.approx(d) for u, d in nx.all_pairs_dijkstra_path_length(G, cutoff)}
         for chunksize in (None, 1, 3):
             got = nx.all_pairs_dijkstra_path_length(H, cutoff, chunksize=chunksize)
-            assert {u: dict(d) for u, d in got} == want
+            assert dict(got) == want
         nodes = list(G)
         for u in nodes[:3]:
-            assert dict(nx.single_source_dijkstra_path_length(H, u, cutoff)) == want[u]
+            assert nx.single_source_dijkstra_path_length(H, u, cutoff) == want[u]
         for sources in ({nodes[0], nodes[-1]}, nodes[::2] * 2):
-            got = dict(nx.multi_source_dijkstra_path_length(H, sources, cutoff))
+            got = nx.multi_source_dijkstra_path_length(H, sources, cutoff)
             assert got == pytest.approx(nx.multi_source_dijkstra_path_length(G, sources, cutoff))
 
 
@@ -90,7 +90,7 @@ def test_the_length_to_one_node(weights):
 
 def test_no_length_is_within_a_negative_cutoff_but_the_source_s():
     G = nx.path_graph(50)
-    assert dict(nx.single_source_dijkstra_path_length(G, 3, -1, backend="graphblas")) == {3: 0}
+    assert nx.single_source_dijkstra_path_length(G, 3, -1, backend="graphblas") == {3: 0}
 
 
 @pytest.mark.usefixtures("rounds")
@@ -109,8 +109,8 @@ def test_a_sum_that_overflows_is_an_infinite_length():
     G.add_node("apart")
     H = ga.Graph.from_networkx(G, weight="weight")
     want = dict(nx.all_pairs_dijkstra_path_length(G))
-    assert {u: dict(d) for u, d in nx.all_pairs_dijkstra_path_length(H)} == want
-    assert dict(nx.single_source_dijkstra_path_length(H, 0)) == want[0]
+    assert dict(nx.all_pairs_dijkstra_path_length(H)) == want
+    assert nx.single_source_dijkstra_path_length(H, 0) == want[0]
     assert nx.dijkstra_path_length(H, 0, 39) == INF
     with pytest.raises(nx.NetworkXNoPath):
         nx.dijkstra_path_length(H, 0, "apart")
@@ -123,8 +123,8 @@ def test_a_long_path():
     nx.add_path(G, [0, "a", "b"], weight=10**4)
     H = ga.Graph.from_networkx(G, weight="weight")
     got = nx.single_source_dijkstra_path_length(H, 0)
-    assert dict(got) == nx.single_source_dijkstra_path_length(G, 0)
-    assert all(type(length) is int for length in dict(got).values())
+    assert got == nx.single_source_dijkstra_path_length(G, 0)
+    assert all(type(length) is int for length in got.values())
     assert nx.bellman_ford_path(H, 0, 299) == list(range(300))
 
 
@@ -138,14 +138,14 @@ def test_a_negative_weight_without_a_negative_cycle(cutoff):
         limit = INF if cutoff is None else cutoff
         want = {u: {v: x for v, x in d.items() if x <= limit or u == v} for u, d in lengths.items()}
         got = nx.all_pairs_dijkstra_path_length(H, cutoff)
-        assert {u: dict(d) for u, d in got} == want
+        assert dict(got) == want
         for u in G:
-            assert dict(nx.single_source_dijkstra_path_length(H, u, cutoff)) == want[u]
+            assert nx.single_source_dijkstra_path_length(H, u, cutoff) == want[u]
         nearest = {}
         for d in lengths.values():
             for v, x in d.items():
                 nearest[v] = min(x, nearest.get(v, 0))
-        assert dict(nx.multi_source_dijkstra_path_length(H, list(G))) == nearest
+        assert nx.multi_source_dijkstra_path_length(H, list(G)) == nearest
 
 
 @pytest.mark.parametrize("dtype", ["INT64", "FP64", "FP32"])
@@ -193,7 +193,7 @@ def test_a_search_that_is_all_but_done_goes_on(monkeypatch, leaves, tail, rounds
     monkeypatch.setattr(module, "_SMALL", 0)
     monkeypatch.setattr(module, "_is_long", spy)
     if sources is None:
-        got = {0: dict(nx.single_source_dijkstra_path_length(H, 0))}
+        got = {0: nx.single_source_dijkstra_path_length(H, 0)}
     else:
         D = ga.distances(H, sources)
         got = {u: H.vector_to_dict(D[i, :]) for i, u in enumerate(sources)}
