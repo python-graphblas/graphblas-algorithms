@@ -1,4 +1,4 @@
-
+ 
 
 
 <!doctype html>
@@ -87,6 +87,22 @@
       </a>
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -1543,10 +1559,10 @@ the table has no clear modules.</p>
 ones too, and where these are weak, it is chance that puts the gene in a module.</p>
 <p>For the gene with the strongest links within each module, see <a href="../groups/#the-hub-of-each-group">The hub of each group</a>.</p>
 <h2 id="a-tree-and-distances">A tree, and distances<a class="headerlink" href="#a-tree-and-distances" title="Permanent link">&para;</a></h2>
-<p>A spanning tree is the fewest links that still connect what is connected, and the strongest such. It is a matrix with
-a row for each gene. <code>with_matrix</code> makes a graph of it with the names of <code>G</code>:</p>
+<p>A spanning tree is the fewest links that still connect what is connected, and the strongest such. It is a graph of the
+same genes:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-4-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">tree</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">maximum_spanning_forest</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</span><span id="__span-4-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">gene</span><span class="p">,</span> <span class="n">other</span><span class="p">,</span> <span class="n">size</span> <span class="o">=</span> <span class="n">G</span><span class="o">.</span><span class="n">with_matrix</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span><span class="o">.</span><span class="n">to_edges</span><span class="p">()</span>
+</span><span id="__span-4-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">gene</span><span class="p">,</span> <span class="n">other</span><span class="p">,</span> <span class="n">size</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">to_edges</span><span class="p">()</span>
 </span><span id="__span-4-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"gene"</span><span class="p">:</span> <span class="n">gene</span><span class="p">,</span> <span class="s2">"with"</span><span class="p">:</span> <span class="n">other</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">:</span> <span class="n">size</span><span class="p">})</span>
 </span><span id="__span-4-4"><span class="go">   gene   with    r</span>
 </span><span id="__span-4-5"><span class="go">0  RPL3   RPL5  0.9</span>
@@ -1584,6 +1600,7 @@ the sizes match there is no error.</p>
 <ul>
 <li><a href="../library/">Use it as a library</a> has more on names, results and routes.</li>
 <li><a href="../two-kinds/">Two kinds of things in one table</a> is for a table that is a list of pairs.</li>
+<li>Another question? See <a href="../library/#what-do-you-want-to-know">What do you want to know?</a></li>
 </ul>
 
 

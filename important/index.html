@@ -1,4 +1,4 @@
-
+ 
 
 
 <!doctype html>
@@ -87,6 +87,22 @@
       </a>
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -1537,10 +1553,13 @@ graph ten times as large. Estimate them:</p>
 <li><code>ga.approximate_harmonic_centrality(G).centrality</code> says who is close to all, from 256 searches. The order is about
   right where most nodes are a few steps apart, as among people, and less so on a road map.</li>
 <li><code>ga.betweenness_centrality(G, sources=some)</code>, with a random sample such as <code>some = random.sample(list(G), 100)</code>, is
-  right on average if you multiply it by <code>len(G) / 100</code>.</li>
+  right on average if you multiply it by <code>len(G) / 100</code>. With <code>targets</code> too it is no estimate, but the exact answer to
+  who is on the way from these nodes to those. That takes a search for each source, or for each target if those are
+  fewer and the edges have no weights.</li>
 </ul>
 <p>The others are quick; <a href="../performance/#what-a-call-costs">Performance</a> has times. But <code>ga.eigenvector_centrality</code> and
 <code>ga.hits</code> may find no answer where paths are long, as on a road map.</p>
+<p>Another question? See <a href="../library/#what-do-you-want-to-know">What do you want to know?</a></p>
 
 
 

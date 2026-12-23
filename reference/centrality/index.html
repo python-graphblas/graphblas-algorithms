@@ -1,4 +1,4 @@
-
+ 
 
 
 <!doctype html>
@@ -87,6 +87,22 @@
       </a>
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -1096,17 +1112,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.centrality.betweenness_subset.betweenness_centrality_subset" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        betweenness_centrality_subset
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.centrality.closeness.closeness_centrality" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1133,17 +1138,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         edge_betweenness_centrality
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.centrality.betweenness_subset.edge_betweenness_centrality_subset" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        edge_betweenness_centrality_subset
       </span>
     </span>
   </a>
@@ -1333,6 +1327,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_analysis.pagerank_alg.approximate_personalized_pagerank" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        approximate_personalized_pagerank
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.link_analysis.pagerank_alg.google_matrix" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1370,17 +1375,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         personalized_pagerank
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.link_analysis.pagerank_alg.personalized_pagerank_push" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        personalized_pagerank_push
       </span>
     </span>
   </a>
@@ -1701,17 +1695,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.centrality.betweenness_subset.betweenness_centrality_subset" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        betweenness_centrality_subset
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.centrality.closeness.closeness_centrality" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1738,17 +1721,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         edge_betweenness_centrality
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.centrality.betweenness_subset.edge_betweenness_centrality_subset" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        edge_betweenness_centrality_subset
       </span>
     </span>
   </a>
@@ -1938,6 +1910,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.link_analysis.pagerank_alg.approximate_personalized_pagerank" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        approximate_personalized_pagerank
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.link_analysis.pagerank_alg.google_matrix" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1975,17 +1958,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         personalized_pagerank
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.link_analysis.pagerank_alg.personalized_pagerank_push" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        personalized_pagerank_push
       </span>
     </span>
   </a>
@@ -2158,16 +2130,19 @@ errors of one answer are not independent, as they come from the same starting no
 
 
 <a href="#graphblas_algorithms.algorithms.centrality.betweenness.betweenness_centrality" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">betweenness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">endpoints</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="s1">'256 MiB'</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">betweenness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">targets</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">endpoints</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="s1">'256 MiB'</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>Unnormalized betweenness over the ordered pairs of sources and targets.</p>
 <p>For each node <code>v</code>, the sum over sources <code>s</code> and targets <code>t</code> of the fraction of shortest <code>s</code>-<code>t</code>
-paths that pass through <code>v</code>. <code>sources</code> is a list of labels or a Vector, by default all nodes.
-<code>chunksize</code> bounds a batch by its number of sources or by its memory, None for every source at
-once: a wider batch makes fewer, larger multiplies.</p>
+paths that pass through <code>v</code>, or with <code>endpoints</code> also start or end there. <code>sources</code> and
+<code>targets</code> are each a list of labels or a Vector, by default all nodes. A node listed twice
+counts twice.</p>
+<p>There is a search from each source or, if edges are counted, from each target if those are
+fewer. <code>chunksize</code> bounds a batch of them by its number or by its memory, None for all at once:
+a wider batch makes fewer, larger multiplies.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
 pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
 <p>By weight, no cycle may have weight 0, and an edge of weight inf or NaN is not used. Paths are
@@ -2196,33 +2171,6 @@ once from either end:</p>
     </div>
 
 </div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L30">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.betweenness_centrality.html#networkx.algorithms.centrality.betweenness_centrality"><code>nx.betweenness_centrality</code></a></p>
-
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="graphblas_algorithms.algorithms.centrality.betweenness_subset.betweenness_centrality_subset" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">betweenness_centrality_subset</span>
-
-
-<a href="#graphblas_algorithms.algorithms.centrality.betweenness_subset.betweenness_centrality_subset" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">betweenness_centrality_subset</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="s1">'256 MiB'</span><span class="p">)</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents first">
-
-        <p>Unnormalized betweenness over the paths from <code>sources</code> to <code>targets</code>.</p>
-<p>For each node <code>v</code>, the sum over sources <code>s</code> and targets <code>t</code> of the fraction of shortest <code>s</code>-<code>t</code>
-paths that pass through <code>v</code>. <code>sources</code> and <code>targets</code> are each a list of labels or a Vector. A
-source listed twice counts twice, and a target that <code>G</code> does not have is ignored. <code>chunksize</code> is
-as for <code>betweenness_centrality</code>, and so is what it says of weights.</p>
-<p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
-
-
-    </div>
-
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness_subset.py#L25">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.betweenness_centrality_subset.html#networkx.algorithms.centrality.betweenness_centrality_subset"><code>nx.betweenness_centrality_subset</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2297,7 +2245,7 @@ edges count at both ends, so a value can pass 1. In a graph of one node the valu
 
 
 <a href="#graphblas_algorithms.algorithms.centrality.betweenness.edge_betweenness_centrality" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">edge_betweenness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="s1">'256 MiB'</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">edge_betweenness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">targets</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="s1">'256 MiB'</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -2306,9 +2254,9 @@ edges count at both ends, so a value can pass 1. In a graph of one node the valu
 <p>A Matrix with, at each edge <code>v -&gt; w</code>, the sum over sources <code>s</code> and targets <code>t</code> of the
 fraction of shortest <code>s</code>-<code>t</code> paths that take the edge; a self-loop, or an edge on no
 shortest path, has no entry or 0.0. An undirected graph's matrix is symmetric, each entry
-summing the paths that take the edge either way. <code>sources</code> and <code>chunksize</code> are as for
-<code>betweenness_centrality</code>, and so is an estimate from a sample; the share of all pairs is the
-result divided by <code>n * (n - 1)</code>.</p>
+summing the paths that take the edge either way. <code>sources</code>, <code>targets</code> and <code>chunksize</code> are as
+for <code>betweenness_centrality</code>, and so is an estimate from a sample; the share of all pairs is
+the result divided by <code>n * (n - 1)</code>.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
 pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations. What
 <code>betweenness_centrality</code> says of weights holds here too.</p>
@@ -2316,32 +2264,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L85">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality.html#networkx.algorithms.centrality.edge_betweenness_centrality"><code>nx.edge_betweenness_centrality</code></a></p>
-
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="graphblas_algorithms.algorithms.centrality.betweenness_subset.edge_betweenness_centrality_subset" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">edge_betweenness_centrality_subset</span>
-
-
-<a href="#graphblas_algorithms.algorithms.centrality.betweenness_subset.edge_betweenness_centrality_subset" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">edge_betweenness_centrality_subset</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="s1">'256 MiB'</span><span class="p">)</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents first">
-
-        <p>Unnormalized edge betweenness over the paths from <code>sources</code> to <code>targets</code>.</p>
-<p>A Matrix as <code>edge_betweenness_centrality</code> returns, an edge no counted path takes having no
-entry or 0.0; the arguments are as for <code>betweenness_centrality_subset</code>.</p>
-<p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
-
-
-    </div>
-
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness_subset.py#L50">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality_subset.html#networkx.algorithms.centrality.edge_betweenness_centrality_subset"><code>nx.edge_betweenness_centrality_subset</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L95">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality.html#networkx.algorithms.centrality.edge_betweenness_centrality"><code>nx.edge_betweenness_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2952,6 +2875,109 @@ the smallest row number comes first.</p>
 <div class="doc doc-object doc-function">
 
 
+<h3 id="graphblas_algorithms.algorithms.link_analysis.pagerank_alg.approximate_personalized_pagerank" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">approximate_personalized_pagerank</span>
+
+
+<a href="#graphblas_algorithms.algorithms.link_analysis.pagerank_alg.approximate_personalized_pagerank" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">approximate_personalized_pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="n">epsilon</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.85</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The nodes near each of many seeds in a large graph, ranked by an approximate PageRank.</p>
+<p><code>personalized_pagerank</code> without the nodes that would get next to nothing. The time and memory
+for a seed depend on <code>epsilon</code> and little on the size of the graph. In tests on
+graphs of 0.3 to 69 million edges, it was 1 to 25 times faster, the most on the largest graph,
+and found 88 to 100% of the ten nodes nearest to a seed, on average. Where it found the least,
+<code>epsilon=1e-7</code> found 99%, in about twice the time. <code>epsilon=1e-5</code> was 5 to 85 times faster than
+<code>personalized_pagerank</code>, and found 60 to 100%.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or <a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a>)</code>)
+          –
+          <div class="doc-md-description">
+            <p>As for <code>pagerank</code>, with no weight that is negative or not finite.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>seeds</code></b>
+              (<code>list of labels, or Matrix</code>)
+          –
+          <div class="doc-md-description">
+            <p>As for <code>personalized_pagerank</code>.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>epsilon</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>, default:
+                  <code>1e-06</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>A node passes its rank on until less than <code>epsilon</code> for each of its out-edges is left. A
+tenth of it reaches further, in up to ten times the time and memory.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>alpha</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>, default:
+                  <code>0.85</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The chance of following an edge, at least 0 and less than 1. Near 1 the search takes very
+long: the time grows as <code>1 / (epsilon * (1 - alpha))</code>, even on a graph of one node.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a></code>
+          –
+          <div class="doc-md-description">
+            <p>A row for each seed and a column for each node. No entry is above its exact value, and a
+missing one is a node that was not reached. About 40 bytes for each entry are in
+use while it is computed, so pass many seeds in parts: on a social network of 69 million
+edges a seed had 70,000 entries, so a thousand need about 3 GB.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>What the sum of a row lacks of 1 is the total error of the row. On a social network that can
+be a third, though most of the nodes nearest to the seed are found.</p>
+<p>On an undirected graph where every seed has an edge, each entry is short by less than
+<code>epsilon</code> times the degree of its node. On a directed graph no such bound holds: a node that
+many others point to can be short by far more, and only the sum of the row tells.</p>
+<p>The degree is the number of out-edges or, in a weighted graph, the sum of their weights over
+the mean weight of the graph, so that the scale of the weights does not matter.</p>
+<p>For one seed, the degrees of the nodes that pass their rank on, each counted every time it
+does, sum to at most <code>1 / (epsilon * (1 - alpha))</code>. That bounds the work, whatever the graph.</p>
+</details>
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>R. Andersen, F. Chung and K. Lang, "Local Graph Partitioning using PageRank Vectors", 2006.</p>
+</details>
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L302">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="graphblas_algorithms.algorithms.link_analysis.pagerank_alg.google_matrix" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">google_matrix</span>
 
@@ -3312,7 +3338,7 @@ every node alike.</p>
         <p>The PageRank around each of many seeds, computed together.</p>
 <p>Row <code>i</code> of the result is <code>pagerank</code> with every jump, a dangling node's too, going back to
 <code>seeds[i]</code>: a measure of how near each node is to that seed. If the nodes nearest to each seed
-are enough, <code>personalized_pagerank_push</code> finds most of them sooner.</p>
+are enough, <code>approximate_personalized_pagerank</code> finds most of them sooner.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -3415,109 +3441,6 @@ this size are in use at once, 24 bytes for every seed and node, so pass many see
     </div>
 
 </div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L191">Source</a></p>
-
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="graphblas_algorithms.algorithms.link_analysis.pagerank_alg.personalized_pagerank_push" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">personalized_pagerank_push</span>
-
-
-<a href="#graphblas_algorithms.algorithms.link_analysis.pagerank_alg.personalized_pagerank_push" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">personalized_pagerank_push</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="n">epsilon</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.85</span><span class="p">)</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents first">
-
-        <p>The nodes near each of many seeds in a large graph, ranked by an approximate PageRank.</p>
-<p><code>personalized_pagerank</code> without the nodes that would get next to nothing. The time and memory
-for a seed depend on <code>epsilon</code> and little on the size of the graph. In tests on
-graphs of 0.3 to 69 million edges, it was 1 to 25 times faster, the most on the largest graph,
-and found 88 to 100% of the ten nodes nearest to a seed, on average. Where it found the least,
-<code>epsilon=1e-7</code> found 99%, in about twice the time. <code>epsilon=1e-5</code> was 5 to 85 times faster than
-<code>personalized_pagerank</code>, and found 60 to 100%.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <ul>
-        <li class="doc-section-item field-body">
-            <b><code>G</code></b>
-              (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or <a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a>)</code>)
-          –
-          <div class="doc-md-description">
-            <p>As for <code>pagerank</code>, with no weight that is negative or not finite.</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>seeds</code></b>
-              (<code>list of labels, or Matrix</code>)
-          –
-          <div class="doc-md-description">
-            <p>As for <code>personalized_pagerank</code>.</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>epsilon</code></b>
-              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>, default:
-                  <code>1e-06</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>A node passes its rank on until less than <code>epsilon</code> for each of its out-edges is left. A
-tenth of it reaches further, in up to ten times the time and memory.</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>alpha</code></b>
-              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>, default:
-                  <code>0.85</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>The chance of following an edge, at least 0 and less than 1. Near 1 the search takes very
-long: the time grows as <code>1 / (epsilon * (1 - alpha))</code>, even on a graph of one node.</p>
-          </div>
-        </li>
-    </ul>
-
-
-<p><span class="doc-section-title">Returns:</span></p>
-    <ul>
-        <li class="doc-section-item field-body">
-              <code><a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a></code>
-          –
-          <div class="doc-md-description">
-            <p>A row for each seed and a column for each node. No entry is above its exact value, and a
-missing one is a node that was not reached. About 40 bytes for each entry are in
-use while it is computed, so pass many seeds in parts: on a social network of 69 million
-edges a seed had 70,000 entries, so a thousand need about 3 GB.</p>
-          </div>
-        </li>
-    </ul>
-
-
-<details class="note" open>
-  <summary>Notes</summary>
-  <p>What the sum of a row lacks of 1 is the total error of the row. On a social network that can
-be a third, though most of the nodes nearest to the seed are found.</p>
-<p>On an undirected graph where every seed has an edge, each entry is short by less than
-<code>epsilon</code> times the degree of its node. On a directed graph no such bound holds: a node that
-many others point to can be short by far more, and only the sum of the row tells.</p>
-<p>The degree is the number of out-edges or, in a weighted graph, the sum of their weights over
-the mean weight of the graph, so that the scale of the weights does not matter.</p>
-<p>For one seed, the degrees of the nodes that pass their rank on, each counted every time it
-does, sum to at most <code>1 / (epsilon * (1 - alpha))</code>. That bounds the work, whatever the graph.</p>
-</details>
-
-<details class="references" open>
-  <summary>References</summary>
-  <p>R. Andersen, F. Chung and K. Lang, "Local Graph Partitioning using PageRank Vectors", 2006.</p>
-</details>
-
-    </div>
-
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L302">Source</a></p>
 <h2 id="vitality">Vitality<a class="headerlink" href="#vitality" title="Permanent link">&para;</a></h2>
 
 

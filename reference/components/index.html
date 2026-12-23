@@ -1,4 +1,4 @@
-
+ 
 
 
 <!doctype html>
@@ -87,6 +87,22 @@
       </a>
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -2760,7 +2776,7 @@
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L114">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.attracting_components.html#networkx.algorithms.components.attracting_components"><code>nx.attracting_components</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L126">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.attracting_components.html#networkx.algorithms.components.attracting_components"><code>nx.attracting_components</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2841,13 +2857,14 @@ without an edge to another is in none.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.components.labels.component_labels" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">component_labels</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">component_labels</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">strong</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>The connected component of each node, as a number the whole component shares.</p>
-<p>A directed graph is read as undirected, so these are its weakly connected components.</p>
+<p>In a directed graph these are the weakly connected components, for which the direction of edges
+does not matter, or with <code>strong</code> the strongly connected ones.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -2858,6 +2875,17 @@ without an edge to another is in none.</p>
           –
           <div class="doc-md-description">
             <p>Every entry of a Matrix is an edge, whatever its value, even 0.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>strong</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>False</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Whether paths must lead both ways between two nodes of a component. An undirected graph has
+the same components either way.</p>
           </div>
         </li>
     </ul>
@@ -2900,21 +2928,38 @@ with labels, <code>G.vector_to_nodemap(v, values_are_keys=True)</code> names eac
 
 
 <a href="#graphblas_algorithms.algorithms.components.strongly_connected.condensation" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">condensation</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">number</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">condensation</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>The graph of the strongly connected components, and the component of each node.</p>
-<p>Returns a Matrix and a Vector. The components are numbered from 0 by their first node, and
-the Vector holds each node's. Entry <code>[i, j]</code> of the Matrix is the number of edges from
-component i to component j; the diagonal is empty, and the graph it describes has no cycle.</p>
-<p><code>number</code>, an array of each node's component, gives them other numbers.</p>
+<p><code>contract</code> makes the graph between any other groups of nodes.</p>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<b><code>graph</code></b> (              <code><span title="graphblas_algorithms.classes.DiGraph">DiGraph</span></code>
+)          –
+          <div class="doc-md-description">
+            <p>The nodes are the numbers of the components, and the weight of an edge is how many edges go
+from one component to the other. It has no cycle.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+<b><code>component</code></b> (              <code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>
+)          –
+          <div class="doc-md-description">
+            <p>The number of each node's component, from 0 in the order of their first nodes.</p>
+          </div>
+        </li>
+    </ul>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L75">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.condensation.html#networkx.algorithms.components.condensation"><code>nx.condensation</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L81">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.condensation.html#networkx.algorithms.components.condensation"><code>nx.condensation</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2968,7 +3013,7 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L131">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_attracting_component.html#networkx.algorithms.components.is_attracting_component"><code>nx.is_attracting_component</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L143">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_attracting_component.html#networkx.algorithms.components.is_attracting_component"><code>nx.is_attracting_component</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3032,7 +3077,7 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L95">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_semiconnected.html#networkx.algorithms.components.is_semiconnected"><code>nx.is_semiconnected</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L107">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_semiconnected.html#networkx.algorithms.components.is_semiconnected"><code>nx.is_semiconnected</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3053,7 +3098,7 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L25">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_strongly_connected.html#networkx.algorithms.components.is_strongly_connected"><code>nx.is_strongly_connected</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L26">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_strongly_connected.html#networkx.algorithms.components.is_strongly_connected"><code>nx.is_strongly_connected</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3120,7 +3165,7 @@ elsewhere.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L121">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.number_attracting_components.html#networkx.algorithms.components.number_attracting_components"><code>nx.number_attracting_components</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L133">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.number_attracting_components.html#networkx.algorithms.components.number_attracting_components"><code>nx.number_attracting_components</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3165,7 +3210,7 @@ by itself.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L40">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.number_strongly_connected_components.html#networkx.algorithms.components.number_strongly_connected_components"><code>nx.number_strongly_connected_components</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L41">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.number_strongly_connected_components.html#networkx.algorithms.components.number_strongly_connected_components"><code>nx.number_strongly_connected_components</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3218,7 +3263,7 @@ by itself.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L50">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.strongly_connected_components.html#networkx.algorithms.components.strongly_connected_components"><code>nx.strongly_connected_components</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L51">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.strongly_connected_components.html#networkx.algorithms.components.strongly_connected_components"><code>nx.strongly_connected_components</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3822,11 +3867,11 @@ done at the same time. If fewer tasks come out than went in, some wait for each 
 
     <div class="doc doc-contents first">
 
-        <p>Which nodes a path leads to from each node, as a boolean Matrix.</p>
-<p>In a directed graph, entry <code>[i, j]</code> is there when a path of one edge or more leads from i to
-j, and so <code>[i, i]</code> is when i is on a cycle. In an undirected graph, <code>[i, j]</code> is there when i
-and j are different nodes that a path joins. With <code>reflexive</code>, every <code>[i, i]</code> is there too.</p>
-<p>The result can have an entry for every pair of nodes.</p>
+        <p>The graph with an edge from each node to every node that a path leads to, without weights.</p>
+<p>In a directed graph, an edge goes from i to j when a path of one edge or more does, and so from
+i to i when i is on a cycle. In an undirected graph, an edge joins i and j when they are
+different nodes that a path joins. With <code>reflexive</code>, every node has an edge to itself too.</p>
+<p>The result can have an edge for every pair of nodes.</p>
 
 
     </div>
@@ -3847,14 +3892,14 @@ and j are different nodes that a path joins. With <code>reflexive</code>, every 
 
     <div class="doc doc-contents first">
 
-        <p>The fewest edges of a directed acyclic graph with the same paths, as a boolean Matrix.</p>
-<p>They are the edges whose ends no longer path joins. Raises Unbounded if the graph has a
-cycle.</p>
+        <p>The graph with the fewest edges that has the same paths as a directed acyclic graph.</p>
+<p>They are the edges whose ends no longer path joins, without their weights. Raises Unbounded if
+the graph has a cycle.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/transitive.py#L48">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.transitive_reduction.html#networkx.algorithms.dag.transitive_reduction"><code>nx.transitive_reduction</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/transitive.py#L49">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.transitive_reduction.html#networkx.algorithms.dag.transitive_reduction"><code>nx.transitive_reduction</code></a></p>
 <h2 id="moral-graphs">Moral graphs<a class="headerlink" href="#moral-graphs" title="Permanent link">&para;</a></h2>
 
 

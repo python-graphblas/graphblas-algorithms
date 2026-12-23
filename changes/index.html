@@ -1,4 +1,4 @@
-
+ 
 
 
 <!doctype html>
@@ -87,6 +87,22 @@
       </a>
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -1635,7 +1651,7 @@ needs a <code>ga.DiGraph</code>:</p>
 </tr>
 <tr>
 <td><code>undirected=True</code> in <code>ga.ego_graph</code></td>
-<td><code>direction="both"</code></td>
+<td><code>direction="both"</code>. By weight, the lighter of two edges counts</td>
 </tr>
 <tr>
 <td><code>is_weighted=</code>, in any function</td>
@@ -1666,6 +1682,22 @@ needs a <code>ga.DiGraph</code>:</p>
 <td>Gone. The result is always a new graph</td>
 </tr>
 <tr>
+<td><code>size=</code> in methods that make a Vector, such as <code>G.list_to_vector</code></td>
+<td>Gone. The size is <code>len(G)</code></td>
+</tr>
+<tr>
+<td><code>dtype=</code> and <code>name=</code> in <code>G.list_to_vector</code> and <code>G.set_to_vector</code></td>
+<td>Gone. For another type, <code>G.list_to_vector(nodes, values=1)</code></td>
+</tr>
+<tr>
+<td><code>mask=</code> in <code>G.vector_to_dict</code>, <code>values_are_keys=</code> in <code>G.vector_to_list</code></td>
+<td>Gone. <code>G.vector_to_nodemap</code> has both</td>
+</tr>
+<tr>
+<td><code>G.renumber_key_to_id</code></td>
+<td>Gone</td>
+</tr>
+<tr>
 <td>Options given by position, such as <code>ga.hits(G, 50)</code> or <code>ga.eigenvector_centrality(G, 50)</code></td>
 <td>By name: <code>max_iter=50</code></td>
 </tr>
@@ -1683,15 +1715,15 @@ needs a <code>ga.DiGraph</code>:</p>
 </tr>
 <tr>
 <td><code>ga.bellman_ford_path_lengths(G)</code>, <code>ga.floyd_warshall(G, is_weighted=True)</code></td>
-<td><code>ga.shortest_path_lengths(G)</code></td>
+<td><code>ga.distances(G)</code></td>
 </tr>
 <tr>
 <td><code>ga.all_pairs_shortest_path_length(G)</code>, <code>ga.floyd_warshall(G)</code></td>
-<td><code>ga.shortest_path_lengths(G, weighted=False)</code></td>
+<td><code>ga.distances(G, weighted=False)</code></td>
 </tr>
 <tr>
 <td><code>nodes=</code> in <code>ga.bellman_ford_path_lengths</code> and <code>ga.all_pairs_shortest_path_length</code></td>
-<td><code>sources=</code> in <code>ga.shortest_path_lengths</code></td>
+<td><code>sources=</code> in <code>ga.distances</code></td>
 </tr>
 <tr>
 <td><code>expand_output=</code> in the same two</td>
@@ -1707,11 +1739,15 @@ needs a <code>ga.DiGraph</code>:</p>
 </tr>
 <tr>
 <td><code>compute_predecessors=</code> and <code>permutation=</code> in <code>ga.floyd_warshall_predecessor_and_distance</code></td>
-<td>Gone. <code>ga.shortest_path_lengths</code> gives only the distances</td>
+<td>Gone. <code>ga.distances</code> gives only the distances</td>
 </tr>
 <tr>
 <td><code>G.matrix_to_dicts</code>, <code>G.matrix_to_vectornodemap</code></td>
 <td><code>G.matrix_to_nodenodemap</code></td>
+</tr>
+<tr>
+<td><code>G.vector_to_nodeset</code></td>
+<td><code>G.vector_to_set</code></td>
 </tr>
 <tr>
 <td><code>ga.PointlessConcept</code></td>
@@ -1723,9 +1759,9 @@ needs a <code>ga.DiGraph</code>:</p>
 <ul>
 <li><code>ga.Graph.from_networkx(G)</code> reads the edge attribute <code>"weight"</code>. It left the weights out unless you named
   them, and then <code>ga.pagerank</code> ignored them. To leave them out, give <code>weight=None</code>.</li>
-<li><code>ga.triangles</code>, <code>ga.single_triangle</code>, <code>ga.k_truss</code>, <code>ga.is_connected</code>, <code>ga.modularity_matrix</code>,
-  <code>ga.bethe_hessian_matrix</code> and others that are about undirected graphs raise <code>TypeError</code> for a <code>DiGraph</code>. They
-  gave a wrong answer, or a <code>KeyError</code>.</li>
+<li><code>ga.triangles</code>, <code>ga.single_triangle</code>, <code>ga.k_truss</code>, <code>ga.is_connected</code>, <code>ga.bethe_hessian_matrix</code> and others
+  that are about undirected graphs raise <code>TypeError</code> for a <code>DiGraph</code>. They gave a wrong answer, or a <code>KeyError</code>.</li>
+<li><code>ga.modularity_matrix</code> takes a <code>DiGraph</code> too, as <code>ga.directed_modularity_matrix</code> does. It gave a wrong answer.</li>
 <li><code>ga.laplacian_matrix</code>, <code>ga.normalized_laplacian_matrix</code>, <code>ga.modularity_matrix</code>,
   <code>ga.directed_modularity_matrix</code> and <code>ga.adjacency_matrix</code> use the weights of the graph. They counted edges
   unless asked. For counts, give <code>weighted=False</code>.</li>

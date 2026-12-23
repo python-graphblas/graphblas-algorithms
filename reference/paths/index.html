@@ -1,4 +1,4 @@
-
+ 
 
 
 <!doctype html>
@@ -87,6 +87,22 @@
       </a>
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -1199,7 +1215,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances.distance_from" class="md-nav__link">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances_alg.distance_from" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         distance_from
@@ -1210,10 +1226,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances.distance_to" class="md-nav__link">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances_alg.distance_to" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         distance_to
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances_alg.distances" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        distances
       </span>
     </span>
   </a>
@@ -1298,7 +1325,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances.shortest_path" class="md-nav__link">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances_alg.shortest_path" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         shortest_path
@@ -1309,21 +1336,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances.shortest_path_length" class="md-nav__link">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances_alg.shortest_path_length" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         shortest_path_length
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances.shortest_path_lengths" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        shortest_path_lengths
       </span>
     </span>
   </a>
@@ -1940,7 +1956,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances.distance_from" class="md-nav__link">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances_alg.distance_from" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         distance_from
@@ -1951,10 +1967,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances.distance_to" class="md-nav__link">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances_alg.distance_to" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         distance_to
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances_alg.distances" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        distances
       </span>
     </span>
   </a>
@@ -2039,7 +2066,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances.shortest_path" class="md-nav__link">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances_alg.shortest_path" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         shortest_path
@@ -2050,21 +2077,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances.shortest_path_length" class="md-nav__link">
+  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances_alg.shortest_path_length" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         shortest_path_length
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.shortest_paths.distances.shortest_path_lengths" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        shortest_path_lengths
       </span>
     </span>
   </a>
@@ -2590,11 +2606,11 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 <div class="doc doc-object doc-function">
 
 
-<h3 id="graphblas_algorithms.algorithms.shortest_paths.distances.distance_from" class="doc doc-heading">
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.distances_alg.distance_from" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">distance_from</span>
 
 
-<a href="#graphblas_algorithms.algorithms.shortest_paths.distances.distance_from" class="headerlink" title="Permanent link">&para;</a></h3>
+<a href="#graphblas_algorithms.algorithms.shortest_paths.distances_alg.distance_from" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">distance_from</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 
@@ -2697,17 +2713,17 @@ Other negative weights are fine.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances.py#L29">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances_alg.py#L29">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
 
 
-<h3 id="graphblas_algorithms.algorithms.shortest_paths.distances.distance_to" class="doc doc-heading">
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.distances_alg.distance_to" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">distance_to</span>
 
 
-<a href="#graphblas_algorithms.algorithms.shortest_paths.distances.distance_to" class="headerlink" title="Permanent link">&para;</a></h3>
+<a href="#graphblas_algorithms.algorithms.shortest_paths.distances_alg.distance_to" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">distance_to</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 
@@ -2722,7 +2738,130 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances.py#L77">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances_alg.py#L77">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.distances_alg.distances" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">distances</span>
+
+
+<a href="#graphblas_algorithms.algorithms.shortest_paths.distances_alg.distances" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">distances</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">targets</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How far it is from each of <code>sources</code> to each of <code>targets</code>, or to every node.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or Matrix)</code>)
+          –
+          <div class="doc-md-description">
+            <p>Paths follow the direction of the edges.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>sources</code></b>
+              (<code>list of labels or Vector</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The nodes to start from, in the order of the rows, and to go to, in the order of the
+columns; those of a Vector are in row order. By default it is all nodes. With <code>targets</code>,
+less memory is used, and less time if they are fewer than <code>sources</code>, or near to them in a
+large graph.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>targets</code></b>
+              (<code>list of labels or Vector</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The nodes to start from, in the order of the rows, and to go to, in the order of the
+columns; those of a Vector are in row order. By default it is all nodes. With <code>targets</code>,
+less memory is used, and less time if they are fewer than <code>sources</code>, or near to them in a
+large graph.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer
+link, pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>cutoff</code></b>
+              (<code>number</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Leave out the lengths greater than this. Without it, a connected graph fills the matrix:
+<code>n**2</code> lengths if neither <code>sources</code> nor <code>targets</code> is given.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>dtype</code></b>
+              (<code>optional</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>An integer or float type for the lengths; by default as for <code>distance_from</code>. A small one
+takes less memory. A float type is also what the weights are added in, and never raises
+OverflowError. An integer type cuts off the fractions of the lengths, and raises
+OverflowError for a length out of its range.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code>Matrix</code>
+          –
+          <div class="doc-md-description">
+            <p>A row for each source and a column for each target, and no entry where there is no path.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>What <code>distance_from</code> says of negative, NaN and large weights holds here too.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>How many minutes is it from home to each place? Row 0 is for the first of the sources:</p>
+    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">minutes</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"home"</span><span class="p">,</span> <span class="s2">"home"</span><span class="p">,</span> <span class="s2">"park"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"lake"</span><span class="p">,</span> <span class="s2">"park"</span><span class="p">,</span> <span class="s2">"lake"</span><span class="p">],</span> <span class="p">[</span><span class="mi">9</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">roads</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">minutes</span><span class="p">)</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">lengths</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">distances</span><span class="p">(</span><span class="n">roads</span><span class="p">,</span> <span class="p">[</span><span class="s2">"home"</span><span class="p">,</span> <span class="s2">"lake"</span><span class="p">])</span>
+</span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">roads</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">lengths</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:])</span>
+</span><span id="__span-0-6"><span class="go">{'home': 0, 'lake': 5, 'park': 2}</span>
+</span></code></pre></div>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances_alg.py#L103">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2739,7 +2878,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
     <div class="doc doc-contents first">
 
         <p>The last step of a shortest path between every pair of nodes, and how long the path is.</p>
-<p><code>distance</code> is what <code>shortest_path_lengths(G, weighted=weighted)</code> returns. <code>predecessor</code> has the
+<p><code>distance</code> is what <code>distances(G, weighted=weighted)</code> returns. <code>predecessor</code> has the
 row number of the node before <code>v</code> on a shortest path from <code>u</code> in row <code>u</code> and column <code>v</code>, and
 <code>G.matrix_to_nodenodemap(predecessor, values_are_keys=True)</code> gives the labels. As in NetworkX,
 the one for <code>u</code> and <code>u</code> is <code>u</code> itself if there is a self-loop, and missing otherwise.</p>
@@ -2953,11 +3092,11 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 <div class="doc doc-object doc-function">
 
 
-<h3 id="graphblas_algorithms.algorithms.shortest_paths.distances.shortest_path" class="doc doc-heading">
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.distances_alg.shortest_path" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">shortest_path</span>
 
 
-<a href="#graphblas_algorithms.algorithms.shortest_paths.distances.shortest_path" class="headerlink" title="Permanent link">&para;</a></h3>
+<a href="#graphblas_algorithms.algorithms.shortest_paths.distances_alg.shortest_path" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">shortest_path</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">heuristic</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 
@@ -2986,17 +3125,17 @@ two are not far apart. If it is ever more than the length, the path may not be t
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances.py#L197">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.shortest_path.html#networkx.algorithms.shortest_paths.generic.shortest_path"><code>nx.shortest_path</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances_alg.py#L197">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.shortest_path.html#networkx.algorithms.shortest_paths.generic.shortest_path"><code>nx.shortest_path</code></a></p>
 
 
 <div class="doc doc-object doc-function">
 
 
-<h3 id="graphblas_algorithms.algorithms.shortest_paths.distances.shortest_path_length" class="doc doc-heading">
+<h3 id="graphblas_algorithms.algorithms.shortest_paths.distances_alg.shortest_path_length" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">shortest_path_length</span>
 
 
-<a href="#graphblas_algorithms.algorithms.shortest_paths.distances.shortest_path_length" class="headerlink" title="Permanent link">&para;</a></h3>
+<a href="#graphblas_algorithms.algorithms.shortest_paths.distances_alg.shortest_path_length" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">shortest_path_length</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
 
@@ -3010,130 +3149,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances.py#L173">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.shortest_path_length.html#networkx.algorithms.shortest_paths.generic.shortest_path_length"><code>nx.shortest_path_length</code></a></p>
-
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="graphblas_algorithms.algorithms.shortest_paths.distances.shortest_path_lengths" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">shortest_path_lengths</span>
-
-
-<a href="#graphblas_algorithms.algorithms.shortest_paths.distances.shortest_path_lengths" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">shortest_path_lengths</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">targets</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents first">
-
-        <p>How far it is from each of <code>sources</code> to each of <code>targets</code>, or to every node.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <ul>
-        <li class="doc-section-item field-body">
-            <b><code>G</code></b>
-              (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or Matrix)</code>)
-          –
-          <div class="doc-md-description">
-            <p>Paths follow the direction of the edges.</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>sources</code></b>
-              (<code>list of labels or Vector</code>, default:
-                  <code>None</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>The nodes to start from, in the order of the rows, and to go to, in the order of the
-columns; those of a Vector are in row order. By default it is all nodes. With <code>targets</code>,
-less memory is used, and less time if they are fewer than <code>sources</code>, or near to them in a
-large graph.</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>targets</code></b>
-              (<code>list of labels or Vector</code>, default:
-                  <code>None</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>The nodes to start from, in the order of the rows, and to go to, in the order of the
-columns; those of a Vector are in row order. By default it is all nodes. With <code>targets</code>,
-less memory is used, and less time if they are fewer than <code>sources</code>, or near to them in a
-large graph.</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>weighted</code></b>
-              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
-                  <code>True</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer
-link, pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>cutoff</code></b>
-              (<code>number</code>, default:
-                  <code>None</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>Leave out the lengths greater than this. Without it, a connected graph fills the matrix:
-<code>n**2</code> lengths if neither <code>sources</code> nor <code>targets</code> is given.</p>
-          </div>
-        </li>
-        <li class="doc-section-item field-body">
-            <b><code>dtype</code></b>
-              (<code>optional</code>, default:
-                  <code>None</code>
-)
-          –
-          <div class="doc-md-description">
-            <p>An integer or float type for the lengths; by default as for <code>distance_from</code>. A small one
-takes less memory. A float type is also what the weights are added in, and never raises
-OverflowError. An integer type cuts off the fractions of the lengths, and raises
-OverflowError for a length out of its range.</p>
-          </div>
-        </li>
-    </ul>
-
-
-<p><span class="doc-section-title">Returns:</span></p>
-    <ul>
-        <li class="doc-section-item field-body">
-              <code>Matrix</code>
-          –
-          <div class="doc-md-description">
-            <p>A row for each source and a column for each target, and no entry where there is no path.</p>
-          </div>
-        </li>
-    </ul>
-
-
-<details class="note" open>
-  <summary>Notes</summary>
-  <p>What <code>distance_from</code> says of negative, NaN and large weights holds here too.</p>
-</details>
-
-<p><span class="doc-section-title">Examples:</span></p>
-    <p>How many minutes is it from home to each place? Row 0 is for the first of the sources:</p>
-    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
-</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">minutes</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"home"</span><span class="p">,</span> <span class="s2">"home"</span><span class="p">,</span> <span class="s2">"park"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"lake"</span><span class="p">,</span> <span class="s2">"park"</span><span class="p">,</span> <span class="s2">"lake"</span><span class="p">],</span> <span class="p">[</span><span class="mi">9</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
-</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">roads</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">minutes</span><span class="p">)</span>
-</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">lengths</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">shortest_path_lengths</span><span class="p">(</span><span class="n">roads</span><span class="p">,</span> <span class="p">[</span><span class="s2">"home"</span><span class="p">,</span> <span class="s2">"lake"</span><span class="p">])</span>
-</span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">roads</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">lengths</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:])</span>
-</span><span id="__span-0-6"><span class="go">{'home': 0, 'lake': 5, 'park': 2}</span>
-</span></code></pre></div>
-
-
-    </div>
-
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances.py#L103">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/distances_alg.py#L173">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.shortest_path_length.html#networkx.algorithms.shortest_paths.generic.shortest_path_length"><code>nx.shortest_path_length</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3402,7 +3418,9 @@ with Dinic's algorithm.</p>
           <div class="doc-md-description">
             <p>A weight is the capacity of its edge: an integer, or inf for no limit. An edge of an
 undirected graph can carry that much in either direction. Without weights each edge
-carries 1. An edge whose weight is negative or NaN carries nothing.</p>
+carries 1. An edge whose weight is negative or NaN carries nothing. For the capacities of a
+NetworkX graph, call <code>ga.DiGraph.from_networkx(G, weight="capacity")</code>. An edge without one
+gets 1 there, but NetworkX takes it for no limit: set those to inf first.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -3468,7 +3486,8 @@ to scale them.</p>
   <summary>Notes</summary>
   <p>The time depends on how much flows how far, more than on the size of the graph. Between two
 nodes of a graph with a million edges it was 0.2 seconds if the edges are random, and 3 in a
-road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds.</p>
+road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds. A
+path of 32,000 nodes that each have an edge to <code>target</code> took 28 seconds.</p>
 </details>
 
 <p><span class="doc-section-title">Examples:</span></p>
@@ -3505,7 +3524,8 @@ same ends are one pipe, so for pipes side by side say <code>dup_op=gb.binary.plu
     <div class="doc doc-contents first">
 
         <p>The least capacity to take away so that nothing flows from <code>source</code> to <code>target</code>.</p>
-<p><code>G</code> and the errors are as for <code>maximum_flow</code>, and so is <code>value</code>.</p>
+<p><code>G</code>, <code>value</code> and the errors are as for <code>maximum_flow</code>. So are the edges without a capacity in a
+NetworkX graph: set them to inf first.</p>
 
 
 <p><span class="doc-section-title">Returns:</span></p>
@@ -3518,11 +3538,11 @@ same ends are one pipe, so for pipes side by side say <code>dup_op=gb.binary.plu
           </div>
         </li>
         <li class="doc-section-item field-body">
-<b><code>source_side</code></b> (              <code>set of labels</code>
+<b><code>source_side</code></b> (              <code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>
 )          –
           <div class="doc-md-description">
-            <p>The edges to cut are those from these nodes to the others, which
-<code>edge_boundary(G, G.list_to_vector(source_side))</code> gives. Where several cuts are as small,
+            <p>True for each node on the side of <code>source</code>. The edges to cut are those from these nodes to
+the others, which <code>edge_boundary(G, source_side)</code> gives. Where several cuts are as small,
 this is the one that leaves the fewest nodes on the side of <code>target</code>.</p>
           </div>
         </li>
@@ -3531,7 +3551,7 @@ this is the one that leaves the fewest nodes on the side of <code>target</code>.
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/flow.py#L84">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.flow.minimum_cut.html#networkx.algorithms.flow.minimum_cut"><code>nx.minimum_cut</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/flow.py#L87">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.flow.minimum_cut.html#networkx.algorithms.flow.minimum_cut"><code>nx.minimum_cut</code></a></p>
 <h2 id="effective-resistance">Effective resistance<a class="headerlink" href="#effective-resistance" title="Permanent link">&para;</a></h2>
 
 
@@ -3832,7 +3852,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L75">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.gutman_index.html#networkx.algorithms.wiener.gutman_index"><code>nx.gutman_index</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L76">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.gutman_index.html#networkx.algorithms.wiener.gutman_index"><code>nx.gutman_index</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3856,7 +3876,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L41">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.hyper_wiener_index.html#networkx.algorithms.wiener.hyper_wiener_index"><code>nx.hyper_wiener_index</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L42">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.hyper_wiener_index.html#networkx.algorithms.wiener.hyper_wiener_index"><code>nx.hyper_wiener_index</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3881,7 +3901,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L58">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.schultz_index.html#networkx.algorithms.wiener.schultz_index"><code>nx.schultz_index</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L59">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.schultz_index.html#networkx.algorithms.wiener.schultz_index"><code>nx.schultz_index</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3906,7 +3926,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L15">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.wiener_index.html#networkx.algorithms.wiener.wiener_index"><code>nx.wiener_index</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L16">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.wiener_index.html#networkx.algorithms.wiener.wiener_index"><code>nx.wiener_index</code></a></p>
 <h2 id="simple-paths">Simple paths<a class="headerlink" href="#simple-paths" title="Permanent link">&para;</a></h2>
 
 
@@ -3926,7 +3946,8 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
         <p>Yield each path from <code>source</code> to one of <code>targets</code> that visits no node twice.</p>
 <p>A path is a list of labels. It can go through one target to another, and is <code>[source]</code> alone
 if <code>source</code> is a target. There can be very many: in a complete graph of 12 nodes, 10 million
-between any two.</p>
+between any two. But they come one by one, and how long the next one takes depends on the size
+of the graph, not on the number of ways into its dead ends.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -3979,7 +4000,7 @@ between any two.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/simple_paths.py#L48">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.simple_paths.all_simple_paths.html#networkx.algorithms.simple_paths.all_simple_paths"><code>nx.all_simple_paths</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/simple_paths.py#L49">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.simple_paths.all_simple_paths.html#networkx.algorithms.simple_paths.all_simple_paths"><code>nx.all_simple_paths</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4001,7 +4022,7 @@ between any two.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/simple_paths.py#L17">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.simple_paths.is_simple_path.html#networkx.algorithms.simple_paths.is_simple_path"><code>nx.is_simple_path</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/simple_paths.py#L18">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.simple_paths.is_simple_path.html#networkx.algorithms.simple_paths.is_simple_path"><code>nx.is_simple_path</code></a></p>
 <h2 id="walks">Walks<a class="headerlink" href="#walks" title="Permanent link">&para;</a></h2>
 
 

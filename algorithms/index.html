@@ -1,4 +1,4 @@
-
+ 
 
 
 <!doctype html>
@@ -87,6 +87,22 @@
       </a>
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -2676,7 +2692,7 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.classes.function.get_edge_attributes.html#networkx.classes.function.get_edge_attributes"><code>nx.get_edge_attributes</code></a></td>
 <td></td>
-<td>Edge data, if any, must be one numeric attribute, present on every edge.</td>
+<td>The attribute must be a number. Edges without it need a <code>default</code>.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.classes.function.get_node_attributes.html#networkx.classes.function.get_node_attributes"><code>nx.get_node_attributes</code></a></td>
@@ -2696,7 +2712,7 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.classes.function.is_weighted.html#networkx.classes.function.is_weighted"><code>nx.is_weighted</code></a></td>
 <td></td>
-<td>Edge data, if any, must be one numeric attribute, present on every edge.</td>
+<td></td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.classes.function.number_of_selfloops.html#networkx.classes.function.number_of_selfloops"><code>nx.number_of_selfloops</code></a></td>
@@ -2763,7 +2779,7 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.projection.generic_weighted_projected_graph.html#networkx.algorithms.bipartite.projection.generic_weighted_projected_graph"><code>nx.bipartite.generic_weighted_projected_graph</code></a></td>
 <td></td>
-<td><code>weight_function</code> is not supported. Edge data, if any, must be one numeric attribute, present on every edge.</td>
+<td><code>weight_function</code> is not supported.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.basic.is_bipartite_node_set.html#networkx.algorithms.bipartite.basic.is_bipartite_node_set"><code>nx.bipartite.is_bipartite_node_set</code></a></td>
@@ -2878,7 +2894,7 @@ something that is not supported depends on
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.betweenness_centrality_subset.html#networkx.algorithms.centrality.betweenness_centrality_subset"><code>nx.betweenness_centrality_subset</code></a></td>
-<td><a class="autorefs autorefs-internal" title="betweenness_centrality_subset" href="../reference/centrality/#graphblas_algorithms.algorithms.centrality.betweenness_subset.betweenness_centrality_subset">API</a></td>
+<td></td>
 <td>With <code>weight</code>, every cycle needs a positive total weight, so an undirected graph needs positive weights. With negative weights, values may differ from NetworkX's.<br><code>chunksize</code>: How many nodes to process at once: a count, or a memory size such as <code>"1 GiB"</code>. Smaller values use less memory. <code>None</code> means all nodes. Default <code>"256 MiB"</code>.</td>
 </tr>
 <tr>
@@ -2898,7 +2914,7 @@ something that is not supported depends on
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality_subset.html#networkx.algorithms.centrality.edge_betweenness_centrality_subset"><code>nx.edge_betweenness_centrality_subset</code></a></td>
-<td><a class="autorefs autorefs-internal" title="edge_betweenness_centrality_subset" href="../reference/centrality/#graphblas_algorithms.algorithms.centrality.betweenness_subset.edge_betweenness_centrality_subset">API</a></td>
+<td></td>
 <td>With <code>weight</code>, every cycle needs a positive total weight, so an undirected graph needs positive weights. Values may differ from NetworkX's, which are not always the edge's share of the shortest paths.<br><code>chunksize</code>: How many nodes to process at once: a count, or a memory size such as <code>"1 GiB"</code>. Smaller values use less memory. <code>None</code> means all nodes. Default <code>"256 MiB"</code>.</td>
 </tr>
 <tr>
@@ -3705,22 +3721,22 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.flow.maximum_flow.html#networkx.algorithms.flow.maximum_flow"><code>nx.maximum_flow</code></a></td>
 <td><a class="autorefs autorefs-internal" title="maximum_flow" href="../reference/paths/#graphblas_algorithms.algorithms.flow.maximum_flow">API</a></td>
-<td>Every edge needs a capacity, which must be an integer or inf. Among several maximum flows, the one returned may differ from NetworkX's.</td>
+<td>Capacities must be integers or inf. Among several maximum flows, the one returned may differ from NetworkX's.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.flow.maximum_flow_value.html#networkx.algorithms.flow.maximum_flow_value"><code>nx.maximum_flow_value</code></a></td>
 <td></td>
-<td>Every edge needs a capacity, which must be an integer or inf.</td>
+<td>Capacities must be integers or inf.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.flow.minimum_cut.html#networkx.algorithms.flow.minimum_cut"><code>nx.minimum_cut</code></a></td>
 <td><a class="autorefs autorefs-internal" title="minimum_cut" href="../reference/paths/#graphblas_algorithms.algorithms.flow.minimum_cut">API</a></td>
-<td>Every edge needs a capacity, which must be an integer or inf.</td>
+<td>Capacities must be integers or inf.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.flow.minimum_cut_value.html#networkx.algorithms.flow.minimum_cut_value"><code>nx.minimum_cut_value</code></a></td>
 <td></td>
-<td>Every edge needs a capacity, which must be an integer or inf.</td>
+<td>Capacities must be integers or inf.</td>
 </tr>
 </tbody>
 </table>
@@ -4524,12 +4540,12 @@ something that is not supported depends on
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.shortest_path.html#networkx.algorithms.shortest_paths.generic.shortest_path"><code>nx.shortest_path</code></a></td>
-<td><a class="autorefs autorefs-internal" title="shortest_path" href="../reference/paths/#graphblas_algorithms.algorithms.shortest_paths.distances.shortest_path">API</a></td>
+<td><a class="autorefs autorefs-internal" title="shortest_path" href="../reference/paths/#graphblas_algorithms.algorithms.shortest_paths.distances_alg.shortest_path">API</a></td>
 <td>Negative weights are supported only in directed graphs without negative cycles. Among several shortest paths, the one returned may differ from NetworkX's.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.shortest_path_length.html#networkx.algorithms.shortest_paths.generic.shortest_path_length"><code>nx.shortest_path_length</code></a></td>
-<td><a class="autorefs autorefs-internal" title="shortest_path_length" href="../reference/paths/#graphblas_algorithms.algorithms.shortest_paths.distances.shortest_path_length">API</a></td>
+<td><a class="autorefs autorefs-internal" title="shortest_path_length" href="../reference/paths/#graphblas_algorithms.algorithms.shortest_paths.distances_alg.shortest_path_length">API</a></td>
 <td>Negative weights are supported only in directed graphs without negative cycles.</td>
 </tr>
 <tr>

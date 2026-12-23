@@ -1,4 +1,4 @@
-
+ 
 
 
 <!doctype html>
@@ -87,6 +87,22 @@
       </a>
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -1730,7 +1746,7 @@ value, and EmptyGraphError is raised.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L64">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.bethe_hessian_spectrum.html#networkx.linalg.spectrum.bethe_hessian_spectrum"><code>nx.bethe_hessian_spectrum</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L63">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.bethe_hessian_spectrum.html#networkx.linalg.spectrum.bethe_hessian_spectrum"><code>nx.bethe_hessian_spectrum</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1746,18 +1762,12 @@ value, and EmptyGraphError is raised.</p>
 
     <div class="doc doc-contents first">
 
-        <p>How many more edges go from each node to each other than their degrees make likely.</p>
-<p>Entry <code>[i, j]</code> is <code>A[i, j] - k_out[i] * k_in[j] / k_out.sum()</code>, where <code>A</code> is the
-<code>adjacency_matrix</code> for the same arguments, <code>k_out</code> holds the sum of each row and <code>k_in</code> of each
-column: a node's sums of weights, or its degrees if not <code>weighted</code>.</p>
-<p>The result is a float Matrix with an entry wherever <code>i</code> has outgoing edges and <code>j</code> incoming
-ones, and a missing entry is 0. Without edges, or if <code>k_out</code> adds up to 0, it is as for
-<code>modularity_matrix</code>.</p>
+        <p>What <code>modularity_matrix</code> gives, which takes directed graphs too.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/modularitymatrix.py#L42">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.modularitymatrix.directed_modularity_matrix.html#networkx.linalg.modularitymatrix.directed_modularity_matrix"><code>nx.directed_modularity_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/modularitymatrix.py#L41">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.modularitymatrix.directed_modularity_matrix.html#networkx.linalg.modularitymatrix.directed_modularity_matrix"><code>nx.directed_modularity_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1777,11 +1787,12 @@ ones, and a missing entry is 0. Without edges, or if <code>k_out</code> adds up 
 <p><code>A</code> is the <code>adjacency_matrix</code> for the same arguments, so the sums are of weights, or out-degrees
 if not <code>weighted</code>, and edges to nodes that are not among <code>nodes</code> do not count. A missing entry
 is 0. The type is INT64 if the weights are integers, and otherwise FP64, or FC64 if complex.</p>
+<p>Raises OverflowError if the absolute values of the integers in a row add up to about 2**63.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/laplacianmatrix.py#L27">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.laplacian_matrix.html#networkx.linalg.laplacianmatrix.laplacian_matrix"><code>nx.laplacian_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/laplacianmatrix.py#L23">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.laplacian_matrix.html#networkx.linalg.laplacianmatrix.laplacian_matrix"><code>nx.laplacian_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1821,18 +1832,20 @@ directed graph these are not the eigenvalues of its Laplacian. The cost is that 
 
     <div class="doc doc-contents first">
 
-        <p>How many more edges join each two nodes than their degrees make likely.</p>
-<p>Entry <code>[i, j]</code> is <code>A[i, j] - k[i] * k[j] / k.sum()</code>, where <code>A</code> is the <code>adjacency_matrix</code> for the
-same arguments and <code>k</code> holds the sum of each of its rows: a node's sum of weights, or its degree
-if not <code>weighted</code>. The graph is an undirected one.</p>
-<p>The result is a float Matrix with an entry for every two nodes that have edges, about <code>n**2</code> in
-all, and a missing entry is 0. It is empty if there are no edges. If there are, but <code>k</code> adds up
-to 0, all is infinite or NaN.</p>
+        <p>How many more edges go from each node to each other than their degrees make likely.</p>
+<p>Entry <code>[i, j]</code> is <code>A[i, j] - k_out[i] * k_in[j] / k_out.sum()</code>, where <code>A</code> is the
+<code>adjacency_matrix</code> for the same arguments, <code>k_out</code> holds the sum of each row and <code>k_in</code> of each
+column: a node's sums of weights, or its degrees if not <code>weighted</code>. In an undirected graph the
+two are the same.</p>
+<p>The result is a float Matrix with an entry wherever <code>i</code> has outgoing edges and <code>j</code> incoming
+ones, in an undirected graph for every two nodes that have edges: up to <code>n**2</code> in all. A missing
+entry is 0. It is empty if there are no edges. If there are, but <code>k_out</code> adds up to 0, all is
+infinite or NaN.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/modularitymatrix.py#L25">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.modularitymatrix.modularity_matrix.html#networkx.linalg.modularitymatrix.modularity_matrix"><code>nx.modularity_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/modularitymatrix.py#L10">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.modularitymatrix.modularity_matrix.html#networkx.linalg.modularitymatrix.modularity_matrix"><code>nx.modularity_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1848,14 +1861,14 @@ to 0, all is infinite or NaN.</p>
 
     <div class="doc doc-contents first">
 
-        <p>The eigenvalues of the modularity matrix, a NumPy array of complex numbers in no set order.</p>
-<p>A directed graph takes <code>directed_modularity_matrix</code>. SciPy raises ValueError where the matrix
-is not finite. The cost is that of <code>adjacency_spectrum</code>.</p>
+        <p>The eigenvalues of <code>modularity_matrix</code>, a NumPy array of complex numbers in no set order.</p>
+<p>SciPy raises ValueError where the matrix is not finite. The cost is that of
+<code>adjacency_spectrum</code>.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L53">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.modularity_spectrum.html#networkx.linalg.spectrum.modularity_spectrum"><code>nx.modularity_spectrum</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L54">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.modularity_spectrum.html#networkx.linalg.spectrum.modularity_spectrum"><code>nx.modularity_spectrum</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1878,7 +1891,7 @@ column of a node whose degree is 0 are empty. The arguments are those of <code>l
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/laplacianmatrix.py#L38">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.normalized_laplacian_matrix.html#networkx.linalg.laplacianmatrix.normalized_laplacian_matrix"><code>nx.normalized_laplacian_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/laplacianmatrix.py#L46">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.normalized_laplacian_matrix.html#networkx.linalg.laplacianmatrix.normalized_laplacian_matrix"><code>nx.normalized_laplacian_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1901,7 +1914,7 @@ column of a node whose degree is 0 are empty. The arguments are those of <code>l
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L44">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.normalized_laplacian_spectrum.html#networkx.linalg.spectrum.normalized_laplacian_spectrum"><code>nx.normalized_laplacian_spectrum</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L45">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.normalized_laplacian_spectrum.html#networkx.linalg.spectrum.normalized_laplacian_spectrum"><code>nx.normalized_laplacian_spectrum</code></a></p>
 
 
 

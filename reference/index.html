@@ -1,4 +1,4 @@
-
+ 
 
 
 <!doctype html>
@@ -87,6 +87,22 @@
       </a>
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -1331,8 +1347,8 @@ missing means there is no value for that node or pair. For pairs that you name, 
 </thead>
 <tbody>
 <tr>
-<td><a href="centrality/#link-analysis"><code>ga.personalized_pagerank</code>, <code>ga.personalized_pagerank_push</code></a></td>
-<td>The PageRank around each of many seeds; <code>_push</code> is approximate</td>
+<td><a href="centrality/#link-analysis"><code>ga.personalized_pagerank</code>, <code>ga.approximate_personalized_pagerank</code></a></td>
+<td>The PageRank around each of many seeds, exact or approximate</td>
 </tr>
 <tr>
 <td><a href="links/#similar-nodes"><code>ga.node_similarity</code></a></td>

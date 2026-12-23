@@ -1,4 +1,4 @@
-
+ 
 
 
 <!doctype html>
@@ -87,6 +87,22 @@
       </a>
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -1507,7 +1523,9 @@ second each can carry, its capacity. Water runs one way in a <code>ga.DiGraph</c
 </tr>
 </tbody>
 </table>
-<p>Here <code>inside</code> is the set of nodes on one side, such as <code>pipes.list_to_vector(["spring", "mill"])</code>.</p>
+<p>Here <code>inside</code> is the set of nodes on one side, such as <code>pipes.list_to_vector(["spring", "mill"])</code>. In a <code>ga.DiGraph</code>,
+<code>ga.cut_size</code> adds up what crosses in both directions. For what leaves <code>inside</code> only, use
+<code>ga.edge_boundary(pipes, inside, weighted=True).reduce_scalar().get()</code>.</p>
 <h2 id="how-much-gets-through">How much gets through<a class="headerlink" href="#how-much-gets-through" title="Permanent link">&para;</a></h2>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-1-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">value</span><span class="p">,</span> <span class="n">flow</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">maximum_flow</span><span class="p">(</span><span class="n">pipes</span><span class="p">,</span> <span class="s2">"spring"</span><span class="p">,</span> <span class="s2">"town"</span><span class="p">)</span>
 </span><span id="__span-1-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">value</span>
@@ -1524,12 +1542,12 @@ second each can carry, its capacity. Water runs one way in a <code>ga.DiGraph</c
 two of 9 count as one of 9. In a <code>ga.Graph</code>, list each pipe from one end only, or that adds it up twice. A pipe whose
 capacity is NaN carries nothing.</p>
 <h2 id="what-holds-it-back">What holds it back<a class="headerlink" href="#what-holds-it-back" title="Permanent link">&para;</a></h2>
-<p><code>ga.minimum_cut</code> splits the nodes in two, and names those on the side of the spring. The pipes from there to the
+<p><code>ga.minimum_cut</code> splits the nodes in two, and gives those on the side of the spring. The pipes from there to the
 other side are full. For more water at least one of them must be wider, and closing them all cuts the town off:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-2-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">value</span><span class="p">,</span> <span class="n">side</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">minimum_cut</span><span class="p">(</span><span class="n">pipes</span><span class="p">,</span> <span class="s2">"spring"</span><span class="p">,</span> <span class="s2">"town"</span><span class="p">)</span>
-</span><span id="__span-2-2"><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">side</span><span class="p">)</span>
+</span><span id="__span-2-2"><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">pipes</span><span class="o">.</span><span class="n">vector_to_set</span><span class="p">(</span><span class="n">side</span><span class="p">))</span>
 </span><span id="__span-2-3"><span class="go">['mill', 'spring']</span>
-</span><span id="__span-2-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">cut</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">edge_boundary</span><span class="p">(</span><span class="n">pipes</span><span class="p">,</span> <span class="n">pipes</span><span class="o">.</span><span class="n">list_to_vector</span><span class="p">(</span><span class="n">side</span><span class="p">),</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-2-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">cut</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">edge_boundary</span><span class="p">(</span><span class="n">pipes</span><span class="p">,</span> <span class="n">side</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span><span id="__span-2-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">pipes</span><span class="o">.</span><span class="n">matrix_to_nodenodemap</span><span class="p">(</span><span class="n">cut</span><span class="p">)</span>
 </span><span id="__span-2-6"><span class="go">{'spring': {'farm': 4}, 'mill': {'farm': 3, 'town': 5}}</span>
 </span></code></pre></div>
@@ -1539,9 +1557,11 @@ one nearest to the spring, as the nodes on the side of the town, ask
 the two cuts differ, start with a pipe that is in both.</p>
 <h2 id="from-several-springs-or-to-several-towns">From several springs, or to several towns<a class="headerlink" href="#from-several-springs-or-to-several-towns" title="Permanent link">&para;</a></h2>
 <p>Add a node that feeds all the springs, or one that all the towns lead to. <code>np.inf</code> is a pipe without a limit:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">more</span> <span class="o">=</span> <span class="n">pipes</span><span class="o">.</span><span class="n">with_edges</span><span class="p">([</span><span class="s2">"rain"</span><span class="p">,</span> <span class="s2">"rain"</span><span class="p">,</span> <span class="s2">"well"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"spring"</span><span class="p">,</span> <span class="s2">"well"</span><span class="p">,</span> <span class="s2">"farm"</span><span class="p">],</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="mi">5</span><span class="p">])</span>
-</span><span id="__span-3-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">maximum_flow</span><span class="p">(</span><span class="n">more</span><span class="p">,</span> <span class="s2">"rain"</span><span class="p">,</span> <span class="s2">"town"</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
-</span><span id="__span-3-3"><span class="go">14</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">start</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"rain"</span><span class="p">,</span> <span class="s2">"rain"</span><span class="p">,</span> <span class="s2">"well"</span><span class="p">]</span>
+</span><span id="__span-3-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">end</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"spring"</span><span class="p">,</span> <span class="s2">"well"</span><span class="p">,</span> <span class="s2">"farm"</span><span class="p">]</span>
+</span><span id="__span-3-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">more</span> <span class="o">=</span> <span class="n">pipes</span><span class="o">.</span><span class="n">with_edges</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="mi">5</span><span class="p">])</span>
+</span><span id="__span-3-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">maximum_flow</span><span class="p">(</span><span class="n">more</span><span class="p">,</span> <span class="s2">"rain"</span><span class="p">,</span> <span class="s2">"town"</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
+</span><span id="__span-3-5"><span class="go">14</span>
 </span></code></pre></div>
 <h2 id="how-many-links-must-fail">How many links must fail<a class="headerlink" href="#how-many-links-must-fail" title="Permanent link">&para;</a></h2>
 <p>In a graph without weights every edge carries 1. So the flow is how many ways there are that share no edge, and
@@ -1563,6 +1583,7 @@ divide the answer by as much:</p>
 <h2 id="in-a-large-graph">In a large graph<a class="headerlink" href="#in-a-large-graph" title="Permanent link">&para;</a></h2>
 <p>The time grows with the amount of flow and the length of its paths, more than with the size of the graph.
 <a href="../performance/#what-a-call-costs">Performance</a> has times.</p>
+<p>Another question? See <a href="../library/#what-do-you-want-to-know">What do you want to know?</a></p>
 
 
 

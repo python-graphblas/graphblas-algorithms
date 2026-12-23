@@ -1,4 +1,4 @@
-
+ 
 
 
 <!doctype html>
@@ -87,6 +87,22 @@
       </a>
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -1574,7 +1590,7 @@ nearest products:</p>
 </span></code></pre></div>
 <p>A score of 0 is for a product that nothing connects to the buyer, so the last line leaves it out.</p>
 <p>The result has a row for each buyer that you ask for, with a number for every node, so ask for a thousand or so at
-a time. <code>ga.personalized_pagerank_push(G, some_buyers)</code> takes less time and memory, and finds most of the same
+a time. <code>ga.approximate_personalized_pagerank(G, some_buyers)</code> takes less time and memory, and finds most of the same
 products. A smaller <code>epsilon</code> finds more: with <code>epsilon=1e-7</code> it was still three times as fast, and found 99% of the
 ten best.</p>
 <h2 id="more">More<a class="headerlink" href="#more" title="Permanent link">&para;</a></h2>
@@ -1582,6 +1598,7 @@ ten best.</p>
 <li><a href="../reference/links/#similar-nodes">Similar nodes</a> has the other ways to compare.</li>
 <li><a href="../reference/bipartite/">Bipartite graphs</a> has what else there is for a graph with two sides.</li>
 <li><code>G</code> works in NetworkX too: <code>nx.bipartite.density(G, nodes)</code>.</li>
+<li>Another question? See <a href="../library/#what-do-you-want-to-know">What do you want to know?</a></li>
 </ul>
 
 

@@ -1,4 +1,4 @@
-
+ 
 
 
 <!doctype html>
@@ -87,6 +87,22 @@
       </a>
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -1534,7 +1550,7 @@ minutes each takes. If some of yours go one way, see <a href="#one-way-roads">On
 </tr>
 <tr>
 <td>A table of distances, from some places to others</td>
-<td><code>ga.shortest_path_lengths(roads, sources, targets)</code></td>
+<td><code>ga.distances(roads, sources, targets)</code></td>
 </tr>
 <tr>
 <td>Which of several places is the nearest, for every place</td>
@@ -1553,7 +1569,7 @@ minutes each takes. If some of yours go one way, see <a href="#one-way-roads">On
 <td><code>ga.has_path</code>, <code>ga.descendants</code></td>
 </tr>
 <tr>
-<td>Which roads cut others off if closed, and which places</td>
+<td>Which roads cut others off if closed (bridges), and which places</td>
 <td><code>roads.matrix_to_nodenodemap(ga.bridges(roads))</code>, <code>ga.articulation_points</code></td>
 </tr>
 <tr>
@@ -1562,7 +1578,8 @@ minutes each takes. If some of yours go one way, see <a href="#one-way-roads">On
 </tr>
 </tbody>
 </table>
-<p>All but the last three rows take <code>weighted=False</code>, to count roads instead of minutes.</p>
+<p>All but the last three rows take <code>weighted=False</code>, to count roads instead of minutes, as if the graph
+was unweighted.</p>
 <h2 id="from-one-place-to-another">From one place to another<a class="headerlink" href="#from-one-place-to-another" title="Permanent link">&para;</a></h2>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-1-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">roads</span><span class="p">,</span> <span class="s2">"home"</span><span class="p">,</span> <span class="s2">"lake"</span><span class="p">)</span>
 </span><span id="__span-1-2"><span class="go">['home', 'park', 'shop', 'lake']</span>
@@ -1582,7 +1599,7 @@ estimate is more than the real length.</p>
 <p>Between several, the result is a matrix with a row for each start and a column for each end, in the order of your
 lists. With pandas it becomes a table with names:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">sources</span><span class="p">,</span> <span class="n">targets</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"home"</span><span class="p">,</span> <span class="s2">"lake"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"park"</span><span class="p">,</span> <span class="s2">"isle"</span><span class="p">]</span>
-</span><span id="__span-3-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">lengths</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">shortest_path_lengths</span><span class="p">(</span><span class="n">roads</span><span class="p">,</span> <span class="n">sources</span><span class="p">,</span> <span class="n">targets</span><span class="p">)</span>
+</span><span id="__span-3-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">lengths</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">distances</span><span class="p">(</span><span class="n">roads</span><span class="p">,</span> <span class="n">sources</span><span class="p">,</span> <span class="n">targets</span><span class="p">)</span>
 </span><span id="__span-3-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">lengths</span><span class="o">.</span><span class="n">to_dense</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="nb">float</span><span class="p">),</span> <span class="n">index</span><span class="o">=</span><span class="n">sources</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">targets</span><span class="p">)</span>
 </span><span id="__span-3-4"><span class="go">      shop  park  isle</span>
 </span><span id="__span-3-5"><span class="go">home   3.0   1.0   inf</span>
@@ -1620,13 +1637,19 @@ sample such as <code>some = random.sample(list(roads), 100)</code>.</p>
 <h2 id="one-way-roads">One-way roads<a class="headerlink" href="#one-way-roads" title="Permanent link">&para;</a></h2>
 <p>A <code>ga.DiGraph</code> has a road only in the direction you give. So give each two-way road twice, or you get detours
 without an error. Drop the rows without a time first, with <code>table.dropna()</code>, or they are roads of NaN minutes:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-6-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">rows</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"home"</span><span class="p">,</span> <span class="s2">"shop"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"yes"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"park"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"no"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"park"</span><span class="p">,</span> <span class="s2">"home"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"no"</span><span class="p">)]</span>
-</span><span id="__span-6-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"from"</span><span class="p">,</span> <span class="s2">"to"</span><span class="p">,</span> <span class="s2">"minutes"</span><span class="p">,</span> <span class="s2">"oneway"</span><span class="p">])</span>
-</span><span id="__span-6-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">back</span> <span class="o">=</span> <span class="n">table</span><span class="p">[</span><span class="n">table</span><span class="p">[</span><span class="s2">"oneway"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"no"</span><span class="p">]</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"from"</span><span class="p">:</span> <span class="s2">"to"</span><span class="p">,</span> <span class="s2">"to"</span><span class="p">:</span> <span class="s2">"from"</span><span class="p">})</span>
-</span><span id="__span-6-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">both</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">table</span><span class="p">,</span> <span class="n">back</span><span class="p">])</span>
-</span><span id="__span-6-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">town</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">both</span><span class="p">[</span><span class="s2">"from"</span><span class="p">],</span> <span class="n">both</span><span class="p">[</span><span class="s2">"to"</span><span class="p">],</span> <span class="n">both</span><span class="p">[</span><span class="s2">"minutes"</span><span class="p">])</span>
-</span><span id="__span-6-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">town</span><span class="p">,</span> <span class="s2">"home"</span><span class="p">,</span> <span class="s2">"shop"</span><span class="p">),</span> <span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">town</span><span class="p">,</span> <span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"home"</span><span class="p">)</span>
-</span><span id="__span-6-7"><span class="go">(['home', 'shop'], ['shop', 'park', 'home'])</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-6-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+</span><span id="__span-6-2"><span class="gp">... </span>    <span class="p">{</span>
+</span><span id="__span-6-3"><span class="gp">... </span>        <span class="s2">"from"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"home"</span><span class="p">,</span> <span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"park"</span><span class="p">],</span>
+</span><span id="__span-6-4"><span class="gp">... </span>        <span class="s2">"to"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"park"</span><span class="p">,</span> <span class="s2">"home"</span><span class="p">],</span>
+</span><span id="__span-6-5"><span class="gp">... </span>        <span class="s2">"minutes"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span>
+</span><span id="__span-6-6"><span class="gp">... </span>        <span class="s2">"oneway"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"yes"</span><span class="p">,</span> <span class="s2">"no"</span><span class="p">,</span> <span class="s2">"no"</span><span class="p">],</span>
+</span><span id="__span-6-7"><span class="gp">... </span>    <span class="p">}</span>
+</span><span id="__span-6-8"><span class="gp">... </span><span class="p">)</span>
+</span><span id="__span-6-9"><span class="gp">&gt;&gt;&gt; </span><span class="n">back</span> <span class="o">=</span> <span class="n">table</span><span class="p">[</span><span class="n">table</span><span class="p">[</span><span class="s2">"oneway"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"no"</span><span class="p">]</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"from"</span><span class="p">:</span> <span class="s2">"to"</span><span class="p">,</span> <span class="s2">"to"</span><span class="p">:</span> <span class="s2">"from"</span><span class="p">})</span>
+</span><span id="__span-6-10"><span class="gp">&gt;&gt;&gt; </span><span class="n">both</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">table</span><span class="p">,</span> <span class="n">back</span><span class="p">])</span>
+</span><span id="__span-6-11"><span class="gp">&gt;&gt;&gt; </span><span class="n">town</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">both</span><span class="p">[</span><span class="s2">"from"</span><span class="p">],</span> <span class="n">both</span><span class="p">[</span><span class="s2">"to"</span><span class="p">],</span> <span class="n">both</span><span class="p">[</span><span class="s2">"minutes"</span><span class="p">])</span>
+</span><span id="__span-6-12"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">town</span><span class="p">,</span> <span class="s2">"home"</span><span class="p">,</span> <span class="s2">"shop"</span><span class="p">),</span> <span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">town</span><span class="p">,</span> <span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"home"</span><span class="p">)</span>
+</span><span id="__span-6-13"><span class="go">(['home', 'shop'], ['shop', 'park', 'home'])</span>
 </span></code></pre></div>
 <h2 id="lengths-or-strengths">Lengths or strengths<a class="headerlink" href="#lengths-or-strengths" title="Permanent link">&para;</a></h2>
 <p>Everything along paths that takes <code>weighted=</code> reads the weights as lengths: shortest paths and distances,
@@ -1654,6 +1677,7 @@ length. <code>trade.matrix.select("&gt;", 0)</code> has only those. For correlat
 <p>Each start is a search of its own, and one search finds the distances to all places. So do not ask once for each end,
 nor for every pair: 10,000 places have 100 million distances, or 0.8 GB. <a href="../performance/#what-a-call-costs">Performance</a>
 has times.</p>
+<p>Another question? See <a href="../library/#what-do-you-want-to-know">What do you want to know?</a></p>
 
 
 

@@ -1,4 +1,4 @@
-
+ 
 
 
 <!doctype html>
@@ -87,6 +87,22 @@
       </a>
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -1532,8 +1548,8 @@ carry on.</p>
 <h2 id="the-strongest-links">The strongest links<a class="headerlink" href="#the-strongest-links" title="Permanent link">&para;</a></h2>
 <p>If nearly everything is linked, keep the best few of each node, here the greatest sale of each country:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">best</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">strongest_neighbors</span><span class="p">(</span><span class="n">trade</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-</span><span id="__span-3-2"><span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">best</span><span class="o">.</span><span class="n">edges</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="s2">"weight"</span><span class="p">))</span>
-</span><span id="__span-3-3"><span class="go">[('us', 'cn', 100), ('cn', 'us', 400), ('de', 'cn', 50)]</span>
+</span><span id="__span-3-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">best</span><span class="o">.</span><span class="n">matrix_to_nodenodemap</span><span class="p">(</span><span class="n">best</span><span class="o">.</span><span class="n">matrix</span><span class="p">)</span>
+</span><span id="__span-3-3"><span class="go">{'us': {'cn': 100}, 'cn': {'us': 400}, 'de': {'cn': 50}}</span>
 </span></code></pre></div>
 <h2 id="new-weights">New weights<a class="headerlink" href="#new-weights" title="Permanent link">&para;</a></h2>
 <p>For other weights everywhere, <code>trade.with_matrix(A)</code> makes a graph of a new matrix. You can also change the values of
@@ -1558,7 +1574,8 @@ that you trust. To keep a graph for years, or to read it in another program, sav
 </span><span id="__span-5-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">np</span><span class="o">.</span><span class="n">savez</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">rows</span><span class="o">=</span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="o">=</span><span class="n">cols</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="n">values</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">trade</span><span class="p">))</span>
 </span><span id="__span-5-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">_</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
 </span><span id="__span-5-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">saved</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">file</span><span class="p">)</span>
-</span><span id="__span-5-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">again</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">(</span><span class="n">saved</span><span class="p">[</span><span class="s2">"rows"</span><span class="p">],</span> <span class="n">saved</span><span class="p">[</span><span class="s2">"cols"</span><span class="p">],</span> <span class="n">saved</span><span class="p">[</span><span class="s2">"values"</span><span class="p">],</span> <span class="n">id_to_key</span><span class="o">=</span><span class="n">saved</span><span class="p">[</span><span class="s2">"nodes"</span><span class="p">])</span>
+</span><span id="__span-5-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">saved</span><span class="p">[</span><span class="s2">"rows"</span><span class="p">],</span> <span class="n">saved</span><span class="p">[</span><span class="s2">"cols"</span><span class="p">],</span> <span class="n">saved</span><span class="p">[</span><span class="s2">"values"</span><span class="p">]</span>
+</span><span id="__span-5-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">again</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">id_to_key</span><span class="o">=</span><span class="n">saved</span><span class="p">[</span><span class="s2">"nodes"</span><span class="p">])</span>
 </span></code></pre></div>
 <ul>
 <li>The list of nodes keeps their order, and those without edges. NumPy stores names as they are if all are text or
@@ -1572,6 +1589,7 @@ that you trust. To keep a graph for years, or to read it in another program, sav
 <p><strong>Several processes.</strong> First try threads, which <a href="../performance/#threads">may share a graph</a>. If you need processes,
 load the graph once in each, and do not pass it with every task: each task would have to work out again
 <a href="../performance/#what-a-graph-remembers">what the graph remembers</a>.</p>
+<p>Another question? See <a href="../library/#what-do-you-want-to-know">What do you want to know?</a></p>
 
 
 

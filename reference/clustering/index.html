@@ -1,4 +1,4 @@
-
+ 
 
 
 <!doctype html>
@@ -87,6 +87,22 @@
       </a>
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -2250,12 +2266,13 @@ ignored.</p>
 
         <p>The number of edges between communities of <code>S</code>, a node-by-community matrix.</p>
 <p>No node may be in two of them. An edge to a node in no community is not counted. 0 or False in
-<code>S</code> is the same as a missing entry.</p>
+<code>S</code> is the same as a missing entry. <code>S</code> may also be a Vector with the label of each node's
+community, such as <code>label_propagation</code> or <code>component_labels</code> returns.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L38">Source</a> | NetworkX: <code>networkx.algorithms.community.quality.inter_community_edges</code></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L45">Source</a> | NetworkX: <code>networkx.algorithms.community.quality.inter_community_edges</code></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2272,12 +2289,13 @@ ignored.</p>
     <div class="doc doc-contents first">
 
         <p>The number of edges inside the communities of <code>S</code>, a node-by-community matrix.</p>
-<p>0 or False in <code>S</code> is the same as a missing entry.</p>
+<p>0 or False in <code>S</code> is the same as a missing entry. <code>S</code> may also be a Vector with the label of
+each node's community, such as <code>label_propagation</code> or <code>component_labels</code> returns.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L23">Source</a> | NetworkX: <code>networkx.algorithms.community.quality.intra_community_edges</code></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L29">Source</a> | NetworkX: <code>networkx.algorithms.community.quality.intra_community_edges</code></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2294,12 +2312,13 @@ ignored.</p>
     <div class="doc doc-contents first">
 
         <p>True if <code>S</code>, a node-by-community matrix, names every node of <code>G</code>.</p>
-<p>0 or False in <code>S</code> is the same as a missing entry.</p>
+<p>0 or False in <code>S</code> is the same as a missing entry. <code>S</code> may also be a Vector with the label of
+each node's community.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/community_utils.py#L22">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.community_utils.is_cover.html#networkx.algorithms.community.community_utils.is_cover"><code>nx.community.is_cover</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/community_utils.py#L32">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.community_utils.is_cover.html#networkx.algorithms.community.community_utils.is_cover"><code>nx.community.is_cover</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2317,12 +2336,13 @@ ignored.</p>
 
         <p>True if <code>S</code> names every node of <code>G</code> exactly once.</p>
 <p><code>S</code> is a node-by-community matrix whose entry counts how many times a community names a node.
-0 or False in <code>S</code> is the same as a missing entry.</p>
+0 or False in <code>S</code> is the same as a missing entry. <code>S</code> may also be a Vector with the label of
+each node's community, which is a partition if every node has one.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/community_utils.py#L31">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.community_utils.is_partition.html#networkx.algorithms.community.community_utils.is_partition"><code>nx.community.is_partition</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/community_utils.py#L42">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.community_utils.is_partition.html#networkx.algorithms.community.community_utils.is_partition"><code>nx.community.is_partition</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2535,9 +2555,9 @@ with a <code>size</code> of up to 1,000, and less for each of many seeds in one 
 <div class="language-text highlight"><pre><span></span><code>ids, _ = members[0, :].new().to_coo(values=False)
 G.list_to_keys(ids)
 </code></pre></div>
-<p>This takes the nodes in the order of their rank in <code>personalized_pagerank_push</code> over their
-degree. Of the groups that are the first nodes in that order, it returns the one with the least
-conductance.</p>
+<p>This takes the nodes in the order of their rank in <code>approximate_personalized_pagerank</code>, over
+their degree. Of the groups that are the first nodes in that order, it returns the one with the
+least conductance.</p>
 </details>
 
 <details class="references" open>
@@ -2565,7 +2585,7 @@ conductance.</p>
 
         <p>The modularity of the partition <code>S</code>, a node-by-community matrix of ones.</p>
 <p>0 or False in the matrix is the same as a missing entry. <code>S</code> may also be a Vector with the
-number of each node's community, such as <code>label_propagation</code> or <code>component_labels</code> returns.</p>
+label of each node's community, such as <code>label_propagation</code> or <code>component_labels</code> returns.</p>
 <p>Edges count by their values if <code>weighted</code>, else once each. A graph whose degrees add up to 0
 has modularity 0.</p>
 
@@ -2586,7 +2606,7 @@ has modularity 0.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L100">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.quality.modularity.html#networkx.algorithms.community.quality.modularity"><code>nx.community.modularity</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L105">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.quality.modularity.html#networkx.algorithms.community.quality.modularity"><code>nx.community.modularity</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2605,13 +2625,14 @@ has modularity 0.</p>
         <p>Shen et al.'s modularity of the cover <code>S</code> of an undirected graph.</p>
 <p><code>S</code> is node by community and counts how many times a community names a node; a node named
 <code>O</code> times holds a share of 1/O in each of its communities. 0 or False in <code>S</code> is the same as a
-missing entry. Edges count by their values if <code>weighted</code>, else once each. A graph whose
-degrees add up to 0 has modularity 0.0.</p>
+missing entry. A Vector with the label of each node's community does for a partition. Edges
+count by their values if <code>weighted</code>, else once each. A graph whose degrees add up to 0 has
+modularity 0.0.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L146">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.quality.overlapping_modularity.html#networkx.algorithms.community.quality.overlapping_modularity"><code>nx.community.overlapping_modularity</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L151">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.quality.overlapping_modularity.html#networkx.algorithms.community.quality.overlapping_modularity"><code>nx.community.overlapping_modularity</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2628,12 +2649,33 @@ degrees add up to 0 has modularity 0.0.</p>
     <div class="doc doc-contents first">
 
         <p>The coverage and performance of the partition <code>S</code>, a node-by-community matrix of ones.</p>
-<p>0 or False in <code>S</code> is the same as a missing entry.</p>
+<p>0 or False in <code>S</code> is the same as a missing entry. <code>S</code> may also be a Vector with the label of
+each node's community, such as <code>label_propagation</code> or <code>component_labels</code> returns.</p>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<b><code>coverage</code></b> (              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>
+)          –
+          <div class="doc-md-description">
+            <p>The share of the edges that are inside a community.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+<b><code>performance</code></b> (              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>
+)          –
+          <div class="doc-md-description">
+            <p>The share of the pairs of nodes that are as they should be: joined by an edge if they are
+in one community, and not joined if they are in two.</p>
+          </div>
+        </li>
+    </ul>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L163">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.quality.partition_quality.html#networkx.algorithms.community.quality.partition_quality"><code>nx.community.partition_quality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L169">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.quality.partition_quality.html#networkx.algorithms.community.quality.partition_quality"><code>nx.community.partition_quality</code></a></p>
 <h2 id="labels-for-nodes">Labels for nodes<a class="headerlink" href="#labels-for-nodes" title="Permanent link">&para;</a></h2>
 
 

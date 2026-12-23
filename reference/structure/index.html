@@ -1,4 +1,4 @@
-
+ 
 
 
 <!doctype html>
@@ -85,6 +85,22 @@
       </a>
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -2216,10 +2232,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.tree.mst.minimum_spanning_forests" class="md-nav__link">
+  <a href="#graphblas_algorithms.algorithms.tree.mst.minimum_spanning_forest_per_group" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        minimum_spanning_forests
+        minimum_spanning_forest_per_group
       </span>
     </span>
   </a>
@@ -3362,10 +3378,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.tree.mst.minimum_spanning_forests" class="md-nav__link">
+  <a href="#graphblas_algorithms.algorithms.tree.mst.minimum_spanning_forest_per_group" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        minimum_spanning_forests
+        minimum_spanning_forest_per_group
       </span>
     </span>
   </a>
@@ -4057,7 +4073,8 @@ so where only the size counts, pass <code>G.with_matrix(abs(G.matrix))</code>.</
           –
           <div class="doc-md-description">
             <p>The group of each node, such as the result of <code>component_labels</code> or <code>label_propagation</code>,
-or a column of data. A node without a value is left out, and its edges with it.</p>
+or a column of data. A node without a value is left out, and its edges with it. For the
+pairs of a matching, see <code>maximal_matching</code>, whose result is not a label for each pair.</p>
           </div>
         </li>
     </ul>
@@ -4173,7 +4190,7 @@ False. To merge many nodes, and add up the weights, use <code>contract</code>.</
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/contraction.py#L72">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.minors.contracted_nodes.html#networkx.algorithms.minors.contracted_nodes"><code>nx.contracted_nodes</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/contraction.py#L73">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.minors.contracted_nodes.html#networkx.algorithms.minors.contracted_nodes"><code>nx.contracted_nodes</code></a></p>
 <h2 id="random-graphs">Random graphs<a class="headerlink" href="#random-graphs" title="Permanent link">&para;</a></h2>
 
 
@@ -4817,14 +4834,16 @@ set. In a directed graph, an edge to a node in the set does not help.</p>
 
     <div class="doc doc-contents first">
 
-        <p>Whether the edges in <code>matching</code>, pairs of labels, are edges of <code>G</code> that share no node.</p>
-<p>A self-loop is never part of a matching. Edges are read in turn, and the first that rules the
-matching out decides: ValueError if it is not a pair of nodes of <code>G</code>, and otherwise False.</p>
+        <p>Whether the edges in <code>matching</code> are edges of <code>G</code> that share no node.</p>
+<p><code>matching</code> holds pairs of labels, or is a Vector as <code>maximal_matching</code> returns, with the row
+number of the other node at each node of a pair. A self-loop is never part of a matching. Edges
+are read in turn, and the first that rules the matching out decides: ValueError if it is not a
+pair of nodes of <code>G</code>, and otherwise False.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L92">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_matching.html#networkx.algorithms.matching.is_matching"><code>nx.is_matching</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L94">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_matching.html#networkx.algorithms.matching.is_matching"><code>nx.is_matching</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4845,7 +4864,7 @@ matching out decides: ValueError if it is not a pair of nodes of <code>G</code>,
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L102">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_maximal_matching.html#networkx.algorithms.matching.is_maximal_matching"><code>nx.is_maximal_matching</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L106">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_maximal_matching.html#networkx.algorithms.matching.is_maximal_matching"><code>nx.is_maximal_matching</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4866,7 +4885,7 @@ matching out decides: ValueError if it is not a pair of nodes of <code>G</code>,
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L114">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_perfect_matching.html#networkx.algorithms.matching.is_perfect_matching"><code>nx.is_perfect_matching</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L118">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_perfect_matching.html#networkx.algorithms.matching.is_perfect_matching"><code>nx.is_perfect_matching</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4937,7 +4956,8 @@ the most that any matching has. ValueError is raised if a weight is NaN.</p>
 
 <details class="note" open>
   <summary>Notes</summary>
-  <p>To make a smaller graph of much the same shape, merge each pair into one node, which here gets
+  <p>The two nodes of a pair hold each other's number, so the result is not a label for each pair.
+To make a smaller graph of much the same shape, merge each pair into one node, which here gets
 the lower row number of the two as its label:</p>
 <div class="language-text highlight"><pre><span></span><code>labels = gb.Vector.from_dense(np.arange(len(G)))
 labels(gb.binary.min) &lt;&lt; ga.maximal_matching(G, weighted=True)
@@ -4947,7 +4967,7 @@ smaller = ga.contract(G, labels)
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L10">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.maximal_matching.html#networkx.algorithms.matching.maximal_matching"><code>nx.maximal_matching</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L11">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.maximal_matching.html#networkx.algorithms.matching.maximal_matching"><code>nx.maximal_matching</code></a></p>
 <h2 id="cycles">Cycles<a class="headerlink" href="#cycles" title="Permanent link">&para;</a></h2>
 
 
@@ -5302,7 +5322,7 @@ self-loop is one too. Raises PointlessConcept if the graph has no nodes.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/mst.py#L39">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/mst.py#L45">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -5319,9 +5339,9 @@ self-loop is one too. Raises PointlessConcept if the graph has no nodes.</p>
     <div class="doc doc-contents first">
 
         <p>The edges of least total weight that connect all that an undirected graph connects.</p>
-<p>Returns a symmetric Matrix with the weights of those edges. It is a tree if the graph is
-connected, and otherwise a tree for each component. Where weights tie there can be other
-forests of the same total.</p>
+<p>Returns the graph of those edges, with their weights and all nodes of <code>G</code>. It is a tree if the
+graph is connected, and otherwise a tree for each component. Where weights tie there can be
+other forests of the same total.</p>
 <p>Raises ValueError if a weight is NaN, unless <code>ignore_nan</code>, which leaves such edges out.</p>
 
 
@@ -5330,7 +5350,7 @@ forests of the same total.</p>
     <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
 </span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">one</span><span class="p">,</span> <span class="n">other</span><span class="p">,</span> <span class="n">cost</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"home"</span><span class="p">,</span> <span class="s2">"home"</span><span class="p">,</span> <span class="s2">"shed"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"barn"</span><span class="p">,</span> <span class="s2">"shed"</span><span class="p">,</span> <span class="s2">"barn"</span><span class="p">],</span> <span class="p">[</span><span class="mi">9</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
 </span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">cables</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">one</span><span class="p">,</span> <span class="n">other</span><span class="p">,</span> <span class="n">cost</span><span class="p">)</span>
-</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">forest</span> <span class="o">=</span> <span class="n">cables</span><span class="o">.</span><span class="n">with_matrix</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">minimum_spanning_forest</span><span class="p">(</span><span class="n">cables</span><span class="p">))</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">forest</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">minimum_spanning_forest</span><span class="p">(</span><span class="n">cables</span><span class="p">)</span>
 </span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">weight</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">forest</span><span class="o">.</span><span class="n">to_edges</span><span class="p">()):</span>
 </span><span id="__span-0-6"><span class="gp">... </span>    <span class="nb">print</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">weight</span><span class="p">)</span>
 </span><span id="__span-0-7"><span class="go">home shed 2</span>
@@ -5340,18 +5360,18 @@ forests of the same total.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/mst.py#L13">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/mst.py#L19">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
 
 
-<h3 id="graphblas_algorithms.algorithms.tree.mst.minimum_spanning_forests" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">minimum_spanning_forests</span>
+<h3 id="graphblas_algorithms.algorithms.tree.mst.minimum_spanning_forest_per_group" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">minimum_spanning_forest_per_group</span>
 
 
-<a href="#graphblas_algorithms.algorithms.tree.mst.minimum_spanning_forests" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">minimum_spanning_forests</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">groups</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ignore_nan</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<a href="#graphblas_algorithms.algorithms.tree.mst.minimum_spanning_forest_per_group" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">minimum_spanning_forest_per_group</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">groups</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ignore_nan</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -5371,11 +5391,13 @@ forests of the same total.</p>
         </li>
         <li class="doc-section-item field-body">
             <b><code>groups</code></b>
-              (<code><a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a></code>)
+              (<code><a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a> or <a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>)
           –
           <div class="doc-md-description">
             <p>A row for each group and a column for each node, with an entry where the node is in the
-group; in a BOOL Matrix, False means not in the group. Groups may overlap.</p>
+group; in a BOOL Matrix, False means not in the group. Groups may overlap. Or a Vector with
+the label of each node's group, such as <code>label_propagation</code> or <code>component_labels</code> returns.
+The groups are then in the order of their labels, as in <code>contract</code>.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -5409,7 +5431,7 @@ gives the labels.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/mst.py#L45">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/mst.py#L51">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -5652,12 +5674,13 @@ them as the orbits 0 to 14, in the order of ORCA and most of the literature:</p>
     <div class="doc doc-contents first">
 
         <p>Whether every node of <code>G</code> is an end of one of the pairs in <code>cover</code>.</p>
-<p><code>cover</code> holds pairs of labels. As in NetworkX, they need not be edges of <code>G</code>.</p>
+<p><code>cover</code> holds pairs of labels, or is a Vector with the row number of the other end at a node of
+each pair, as <code>maximal_matching</code> returns. As in NetworkX, they need not be edges of <code>G</code>.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/covering.py#L6">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.covering.is_edge_cover.html#networkx.algorithms.covering.is_edge_cover"><code>nx.is_edge_cover</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/covering.py#L11">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.covering.is_edge_cover.html#networkx.algorithms.covering.is_edge_cover"><code>nx.is_edge_cover</code></a></p>
 
 
 

@@ -1,4 +1,4 @@
-
+ 
 
 
 <!doctype html>
@@ -87,6 +87,22 @@
       </a>
     </div>
     <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
       
     </div>
     
@@ -1710,7 +1726,7 @@ The graph translates it, and translates names into a vector for an algorithm tha
 </span></code></pre></div>
 <p>Wherever a list of nodes goes, so does a set of them in a <code>Vector</code>, as <code>ga.descendants</code>, <code>ga.isolates</code>
 and others return it. It has an entry for each node in the set; in a <code>bool</code> vector, <code>False</code> is for a node
-that is not. Where the order of your list is that of the result, as in <code>ga.shortest_path_lengths</code>, the
+that is not. Where the order of your list is that of the result, as in <code>ga.distances</code>, the
 nodes of a vector are in row order. Where two lists are read as pairs, as in <code>ga.jaccard_coefficient</code>, a
 vector or a set is an error, as it has no order to pair by.</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-13-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">reached</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">descendants</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">)</span>
