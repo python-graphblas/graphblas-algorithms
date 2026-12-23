@@ -40,7 +40,8 @@ node; see [Two kinds of things in one table](../two-kinds.md) if that is not wha
 ## From a matrix
 
 `ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=..., assume_symmetric=False)` wraps a square
-`Matrix`. `A[i, j]` is the edge from `i` to `j`, whatever its value: a stored 0 is an edge too.
+`Matrix`. `A[i, j]` is the edge from `i` to `j`, whatever its value: a stored 0 is an edge too, and so is
+NaN. [From a table of correlations to a network](../correlations.md) shows how to leave some out.
 
 - For `ga.Graph` the matrix must be symmetric, or it is an error. The weights of the two directions may
   differ by rounding. The check takes about as long as transposing the matrix; `assume_symmetric=True`

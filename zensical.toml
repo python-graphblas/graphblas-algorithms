@@ -24,6 +24,7 @@ nav = [
     { "Differences from NetworkX" = "differences.md" },
     { "Use it as a library" = "library.md" },
     { "Two kinds of things" = "two-kinds.md" },
+    { "A table of correlations" = "correlations.md" },
     { "Performance" = "performance.md" },
     { "What is new" = "changes.md" },
   ] },
