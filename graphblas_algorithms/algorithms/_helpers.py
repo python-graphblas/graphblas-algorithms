@@ -7,6 +7,9 @@ from scipy.sparse import csr_array
 
 from graphblas_algorithms import DiGraph, Graph
 from graphblas_algorithms.classes._properties import check_real
+from graphblas_algorithms.classes._utils import drop_unrequested_values
+
+from .exceptions import NoPath
 
 from .exceptions import ConvergenceFailure
 
@@ -16,10 +19,11 @@ _ADVICE = (
 )
 
 
-def as_graph(G):
+def as_graph(G, *, weighted=True):
     """`G` as the algorithms read it: a Matrix as a DiGraph, `G[i, j]` being the edge i -> j.
 
-    Its values are the weights to use, 1 for each edge of a graph without a weight.
+    Its values are the weights to use, 1 for each edge of a graph without a weight. With
+    `weighted=False`, they are 1 for each edge of any graph.
     """
     if isinstance(G, TransposedMatrix):  # `A.T`, the edges the other way round
         G = G.new()
@@ -27,10 +31,10 @@ def as_graph(G):
         G = DiGraph(G)
     elif not isinstance(G, Graph):
         raise TypeError(f"Expected a Graph, a DiGraph or a graphblas Matrix; got {type(G)}")
-    return G
+    return G if weighted else drop_unrequested_values(G, None)
 
 
-def as_undirected_graph(G, *, directed=None):
+def as_undirected_graph(G, *, weighted=True, directed=None):
     """`as_graph` for an algorithm that has no meaning on directed graphs.
 
     `directed` names the function for those, if there is one.
@@ -38,10 +42,11 @@ def as_undirected_graph(G, *, directed=None):
     if output_type(G) in {Matrix, TransposedMatrix} or isinstance(G, DiGraph):
         raise TypeError(
             "Expected an undirected graph. Pass Graph(A) if the matrix A is symmetric, or "
-            "DiGraph(A).to_undirected() to ignore the direction of the edges"
+            "DiGraph(A).to_undirected() to ignore the direction of the edges, with "
+            "`dup_op=graphblas.binary.plus` to add the weights of the two directions"
             + (f". For a directed graph there is {directed}" if directed else "")
         )
-    return as_graph(G)
+    return as_graph(G, weighted=weighted)
 
 
 def as_directed_graph(G):
@@ -50,6 +55,22 @@ def as_directed_graph(G):
     if not G.is_directed():
         raise TypeError("Expected a directed graph: a DiGraph or a graphblas Matrix")
     return G
+
+
+def not_connected(G):
+    """The error of a measure that needs a path from every node to every other, and found none."""
+    from .components import is_connected, is_strongly_connected
+
+    if (is_strongly_connected if G.is_directed() else is_connected)(G):
+        return NoPath(
+            "A weight is NaN. Such an edge is not used, and the others do not connect the graph"
+        )
+    if G.is_directed():
+        return NoPath(
+            "Some node cannot reach some other. ga.strongly_connected_components gives the parts "
+            "of the graph in which each node reaches all the others"
+        )
+    return NoPath("The graph is not connected. ga.connected_components gives its parts")
 
 
 def normalize(x, how):
@@ -152,8 +173,8 @@ def checked_sum_type(G, kind, *, count=1):
         heaviest = max(-least.get(0), greatest.get(0))
         if heaviest >= 2**62:
             raise OverflowError(
-                f"integer edge weights up to {heaviest} could differ by 2**63 or more, which "
-                "64-bit integers cannot hold. Convert the weights to float."
+                f"integer edge weights up to {heaviest} could differ by, or add up to, 2**63 or "
+                "more, which 64-bit integers cannot hold. Convert the weights to float."
             )
     else:
         least, greatest = G.get_properties("min_element+ max_element+")

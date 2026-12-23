@@ -22,6 +22,9 @@ def floyd_warshall_predecessor_and_distance(G, *, weighted=True):
     `distance` is what `shortest_path_lengths(G, weighted=weighted)` returns. `predecessor` has the
     row number of the node before `v` on a shortest path from `u` in row `u` and column `v`. As in
     NetworkX, that is `u` itself for `u` and `u` if there is a self-loop, and missing otherwise.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
     G = as_graph(G)
     D = shortest_path_lengths(G, weighted=weighted)

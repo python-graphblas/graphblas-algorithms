@@ -1,3 +1,8 @@
+---
+title: Graph algorithms from arrays, without NetworkX
+description: Make a graph from an edge list, arrays or an adjacency matrix, run an algorithm on it, and get the results by name. With examples in NumPy and pandas.
+---
+
 # Use it as a library
 
 You do not need NetworkX. Make a graph from arrays of edges or an adjacency matrix, call an
@@ -81,20 +86,20 @@ If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` t
 ```
 
 `ga.Graph(A)` refuses a matrix that is not symmetric. If yours lists each edge once,
-`ga.DiGraph(A).to_undirected()` makes an undirected graph of it. If it says how alike each two nodes are, see
-[From a table of correlations to a network](correlations.md).
+`ga.DiGraph(A).to_undirected()` makes an undirected graph of it. If it has edges in both directions, that
+keeps one of the two weights, and [`dup_op=gb.binary.plus`](#weights-lengths-or-strengths) adds them. If it
+says how alike each two nodes are, see [From a table of correlations to a network](correlations.md).
 
 The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank`, the
-shortest paths and the matrices in `ga.linalg`. Others count edges unless you ask, with `weighted=True`
-or `is_weighted=True`: `ga.clustering(U, weighted=True)`. If your values mean something else, say
-`ga.DiGraph(A, weight=None)`: then each edge counts 1. A bool matrix only says which edges exist, so its
-graph has no weights either.
+matrices in `ga.linalg` and [everything along paths](#weights-lengths-or-strengths). Others count edges
+unless you ask, with `weighted=True` or `is_weighted=True`: `ga.clustering(U, weighted=True)`. If your
+values mean something else, say `ga.DiGraph(A, weight=None)`: then each edge counts 1. A bool matrix only
+says which edges exist, so its graph has no weights either.
 
 The graph holds your matrix, not a copy, as `G.matrix`. Without weights it holds a matrix of ones
 instead. It also remembers what it learns about the matrix, such as degrees and triangular halves, so
-that the next algorithm need not find it again. If you change an entry of `G.matrix`, call
-`G.clear_cache()`. A `ga.Graph` holds each edge twice, so change both entries, as
-[to close a road](#routes).
+that the next algorithm need not find it again. To add or remove edges, [make a new graph](#changing-a-graph)
+of it.
 
 ## Results
 
@@ -296,16 +301,61 @@ a name that is not in the graph:
 no route
 ```
 
-**Close a road.** Delete its entry from the matrix, in both directions if it is a `ga.Graph`, and then clear
-what the graph remembers of the old one:
+**Close a road,** or [change the graph](#changing-a-graph) in other ways:
 
 ```pycon
->>> park, shop = roads.list_to_ids(["park", "shop"])
->>> del roads.matrix[park, shop]
->>> del roads.matrix[shop, park]
->>> roads.clear_cache()
->>> ga.shortest_path(roads, "home", "lake")
+>>> closed = roads.without_edges(["park"], ["shop"])
+>>> ga.shortest_path(closed, "home", "lake")
 ['home', 'shop', 'lake']
+```
+
+## Weights: lengths or strengths
+
+Everything along paths that takes `weighted=` reads the weights as lengths: shortest paths and distances,
+`ga.diameter`, `ga.closeness_centrality`, `ga.betweenness_centrality` and others. Say `weighted=False` to
+count edges. `ga.bfs` and `ga.efficiency`, among others, do not take it and count edges.
+
+For trade, messages or correlations, a greater weight means closer. Then the answer is wrong, without an
+error, unless you turn strengths into lengths. Here is what each country sells to another. The path takes the
+two smallest sales, because they are the shortest:
+
+```pycon
+>>> seller = ["us", "cn", "us", "de"]
+>>> buyer = ["cn", "us", "de", "cn"]
+>>> trade = ga.DiGraph.from_edges(seller, buyer, [100, 400, 20, 50])
+>>> ga.shortest_path(trade, "us", "cn")
+['us', 'de', 'cn']
+>>> lengths = trade.with_matrix(1 / trade.matrix)
+>>> ga.shortest_path(lengths, "us", "cn")
+['us', 'cn']
+```
+
+`with_matrix` makes a graph with the same names and another matrix. The strengths must be above 0, because 0
+would become an edge of infinite length, and a negative one a negative length. `trade.matrix.select(">", 0)`
+has only those. For correlations, `1 - abs(G.matrix)` is another way to make lengths, as in
+[From a table of correlations to a network](correlations.md#a-tree-and-distances).
+
+Keep both graphs, and use `lengths` only for what goes along paths. `ga.pagerank`, `ga.label_propagation`,
+`ga.maximum_spanning_forest` and `ga.strongest_neighbors` want the strengths, and would read `lengths` backward.
+`ga.effective_resistance` takes either: `lengths`, or the strengths with `conductance=True`, but not both.
+
+**Both directions as one edge.** As in NetworkX, `to_undirected` keeps one of the two weights, here the greater
+by chance. To add them, say so:
+
+```pycon
+>>> trade.to_undirected()["us"]["cn"]
+{'weight': 400}
+>>> trade.to_undirected(dup_op=gb.binary.plus)["us"]["cn"]
+{'weight': 500}
+```
+
+**The strongest links.** If nearly everything is linked, keep the best few of each node, here the greatest sale of
+each country:
+
+```pycon
+>>> best = ga.strongest_neighbors(trade, 1)
+>>> list(best.edges(data="weight"))
+[('us', 'cn', 100), ('cn', 'us', 400), ('de', 'cn', 50)]
 ```
 
 ## Only in the library
@@ -326,6 +376,7 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.nearest_source`](reference/paths.md#shortest-paths)                                                 | Which of several nodes each node is nearest to, and how far away |
 | [`ga.effective_resistance`](reference/paths.md#effective-resistance)                                     | How far apart two nodes are when every path between them counts  |
 | [`ga.approximate_diameter`](reference/paths.md#distance-measures)                                        | A lower bound of the diameter, from two or four searches         |
+| [`ga.strongest_neighbors`](reference/structure.md#subgraphs)                                             | The graph of the strongest edges of each node                    |
 | [`ga.contract`](reference/structure.md#contraction)                                                      | The graph between groups of nodes                                |
 | [`ga.rewire`](reference/structure.md#random-graphs)                                                      | A random graph with the same degrees, to compare with            |
 | [`ga.truss_number`](reference/clustering.md#cores-and-trusses)                                           | The largest k-truss that holds each edge                         |
@@ -373,6 +424,38 @@ Which nodes are most like node 0, going by the neighbors they share? `top_k=2` k
 the values by less than `tol` times their sum, so `tol` means the same for a graph of any size. NetworkX
 multiplies `tol` by the number of nodes for all but `hits`, so on a large graph it stops sooner, with
 less accurate values. `tol=None` takes exactly `max_iter` steps.
+
+## Changing a graph
+
+Make a new graph of the old one. Names, their order and the data of nodes stay. In a graph of two million
+edges, adding or leaving out a few edges takes some milliseconds. Leaving out nodes takes longer, up to a
+quarter of a second with 300,000 names, as the other nodes get new rows:
+
+```pycon
+>>> friends = ga.Graph.from_edges(["ann", "bob"], ["bob", "cat"], [1.0, 2.0])
+>>> more = friends.with_edges(["cat", "ann"], ["dan", "bob"], [3.0, 5.0])
+>>> list(more), more.has_edge("cat", "dan"), more["ann"]["bob"]["weight"]
+(['ann', 'bob', 'cat', 'dan'], True, 5.0)
+>>> more.without_edges(["bob"], ["cat"]).number_of_edges()
+2
+>>> list(more.without_nodes(["bob"]))
+['ann', 'cat', 'dan']
+```
+
+A new name becomes a node after the others, and an edge that is there gets the new value. For nodes
+without edges, give `ga.compose(G, H)` a graph `H` of them, from `from_edges([], [], nodes=names)`.
+`compose` also adds all of one graph to another.
+
+The old graph stays as it was. So a program that answers questions while its graph changes can make the
+new one and then let its variable refer to that, as in `graph = graph.with_edges(...)`. Threads that still
+read the old graph carry on. The new graph has to find degrees and the like again, so its first answers take
+longer.
+
+You can also change the values of `G.matrix` itself, such as all weights at once. Then call
+`G.clear_cache()`, or you get answers about the old values. Do this only while nothing else uses the graph:
+not another thread, and not a generator such as `ga.all_simple_paths` that you have yet to finish, which would
+go on with wrong paths and no error. A `ga.Graph` holds each edge twice, so change both entries. Never
+resize the matrix: the graph would have no names for the new rows.
 
 ## Keeping a graph
 
