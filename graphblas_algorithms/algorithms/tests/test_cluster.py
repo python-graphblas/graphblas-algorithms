@@ -52,13 +52,14 @@ def test_one_name_takes_both_kinds_of_graph(directed, weight):
     assert ga.transitivity(H) == pytest.approx(nx.transitivity(G))
 
 
-def _with_a_hub(directed, dtype=float):
+def _with_a_hub(directed):
     """A graph of 4,000 nodes with self-loops, negative weights, and edges to node 0 from many."""
     rng = np.random.default_rng(0)
     u, v = rng.integers(0, 4000, (2, 24_000))
     u[:400], v[:50] = 0, u[:50]
     v[400:1200] = rng.integers(0, 60, 800)
-    weights = rng.choice([-1, 0.5, 2, 3.5], 24_000).astype(dtype)
+    v[1200:1600] = u[1200:1600]
+    weights = rng.choice([-1, 0.5, 2, 3.5], 24_000)
     cls = ga.DiGraph if directed else ga.Graph
     return cls.from_coo(u, v, weights, n=4000, dup_op=gb.binary.first)
 
@@ -110,14 +111,15 @@ def test_a_few_nodes_with_weights_of_any_type(directed, dtype):
         assert few.isclose(every.dup(mask=mask), rel_tol=1e-5, check_dtype=True)
 
 
-def test_all_nodes_are_looked_at_if_a_few_have_many_edges():
-    hub = ga.Graph.from_coo(np.zeros(30_000, int), np.arange(1, 30_001))
-    leaves = gb.Vector.from_coo(np.arange(1, 1000), True, size=30_001)
-    assert cluster._few(hub, leaves.S).nvals == 999
+@pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
+def test_all_nodes_are_looked_at_if_a_few_have_many_edges(cls):
+    hub = cls.from_coo(np.zeros(30_000, int), np.arange(1, 30_001))
+    leaves = gb.Vector.from_coo(np.arange(1, 2500), True, size=30_001)
+    assert cluster._few(hub, leaves.S).nvals == 2499
     assert cluster._few(hub, ~leaves.S) is None
     assert cluster._few(hub, gb.Vector.from_coo([0], True, size=30_001).S) is None
-    small = ga.Graph.from_coo([0, 1, 2], [1, 2, 0])
-    assert cluster._few(small, gb.Vector.from_coo([0], True, size=3).S) is None
+    small = cls.from_coo(np.arange(99), np.arange(1, 100))
+    assert cluster._few(small, gb.Vector.from_coo([0], True, size=100).S) is None
 
 
 @pytest.mark.parametrize("func", [ga.triangles, ga.clustering, ga.generalized_degree])
