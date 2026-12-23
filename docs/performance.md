@@ -27,6 +27,41 @@ If your edges have no weights, give `ga.Graph.from_coo` no values, or build a ma
 `1` and not an array of ones: `gb.Matrix.from_coo(source, target, 1)`. GraphBLAS then stores the value
 once.
 
+## Many small graphs: put them in one
+
+A call takes about a tenth of a millisecond or more, however small the graph is. So a graph for each of many
+molecules, families or sentences is slow. Put them all in one graph, with pairs as names, so that atom 0 of
+one is not atom 0 of another:
+
+```pycon
+>>> import pandas as pd
+>>> bonds = pd.DataFrame(
+...     {
+...         "molecule": ["propane", "propane", "cyclopropane", "cyclopropane", "cyclopropane"],
+...         "a": [0, 1, 0, 1, 2],
+...         "b": [1, 2, 1, 2, 0],
+...     }
+... )
+>>> a, b = zip(bonds["molecule"], bonds["a"]), zip(bonds["molecule"], bonds["b"])
+>>> G = ga.Graph.from_edges(list(a), list(b))
+```
+
+One call then answers for all of them, and pandas groups the answer. A molecule has as many rings as it has
+bonds, less its atoms, plus the pieces it is in:
+
+```pycon
+>>> atoms = pd.Series(G.vector_to_dict(ga.component_labels(G))).groupby(level=0)
+>>> rings = bonds.groupby("molecule").size() - atoms.size() + atoms.nunique()
+>>> rings.to_dict()
+{'cyclopropane': 1, 'propane': 0}
+```
+
+For 20,000 molecules, components and spanning trees took 20 seconds with a graph for each, 4 in NetworkX, and
+0.8 in one graph, most of it to make the graph. This works for what each part has to itself: components,
+spanning forests, bridges, triangles, degrees. It does not for what depends on the size of the whole graph,
+such as `ga.pagerank`, or needs a connected one, such as `ga.diameter`. If you do not know which nodes belong
+together, group by the labels: each component has one of its own.
+
 ## Threads
 
 SuiteSparse uses all the threads OpenMP gives it, and fewer for small work. To limit it, set
@@ -109,4 +144,5 @@ take it, and each default.
 
 Run the call twice and time the second one. The first includes compiling kernels and filling in what
 the graph remembers. Then compare with NetworkX on a graph of the size you care about: on a graph
-with a few dozen nodes NetworkX often wins.
+with a few dozen nodes NetworkX often wins. If you have many of those, [put them in
+one](#many-small-graphs-put-them-in-one).

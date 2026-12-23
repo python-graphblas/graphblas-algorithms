@@ -11,15 +11,16 @@ is a short tour, and [the guides](index.md#next) show how to start.
 
 ## What you can do now
 
-**Run most of NetworkX's common algorithms.** The backend had 81 functions and has more than 280. New are:
+**Run most of NetworkX's common algorithms.** The backend had 81 functions and has more than 300. New are:
 
-- shortest paths with Dijkstra's names, `shortest_path`, eccentricity, diameter and average path length;
+- shortest paths with Dijkstra's names, `shortest_path`, A*, all simple paths, eccentricity, diameter and
+  average path length;
 - closeness, harmonic, betweenness, load and group centrality;
 - connected, strongly connected and biconnected components, and bridges;
 - breadth-first and depth-first search, topological sorting, cycles and longest paths;
 - maximum flows and minimum cuts;
 - modularity, communities by label propagation, node classification, k-cores, spanning trees, matchings,
-  colorings and bipartite graphs;
+  dominating sets, colorings and bipartite graphs;
 - link prediction, assortativity, and products and unions of graphs.
 
 [Algorithms](algorithms.md) lists them all, with what each does not support.
@@ -27,7 +28,7 @@ is a short tour, and [the guides](index.md#next) show how to start.
 **Leave `nx.Graph` out.** NetworkX's `nx.from_pandas_edgelist`, `nx.from_scipy_sparse_array` and
 `nx.from_numpy_array` make our graph [if you add `backend="graphblas"`](networkx.md#from-a-table). Or build one
 from arrays, with names if you have them. Use it as you would use one of NetworkX's: `G.edges`, `G.degree`,
-`G["ann"]` and the like read it. Many functions of the library take a plain GraphBLAS `Matrix` as well, as a
+`G["ann"]` and the like read it. The functions of the library take a plain GraphBLAS `Matrix` as well, as a
 directed graph.
 
 ```pycon
@@ -43,6 +44,9 @@ effective resistance, and more. See [Only in the library](library.md#only-in-the
 
 **Decide how much memory a call may take,** with `chunksize="256 MiB"`, in betweenness centrality and other
 functions that search from every node.
+
+**Share a graph between threads.** They can all call algorithms on it at the same time.
+[Threads](performance.md#threads) says what else is safe.
 
 ## What is faster
 
@@ -92,10 +96,14 @@ These are gone or have another name:
 | `ga.clustering_directed`, `average_clustering_directed`, `single_clustering_directed`, `transitivity_directed` | The names without `_directed`, which take both kinds of graph            |
 | `ga.MultiGraph`, `ga.MultiDiGraph`                                                                             | Gone. They kept one edge between two nodes, so they were not multigraphs |
 | `nbunch`, `nbunch1`, `nbunch2` and `partition`, given by name                                                  | `S` and `T`                                                              |
-| `nodelist=`, `is_weighted=` and `name=` in the functions that make a matrix, such as `ga.laplacian_matrix`     | `nodes=` and `weighted=`. `name=` is gone                                |
+| `n=` in `ga.ego_graph`, `ga.is_isolate` and `ga.node_connected_component`                                      | `node=`                                                                  |
+| `is_weighted=`, in any function                                                                                | `weighted=`                                                              |
+| `nodelist=` in the functions that make a matrix, such as `ga.laplacian_matrix`                                 | `nodes=`                                                                 |
+| `node_ids=` in `ga.square_clustering`                                                                          | `nodes=`                                                                 |
 | `ga.bethe_hessian_matrix(G, r)`, `ga.google_matrix(G, alpha)`                                                  | `r=` and `alpha=`, by name. The second argument is `nodes`               |
 | A list of Vectors in `ga.inter_community_edges` and `ga.intra_community_edges`                                 | A Matrix with a row for each node and a column for each community        |
-| `row_degrees=` and `name=` in `ga.pagerank`, `with_authority=` in `ga.hits`                                    | Gone. To name a result, set its `name`                                   |
+| `name=` in any function, `row_degrees=` in `ga.pagerank`, `with_authority=` in `ga.hits`                       | Gone. To name a result, set its `name`                                   |
+| Options given by position, such as `ga.volume(G, S, True)` or `ga.hits(G, 50)`                                 | By name: `weighted=True`, `max_iter=50`                                  |
 | `ga.single_source_bellman_ford_path_length(G, a)`                                                              | `ga.distance_from(G, [a])`                                               |
 | `ga.single_source_shortest_path_length(G, a)`                                                                  | `ga.distance_from(G, [a], weighted=False)`                               |
 | `ga.single_target_shortest_path_length(G, a)`                                                                  | `ga.distance_to(G, [a], weighted=False)`                                 |
@@ -116,8 +124,8 @@ These have the same name and do something else:
 - `ga.laplacian_matrix`, `ga.normalized_laplacian_matrix`, `ga.modularity_matrix`,
   `ga.directed_modularity_matrix` and `ga.adjacency_matrix` use the weights of the graph. They counted edges
   unless asked. For counts, give `weighted=False`.
-- `ga.single_square_clustering` takes the label of a node, as `ga.single_clustering` does. It took the number
-  of a row.
+- `ga.single_square_clustering` and `ga.square_clustering` take the labels of nodes, as `ga.single_clustering`
+  does. They took the numbers of rows.
 - `ga.bfs_layers` gives lists of nodes, not Vectors.
 - `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` take more steps on a large
   graph and are more accurate, because `tol` no longer grows with the number of nodes. They stop when a step
@@ -162,4 +170,6 @@ If you have kept results, these may differ now:
   set;
 - **with weights:** `conductance`, `normalized_cut_size`, `edge_expansion`, `mixing_expansion` and
   `tournament_matrix`, which ignored them;
-- **where the two sets overlap:** `edge_boundary`, which gave some edges twice.
+- **where the two sets overlap:** `edge_boundary`, which gave some edges twice;
+- **with a Matrix of bools:** `ga.bethe_hessian_matrix`, and `ga.laplacian_matrix` and
+  `ga.normalized_laplacian_matrix` with `is_weighted=True`.
