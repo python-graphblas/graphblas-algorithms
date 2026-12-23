@@ -332,9 +332,12 @@ def check_nodelist(G, nodelist):
         return
     if len(nodelist) == 0:
         raise NetworkXError("nodelist has no nodes")
-    for node in nodelist:
-        if node not in G:
-            raise NetworkXError(f"Node {node} in nodelist is not in G")
+    try:  # `node in G` for each would add a fifth or more to the time of the call
+        absent = [node for node in nodelist if node not in G._key_to_id]
+    except TypeError:  # unhashable
+        absent = [node for node in nodelist if node not in G]
+    if absent:
+        raise NetworkXError(f"Node {absent[0]} in nodelist is not in G")
     if len(set(nodelist)) != len(nodelist):
         raise NetworkXError("nodelist contains duplicates.")
 
