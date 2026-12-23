@@ -66,7 +66,7 @@ lists. With pandas it becomes a table with names:
 
 ```pycon
 >>> sources, targets = ["home", "lake"], ["shop", "park", "isle"]
->>> lengths = ga.shortest_path_lengths(roads, sources, targets)
+>>> lengths = ga.distances(roads, sources, targets)
 >>> pd.DataFrame(lengths.to_dense(np.inf, float), index=sources, columns=targets)
       shop  park  isle
 home   3.0   1.0   inf
