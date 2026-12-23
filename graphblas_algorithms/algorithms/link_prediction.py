@@ -5,7 +5,7 @@ from graphblas import Matrix, Vector, binary
 from graphblas.semiring import any_first, any_second, plus_first, plus_pair
 
 from ._bfs import walk
-from ._helpers import as_graph, as_undirected_graph, axb_options, check_type
+from ._helpers import as_graph, as_undirected_graph, axb_options, check_argument
 from .shortest_paths._distance_batches import distance_batches
 
 __all__ = [
@@ -189,7 +189,7 @@ def edges_within(G, groups):
     """
     G = as_graph(G)
     A = G.get_property("offdiag")
-    check_type(groups, "groups")
+    check_argument(G, groups, "groups")
     D = groups.diag()
     same = binary.eq(any_first(D @ A) & any_second(A @ D)).new()
     return same.select("==", True).new(name="edges_within")
@@ -204,14 +204,14 @@ def cn_soundarajan_hopcroft(G, u, v, within):
     In a directed graph the neighbors are the successors.
     """
     G = as_graph(G)
-    check_type(within, "within", Matrix)
+    check_argument(G, within, "within", Matrix)
     return _pair_sums(G, u, v) + _pair_sums(G, u, v, A=within)
 
 
 def ra_index_soundarajan_hopcroft(G, u, v, within):
     """The sum of 1 / degree over the common neighbors in the same community as both."""
     G = as_undirected_graph(G)
-    check_type(within, "within", Matrix)
+    check_argument(G, within, "within", Matrix)
     return _pair_sums(G, u, v, _inverse(G, "inverse_degrees", np.asarray), A=within)
 
 
@@ -221,6 +221,6 @@ def within_inter_cluster(G, u, v, within, delta=0.001):
     In a directed graph the neighbors are the successors.
     """
     G = as_graph(G)
-    check_type(within, "within", Matrix)
+    check_argument(G, within, "within", Matrix)
     inside = _pair_sums(G, u, v, A=within)
     return inside / (_pair_sums(G, u, v) - inside + delta)

@@ -63,7 +63,7 @@ def is_bipartite_node_set(G, S):
     component, two_colorable, colors = _two_coloring(G)
     if not two_colorable.all():
         raise NotBipartite("Graph is not bipartite.")
-    chosen = unary.one[bool](as_set(S)).new().to_dense(fill_value=False)
+    chosen = unary.one[bool](as_set(G, S)).new().to_dense(fill_value=False)
     # In each component `S` must hold all of one color and none of the other
     n_agree = np.bincount(component, weights=chosen == colors)
     return bool(((n_agree == 0) | (n_agree == np.bincount(component))).all())
