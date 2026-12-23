@@ -8,8 +8,8 @@ from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import adds_bare_edges, few_nodes, should_run
-from .exception import NetworkXError, NetworkXPointlessConcept, NetworkXUnfeasible
+from ._utils import adds_bare_edges, few_nodes, networkx_errors, should_run
+from .exception import NetworkXError, NetworkXUnfeasible
 
 # NetworkX keeps `has_cycle` out of its top level.
 __all__ = [
@@ -118,16 +118,12 @@ def dag_longest_path_length(G, weight="weight", default_weight=1):
 
 
 @should_run(few_nodes)
+@networkx_errors()
 def is_aperiodic(G):
     G = to_graph(G)
     if not G.is_directed():
         raise NetworkXError("is_aperiodic not defined for undirected graphs")
-    try:
-        return algorithms.is_aperiodic(G)
-    except algorithms.exceptions.PointlessConcept as e:
-        raise NetworkXPointlessConcept(*e.args) from e
-    except algorithms.exceptions.GraphBlasAlgorithmException as e:
-        raise NetworkXError(*e.args) from e
+    return algorithms.is_aperiodic(G)
 
 
 def _with_closure(G, R):

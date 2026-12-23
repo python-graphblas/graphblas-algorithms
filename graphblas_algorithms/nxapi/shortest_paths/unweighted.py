@@ -5,8 +5,15 @@ import numpy as np
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import all_pairs_lengths, few_nodes, few_steps, not_one_pair, should_run
-from ..exception import NetworkXNoPath, NodeNotFound
+from .._utils import (
+    all_pairs_lengths,
+    few_nodes,
+    few_steps,
+    networkx_errors,
+    not_one_pair,
+    should_run,
+)
+from ..exception import NodeNotFound
 
 __all__ = [
     "all_pairs_shortest_path",
@@ -75,13 +82,11 @@ def _check_ends(G, source, target):
 
 
 @should_run(not_one_pair)
+@networkx_errors()
 def bidirectional_shortest_path(G, source, target):
     G = to_graph(G)
     _check_ends(G, source, target)
-    try:
-        return algorithms.shortest_path(G, source, target, weighted=False)
-    except algorithms.exceptions.NoPath as e:
-        raise NetworkXNoPath(*e.args) from e
+    return algorithms.shortest_path(G, source, target, weighted=False)
 
 
 @should_run(few_nodes)

@@ -1,10 +1,8 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.exceptions import PointlessConcept
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import few_nodes, should_run
-from ..exception import NetworkXPointlessConcept
+from .._utils import few_nodes, networkx_errors, should_run
 
 __all__ = [
     "connected_components",
@@ -16,12 +14,10 @@ __all__ = [
 
 @should_run(few_nodes)
 @not_implemented_for("directed")
+@networkx_errors()
 def is_connected(G):
     G = to_undirected_graph(G)
-    try:
-        return algorithms.is_connected(G)
-    except PointlessConcept as e:
-        raise NetworkXPointlessConcept(*e.args) from e
+    return algorithms.is_connected(G)
 
 
 @should_run(few_nodes)

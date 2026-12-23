@@ -2,7 +2,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import can_run, nbunch_keys
+from ._utils import can_run, nbunch_keys, networkx_errors
 from .exception import NetworkXError, NetworkXNotImplemented
 
 __all__ = ["overall_reciprocity", "reciprocity"]
@@ -39,6 +39,7 @@ def reciprocity(G, nodes=None):
 
 
 @not_implemented_for("multigraph")
+@networkx_errors()
 def overall_reciprocity(G):
     if not G.is_directed():
         G = to_graph(G)
@@ -46,7 +47,4 @@ def overall_reciprocity(G):
             raise NetworkXError("Not defined for empty graphs")
         return 0.0  # no edge has a second one back, as NetworkX counts them
     G = to_directed_graph(G)
-    try:
-        return algorithms.overall_reciprocity(G)
-    except algorithms.exceptions.EmptyGraphError as e:
-        raise NetworkXError("Not defined for empty graphs") from e
+    return algorithms.overall_reciprocity(G)

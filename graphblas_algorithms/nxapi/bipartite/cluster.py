@@ -1,10 +1,9 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.exceptions import NotBipartite
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import can_run, nbunch_keys
+from .._utils import can_run, nbunch_keys, networkx_errors
 from ..exception import NetworkXError
 
 __all__ = [
@@ -38,12 +37,11 @@ def butterflies(G, nodes=None):
     return dict(zip(keys, result.to_dense()[G.list_to_ids(keys)].tolist(), strict=True))
 
 
+@networkx_errors()
 def _latapy_clustering(G, nodes, mode):
     """The coefficients, and the row numbers of `nodes`, which is a list or None."""
     try:
         result = algorithms.bipartite.latapy_clustering(G, nodes, mode=mode)
-    except NotBipartite as e:
-        raise NetworkXError(*e.args) from e
     except ValueError as e:
         raise NetworkXError("Mode for bipartite clustering must be: dot, min or max") from e
     return result, G.list_to_ids(nodes)

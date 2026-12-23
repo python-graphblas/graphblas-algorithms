@@ -10,25 +10,43 @@ from graphblas import binary
 from graphblas import io as gb_io
 
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms import exceptions
 from graphblas_algorithms.algorithms.components._labels import largest_piece
 from graphblas_algorithms.classes.digraph import DiGraph
 from graphblas_algorithms.classes.graph import Graph
 from graphblas_algorithms.utils import normalize_chunksize
 
-from .exception import NetworkXError, NetworkXNoPath, NetworkXUnbounded
+from .exception import (
+    NetworkXError,
+    NetworkXNoPath,
+    NetworkXPointlessConcept,
+    NetworkXUnbounded,
+    PowerIterationFailedConvergence,
+)
 
 
 @contextmanager
 def networkx_errors(no_path=None, *, dijkstra=False):
-    """Raise NetworkX's errors for a negative cycle, where Dijkstra has its own, and for no path."""
+    """Raise NetworkX's error where the library raises its own; also as a decorator.
+
+    `no_path` is the text if there is no path, by default the library's. `dijkstra` is for a
+    function that uses Dijkstra's algorithm in NetworkX, which has its own error for a negative
+    cycle. As a decorator, it does not reach into a generator.
+    """
     try:
         yield
-    except algorithms.exceptions.Unbounded as e:
+    except exceptions.Unbounded as e:
         if dijkstra:
             raise ValueError("Contradictory paths found:", "negative weights?") from e
         raise NetworkXUnbounded(*e.args) from e
-    except algorithms.exceptions.NoPath as e:
+    except exceptions.NoPath as e:
         raise NetworkXNoPath(no_path or str(e)) from e
+    except exceptions.PointlessConcept as e:
+        raise NetworkXPointlessConcept(*e.args) from e
+    except exceptions.ConvergenceFailure as e:
+        raise PowerIterationFailedConvergence(e.iterations) from e
+    except exceptions.GraphBlasAlgorithmException as e:
+        raise NetworkXError(*e.args) from e
 
 
 def all_pairs_lengths(G, chunksize, *, weighted, cutoff=None):

@@ -7,8 +7,8 @@ from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import can_run, nbunch_keys, needs_positive_weights
-from .exception import NetworkXError, NetworkXPointlessConcept
+from ._utils import can_run, nbunch_keys, needs_positive_weights, networkx_errors
+from .exception import NetworkXError
 
 __all__ = [
     "center",
@@ -33,15 +33,11 @@ def _disconnected(G):
 
 def _answer(G, kernel, *args, **kwargs):
     """`kernel(G, *args, **kwargs)`, raising NetworkX's errors."""
-    try:
-        return kernel(G, *args, **kwargs)
-    except algorithms.exceptions.PointlessConcept as e:
-        raise NetworkXPointlessConcept(*e.args) from e
-    except algorithms.exceptions.NoPath as e:
-        raise _disconnected(G) from e
-    except algorithms.exceptions.Unbounded as e:
-        # What NetworkX's Dijkstra raises on a negative cycle.
-        raise ValueError("Contradictory paths found:", "negative weights?") from e
+    with networkx_errors(dijkstra=True):
+        try:
+            return kernel(G, *args, **kwargs)
+        except algorithms.exceptions.NoPath as e:
+            raise _disconnected(G) from e
 
 
 def _lengths_from(sp, key):
