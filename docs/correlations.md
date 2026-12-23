@@ -5,7 +5,6 @@ to know what is linked, what is central and what belongs together. Here are made
 the kind of table that `expression.corr()` makes if `expression` has a column for each gene:
 
 ```pycon
->>> import graphblas as gb
 >>> import graphblas_algorithms as ga
 >>> import numpy as np
 >>> import pandas as pd
@@ -27,25 +26,20 @@ the kind of table that `expression.corr()` makes if `expression` has a column fo
 Choose the links in pandas, and make a graph of what is left:
 
 ```pycon
->>> def to_graph(table):
-...     A = gb.Matrix.from_dense(table.fillna(0).to_numpy(), missing_value=0)
-...     return ga.Graph(A, id_to_key=table.columns)
 >>> r = df.abs().mask(np.eye(len(df), dtype=bool))
 >>> links = r.where(r > 0.5)
->>> G = to_graph(links)
+>>> G = ga.Graph.from_dense(links)
 >>> print(G)
 Graph with 7 nodes and 7 edges
 ```
 
 - `mask` takes out the diagonal. A gene's correlation with itself is a link to itself, the strongest it has, and
   many answers go wrong with it.
-- `r > 0.5` is false for NaN, so missing correlations go too. `fillna(0)` matters: a GraphBLAS matrix would keep
-  a NaN as a link.
+- `where` makes NaN of the weak links, which `from_dense` leaves out. A missing correlation is NaN already, and is
+  no link either.
 - `abs` links genes that move in opposite ways as well. To link only those that move together, leave it out.
-- Without pandas, start from `A = gb.Matrix.from_dense(np.abs(array))`. Then
-  `A.select("offdiag").new().select(">", 0.5).new()` leaves out the diagonal, the weak links and NaN.
-- The rows need the same names as the columns, in the same order. `df.loc[df.columns]` puts them so. If the
-  order is right and only the names of the rows differ, use `df.index = df.columns`.
+- Without pandas, start from `r = np.abs(array)`. Then
+  `ga.Graph.from_dense(np.where(r > 0.5, r, 0), id_to_key=names).without_self_loops()` is the same graph.
 
 ## Which genes are central
 
@@ -64,11 +58,10 @@ The strength needs no threshold: `r.sum()` counts every correlation. For a graph
 `dict(G.degree(weight="weight"))`.
 
 Other measures may add less than you expect. Within a module, `ga.pagerank(G)` puts the genes in nearly the same
-order as the strength, and each module gets a share by its number of genes. `ga.eigenvector_centrality(G)` finds the middle of the most strongly linked module, and
-genes of other modules get almost 0. It also takes correlations with their signs. The sign
-of its result then says which of two opposing sides of that module a gene is on, and only the size says how
-central it is. Most
-others, such as `ga.pagerank`, need weights that are not negative.
+order as the strength, and each module gets a share by its number of genes. `ga.eigenvector_centrality(G)` finds
+the middle of the most strongly linked module, and genes of other modules get almost 0. It also takes correlations
+with their signs. The sign of its result then says which of two opposing sides of that module a gene is on, and
+only the size says how central it is. Most others, such as `ga.pagerank`, need weights that are not negative.
 
 ## Modules
 
@@ -78,7 +71,7 @@ table.
 
 ```pycon
 >>> best = r.rank(ascending=False) <= 2
->>> near = to_graph(r.where(best | best.T))
+>>> near = ga.Graph.from_dense(r.where(best | best.T))
 >>> modules = ga.label_propagation(near, weighted=True, seed=0)
 >>> near.vector_to_dict(modules)
 {'RPL3': 0, 'RPL5': 0, 'RPS6': 0, 'CDK1': 3, 'PLK1': 3, 'CCNB1': 3, 'INS': 3}
@@ -91,13 +84,12 @@ module, the table has no clear modules.
 ## A tree, and distances
 
 A spanning tree is the fewest links that still connect what is connected, and the strongest such. It is a matrix with
-a row for each gene; the part above the diagonal has each link once:
+a row for each gene. Make a graph of it to list its links by name:
 
 ```pycon
 >>> tree = ga.maximum_spanning_forest(G)
->>> rows, cols, values = gb.select.triu(tree).new().to_coo()
->>> gene, other = G.list_to_keys(rows), G.list_to_keys(cols)
->>> pd.DataFrame({"gene": gene, "with": other, "r": values})
+>>> gene, other, size = ga.Graph(tree, id_to_key=genes).to_edges()
+>>> pd.DataFrame({"gene": gene, "with": other, "r": size})
    gene   with    r
 0  RPL3   RPL5  0.9
 1  RPL3   RPS6  0.8
@@ -106,12 +98,12 @@ a row for each gene; the part above the diagonal has each link once:
 4  CDK1  CCNB1  0.9
 ```
 
-With `G.matrix` instead of `tree` this lists all links, for a file that another program can read.
+`G.to_edges()` lists all links, for a file that another program can read.
 
 For shortest paths, a strong link must be a short one. Take `1 - |r|`:
 
 ```pycon
->>> far = ga.Graph((1 - G.matrix).new(), id_to_key=list(G))
+>>> far = ga.Graph((1 - G.matrix).new(), id_to_key=genes)
 >>> ga.shortest_path(far, "RPL3", "CCNB1")
 ['RPL3', 'PLK1', 'CDK1', 'CCNB1']
 ```
