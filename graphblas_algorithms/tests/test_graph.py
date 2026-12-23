@@ -334,6 +334,13 @@ def test_an_edge_given_twice_adds_up_or_raises(cls, values, dup_op, total):
                 assert G["a"]["b"]["weight"] == total
 
 
+@pytest.mark.parametrize("name", ["plus", "times"])
+def test_an_operator_of_ones_own_may_be_called_plus(name):
+    mean = binary.register_anonymous(lambda x, y: (x + y) // 2, name)
+    for op in [mean, mean["INT64"]]:
+        assert DiGraph.from_edges("aa", "bb", [10, 20], dup_op=op)["a"]["b"]["weight"] == 15
+
+
 def test_flags_and_bools_are_combined_as_they_are():
     """The operators on bits take no signed integers, and `ne` on bools is an exclusive or."""
     G = DiGraph.from_edges("aa", "bb", np.array([1, 4], np.uint8), dup_op=monoid.bor)

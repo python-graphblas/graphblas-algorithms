@@ -3,7 +3,7 @@
 from numbers import Integral
 
 import numpy as np
-from graphblas import Matrix, binary
+from graphblas import Matrix, binary, monoid
 
 import graphblas_algorithms as ga
 
@@ -109,10 +109,12 @@ def _edges_to_matrix(source, target, values, n, dup_op):
         raise ValueError(f"There are {len(values)} values for {len(source)} edges")
     if isinstance(dup_op, str):
         dup_op = binary.from_string(dup_op)  # "+" is plus
-    op = getattr(dup_op, "name", None)
-    can_wrap = op in {"plus", "times"} and values.dtype.kind in "biu"
+    op = getattr(dup_op, "parent", dup_op)  # of one with a type
+    if op in (monoid.plus, monoid.times):
+        op = op.binaryop
+    can_wrap = op in (binary.plus, binary.times) and values.dtype.kind in "biu"
     if can_wrap:  # in 64 bits, and not in 8, or as bools, where True and True add up to True
-        dup_op = getattr(binary, op)
+        dup_op = op
         if values.dtype != np.uint64:
             values = values.astype(np.int64)
     A = build(values, binary.any if dup_op is None else dup_op)
