@@ -156,7 +156,7 @@ edge_current_flow_betweenness_centrality floyd_warshall_predecessor_and_distance
 global_reaching_centrality google_matrix gutman_index harmonic_centrality harmonic_diameter
 hyper_wiener_index laplacian_spectrum load_centrality lowest_common_ancestors modularity_matrix
 modularity_spectrum normalized_laplacian_spectrum number_of_spanning_trees number_of_walks periphery
-radius schultz_index simrank_similarity transitive_closure wiener_index
+radius schultz_index sigma simrank_similarity transitive_closure wiener_index
 """
 
 
@@ -290,6 +290,40 @@ def test_a_matrix_is_a_directed_graph(name, edges):
     expected = outcome(name, DiGraph(A))
     assert outcome(name, A) == expected
     assert outcome(name, A.T.new().T) == expected
+
+
+SYMMETRIC = (
+    "A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`."
+)
+# These need no such sentence: their edges, one way each or both, show how the matrix was read
+GIVE_EDGES = """
+bfs_labeled_edges contract edge_bfs line_graph strongest_neighbors transitive_closure
+"""
+
+
+def test_who_says_how_a_symmetric_matrix_is_read():
+    """Whatever gives another answer for it than for the undirected graph, and no error."""
+    differ = set()
+    star = ([0] * 5, [1, 2, 3, 4, 5])  # a tree, which no walk covers
+    for name, func in FUNCTIONS.items():
+        first, rest = parameters(name)
+        options = {"weighted": True, "seed": 0, "k": ARGUMENTS["k"]}
+        kwargs = required(name) | {p.name: options[p.name] for p in rest if p.name in options}
+        for edges in [CIRCUITS, ACYCLIC, star]:
+            A = matrix(edges, both_ways=True)
+            try:
+                got, expected = (
+                    plain(func([G] if first.name == "graphs" else G, **kwargs))
+                    for G in [A, Graph(A)]
+                )
+            except (GraphBlasAlgorithmException, TypeError, ValueError):
+                continue
+            if isinstance(expected, tuple) and expected[0] == "Graph":
+                got, expected = got[1:], expected[1:]  # the kind of graph tells, and does no harm
+            if got != expected:
+                differ.add(name)
+    says = {name for name, func in FUNCTIONS.items() if SYMMETRIC in " ".join(func.__doc__.split())}
+    assert says == differ - set(GIVE_EDGES.split())
 
 
 @pytest.mark.parametrize(
