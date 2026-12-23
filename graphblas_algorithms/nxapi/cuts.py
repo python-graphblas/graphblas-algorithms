@@ -19,7 +19,14 @@ __all__ = [
 ]
 
 
-@should_run(few_given("S"))
+def _few_on_both_sides(bound):
+    # In a directed graph NetworkX reads the edges out of T too. Without T its `cut_size` raises
+    if bound["G"].is_directed() and few_given("T")(bound) is None:
+        return None
+    return few_given("S")(bound)
+
+
+@should_run(_few_on_both_sides)
 def cut_size(G, S, T=None, weight=None):
     G = to_graph(G, weight=weight)
     S = G.set_to_vector(S, ignore_extra=True)
@@ -60,7 +67,7 @@ def conductance(G, S, T=None, weight=None):
     return cut / min(volume_S, volume_T)
 
 
-@should_run(few_given("S"))
+@should_run(_few_on_both_sides)
 def edge_expansion(G, S, T=None, weight=None):
     # NetworkX divides by the sizes of the sets as given
     s_size = len(S)

@@ -68,7 +68,7 @@ def _non_edges(G, score):
             yield from zip(repeat(key), map(keys.__getitem__, ids.tolist()), scores, strict=False)
 
 
-@should_run(few_given("ebunch"))
+@should_run(few_given("ebunch", 10))
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 def resource_allocation_index(G, ebunch=None):
@@ -76,7 +76,7 @@ def resource_allocation_index(G, ebunch=None):
     return _predict(G, ebunch, algorithms.resource_allocation_index)
 
 
-@should_run(few_given("ebunch"))
+@should_run(few_given("ebunch", 10))
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 def jaccard_coefficient(G, ebunch=None):
@@ -84,7 +84,7 @@ def jaccard_coefficient(G, ebunch=None):
     return _predict(G, ebunch, algorithms.jaccard_coefficient)
 
 
-@should_run(few_given("ebunch"))
+@should_run(few_given("ebunch", 10))
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 def adamic_adar_index(G, ebunch=None):
@@ -113,7 +113,7 @@ def common_neighbor_centrality(G, ebunch=None, alpha=0.8):
     return _predict(G, ebunch, score)
 
 
-@should_run(few_given("ebunch"))
+@should_run(few_given("ebunch", 10))
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 def preferential_attachment(G, ebunch=None):
@@ -149,7 +149,7 @@ def _predict_within(G, ebunch, community, score_within):
     return _predict(G, ebunch, score)
 
 
-@should_run(few_given("ebunch"))
+@should_run(few_given("ebunch", 10))
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 def cn_soundarajan_hopcroft(G, ebunch=None, community="community"):
@@ -157,7 +157,7 @@ def cn_soundarajan_hopcroft(G, ebunch=None, community="community"):
     return _predict_within(G, ebunch, community, algorithms.cn_soundarajan_hopcroft)
 
 
-@should_run(few_given("ebunch"))
+@should_run(few_given("ebunch", 10))
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 def ra_index_soundarajan_hopcroft(G, ebunch=None, community="community"):
@@ -165,7 +165,7 @@ def ra_index_soundarajan_hopcroft(G, ebunch=None, community="community"):
     return _predict_within(G, ebunch, community, algorithms.ra_index_soundarajan_hopcroft)
 
 
-@should_run(few_given("ebunch"))
+@should_run(few_given("ebunch", 10))
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 def within_inter_cluster(G, ebunch=None, delta=0.001, community="community"):

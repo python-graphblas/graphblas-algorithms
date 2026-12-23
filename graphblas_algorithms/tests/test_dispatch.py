@@ -510,7 +510,7 @@ def test_a_call_left_to_networkx_converts_nothing(backend_priority, converted):
     ("name", "few", "many"),
     [
         ("volume", range(100), range(101)),
-        ("jaccard_coefficient", [(0, 1)] * 100, [(0, 1)] * 101),
+        ("jaccard_coefficient", [(0, 1)] * 10, [(0, 1)] * 11),
         ("descendants_at_distance", (0, 2), (0, 3)),
         ("single_source_shortest_path_length", (0, 2), (0, None)),
     ],
@@ -520,6 +520,13 @@ def test_a_small_question_is_left_to_networkx(name, few, many):
     few, many = (args if isinstance(args, tuple) else (args,) for args in (few, many))
     assert isinstance(Dispatcher.should_run(name, (G, *few), {}), str)
     assert Dispatcher.should_run(name, (G, *many), {}) is True
+
+
+def test_a_directed_cut_without_its_other_side_is_served(backend_priority):
+    """NetworkX's `cut_size` raises TypeError for it."""
+    G = nx.DiGraph([(0, 1), (1, 2), (2, 0)])
+    with backend_priority("algos"):
+        assert nx.cut_size(G, [0]) == nx.cut_size(G, [0], [1, 2]) == 2
 
 
 def test_networkx_s_closure_converts_no_graph_it_is_changing(backend_priority, converted):

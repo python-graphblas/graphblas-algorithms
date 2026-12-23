@@ -36,7 +36,6 @@ def group_degree_centrality(G, S):
     return algorithms.group_degree_centrality(G, S)
 
 
-@should_run(few_given("S"))
 @not_implemented_for("undirected")
 def group_in_degree_centrality(G, S):
     G = to_directed_graph(G)
