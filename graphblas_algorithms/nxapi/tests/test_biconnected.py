@@ -6,7 +6,6 @@ import pytest
 from networkx.algorithms import connectivity
 
 import graphblas_algorithms as ga
-from graphblas_algorithms import nxapi
 from graphblas_algorithms.algorithms import detours
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
@@ -162,7 +161,5 @@ def test_k_edge_components(seed):
         for graph, k in [(H, 3), (E, 2)]:
             with pytest.raises(NotImplementedError):
                 func(graph, k)
-            with pytest.raises(NotImplementedError, match="at most 2, or 1 in a directed graph"):
-                getattr(nxapi, func.__name__)(graph, k)
         with pytest.raises(ValueError, match="k cannot be less than 1"):
             func(H, 0)

@@ -34,10 +34,9 @@ def bethe_hessian_matrix(G, nodes=None, *, r=None, weighted=True):
             raise EmptyGraphError("r has no default for a graph without edges")
         r = (degrees @ degrees).get(0) / degrees.reduce().get(0) - 1
     r = float(r)  # `-r` and `r**2` of a NumPy integer can wrap
-    # result = (r**2 - 1) * I - r * A + D
     dtype = float_type(A)
     ri = Vector.from_scalar(r**2 - 1.0, A.nrows, dtype, name="ri")
     ri += row_sums(A)
     rI = ri.diag(name="bethe_hessian_matrix")
-    rI(binary.plus) << binary.times[dtype](-r, A)  # rI += -r * A
+    rI(binary.plus) << binary.times[dtype](-r, A)
     return rI

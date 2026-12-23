@@ -18,8 +18,9 @@ def mutual_weight(G, u, v, weight=None):
 def _by_node(func, G, nodes, *, weighted):
     if len(G) == 0 and nodes is None:
         raise NetworkXError("Graph has no nodes or edges")
-    mask = G.list_to_mask(nodes)
-    return G.vector_to_dict(func(G, weighted=weighted, mask=mask), mask=mask, fill_value=math.nan)
+    nodes = None if nodes is None else list(nodes)
+    result = func(G, weighted=weighted, mask=G.list_to_mask(nodes))
+    return G.vector_to_dict(result, nodes=nodes, fill_value=math.nan)
 
 
 def constraint(G, nodes=None, weight=None):

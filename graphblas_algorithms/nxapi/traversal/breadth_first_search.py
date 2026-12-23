@@ -1,7 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import few_nodes, few_steps, one_search, should_run
+from .._utils import check_node, few_nodes, few_steps, one_search, should_run
 from ..exception import NetworkXError
 
 __all__ = [
@@ -15,19 +15,11 @@ __all__ = [
 ]
 
 
-def _check_source(G, source):
-    # The mapping, not `G`, so that an unhashable source raises TypeError, as in NetworkX.
-    if source not in G._key_to_id:
-        # The message `G.neighbors` raises in NetworkX
-        kind = "digraph" if G.is_directed() else "graph"
-        raise NetworkXError(f"The node {source} is not in the {kind}.")
-
-
 @should_run(few_nodes)
 def bfs_edges(G, source, reverse=False, depth_limit=None, sort_neighbors=None):
     """A breadth-first tree that may differ from NetworkX's (see the backend's notes)."""
     G = to_graph(G)
-    _check_source(G, source)
+    check_node(G, source)
     yield from algorithms.bfs_edges(
         G,
         source,
@@ -52,7 +44,7 @@ def generic_bfs_edges(G, source, neighbors=None, depth_limit=None):
 def bfs_successors(G, source, depth_limit=None, sort_neighbors=None):
     """The children in `bfs_edges`'s tree, which may differ from NetworkX's."""
     G = to_graph(G)
-    _check_source(G, source)
+    check_node(G, source)
     yield from algorithms.bfs_successors(
         G, source, depth_limit=depth_limit, sort_neighbors=sort_neighbors
     )
@@ -61,7 +53,7 @@ def bfs_successors(G, source, depth_limit=None, sort_neighbors=None):
 @should_run(few_nodes)
 def bfs_tree(G, source, reverse=False, depth_limit=None, sort_neighbors=None):
     G = to_graph(G)
-    _check_source(G, source)
+    check_node(G, source)
     return algorithms.bfs_tree(
         G,
         source,

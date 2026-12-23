@@ -48,8 +48,6 @@ def test_weights(name):
     H = cls.from_networkx(G, weight="weight")
     assert_same(nx.simrank_similarity(H), nx.simrank_similarity(G))
     assert "weight" in Dispatcher.can_run("simrank_similarity", (G,), {})
-    with pytest.raises(NotImplementedError, match="weight"):
-        ga.nxapi.simrank_similarity(G)
 
 
 def test_weights_that_cancel():

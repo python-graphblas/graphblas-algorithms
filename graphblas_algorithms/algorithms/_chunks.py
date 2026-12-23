@@ -115,11 +115,13 @@ def _memory():
     return 1024 * kib.value or 2**40
 
 
-def check_memory(name, nnodes, nvals):
-    """Refuse a graph that cannot be built, before anything is allocated for it."""
-    # A node costs its pair of labels and an entry in the dict of ids; an edge an index and a value
-    if (need := 200 * nnodes + 16 * nvals) > _memory():
+def check_memory(name, nnodes, nvals, entry_bytes=4):
+    """Refuse a graph that surely does not fit, before anything is allocated for it."""
+    # The least that was measured, as what may fit is not to be refused: 170 bytes for a node's pair
+    # of labels and its place in the dict of ids, and for an entry an index of 4 bytes. Often it
+    # is 8, and up to 32 with weights.
+    if (need := 150 * nnodes + entry_bytes * nvals) > _memory():
         raise MemoryError(
-            f"{name} would have {nnodes} nodes and up to {nvals} entries, which needs about "
+            f"{name} would have {nnodes} nodes and up to {nvals} entries, which needs at least "
             f"{need / 2**30:.0f} GiB"
         )

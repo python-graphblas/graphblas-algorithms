@@ -7,8 +7,14 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 
-from ._utils import adds_bare_edges, few_nodes, not_implemented_for, should_run
-from .exception import NetworkXError, NetworkXPointlessConcept, NetworkXUnfeasible
+from ._utils import (
+    adds_bare_edges,
+    check_node,
+    few_nodes,
+    networkx_errors,
+    should_run,
+)
+from .exception import NetworkXError, NetworkXUnfeasible
 
 # NetworkX keeps `has_cycle` out of its top level.
 __all__ = [
@@ -29,23 +35,15 @@ __all__ = [
 @should_run(few_nodes)
 def descendants(G, source):
     G = to_graph(G)
-    try:
-        result = algorithms.descendants(G, source)
-    except KeyError as e:
-        raise NetworkXError(*e.args) from e
-    else:
-        return G.vector_to_set(result)
+    check_node(G, source)
+    return G.vector_to_set(algorithms.descendants(G, source))
 
 
 @should_run(few_nodes)
 def ancestors(G, source):
     G = to_graph(G)
-    try:
-        result = algorithms.ancestors(G, source)
-    except KeyError as e:
-        raise NetworkXError(*e.args) from e
-    else:
-        return G.vector_to_set(result)
+    check_node(G, source)
+    return G.vector_to_set(algorithms.ancestors(G, source))
 
 
 @should_run(few_nodes)
@@ -102,7 +100,6 @@ def _longest(kernel, G, weight, default_weight, **kwargs):
         raise NetworkXUnfeasible(*e.args) from e
 
 
-@not_implemented_for("undirected")
 def dag_longest_path(G, weight="weight", default_weight=1, topo_order=None):
     # `topo_order` saves NetworkX a sort, and the first of its nodes with a longest path wins.
     G = to_directed_graph(G, weight=weight)
@@ -111,7 +108,6 @@ def dag_longest_path(G, weight="weight", default_weight=1, topo_order=None):
     )
 
 
-@not_implemented_for("undirected")
 def dag_longest_path_length(G, weight="weight", default_weight=1):
     G = to_directed_graph(G, weight=weight)
     lengths = _longest(
@@ -121,16 +117,12 @@ def dag_longest_path_length(G, weight="weight", default_weight=1):
 
 
 @should_run(few_nodes)
+@networkx_errors()
 def is_aperiodic(G):
     G = to_graph(G)
     if not G.is_directed():
         raise NetworkXError("is_aperiodic not defined for undirected graphs")
-    try:
-        return algorithms.is_aperiodic(G)
-    except algorithms.exceptions.PointlessConcept as e:
-        raise NetworkXPointlessConcept(*e.args) from e
-    except algorithms.exceptions.GraphBlasAlgorithmException as e:
-        raise NetworkXError(*e.args) from e
+    return algorithms.is_aperiodic(G)
 
 
 def _with_closure(G, R):
@@ -152,7 +144,6 @@ def transitive_closure(G, reflexive=False):
 
 
 @should_run(adds_bare_edges)
-@not_implemented_for("undirected")
 def transitive_closure_dag(G, topo_order=None):
     # `topo_order` saves NetworkX a sort.
     G = to_directed_graph(G, weight=PRESERVE)
@@ -161,7 +152,6 @@ def transitive_closure_dag(G, topo_order=None):
     return _with_closure(G, algorithms.transitive_closure(G)._A)
 
 
-@not_implemented_for("undirected")
 def transitive_reduction(G):
     G = to_directed_graph(G)
     try:

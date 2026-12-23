@@ -85,16 +85,17 @@ In a wrapper:
 
 - Start with `to_graph(G)`, `to_directed_graph(G)` or `to_undirected_graph(G)`. Pass `weight=weight`
   if the function reads weights; without it every value in the matrix is 1.
-- Refuse the wrong kind of graph yourself, as NetworkX does, usually with the same
-  `@not_implemented_for("directed")`, from `nxapi/_utils.py`. The converters raise a
-  `TypeError` at best: `to_undirected_graph` accepts one of our own `DiGraph`s without complaint.
+- `to_directed_graph` and `to_undirected_graph` refuse the other kind of graph. Where NetworkX does so
+  with `@not_implemented_for`, one of the two is all you need, as NetworkX checks before it calls you.
+  If its function has no such decorator but calls one that has, as `minimum_spanning_tree` does, put
+  the decorator on yours, so that a graph of ours gets the same error.
 - For a `nodes` argument, `nbunch_keys` in `nxapi/_utils.py` follows NetworkX's rules, and
   `G.list_to_mask(keys)` makes the mask.
-- Finish with `G.vector_to_dict(v, fill_value=0)`, plus `mask=` for a subset, or a sibling. Return
+- Finish with `G.vector_to_dict(v, fill_value=0)`, plus `nodes=keys` for a subset, or a sibling. Return
   Python numbers, never NumPy scalars or GraphBLAS objects.
-- An algorithm raises an exception from `algorithms/exceptions.py`, and the wrapper turns it into
-  NetworkX's, imported from `nxapi/exception.py`. Add what is missing; the second file lists each
-  name twice, once for when NetworkX is not installed.
+- An algorithm raises an exception from `algorithms/exceptions.py`. `@networkx_errors()` on the wrapper turns
+  it into NetworkX's; in a generator, write `with networkx_errors():` instead. Where NetworkX has another
+  error or another text, catch the library's in the wrapper and raise that.
 - If NetworkX's function is a generator, so is the wrapper: its errors come when it is first read.
 
 ## Adding to the library

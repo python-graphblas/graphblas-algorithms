@@ -240,7 +240,7 @@ def test_reverse_keeps_the_data_after_a_conversion_that_carried_none():
 
 
 def _helper_calls():
-    """Every `nxapi` function: the conversion helpers it calls, and which pass `PRESERVE`.
+    """Every `nxapi` function: the helpers it converts with, and which pass `PRESERVE`.
 
     Read from the source, since a runtime probe would have to guess each wrapper's arguments.
     A local bound to the sentinel counts as the sentinel.
@@ -251,6 +251,7 @@ def _helper_calls():
     import graphblas_algorithms.nxapi as nxapi_pkg
 
     helpers = {"convert_only", "to_graph", "to_undirected_graph", "to_directed_graph"}
+    helpers |= {func.__name__ for func in dispatcher_functions().values()}  # which convert, too
     calls, preserving = {}, set()
     for path in sorted(pathlib.Path(nxapi_pkg.__file__).parent.rglob("*.py")):
         if "tests" in path.parts:
