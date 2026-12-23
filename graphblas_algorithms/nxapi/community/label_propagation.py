@@ -16,7 +16,9 @@ __all__ = [
 def _communities(G, weight, ties, seed=None):
     # Not later, when a set is read, so that NetworkX can still answer for its own graphs
     try:
-        labels = algorithms.label_propagation(G, weighted=weight is not None, ties=ties, seed=seed)
+        labels = algorithms.label_propagation(
+            G, weighted=weight is not None, self_loops=True, ties=ties, seed=seed
+        )
     except ValueError as e:
         raise NotImplementedError(str(e)) from e
     return node_sets(G, labels.to_dense())

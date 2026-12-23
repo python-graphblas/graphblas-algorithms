@@ -1,6 +1,7 @@
 import numpy as np
+from graphblas import dtypes
 
-from graphblas_algorithms.classes._utils import drop_unrequested_values
+from graphblas_algorithms.classes._utils import check_fits, drop_unrequested_values
 
 from .._bfs import walk, walk_each
 from .._helpers import as_graph, check_real
@@ -107,8 +108,10 @@ def shortest_path_lengths(G, sources=None, targets=None, *, weighted=True, cutof
         Leave out the lengths greater than this. Without it, a connected graph fills the matrix:
         `n**2` lengths if neither `sources` nor `targets` is given.
     dtype : optional
-        The type to add in, and to compare with `cutoff`; by default as for `distance_from`. A
-        float type never raises OverflowError.
+        An integer or float type for the lengths; by default as for `distance_from`. A small one
+        takes less memory. A float type is also what the weights are added in, and never raises
+        OverflowError. An integer type cuts off the fractions of the lengths, and raises
+        OverflowError for a length out of its range.
 
     Returns
     -------
@@ -120,16 +123,27 @@ def shortest_path_lengths(G, sources=None, targets=None, *, weighted=True, cutof
     What `distance_from` says of negative, NaN and large weights holds here too.
     """
     G = as_graph(G)
+    add_in = None
+    if dtype is not None:
+        dtype = dtypes.lookup_dtype(dtype)
+        kind = dtype.np_type.kind
+        if kind not in "iuf":
+            raise TypeError(f"Lengths need an integer or float `dtype`; got {dtype}")
+        add_in = dtype if kind == "f" else None
     if weighted:
         check_real(G._A, "The edge weights")
+        weighted = dtype is None or equal_weight(G) != 1  # else count the edges, in `dtype`
     if targets is not None:
         G = G if weighted else drop_unrequested_values(G, None)
-        rv = lengths_between(G, sources, targets, cutoff=cutoff, dtype=dtype)
+        rv = lengths_between(G, sources, targets, cutoff=cutoff, dtype=add_in)
     elif weighted:
-        rv = bellman_ford_path_lengths(G, sources, dtype=dtype, cutoff=cutoff)
+        rv = bellman_ford_path_lengths(G, sources, dtype=add_in, cutoff=cutoff)
     else:
-        dtype = int if dtype is None else dtype
+        dtype = dtypes.INT64 if dtype is None else dtype
         rv, _ = walk_each(G, G.list_to_ids(sources), max_level=_whole(cutoff), dtype=dtype)
+    if dtype is not None and dtype != rv.dtype:
+        check_fits(rv.to_coo(rows=False, columns=False)[2], dtype.np_type)
+        rv = rv.dup(dtype)
     rv.name = "shortest_path_lengths"
     return rv
 

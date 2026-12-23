@@ -11,8 +11,7 @@ from graphblas.semiring import (
     plus_times,
 )
 
-from .._helpers import as_graph, check_argument, check_real
-from ..exceptions import ConvergenceFailure
+from .._helpers import as_graph, check_argument, check_real, failure, is_answer
 
 __all__ = [
     "google_matrix",
@@ -136,11 +135,11 @@ def pagerank(
             xprev << binary.minus(xprev | x)
             xprev << unary.abs(xprev)
             change = xprev.reduce().get(0)
-            if change < tol:
-                return x
-    if tol is None:
+            if not change >= tol:  # or it is NaN
+                break
+    if is_answer(x, change, tol):
         return x
-    raise ConvergenceFailure(max_iter, change, x)
+    raise failure(G, max_iter, change, x, needs_positive=True)
 
 
 def _seed_columns(G, seeds):
@@ -228,13 +227,13 @@ def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
             Xprev << binary.minus(Xprev | X)
             Xprev << unary.abs(Xprev)
             change = Xprev.reduce_columnwise().new().reduce(monoid.max).get(0)
-            if change < tol:
+            if not change >= tol:  # or it is NaN
                 break
     del Xprev  # room for the transpose
     X = X.T.new(name="personalized_pagerank")
-    if tol is None or (change is not None and change < tol):
+    if is_answer(X, change, tol):
         return X
-    raise ConvergenceFailure(max_iter, change, X)
+    raise failure(G, max_iter, change, X, needs_positive=True)
 
 
 def _push_flow(G):

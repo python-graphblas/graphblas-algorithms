@@ -11,7 +11,9 @@ from ..independent_set import greedy_color
 __all__ = ["label_propagation"]
 
 
-def label_propagation(G, *, weighted=False, ties="random", max_iter=None, seed=None):
+def label_propagation(
+    G, *, weighted=False, self_loops=False, ties="random", max_iter=None, seed=None
+):
     """Communities where each node has the label most common among its neighbors.
 
     Each node starts with a label of its own, and they take turns to follow their neighbors until
@@ -24,10 +26,13 @@ def label_propagation(G, *, weighted=False, ties="random", max_iter=None, seed=N
     ----------
     G : Graph, DiGraph or Matrix
         In a directed graph both ends of an edge are neighbors, twice if there is an edge each
-        way. A node with a self-loop is a neighbor of its own.
+        way.
     weighted : bool
         Whether a neighbor counts as much as the weight of the edge to it, or 1. With negative
         weights the labels might never settle, so ValueError is raised.
+    self_loops : bool
+        Whether a node with a self-loop is a neighbor of its own. One that outweighs the node's
+        other edges, as on the diagonal of a correlation matrix, leaves the node by itself.
     ties : {"random", "stay", "largest"}
         What a node does where several labels are the most common. "random" takes any of them, and
         finds groups best where they stand out little. The others keep the node's label if it is
@@ -47,7 +52,7 @@ def label_propagation(G, *, weighted=False, ties="random", max_iter=None, seed=N
     """
     if ties not in {"random", "stay", "largest"}:
         raise ValueError(f'ties must be "random", "stay" or "largest"; got {ties!r}')
-    votes = _votes(G, weighted)
+    votes = _votes(G, weighted, self_loops)
     n = votes.nrows
     rng = np.random.default_rng(seed)
     # Neighbors have different colors, so the nodes of one color can move at once
@@ -77,14 +82,17 @@ def label_propagation(G, *, weighted=False, ties="random", max_iter=None, seed=N
     return Vector.from_dense(first[community], name="label_propagation")
 
 
-def _votes(G, weighted):
+def _votes(G, weighted, self_loops):
     """What each neighbor's label counts for, as a symmetric Matrix."""
     G = as_graph(G)
-    A = G._A
+    A = G._A if self_loops else G.get_property("offdiag")
     if weighted:
         check_real(A, "The edge weights")
         if A.reduce_scalar(monoid.min).get(0) < 0:
-            raise ValueError("Labels might never settle with negative weights")
+            raise ValueError(
+                "Labels might never settle with negative weights. Leave those edges out, or use "
+                "the absolute values of the weights"
+            )
         votes = select.valuegt(A.dup(float_type(A)), 0).new()  # nor NaN, or labels never settle
     else:
         votes = unary.one[int](A).new()
