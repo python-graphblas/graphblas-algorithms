@@ -78,6 +78,30 @@ def test_networkx_answers_a_weight_a_matrix_cannot_hold(value, backend_priority)
         assert nx.volume(G, [0, 1], weight="weight") == expected
 
 
+@pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+def test_edges_without_the_attribute_that_a_call_reads():
+    """They count as NetworkX says for that call, or the graph is refused."""
+    G = nx.DiGraph([("s", "a", {"w": 3, "c": "x"}), ("a", "t", {}), ("s", "t", {"w": 5})])
+    for func, args in [
+        (nx.dag_longest_path_length, ("w", 9)),
+        (nx.dag_longest_path, ("w", 9)),
+        (nx.get_edge_attributes, ("w", 7)),
+        (nx.is_weighted, (None, "w")),
+        (nx.is_weighted, (("s", "a"), "w")),
+    ]:
+        assert func(G, *args, backend="graphblas") == func(G, *args)
+    boundary = [{"s", "a"}, {"a", "t"}, "w", False, 7]
+    ours = nx.edge_boundary(G, *boundary, backend="graphblas")
+    assert sorted(ours) == sorted(nx.edge_boundary(G, *boundary))
+    with pytest.raises(
+        NotImplementedError, match=r"edge \('a', 't'\) has no 'w', and None in place"
+    ):
+        Dispatcher.convert_from_nx(G, edge_attrs={"w": None})
+    for func, args in [(nx.get_edge_attributes, ["w"]), (nx.edge_boundary, boundary[:3])]:
+        with pytest.raises(NotImplementedError):  # it was 1
+            func(G, *args, backend="graphblas")
+
+
 def test_a_non_graph_first_argument_is_declined_and_refused():
     nodes = nx.path_graph(3).nodes()
     assert isinstance(Dispatcher.can_run("is_simple_path", (nodes, [0, 1]), {}), str)
