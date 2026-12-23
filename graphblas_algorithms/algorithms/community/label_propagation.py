@@ -110,10 +110,11 @@ def _votes(G, weighted, self_loops):
         votes = select.valuegt(votes.dup(float), 0).new()  # nor NaN, or labels never settle
         if votes.reduce_scalar().get(0) == np.inf:
             # Infinite sums, also of weights too large to add up, are all equal, and to take any of
-            # them never settles either
-            finite = select.valuelt(votes, np.inf).new()
-            votes(~finite.S) << binary.second(votes, 2.0 * votes.nvals)
-            votes(finite.S) << finite / finite.reduce_scalar(monoid.max).get(1)
+            # them never settles either. So make each weight small enough that no sum is infinite,
+            # and what was infinite still more than all others. Powers of 2 lose no digits.
+            scale = 2.0 ** -(votes.nvals.bit_length() + 1)
+            votes *= scale**2
+            votes << binary.min(votes, np.finfo(float).max * scale)
     if G.is_directed():
         votes = monoid.plus(votes | votes.T).new()
     return votes

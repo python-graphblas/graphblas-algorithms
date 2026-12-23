@@ -178,3 +178,12 @@ def test_an_infinite_weight_counts_more_than_all_others():
     for seed in range(5):
         labels = ga.label_propagation(G, weighted=True, seed=seed)
         assert labels.to_dense().tolist() == [0, 0, 2, 2]
+
+
+def test_small_weights_count_beside_some_too_large_to_add_up():
+    """Two groups of three, a node with a weak edge to each, and two pairs."""
+    source, target = [1, 1, 2, 4, 4, 5, 0, 0, 7, 9], [2, 3, 3, 5, 6, 6, 1, 4, 8, 10]
+    G = ga.Graph.from_coo(source, target, [1] * 6 + [1e-30, 3e-30, 1e308, 1e308])
+    for seed in range(10):
+        labels = ga.label_propagation(G, weighted=True, seed=seed)
+        assert labels.to_dense().tolist() == [0, 1, 1, 1, 0, 0, 0, 7, 7, 9, 9]
