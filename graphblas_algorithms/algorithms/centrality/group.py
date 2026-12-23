@@ -39,7 +39,7 @@ def group_out_degree_centrality(G, S):
 
 def _keys(G, S):
     """The group `S` as a list of node keys, if it is a Vector."""
-    return G.list_to_keys(as_set(S).to_coo(values=False)[0]) if output_type(S) is Vector else S
+    return G.list_to_keys(as_set(G, S).to_coo(values=False)[0]) if output_type(S) is Vector else S
 
 
 def _group_degree(G, S, *, inward):

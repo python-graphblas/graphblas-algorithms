@@ -15,7 +15,7 @@ def edge_boundary(G, S, T=None, *, is_weighted=False):
     out of a node in both sets may end in either.
     """
     G = as_graph(G)
-    S, T = as_set(S), as_set(T)
+    S, T = as_set(G, S), as_set(G, T, "T")
     if T is None:
         T = (~S.S).new()
     A = G._A
@@ -41,7 +41,7 @@ def node_boundary(G, S, *, mask=None):
     set. The result is one too. `mask`, such as `v.S`, says which nodes to look at; by default all.
     """
     G = as_graph(G)
-    S = as_set(S)
+    S = as_set(G, S)
     if mask is None:
         mask = ~S.S
     else:

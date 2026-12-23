@@ -106,14 +106,14 @@ in a new one that `algorithms/__init__.py` star-imports. `component_labels` is a
 
 - Start with `G = as_graph(G)` from `algorithms/_helpers.py`, which also accepts a plain Matrix, as a
   directed graph. If only undirected graphs have an answer, use `as_undirected_graph`. Where complex
-  weights have no meaning, call `check_real`. If a wrong type of an argument fails deep inside, call
-  `check_type`.
+  weights have no meaning, call `check_real`. Give a Vector or Matrix argument to `check_argument`,
+  which says what is wrong with its type or size.
 - What is measured along paths reads the weights as lengths and takes `weighted=True`, for
   `as_graph(G, weighted=weighted)`; its docstring has the sentence in `algorithms/tests/test_weighted.py`,
   where it goes into the list. What counts edges or triangles takes `weighted=False`.
 - Arguments that name nodes take labels: `G.list_to_ids(nodes)` gives their rows. A value per node is a
-  Vector. A set of nodes is a Vector too: pass it through `as_set` from `_helpers.py`, so that `False` in
-  a BOOL Vector means not in the set.
+  Vector. A set of nodes is a Vector too: pass it through `as_set(G, S)` from `_helpers.py`, so that
+  `False` in a BOOL Vector means not in the set.
 - Values come back in row order, without labels: a Vector with a value per node, a Matrix with a value
   per edge or a row per question, a Python number, or a `NamedTuple` of these. A set of edges is a Matrix
   with those entries. A new graph is a `Graph` or `DiGraph`, which keeps the labels.
@@ -123,7 +123,8 @@ in a new one that `algorithms/__init__.py` star-imports. `component_labels` is a
 - List it in its module's `__all__`, and test it in `algorithms/tests/` against the definition, written
   out in NumPy or Python.
 - `algorithms/tests/test_every_function.py` calls it by itself, with a Matrix, complex weights, and no
-  edges or nodes. If a required parameter has a new name, add a value for it to `ARGUMENTS` there.
+  edges or nodes. If a required parameter has a new name, add a value for it to `ARGUMENTS` there. If
+  an optional one takes a Vector or a Matrix, add its name to `OPTIONAL`.
 - Add a row to the table in `docs/library.md` and, for a new module, its heading to `REFERENCE` in
   `scripts/docs_macros.py`, then run `make docs docs-test`. `make all` and `run_nx_tests.sh` are for
   NetworkX's functions, and change nothing here.

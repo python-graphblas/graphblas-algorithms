@@ -176,11 +176,9 @@ def test_small_and_large_groups_together():
         assert ours == {frozenset(edge) for edge in expected}
 
 
-def test_groups_of_another_shape():
+def test_no_groups():
     G = ga.Graph.from_networkx(nx.path_graph(3))
     assert ga.algorithms.minimum_spanning_forests(G, Matrix(bool, 0, 3)).shape == (0, 3)
-    with pytest.raises(ValueError, match="each of the 3 nodes; got 4"):
-        ga.algorithms.minimum_spanning_forests(G, Matrix(bool, 1, 4))
 
 
 def test_a_directed_graph_has_no_spanning_forest():
