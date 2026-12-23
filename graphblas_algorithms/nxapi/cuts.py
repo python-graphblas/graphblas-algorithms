@@ -4,7 +4,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms import cuts
 from graphblas_algorithms.classes.digraph import to_graph
 
-from ._utils import nbunch_keys
+from ._utils import few_given, nbunch_keys, should_run
 from .exception import NetworkXError
 
 __all__ = [
@@ -19,6 +19,14 @@ __all__ = [
 ]
 
 
+def _few_on_both_sides(bound):
+    # In a directed graph NetworkX reads the edges out of T too. Without T its `cut_size` raises
+    if bound["G"].is_directed() and few_given("T")(bound) is None:
+        return None
+    return few_given("S")(bound)
+
+
+@should_run(_few_on_both_sides)
 def cut_size(G, S, T=None, weight=None):
     G = to_graph(G, weight=weight)
     S = G.set_to_vector(S, ignore_extra=True)
@@ -35,6 +43,7 @@ def _counts(G, nbunch):
     return Vector.from_coo(ids, [1] * len(ids), dtype=int, size=len(G), dup_op=binary.plus)
 
 
+@should_run(few_given("S"))
 def volume(G, S, weight=None):
     G = to_graph(G, weight=weight)
     return cuts._volume(G, _counts(G, S), weighted=weight is not None)
@@ -58,6 +67,7 @@ def conductance(G, S, T=None, weight=None):
     return cut / min(volume_S, volume_T)
 
 
+@should_run(_few_on_both_sides)
 def edge_expansion(G, S, T=None, weight=None):
     # NetworkX divides by the sizes of the sets as given
     s_size = len(S)
@@ -77,6 +87,7 @@ def mixing_expansion(G, S, T=None, weight=None):
     return algorithms.mixing_expansion(G, S, T, is_weighted=weight is not None)
 
 
+@should_run(few_given("S"))
 def node_expansion(G, S):
     s_size = len(S)  # as given, as in `edge_expansion`
     G = to_graph(G)
@@ -88,6 +99,7 @@ def node_expansion(G, S):
     return algorithms.node_expansion(G, S, s_size=s_size)
 
 
+@should_run(few_given("S"))
 def boundary_expansion(G, S):
     s_size = len(S)  # as given, as in `edge_expansion`
     G = to_graph(G)
