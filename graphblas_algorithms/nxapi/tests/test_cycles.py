@@ -214,6 +214,14 @@ def test_cycle_basis_of_random_graphs():
         _check_basis(G, nx.cycle_basis(G, root=seed, backend="graphblas"), seed)
 
 
+def test_cycle_basis_of_a_grid_is_short():
+    """If ties between parents went to the first, two neighbors' ways up would never meet."""
+    n = 40
+    lengths = list(map(len, nx.cycle_basis(nx.grid_2d_graph(n, n), backend="graphblas")))
+    assert len(lengths) == (n - 1) ** 2
+    assert sum(lengths) < 0.6 * n**3  # and n**3 with the first
+
+
 def test_cycle_basis_errors():
     with pytest.raises(KeyError):
         nx.cycle_basis(nx.path_graph(3), root=7, backend="graphblas")

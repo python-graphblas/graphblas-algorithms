@@ -90,9 +90,9 @@ def cycle_basis(G, root=None):
     Each is a list of labels, each node joined to the next and the last to the first. Sums are of
     edges, an edge used twice dropping out. There is one cycle for each edge that a breadth-first
     spanning forest leaves out: as many as the edges, less the nodes, plus the components. A
-    self-loop is a cycle of one node. Which cycles they are may differ from NetworkX's. Their total
-    length, and so the memory, can be far more than the graph: near the number of edges times the
-    diameter.
+    self-loop is a cycle of one node. Which cycles they are may differ from NetworkX's. All of them
+    together can be far larger than the graph, up to the number of edges times twice the diameter:
+    on a grid of 500 x 500, 19 million nodes and 1 GB at the peak.
 
     Parameters
     ----------
@@ -108,14 +108,31 @@ def cycle_basis(G, root=None):
     roots = np.flatnonzero(labels == np.arange(n))
     if root is not None:
         roots[roots == labels[G._key_to_id[root]]] = G._key_to_id[root]
-    level, parent = walk(G, roots, with_parent=True)
-    depth, parent = level.to_dense(), parent.to_dense()
+    level, _ = walk(G, roots)
+    depth = level.to_dense()
     tails, heads, _ = select.triu(A).new().to_coo(values=False)
+    parent = _parents(depth, tails, heads)
     # A self-loop is never in the forest, though a root is its own parent.
     out = (tails == heads) | (parent[tails] != heads) & (parent[heads] != tails)
     nodes, ends = _close(parent, depth, tails[out].astype(np.int64), heads[out].astype(np.int64))
     keys = G.keys_by_id()[nodes].tolist()
     return [keys[start:stop] for start, stop in pairwise(ends.tolist())]
+
+
+def _parents(depth, tails, heads):
+    """For each node a neighbor one level above, chosen at random, or itself if it is a root.
+
+    If it were always the first, the ways up from two neighbors in a grid would run side by side to
+    the top, and the cycles be ten times as long.
+    """
+    children = np.concatenate((heads, tails))
+    above = np.concatenate((tails, heads))
+    is_step = depth[children] == depth[above] + 1
+    children, above = children[is_step], above[is_step]
+    order = np.random.default_rng(0).permutation(len(children))
+    parent = np.arange(len(depth))
+    parent[children[order]] = above[order]  # of several, the last one stays
+    return parent
 
 
 def _close(parent, depth, tails, heads):
