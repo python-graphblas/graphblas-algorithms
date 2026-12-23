@@ -31,7 +31,7 @@ def _counts(G, nbunch):
 
     A degree view over an nbunch skips an absent member and yields a repeated one each time.
     """
-    ids = [G._key_to_id[key] for key in nbunch_keys(G, nbunch)]
+    ids = G.list_to_ids(nbunch_keys(G, nbunch))
     return Vector.from_coo(ids, [1] * len(ids), dtype=int, size=len(G), dup_op=binary.plus)
 
 

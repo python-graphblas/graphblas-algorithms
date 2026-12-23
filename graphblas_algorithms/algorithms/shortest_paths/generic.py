@@ -1,5 +1,6 @@
 from graphblas import monoid
 
+from .._helpers import as_graph
 from ..exceptions import NoPath, PointlessConcept
 from ._distance_batches import distance_batches, every_pair_has_a_length
 from ._hop_counts import equal_weight, total_hops
@@ -28,6 +29,7 @@ def average_shortest_path_length(G):
 
     Raises NoPath, before any length is found, unless every node reaches every node.
     """
+    G = as_graph(G)
     n = len(G)
     if n == 0:
         raise PointlessConcept(

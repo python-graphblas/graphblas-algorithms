@@ -2,7 +2,7 @@ from graphblas import Vector, binary, monoid, unary
 from graphblas.semiring import plus_first, plus_pair
 
 from .._bfs import _adjacency
-from .._helpers import axb_options
+from .._helpers import as_graph, axb_options
 from .betweenness import _BYTES_PER_PAIR, _batches, _sources
 
 __all__ = ["load_centrality"]
@@ -16,6 +16,7 @@ def load_centrality(G, *, cutoff=None, chunksize="256 MiB"):
     Edge values are not used. No unit is sent further than `cutoff` steps, None for no limit.
     `chunksize` is as for `betweenness_centrality`.
     """
+    G = as_graph(G)
     A, AT = _adjacency(G), _adjacency(G, transpose=True)
     result = Vector(float, A.nrows, name="load_centrality")
     for batch in _batches(G, None, chunksize, _BYTES_PER_PAIR):

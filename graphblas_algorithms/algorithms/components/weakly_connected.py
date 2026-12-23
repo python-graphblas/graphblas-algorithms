@@ -1,4 +1,5 @@
 from .._bfs import walk
+from .._helpers import as_graph
 from ..exceptions import PointlessConcept
 from . import _labels
 
@@ -14,6 +15,7 @@ def is_weakly_connected(G):
 
     Raises PointlessConcept if the graph has no nodes.
     """
+    G = as_graph(G)
     if len(G) == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
     return walk(G, [0], direction="both")[0].nvals == len(G)
@@ -21,6 +23,7 @@ def is_weakly_connected(G):
 
 def weakly_connected_components(G):
     """Yield the node sets of `G`'s weak components, by smallest node id."""
+    G = as_graph(G)
     yield from _labels.node_sets(G, _labels.component_labels(G._A, directed=True))
 
 
@@ -29,4 +32,5 @@ def number_weakly_connected_components(G):
 
     The direction of edges is ignored, and a node without edges is one by itself.
     """
+    G = as_graph(G)
     return _labels.count_roots(_labels.component_labels(G._A, directed=True))

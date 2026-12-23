@@ -1,6 +1,7 @@
 import numpy as np
 from graphblas import Vector, agg, monoid, select
 
+from .._helpers import as_graph
 from ..shortest_paths._distance_batches import distance_batches, reverse
 from ..shortest_paths._hop_counts import equal_weight, hop_counts
 
@@ -15,6 +16,7 @@ def closeness_centrality(G, nodes=None, *, wf_improved=True):
     `(r - 1) / (n - 1)`, the Wasserman and Faust correction for a graph in several pieces. A
     node whose lengths do not sum to a positive number has no entry.
     """
+    G = as_graph(G)
     n = len(G)
     totals = Vector(float, n, name="totals")
     reached = Vector(float, n, name="reached")
