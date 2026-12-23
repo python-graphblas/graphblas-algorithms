@@ -23,6 +23,7 @@ nav = [
     { "Use it with NetworkX" = "networkx.md" },
     { "Differences from NetworkX" = "differences.md" },
     { "Use it as a library" = "library.md" },
+    { "Two kinds of things" = "two-kinds.md" },
     { "Performance" = "performance.md" },
     { "What is new" = "changes.md" },
   ] },

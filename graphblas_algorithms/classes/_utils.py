@@ -487,6 +487,12 @@ def _edges_to_matrix(source, target, values, n, dup_op):
         values = array
     if values.shape != source.shape:
         raise ValueError(f"There are {len(values)} values for {len(source)} edges")
+    if (
+        getattr(dup_op, "name", dup_op) in {"plus", "times"}
+        and values.dtype.kind in "biu"
+        and values.dtype != np.uint64
+    ):
+        values = values.astype(np.int64)  # as bools, True and True add up to True
     A = build(values, binary.any if dup_op is None else dup_op)
     if dup_op is not None or A.nvals == source.size:
         return A
@@ -522,7 +528,8 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
     dup_op : BinaryOp, optional
         Combines the values of an edge that is given more than once; in an undirected graph
         (u, v) and (v, u) are the same edge. By default it is an error if they differ. With
-        `values=1`, `graphblas.binary.plus` counts how often each edge is given.
+        `values=1`, `graphblas.binary.plus` counts how often each edge is given, and with bools
+        how often it is given as True.
     **kwargs
         As for the class: `key_to_id`, `weight` and graph attributes.
     """
@@ -579,7 +586,8 @@ def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **k
     """Build a graph from edges between labeled nodes, edge `k` joining `source[k]` and `target[k]`.
 
     The labels may be names or numbers, such as two columns of a DataFrame. If they are row
-    numbers already, `from_coo` is faster.
+    numbers already, `from_coo` is faster. A label in both is one node, so make them differ if
+    they are ids of different things: `("buyer", 5)` and `("product", 5)`.
 
     Parameters
     ----------
