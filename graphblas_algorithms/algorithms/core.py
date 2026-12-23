@@ -115,6 +115,7 @@ def k_core(G, k=None, core=None):
     """The subgraph of nodes with core number at least `k`, by default the largest.
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
+    `core` is the result of `core_number(G)`, if you have it already.
     """
     G = as_graph(G)
     ids, numbers = _numbers(G, core)
@@ -127,6 +128,7 @@ def k_shell(G, k=None, core=None):
     """The subgraph of nodes with core number `k`, by default the largest.
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
+    `core` is the result of `core_number(G)`, if you have it already.
     """
     G = as_graph(G)
     ids, numbers = _numbers(G, core)
@@ -139,6 +141,7 @@ def k_crust(G, k=None, core=None):
     """The subgraph of nodes with core number at most `k`, by default all but the largest.
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
+    `core` is the result of `core_number(G)`, if you have it already.
     """
     G = as_graph(G)
     ids, numbers = _numbers(G, core)
@@ -152,6 +155,7 @@ def k_corona(G, k, core=None):
 
     In a directed graph a node's neighbors are its successors. Row `i` of the subgraph's matrix is
     node `list(result)[i]`, not row `i` of `G`.
+    `core` is the result of `core_number(G)`, if you have it already.
     """
     G = as_graph(G)
     ids, numbers = _numbers(G, core)
