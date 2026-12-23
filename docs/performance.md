@@ -1,3 +1,8 @@
+---
+title: "Performance: conversion, threads and the JIT"
+description: "What decides how fast a graph algorithm runs: the conversion from NetworkX, the number of threads, compiled kernels, what a graph remembers, and memory."
+---
+
 # Performance
 
 Four things decide how fast a call is: whether a graph is converted first, how many threads run,

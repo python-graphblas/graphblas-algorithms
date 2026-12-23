@@ -1,3 +1,8 @@
+---
+title: Differences from NetworkX
+description: "What can look different when GraphBLAS runs a NetworkX call: the order of results, ties, rounding, weights that are NaN, and errors."
+---
+
 # Differences from NetworkX
 
 The aim is NetworkX's answer. This package runs NetworkX's own test suite through itself on every
@@ -92,8 +97,11 @@ floats, or use `backend="networkx"`. The limits are:
 Where NetworkX uses Dijkstra's algorithm, which cannot handle negative edges, some functions here use
 Bellman-Ford, which can. They answer where NetworkX raises `ValueError: Contradictory paths found`.
 
-With a negative cycle there is no shortest path, and the backend raises an error. NetworkX's Dijkstra may
-be done before it meets the cycle, and then it answers.
+With a negative cycle there is no shortest path, and the backend raises an error. In an undirected graph
+each negative edge is such a cycle, back and forth. So negative weights are supported only in directed graphs
+without negative cycles, for shortest paths and all that is measured along them, such as closeness,
+eccentricity and the Wiener index. NetworkX's Dijkstra may be done before it meets the cycle, and then it
+answers.
 
 ## NaN and infinite weights
 

@@ -1,4 +1,6 @@
 ---
+title: Supported NetworkX functions
+description: Every NetworkX function that the GraphBLAS backend implements, with what each does not support and where its results can differ.
 render_macros: true
 ---
 
