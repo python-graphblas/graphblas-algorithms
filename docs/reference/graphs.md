@@ -83,8 +83,20 @@ A graph keeps what algorithms compute from its matrix, such as the degrees. If y
 the matrix, call `G.clear_cache()`, or you get answers about the old one. In a `ga.Graph` each edge has two
 entries, `[i, j]` and `[j, i]`: change both. Do not change its size.
 
-You cannot add or remove nodes and edges, but you can make a new graph. `G.without_self_loops()` makes
-the one that `ga.k_core` and some other functions need:
+## Changing one
+
+You cannot add or remove nodes and edges, but these make a new graph with the same names, order and data of
+nodes. [The guide](../library.md#changing-a-graph) says how to use them.
+
+| Method                                                   | The new graph                                                          |
+| -------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `G.with_edges(source, target, values=None, dup_op=None)` | Has these edges too, with new names as nodes. Values replace old ones. |
+| `G.without_edges(source, target)`                        | Lacks these edges, if they were there.                                 |
+| `G.without_nodes(nodes)`                                 | Lacks these nodes and their edges.                                     |
+| `G.without_self_loops()`                                 | Lacks the edges from a node to itself.                                 |
+
+`source`, `target` and `nodes` are lists or arrays of names. The last is what `ga.k_core` and some other
+functions need:
 
 ```pycon
 >>> loops = ga.Graph.from_coo([0, 0, 1], [0, 1, 2], id_to_key=["a", "b", "c"])
