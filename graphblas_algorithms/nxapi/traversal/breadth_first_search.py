@@ -1,7 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import one_search, should_run
+from .._utils import few_steps, one_search, should_run
 from ..exception import NetworkXError
 
 __all__ = [
@@ -73,6 +73,7 @@ def bfs_labeled_edges(G, sources):
     yield from zip(keys[tails].tolist(), keys[heads].tolist(), labels.tolist(), strict=True)
 
 
+@should_run(one_search)
 def bfs_layers(G, sources):
     G = to_graph(G)
     try:
@@ -81,6 +82,7 @@ def bfs_layers(G, sources):
         raise NetworkXError(f"The node {e.args[0]} is not in the graph.") from e
 
 
+@should_run(few_steps("distance"))
 def descendants_at_distance(G, source, distance):
     G = to_graph(G)
     try:
