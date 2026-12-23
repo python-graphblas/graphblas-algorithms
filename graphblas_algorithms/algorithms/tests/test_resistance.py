@@ -3,6 +3,7 @@ import pytest
 from graphblas import Matrix, binary
 
 import graphblas_algorithms as ga
+from graphblas_algorithms.algorithms import resistance
 from graphblas_algorithms.algorithms.exceptions import ConvergenceFailure
 
 N = 50
@@ -39,12 +40,16 @@ each_kind = pytest.mark.parametrize(("G", "weighted", "conductance"), KINDS.valu
 
 
 @each_kind
-def test_against_the_definition(G, weighted, conductance):
+@pytest.mark.parametrize("rows_at_a_time", [7, 512])
+def test_against_the_definition(G, weighted, conductance, rows_at_a_time, monkeypatch):
+    monkeypatch.setattr(resistance, "_ROWS", rows_at_a_time)
     expected = _by_definition(G, weighted, conductance)
     assert np.isnan(expected).any()
     options = {"weighted": weighted, "conductance": conductance}
     R = ga.all_pairs_effective_resistance(G, **options)
     assert R.to_dense(np.nan) == pytest.approx(expected, nan_ok=True, abs=1e-12)
+    assert R.isequal(R.T)
+    assert not R.diag().to_dense().any()
     pairs = np.random.default_rng(0).integers(0, N, (300, 2))
     r = ga.effective_resistance(G, *pairs.T, tol=1e-10, **options)
     assert r == pytest.approx(np.nan_to_num(expected[tuple(pairs.T)], nan=np.inf), rel=1e-9)
@@ -58,6 +63,45 @@ def test_the_unit_of_the_weights_does_not_matter(unit):
     expected = ga.all_pairs_effective_resistance(G, **options).to_dense(np.nan) * unit
     result = ga.all_pairs_effective_resistance(H, **options).to_dense(np.nan)
     assert result == pytest.approx(expected, nan_ok=True, rel=1e-12, abs=0)
+
+
+def test_weights_that_differ_much():
+    for power in range(16):
+        weak, strong = 10.0**-power, 10.0**power
+        G = ga.Graph.from_coo([0, 1, 2], [1, 2, 3], [weak, strong, weak])
+        if power < 7:
+            R = ga.all_pairs_effective_resistance(G).to_dense()
+            two, three = weak + strong, weak + strong + weak  # in series
+            expected = [
+                [0, weak, two, three],
+                [weak, 0, strong, two],
+                [two, strong, 0, weak],
+                [three, two, weak, 0],
+            ]
+            assert pytest.approx(np.array(expected), rel=1e-3, abs=0) == R
+        else:
+            with pytest.raises(ValueError, match="orders of magnitude"):
+                ga.all_pairs_effective_resistance(G)
+
+
+def test_strengths_that_add_up_to_infinity():
+    G = ga.Graph.from_coo([0, 1, 0], [1, 2, 2], 1e308)
+    for func in [ga.all_pairs_effective_resistance, ga.current_flow_closeness_centrality]:
+        with pytest.raises(ValueError, match="more than a float can hold"):
+            func(G, conductance=True)
+
+
+def test_components_with_weights_of_their_own():
+    unit = np.array([1e-12, 1.0, 1e12])
+    G = ga.Graph.from_coo([0, 1, 3, 4, 6, 7], [1, 2, 4, 5, 7, 8], np.repeat(unit, 2), n=10)
+    path = abs(np.subtract.outer(np.arange(3), np.arange(3)))
+    expected = np.full((10, 10), np.nan)
+    for i in range(3):
+        piece = slice(3 * i, 3 * i + 3)
+        expected[piece, piece] = path * unit[i]
+    expected[9, 9] = 0
+    R = ga.all_pairs_effective_resistance(G).to_dense(np.nan)
+    assert pytest.approx(expected, nan_ok=True, rel=1e-12, abs=0) == R
 
 
 def _grid(m):
