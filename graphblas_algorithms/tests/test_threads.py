@@ -9,6 +9,7 @@ log of `wait` says whether there was anything left.
 import pickle
 import subprocess
 import sys
+from itertools import count
 
 import graphblas as gb
 import networkx as nx
@@ -174,3 +175,59 @@ def test_from_edges_while_another_thread_imports_pandas():
     command = [sys.executable, "-c", code]
     done = subprocess.run(command, capture_output=True, text=True, check=False)  # noqa: S603
     assert done.stdout == "['a', 'b', 'c']\n", done.stderr
+
+
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+@pytest.mark.parametrize("view", [False, True])
+@pytest.mark.parametrize("change", ["add an edge", "remove an edge"])
+def test_a_networkx_graph_that_changes_while_it_is_read(cls, view, change):
+    """The nodes and the name of the weight are hashed as they are read. Change the graph then."""
+    moment = 0
+
+    def tick():
+        nonlocal moment
+        moment -= 1
+        if moment == 0:
+            if change == "add an edge":
+                G.add_edge(nodes[0], nodes[3], w=5.0)
+            else:
+                G.remove_edge(nodes[1], nodes[2])
+
+    class Node:
+        def __hash__(self):
+            tick()
+            return id(self)
+
+    class Name(str):
+        __slots__ = ()
+
+        def __hash__(self):
+            tick()
+            return str.__hash__(self)
+
+    def edges(H):
+        rv = {(u, v): w for u, v, w in H.edges(data="w")}
+        return rv if H.is_directed() else rv | {(v, u): w for (u, v), w in rv.items()}
+
+    nodes = [Node() for _ in range(5)]
+    raised = 0
+    for start in count(1):
+        G = cls()
+        G.add_edges_from((nodes[i], nodes[(i + 1) % 5], {"w": i + 0.5}) for i in range(5))
+        H = G.subgraph(nodes[:4]) if view else G
+        before = edges(H)
+        moment = start
+        try:
+            A = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(H, weight=Name("w"))
+        except RuntimeError:
+            raised += 1
+            continue
+        finally:
+            is_over, moment = moment > 0, 0
+        names = list(A)
+        rows, cols, values = (x.tolist() for x in A.matrix.to_coo())
+        got = {(names[i], names[j]): w for i, j, w in zip(rows, cols, values, strict=True)}
+        assert got in ([before] if is_over else [before, edges(H)])
+        if is_over:
+            break
+    assert raised >= 2 * len(before)  # a node and a name are hashed for each entry
