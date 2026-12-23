@@ -77,7 +77,7 @@ def _way_in(cls, data):
 
 
 def _check_lists(G, *args):
-    """Refuse one name in place of a list, such as a string, which would be read letter by letter."""
+    """Refuse one name in place of a list. A string would be read letter by letter."""
     for nodes in args:
         is_one = isinstance(nodes, str) or _utils.has_label(G._key_to_id, nodes)
         if is_one or not isinstance(nodes, Iterable):
