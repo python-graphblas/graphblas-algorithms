@@ -248,13 +248,13 @@ def test_the_attribute_parameters_are_the_ones_the_signatures_name():
 
     Two parameters are spelled like one and are not: `descendants_at_distance` counts hops, and
     `edge_boundary`'s `data` is a real bool. `ego_graph`'s `distance` is one NetworkX does not
-    declare. The spanning trees keep all the data, and read a `weight` that names none of it as 1,
-    and `is_weighted` asks what all the data is.
+    declare. The spanning trees and the Steiner tree keep all the data, and read a `weight` that
+    names none of it as 1, and `is_weighted` asks what all the data is.
     """
     expected = _attribute_parameters_by_signature()
     del expected["descendants_at_distance"], expected["edge_boundary"]
     del expected["maximum_spanning_tree"], expected["minimum_spanning_tree"]
-    del expected["is_weighted"]
+    del expected["is_weighted"], expected["steiner_tree"]
     expected["get_edge_attributes"] = ("name",)
     # `partition` names an edge attribute too, and no signature name says so.
     expected["kruskal_mst_edges"] = ("weight", "partition")
@@ -380,6 +380,8 @@ def operands(name, build):
         return (G, build())
     if name == "power":
         return (G, 2)
+    if name == "steiner_tree":
+        return (G, [0, 1])
     if name.endswith("_all"):  # the same two graphs, in a list
         return (list(operands(name.removesuffix("_all"), build)),)
     if name in {"k_corona", "k_truss"}:
@@ -407,6 +409,7 @@ KEEPS_NO_DATA = {
     "difference",
     "intersection",
     "intersection_all",
+    "line_graph",
     "power",
     "quotient_graph",
     "symmetric_difference",

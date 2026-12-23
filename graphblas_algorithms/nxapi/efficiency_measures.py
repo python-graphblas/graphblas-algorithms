@@ -18,7 +18,7 @@ def efficiency(G, u, v):
 @not_implemented_for("directed")
 def global_efficiency(G):
     G = to_undirected_graph(G)
-    return algorithms.global_efficiency(G)
+    return algorithms.global_efficiency(G, weighted=False)
 
 
 @not_implemented_for("directed")

@@ -1,4 +1,7 @@
+from itertools import chain
+
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms.matching import by_row
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
@@ -11,4 +14,6 @@ __all__ = ["is_edge_cover"]
 @not_implemented_for("directed")
 def is_edge_cover(G, cover):
     G = to_undirected_graph(G)
-    return algorithms.is_edge_cover(G, cover)
+    if by_row(cover):
+        return algorithms.is_edge_cover(G, cover)
+    return set(G) <= set(chain.from_iterable(cover))

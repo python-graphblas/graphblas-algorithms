@@ -154,19 +154,19 @@ You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` 
 | an `nx.Graph`                                 | `ga.Graph.from_networkx(G)`, or `ga.DiGraph` for an `nx.DiGraph`                                        |
 
 `from_networkx` keeps the attributes of the graph and of its nodes, but only one edge attribute: `"weight"`,
-or the one you name, as in `from_networkx(G, weight="distance")`. An edge without it gets a 1. Functions that need
-more, such as flows with both a capacity and a cost, need the `nx.Graph`.
+or the one you name, as in `from_networkx(G, weight="distance")`. If your edges have no `"weight"` but other numbers,
+and you name none, it warns you, as each edge then counts 1. Functions that need more, such as flows with both a
+capacity and a cost, need the `nx.Graph`.
 
-For [flows](flows.md), call `from_networkx(G, weight="capacity")`. NetworkX takes an edge without a capacity for no
-limit, so set those to infinity first, or they get a 1 as well:
+An edge without the attribute gets a 1, or the `default` that you give. For [flows](flows.md) that should be infinity,
+because NetworkX takes an edge without a capacity for no limit:
 
 ```pycon
 >>> pipes = nx.DiGraph()
 >>> pipes.add_edge("spring", "mill", capacity=5)
 >>> pipes.add_edge("mill", "town")
->>> for u, v, data in pipes.edges(data=True):
-...     _ = data.setdefault("capacity", float("inf"))
->>> ga.maximum_flow(ga.DiGraph.from_networkx(pipes, weight="capacity"), "spring", "town").value
+>>> P = ga.DiGraph.from_networkx(pipes, weight="capacity", default=float("inf"))
+>>> ga.maximum_flow(P, "spring", "town").value
 5
 ```
 
@@ -177,18 +177,16 @@ Edges in a text file? See [From a file to an answer](library.md#from-a-file-to-a
 
 ## What you get back
 
-A result with a value for each node is a `dict`, as in NetworkX. It also has the GraphBLAS vector the
-values come from, and is not filled in until you read it, so code that only wants the vector never pays
-for a dictionary:
+A result with a value for each node is a plain `dict`, as in NetworkX. For a million nodes it takes about half a
+second to fill, often longer than the computation. If you don't need the dictionary, call the
+library's function instead, which gives a GraphBLAS vector:
 
 ```pycon
 >>> centrality = nx.degree_centrality(U)
 >>> centrality["bob"]
 0.5
->>> type(centrality.vector)
+>>> type(ga.degree_centrality(U))
 <class 'graphblas.core.vector.Vector'>
->>> isinstance(centrality, dict)
-True
 ```
 
 Several of them make a table, with a row for each node:
@@ -200,11 +198,9 @@ Several of them make a table, with a row for each node:
 [0.5, 2.0]
 ```
 
-Some libraries written in C read a dictionary without its methods, so they do not fill it in: ujson, orjson,
-msgspec, pyarrow and polars, and `to_json` of pandas for a dictionary inside a table. Give them
-`dict(centrality)`, and for a result of dictionaries, such as that of `nx.floyd_warshall`,
-`{u: dict(row) for u, row in lengths.items()}`. Most of them raise an error if you forget, but
-`msgspec.convert`, and pyarrow with a struct type, return a wrong result.
+A result with a value for each pair of nodes, such as that of `nx.floyd_warshall`, is a dictionary of
+dictionaries. That takes about 70 bytes for each pair, or 7 GB for 10,000 nodes. `ga.distances(U)` gives a
+matrix.
 
 A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX graph:
 

@@ -42,7 +42,7 @@ def average_shortest_path_length(G, weight=None, method=None):
         raise ValueError(f"method not supported: {method}")
     G = to_graph(G, weight=None if method == "unweighted" else weight)
     try:
-        return algorithms.average_shortest_path_length(G)
+        return algorithms.average_shortest_path_length(G, weighted=True)
     except algorithms.exceptions.PointlessConcept as e:
         raise NetworkXPointlessConcept(*e.args) from e
     except algorithms.exceptions.NoPath as e:

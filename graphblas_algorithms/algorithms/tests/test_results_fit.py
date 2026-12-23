@@ -9,7 +9,7 @@ import inspect
 
 import numpy as np
 import pytest
-from graphblas import Matrix, Vector
+from graphblas import Matrix, Vector, binary
 
 import graphblas_algorithms as ga
 from graphblas_algorithms import DiGraph, Graph
@@ -169,3 +169,96 @@ def test_a_star_import_brings_no_modules_and_hides_no_builtins():
     assert modules == {"bipartite", "exceptions"}
     assert not names.keys() & vars(builtins).keys()
     assert names.keys() >= {"Graph", "DiGraph", "pagerank", "laplacian_matrix", "ego_graph"}
+
+
+def test_pairs_may_be_the_edges_of_a_graph():
+    G = Graph.from_edges(["ann", "bob", "cat"], ["bob", "cat", "dan"])
+    pairs = G.without_edges(["bob"], ["cat"])
+    for F in (pairs, DiGraph.from_edges(["ann", "dan"], ["bob", "cat"])):
+        assert ga.is_edge_cover(G, F)
+        assert ga.is_perfect_matching(G, F)
+    assert not ga.is_edge_cover(G, G.without_edges(["cat"], ["dan"]))
+    assert not ga.is_matching(G, G)
+    assert ga.is_edge_cover(G, ga.maximum_spanning_forest(G))
+
+
+@pytest.mark.parametrize("func", [ga.is_edge_cover, ga.is_matching, ga.is_maximal_matching])
+def test_a_matrix_of_pairs_has_the_rows_of_the_graph(func):
+    """Not labels, although here the row numbers are labels of other nodes."""
+    G = Graph.from_edges([3, 1, 0], [2, 0, 2], nodes=[3, 0, 2, 1])
+    one_way = Matrix.from_coo([0, 3], [2, 1], True, nrows=4, ncols=4)  # 3-2 and 1-0
+    both_ways = binary.any(one_way | one_way.T).new()
+    for pairs in (one_way, one_way.T, both_ways):
+        assert func(G, pairs)
+    # Of a directed graph too, whose edges are one way: row 3 to row 1 is below the diagonal
+    D = DiGraph(one_way, key_to_id=G._key_to_id)
+    for pairs in (D.matrix, D.matrix.T, both_ways):
+        assert func(D, pairs)
+    lone = Matrix.from_coo([0], [3], True, nrows=4, ncols=4)  # 3-1, which is not an edge
+    assert not func(G, lone)
+    with pytest.raises(ValueError, match=r"is \(5, 5\), but the graph has 4 nodes"):
+        func(G, Matrix(bool, 5, 5))
+
+
+@pytest.mark.parametrize("func", [ga.is_edge_cover, ga.is_matching, ga.is_maximal_matching])
+def test_pairs_are_not_the_letters_of_names(func):
+    G = Graph.from_edges(["ab"], ["cd"])
+    with pytest.raises(TypeError, match="must hold pairs of labels"):
+        func(G, {"ab": "cd", "cd": "ab"})
+    pd = pytest.importorskip("pandas")
+    frame = pd.DataFrame({"u": ["ab"], "v": ["cd"]})  # is iterated over by its columns
+    for pairs in (["ab", "cd"], [("ab", "cd", 1)], frame, frame.rename(columns={"u": "ab"})):
+        with pytest.raises(ValueError, match=r"edge|pairs of labels"):
+            func(G, pairs)
+    for pairs in (G.edges, {("ab", "cd")}, [["ab", "cd"]], G.matrix, frame.itertuples(index=False)):
+        assert func(G, pairs)
+    assert not ga.is_edge_cover(G, frame[:0].itertuples(index=False))
+
+
+@pytest.mark.parametrize("func", [ga.conductance, ga.normalized_cut_size])
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+def test_a_side_without_edges_is_named(func, cls):
+    G = cls.from_edges([0, 1, 3], [1, 0, 4], nodes=range(6))
+    every_node, lone = G.list_to_vector(range(6)), G.list_to_vector([5])
+    labels = ga.component_labels(G)
+    for S in (every_node, labels):
+        with pytest.raises(ZeroDivisionError, match=r"every node.*\(S == k\).new\(\)"):
+            func(G, S)
+        with pytest.raises(ZeroDivisionError, match="there is no other side"):
+            ga.edge_expansion(G, S)
+    with pytest.raises(ZeroDivisionError, match="nodes in `S` add up to 0"):
+        func(G, lone)
+    with pytest.raises(ZeroDivisionError, match="nodes not in `S` add up to 0"):
+        func(G, G.list_to_vector([0, 1, 3, 4]))
+    with pytest.raises(ZeroDivisionError, match="nodes in `T` add up to 0"):
+        func(G, every_node, lone)
+    assert func(G, (labels == 0).new()) == 0
+
+
+@pytest.mark.parametrize(("name", "parameter"), TAKE_PARTITIONS)
+def test_labels_are_whole_numbers(name, parameter):
+    """A score for each node would be a group for each node."""
+    func, G = getattr(ga, name), GRAPHS["undirected"]
+    labels = ga.label_propagation(G, seed=0)
+    assert plain(func(G, labels.dup(float))) == plain(func(G, labels))
+    one_half = labels.dup(float)
+    one_half[0] = 0.5
+    for scores in (ga.pagerank(G), one_half, Vector.from_dense(np.full(N, np.nan))):
+        with pytest.raises(ValueError, match="a label is a whole number"):
+            func(G, scores)
+
+
+def test_a_set_is_not_labels():
+    G = GRAPHS["undirected"]
+    S = G.list_to_vector([0, 1, 2])
+    with pytest.raises(ValueError, match=r"set of nodes.*`cut_size\(G, S\)`"):
+        ga.inter_community_edges(G, S)
+    in_or_out = Vector.from_scalar(False, N)
+    in_or_out(S.S) << True
+    assert ga.inter_community_edges(G, in_or_out) == ga.cut_size(G, S) > 0
+    assert ga.inter_community_edges(G, G.list_to_vector(range(N))) == 0
+    del in_or_out[N - 1]
+    assert ga.inter_community_edges(G, in_or_out) > 0
+    # One community, and what is inside it has a meaning
+    inside = G.subgraph([0, 1, 2]).number_of_edges()
+    assert ga.intra_community_edges(G, S) == inside

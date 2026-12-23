@@ -33,7 +33,7 @@ def reciprocity(G, nodes=None):
     keys = nbunch_keys(G, nodes)
     mask = G.list_to_mask(keys)
     result = algorithms.reciprocity(G, mask=mask)
-    rv = G.vector_to_nodemap(result, mask=mask)
+    rv = G.vector_to_dict(result)
     # an isolated node has no entry, and NetworkX reports None for it
     return {node: rv.get(node) for node in keys}
 

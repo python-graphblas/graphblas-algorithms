@@ -74,11 +74,9 @@ SuiteSparse uses all the threads OpenMP gives it, and fewer for small work. To l
 >>> gb.ss.config["nthreads"] = threads
 ```
 
-Threads may share a graph and call algorithms on it at the same time, and may read the same
-result of a NetworkX function. A Matrix or Vector, whether your own or the result of a function in `ga`,
-is not safe that way until you have called its `wait()`, since SuiteSparse finishes some work when it is
-first read. Do not change a graph's Matrix while
-another thread uses the graph. `with nx.config(...)` changes the settings of every thread, so set
+Threads may share a graph and call algorithms on it at the same time. A Matrix or Vector, whether your own or
+the result of a function in `ga`, is not safe that way until you have called its `wait()`, since SuiteSparse
+finishes some work when it is first read. Do not change a graph's Matrix while another thread uses the graph. `with nx.config(...)` changes the settings of every thread, so set
 them once at the start, or pass `backend=`.
 
 If you run several processes at once, limit each one. Otherwise they compete for the same cores.
@@ -155,9 +153,10 @@ take it, and each default.
 
 ## What a call costs
 
-Seconds with four threads on a busy machine, so read them as a rough guide. The road map is a grid of 250,000 places. The
-people are as many, with 2.5 million links, and a few of them have very many. Only the paths use weights, and
-where it says so:
+Most functions are quick: some 180 of 270 took less than a second on each of three graphs with 400,000 to a million
+edges. Here are seconds for those used most, with four threads on a busy machine, so read them as a rough guide.
+The road map is a grid of 250,000 places. The people are as many, with 2.5 million links, and a few of them have
+very many. Only the paths use weights, and where it says so:
 
 | Function                                                   | Road map                    | People |
 | ---------------------------------------------------------- | --------------------------- | ------ |
@@ -176,17 +175,54 @@ where it says so:
 | The same with weights, or `ga.edge_betweenness_centrality` | 26                          | 35     |
 
 - **From every node.** With 10,000 people and 100,000 links, `ga.closeness_centrality` and `ga.harmonic_centrality` took
-  half a second, and `ga.betweenness_centrality` 6. A graph ten times as large takes about a hundred times as long.
+  half a second, and `ga.betweenness_centrality` 6. With weights that was 10 to 15 seconds, and 70, so say
+  `weighted=False` if steps will do. A graph ten times as large takes about a hundred times as long.
 - **Ends of a path.** `targets` in `ga.distances` saves memory. It saves time only where they are near the
   starts.
 - **Flows.** `ga.maximum_flow` between two nodes of a graph with a million edges took 0.2 seconds if the edges are
   random, and 3 in a road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds.
+- **The weakest place.** With 100,000 nodes and a million random edges, `ga.edge_connectivity` of the whole graph took
+  3 seconds and `ga.node_connectivity` 14. Between two nodes, both took less than half a second. By nodes, a dense
+  graph takes longer: 10 seconds for 1,000 nodes with 100 neighbors each.
 - **Every path.** `ga.all_simple_paths` can go on forever: 12 places that are all linked have 10 million paths between
   any two. Give it a `cutoff`, the most edges a path may have.
+- **Others that take long.** On the three graphs with up to a million edges, `ga.rewire` and `ga.local_efficiency` took
+  up to half a minute, and `ga.cycle_basis` up to 13 seconds.
 - **When to stop.** `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` stop when a step
   changes the values by less than `tol` times their sum, so `tol` means the same for a graph of any size. NetworkX
   multiplies `tol` by the number of nodes for all but `hits`, so on a large graph it stops sooner, with less accurate
   values. `tol=None` takes exactly `max_iter` steps.
+
+## Functions for small graphs
+
+Some functions search from every node, or have a number for every pair of nodes. That is fine for a few thousand nodes.
+In a large graph, ask for less, or for an estimate. Here `some` is a random sample of the nodes, such as
+`random.sample(list(G), 100)`:
+
+- **`ga.closeness_centrality`, `ga.harmonic_centrality`.** For some nodes, `ga.closeness_centrality(G, nodes=some)` or
+  `ga.harmonic_centrality(G, nodes=some)`. To estimate all, `ga.approximate_harmonic_centrality(G)`.
+- **`ga.betweenness_centrality`, `ga.edge_betweenness_centrality`.** An estimate is
+  `ga.betweenness_centrality(G, sources=some)`, multiplied by `len(G) / len(some)`. The other takes `sources` too.
+- **`ga.diameter`, `ga.radius`, `ga.center`, `ga.periphery`.** Try them if the graph is undirected: on a road-like grid
+  of half a million places they took 7 to 30 seconds. If it is directed, or its nodes are much alike, as in a random
+  graph, they search from every node. `ga.approximate_diameter(G)` is quick, never too high, and at least half of the
+  diameter.
+- **`ga.eccentricity`.** For some nodes, `ga.eccentricity(G, nodes=some)`.
+- **`ga.average_shortest_path_length`, `ga.wiener_index`.** If every node can reach every other, an estimate of the
+  first is `ga.distances(G, some).reduce_scalar("mean").value`. The second is that times the number of pairs.
+- **`ga.global_efficiency`, `ga.harmonic_diameter`.** An estimate of the first is
+  `ga.approximate_harmonic_centrality(G).centrality.reduce("mean").value / (len(G) - 1)`. The second is 1 divided by it.
+- **`ga.distances`, `ga.all_pairs_shortest_path`.** Ask for what you need: `ga.distances(G, some)`,
+  `ga.distance_from(G, [node])` or `ga.shortest_path(G, start, end)`.
+- **`ga.all_pairs_effective_resistance`.** For one pair, `ga.effective_resistance(G, start, end)`.
+- **`ga.transitive_closure`.** `ga.descendants(G, node)` or `ga.has_path(G, start, end)`.
+- **`ga.simrank_similarity`.** `ga.node_similarity(G, nodes=some, top_k=10)` is another measure, which compares only
+  neighbors.
+
+There is no such way around for `ga.load_centrality`, `ga.closeness_vitality`, `ga.global_reaching_centrality`,
+`ga.hyper_wiener_index`, `ga.number_of_spanning_trees`, `ga.complement`, `ga.modularity_matrix`, `ga.google_matrix`,
+the spectra, such as `ga.laplacian_spectrum`, and centrality by current flow, such as
+`ga.current_flow_betweenness_centrality`.
 
 ## Timing it yourself
 

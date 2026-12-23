@@ -17,13 +17,14 @@ second each can carry, its capacity. Water runs one way in a `ga.DiGraph`, and e
 >>> pipes = ga.DiGraph.from_edges(start, end, [9, 4, 3, 5, 9])
 ```
 
-| What do you want to know?                                       | Call                                                                                 |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| How much gets from one node to another, and along which edges   | `ga.maximum_flow(pipes, "spring", "town")`                                           |
-| Which edges hold it back, or cut the two apart at least cost    | `ga.minimum_cut(pipes, "spring", "town")`                                            |
-| How many edges must fail before two nodes are cut off           | `ga.maximum_flow` on a graph without weights                                         |
-| Which single edges cut others off if they fail, and which nodes | `G.matrix_to_nodenodemap(ga.bridges(G))`, `ga.articulation_points`, for a `ga.Graph` |
-| How much crosses a border that you know                         | `ga.cut_size(pipes, inside, weighted=True)`                                          |
+| What do you want to know?                                      | Call                                                                           |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| How much gets from one node to another, and along which edges  | `ga.maximum_flow(pipes, "spring", "town")`                                     |
+| Which edges hold it back, or cut the two apart at least cost   | `ga.minimum_cut(pipes, "spring", "town")`                                      |
+| How many edges or nodes must fail before two nodes are cut off | `ga.edge_connectivity(G, "ann", "dan")`, `ga.node_connectivity`                |
+| How many must fail before any node is cut off from another     | `ga.edge_connectivity(G)`, `ga.node_connectivity(G)`                           |
+| Which single edges (bridges) or nodes cut others off if lost   | `G.matrix_to_dicts(ga.bridges(G))`, `ga.articulation_points`, for a `ga.Graph` |
+| How much crosses a border that you know                        | `ga.cut_size(pipes, inside, weighted=True)`                                    |
 
 Here `inside` is the set of nodes on one side, such as `pipes.list_to_vector(["spring", "mill"])`. In a `ga.DiGraph`,
 `ga.cut_size` adds up what crosses in both directions. For what leaves `inside` only, use
@@ -58,7 +59,7 @@ other side are full. For more water at least one of them must be wider, and clos
 >>> sorted(pipes.vector_to_set(side))
 ['mill', 'spring']
 >>> cut = ga.edge_boundary(pipes, side, weighted=True)
->>> pipes.matrix_to_nodenodemap(cut)
+>>> pipes.matrix_to_dicts(cut)
 {'spring': {'farm': 4}, 'mill': {'farm': 3, 'town': 5}}
 ```
 
@@ -81,18 +82,28 @@ Add a node that feeds all the springs, or one that all the towns lead to. `np.in
 
 ## How many links must fail
 
-In a graph without weights every edge carries 1. So the flow is how many ways there are that share no edge, and
-as many links must fail before the two are cut off:
+`ga.edge_connectivity` is the fewest links that must fail before one node is cut off from another. There are as
+many ways between the two that share no link. Weights do not count here.
 
 ```pycon
 >>> cables = ga.Graph.from_edges(["ann", "ann", "bob", "cat", "cat"], ["bob", "cat", "cat", "dan", "eve"])
->>> ga.maximum_flow(cables, "ann", "cat").value
-2
->>> ga.maximum_flow(cables, "ann", "dan").value
+>>> ga.edge_connectivity(cables, "ann", "dan")
 1
+>>> ga.edge_connectivity(cables, "ann", "cat")
+2
+>>> sorted(ga.edge_disjoint_paths(cables, "ann", "cat"))
+[['ann', 'bob', 'cat'], ['ann', 'cat']]
 ```
 
-If the graph has weights, make each a 1 first, with `G.with_matrix(gb.unary.one(G.matrix))`.
+`ga.node_connectivity` and `ga.node_disjoint_paths` ask the same about the nodes in between. Without the two names,
+these look for the weakest place in the whole graph. `ga.minimum_edge_cut` and `ga.minimum_node_cut` say where it is:
+
+```pycon
+>>> ga.node_connectivity(cables)
+1
+>>> cables.vector_to_set(ga.minimum_node_cut(cables))
+{'cat'}
+```
 
 ## Fractions
 

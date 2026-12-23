@@ -1,9 +1,11 @@
 import sys
+import warnings
 from collections import defaultdict
 from collections.abc import ItemsView, Iterable, KeysView, Mapping, MutableSet, Set
 from contextlib import suppress
-from itertools import chain, count
-from numbers import Integral
+from decimal import Decimal
+from itertools import chain, count, islice, pairwise
+from numbers import Integral, Real
 
 import numpy as np
 from graphblas import Matrix, Scalar, Vector, binary, dtypes, monoid, select, unary
@@ -314,7 +316,8 @@ def _sole_edge_attribute(G):
     if attrs and not all(data):
         raise NotImplementedError(
             f"Some edges carry {next(iter(attrs))!r} and some carry nothing; a GraphBLAS matrix "
-            "has no value that means 'no attribute here'. `from_networkx` makes it 1"
+            "has no value that means 'no attribute here'. `from_networkx` makes it 1, or the "
+            "`default` you give"
         )
     return next(iter(attrs), None)
 
@@ -392,23 +395,53 @@ def _read_node_attrs(G, names):
     return node_attrs
 
 
-def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True):
+def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True, *, default=1):
     """Convert a NetworkX graph.
 
-    `weight` names the edge attribute to read as the weights, of type `dtype` if it is given. As in
-    NetworkX, an edge without it weighs 1. With `weight=None`, or if no edge has a "weight", the
-    graph has no weights. Other edge attributes are left out without a word, so name yours if it is
-    called something else. It is an error if no edge has the one you name.
+    `weight` names the edge attribute to read as the weights, of type `dtype` if it is given. Other
+    edge attributes are left out. With `weight=None`, or if no edge has a "weight", the graph has no
+    weights, and each edge counts 1. There is a warning if it has no "weight" but other numbers. It
+    is an error if no edge has the attribute that you name.
+
+    `default` is the weight of an edge without the attribute: 1 as in most of NetworkX's functions,
+    or infinity for the capacities of a flow.
 
     `node_attrs` names the node attributes to keep: all of them by default, and `()` for none. The
     attributes of the graph itself, such as its name, are always kept.
     """
-    rv = convert_networkx(cls, G, weight, dtype, node_attrs)
-    if weight not in {None, "weight"} and rv._weight is None and rv._A.nvals:
+    _check_default(default, weight, dtype)
+    rv = convert_networkx(cls, G, weight, dtype, node_attrs, default)
+    if weight is None or rv._weight is not None or rv._A.nvals == 0:
+        return rv
+    if weight != "weight" or default != 1:
         attrs = set().union(*(data for _, _, data in G.edges(data=True)))
         found = f"They have {', '.join(sorted(map(repr, attrs)))}" if attrs else "They have none"
         raise ValueError(f"No edge has the attribute {weight!r}. {found}")
+    numbers = {}  # the names, in order
+    for _, _, data in islice(G.edges(data=True), 1000):  # of a large graph, that says enough
+        for name, value in data.items():
+            if isinstance(value, (Real, Decimal)) and not isinstance(value, bool):
+                numbers[name] = True
+    if numbers:
+        names = ", ".join(map(repr, islice(numbers, 3)))
+        warnings.warn(
+            "No edge has the attribute 'weight', so each edge counts 1. There are numbers under "
+            f"{names}. To use one, give its name as `weight`; to count edges, give `weight=None`",
+            stacklevel=2,
+        )
     return rv
+
+
+def _check_default(default, weight, dtype):
+    array = np.asarray(default)
+    if array.ndim or array.dtype.kind not in "biufc":
+        raise TypeError(f"default must be a number of a type GraphBLAS has; got {default!r}")
+    if weight is None and default != 1:
+        raise ValueError("default is for edges without the attribute `weight`, but that is None")
+    if dtype is None or dtypes.lookup_dtype(dtype).np_type.kind not in "iu":
+        return
+    if array.dtype.kind == "c" or not float(default).is_integer():
+        raise ValueError(f"default is {default!r}, which the integer type {dtype!r} cannot hold")
 
 
 def convert_networkx(cls, G, weight, dtype=None, node_attrs=(), default=1):
@@ -615,10 +648,19 @@ def _is_missing(label):
 
 def _number_labels(labels):
     """The number of each label, and the labels in order: numbered as they first appear."""
-    if (pd := sys.modules.get("pandas")) is not None:
+    if sys.modules.get("pandas") is not None:
+        import pandas as pd  # which waits if another thread is still importing it
+
         # Faster than a dict: twice for strings, and 20 times for integers
-        ids, unique = pd.factorize(labels)
-        return ids, unique.tolist()  # the number of a missing label is -1
+        ids, unique = pd.factorize(labels)  # the number of a missing label is -1
+        names = unique.tolist()
+        if labels.dtype.kind not in "OSU":
+            return ids, names
+        # Before 3.1, pandas reads a string up to the first "\0", so two names can get one number.
+        # A long name with a lone surrogate can get two.
+        given = ids >= 0
+        if (unique[ids[given]] == labels[given]).all() and len(set(names)) == len(names):
+            return ids, names
     key_to_id = defaultdict(count().__next__)
     ids = np.fromiter(map(key_to_id.__getitem__, labels.tolist()), np.int64, len(labels))
     unique = list(key_to_id)
@@ -986,8 +1028,44 @@ def set_to_vector(self, nodes, *, ignore_extra=False):
     return Vector.from_coo(ids, True, size=len(self))
 
 
-def vector_to_dict(self, v, *, fill_value=None):
-    return self.vector_to_nodemap(v, fill_value=fill_value)._build()
+def vector_to_dict(self, v, *, mask=None, fill_value=None, values_are_keys=False):
+    """`v` as a dict by node, with `fill_value` at the nodes (of `mask`, if given) it lacks.
+
+    If the values are row numbers, `values_are_keys=True` gives the nodes of those rows.
+    """
+    _check_size(self, v)
+    if mask is not None:
+        if fill_value is not None:
+            v = v.dup()  # not into the caller's
+            v(mask, binary.first) << fill_value
+        fill_value = None
+    ids, values = v.to_coo()
+    if fill_value is None or len(ids) == len(self):
+        others = {}
+    else:
+        others = dict.fromkeys(self.id_to_key, fill_value)
+    return _by_node(others, ids, values, self.id_to_key, values_are_keys)
+
+
+def matrix_to_dicts(self, A, *, fill_value=None, values_are_keys=False):
+    """`A` as a dict of dicts by node, as `vector_to_dict` makes one of each row.
+
+    Without a `fill_value`, a node whose row is empty is left out. An entry takes about 60 bytes.
+    """
+    n = len(self)
+    if A.shape != (n, n):
+        raise ValueError(
+            f"The Matrix is {A.nrows} x {A.ncols}, and the graph has {n} nodes. If each row "
+            "answers for a source or a seed, `G.vector_to_dict(A[i, :])` has row `i`"
+        )
+    id_to_key = list(self)  # so that all rows have the same objects as keys, also for a range
+    others = {} if fill_value is None else dict.fromkeys(id_to_key, fill_value)
+    indptr, ids, values = A.to_csr()
+    return {
+        node: _by_node(others, ids[i:j], values[i:j], id_to_key, values_are_keys)
+        for node, (i, j) in zip(id_to_key, pairwise(indptr.tolist()), strict=True)
+        if i < j or fill_value is not None
+    }
 
 
 def vector_to_list(self, v):
@@ -995,17 +1073,15 @@ def vector_to_list(self, v):
     return self.list_to_keys(v.to_coo(values=False, sort=True)[0].tolist())
 
 
-def _node_dict(v, id_to_key, fill_value=None, values_are_keys=False):
-    """`v` as a dict of Python numbers by node; `fill_value` stands in for the entries it lacks."""
-    indices, values = v.to_coo(sort=False)
-    keys = [id_to_key[index] for index in indices.tolist()]
-    values = values.tolist()
+def _by_node(others, ids, values, id_to_key, values_are_keys):
+    """A copy of the dict `others` with `values` at the nodes of `ids`, which are in order."""
+    values = values.tolist()  # Python's numbers, as `json` refuses NumPy's
     if values_are_keys:
         values = [id_to_key[value] for value in values]
-    if fill_value is None or len(keys) == v.size:
-        return dict(zip(keys, values, strict=True))
-    rv = dict.fromkeys(id_to_key, fill_value)
-    rv.update(zip(keys, values, strict=True))
+    if len(ids) == len(id_to_key):
+        return dict(zip(id_to_key, values, strict=True))
+    rv = others.copy()
+    rv.update(zip(map(id_to_key.__getitem__, ids.tolist()), values, strict=True))
     return rv
 
 
@@ -1018,53 +1094,9 @@ def _check_size(self, v):
         raise ValueError(f"The Vector has size {v.size}, and the graph has {len(self)} nodes")
 
 
-def vector_to_nodemap(self, v, *, mask=None, fill_value=None, values_are_keys=False):
-    """`v` as a dict by node, with `fill_value` at the nodes (of `mask`, if given) it lacks."""
-    from .nodemap import NodeMap
-
-    _check_size(self, v)
-    if mask is not None:
-        if fill_value is not None:
-            v = v.dup()  # not into the caller's
-            v(mask, binary.first) << fill_value
-        fill_value = None
-    id_to_key = self.id_to_key  # not `self` in the closure: the answer must not hold the graph
-    return NodeMap(v, lambda: _node_dict(v, id_to_key, fill_value, values_are_keys))
-
-
 def vector_to_set(self, v):
     _check_size(self, v)
     return set(self.list_to_keys(v.to_coo(values=False, sort=False)[0].tolist()))
-
-
-def matrix_to_nodenodemap(self, A, *, fill_value=None, values_are_keys=False):
-    """`A` as a dict of dicts by node, as `vector_to_nodemap` makes one of each row.
-
-    Without a `fill_value`, a node whose row is empty is left out.
-    """
-    from .nodemap import LazyDict, NodeNodeMap
-
-    n = len(self)
-    if A.shape != (n, n):
-        raise ValueError(
-            f"The Matrix is {A.nrows} x {A.ncols}, and the graph has {n} nodes. If each row "
-            "answers for a source or a seed, `G.vector_to_nodemap(A[i, :].new())` has row `i`"
-        )
-    id_to_key = self.id_to_key
-
-    def row(index):
-        return LazyDict(
-            lambda: _node_dict(A[index, :].new(), id_to_key, fill_value, values_are_keys)
-        )
-
-    def rows():
-        if fill_value is not None:
-            indices = range(A.nrows)
-        else:
-            indices = A.reduce_rowwise(monoid.any).to_coo(values=False)[0].tolist()
-        return {id_to_key[index]: row(index) for index in indices}
-
-    return NodeNodeMap(A, rows)
 
 
 def import_networkx(name):

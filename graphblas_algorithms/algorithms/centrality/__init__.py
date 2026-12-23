@@ -1,5 +1,6 @@
 from .betweenness import *
 from .closeness import *
+from .current_flow import *
 from .degree_alg import *
 from .eigenvector import *
 from .group import *

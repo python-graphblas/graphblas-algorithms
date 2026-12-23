@@ -38,13 +38,13 @@ __all__ = [
 def all_pairs_bellman_ford_path_length(G, weight="weight", *, chunksize="10 MiB"):
     G = without_nan_and_inf(to_graph(G, weight=weight))
     with networkx_errors():
-        yield from all_pairs_lengths(G, chunksize)
+        yield from all_pairs_lengths(G, chunksize, weighted=True)
 
 
 def all_pairs_dijkstra_path_length(G, cutoff=None, weight="weight", *, chunksize="10 MiB"):
     G = to_graph(G, weight=weight)
     with networkx_errors(dijkstra=True):
-        yield from all_pairs_lengths(G, chunksize, cutoff=cutoff)
+        yield from all_pairs_lengths(G, chunksize, weighted=True, cutoff=cutoff)
 
 
 def _check_sources(G, sources):
@@ -65,8 +65,8 @@ def multi_source_dijkstra(G, sources, target=None, cutoff=None, weight="weight")
     no_path = f"No path to {target}."
     with networkx_errors(no_path, dijkstra=True):
         if target is None:
-            lengths, paths = algorithms.lengths_and_paths(G, sources, cutoff=cutoff)
-            return G.vector_to_nodemap(lengths), paths
+            lengths, paths = algorithms.lengths_and_paths(G, sources, weighted=True, cutoff=cutoff)
+            return G.vector_to_dict(lengths), paths
         if target in G:
             return length_and_path(G, sources, target, cutoff=cutoff)
     raise NetworkXNoPath(no_path)
@@ -113,15 +113,15 @@ def dijkstra_predecessor_and_distance(G, source, cutoff=None, weight="weight"):
     if source not in G:
         raise NodeNotFound(f"Node {source} is not found in the graph")
     with networkx_errors(dijkstra=True):
-        return algorithms.predecessor_and_length(G, source, cutoff=cutoff)
+        return algorithms.predecessor_and_length(G, source, weighted=True, cutoff=cutoff)
 
 
 def all_pairs_dijkstra(G, cutoff=None, weight="weight"):
     G = to_graph(G, weight=weight)
     with networkx_errors(dijkstra=True):
-        found = algorithms.all_pairs_lengths_and_paths(G, cutoff=cutoff)
+        found = algorithms.all_pairs_lengths_and_paths(G, weighted=True, cutoff=cutoff)
         for source, (lengths, paths) in found:
-            yield source, (G.vector_to_nodemap(lengths), paths)
+            yield source, (G.vector_to_dict(lengths), paths)
 
 
 def all_pairs_dijkstra_path(G, cutoff=None, weight="weight"):
@@ -134,8 +134,8 @@ def multi_source_dijkstra_path_length(G, sources, cutoff=None, weight="weight"):
     G = to_graph(G, weight=weight)
     sources = _check_sources(G, sources)
     with networkx_errors(dijkstra=True):
-        d = algorithms.distance_from(G, sources, cutoff=cutoff)
-    return G.vector_to_nodemap(d)
+        d = algorithms.distance_from(G, sources, weighted=True, cutoff=cutoff)
+    return G.vector_to_dict(d)
 
 
 def single_source_dijkstra_path_length(G, source, cutoff=None, weight="weight"):
@@ -153,7 +153,7 @@ def dijkstra_path_length(G, source, target, weight="weight"):
     if target not in G:
         raise NetworkXNoPath(no_path)
     with networkx_errors(no_path, dijkstra=True):
-        return algorithms.shortest_path_length(G, source, target)
+        return algorithms.shortest_path_length(G, source, target, weighted=True)
 
 
 def _check_source(G, source):
@@ -167,8 +167,8 @@ def single_source_bellman_ford_path_length(G, source, weight="weight"):
     G = without_nan_and_inf(to_graph(G, weight=weight))
     _check_source(G, source)
     with networkx_errors():
-        d = algorithms.distance_from(G, [source])
-    return G.vector_to_nodemap(d)
+        d = algorithms.distance_from(G, [source], weighted=True)
+    return G.vector_to_dict(d)
 
 
 def single_source_bellman_ford(G, source, target=None, weight="weight"):
@@ -181,11 +181,11 @@ def single_source_bellman_ford(G, source, target=None, weight="weight"):
     no_path = f"Target {target} cannot be reached from given sources"
     with networkx_errors(no_path):
         if target is None:
-            lengths, paths = algorithms.lengths_and_paths(G, [source])
-            return G.vector_to_nodemap(lengths), paths
+            lengths, paths = algorithms.lengths_and_paths(G, [source], weighted=True)
+            return G.vector_to_dict(lengths), paths
         if target not in G:
             # NetworkX walks before it looks for the target: a negative cycle on the walk wins.
-            algorithms.distance_from(G, [source])
+            algorithms.distance_from(G, [source], weighted=True)
             raise NetworkXNoPath(no_path)
         return length_and_path(G, [source], target)
 
@@ -198,7 +198,7 @@ def bellman_ford_predecessor_and_distance(G, source, target=None, weight="weight
     if G.get_property("has_negative_diagonal"):
         raise NetworkXUnbounded("Negative cycle detected.")  # also where `source` does not reach it
     with networkx_errors():
-        return algorithms.predecessor_and_length(G, source)
+        return algorithms.predecessor_and_length(G, source, weighted=True)
 
 
 def single_source_bellman_ford_path(G, source, weight="weight"):
@@ -217,7 +217,7 @@ def johnson(G, weight="weight"):
 
 def _all_pairs_paths(G):
     with networkx_errors():
-        for source, (_, paths) in algorithms.all_pairs_lengths_and_paths(G):
+        for source, (_, paths) in algorithms.all_pairs_lengths_and_paths(G, weighted=True):
             yield source, paths
 
 
@@ -227,7 +227,7 @@ def bellman_ford_path(G, source, target, weight="weight"):
     if source == target or source not in G or target not in G:
         return single_source_bellman_ford(G, source, target, weight)[1]
     with networkx_errors(f"Target {target} cannot be reached from given sources"):
-        return algorithms.shortest_path(G, source, target)
+        return algorithms.shortest_path(G, source, target, weighted=True)
 
 
 def bellman_ford_path_length(G, source, target, weight="weight"):
@@ -241,9 +241,9 @@ def bellman_ford_path_length(G, source, target, weight="weight"):
     with networkx_errors(no_path):
         if target not in G:
             # NetworkX walks before it looks for the target: a negative cycle on the walk wins.
-            algorithms.distance_from(G, [source])
+            algorithms.distance_from(G, [source], weighted=True)
             raise NetworkXNoPath(no_path)
-        return algorithms.shortest_path_length(G, source, target)
+        return algorithms.shortest_path_length(G, source, target, weighted=True)
 
 
 def negative_edge_cycle(G, weight="weight", heuristic=True):

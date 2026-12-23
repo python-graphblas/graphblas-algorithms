@@ -31,7 +31,7 @@ def single_source_shortest_path_length(G, source, cutoff=None):
     if source not in G:
         raise NodeNotFound(f"Source {source} is not in G")
     v = algorithms.distance_from(G, [source], weighted=False, cutoff=_last_level(cutoff))
-    return G.vector_to_nodemap(v)
+    return G.vector_to_dict(v)
 
 
 @should_run(few_nodes)
@@ -40,12 +40,12 @@ def single_target_shortest_path_length(G, target, cutoff=None):
     if target not in G:
         raise NodeNotFound(f"Target {target} is not in G")
     v = algorithms.distance_to(G, [target], weighted=False, cutoff=_last_level(cutoff))
-    return G.vector_to_nodemap(v)
+    return G.vector_to_dict(v)
 
 
 def all_pairs_shortest_path_length(G, cutoff=None, *, chunksize="10 MiB"):
-    options = {"weighted": False, "cutoff": _last_level(cutoff)}
-    yield from all_pairs_lengths(to_graph(G), chunksize, **options)
+    cutoff = _last_level(cutoff)
+    yield from all_pairs_lengths(to_graph(G), chunksize, weighted=False, cutoff=cutoff)
 
 
 @should_run(few_nodes)

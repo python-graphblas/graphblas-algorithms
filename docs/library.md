@@ -64,7 +64,7 @@ products, see [Two kinds of things in one table](two-kinds.md).
 | What hurts most if it is closed, or fails?                                                                         | [Close one at a time](routes.md#what-hurts-most-if-it-is-closed)                                                |
 | What is most like this one? What should I recommend?                                                               | [Two kinds of things in one table](two-kinds.md)                                                                |
 | What goes together, in a table of correlations?                                                                    | [From a table of correlations to a network](correlations.md)                                                    |
-| What is the cheapest way to connect everything?                                                                    | [`ga.minimum_spanning_forest`](reference/structure.md#trees)                                                    |
+| What is the cheapest way to connect everything, or only some of it?                                                | [`ga.minimum_spanning_forest` or `ga.steiner_tree`](reference/structure.md#trees)                               |
 | In what order can I do things that wait for each other?                                                            | [`ga.topological_generations`](reference/components.md#directed-acyclic-graphs)                                 |
 | Who goes with whom, if each gets only one?                                                                         | [`ga.maximal_matching`](reference/structure.md#matchings)                                                       |
 | Is what I see more than chance?                                                                                    | [`ga.rewire`](reference/structure.md#random-graphs), as [here](correlations.md#compare-with-a-measured-network) |
@@ -213,7 +213,7 @@ A name that is not in the graph raises `KeyError`. The result is still a vector 
 The graph translates it, and translates names into a vector for an algorithm that takes one:
 
 ```pycon
->>> G.vector_to_nodemap(lengths)
+>>> G.vector_to_dict(lengths)
 {'ann': 0, 'bob': 1, 'cat': 1}
 >>> G.dict_to_vector({"ann": 1.0, "dan": 3.0}).to_dict()
 {0: 1.0, 3: 3.0}
