@@ -61,7 +61,7 @@ def _edge_numbers(values):
         _check_items(items, array, name)
     if kind not in "biufc":
         raise TypeError(f"{name} must be numbers; got {array.dtype}")
-    if array.dtype == np.float16:  # GraphBLAS starts at 32 bits
+    if array.dtype.type is np.float16:  # GraphBLAS starts at 32 bits
         array = array.astype(np.float32)
     return array.astype(array.dtype.newbyteorder("="), copy=False)
 
