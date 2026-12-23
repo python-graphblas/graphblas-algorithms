@@ -147,7 +147,9 @@ The API reference is built from the docstrings in `algorithms/`. Two or three li
 - Say what an argument is where its name does not: labels, or a Vector in row order. Use `Parameters`,
   `Returns` and `Raises` sections, in NumPy's style, once there are three or more to explain.
 - Then what may surprise: direction, weights, self-loops, an empty graph, exceptions, slow or large cases.
-- Names go in single backticks. Add an example only where the shape of the answer needs one.
+- Names go in single backticks.
+- An example is copied as it is. Give it its imports and data, with names for the nodes, and one or two calls.
+  Show results by name, and what a reader may get wrong. The tests run it.
 
 ## What a correct answer is
 

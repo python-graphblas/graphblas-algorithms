@@ -21,6 +21,7 @@ friends with one friendship between them, and how often they write to each other
 | Is it all one piece? If not, which nodes have any way to each other | `ga.is_connected`, `ga.connected_components`, `ga.component_labels` |
 | The same for one-way edges, there and back                          | `ga.strongly_connected_components`                                  |
 | Which nodes have many edges among themselves, and few to others     | `ga.label_propagation`                                              |
+| Only the [group around one node](#the-group-around-one-node)        | `ga.local_cluster(friends, ["ann"], size=6)`                        |
 | How good the groups are                                             | `ga.modularity(friends, labels)`                                    |
 | Who is the [hub of each group](#the-hub-of-each-group)              | `friends.subgraph(members)` and its degrees                         |
 | How the groups are linked                                           | `ga.contract`                                                       |
@@ -61,6 +62,22 @@ near 0. Then try these:
 - `ga.label_propagation(ga.strongest_neighbors(friends, 10), weighted=True)`, if nearly everything is
   linked, as in a [table of correlations](correlations.md#modules).
 - `nx.community.louvain_communities(friends.to_networkx())`, which is slower.
+
+## The group around one node
+
+`ga.local_cluster` finds it without looking at the rest, so it takes milliseconds in a large graph. Two to four times
+the size you expect is a good `size`:
+
+```pycon
+>>> members, conductance = ga.local_cluster(friends, ["ann"], size=6)
+>>> sorted(friends.vector_to_set(members[0, :]))
+['ann', 'bob', 'cat']
+>>> round(conductance[0].new().get(), 2)
+0.05
+```
+
+Always look at the conductance, the share of the group's edges that lead out of it. Near 0 the group stands out, and
+above 0.5 it hardly is one.
 
 ## The hub of each group
 
