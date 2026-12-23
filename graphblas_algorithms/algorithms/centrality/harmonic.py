@@ -5,7 +5,7 @@ import numpy as np
 from graphblas import Vector, binary, monoid, select, unary
 from graphblas.semiring import plus_first
 
-from .._helpers import as_graph, as_labels, check_real
+from .._helpers import as_graph, check_real
 from ..shortest_paths._distance_batches import distance_batches
 from ..shortest_paths._hop_counts import hop_counts
 from ..shortest_paths._lengths import equal_weight, reverse
@@ -33,12 +33,12 @@ def harmonic_centrality(G, nodes=None, sources=None, *, weighted=True):
     """
     G = as_graph(G, weighted=weighted)
     n = len(G)
-    nodes, sources = as_labels(G, nodes), as_labels(G, sources)
+    nodes, sources = G.list_to_ids(nodes), G.list_to_ids(sources)
     result = Vector(float, n, name="harmonic_centrality")
     # Lengths in floats, as the answer is: integer ones could pass 2**63.
     if nodes is not None and len(nodes) < (n if sources is None else len(sources)):
         # Fewer targets than sources: walk from each target against the edges, as NetworkX does.
-        among = None if sources is None else G.set_to_vector(sources)
+        among = None if sources is None else Vector.from_coo(np.unique(sources), True, size=n)
         for ids, D in distance_batches(reverse(G), nodes, dtype=float):
             R = unary.minv[float](select.valuene(D, 0)).new()
             if among is None:
@@ -47,8 +47,7 @@ def harmonic_centrality(G, nodes=None, sources=None, *, weighted=True):
                 result[ids] << plus_first(R @ among)
     elif (weight := equal_weight(G)) is not None:
         sums = np.zeros(n)
-        ids = None if sources is None else G.list_to_ids(sources)
-        for d, where, counts in hop_counts(G, ids):
+        for d, where, counts in hop_counts(G, sources):
             sums[where] += counts / (d * float(weight))
         result << select.valuene(Vector.from_dense(sums), 0)
     else:
@@ -112,7 +111,7 @@ def approximate_harmonic_centrality(G, k=256, *, weighted=True, seed=None):
     weight = equal_weight(G) if weighted else 1
     if weight is None:
         weight = 1  # the lengths have the weights in them
-        for _ids, D in distance_batches(G, G.list_to_keys(ids), dtype=float):
+        for _ids, D in distance_batches(G, ids, dtype=float):
             R = unary.minv(select.valuene(D, 0)).new()
             sums += R.reduce_columnwise(monoid.plus).new().to_dense(0)
             R << binary.times(R & R)
