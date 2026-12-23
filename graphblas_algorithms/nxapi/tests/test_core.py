@@ -1,6 +1,7 @@
 import networkx as nx
 import numpy as np
 import pytest
+from graphblas import Matrix
 
 import graphblas_algorithms as ga
 from graphblas_algorithms import nxapi
@@ -127,6 +128,16 @@ def test_a_subgraph_keeps_the_weights_and_their_type(name, weight):
     expected = _outcome(getattr(nx, name), G, **kwargs)
     G = _weighted_barbell(weight)
     assert _outcome(getattr(nx, name), G, **kwargs, backend="graphblas") == expected
+
+
+def test_k_truss_keeps_weights_that_are_records():
+    rows, cols = np.array(nx.barbell_graph(4, 2).to_directed().edges).T
+    weights = np.zeros(rows.size, [("cost", np.int64), ("length", np.float64)])
+    weights["cost"] = 100 * np.minimum(rows, cols) + np.maximum(rows, cols)
+    A = Matrix.from_coo(rows, cols, weights)
+    result = ga.k_truss(ga.Graph(A), 4)
+    assert result.matrix.nvals == 24
+    assert result.matrix.isequal(A[list(result), list(result)].new(mask=result.matrix.S))
 
 
 def _int_or_float(i):

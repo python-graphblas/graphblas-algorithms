@@ -219,7 +219,7 @@ def k_truss(G, k):
             else:
                 weak = select.valuelt(triangles, least).new()
                 triangles = _subtract_lost(triangles, weak, left)
-        S = binary.first[S.dtype](S & left).new()
+        S = unary.identity(S).new(mask=left.S)
     ids, _ = S.reduce_rowwise(monoid.any).to_coo(values=False)
     return G.subgraph_of(S[ids, ids].new(name="k_truss"), nodes[ids].tolist())
 
