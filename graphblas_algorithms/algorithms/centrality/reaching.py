@@ -18,6 +18,8 @@ def global_reaching_centrality(G):
 
     The local values are those of `local_reaching_centrality`. Raises PointlessConcept if there are
     fewer than two nodes.
+
+    This is for small graphs, as it searches from every node.
     """
     G = as_graph(G)
     _check_size(G)

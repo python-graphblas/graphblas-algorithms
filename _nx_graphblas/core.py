@@ -84,8 +84,11 @@ _ONE_PATH = "Among several shortest paths, the one returned may differ from Netw
 _ONE_LABEL = "Among equally likely labels, the one a node gets may differ from NetworkX's."
 _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may differ from NetworkX's."
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
+_ONE_CUT = "Among several minimum cuts, the one returned may differ from NetworkX's."
+_ONE_SET_OF_PATHS = "Among several sets of paths, the one returned may differ from NetworkX's."
 _LOOPS = "Unlike in NetworkX, no current goes through a self-loop."
 _UNDIRECTED = "Directed graphs are not supported."
+_REUSED = "``auxiliary`` and ``residual`` are not supported."
 _ADDED_EDGES = "If the graph has edge data, added edges get the attribute, set to 1."
 _BARE_EDGES = "If any graph has edge data, edges without the attribute get it, set to 1."
 
@@ -193,6 +196,7 @@ _ADDITIONAL_DOCS = {
     "edge_bfs": _EDGE_ORDER,
     "edge_boundary": _join(_WITH_DATA, _ORDER),
     "edge_current_flow_betweenness_centrality": _join(_NO_NEGATIVE, _LOOPS),
+    "edge_disjoint_paths": _join(_REUSED, _ONE_SET_OF_PATHS),
     "effective_size": f"If the graph is directed or weighted or has self-loops, {_NODES}",
     "ego_graph": _EDGE_DATA,
     "eulerian_circuit": (
@@ -248,6 +252,8 @@ _ADDITIONAL_DOCS = {
     ),
     "line_graph": "``create_using`` must be directed if ``G`` is, and undirected if not.",
     "local_bridges": _ORDER,
+    "local_edge_connectivity": _REUSED,
+    "local_node_connectivity": _REUSED,
     "local_reaching_centrality": _UNWEIGHTED,
     "maximal_independent_set": _OTHER_SEED,
     "maximal_matching": "Among several matchings, the one returned may differ from NetworkX's.",
@@ -264,8 +270,12 @@ _ADDITIONAL_DOCS = {
     "maximum_spanning_tree": _join(_EDGE_DATA, _ONE_MAXIMUM),
     "minimum_cut": _CAPACITIES,
     "minimum_cut_value": _CAPACITIES,
+    "minimum_edge_cut": _ONE_CUT,
+    "minimum_node_cut": _ONE_CUT,
     "minimum_spanning_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER),
     "minimum_spanning_tree": _join(_EDGE_DATA, _ONE_MINIMUM),
+    "minimum_st_edge_cut": _join(_REUSED, _ONE_CUT),
+    "minimum_st_node_cut": _join(_REUSED, _ONE_CUT),
     "moral_graph": "NetworkX graphs with node or edge data are not supported.",
     "multi_source_dijkstra": _join(_NEGATIVE, _ONE_PATH),
     "multi_source_dijkstra_path": _join(_NEGATIVE, _ONE_PATH),
@@ -273,6 +283,7 @@ _ADDITIONAL_DOCS = {
     "newman_betweenness_centrality": _UNWEIGHTED,
     "node_attribute_xy": _ORDER,
     "node_degree_xy": _ORDER,
+    "node_disjoint_paths": _join(_REUSED, _ONE_SET_OF_PATHS),
     "number_of_walks": _every_pair("number_of_walks"),
     "overlap_weighted_projected_graph": _NO_NODE_DATA,
     "predecessor": _PREDECESSORS,

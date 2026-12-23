@@ -25,7 +25,7 @@ def _eigenvalues(solve, A):
 def adjacency_spectrum(G, *, weighted=True):
     """The eigenvalues of `adjacency_matrix`, a NumPy array of complex numbers in no set order.
 
-    The matrix is made dense and the solver takes cubic time, so this suits graphs of a few
+    The matrix is made dense and the solver takes cubic time, so this is for small graphs, of a few
     thousand nodes at most.
     """
     return _eigenvalues(sp.linalg.eigvals, adjacency_matrix(G, weighted=weighted))
@@ -35,8 +35,8 @@ def laplacian_spectrum(G, *, weighted=True):
     """The eigenvalues of `laplacian_matrix` in rising order, a NumPy array.
 
     As in NetworkX, only the lower triangle of the dense matrix is read, in row order, so for a
-    directed graph these are not the eigenvalues of its Laplacian. The cost is that of
-    `adjacency_spectrum`.
+    directed graph these are not the eigenvalues of its Laplacian. Like `adjacency_spectrum`, it is
+    for small graphs.
     """
     A = adjacency_matrix(G, weighted=weighted)
     return _eigenvalues(sp.linalg.eigvalsh, _laplacian(row_sums(A), A, "laplacian"))
@@ -45,8 +45,8 @@ def laplacian_spectrum(G, *, weighted=True):
 def normalized_laplacian_spectrum(G, *, weighted=True):
     """The eigenvalues of `normalized_laplacian_matrix` in rising order, a NumPy array.
 
-    Only the lower triangle is read, as in `laplacian_spectrum`. The cost is that of
-    `adjacency_spectrum`.
+    Only the lower triangle is read, as in `laplacian_spectrum`. Like `adjacency_spectrum`, it is
+    for small graphs.
     """
     return _eigenvalues(sp.linalg.eigvalsh, normalized_laplacian_matrix(G, weighted=weighted))
 
@@ -54,8 +54,8 @@ def normalized_laplacian_spectrum(G, *, weighted=True):
 def modularity_spectrum(G, *, weighted=True):
     """The eigenvalues of `modularity_matrix`, a NumPy array of complex numbers in no set order.
 
-    SciPy raises ValueError where the matrix is not finite. The cost is that of
-    `adjacency_spectrum`.
+    SciPy raises ValueError where the matrix is not finite. Like `adjacency_spectrum`, it is for
+    small graphs.
     """
     return _eigenvalues(sp.linalg.eigvals, modularity_matrix(G, weighted=weighted))
 
@@ -63,6 +63,6 @@ def modularity_spectrum(G, *, weighted=True):
 def bethe_hessian_spectrum(G, *, r=None, weighted=True):
     """The eigenvalues of `bethe_hessian_matrix` in rising order, a NumPy array.
 
-    The cost is that of `adjacency_spectrum`.
+    Like `adjacency_spectrum`, it is for small graphs.
     """
     return _eigenvalues(sp.linalg.eigvalsh, bethe_hessian_matrix(G, r=r, weighted=weighted))

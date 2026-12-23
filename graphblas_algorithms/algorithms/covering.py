@@ -1,13 +1,11 @@
 from collections.abc import Sized
 
 import numpy as np
-from graphblas import Vector
-from graphblas.core.utils import output_type
 
 from graphblas_algorithms.classes.graph import Graph
 
 from ._helpers import as_graph
-from .matching import as_pairs, other_ends
+from .matching import as_pairs, by_row, other_ends
 
 __all__ = ["is_edge_cover"]
 
@@ -20,13 +18,13 @@ def is_edge_cover(G, cover):
     node of each pair, as `maximal_matching` returns. As in NetworkX, they need not be edges of `G`.
     """
     G = as_graph(G)
-    if output_type(cover) is Vector:
+    if by_row(cover):
         return np.union1d(*other_ends(G, cover, "cover")).size == len(G)
     if isinstance(cover, Graph):
         covered = cover.vector_to_set(cover.get_property("total_degrees+"))
     else:
         covered = set()
-        for pair in as_pairs(G, cover, "cover"):
+        for pair in as_pairs(cover, "cover"):
             if isinstance(pair, str) or not isinstance(pair, Sized) or len(pair) != 2:
                 raise ValueError(f"`cover` must hold pairs of labels; got {pair!r}")
             covered.update(pair)

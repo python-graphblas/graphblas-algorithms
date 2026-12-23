@@ -9,9 +9,10 @@ __all__ = ["number_of_walks"]
 def number_of_walks(G, length):
     """How many walks of `length` edges go from each node to each other node, and to itself.
 
-    A walk may use an edge again, and a self-loop is one edge. Edge values are not used. The
-    result is an INT64 Matrix with no entry where there is no walk; the walks from a node are in
-    its row. Raises OverflowError if a count would reach 2**63.
+    A walk may use an edge again, and a self-loop is one edge. Edge values are not used. The result
+    is an INT64 Matrix with no entry where there is no walk; the walks from a node are in its row. A
+    few steps can join every pair of nodes, so a longer `length` is for small graphs. Raises
+    OverflowError if a count would reach 2**63.
     """
     G = as_graph(G)
     A = G.get_property("A")

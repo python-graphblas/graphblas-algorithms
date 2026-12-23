@@ -181,6 +181,9 @@ very many. Only the paths use weights, and where it says so:
   starts.
 - **Flows.** `ga.maximum_flow` between two nodes of a graph with a million edges took 0.2 seconds if the edges are
   random, and 3 in a road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds.
+- **The weakest place.** With 100,000 nodes and a million random edges, `ga.edge_connectivity` of the whole graph took
+  3 seconds and `ga.node_connectivity` 14. Between two nodes, both took less than half a second. By nodes, a dense
+  graph takes longer: 10 seconds for 1,000 nodes with 100 neighbors each.
 - **Every path.** `ga.all_simple_paths` can go on forever: 12 places that are all linked have 10 million paths between
   any two. Give it a `cutoff`, the most edges a path may have.
 - **Others that take long.** On the three graphs with up to a million edges, `ga.rewire` and `ga.local_efficiency` took
