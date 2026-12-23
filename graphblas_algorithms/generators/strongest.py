@@ -3,7 +3,7 @@ from operator import index
 from graphblas import binary, select
 
 from ..algorithms._helpers import as_graph, check_real
-from ..algorithms.neighborhood import _largest
+from ..algorithms.similarity import largest_in_rows
 
 __all__ = ["strongest_neighbors"]
 
@@ -54,7 +54,7 @@ def strongest_neighbors(G, k):
     A = select.offdiag(G._A).new()
     if A.dtype.np_type.kind == "f":
         A = select.valuele(A, float("inf")).new()  # false for NaN
-    A = _largest(A, k)
+    A = largest_in_rows(A, k)
     if not G.is_directed():
         A << binary.first(A | A.T)
     return G.subgraph_of(A)
