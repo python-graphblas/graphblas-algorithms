@@ -227,6 +227,19 @@ def test_many_groups_with_few_edges_between_them(iterate, monkeypatch, bridge, n
         assert looked_wide[-1]
 
 
+@pytest.mark.parametrize("normalized", [False, True])
+@pytest.mark.parametrize("spread", [0, 0.02])
+def test_more_values_close_together_than_vectors(iterate, spread, normalized):
+    """The same group 20 times, each with an edge to one node."""
+    num, size = 20, 20
+    group = _groups(1, size, 0)
+    A = np.zeros((num * size + 1,) * 2)
+    A[1:, 1:] = np.kron(np.eye(num), group)
+    weights = 1 + spread * np.random.default_rng(0).random(num)
+    A[0, 1::size] = A[1::size, 0] = weights
+    _check(A, normalized, 1e-8, seed=0)
+
+
 @pytest.mark.parametrize("ratio", [1e4, 1e8, 1e10, 1e12, 1e18])
 @pytest.mark.parametrize("size", [20, 200])
 def test_weights_that_are_far_apart(size, ratio):

@@ -9,7 +9,7 @@ that is more than it takes to factorize the Laplacian, `S` is made from its inve
 """
 
 from functools import cached_property
-from math import acosh, ceil, log
+from math import acosh, ceil, inf, log
 
 import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, select, unary
@@ -401,6 +401,8 @@ class _Search:
         self.steps = 0
         self.widest = min(_MOST_VECTORS, _MOST_NUMBERS // n, n // 3)
         self.looked_wide = False
+        self._excess = inf
+        self._past = False
         self.rounding = 1e-14  # what may be left of an error of 0
 
     def random(self, num):
@@ -447,8 +449,12 @@ class _Search:
         fewest = min(last + 1 + _EXTRA, len(values))
         nums = np.arange(fewest, len(values) + 1)
         num = nums[np.argmin([i / _growth(min(values[i - 1], 1.9), values[last]) for i in nums])]
-        # The last value may be there more often than `X` has room for, so get past it
-        top = min(max(values[num - 1], values[last] + gap), 1.9)
+        # With little gained, the last value may be there more often than `X` has room for. Then get
+        # past it. Not twice in a row, as that does not tell it from others just above.
+        self._past = excess > self._excess / 2 and not self._past
+        self._excess = excess
+        top = max(values[num - 1], values[last] + gap) if self._past else values[num - 1]
+        top = min(top, 1.9)
         steps = _check_degree(self.n, top, lowest)
         if not self.looked_wide and num * steps > 200 * self.widest and not self._can_solve():
             # Many small values may come before a gap, as with many groups of nodes that have few
