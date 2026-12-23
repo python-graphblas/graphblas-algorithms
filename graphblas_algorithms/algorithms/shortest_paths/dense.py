@@ -4,7 +4,7 @@ import numpy as np
 from graphblas import Matrix
 
 from .._helpers import as_graph
-from ._hop_counts import equal_weight
+from ._lengths import equal_weight
 from ._parents import find_parents
 from .distances_alg import distances
 

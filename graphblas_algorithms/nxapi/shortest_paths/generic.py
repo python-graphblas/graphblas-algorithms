@@ -1,5 +1,5 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.shortest_paths._distance_batches import reverse
+from graphblas_algorithms.algorithms.shortest_paths._lengths import reverse
 from graphblas_algorithms.algorithms.shortest_paths.generic import paths_back
 from graphblas_algorithms.classes.digraph import to_graph
 

@@ -1,9 +1,10 @@
 from graphblas import monoid
 
-from .._helpers import as_graph, not_connected
+from .._helpers import as_graph
 from ..exceptions import NoPath, PointlessConcept
-from ._distance_batches import distance_batches, every_pair_has_a_length
-from ._hop_counts import equal_weight, total_hops
+from ._distance_batches import distance_batches
+from ._hop_counts import total_hops
+from ._lengths import equal_weight, every_pair_has_a_length, not_connected
 from .unweighted import bidirectional_shortest_path, predecessor
 from .weighted import predecessor_and_length
 

@@ -1,8 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.graph import Graph, to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import can_run, needs_positive_weights, should_run
+from .._utils import can_run, needs_positive_weights, not_implemented_for, should_run
 from .betweenness import _edge_dict
 from .current_flow_closeness import _by_strength
 

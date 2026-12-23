@@ -5,14 +5,14 @@ from graphblas import Matrix
 from graphblas.io import from_scipy_sparse
 
 import graphblas_algorithms as ga
-from graphblas_algorithms.algorithms import neighborhood
+from graphblas_algorithms.algorithms import similarity
 
-METHODS = neighborhood._METHODS
+METHODS = similarity._METHODS
 
 
 @pytest.fixture(params=[2**22, 30], ids=["one chunk", "many chunks"], autouse=True)
 def chunks(request, monkeypatch):
-    monkeypatch.setattr(neighborhood, "_PAIRS_PER_CHUNK", request.param)
+    monkeypatch.setattr(similarity, "_PAIRS_PER_CHUNK", request.param)
 
 
 def _ratings(seed):

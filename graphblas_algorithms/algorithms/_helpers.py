@@ -3,7 +3,7 @@ from numbers import Real
 
 import graphblas as gb
 import numpy as np
-from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
+from graphblas import Matrix, Vector, dtypes, monoid, select, unary
 from graphblas.core.matrix import TransposedMatrix
 from graphblas.core.utils import output_type
 from scipy.sparse import csr_array
@@ -12,8 +12,6 @@ from graphblas_algorithms import DiGraph, Graph
 from graphblas_algorithms.classes._labels import check_pairs, has_label
 from graphblas_algorithms.classes._properties import as_sparse, check_real, new_sparse  # noqa: F401
 from graphblas_algorithms.classes._values import drop_unrequested_values
-
-from .exceptions import ConvergenceFailure, NoPath
 
 _ADVICE = (
     "which 64-bit integers cannot hold; NetworkX computes with Python integers. Convert the "
@@ -53,92 +51,6 @@ def as_directed_graph(G):
     if not G.is_directed():
         raise TypeError("Expected a directed graph: a DiGraph or a graphblas Matrix")
     return G
-
-
-def not_connected(G):
-    """The error of a measure that needs a path from every node to every other, and found none."""
-    from .components import is_connected, is_strongly_connected
-
-    if (is_strongly_connected if G.is_directed() else is_connected)(G):
-        return NoPath(
-            "A weight is NaN. Such an edge is not used, and the others do not connect the graph"
-        )
-    if G.is_directed():
-        return NoPath(
-            "Some node cannot reach some other. ga.strongly_connected_components gives the parts "
-            "of the graph in which each node reaches all the others"
-        )
-    return NoPath("The graph is not connected. ga.connected_components gives its parts")
-
-
-def normalize(x, how):
-    how = how.lower()
-    if how == "l1":
-        denom = x.reduce().get(0)
-    elif how == "l2":
-        denom = (x @ x).get(0) ** 0.5
-        # The squares may be out of range, or so small that they lose digits, and the values not
-        if not 1e-140 < denom < np.inf:
-            x *= 1.0 / (unary.abs(x).new().reduce(monoid.max).get(0) or 1.0)
-            denom = (x @ x).get(0) ** 0.5
-    elif how == "linf":
-        denom = x.reduce(monoid.max).get(0)
-    else:
-        raise ValueError(f"Unknown normalization method: {how}")
-    try:
-        x *= 1.0 / denom
-    except ZeroDivisionError:  # pragma: no cover
-        pass
-    return x
-
-
-def length(x):
-    """The L2 norm of `x`, also where the squares are out of a float's range."""
-    return (x @ normalize(x.dup(), "L2")).get(0)
-
-
-def is_zero(x):
-    """Whether `x` has no value but 0."""
-    return (x @ x).get(0) == 0
-
-
-class TotalChange(float):
-    """A `tol` to compare the change itself with, as NetworkX does, and not its share of the sum."""
-
-
-def step_change(xprev, x, tol):
-    """The sum of `abs(xprev - x)`, over that of `abs(x)` unless `tol` is a TotalChange.
-
-    The share means the same for a graph of any size, however the values are scaled. It is NaN once
-    the values are too large to add up. This modifies `xprev`.
-    """
-    xprev << binary.minus(xprev | x)
-    xprev << unary.abs(xprev)
-    change = xprev.reduce().get(0)
-    if change == 0 or isinstance(tol, TotalChange):
-        return change
-    xprev << unary.abs(x)
-    total = xprev.reduce().get(0)
-    if total == np.inf:
-        return np.nan
-    return change / total if total else np.inf
-
-
-def is_answer(x, change, tol):
-    """Whether an iteration may return `x`: the last `change` is below `tol`, and it is finite."""
-    if tol is not None and (change is None or not change < tol):
-        return False
-    total = x.reduce() if output_type(x) is Vector else x.reduce_scalar()
-    return bool(np.isfinite(total.new().get(0)))
-
-
-def failure(G, max_iter, change=None, result=None, hint=None, *, needs_positive=False):
-    """The ConvergenceFailure to raise, which says so if the edge weights can be the reason."""
-    if not np.isfinite(G._A.to_coo(rows=False, columns=False)[2]).all():
-        hint = "The edge weights must not be NaN or infinite"
-    elif needs_positive and G.get_property("has_negative_edges+"):
-        hint = "The edge weights must not be negative"
-    return ConvergenceFailure(max_iter, change, result, hint)
 
 
 def checked_sum_type(G, kind, *, count=1):
@@ -329,6 +241,32 @@ def as_set(G, S, name="S"):
     if S.dtype != dtypes.BOOL:
         return S
     return select.valuene(S, False).new()  # not a mask, which `S.T` does not have
+
+
+def as_memberships(G, S):
+    """`S`, which counts how many times each community names each node, without its zeros.
+
+    `S` is node by community, and may be BOOL. The counts become wide enough to add up. Or it is a
+    Vector with the label of each node's community. Those are then in increasing order.
+    """
+    if output_type(S) is Vector:
+        check_size(G, S, "S")
+        nodes, labels = S.to_coo()
+        if labels.dtype.kind == "f" and (scores := labels != np.floor(labels)).any():
+            raise ValueError(
+                "Expected the label of each node's community, and a label is a whole number; got "
+                f"{labels[scores][0]}"
+            )
+        names, community = np.unique(labels, return_inverse=True)
+        return Matrix.from_coo(nodes, community, 1, nrows=S.size, ncols=max(len(names), 1))
+    if output_type(S) not in {Matrix, TransposedMatrix}:
+        raise TypeError(
+            f"Expected a node-by-community Matrix, or a Vector with the label of each node's "
+            f"community; got {type(S)}"
+        )
+    if S.nrows != len(G):
+        raise ValueError(f"`S` has nrows {S.nrows}, but the graph has {len(G)} nodes")
+    return select.valuene(S, 0).new(dtypes.unify(S.dtype, dtypes.INT64))
 
 
 def scipy_graph(indptr, indices):
