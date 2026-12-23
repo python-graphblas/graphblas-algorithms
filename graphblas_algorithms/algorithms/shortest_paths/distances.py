@@ -132,6 +132,7 @@ def shortest_path_lengths(G, sources=None, targets=None, *, weighted=True, cutof
         add_in = dtype if kind == "f" else None
     if weighted:
         check_real(G._A, "The edge weights")
+        weighted = dtype is None or equal_weight(G) != 1  # else count the edges, in `dtype`
     if targets is not None:
         G = G if weighted else drop_unrequested_values(G, None)
         rv = lengths_between(G, sources, targets, cutoff=cutoff, dtype=add_in)
