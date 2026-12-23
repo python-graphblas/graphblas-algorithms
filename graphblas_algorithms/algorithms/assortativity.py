@@ -10,6 +10,7 @@ from ._helpers import (
     check_real,
     checked_sum_type,
     float_type,
+    no_negative_weights,
     undirected_degrees,
 )
 
@@ -65,12 +66,14 @@ def _neighbor_degrees(G, neighbors, target, *, weighted):
     return totals
 
 
+@no_negative_weights
 def average_neighbor_degree(G, source="out", target="out", *, weighted=False, mask=None):
     """The average degree of each node's neighbors.
 
     In a directed graph, `source` says which neighbors ("in", "out" or "in+out") and `target` says
     which of their degrees. With `weighted`, a neighbor counts in proportion to the weight of the
-    edge to it; its own degree is still a number of edges. A missing entry is 0.
+    edge to it, which must not be negative; its own degree is still a number of edges. A missing
+    entry is 0.
     """
     G = as_graph(G)
     totals = _neighbor_degrees(G, source, target, weighted=weighted)
@@ -78,6 +81,7 @@ def average_neighbor_degree(G, source="out", target="out", *, weighted=False, ma
     return binary.truediv(totals & counts).new(mask=mask, name="average_neighbor_degree")
 
 
+@no_negative_weights
 def average_degree_connectivity(G, source="in+out", target="in+out", *, weighted=False, nodes=None):
     """The average degree of the neighbors of all nodes with degree `k`, for each `k`.
 
@@ -85,7 +89,8 @@ def average_degree_connectivity(G, source="in+out", target="in+out", *, weighted
     given. In a directed graph, `source` and `target` ("in", "out" or "in+out") say which degree of
     the node and which of its neighbors' is meant. The neighbors are the predecessors if `source` is
     "in", and otherwise the successors. With `weighted`, a neighbor counts in proportion to the
-    weight of the edge to it, but `k` and its own degree are still numbers of edges.
+    weight of the edge to it, which must not be negative, but `k` and its own degree are still
+    numbers of edges.
     """
     G = as_graph(G)
     k = _degrees(G, source).to_dense(fill_value=0)

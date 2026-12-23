@@ -12,4 +12,4 @@ def flow_hierarchy(G, weight=None):
     G = to_graph(G, weight=weight)
     if not G.is_directed():
         raise NetworkXError("G must be a digraph in flow_hierarchy")
-    return algorithms.flow_hierarchy(G)
+    return algorithms.flow_hierarchy.unchecked(G, weighted=True)

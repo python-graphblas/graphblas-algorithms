@@ -11,7 +11,7 @@ from graphblas.semiring import (
     plus_times,
 )
 
-from ._helpers import as_graph, check_real, new_sparse
+from ._helpers import as_graph, check_not_negative, new_sparse
 from .link_analysis._push import nonzero_out_weight_sums
 
 __all__ = ["fast_random_projection"]
@@ -20,7 +20,7 @@ __all__ = ["fast_random_projection"]
 _ROUNDING = 1e-5
 
 
-def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=None):
+def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, weighted=True, seed=None):
     """A short vector for each node, such that nodes with similar surroundings get similar ones.
 
     Parameters
@@ -35,6 +35,8 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=Non
     step_weights : sequence of float
         How much the nodes 1, 2, 3 and more steps away count; as many steps are taken. More of
         them bring out larger groups of nodes, and each takes as long as the others.
+    weighted : bool
+        `weighted=False` leaves out the weights, so each edge counts as 1.
     seed : int, numpy.random.Generator or None
 
     Returns
@@ -70,16 +72,14 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=Non
     H. Chen et al., "Fast and Accurate Network Embeddings via Very Sparse Random Projection",
     CIKM 2019.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     dim = index(dim)
     if dim < 1:
         raise ValueError(f"dim must be at least 1; got {dim}")
     step_weights = np.fromiter(step_weights, float)
     if not np.isfinite(step_weights).all():
         raise ValueError("step_weights must be finite")
-    check_real(G._A, "The edge weights")
-    if G.get_property("has_negative_edges+"):
-        raise ValueError("The weights must not be negative")
+    check_not_negative(G)
     n = len(G)
     result = Matrix("FP32", n, dim, name="fast_random_projection")
     result[:, :] = 0

@@ -28,7 +28,7 @@ def laplacian_spectrum(G, weight="weight"):
 def normalized_laplacian_spectrum(G, weight="weight"):
     G = to_graph(G, weight=weight)
     check_nodelist(G, None)
-    return linalg.normalized_laplacian_spectrum(G, weighted=True)
+    return linalg.normalized_laplacian_spectrum.unchecked(G, weighted=True)
 
 
 def modularity_spectrum(G):
@@ -47,4 +47,4 @@ def bethe_hessian_spectrum(G, r=None):
     if r is None and G._A.nvals == 0:
         raise ZeroDivisionError("division by zero")
     check_nodelist(G, None)
-    return linalg.bethe_hessian_spectrum(G, weighted=True, r=r)
+    return linalg.bethe_hessian_spectrum.unchecked(G, weighted=True, r=r)

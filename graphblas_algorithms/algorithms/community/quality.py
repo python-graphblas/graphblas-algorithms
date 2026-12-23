@@ -4,7 +4,14 @@ from graphblas import Vector, binary, dtypes, monoid, unary
 from graphblas.core.utils import output_type
 from graphblas.semiring import any_first, plus_pair, plus_second, plus_times
 
-from .._helpers import as_graph, as_memberships, as_undirected_graph, axb_options, float_type
+from .._helpers import (
+    as_graph,
+    as_memberships,
+    as_undirected_graph,
+    axb_options,
+    float_type,
+    no_negative_weights,
+)
 
 __all__ = [
     "inter_community_edges",
@@ -112,14 +119,15 @@ def _partition(G, S):
     return memberships
 
 
+@no_negative_weights
 def modularity(G, S, *, resolution=1, weighted=True):
     """The modularity of the partition `S`, a node-by-community matrix of ones.
 
     0 or False in the matrix is the same as a missing entry. `S` may also be a Vector with the
     label of each node's community, such as `label_propagation` or `component_labels` returns.
 
-    Edges count by their values if `weighted`, else once each. A graph whose degrees add up to 0
-    has modularity 0.
+    Edges count by their weights if `weighted`, else once each. With weights, ValueError is raised
+    if one is negative. A graph whose degrees add up to 0 has modularity 0.
 
     Examples
     --------
@@ -139,14 +147,15 @@ def modularity(G, S, *, resolution=1, weighted=True):
     return _modularity(G, _partition(G, S), resolution, weighted)
 
 
+@no_negative_weights
 def overlapping_modularity(G, S, *, resolution=1, weighted=True):
     """Shen et al.'s modularity of the cover `S` of an undirected graph.
 
     `S` is node by community and counts how many times a community names a node; a node named
     `O` times holds a share of 1/O in each of its communities. 0 or False in `S` is the same as a
     missing entry. A Vector with the label of each node's community does for a partition. Edges
-    count by their values if `weighted`, else once each. A graph whose degrees add up to 0 has
-    modularity 0.0.
+    count by their weights if `weighted`, else once each. With weights, ValueError is raised if one
+    is negative. A graph whose degrees add up to 0 has modularity 0.0.
     """
     G = as_undirected_graph(G)
     S = as_memberships(G, S)
