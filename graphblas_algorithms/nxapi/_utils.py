@@ -290,7 +290,7 @@ def no_data_to_lose(bound, *, edges=True, nodes=True):
             (edges and any(data for *_edge, data in G.edges(data=True)))
             or (nodes and any(data for _node, data in G.nodes(data=True)))
         ):
-            return "NetworkX does not hand over all the data of the graph that the result keeps"
+            return "NetworkX does not hand over the edge weights or node data that the result keeps"
     return None
 
 
