@@ -4,19 +4,19 @@ from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import one_search, should_run
+from ._utils import one_pass, should_run
 from .exception import NetworkXError, NetworkXPointlessConcept
 
 __all__ = ["dominating_set", "is_connected_dominating_set", "is_dominating_set"]
 
 
-@should_run(one_search)
+@should_run(one_pass)
 def dominating_set(G, start_with=None):
     G = to_graph(G)
     if start_with is not None and start_with not in G:
         raise NetworkXError(f"node {start_with} is not in G")
     nodes = () if start_with is None else [start_with]
-    # NetworkX's has no seed to pass on
+    # NetworkX's function takes no seed, so give the same answer each time
     return G.vector_to_nodeset(algorithms.dominating_set(G, nodes, seed=0))
 
 

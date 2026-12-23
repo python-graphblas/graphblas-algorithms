@@ -19,7 +19,9 @@ def _graphs(labels, name="label", weight=None):
 
 
 @each_function
-@pytest.mark.parametrize("labels", [["b", "a"], [1, 0], [2.5, 1], [True, False], [1, "a"], [None, 0]])
+@pytest.mark.parametrize(
+    "labels", [["b", "a"], [1, 0], [2.5, 1], [True, False], [1, "a"], [None, 0]]
+)
 def test_the_labels_are_networkx_ones(func, labels):
     first, second = labels
     for weight in (None, "weight"):
@@ -55,14 +57,14 @@ def test_errors(func):
         func(ga.DiGraph.from_coo([0], [1]))
     H = ga.Graph.from_coo([0], [1], [-1])
     nx.set_node_attributes(H, {0: "x"}, "label")
-    with pytest.raises(NotImplementedError, match="Negative weights are not supported"):
+    with pytest.raises(ValueError, match="Negative weights are not supported"):
         func(H)
 
 
 @each_function
 def test_weights_that_a_backend_is_not_given(func):
     G, H = _graphs({0: "x", 33: "y"}, weight="weight")
-    with pytest.raises(NotImplementedError, match="does not pass the weights"):
+    with pytest.raises(NotImplementedError, match="for the given arguments"):
         func(G, backend="graphblas")
     with nx.config(backend_priority=["graphblas"], fallback_to_nx=True):
         assert func(G) == func(G, backend="networkx") == func(H)
