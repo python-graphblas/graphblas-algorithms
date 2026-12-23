@@ -135,10 +135,12 @@ def test_rewire_makes_each_connected_graph_equally_often(edges, number):
     assert chi2 < number - 1 + 4 * (2 * (number - 1)) ** 0.5
 
 
-@pytest.mark.parametrize(("n", "number"), [(4, 2), (5, 6)])
-def test_rewire_makes_each_path_equally_often(n, number):
+@pytest.mark.parametrize(
+    ("G", "number"), [(nx.path_graph(4), 2), (nx.path_graph(5), 6), (nx.cycle_graph(4), 3)]
+)
+def test_rewire_makes_each_path_or_cycle_equally_often(G, number):
     """Two neighbors in a path swap places only if the edge between them is the root."""
-    G = ga.Graph.from_networkx(nx.path_graph(n))
+    G = ga.Graph.from_networkx(G)
     # One at a time: among many components, their edges come in another order
     seen = Counter(
         edges_of(ga.rewire(G, 30, connected=True, seed=seed)) for seed in range(30 * number)
