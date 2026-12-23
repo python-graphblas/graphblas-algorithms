@@ -97,7 +97,8 @@ that the next algorithm need not find it again.
 ## Changing a graph
 
 Make a new graph of the old one. Names, their order and the data of nodes stay. In a graph of two million
-edges, a few new edges take some milliseconds, and leaving out a few edges or nodes some tens:
+edges, adding or leaving out a few edges takes some milliseconds. Leaving out nodes takes longer, up to a
+quarter of a second with 300,000 names, as the other nodes get new rows:
 
 ```pycon
 >>> friends = ga.Graph.from_edges(["ann", "bob"], ["bob", "cat"], [1.0, 2.0])
