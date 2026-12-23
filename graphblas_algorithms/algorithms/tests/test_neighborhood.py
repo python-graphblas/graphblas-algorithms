@@ -249,21 +249,36 @@ def test_edges_from_one_side_to_the_other():
     D = ga.DiGraph.from_edges("aabbc", "xyxyx", nodes="abcxyz")
     G = D.to_undirected()
     for nodes in ["abc", "xy", "x", "z"]:
-        with pytest.raises(ValueError, match=r"both an edge in and an edge out.*to_undirected"):
-            ga.project(D, nodes)
-        ga.project(G, nodes)
-    with pytest.raises(ValueError, match=r"No edge leads from any of `nodes`.*to_undirected"):
-        ga.node_similarity(D, nodes=["x", "y", "z"])
+        with pytest.warns(UserWarning, match=r"both an edge in and an edge out.*to_undir") as info:
+            P = ga.project(D, nodes, "jaccard")
+        assert [warning.filename for warning in info] == [__file__]
+        assert list(P) == list(nodes)
+        assert P.matrix.nvals == 0
+    with pytest.warns(UserWarning, match=r"No edge leads from any of `nodes`.*to_undir") as info:
+        S = ga.node_similarity(D, nodes=["x", "y", "z"])
+    assert [warning.filename for warning in info] == [__file__]
+    assert S.shape == (3, 6)
+    assert S.nvals == 0
     assert ga.node_similarity(G, nodes=["x"]).nvals == 1
-    # These have an answer, if an empty one
+
+
+@pytest.mark.filterwarnings("error")
+def test_no_warning_where_the_direction_is_not_why():
+    D = ga.DiGraph.from_edges("aabbc", "xyxyx", nodes="abcxyz")
+    G = D.to_undirected()
+    assert ga.project(G, "z").matrix.nvals == 0
     assert ga.node_similarity(D, nodes=["a"]).isequal(ga.node_similarity(G, nodes=["a"]))
     assert ga.node_similarity(D, nodes=["z"]).nvals == 0
     assert ga.node_similarity(D, nodes=[]).nvals == 0
     assert len(ga.project(D, [])) == 0
-    assert ga.project(ga.DiGraph(Matrix(int, 3, 3)), [0, 1]).matrix.nvals == 0
+    without_edges = ga.DiGraph(Matrix(int, 3, 3))
+    assert ga.project(without_edges, [0, 1]).matrix.nvals == 0
+    assert ga.node_similarity(without_edges, nodes=[0, 1]).nvals == 0
     both = ga.DiGraph.from_edges("abc", "bcd")
     assert ga.project(both, ["d"]).matrix.nvals == 0
     assert ga.node_similarity(both, nodes=["d"]).nvals == 0
+    bought = nx.DiGraph([("a", "x"), ("b", "x")])
+    assert nx.bipartite.projected_graph(bought, "ab", backend="graphblas").size() == 0
 
 
 def test_pairs_as_names():

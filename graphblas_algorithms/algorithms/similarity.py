@@ -1,5 +1,3 @@
-from math import isfinite, nan
-
 from graphblas import Matrix, Vector, binary, monoid, select, unary
 from graphblas.semiring import plus_times
 
@@ -42,5 +40,4 @@ def simrank_similarity(G, *, importance_factor=0.9, tol=1e-4, max_iter=1000):
         change(binary.minus) << 1e-5 * unary.abs(S).new()
         if select.valuele(change, tol).new().nvals == change.nvals:  # false for NaN
             return S
-    total = S.reduce_scalar(monoid.plus).get(0)
-    raise ConvergenceFailure(max_iter, None if isfinite(total) else nan)
+    raise ConvergenceFailure(max_iter)

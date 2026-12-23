@@ -1,3 +1,4 @@
+import warnings
 from operator import index
 
 import graphblas as gb
@@ -97,16 +98,13 @@ def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
         ids = ids_of(key_to_id, nodes).astype(int)
         B = B[ids, :].new()
         if B.nvals == 0 and _is_one_way(G) and BT[ids, :].new().nvals > 0:
-            raise ValueError(f"No edge leads from any of `nodes`, only to them. {_USE}")
+            _warn_of_direction("No edge leads from any of `nodes`, only to them")
     return _compare(B, BT, ids, sizes, method, top_k, name="node_similarity")
 
 
 def _check_top_k(top_k):
     if top_k is not None and index(top_k) < 1:
         raise ValueError(f"top_k must be at least 1; got {top_k}")
-
-
-_USE = "To compare nodes by a neighbor they share, use a ga.Graph, such as `D.to_undirected()`"
 
 
 def _is_one_way(G):
@@ -117,6 +115,14 @@ def _is_one_way(G):
     return binary.pair(out & into).new().nvals == 0
 
 
+def _warn_of_direction(reason):
+    warnings.warn(
+        f"{reason}, so the result is empty. To compare nodes by a neighbor they share, use a "
+        "ga.Graph, such as `G.to_undirected()`",
+        stacklevel=3,  # where the caller of this module's function is
+    )
+
+
 def project(G, nodes, method=None, *, top_k=None):
     """The graph between some of the nodes, with an edge where two share a neighbor.
 
@@ -125,7 +131,7 @@ def project(G, nodes, method=None, *, top_k=None):
     G : Graph, DiGraph or Matrix
         Usually bipartite, such as users and the items they chose, though it need not be. Use a
         Graph for those: in a DiGraph with edges from users to items, no two share a neighbor in
-        the sense below, which raises ValueError.
+        the sense below. The result then has no edges, and there is a warning.
     nodes : iterable of nodes
         The nodes to keep, usually one side of `G`.
     method : {"shared", "jaccard", "overlap", "collaboration"}, optional
@@ -163,7 +169,7 @@ def project(G, nodes, method=None, *, top_k=None):
     G = as_graph(G)
     ids, first = np.unique(G.list_to_ids(nodes), return_index=True)
     if len(ids) > 0 and _is_one_way(G):
-        raise ValueError(f"No node of the graph has both an edge in and an edge out. {_USE}")
+        _warn_of_direction("No node of the graph has both an edge in and an edge out")
     return project_ids(G, ids[np.argsort(first)], method, top_k=top_k)
 
 

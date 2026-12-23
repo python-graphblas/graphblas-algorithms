@@ -19,9 +19,7 @@ class ConvergenceFailure(GraphBlasAlgorithmException):
 
     def __str__(self):
         message = f"did not converge in {self.iterations} iterations"
-        if self.change != self.change:  # NaN
-            message += "; the result is NaN, as a weight that is NaN, inf or very large can make it"
-        elif self.change is not None:
+        if self.change is not None:
             message += f"; the last one changed the result by {self.change:.3g}"
         return message
 
