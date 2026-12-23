@@ -114,7 +114,8 @@ def spectral_bisection(G, *, weighted=True, normalized=False, tol=1e-4, max_iter
 
     A BOOL Vector: True for the nodes in one part, those for which `fiedler_vector` is not negative,
     and False for the others. So `ga.cut_size(G, part)` is the number of edges between them. The
-    arguments and the exceptions are those of `fiedler_vector`.
+    arguments and the exceptions are those of `fiedler_vector`, and the `result` of a
+    ConvergenceFailure is that vector.
     """
     x = fiedler_vector(
         G, weighted=weighted, normalized=normalized, tol=tol, max_iter=max_iter, seed=seed
@@ -128,7 +129,7 @@ def spectral_ordering(G, *, weighted=True, normalized=False, tol=1e-4, max_iter=
     A list of their labels. The nodes of a component come one after the other, sorted by the
     component's `fiedler_vector`. The arguments and exceptions are the same but for these: the graph
     may have any number of nodes and components, and may be directed or a Matrix, in which case the
-    weights of the two directions are added.
+    weights of the two directions are added. A ConvergenceFailure has no `result`.
     """
     G = as_graph(G, weighted=weighted)
     A, _ = _affinities(G)

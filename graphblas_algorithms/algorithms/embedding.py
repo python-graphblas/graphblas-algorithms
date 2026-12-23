@@ -160,7 +160,8 @@ def spectral_embedding(G, k, *, weighted=True, tol=1e-4, max_iter=10_000, seed=N
     G : Graph
         It must be connected.
     k : int
-        At least 1, and less than the number of nodes.
+        At least 1, and less than the number of nodes. If it is more than a third of that number,
+        all are computed from a dense matrix, which is for small graphs only.
     weighted : bool
         Whether an edge counts as much as its weight, or 1. A weight is a strength here, not a
         length: larger for a stronger connection. The weights must be finite and not negative. An

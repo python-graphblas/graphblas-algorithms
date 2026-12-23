@@ -9,7 +9,7 @@ that is more than it takes to factorize the Laplacian, `S` is made from its inve
 """
 
 from functools import cached_property
-from math import acosh, ceil, inf, log
+from math import acosh, ceil, inf, isnan, log
 
 import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, select, unary
@@ -74,6 +74,8 @@ def smallest(A, k, tol, max_iter, seed, *, normalized=True):
 
     `A` is from `usable_weights`. If not `normalized`, `k` must be 1 and `A` have no diagonal.
     """
+    if isnan(tol):  # no error is above it, so anything would do
+        raise ValueError("tol must not be NaN")
     n = A.nrows
     d = A.reduce_rowwise(monoid.plus).new().to_dense()
     zero = np.sqrt(d / d.sum()) if normalized else np.full(n, n**-0.5)

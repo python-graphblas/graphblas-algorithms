@@ -166,6 +166,14 @@ def test_the_check_by_solving_sees_what_was_skipped(seed, skipped):
     assert (missed is not None) == skipped
 
 
+def test_an_error_is_never_above_nan():
+    G = _graph(_path(400))
+    with pytest.raises(ValueError, match="tol must not be NaN"):
+        ga.algebraic_connectivity(G, tol=np.nan)
+    with pytest.raises(ValueError, match="tol must not be NaN"):
+        ga.spectral_embedding(G, 2, tol=np.nan)
+
+
 def test_a_value_that_is_too_large_does_not_pass(monkeypatch):
     monkeypatch.setattr(_spectral, "SMALL", 0)
     monkeypatch.setattr(_spectral, "_AFFORDABLE", 0)
