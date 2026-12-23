@@ -10,8 +10,6 @@ import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
 from graphblas_algorithms.tests._approx import approx
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 ECCENTRICITY_NAMES = ["center", "diameter", "eccentricity", "periphery", "radius"]
 FROM_ECCENTRICITY = ["center", "diameter", "periphery", "radius"]
 

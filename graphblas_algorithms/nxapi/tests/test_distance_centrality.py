@@ -15,8 +15,6 @@ import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
 from graphblas_algorithms.tests._approx import outcome
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 NAMES = {
     "closeness_centrality": nx.closeness_centrality,
     "harmonic_centrality": nx.harmonic_centrality,

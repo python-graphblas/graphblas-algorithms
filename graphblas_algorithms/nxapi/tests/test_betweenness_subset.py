@@ -11,8 +11,6 @@ import pytest
 
 from .test_betweenness import GRAPHS, assert_matches
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 NAMES = ["betweenness_centrality_subset", "edge_betweenness_centrality_subset"]
 
 

@@ -1,13 +1,9 @@
 import networkx as nx
 import pytest
 
-import graphblas_algorithms as ga
+from graphblas_algorithms.tests._graphs import native
 
 NAMES = ["fast_could_be_isomorphic", "faster_could_be_isomorphic"]
-
-
-def native(G):
-    return (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G)
 
 
 GRAPHS = {

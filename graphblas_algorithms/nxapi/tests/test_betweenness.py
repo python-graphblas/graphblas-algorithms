@@ -9,8 +9,6 @@ import pytest
 from graphblas_algorithms import algorithms, nxapi
 from graphblas_algorithms.classes.digraph import to_graph
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 
 def assert_matches(got, want, rtol=1e-12):
     """The two sum the same terms in another order, so to a tolerance scaled by the values."""

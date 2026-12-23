@@ -3,8 +3,6 @@
 import networkx as nx
 import pytest
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 
 def plus_node(G, node):
     G.add_node(node)
