@@ -356,6 +356,65 @@ def test_uint64_weights_from_2_63_raise_in_sums(name):
         sum_of(name, from_matrix(star([2**63, 1]), dtypes.UINT64))
 
 
+@pytest.mark.parametrize("name", sorted(SUMS))
+def test_sums_of_fp32_are_added_in_fp64(name):
+    """In FP32 the sum of these stops at 2**24."""
+    G = star([2.0**24, 1.0, 1.0])
+    f = SUMS[name][0]
+    want = f(getattr(nx, name), G, backend="networkx")
+    assert f(getattr(nx, name), from_matrix(G, dtypes.FP32)) == want
+
+
+def test_an_integer_laplacian_holds_its_sums_or_raises():
+    weights = [2**61, 2**61, 2**61, 2**60 + 1]  # in all, 7/8 of 2**63
+    L = ga.laplacian_matrix(convert(star(weights)))
+    assert L.dtype == dtypes.INT64
+    assert L.to_dense(0)[0].tolist() == [sum(weights), *(-w for w in weights)]
+    below = from_matrix(star([2**62, 1]), dtypes.UINT64)
+    assert ga.laplacian_matrix(below).to_dense(0)[0].tolist() == [2**62 + 1, -(2**62), -1]
+    for G in (
+        convert(star([2**62, 2**62])),
+        convert(star([2**62, -(2**62)])),
+        convert(star([2**61] * 5, nx.Graph)),
+        from_matrix(star([2**63]), dtypes.UINT64),
+    ):
+        with pytest.raises(OverflowError, match="Convert the weights to float"):
+            ga.laplacian_matrix(G)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "bethe_hessian_matrix",
+        "bethe_hessian_spectrum",
+        "laplacian_spectrum",
+        "modularity_matrix",
+        "modularity_spectrum",
+        "normalized_laplacian_matrix",
+        "normalized_laplacian_spectrum",
+    ],
+)
+def test_matrices_of_floats_never_raise(name):
+    """The degree of the hub is 5 * 2**61, more than INT64 holds."""
+    f = getattr(ga, name)
+    got, want = (f(convert(star([w] * 5, nx.Graph))) for w in (2**61, 2.0**61))
+    if name.endswith("matrix"):
+        got, want = got.to_dense(0), want.to_dense(0)
+    else:
+        got, want = np.sort(got), np.sort(want)
+    assert np.abs(want).max() > 0
+    np.testing.assert_allclose(got, want, atol=1e-9 * np.abs(want).max())
+
+
+@pytest.mark.parametrize("dtype", ["INT8", "UINT16", "FP32"])
+def test_spectra_are_found_in_fp64(dtype):
+    G = nx.star_graph(5)
+    nx.set_edge_attributes(G, 3, "weight")
+    got = ga.adjacency_spectrum(from_matrix(G, dtypes.lookup_dtype(dtype)))
+    assert got.dtype == np.complex128
+    np.testing.assert_allclose(np.sort(got)[[0, -1]], [-3 * 5**0.5, 3 * 5**0.5], rtol=1e-14)
+
+
 # The eccentricity names: lengths as the bellman_ford names find them, and the bounds add two.
 ECCENTRICITY = ["center", "diameter", "eccentricity", "periphery", "radius"]
 

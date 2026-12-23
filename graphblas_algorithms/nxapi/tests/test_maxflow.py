@@ -110,16 +110,32 @@ def test_a_networkx_graph(func, pipes):
     """What one matrix or SciPy cannot hold is left to NetworkX, unless this backend is named."""
     expected = func(pipes, "s", "t", backend="networkx")
     assert func(pipes, "s", "t", backend="graphblas") == expected
-    fractions, some = pipes.copy(), pipes.copy()
-    fractions["a"]["t"]["capacity"] = 2.5
-    some.add_edge("a", "b")
-    some.add_edge("b", "t")
-    for G in (fractions, some):
-        expected = func(G, "s", "t", backend="networkx")
-        with nx.config.backend_priority(algos=["graphblas"]):
-            assert func(G, "s", "t") == expected
-        with pytest.raises(NotImplementedError):
-            func(G, "s", "t", backend="graphblas")
+    pipes["a"]["t"]["capacity"] = 2.5
+    pipes.__networkx_cache__.clear()
+    expected = func(pipes, "s", "t", backend="networkx")
+    with nx.config.backend_priority(algos=["graphblas"]):
+        assert func(pipes, "s", "t") == expected
+    with pytest.raises(NotImplementedError):
+        func(pipes, "s", "t", backend="graphblas")
+
+
+@each_function
+@pytest.mark.parametrize("label", [7, "x", [1, 2]], ids=repr)
+def test_edges_with_other_attributes(func, label):
+    """Only the capacity is read, and an edge without one has no limit."""
+    G = nx.DiGraph()
+    G.add_edge("s", "a", capacity=5, cost=1, label=label)
+    G.add_edge("a", "t", capacity=2, cost=9)
+    G.add_edge("a", "b", cost=4)
+    G.add_edge("b", "t", capacity=1, cost=3, label=label)
+    with pytest.raises(NotImplementedError):
+        nx.to_edgelist(G, backend="graphblas")
+    assert func(G, "s", "t", backend="graphblas") == func(G, "s", "t")
+    # A call for another attribute must not get the capacities, nor the other way round
+    assert nx.volume(G, ["a"], weight="cost", backend="graphblas") == 13
+    with pytest.warns(UserWarning, match="cached graph is being used"):
+        assert func(G, "s", "t", backend="graphblas") == func(G, "s", "t")
+    assert func(G, "s", "t", "cost", backend="graphblas") == func(G, "s", "t", "cost")
 
 
 def test_edges_on_which_nothing_flows():

@@ -93,7 +93,7 @@ def _join(*notes):
     return "\n\n".join(notes)
 
 
-_CAPACITIES = "Every edge needs a capacity, which must be an integer or inf."
+_CAPACITIES = "Capacities must be integers or inf."
 _MAKES_A_GRAPH = (
     "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge "
     "values must be numbers."
@@ -202,8 +202,8 @@ _ADDITIONAL_DOCS = {
     "generic_bfs_edges": (
         "Without ``neighbors``, the tree and the order of its edges may differ from NetworkX's."
     ),
-    "generic_weighted_projected_graph": _join("``weight_function`` is not supported.", _EDGE_DATA),
-    "get_edge_attributes": _EDGE_DATA,
+    "generic_weighted_projected_graph": "``weight_function`` is not supported.",
+    "get_edge_attributes": "The attribute must be a number. Edges without it need a ``default``.",
     "global_reaching_centrality": _UNWEIGHTED,
     "greedy_color": _join(
         '``strategy`` must be ``"largest_first"`` or ``"random_sequential"``, and '
@@ -213,7 +213,6 @@ _ADDITIONAL_DOCS = {
     ),
     "harmonic_function": _join(_NO_WEIGHTED_NX, _NO_NEGATIVE, _ONE_LABEL),
     "incidence_matrix": "With a NetworkX graph, ``edgelist`` is required.",
-    "is_weighted": _EDGE_DATA,
     "isolates": _ORDER,
     "johnson": _ONE_PATH,
     "k_core": _EDGE_DATA,
