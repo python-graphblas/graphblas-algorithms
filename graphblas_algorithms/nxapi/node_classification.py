@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import Vector
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_undirected_graph
 
 from ._utils import can_run, undeclared_weight
 from .exception import NetworkXError

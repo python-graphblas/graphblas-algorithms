@@ -2,8 +2,8 @@ from functools import partial
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._values import PRESERVE
-from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.classes.graph import Graph, to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_graph, to_undirected_graph
+from graphblas_algorithms.classes.graph import Graph
 
 from .._utils import can_run, networkx_errors, no_data_to_lose, should_run
 

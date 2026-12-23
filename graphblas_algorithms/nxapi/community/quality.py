@@ -4,8 +4,7 @@ from graphblas import Vector, monoid
 from networkx.algorithms.community.quality import NotAPartition
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_graph, to_undirected_graph
 
 from ..exception import NetworkXError, NetworkXException
 
