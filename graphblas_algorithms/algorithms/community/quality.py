@@ -191,7 +191,7 @@ def partition_quality(G, S):
     inside = _entries_inside(A, S)
     edges = A.nvals
     pairs = n * (n - 1)
-    sizes = S.reduce_columnwise(monoid.plus).new()
+    sizes = S.reduce_columnwise(monoid.plus[float]).new()
     across = n * n - sizes.ewise_mult(sizes, binary.times).reduce().get(0)
     if not G.is_directed():
         # an undirected edge is stored twice and a self-loop once, inside its node's community

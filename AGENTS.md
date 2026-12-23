@@ -232,7 +232,8 @@ own matrix. Use `.dup()`.
   in `algorithms/_helpers.py`. Use `G._A` where no value is read, as in `any_pair` with a mask, for one
   product and for sums of rows: the sparse copy takes longer to make than these.
 - Integers wrap silently, small types sooner. Do sums and products of weights or counts in floats, or
-  use `checked_sum_type` and `float_type` from `algorithms/_helpers.py`.
+  use `checked_sum_type` and `float_type` from `algorithms/_helpers.py`. `test_every_integer.py` compares
+  every function's answer for large and for 8-bit weights with that for floats.
 - A Python loop over nodes is slow, since each GraphBLAS call has a fixed cost. Work on whole vectors,
   or on a matrix with one row per source, split with `normalize_chunksize` from `algorithms/_chunks.py`.
 - In a loop, update with an accumulator, `x(binary.minus) << delta`, whose cost follows `delta`. A
