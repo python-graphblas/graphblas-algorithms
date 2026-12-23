@@ -1,9 +1,54 @@
 import numpy as np
-from graphblas import Matrix, select
+from graphblas import Matrix, Vector, select
 
-from ._helpers import as_graph
+from ._helpers import as_graph, as_undirected_graph
+from .independent_set import _degree_steps
 
-__all__ = ["is_matching", "is_maximal_matching", "is_perfect_matching"]
+__all__ = ["is_matching", "is_maximal_matching", "is_perfect_matching", "maximal_matching"]
+
+
+def maximal_matching(G, *, seed=None):
+    """Pairs of neighbors, with no node in two of them, that no other edge can be added to.
+
+    There are many pairs, as edges between nodes with few neighbors are taken first, but there may
+    be a matching with more: this one has at least half as many as the largest.
+
+    Parameters
+    ----------
+    G : Graph
+        Weights and self-loops are ignored.
+    seed : int or numpy.random.Generator, optional
+        The same seed gives the same pairs.
+
+    Returns
+    -------
+    Vector
+        At each node that is in a pair, the row number of the other one.
+    """
+    G = as_undirected_graph(G, values=False)
+    u, v, _ = select.triu(G._A, 1).new().to_coo(values=False)
+    u, v = u.astype(np.int64), v.astype(np.int64)
+    degrees = G.get_property("degrees-").to_dense(0)
+    order = np.random.default_rng(seed).permutation(u.size)
+    steps = _degree_steps(degrees[u] + degrees[v])
+    order = order[np.argsort(steps[order], kind="stable")]
+    u, v = u[order], v[order]
+    mate = np.full(len(G), -1)
+    first = np.empty(len(G), np.int64)
+    # Take every edge that comes before all others at both of its ends. This ends with what going
+    # through the edges one at a time gives, and with random ties it takes few rounds.
+    while u.size > 0:
+        k = np.arange(u.size)
+        first[u] = first[v] = u.size
+        np.minimum.at(first, u, k)
+        np.minimum.at(first, v, k)
+        taken = (first[u] == k) & (first[v] == k)
+        mate[u[taken]] = v[taken]
+        mate[v[taken]] = u[taken]
+        left = (mate[u] < 0) & (mate[v] < 0)
+        u, v = u[left], v[left]
+    ids = np.flatnonzero(mate >= 0)
+    return Vector.from_coo(ids, mate[ids], size=len(G), name="maximal_matching")
 
 
 def is_matching(G, matching):

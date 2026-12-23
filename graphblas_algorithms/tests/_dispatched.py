@@ -25,7 +25,7 @@ _SQUARE = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (1, 3)]
 _CYCLE = [(0, 1), (1, 2), (2, 3), (3, 0)]  # bipartite and Eulerian
 _DAG = [(0, 1), (0, 2), (1, 3), (2, 3)]
 _DIRECTED_KINDS = {"directed", "plain directed", "tournament", "dag", "plain dag"}
-_UNWEIGHTED_KINDS = {"plain", "plain directed", "plain dag"}
+_UNWEIGHTED_KINDS = {"plain", "plain directed", "plain dag", "labeled"}
 
 # Placeholders for the second graph a binary operator takes, replaced when the call is made.
 SECOND = "<the second graph, over the same nodes>"
@@ -59,6 +59,8 @@ def make_graph(kind, *, shift=0, drop=0, label="first"):
         G.add_weighted_edges_from((u, v, float(i + 2)) for i, (u, v) in enumerate(edges))
     if kind not in {"tournament", "cycle"}:  # neither can have an isolated node
         G.add_node(4 + shift)
+    if kind == "labeled":
+        G.nodes[0]["label"] = "red"
     G.graph.update({"name": label, "extra": [1, 2], label: True})
     return G
 
@@ -87,6 +89,10 @@ CALLS = {
     "adamic_adar_index": ("undirected", ([(0, 1), (0, 4)],)),
     "adjacency_matrix": ("undirected", ()),
     "adjacency_spectrum": ("undirected", ()),
+    "all_simple_edge_paths": ("undirected", (0, 2)),
+    "all_simple_paths": ("undirected", (0, 2)),
+    "astar_path": ("undirected", (0, 2)),
+    "astar_path_length": ("undirected", (0, 2)),
     "bethe_hessian_spectrum": ("plain", ()),
     "laplacian_spectrum": ("undirected", ()),
     "modularity_spectrum": ("undirected", ()),
@@ -188,6 +194,7 @@ CALLS = {
     "directed_modularity_matrix": ("directed", ()),
     "disjoint_union": ("undirected", (SECOND_DISJOINT,)),
     "disjoint_union_all": ("undirected", (BOTH_DISJOINT,)),
+    "dominating_set": ("undirected", ()),
     "eccentricity": ("tournament", ()),
     "edge_betweenness_centrality": ("undirected", ()),
     "edge_betweenness_centrality_subset": ("undirected", ([0, 1], [2, 3])),
@@ -227,6 +234,7 @@ CALLS = {
     "gutman_index": ("undirected", ()),
     "harmonic_centrality": ("undirected", ()),
     "harmonic_diameter": ("undirected", ()),
+    "harmonic_function": ("labeled", ()),
     "has_bridges": ("undirected", ()),
     "has_cycle": ("dag", ()),
     "has_eulerian_path": ("cycle", ()),
@@ -293,11 +301,13 @@ CALLS = {
     "label_propagation_communities": ("undirected", ()),
     "laplacian_matrix": ("undirected", ()),
     "latapy_clustering": ("cycle", ()),
+    "local_and_global_consistency": ("labeled", ()),
     "local_bridges": ("undirected", ()),
     "local_efficiency": ("undirected", ()),
     "local_reaching_centrality": ("directed", (0,)),
     "lowest_common_ancestor": ("dag", (1, 2)),
     "maximal_independent_set": ("undirected", ([0],)),
+    "maximal_matching": ("undirected", ()),
     "boruvka_mst_edges": ("undirected", ()),
     "kruskal_mst_edges": ("undirected", (True,)),
     "prim_mst_edges": ("undirected", (True,)),
@@ -398,6 +408,7 @@ CALLS = {
     "union": ("undirected", (SECOND_DISJOINT,)),
     "union_all": ("undirected", (BOTH_DISJOINT,)),
     "volume": ("undirected", ([0, 1],)),
+    "voterank": ("undirected", ()),
     "voronoi_cells": ("undirected", ([0, 1],)),
     "weakly_connected_components": ("directed", ()),
     "weighted_projected_graph": ("plain", ([0, 2],)),
