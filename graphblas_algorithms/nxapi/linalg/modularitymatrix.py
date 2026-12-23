@@ -19,7 +19,7 @@ def _to_dense(B):
 def modularity_matrix(G, nodelist=None, weight=None):
     G = to_undirected_graph(G, weight=weight)
     check_nodelist(G, nodelist)
-    rv = linalg.modularity_matrix(G, nodelist, weighted=True)
+    rv = linalg.modularity_matrix.unchecked(G, nodelist, weighted=True)
     return _to_dense(rv)
 
 
@@ -28,5 +28,5 @@ def modularity_matrix(G, nodelist=None, weight=None):
 def directed_modularity_matrix(G, nodelist=None, weight=None):
     G = to_directed_graph(G, weight=weight)
     check_nodelist(G, nodelist)
-    rv = linalg.directed_modularity_matrix(G, nodelist, weighted=True)
+    rv = linalg.directed_modularity_matrix.unchecked(G, nodelist, weighted=True)
     return _to_dense(rv)

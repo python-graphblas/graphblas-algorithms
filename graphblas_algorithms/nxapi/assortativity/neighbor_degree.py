@@ -17,7 +17,7 @@ def average_neighbor_degree(G, source="out", target="out", nodes=None, weight=No
     elif source != "out" or target != "out":
         raise NetworkXError("source and target arguments are only supported for directed graphs")
     mask = G.list_to_mask(nbunch_keys(G, nodes))
-    result = algorithms.average_neighbor_degree(
+    result = algorithms.average_neighbor_degree.unchecked(
         G, source, target, weighted=weight is not None, mask=mask
     )
     return G.vector_to_dict(result, mask=mask, fill_value=0.0)

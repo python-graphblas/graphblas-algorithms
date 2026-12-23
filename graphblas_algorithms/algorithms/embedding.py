@@ -11,7 +11,7 @@ from graphblas.semiring import (
     plus_times,
 )
 
-from ._helpers import as_graph, check_real, new_sparse
+from ._helpers import as_graph, check_not_negative, new_sparse
 from .link_analysis._push import nonzero_out_weight_sums
 
 __all__ = ["fast_random_projection"]
@@ -77,9 +77,7 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=Non
     step_weights = np.fromiter(step_weights, float)
     if not np.isfinite(step_weights).all():
         raise ValueError("step_weights must be finite")
-    check_real(G._A, "The edge weights")
-    if G.get_property("has_negative_edges+"):
-        raise ValueError("The weights must not be negative")
+    check_not_negative(G)
     n = len(G)
     result = Matrix("FP32", n, dim, name="fast_random_projection")
     result[:, :] = 0

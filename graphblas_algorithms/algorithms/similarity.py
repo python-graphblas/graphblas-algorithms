@@ -11,7 +11,7 @@ from graphblas.semiring import any_pair, plus_pair, plus_second, plus_times
 from ..classes import DiGraph
 from ..classes._labels import IdLabels, ids_of
 from ._chunks import split_by_cost
-from ._helpers import as_graph, check_real, new_sparse
+from ._helpers import as_graph, check_real, new_sparse, no_negative_weights
 from ._iteration import failure
 
 __all__ = ["node_similarity", "project", "simrank_similarity"]
@@ -293,6 +293,7 @@ def largest_in_rows(C, k):
     return Matrix.from_coo(rows, columns, values, C.dtype, nrows=C.nrows, ncols=C.ncols)
 
 
+@no_negative_weights
 def simrank_similarity(G, *, importance_factor=0.9, tol=1e-4, max_iter=1000):
     """How similar each pair of nodes is, by how similar the nodes with edges to them are.
 
@@ -301,6 +302,7 @@ def simrank_similarity(G, *, importance_factor=0.9, tol=1e-4, max_iter=1000):
     The result is a symmetric Matrix, with no entry where the similarity is 0; on a connected graph
     it can be full, so this is for small graphs. Stops when no entry `x` changes by more than
     `tol + 1e-5 * abs(x)`, and raises ConvergenceFailure if that takes more than `max_iter` steps.
+    ValueError is raised if a weight is negative.
     """
     G = as_graph(G)
     check_real(G._A, "The edge weights")
@@ -326,4 +328,4 @@ def simrank_similarity(G, *, importance_factor=0.9, tol=1e-4, max_iter=1000):
         change(binary.minus) << 1e-5 * unary.abs(S).new()
         if select.valuele(change, tol).new().nvals == change.nvals:  # false for NaN
             return S
-    raise failure(G, max_iter, needs_positive=True)
+    raise failure(G, max_iter)

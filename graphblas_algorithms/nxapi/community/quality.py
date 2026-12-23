@@ -50,7 +50,7 @@ def modularity(G, communities, weight="weight", resolution=1):
         from networkx.algorithms.community.quality import NotAPartition
 
         raise NotAPartition(G, communities)
-    return algorithms.modularity(G, S, resolution=resolution, weighted=weight is not None)
+    return algorithms.modularity.unchecked(G, S, resolution=resolution, weighted=weight is not None)
 
 
 @not_implemented_for("directed")
@@ -68,7 +68,9 @@ def overlapping_modularity(G, communities, *, weight="weight", resolution=1):
         # A cover may name nodes that G does not have, but NetworkX looks up their degrees unless
         # the degrees add up to 0
         raise KeyError(next(n for n in chain.from_iterable(communities) if n not in G))
-    return algorithms.overlapping_modularity(G, S, resolution=resolution, weighted=weighted)
+    return algorithms.overlapping_modularity.unchecked(
+        G, S, resolution=resolution, weighted=weighted
+    )
 
 
 def partition_quality(G, partition):

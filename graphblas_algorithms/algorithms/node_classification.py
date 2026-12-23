@@ -1,7 +1,7 @@
 from graphblas import Matrix, Vector, agg, binary, monoid, select
 from graphblas.semiring import plus_times
 
-from ._helpers import as_undirected_graph, check_real, check_size, new_sparse
+from ._helpers import as_undirected_graph, check_not_negative, check_size, new_sparse
 
 __all__ = ["classify_nodes"]
 
@@ -51,10 +51,8 @@ def classify_nodes(G, labels, *, alpha=None, max_iter=30):
     check_size(G, labels, "labels")
     if alpha is not None and not 0 <= alpha <= 1:
         raise ValueError(f"alpha must be between 0 and 1; got {alpha}")
-    check_real(G._A, "The edge weights")
+    check_not_negative(G)
     A = G._A.dup(float)
-    if A.reduce_scalar(monoid.min).get(0) < 0:
-        raise ValueError("Negative weights are not supported")
     ids, known = labels.to_coo()
     if known.size and known.min() < 0:
         raise ValueError(f"labels must not be negative; got {known.min()}")

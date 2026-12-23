@@ -5,9 +5,16 @@ from graphblas.semiring import (
     plus_times,
 )
 
-from .._helpers import as_graph, check_argument, check_real, new_sparse
+from .._helpers import (
+    as_graph,
+    check_argument,
+    check_not_negative,
+    check_real,
+    new_sparse,
+    no_negative_weights,
+)
 from .._iteration import failure, is_answer
-from ._push import check_push_weights, nonzero_out_weight_sums, push, push_flow, seed_columns
+from ._push import nonzero_out_weight_sums, push, push_flow, seed_columns
 
 __all__ = [
     "approximate_personalized_pagerank",
@@ -45,6 +52,7 @@ def _distribution(G, v, name, ids=None):
     return (v / total).new(mask=v.V, name=name)
 
 
+@no_negative_weights
 def pagerank(
     G, alpha=0.85, personalization=None, *, max_iter=100, tol=1e-6, nstart=None, dangling=None
 ):
@@ -86,6 +94,8 @@ def pagerank(
     ConvergenceFailure
         If `max_iter` steps were not enough. Step `k` changes the ranks by at most
         `2 * alpha**(k - 1)`, so the defaults always are.
+    ValueError
+        If a weight is negative.
     ZeroDivisionError
         If the weights in `personalization`, `dangling` or `nstart` sum to 0.
 
@@ -139,9 +149,10 @@ def pagerank(
                 break
     if is_answer(x, change, tol):
         return x
-    raise failure(G, max_iter, change, x, needs_positive=True)
+    raise failure(G, max_iter, change, x)
 
 
+@no_negative_weights
 def personalized_pagerank(G, seeds, alpha=0.85, *, max_iter=100, tol=1e-6):
     """The PageRank around each of many seeds, computed together.
 
@@ -172,6 +183,8 @@ def personalized_pagerank(G, seeds, alpha=0.85, *, max_iter=100, tol=1e-6):
     ------
     ConvergenceFailure
         If `max_iter` steps were not enough for every row.
+    ValueError
+        If a weight is negative.
     ZeroDivisionError
         If a row of a `seeds` Matrix sums to 0.
 
@@ -219,7 +232,7 @@ def personalized_pagerank(G, seeds, alpha=0.85, *, max_iter=100, tol=1e-6):
     X = X.T.new(name="personalized_pagerank")
     if is_answer(X, change, tol):
         return X
-    raise failure(G, max_iter, change, X, needs_positive=True)
+    raise failure(G, max_iter, change, X)
 
 
 def approximate_personalized_pagerank(G, seeds, epsilon=1e-6, *, alpha=0.85):
@@ -277,7 +290,7 @@ def approximate_personalized_pagerank(G, seeds, epsilon=1e-6, *, alpha=0.85):
     if not 0 <= alpha < 1:
         raise ValueError(f"alpha must be at least 0 and less than 1; got {alpha}")
     G = as_graph(G)
-    check_push_weights(G)
+    check_not_negative(G)
     P = seed_columns(G, seeds).T.new(name="seeds")
     k, n = P.shape
     if k == 0 or n == 0:
@@ -289,6 +302,7 @@ def approximate_personalized_pagerank(G, seeds, epsilon=1e-6, *, alpha=0.85):
     )
 
 
+@no_negative_weights
 def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=None):
     """The chance that PageRank's random walk goes from each node to each other in one step.
 
@@ -313,6 +327,8 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
 
     Raises
     ------
+    ValueError
+        If a weight is negative.
     ZeroDivisionError
         If the values of `personalization` add up to 0, or those of `dangling` where it is used.
     """

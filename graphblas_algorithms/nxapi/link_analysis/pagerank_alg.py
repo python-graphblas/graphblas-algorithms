@@ -25,7 +25,7 @@ def pagerank(
     p = G.dict_to_vector(personalization, dtype=float, name="personalization")
     d = G.dict_to_vector(dangling, dtype=float, name="dangling")
     try:
-        result = algorithms.pagerank(
+        result = algorithms.pagerank.unchecked(
             G,
             alpha=alpha,
             personalization=p,
@@ -47,5 +47,5 @@ def google_matrix(
     check_dense_nodelist(G, nodelist)
     p = G.dict_to_vector(personalization, dtype=float, name="personalization")
     d = G.dict_to_vector(dangling, dtype=float, name="dangling")
-    rv = algorithms.google_matrix(G, nodelist, alpha=alpha, personalization=p, dangling=d)
+    rv = algorithms.google_matrix.unchecked(G, nodelist, alpha=alpha, personalization=p, dangling=d)
     return rv.to_dense(fill_value=0)

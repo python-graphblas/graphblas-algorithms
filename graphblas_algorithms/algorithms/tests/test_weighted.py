@@ -85,6 +85,7 @@ def test_our_own_calls_say_weighted():
         for func in vars(space).values()
         if inspect.isfunction(func) and _default(func) is not None
     }
+    public |= {func.unchecked for func in public if hasattr(func, "unchecked")}
     root = pathlib.Path(ga.__file__).parent
     said, unsaid = set(), set()
     for path in root.rglob("*.py"):
@@ -107,6 +108,11 @@ def test_our_own_calls_say_weighted():
             for call in ast.walk(tree)
             if isinstance(call, ast.Call) and any(word.arg == "weighted" for word in call.keywords)
             for node in [call.func, *call.args]
+        }
+        told |= {
+            id(node.value)
+            for node in ast.walk(tree)
+            if id(node) in told and isinstance(node, ast.Attribute) and node.attr == "unchecked"
         }
         for node in ast.walk(tree):
             if isinstance(node, (ast.Name, ast.Attribute)):

@@ -22,7 +22,8 @@ def katz_centrality(
     """How many walks end at each node, each further edge making a walk count for less.
 
     The values solve `x = alpha * A.T @ x + beta`: a walk of `k` edges counts `alpha**k` times the
-    product of its weights and the `beta` of the node it starts from.
+    product of its weights and the `beta` of the node it starts from. So with negative weights, a
+    walk can count against a node.
 
     Parameters
     ----------

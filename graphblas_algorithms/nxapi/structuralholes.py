@@ -24,9 +24,9 @@ def _by_node(func, G, nodes):
 
 def constraint(G, nodes=None, weight=None):
     G = to_graph(G, weight=weight, dtype=float)
-    return _by_node(algorithms.constraint, G, nodes)
+    return _by_node(algorithms.constraint.unchecked, G, nodes)
 
 
 def effective_size(G, nodes=None, weight=None):
     G = to_graph(G, weight=weight, dtype=float)
-    return _by_node(algorithms.effective_size, G, nodes)
+    return _by_node(algorithms.effective_size.unchecked, G, nodes)

@@ -4,8 +4,8 @@ from typing import NamedTuple
 import numpy as np
 from graphblas import Matrix, Vector, monoid, select
 
-from .._helpers import as_undirected_graph
-from ..link_analysis._push import check_push_weights, push, seed_columns
+from .._helpers import as_undirected_graph, check_not_negative
+from ..link_analysis._push import push, seed_columns
 
 __all__ = ["local_cluster"]
 
@@ -81,7 +81,7 @@ def local_cluster(G, seeds, size):
     if size < 1:
         raise ValueError(f"size must be at least 1; got {size}")
     G = as_undirected_graph(G)
-    check_push_weights(G)
+    check_not_negative(G)
     P = select.valuene(seed_columns(G, seeds).T.new(), 0).new(name="seeds")
     k, n = P.shape
     members = Matrix(bool, k, n, name="members")

@@ -15,4 +15,4 @@ def bethe_hessian_matrix(G, r=None, nodelist=None):
     if r is None and G._A.nvals == 0:
         raise ZeroDivisionError("division by zero")  # as NetworkX derives `r`, before all else
     check_nodelist(G, nodelist)
-    return to_scipy(linalg.bethe_hessian_matrix(G, nodelist, weighted=True, r=r))
+    return to_scipy(linalg.bethe_hessian_matrix.unchecked(G, nodelist, weighted=True, r=r))

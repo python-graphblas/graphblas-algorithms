@@ -12,6 +12,6 @@ def flow_hierarchy(G, weight=None):
     if not G.is_directed():
         raise NetworkXError("G must be a digraph in flow_hierarchy")
     try:
-        return algorithms.flow_hierarchy(G)
+        return algorithms.flow_hierarchy.unchecked(G)
     except EmptyGraphError as e:
         raise NetworkXError(*e.args) from e

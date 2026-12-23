@@ -1,3 +1,5 @@
+import functools
+import inspect
 from collections.abc import Iterable
 
 import graphblas as gb
@@ -47,6 +49,38 @@ def as_directed_graph(G):
     if not G.is_directed():
         raise TypeError("Expected a directed graph: a DiGraph or a graphblas Matrix")
     return G
+
+
+def check_not_negative(G, sign="+"):
+    """Refuse negative weights, and complex ones, where a weight is a share, a chance or a vote.
+
+    With the sign "-", those of self-loops may be negative.
+    """
+    if G.get_property(f"has_negative_edges{sign}"):
+        raise ValueError(
+            "The weights must not be negative here. Leave those edges out, or use the absolute "
+            "values of the weights, `G.with_matrix(abs(G.matrix))`"
+        )
+
+
+def no_negative_weights(func):
+    """Let `func` refuse negative weights when it reads weights; see `check_not_negative`.
+
+    NetworkX's functions give a number for them. So that they still do, their wrappers call
+    `func.unchecked`, which is `func` as it is written.
+    """
+    option = inspect.signature(func).parameters.get("weighted")
+
+    @functools.wraps(func)
+    def checked(G, *args, **kwargs):
+        if option is None or kwargs.get("weighted", option.default):
+            G = as_graph(G)
+            if G._A.dtype.np_type.kind != "c":  # which have no sign, and mean something to some
+                check_not_negative(G)
+        return func(G, *args, **kwargs)
+
+    checked.unchecked = func
+    return checked
 
 
 def checked_sum_type(G, kind, *, count=1):

@@ -1,7 +1,7 @@
 from graphblas import binary, dtypes, monoid, select, unary
 from graphblas.semiring import any_times, plus_times
 
-from ._helpers import as_graph, axb_options, check_real, new_sparse
+from ._helpers import as_graph, axb_options, check_real, new_sparse, no_negative_weights
 
 __all__ = ["constraint", "effective_size", "mutual_weight"]
 
@@ -42,11 +42,13 @@ def _ties(G, mask):
     return ties, shares, rows
 
 
+@no_negative_weights
 def constraint(G, *, mask=None):
     """How much each node's ties are concentrated in a few nodes that are tied to each other.
 
-    This is Burt's constraint. A weight is the strength of a tie. The direction of an edge does not
-    matter. An entry is missing for a node with no ties to others.
+    This is Burt's constraint. A weight is the strength of a tie, and ValueError is raised if one is
+    negative. The direction of an edge does not matter. An entry is missing for a node with no ties
+    to others.
     """
     G = as_graph(G)
     _, shares, rows = _ties(G, mask)
@@ -55,12 +57,14 @@ def constraint(G, *, mask=None):
     return binary.times(both & both).new().reduce_rowwise(monoid.plus).new(name="constraint")
 
 
+@no_negative_weights
 def effective_size(G, *, mask=None):
     """How many neighbors each node has, less how much they are tied to each other.
 
     This is Burt's effective size: the number of neighbors if no two of them are tied, and 1 if they
-    all are, without weights. A weight is the strength of a tie. The direction of an edge does not
-    matter. An entry is missing for a node with no ties to others.
+    all are, without weights. A weight is the strength of a tie, and ValueError is raised if one is
+    negative. The direction of an edge does not matter. An entry is missing for a node with no ties
+    to others.
     """
     G = as_graph(G)
     ties, _, rows = _ties(G, mask)

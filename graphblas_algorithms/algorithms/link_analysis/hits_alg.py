@@ -21,7 +21,7 @@ def hits(G, *, max_iter=1000, tol=1e-6, nstart=None, normalized=True):
 
     A node's hub score is proportional to the sum of the authority scores that its edges lead to,
     times their weights, and its authority score to the sum of the hub scores that its edges come
-    from. In an undirected graph the two are the same.
+    from. In an undirected graph the two are the same. A negative weight counts against a node.
 
     Parameters
     ----------

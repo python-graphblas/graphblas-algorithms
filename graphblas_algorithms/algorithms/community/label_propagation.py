@@ -5,7 +5,7 @@ from graphblas import Matrix, Vector, binary, monoid, select, unary
 
 from graphblas_algorithms.classes import Graph
 
-from .._helpers import as_graph, check_real, float_type
+from .._helpers import as_graph, check_not_negative, float_type
 from ..independent_set import greedy_color
 
 __all__ = ["label_propagation"]
@@ -100,12 +100,7 @@ def _votes(G, weighted, self_loops):
     G = as_graph(G)
     A = G._A if self_loops else G.get_property("offdiag")
     if weighted:
-        check_real(A, "The edge weights")
-        if A.reduce_scalar(monoid.min).get(0) < 0:
-            raise ValueError(
-                "Labels might never settle with negative weights. Leave those edges out, or use "
-                "the absolute values of the weights"
-            )
+        check_not_negative(G, "+" if self_loops else "-")
         votes = select.valuegt(A.dup(float_type(A)), 0).new()  # nor NaN, or labels never settle
     else:
         votes = unary.one[int](A).new()
