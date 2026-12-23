@@ -1,6 +1,7 @@
 import numpy as np
 
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms.components.strongly_connected import _condensed
 from graphblas_algorithms.algorithms.exceptions import PointlessConcept
 from graphblas_algorithms.classes.digraph import DiGraph, to_directed_graph
 from graphblas_algorithms.utils import not_implemented_for
@@ -23,8 +24,7 @@ def condensation(G, scc=None):
     members = dict(enumerate(algorithms.strongly_connected_components(G) if scc is None else scc))
     mapping = {node: i for i, component in members.items() for node in component}
     number = np.array([mapping[node] for node in G], np.int64)
-    A, _ = algorithms.condensation(G, number)
-    rv = DiGraph(A, weight=None)
+    rv = DiGraph(_condensed(G, number), weight=None)
     rv.graph["mapping"] = mapping
     rv._node_attrs["members"] = members
     return rv

@@ -117,6 +117,10 @@ These are gone or have another name:
 | A list of Vectors in `ga.inter_community_edges` and `ga.intra_community_edges`                                     | A Matrix with a row for each node and a column for each community        |
 | `name=` in any function, `row_degrees=` in `ga.pagerank`, `with_authority=` in `ga.hits`                           | Gone. To name a result, set its `name`                                   |
 | `copy=` in `ga.reverse`                                                                                            | Gone. The result is always a new graph                                   |
+| `size=` in methods that make a Vector, such as `G.list_to_vector`                                                  | Gone. The size is `len(G)`                                               |
+| `dtype=` and `name=` in `G.list_to_vector` and `G.set_to_vector`                                                   | Gone. For another type, `G.list_to_vector(nodes, values=1)`              |
+| `mask=` in `G.vector_to_dict`, `values_are_keys=` in `G.vector_to_list`                                            | Gone. `G.vector_to_nodemap` has both                                     |
+| `G.renumber_key_to_id`                                                                                             | Gone                                                                     |
 | Options given by position, such as `ga.hits(G, 50)` or `ga.eigenvector_centrality(G, 50)`                          | By name: `max_iter=50`                                                   |
 | `ga.single_source_bellman_ford_path_length(G, a)`                                                                  | `ga.distance_from(G, [a])`                                               |
 | `ga.single_source_shortest_path_length(G, a)`                                                                      | `ga.distance_from(G, [a], weighted=False)`                               |

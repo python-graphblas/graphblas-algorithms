@@ -125,8 +125,10 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   `direction`: "out", "in" or "both".
 - Values come back in row order, without labels: a Vector with a value per node, a Matrix with a value
   per edge or a row per question, a Python number, or a `NamedTuple` of these. A set of edges is a Matrix
-  with those entries. Nodes in an order, as in a path or a ranking,
-  are a list of labels, and a new graph keeps the labels.
+  with those entries. Nodes in an order, as in a path or a ranking, are a list of labels, and a new graph
+  keeps the labels: `G.subgraph_of(A)` makes one.
+- A result must fit the functions that take such a thing. `algorithms/tests/test_results_fit.py` gives
+  every set, label and matching to each of them, and finds those by the names of their parameters.
 - Name it after the answer, not after the algorithm's author. `seed` goes to
   `np.random.default_rng`. In a power iteration, `tol` bounds the change of a step as a share of
   the sum of the values (`step_change` in `_helpers.py`), and `max_iter` the steps.
