@@ -49,7 +49,7 @@ ARGUMENTS = {
     "values": NUMBERS,
     "within": EDGES,
 }
-PAIR = {"u": np.array([0]), "v": np.array([3])}
+PAIR = {"u": [0], "v": [3]}
 PARTITION = {"S": COMMUNITIES}
 SPECIAL = {
     "adamic_adar_index": PAIR,

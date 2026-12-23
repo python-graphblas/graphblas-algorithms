@@ -113,8 +113,8 @@ in a new one that `algorithms/__init__.py` star-imports. `component_labels` is a
   `False` in a BOOL Vector means not in the set.
 - Values come back in row order, without labels: a Vector with a value per node, a Matrix with a value
   per edge or a row per question, a Python number, or a `NamedTuple` of these. A set of edges is a Matrix
-  with those entries. A new graph is a `Graph` or `DiGraph`, which keeps the labels. Only a path or
-  another list of nodes to read in order holds labels: `G.list_to_keys(ids)`.
+  with those entries. A new graph is a `Graph` or `DiGraph`, which keeps the labels. Nodes in an
+  order, such as a path or a ranking, are a list of labels: `G.list_to_keys(ids)`.
 - Name it after the answer, not after the algorithm's author. `seed` goes to
   `np.random.default_rng`. In a power iteration, `tol` bounds the change of a step as a share of
   the sum of the values (`step_change` in `_helpers.py`), and `max_iter` the steps.

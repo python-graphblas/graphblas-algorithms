@@ -28,8 +28,8 @@ cat 0.412
 bob 0.338
 ```
 
-The same rule holds everywhere: name a node in a call by its label; the Vectors, Matrices and arrays in
-a result number the nodes by row, in the order of `list(G)`.
+The same rule holds everywhere. You name a node by its label. The Vectors, Matrices and arrays in a
+result number the nodes by row, in the order of `list(G)`, and a path or a ranking is a list of labels.
 
 If the nodes in your file are already numbered from 0, use `from_coo`, which is faster:
 

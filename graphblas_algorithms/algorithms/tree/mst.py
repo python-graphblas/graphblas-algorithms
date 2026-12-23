@@ -47,7 +47,8 @@ def minimum_spanning_forests(G, groups, *, ignore_nan=False):
         The forest of group `i` is row `i`, as each node's parent, given by its row number. A tree
         hangs from its node of smallest row number, which is its own parent. The other entries are
         the edges, all between nodes of the group:
-        `group, node, parent = forests.to_coo(); edges = node != parent`.
+        `group, node, parent = forests.to_coo(); edges = node != parent`. `G.list_to_keys(node)`
+        gives the labels.
     """
     G = as_undirected_graph(G)
     n = len(G)

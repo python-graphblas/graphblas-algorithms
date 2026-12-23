@@ -5,6 +5,4 @@ __all__ = ["voterank"]
 
 
 def voterank(G, number_of_nodes=None):
-    G = to_graph(G)
-    chosen = algorithms.voterank(G, number_of_nodes)
-    return G.list_to_keys(chosen.to_dense())
+    return algorithms.voterank(to_graph(G), number_of_nodes)
