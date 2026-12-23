@@ -134,6 +134,11 @@ def test_too_large_a_product_is_refused(name):
         getattr(ga, name)(A, A)
 
 
+def test_this_machine_says_how_much_memory_it_has():
+    assert 2**30 <= _memory() <= 2**50
+    assert _memory() != 2**40  # what we take if it does not say
+
+
 @pytest.mark.parametrize("answers", [True, False])
 def test_windows_is_asked_for_its_memory(monkeypatch, answers):
     def installed(kib):  # as in Windows, which leaves the number alone if it cannot tell
