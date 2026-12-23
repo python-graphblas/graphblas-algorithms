@@ -33,6 +33,7 @@ def katz_centrality(
         G,
         alpha=alpha,
         beta=b,
+        weighted=True,
         max_iter=max_iter,
         tol=TotalChange(len(G) * tol),  # NetworkX's `tol` is per node
         nstart=x,

@@ -109,6 +109,10 @@ without negative cycles, for shortest paths and all that is measured along them,
 eccentricity and the Wiener index. NetworkX's Dijkstra may be done before it meets the cycle, and then it
 answers.
 
+Where a weight is a share of a sum, as in PageRank and modularity, a negative one gives a number that means
+nothing. NetworkX returns it, and so does `nx.pagerank(G, backend="graphblas")`. The library's own functions,
+such as `ga.pagerank`, raise `ValueError`.
+
 ## NaN and infinite weights
 
 What a missing weight does depends on what a function does with weights:

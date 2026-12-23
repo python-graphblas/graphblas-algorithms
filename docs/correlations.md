@@ -67,7 +67,8 @@ The strength needs no threshold: `r.sum()` counts every correlation. For a graph
 Other measures may add less than you expect. Within a module, `ga.pagerank(G)` puts the genes in nearly the same
 order as the strength, and each module gets a share by its number of genes. `ga.eigenvector_centrality(G)` finds
 the middle of the most strongly linked module, and genes of other modules get almost 0. It also takes correlations
-with their signs, and most others, such as `ga.pagerank`, do not.
+with their signs. `ga.pagerank`, `ga.modularity` and others that read a weight as a share of a sum raise a
+`ValueError` if one is negative.
 
 ## Modules
 

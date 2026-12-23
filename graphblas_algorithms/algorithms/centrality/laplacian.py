@@ -6,14 +6,16 @@ from .._helpers import as_undirected_graph, check_real
 __all__ = ["laplacian_centrality"]
 
 
-def laplacian_centrality(G, *, normalized=True):
+def laplacian_centrality(G, *, weighted=True, normalized=True):
     """How much the Laplacian energy of an undirected graph drops when each node is removed.
 
     The energy is the sum of the squared eigenvalues of the Laplacian `D - A`, where `A` has the
     weights, or 1 for each edge of a graph without them. With `normalized`, each drop is a fraction
     of the energy, NaN where the energy is 0. Self-loops do not count.
+
+    `weighted=False` leaves out the weights, so each edge counts as 1.
     """
-    G = as_undirected_graph(G)
+    G = as_undirected_graph(G, weighted=weighted)
     check_real(G._A, "The edge weights")
     # The energy is the sum of the squares of the entries of `D - A`. Removing node `i` takes out
     # its row and its column, and takes `A[i, j]` from the degree of each neighbor `j`.

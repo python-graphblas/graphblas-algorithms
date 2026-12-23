@@ -27,5 +27,5 @@ def laplacian_centrality(
         nodelist = list(nodelist)
         if len(set(nbunch_keys(G, nodelist))) != len(nodelist):
             raise NetworkXError("nodelist has duplicate nodes or nodes not in G")
-    centrality = algorithms.laplacian_centrality(G, normalized=normalized)
+    centrality = algorithms.laplacian_centrality(G, weighted=True, normalized=normalized)
     return G.vector_to_dict(centrality, nodes=nodelist)
