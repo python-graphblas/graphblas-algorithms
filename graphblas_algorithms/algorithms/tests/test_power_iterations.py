@@ -150,7 +150,7 @@ def test_katz_says_how_small_alpha_must_be(tol, times, normalized, scale):
     A = scale * (dense_graph(4, n=40) > 0)
     limit = 1 / np.abs(np.linalg.eigvals(A)).max()
     kwargs = {"tol": tol, "normalized": normalized}
-    with pytest.raises(ConvergenceFailure, match="alpha must be below 1 over") as info:
+    with pytest.raises(ConvergenceFailure, match="alpha may be too large") as info:
         ga.katz_centrality(as_matrix(A), alpha=times * limit, **kwargs)
     assert float(info.value.hint.split()[-1]) == pytest.approx(limit, rel=0.02)
     x = values(ga.katz_centrality(as_matrix(A), alpha=0.9 * limit, **kwargs))
@@ -193,3 +193,11 @@ def test_eigenvector_centrality_whatever_the_unit_of_the_weights(scale):
     star[0, 1:] = star[1:, 0] = 1
     x = values(ga.eigenvector_centrality(as_matrix(star * scale), tol=1e-9))
     assert x == pytest.approx([0.5**0.5] + [0.005**0.5] * 100, abs=1e-6)
+
+
+@pytest.mark.parametrize("weight", [1, 0.01])
+def test_nodes_without_edges_do_not_slow_eigenvector_centrality(weight):
+    G = ga.Graph.from_coo([0] * 10, range(1, 11), [weight] * 10, n=10_000)
+    x = values(ga.eigenvector_centrality(G, max_iter=100))
+    assert x[:11] == pytest.approx([0.5**0.5] + [0.05**0.5] * 10, abs=1e-4)
+    assert x[11:].max() < 1e-6

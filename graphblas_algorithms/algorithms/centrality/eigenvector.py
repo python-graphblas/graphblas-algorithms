@@ -1,4 +1,4 @@
-from graphblas import Vector, binary
+from graphblas import Vector, binary, monoid, unary
 
 from .._helpers import (
     as_graph,
@@ -7,7 +7,6 @@ from .._helpers import (
     failure,
     is_answer,
     is_zero,
-    length,
     normalize,
     step_change,
 )
@@ -68,8 +67,10 @@ def eigenvector_centrality(G, max_iter=1000, tol=1e-6, nstart=None, name="eigenv
     AT = G.get_property("AT")
     xprev = Vector(float, N, name="x_prev")
     # A share of the values stays where it is, or they would never settle in a bipartite graph. If
-    # the weights are small so is the share, or a step would change too little to tell.
-    stay = min(1.0, length((AT @ x).new()) / length(x)) or 1.0
+    # the weights are small so is the share, or a step would change too little to tell. But it is
+    # not below the greatest eigenvalue, which no row's sum of absolute weights is below.
+    sums = unary.abs(AT).new().reduce_rowwise(monoid.plus[float]).new()
+    stay = min(1.0, sums.reduce(monoid.max).get(0)) or 1.0
     change = None
     for _ in range(max_iter):
         xprev << x

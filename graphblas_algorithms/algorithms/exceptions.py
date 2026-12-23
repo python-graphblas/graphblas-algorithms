@@ -1,3 +1,6 @@
+from math import isfinite
+
+
 class GraphBlasAlgorithmException(Exception):
     pass
 
@@ -21,7 +24,7 @@ class ConvergenceFailure(GraphBlasAlgorithmException):
 
     def __str__(self):
         message = f"did not converge in {self.iterations} iterations"
-        if self.change is not None:
+        if self.change is not None and isfinite(self.change):
             message += f"; the last one changed the result by {self.change:.3g}"
         return f"{message}. {self.hint}" if self.hint else message
 

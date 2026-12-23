@@ -8,7 +8,6 @@ from .._helpers import (
     check_real,
     failure,
     is_answer,
-    length,
     normalize,
     step_change,
 )
@@ -81,11 +80,11 @@ def katz_centrality(
             raise GraphBlasAlgorithmException("beta must have a value for every node")
 
     if (iso_value := G.get_property("iso_value")) is not None:
-        # Fold iso-value into alpha
-        factor = alpha * iso_value.get(1.0)
+        # Fold the iso-value into alpha
+        unit = iso_value.get(1.0)
         semiring = plus_second[float]
     else:
-        factor = alpha
+        unit = 1.0
         semiring = plus_times[float]
 
     # `AT @ xprev` is many times faster than `xprev @ A`; see `pagerank`
@@ -98,7 +97,7 @@ def katz_centrality(
         xprev, x = x, xprev
         # x << alpha * semiring(AT @ xprev) + beta
         x << semiring(AT @ xprev)
-        x *= factor
+        x *= alpha * unit
         # Accumulate into every node: `x += b` with a Scalar reaches only the product's entries.
         x(binary.plus) << b
         if tol is not None:
@@ -113,10 +112,11 @@ def katz_centrality(
     xprev << 1.0
     for _ in range(20):
         xprev << semiring(AT @ normalize(xprev, "L2"))
+    growth = abs(unit) * (xprev @ normalize(xprev.dup(), "L2")).get(0)
     hint = None
-    if (growth := abs(factor) * length(xprev)) >= 1:
+    if abs(alpha) * growth >= 1:
         hint = (
-            "alpha must be below 1 over the greatest eigenvalue of the graph's matrix, "
-            f"which is about {abs(alpha) / growth:.3g}"
+            "alpha may be too large: it must be below 1 over the greatest eigenvalue of the "
+            f"graph's matrix, by a quick estimate {1 / growth:.3g}"
         )
     raise failure(G, max_iter, change, x, hint)
