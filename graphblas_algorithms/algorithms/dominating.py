@@ -2,7 +2,7 @@ import numpy as np
 from graphblas.semiring import any_pair
 
 from ._helpers import as_graph, as_set, as_undirected_graph
-from .components._labels import component_labels
+from .components._labels import weak_component_labels
 from .exceptions import PointlessConcept
 from .independent_set import _degree_steps, _first_independent_set, _turns
 
@@ -65,5 +65,5 @@ def is_connected_dominating_set(G, S):
     ids = S.to_coo(values=False)[0]
     if len(ids) == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
-    labels = component_labels(G._A[ids, ids].new())
+    labels = weak_component_labels(G._A[ids, ids].new())
     return bool((labels == labels[0]).all())

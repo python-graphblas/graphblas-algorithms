@@ -1,5 +1,5 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.components._labels import component_labels, node_sets
+from graphblas_algorithms.algorithms.components._labels import node_sets, weak_component_labels
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
@@ -13,7 +13,7 @@ __all__ = ["bridge_components", "k_edge_components", "k_edge_subgraphs"]
 def bridge_components(G):
     G = to_undirected_graph(G)
     bridges = algorithms.bridges(G)
-    yield from node_sets(G, component_labels(G._A.dup(mask=~bridges.S)))
+    yield from node_sets(G, weak_component_labels(G._A.dup(mask=~bridges.S)))
 
 
 def _small_k(bound):

@@ -1,7 +1,7 @@
 import numpy as np
 
 from ._helpers import as_graph, undirected_degrees
-from .components._labels import component_labels, count_roots
+from .components._labels import count_roots, weak_component_labels
 from .exceptions import NoPath, PointlessConcept
 
 __all__ = [
@@ -28,7 +28,7 @@ def _is_connected(G):
     """
     if len(G) == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
-    return count_roots(component_labels(G._A, directed=G.is_directed())) == 1
+    return count_roots(weak_component_labels(G._A, directed=G.is_directed())) == 1
 
 
 def _path_ends(G, source):

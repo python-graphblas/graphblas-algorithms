@@ -3,7 +3,7 @@ import math
 from graphblas import select
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.components._labels import component_labels
+from graphblas_algorithms.algorithms.components._labels import weak_component_labels
 from graphblas_algorithms.algorithms.detours import detour_lengths
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
@@ -27,7 +27,7 @@ def _bridges(G, root):
         return list(edges)
     if root not in G:
         raise NodeNotFound(f"Root node {root} is not in graph")
-    labels = component_labels(G._A)
+    labels = weak_component_labels(G._A)
     inside = labels[us] == labels[G._key_to_id[root]]
     return [edge for edge, keep in zip(edges, inside.tolist(), strict=True) if keep]
 
