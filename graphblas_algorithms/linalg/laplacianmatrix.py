@@ -27,7 +27,7 @@ def laplacian_matrix(G, nodes=None, *, weighted=True):
     if not `weighted`, and edges to nodes that are not among `nodes` do not count. A missing entry
     is 0. The type is INT64 if the weights are integers, and otherwise FP64, or FC64 if complex.
 
-    Raises OverflowError if the absolute values of the integers in a row add up to 2**63.
+    Raises OverflowError if the absolute values of the integers in a row add up to about 2**63.
     """
     A = adjacency_matrix(G, nodes, weighted=weighted)
     if A.dtype.np_type.kind not in "biu":

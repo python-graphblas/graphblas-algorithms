@@ -1,7 +1,7 @@
 import numpy as np
 import scipy as sp
 
-from ..algorithms._helpers import as_graph
+from ..algorithms._helpers import as_graph, float_type
 from .bethehessianmatrix import bethe_hessian_matrix
 from .graphmatrix import adjacency_matrix
 from .laplacianmatrix import _laplacian, normalized_laplacian_matrix, row_sums
@@ -19,7 +19,7 @@ __all__ = [
 def _eigenvalues(solve, A):
     if A.nrows == 0:  # SciPy 1.13 fails on it
         return np.empty(0, float if solve is sp.linalg.eigvalsh else complex)
-    return solve(A.to_dense(0))
+    return solve(A.to_dense(0, float_type(A)))  # SciPy solves for FP32 or INT8 in FP32
 
 
 def adjacency_spectrum(G, *, weighted=True):

@@ -400,8 +400,19 @@ def test_matrices_of_floats_never_raise(name):
     got, want = (f(convert(star([w] * 5, nx.Graph))) for w in (2**61, 2.0**61))
     if name.endswith("matrix"):
         got, want = got.to_dense(0), want.to_dense(0)
+    else:
+        got, want = np.sort(got), np.sort(want)
     assert np.abs(want).max() > 0
-    np.testing.assert_allclose(np.sort(got), np.sort(want), atol=1e-9 * np.abs(want).max())
+    np.testing.assert_allclose(got, want, atol=1e-9 * np.abs(want).max())
+
+
+@pytest.mark.parametrize("dtype", ["INT8", "UINT16", "FP32"])
+def test_spectra_are_found_in_fp64(dtype):
+    G = nx.star_graph(5)
+    nx.set_edge_attributes(G, 3, "weight")
+    got = ga.adjacency_spectrum(from_matrix(G, dtypes.lookup_dtype(dtype)))
+    assert got.dtype == np.complex128
+    np.testing.assert_allclose(np.sort(got)[[0, -1]], [-3 * 5**0.5, 3 * 5**0.5], rtol=1e-14)
 
 
 # The eccentricity names: lengths as the bellman_ford names find them, and the bounds add two.
