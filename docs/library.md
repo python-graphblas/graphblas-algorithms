@@ -399,6 +399,45 @@ the values by less than `tol` times their sum, so `tol` means the same for a gra
 multiplies `tol` by the number of nodes for all but `hits`, so on a large graph it stops sooner, with
 less accurate values. `tol=None` takes exactly `max_iter` steps.
 
+## Keeping a graph
+
+`pickle` keeps all of a graph: names, weights, direction and attributes. With 5 million edges that took 0.3
+seconds and 81 MB:
+
+```pycon
+>>> import io
+>>> import pickle
+>>> file = io.BytesIO()  # or open("roads.pickle", "wb")
+>>> pickle.dump(roads, file)
+>>> _ = file.seek(0)
+>>> again = pickle.load(file)
+```
+
+Only the version of this package that wrote a pickle is sure to read it, and as with any pickle, open only files
+that you trust. To keep a graph for years, or to read it in another program, save its arrays:
+
+```pycon
+>>> rows, cols, values = roads.matrix.to_coo()
+>>> file = io.BytesIO()  # or "roads.npz"
+>>> np.savez(file, rows=rows, cols=cols, values=values, nodes=list(roads))
+>>> _ = file.seek(0)
+>>> saved = np.load(file)
+>>> again = ga.Graph.from_coo(saved["rows"], saved["cols"], saved["values"], id_to_key=saved["nodes"])
+```
+
+- The list of nodes keeps their order, and those without edges. NumPy stores names as they are if all are text or
+  all are integers. A mix of the two becomes text without a word: use a pickle for that graph.
+- The file does not say whether the graph was a `ga.Graph` or a `ga.DiGraph`. Save `directed=roads.is_directed()`
+  too, if you may forget.
+- If the graph has no weights, leave out the values.
+- For a table, such as a parquet file, `roads.to_edges()` has the edges by name. Save the list of nodes too, and
+  pass it to `from_edges` as `nodes`.
+
+**Several processes.** First try threads, which [may share a graph](performance.md#threads). If you need
+processes, load the graph once in each, such as in the `initializer` of a pool. Do not pass it with every task: that
+copies it each time, without [what it remembers](performance.md#what-a-graph-remembers), so each task works that out
+again. And [limit the threads](performance.md#threads) of each process.
+
 ## With NetworkX
 
 The same graph objects work in NetworkX calls: see
