@@ -1,3 +1,5 @@
+import networkx as nx
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
@@ -73,8 +75,6 @@ def is_empty(G):
 @should_run(data_at_hand)
 def is_weighted(G, edge=None, weight="weight"):
     if not isinstance(G, Graph):
-        import networkx as nx
-
         return nx.is_weighted.orig_func(G, edge, weight)
     if edge is not None:
         _check_edge(G, edge)

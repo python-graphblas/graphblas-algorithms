@@ -206,6 +206,9 @@ def test_the_nodes_are_in_row_order(cls):
     G = cls(A, key_to_id=given)
     assert list(G) == list(G.nodes) == list(G.to_networkx()) == ["ada", "bo", "cy"]
     assert G.list_to_keys([2, 0]) == ["cy", "ada"]
+    assert G.list_to_keys(np.array([2, 0])) == ["cy", "ada"]
+    with pytest.raises(TypeError, match=r"np\.flatnonzero"):
+        G.list_to_keys(np.array([True, False, True]))
     assert set(G.edges) == ({("ada", "bo"), ("bo", "ada")} if G.is_directed() else {("ada", "bo")})
     assert list(given) == ["cy", "ada", "bo"]  # the caller's own dict is as it was
 
@@ -266,8 +269,9 @@ def test_edges_without_values_make_an_unweighted_graph(cls):
 )
 def test_an_edge_given_twice_needs_one_value_or_a_dup_op(cls, source, target):
     assert cls.from_coo(source, target, [2, 2]).matrix[0, 1].new() == 2
-    with pytest.raises(ValueError, match="more than once with different values"):
+    with pytest.raises(ValueError, match=r"different values.*binary\.min.*binary\.plus"):
         cls.from_coo(source, target, [2, 3])
+    assert cls.from_coo(source, target, [2, 3], dup_op=binary.min).matrix[0, 1].new() == 2
     assert cls.from_coo(source, target, [2, 3], dup_op=binary.plus).matrix[0, 1].new() == 5
     assert cls.from_coo(source, target, 1, dup_op=binary.plus).matrix[0, 1].new() == 2
     assert cls.from_coo(source, target, dup_op=binary.plus).matrix[0, 1].new() == 1

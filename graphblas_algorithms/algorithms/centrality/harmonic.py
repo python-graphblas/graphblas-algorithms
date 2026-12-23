@@ -22,14 +22,14 @@ def harmonic_centrality(G, nodes=None, sources=None, *, weighted=True):
     """The sum of `1 / d(v, u)` over the sources `v`, for each node `u` of `nodes`.
 
     `nodes` and `sources` are each a list of distinct labels or a Vector, by default all nodes. A
-    length of 0 adds nothing. A node that no source reaches has no entry, and one that is not in
-    `nodes` may have one.
+    length of 0 adds nothing. The result is a float Vector, in which a node that no source reaches
+    has no entry, and one that is not in `nodes` may have one.
 
     This is for small graphs, or for few `nodes` or `sources`, as it searches from each.
     `approximate_harmonic_centrality` scores every node of a large graph.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     n = len(G)
@@ -73,7 +73,7 @@ def approximate_harmonic_centrality(G, k=256, *, weighted=True, seed=None):
         of nodes the answer is exact.
     weighted : bool
         The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
-        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     seed : int or numpy.random.Generator, optional
         The same seed gives the same answer.
 
@@ -101,7 +101,11 @@ def approximate_harmonic_centrality(G, k=256, *, weighted=True, seed=None):
     check_real(G._A, "The edge weights")
     n = len(G)
     if n < 2:  # no other nodes
-        return ApproximateHarmonicCentrality(*(Vector.from_dense(np.zeros(n)) for _ in range(2)))
+        zeros = np.zeros(n)
+        return ApproximateHarmonicCentrality(
+            Vector.from_dense(zeros, name="centrality"),
+            Vector.from_dense(zeros, name="standard_error"),
+        )
     k = min(k, n)
     ids = np.sort(np.random.default_rng(seed).choice(n, k, replace=False)).astype(np.uint64)
     known = 0

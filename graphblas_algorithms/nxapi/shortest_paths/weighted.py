@@ -234,6 +234,6 @@ def bellman_ford_path_length(G, source, target, weight="weight"):
 
 
 def negative_edge_cycle(G, weight="weight", heuristic=True):
-    # TODO: use a heuristic to try to stop early
+    # `heuristic` changes only how soon NetworkX sees a cycle
     G = to_graph(G, weight=weight)
     return algorithms.negative_edge_cycle(G)

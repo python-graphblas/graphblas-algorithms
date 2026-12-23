@@ -2,7 +2,7 @@
 
 ``_functions``, ``_extra_parameters`` and ``_additional_docs`` are generated from the dispatcher,
 our signatures and ``_nx_graphblas/core.py``, which holds the code that writes them: run
-``python _nx_graphblas/__init__.py``, or ``make plugin-info``, after changing any of them.
+``python _nx_graphblas/__init__.py``, or ``make all``, after changing any of them.
 """
 
 
@@ -34,6 +34,7 @@ _functions = (
     "adamic_adar_index",
     "adjacency_matrix",
     "adjacency_spectrum",
+    "algebraic_connectivity",
     "all_pairs_all_shortest_paths",
     "all_pairs_bellman_ford_path",
     "all_pairs_bellman_ford_path_length",
@@ -154,6 +155,7 @@ _functions = (
     "fast_could_be_isomorphic",
     "fast_label_propagation_communities",
     "faster_could_be_isomorphic",
+    "fiedler_vector",
     "find_cycle",
     "flow_hierarchy",
     "floyd_warshall",
@@ -321,6 +323,7 @@ _functions = (
     "quotient_graph",
     "ra_index_soundarajan_hopcroft",
     "radius",
+    "random_reference",
     "reciprocity",
     "relabel_nodes",
     "remove_node_attributes",
@@ -336,6 +339,7 @@ _functions = (
     "sets",
     "shortest_path",
     "shortest_path_length",
+    "sigma",
     "simrank_similarity",
     "single_source_all_shortest_paths",
     "single_source_bellman_ford",
@@ -348,6 +352,8 @@ _functions = (
     "single_source_shortest_path_length",
     "single_target_shortest_path",
     "single_target_shortest_path_length",
+    "spectral_bisection",
+    "spectral_ordering",
     "square_clustering",
     "steiner_tree",
     "strong_product",
@@ -416,6 +422,7 @@ _extra_parameters = {
 
 _additional_docs = {
     # BEGIN: additional_docs
+    "algebraic_connectivity": "``method`` makes no difference, and ``tol`` is relative to the eigenvalue. If some weights are so small beside the others that rounding hides the answer, this raises ``ValueError``.",
     "all_pairs_all_shortest_paths": "Negative weights are supported only in directed graphs without negative cycles.\n\nEach path is given once. NetworkX may repeat one if edges have weight 0.\n\nResults may be in a different order from NetworkX's.",
     "all_pairs_bellman_ford_path": "Among several shortest paths, the one returned may differ from NetworkX's.",
     "all_pairs_dijkstra": "Negative weights are supported only in directed graphs without negative cycles.\n\nAmong several shortest paths, the one returned may differ from NetworkX's.",
@@ -491,6 +498,7 @@ _additional_docs = {
     "eulerian_circuit": "Among several Eulerian circuits, the one returned may differ from NetworkX's.",
     "eulerian_path": "Among several Eulerian paths, the one returned may differ from NetworkX's.",
     "fast_label_propagation_communities": "Negative weights are not supported.\n\nWith the same ``seed``, results may differ from NetworkX's.",
+    "fiedler_vector": "``method`` makes no difference, and ``tol`` is relative to the eigenvalue. If some weights are so small beside the others that rounding hides the answer, this raises ``ValueError``.\n\nThe sign may differ from NetworkX's. If several vectors have the same eigenvalue, the one returned may differ too.",
     "find_cycle": "Among several cycles, the one returned may differ from NetworkX's.",
     "floyd_warshall": "The call needs up to 110 bytes for each pair of nodes, or 11 GB for 10,000 nodes. ``graphblas_algorithms.distances`` returns a matrix, which takes less memory.",
     "floyd_warshall_predecessor_and_distance": "Among several shortest paths, the one the predecessors follow may differ from NetworkX's.\n\nThe call needs up to 160 bytes for each pair of nodes, or 16 GB for 10,000 nodes. ``graphblas_algorithms.floyd_warshall_predecessor_and_distance`` returns matrices, which take less memory.",
@@ -554,6 +562,7 @@ _additional_docs = {
     "prim_mst_edges": "Directed graphs are not supported.\n\nWith ``data``, edge data, if any, must be one numeric attribute, present on every edge.\n\nAmong several minimum spanning trees, the one returned may differ from NetworkX's.\n\nResults may be in a different order from NetworkX's.",
     "projected_graph": "``multigraph=True`` is not supported.",
     "quotient_graph": "``edge_relation``, ``edge_data`` and ``create_using`` are not supported.\n\nNetworkX graphs with node data, or edge data other than ``weight``, are not supported unless ``node_data`` is given.",
+    "random_reference": "NetworkX graphs with node data are not supported.\n\nThe edges of the result have no data.\n\nWith the same ``seed``, results may differ from NetworkX's.",
     "relabel_nodes": "Edge data, if any, must be one numeric attribute, present on every edge.\n\nWhen the mapping merges nodes, a merged edge may keep other data than in NetworkX.",
     "remove_node_attributes": "NetworkX graphs are not supported, only GraphBLAS graphs (``graphblas_algorithms.Graph``).",
     "resistance_distance": "Negative weights are not supported.",
@@ -563,6 +572,7 @@ _additional_docs = {
     "set_node_attributes": "NetworkX graphs are not supported, only GraphBLAS graphs (``graphblas_algorithms.Graph``).",
     "shortest_path": "Negative weights are supported only in directed graphs without negative cycles.\n\nAmong several shortest paths, the one returned may differ from NetworkX's.",
     "shortest_path_length": "Negative weights are supported only in directed graphs without negative cycles.",
+    "sigma": "With the same ``seed``, results may differ from NetworkX's.",
     "simrank_similarity": "Weighted NetworkX graphs are not supported.\n\nThe call needs up to 110 bytes for each pair of nodes, or 11 GB for 10,000 nodes. ``graphblas_algorithms.simrank_similarity`` returns a matrix, which takes less memory.",
     "single_source_all_shortest_paths": "Negative weights are supported only in directed graphs without negative cycles.\n\nEach path is given once. NetworkX may repeat one if edges have weight 0.\n\nResults may be in a different order from NetworkX's.",
     "single_source_bellman_ford": "Among several shortest paths, the one returned may differ from NetworkX's.",
@@ -572,6 +582,8 @@ _additional_docs = {
     "single_source_dijkstra_path_length": "Negative weights are supported only in directed graphs without negative cycles.",
     "single_source_shortest_path": "Among several shortest paths, the one returned may differ from NetworkX's.",
     "single_target_shortest_path": "Among several shortest paths, the one returned may differ from NetworkX's.",
+    "spectral_bisection": "``method`` makes no difference, and ``tol`` is relative to the eigenvalue. If some weights are so small beside the others that rounding hides the answer, this raises ``ValueError``.\n\nThe two sets may be the other way round, or another cut that is as good.",
+    "spectral_ordering": "``method`` makes no difference, and ``tol`` is relative to the eigenvalue. If some weights are so small beside the others that rounding hides the answer, this raises ``ValueError``.\n\nThe nodes of a component may be in the reverse order, or another as good.",
     "steiner_tree": "Edge data, if any, must be one numeric attribute, present on every edge.\n\nThe tree may differ from NetworkX's, and weigh a little less or more.",
     "strong_product": "Graphs with edge data are not supported.",
     "strongly_connected_components": "Results may be in a different order from NetworkX's.",

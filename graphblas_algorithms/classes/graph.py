@@ -17,20 +17,6 @@ from ._networkx import import_networkx
 from ._properties import ALIASES, compute_property
 from ._values import AUTO, check_symmetric, edge_values
 
-
-def to_undirected_graph(G, weight=None, dtype=None, node_attrs=()):
-    """`to_graph` for a function that has no meaning on directed graphs.
-
-    For a graph of its own, NetworkX gives the answer itself after a NotImplementedError.
-    """
-    from .digraph import to_graph
-
-    G = to_graph(G, weight, dtype, node_attrs)
-    if G.is_directed():
-        raise NotImplementedError("Expected an undirected graph")
-    return G
-
-
 # The methods of a NetworkX graph that change it
 _CHANGES = {
     "add_edge",
@@ -328,8 +314,13 @@ class Graph:
         return keys[rows], keys[cols], values
 
     def list_to_keys(self, indices):
+        """The label of each of these rows: a list or an array of row numbers."""
         if indices is None:
             return None
+        if isinstance(indices, np.ndarray):
+            if indices.dtype == bool:  # else rows 0 and 1
+                raise TypeError("Expected row numbers; np.flatnonzero gives those of a bool array")
+            indices = indices.tolist()  # Python's integers are the faster index
         id_to_key = self.id_to_key
         return [id_to_key[idx] for idx in indices]
 
@@ -392,11 +383,11 @@ class Graph:
 
     def vector_to_list(self, v):
         _check_size(self, v)
-        return self.list_to_keys(v.to_coo(values=False, sort=True)[0].tolist())
+        return self.list_to_keys(v.to_coo(values=False, sort=True)[0])
 
     def vector_to_set(self, v):
         _check_size(self, v)
-        return set(self.list_to_keys(v.to_coo(values=False, sort=False)[0].tolist()))
+        return set(self.list_to_keys(v.to_coo(values=False, sort=False)[0]))
 
     def _cacheit(self, key, func, *args, **kwargs):
         cache = self._cache  # one dict throughout: another thread may call `clear_cache`

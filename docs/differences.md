@@ -34,10 +34,10 @@ edge of that weight.
 
 ## Which functions read the weights
 
-The library's defaults are not NetworkX's. Most of its functions read a graph's weights by themselves. Those that count
-edges or triangles, and `ga.label_propagation`, do so only with `weighted=True`, and a few, such as
-`ga.local_efficiency` and `ga.load_centrality`, never do. So `ga.global_efficiency(G)` takes weights for lengths, and
-`nx.global_efficiency(G)` counts edges.
+The library's defaults are not NetworkX's. Of its functions that take `weighted=`, most read a graph's weights unless
+you say `False`: `ga.global_efficiency(G)` takes them for lengths, and `nx.global_efficiency(G)` counts edges. Others,
+such as `ga.clustering`, `ga.conductance` and `ga.label_propagation`, read them only if you say `True`. Many functions
+without that argument never do, among them `ga.degree_centrality`, `ga.load_centrality` and `ga.local_efficiency`.
 
 ## When a ranking is good enough
 
@@ -124,6 +124,9 @@ What a missing weight does depends on what a function does with weights:
 | repeat a step until it changes little: PageRank, HITS, eigenvector and Katz centrality                                      | `PowerIterationFailedConvergence`, and for infinity too     | The same, but its PageRank passes over infinity |
 | add up weights, such as `nx.cut_size` and `nx.volume`                                                                       | NaN, and infinity for infinity, or NaN in a ratio of them   | The same                                        |
 | count trees: `nx.number_of_spanning_trees`                                                                                  | `ValueError`, and for infinity too                          | NaN, infinity or even 0                         |
+
+Where NetworkX's functions raise `PowerIterationFailedConvergence`, the library's, such as `ga.pagerank`, raise
+`ga.exceptions.ConvergenceFailure`, and one does not catch the other.
 
 For the first kind, two parts that only such an edge joins are not connected:
 

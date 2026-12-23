@@ -14,15 +14,15 @@ def closeness_centrality(G, nodes=None, *, weighted=True, wf_improved=True):
 
     The mean is over the nodes that reach it. With `wf_improved`, the value is multiplied by their
     share of all other nodes, or a node in a small piece of the graph would seem near to everyone
-    (Wasserman and Faust). A node has no entry if nothing reaches it, or if the lengths do not add
-    up to more than 0. `nodes`, a list of distinct labels or a Vector, says which nodes to score,
-    by default all.
+    (Wasserman and Faust). The result is a float Vector, in which a node has no entry if nothing
+    reaches it, or if the lengths do not add up to more than 0. `nodes`, a list of distinct labels
+    or a Vector, says which nodes to score, by default all.
 
     This is for small graphs, or for few `nodes`, as it searches from each.
     `approximate_harmonic_centrality` scores every node of a large graph.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
 
     Examples
     --------

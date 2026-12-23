@@ -46,14 +46,13 @@ def minimum_st_node_cut(G, s, t, flow_func=None, auxiliary=None, residual=None):
 
 @networkx_errors()
 def _check_connected(G):
-    is_connected = algorithms.is_weakly_connected if G.is_directed() else algorithms.is_connected
-    if not is_connected(G):
+    if not algorithms.is_weakly_connected(G):
         raise NetworkXError("Input graph is not connected")
 
 
 def _edges(G, cut):
     rows, cols, _ = cut.to_coo(values=False)
-    return set(zip(G.list_to_keys(rows.tolist()), G.list_to_keys(cols.tolist()), strict=True))
+    return set(zip(G.list_to_keys(rows), G.list_to_keys(cols), strict=True))
 
 
 def _node_cut(G, s, t):

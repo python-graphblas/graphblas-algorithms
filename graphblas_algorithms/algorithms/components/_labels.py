@@ -21,6 +21,10 @@ def weak_component_labels(A, *, directed=False):
     FastSV (Zhang, Azad and Hu, 2020) as LAGraph runs it: hook trees together and shortcut
     until the grandparents stop changing. `A` must be symmetric unless `directed`, which reads
     each edge both ways and so gives the weak components. Values and self-loops are ignored.
+
+    SciPy's `connected_components` is two to seven times faster on a path or a grid in which
+    neighbors have row numbers close together. With the same nodes in random order, and on most
+    other large graphs, it is two to seven times slower.
     """
     A = as_sparse(A)
     n = A.nrows

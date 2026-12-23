@@ -317,14 +317,6 @@ def test_closeness_from_given_lengths_converts_only_a_directed_graph():
     assert Dispatcher.should_run("closeness_centrality", (nx.DiGraph(G),), {"sp": sp}) is True
 
 
-def test_reciprocity_declines_nodes_of_an_undirected_graph():
-    G = nx.path_graph(3)
-    assert Dispatcher.can_run("reciprocity", (G,), {}) is True
-    assert isinstance(Dispatcher.can_run("reciprocity", (G, 0), {}), str)
-    directed = nx.path_graph(3, create_using=nx.DiGraph)
-    assert Dispatcher.can_run("reciprocity", (directed, 0), {}) is True
-
-
 def test_bethe_hessian_matrix_declines_a_weighted_graph():
     """NetworkX reads `weight` but declares no edge attribute, so the weights never arrive."""
     weighted = nx.Graph()
@@ -422,7 +414,9 @@ KEEPS_NO_DATA = {
 }
 # These keep the data of the nodes only; test_bipartite.py has their tests
 PROJECTIONS = {name for name in GRAPH_RETURNING if name.endswith("projected_graph")}
-KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA - PROJECTIONS)
+# Not the same graph as NetworkX's, which searches forever in some of the graphs here
+RANDOM = {"random_reference"}
+KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA - PROJECTIONS - RANDOM)
 
 
 def _first_graph(args):

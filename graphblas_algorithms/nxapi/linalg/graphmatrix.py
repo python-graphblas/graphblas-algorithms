@@ -1,4 +1,6 @@
+import networkx as nx
 import numpy as np
+from scipy.sparse import csc_array
 
 from graphblas_algorithms import linalg
 from graphblas_algorithms.algorithms._helpers import check_real
@@ -33,11 +35,7 @@ def _order_is_known(bound):
 def incidence_matrix(G, nodelist=None, edgelist=None, oriented=False, weight=None, *, dtype=None):
     G = to_graph(G, weight=weight)
     if edgelist is not None:
-        import networkx as nx
-
         return nx.incidence_matrix.orig_func(G, nodelist, edgelist, oriented, weight, dtype=dtype)
-    import scipy as sp
-
     # In the order of `G.edges`
     A = G.matrix if G.is_directed() else G.get_property("U+")
     tails, heads, weights = A.to_coo(sort=True)
@@ -60,4 +58,4 @@ def incidence_matrix(G, nodelist=None, edgelist=None, oriented=False, weight=Non
     values = np.r_[-weights if oriented else weights, weights]
     check_fits(values, dtype)
     ends = (np.r_[tails, heads], np.r_[columns, columns])
-    return sp.sparse.csc_array((values.astype(dtype), ends), shape)
+    return csc_array((values.astype(dtype), ends), shape)

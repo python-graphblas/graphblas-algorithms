@@ -7,13 +7,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 
-from ._utils import (
-    adds_bare_edges,
-    check_node,
-    few_nodes,
-    networkx_errors,
-    should_run,
-)
+from ._utils import adds_bare_edges, check_node, few_nodes, networkx_errors, should_run
 from .exception import NetworkXError, NetworkXUnfeasible
 
 # NetworkX keeps `has_cycle` out of its top level.
@@ -64,11 +58,12 @@ def has_cycle(G):
     return not algorithms.is_acyclic(G)
 
 
-def _generations(G):
-    """Yield the generations as lists. All of them are found before the first is yielded."""
+@should_run(few_nodes)
+def topological_generations(G):
+    G = to_graph(G)
     _refuse_undirected(G)
     ids, generation = algorithms.topological_generations(G).to_coo()
-    keys = G.list_to_keys(ids[np.argsort(generation, kind="stable")].tolist())
+    keys = G.list_to_keys(ids[np.argsort(generation, kind="stable")])
     ends = np.cumsum(np.bincount(generation)).tolist()
     for start, stop in pairwise([0, *ends]):
         yield keys[start:stop]
@@ -77,15 +72,8 @@ def _generations(G):
 
 
 @should_run(few_nodes)
-def topological_generations(G):
-    G = to_graph(G)
-    yield from _generations(G)
-
-
-@should_run(few_nodes)
 def topological_sort(G):
-    G = to_graph(G)
-    for generation in _generations(G):
+    for generation in topological_generations(G):
         yield from generation
 
 

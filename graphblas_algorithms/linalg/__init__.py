@@ -1,3 +1,4 @@
+from .algebraicconnectivity import *
 from .bethehessianmatrix import *
 from .graphmatrix import *
 from .laplacianmatrix import *

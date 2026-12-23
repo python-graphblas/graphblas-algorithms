@@ -5,7 +5,7 @@ from graphblas import select
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.components._labels import weak_component_labels
 from graphblas_algorithms.algorithms.detours import detour_lengths
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_undirected_graph
 
 from ._utils import networkx_errors
 from .exception import NodeNotFound
@@ -16,7 +16,7 @@ __all__ = ["bridges", "has_bridges", "local_bridges"]
 def _edges(G, A):
     """The entries of a symmetric `A`, each once, as arrays of ids and as pairs of keys."""
     us, vs, _ = select.triu(A).new().to_coo(values=False)
-    keys = zip(G.list_to_keys(us.tolist()), G.list_to_keys(vs.tolist()), strict=True)
+    keys = zip(G.list_to_keys(us), G.list_to_keys(vs), strict=True)
     return us, vs, keys
 
 

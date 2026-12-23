@@ -11,11 +11,11 @@ is a short tour, and [the guides](index.md#next) show how to start.
 
 ## What you can do now
 
-**Run most of NetworkX's common algorithms.** The backend had 81 functions and has more than 300. New are shortest
-paths with Dijkstra's names, A*, eccentricity and diameter; closeness, betweenness and other centralities; components,
-bridges, searches, cycles and topological sorting; maximum flows and connectivity; communities, k-cores, spanning trees,
-matchings and colorings; bipartite graphs, link prediction, assortativity and more. [Algorithms](algorithms.md) lists them
-all, with what each does not support.
+**Run most of NetworkX's common algorithms.** The backend had 81 functions and has more than 300. New are shortest paths
+with Dijkstra's names, A*, eccentricity and diameter; closeness, betweenness and other centralities; components,
+bridges, searches, cycles and topological sorting; maximum flows and connectivity; the Fiedler vector; communities,
+k-cores, spanning trees, matchings and colorings; bipartite graphs, link prediction, assortativity and more.
+[Algorithms](algorithms.md) lists them all, with what each does not support.
 
 **Leave `nx.Graph` out.** [Make a graph](make-a-graph.md) from a table, arrays or a matrix, with names if you have them.
 Read it as you would one of NetworkX's, with `G.edges`, `G.degree` or `G["ann"]`. To change it,
@@ -24,13 +24,13 @@ Read it as you would one of NetworkX's, with `G.edges`, `G.degree` or `G["ann"]`
 **Ask what NetworkX cannot answer.** The library has functions of its own: PageRank around many seeds at once,
 the nodes most similar to each node, communities as a vector of labels, the graph between groups of nodes,
 effective resistance, how many small subgraphs of each kind a node is in, pairs of nodes along the heaviest edges,
-and more. See [Only in the library](reference/index.md#only-in-the-library).
+coordinates to draw or group the nodes by, and more. See [Only in the library](reference/index.md#only-in-the-library).
 
 **Decide how much memory a call may take,** with `chunksize="256 MiB"`, in betweenness centrality and other
 functions that search from every node.
 
 **Share a graph between threads.** They can all call algorithms on it at the same time.
-[Threads](performance.md#threads) says what else is safe.
+[A graph in a service](service.md#threads) says what else is safe.
 
 ## What is faster
 
@@ -119,12 +119,14 @@ These are gone or have another name:
 | `use_row_index=` and `use_column_index=` in `G.matrix_to_dicts`                                                    | Gone. For row numbers, use `A.to_dicts()`                                |
 | `G.vector_to_nodeset`                                                                                              | `G.vector_to_set`                                                        |
 | `ga.PointlessConcept`                                                                                              | `PointlessConcept` in `graphblas_algorithms.algorithms.exceptions`       |
-| `graphblas_algorithms.utils`, which had `not_implemented_for`                                                      | Gone. NetworkX has one in `networkx.utils`                               |
+| `graphblas_algorithms.utils`, and helpers in `graphblas_algorithms.nxapi`: `to_graph`, `not_implemented_for`       | Gone. Use `Graph.from_networkx`, `networkx.utils.not_implemented_for`    |
 
 These have the same name and do something else:
 
 - NetworkX's functions return a `dict` or a `set` of nodes. It was a `NodeMap` or a `NodeSet`, which had a
-  `.vector`. To get the vector, call the library's function.
+  `.vector`. To get the vector, call the library's function. Pickled ones do not load any more. Pickled graphs do,
+  but an old `ga.Graph` is not checked for symmetry.
+- `G.id_to_key` is a list or a range, so it has no `.items()` or `.get()`. It was a `dict`.
 - `ga.Graph.from_networkx(G)` reads the edge attribute `"weight"`. It left the weights out unless you named
   them, and then `ga.pagerank` ignored them. To leave them out, give `weight=None`. It warns you if the edges
   have no `"weight"` but other numbers.
@@ -166,8 +168,9 @@ These have the same name and do something else:
   multigraph, which one matrix cannot hold, was read as if it had one edge between two nodes. Now NetworkX
   runs the call, or it raises `NotImplementedError` if you named the backend. `nx.k_truss` refuses a graph with
   self-loops, as NetworkX does.
-- **With NetworkX 3.6, `nx.reverse(G, backend="graphblas")` refuses a graph with weights.** 2023.10.0
-  returned it without them. Leave out `backend=`, or use NetworkX 3.7.
+- **`nx.bethe_hessian_matrix(G, backend="graphblas")` refuses an `nx.Graph` with weights,** and so does `nx.reverse`
+  with NetworkX 3.6. 2023.10.0 answered without the weights. Leave out `backend=`, or pass a
+  [graph of the library](make-a-graph.md).
 
 ### Answers that were wrong
 
@@ -178,6 +181,7 @@ If you have kept results, these may differ now:
   `average_clustering` of a directed graph;
 - **with a complemented mask:** `generalized_degree` with a mask such as `~v.S`, which answered for the nodes
   in `v`;
+- **for one node:** `nx.generalized_degree(G, node)`, whose keys were nodes and not numbers of triangles;
 - **with nodes that no edge leads to:** `katz_centrality` and `generalized_degree`, which left them out;
 - **where there is no path between two nodes:** `floyd_warshall`, which left the pair out;
 - **on undirected graphs:** `inter_community_edges` and `intra_community_edges`, which were twice too large, and

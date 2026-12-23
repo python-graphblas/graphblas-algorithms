@@ -1,11 +1,14 @@
 import math
 from collections.abc import Sized
 from contextlib import contextmanager
+from functools import partial
 from itertools import pairwise
 
+import networkx as nx
 import numpy as np
 from graphblas import binary
 from graphblas import io as gb_io
+from networkx.utils import create_py_random_state
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms import exceptions
@@ -84,8 +87,7 @@ def convert_only(name, G, edge_attrs=None, *, node_attrs=False):
     """
     if isinstance(G, Graph):
         return G
-    from networkx import config
-    from networkx.utils.backends import _restore_dispatchable
+    from networkx.utils.backends import _restore_dispatchable  # private, and few functions need it
 
     return _restore_dispatchable(name)._convert_graph(
         "graphblas",
@@ -96,7 +98,7 @@ def convert_only(name, G, edge_attrs=None, *, node_attrs=False):
         preserve_node_attrs=node_attrs,
         preserve_graph_attrs=False,
         graph_name="G",
-        use_cache=config.cache_converted_graphs,
+        use_cache=nx.config.cache_converted_graphs,
         mutations=None,
     )
 
@@ -190,8 +192,6 @@ def needs_positive_weights(bound, *, zero=False):
 
 def draw_seed(seed):
     """A seed for the library, from `seed` as NetworkX takes it: None reads Python's `random`."""
-    from networkx.utils import create_py_random_state
-
     return create_py_random_state(seed).randrange(2**32)
 
 
@@ -283,8 +283,6 @@ def no_data_to_lose(bound, *, edges=True, nodes=True):
     NetworkX then converts a graph without its data, so what is lost could not be seen later.
     `edges` and `nodes` say whose data the result keeps, but does not get.
     """
-    import networkx as nx
-
     for G in bound.values():
         if isinstance(G, nx.Graph) and (
             (edges and any(data for *_edge, data in G.edges(data=True)))
@@ -292,6 +290,9 @@ def no_data_to_lose(bound, *, edges=True, nodes=True):
         ):
             return "NetworkX does not hand over the edge weights or node data that the result keeps"
     return None
+
+
+no_node_data = partial(no_data_to_lose, edges=False)
 
 
 def adds_bare_edges(bound):
@@ -325,26 +326,19 @@ def to_scipy(A):
 
 
 def check_nodelist(G, nodelist):
-    """Refuse what NetworkX's `to_scipy_sparse_array` refuses, in the order it checks.
-
-    The null graph, an empty nodelist, a node `G` does not
-    have, a repeated node. Each would otherwise give a matrix where NetworkX raises: a repeated
-    id is a legal index, and an absent one fails below the wrapper with a bare KeyError.
-    """
+    """Refuse what NetworkX's `to_scipy_sparse_array` refuses, in the order it checks."""
     if len(G) == 0:
         raise NetworkXError("Graph has no nodes or edges")
     if nodelist is None:
         return
     if len(nodelist) == 0:
         raise NetworkXError("nodelist has no nodes")
-    key_to_id = G._key_to_id
-    for node in nodelist:
-        try:
-            present = node in key_to_id
-        except TypeError:  # unhashable
-            present = False
-        if not present:
-            raise NetworkXError(f"Node {node} in nodelist is not in G")
+    try:  # `node in G` for each would add a fifth or more to the time of the call
+        absent = [node for node in nodelist if node not in G._key_to_id]
+    except TypeError:  # unhashable
+        absent = [node for node in nodelist if node not in G]
+    if absent:
+        raise NetworkXError(f"Node {absent[0]} in nodelist is not in G")
     if len(set(nodelist)) != len(nodelist):
         raise NetworkXError("nodelist contains duplicates.")
 
@@ -358,6 +352,13 @@ def check_dense_nodelist(G, nodelist):
         raise NetworkXError(f"Nodes {missing} in nodelist is not in G")
     if len(nodeset) < len(nodelist):
         raise NetworkXError("nodelist contains duplicates.")
+
+
+def in_graph(G, nodes):
+    """The ids of the `nodes` that `G` has, and their places among `nodes`."""
+    ids = np.array([G._key_to_id.get(node, -1) for node in nodes], np.int64)
+    [places] = np.nonzero(ids >= 0)
+    return ids[places], places
 
 
 def nbunch_keys(G, nbunch, *, unique=False):
@@ -404,8 +405,6 @@ def check_ends(G, source, target):
 
 def class_to_make(create_using):
     """`Graph` or `DiGraph`, whichever a function that makes a graph is asked for."""
-    import networkx as nx
-
     if create_using is None or create_using in (nx.Graph, Graph):
         return Graph
     if create_using in (nx.DiGraph, DiGraph):
@@ -433,10 +432,3 @@ def make_graph(constructor, source, target, values, *, weight, **kwargs):
     except (TypeError, ValueError) as exc:
         # A label that is missing, or a value that is not a number: NetworkX may take them.
         raise NotImplementedError(str(exc)) from exc
-
-
-def not_implemented_for(*graph_types):
-    """NetworkX's decorator, imported when it is used: the library runs without NetworkX."""
-    from networkx.utils import not_implemented_for
-
-    return not_implemented_for(*graph_types)

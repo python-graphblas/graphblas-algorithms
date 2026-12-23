@@ -1,3 +1,4 @@
+import networkx as nx
 import numpy as np
 from graphblas import Matrix, binary, select
 
@@ -15,8 +16,6 @@ __all__ = ["contracted_edge", "contracted_nodes", "identified_nodes", "quotient_
 
 def _in_one_attribute(bound):
     """The data of the result must fit, and so must that of the subgraphs in it."""
-    import networkx as nx
-
     for name in ("edge_relation", "edge_data", "create_using"):
         if bound[name] is not None:
             return f"`{name}` is not supported"
@@ -43,9 +42,7 @@ def quotient_graph(
     whole = G
     G = to_graph(G, weight=weight)
     if callable(partition):
-        from networkx.algorithms.minors import equivalence_classes
-
-        partition = equivalence_classes(G, partition)
+        partition = nx.equivalence_classes(G, partition)
     elif isinstance(partition, dict):
         partition = partition.values()
     partition = [list(block) for block in partition]
@@ -71,11 +68,9 @@ def quotient_graph(
 
 
 def _subgraph_data(G, block):
-    from networkx import density
-
     S = G.subgraph(block)
     edges = S.number_of_edges()
-    return {"graph": S, "nnodes": len(S), "nedges": edges, "density": density(S)}
+    return {"graph": S, "nnodes": len(S), "nedges": edges, "density": nx.density(S)}
 
 
 def _new_graph_of_two_nodes(bound):

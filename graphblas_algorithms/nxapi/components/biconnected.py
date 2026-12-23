@@ -4,7 +4,7 @@ import numpy as np
 from graphblas import select
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_undirected_graph
 
 __all__ = [
     "articulation_points",
@@ -24,8 +24,8 @@ def biconnected_component_edges(G):
     E = algorithms.biconnected_component_edges(G)
     us, vs, numbers = select.triu(E).new().to_coo()
     order = np.argsort(numbers, kind="stable")
-    us = G.list_to_keys(us[order].tolist())
-    vs = G.list_to_keys(vs[order].tolist())
+    us = G.list_to_keys(us[order])
+    vs = G.list_to_keys(vs[order])
     edges = list(zip(us, vs, strict=True))
     for start, stop in pairwise([0, *np.cumsum(np.bincount(numbers)).tolist()]):
         yield edges[start:stop]
@@ -34,7 +34,7 @@ def biconnected_component_edges(G):
 def biconnected_components(G):
     G = to_undirected_graph(G)
     indptr, ids, _ = algorithms.biconnected_components(G).to_csr()
-    nodes = G.list_to_keys(ids.tolist())
+    nodes = G.list_to_keys(ids)
     for start, stop in pairwise(indptr.tolist()):
         yield set(nodes[start:stop])
 
@@ -42,4 +42,4 @@ def biconnected_components(G):
 def articulation_points(G):
     G = to_undirected_graph(G)
     ids, _ = algorithms.articulation_points(G).to_coo(values=False)
-    yield from G.list_to_keys(ids.tolist())
+    yield from G.list_to_keys(ids)

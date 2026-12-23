@@ -1,6 +1,6 @@
 from graphblas import monoid
 
-from .._helpers import as_graph
+from .._helpers import as_graph, node_id
 from ..exceptions import NoPath, PointlessConcept
 from ._distance_batches import distance_batches
 from ._hop_counts import total_hops
@@ -33,7 +33,7 @@ def average_shortest_path_length(G, *, weighted=True):
     This is for small graphs, as it searches from every node.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     n = len(G)
@@ -60,8 +60,10 @@ def all_shortest_paths(G, source, target, *, weighted=True):
     if there is no path.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
+    G = as_graph(G, weighted=weighted)
+    node_id(G, target, "target", "in")  # raises if it is not a node
     preds, _ = predecessor_and_length(G, source, weighted=weighted)
     if target not in preds:
         raise NoPath(f"Target {target} cannot be reached from given sources")
@@ -77,7 +79,7 @@ def single_source_all_shortest_paths(G, source, *, weighted=True):
     have 184,756 of them.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     preds, _ = predecessor_and_length(G, source, weighted=weighted)
     for node in preds:

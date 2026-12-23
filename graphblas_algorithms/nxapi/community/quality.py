@@ -1,10 +1,10 @@
 from itertools import chain
 
 from graphblas import Vector, monoid
+from networkx.algorithms.community.quality import NotAPartition
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_graph, to_undirected_graph
 
 from ..exception import NetworkXError, NetworkXException
 
@@ -46,8 +46,6 @@ def modularity(G, communities, weight="weight", resolution=1):
     communities = list(communities)
     S = _memberships(G, communities)
     if not _is_partition(G, communities, S):
-        from networkx.algorithms.community.quality import NotAPartition
-
         raise NotAPartition(G, communities)
     return algorithms.modularity.unchecked(G, S, resolution=resolution, weighted=weight is not None)
 
@@ -72,8 +70,7 @@ def overlapping_modularity(G, communities, *, weight="weight", resolution=1):
 
 def partition_quality(G, partition):
     G = to_graph(G)
-    if not isinstance(partition, list):
-        partition = list(partition)
+    partition = list(partition)
     S = _memberships(G, partition)
     if not _is_partition(G, partition, S):
         raise NetworkXError("`partition` is not a valid partition of the nodes of G")
