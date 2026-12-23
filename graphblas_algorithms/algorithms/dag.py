@@ -2,9 +2,10 @@ import numpy as np
 from graphblas import Vector, unary
 from graphblas.semiring import max_plus, plus_pair
 
+from . import components
 from ._bfs import walk
-from ._helpers import as_graph, checked_sum_type
-from .exceptions import Unbounded
+from ._helpers import as_directed_graph, as_graph, checked_sum_type
+from .exceptions import GraphBlasAlgorithmException, PointlessConcept, Unbounded
 
 __all__ = [
     "ancestors",
@@ -171,7 +172,16 @@ def dag_longest_path(G):
 
 
 def is_aperiodic(G):
-    """Whether no number above 1 divides the length of every cycle of a strongly connected graph."""
+    """Whether no number above 1 divides the length of every cycle of a strongly connected graph.
+
+    Raises PointlessConcept if there are no nodes, and GraphBlasAlgorithmException if the graph is
+    not strongly connected.
+    """
+    G = as_directed_graph(G)
+    if len(G) == 0:
+        raise PointlessConcept("Graph has no nodes.")
+    if not components.is_strongly_connected(G):
+        raise GraphBlasAlgorithmException("Graph is not strongly connected.")
     # All walks between two nodes have the same length modulo the period. So the period is what
     # divides, for every edge, the difference between a walk along it and the shortest one.
     level = walk(G, [0])[0].to_dense()
