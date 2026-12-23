@@ -37,9 +37,6 @@ def edge_boundary(G, nbunch1, nbunch2=None, data=False, keys=False, default=None
 def node_boundary(G, nbunch1, nbunch2=None):
     G = to_graph(G)
     v1 = G.set_to_vector(nbunch1, ignore_extra=True)
-    if nbunch2 is not None:
-        mask = G.set_to_vector(nbunch2, ignore_extra=True).S
-    else:
-        mask = None
-    result = algorithms.node_boundary(G, v1, mask=mask)
+    v2 = G.set_to_vector(nbunch2, ignore_extra=True)
+    result = algorithms.node_boundary(G, v1, mask=None if v2 is None else v2.S)
     return G.vector_to_set(result)

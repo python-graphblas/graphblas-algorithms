@@ -6,7 +6,7 @@ from graphblas_algorithms.classes.digraph import to_graph
 
 from .pairs import (  # noqa: F401 (NetworkX's module has the last two too)
     _attribute_by_id,
-    _check_xy,
+    _degree_mixing,
     _members,
     node_attribute_xy,
     node_degree_xy,
@@ -31,14 +31,6 @@ def _attribute_mixing(G, attribute, nodes):
     values, groups = _groups(G, attribute)
     present, counts = algorithms.attribute_mixing(G, groups, _members(G, nodes))
     return [values[i] for i in present.tolist()], counts
-
-
-def _degree_mixing(G, x, y, weight, nodes):
-    _check_xy(G, x, y)
-    degrees, counts = algorithms.degree_mixing(
-        G, x, y, weighted=weight is not None, nodes=_members(G, nodes)
-    )
-    return degrees.tolist(), counts
 
 
 def _to_dict(values, counts, normalized):

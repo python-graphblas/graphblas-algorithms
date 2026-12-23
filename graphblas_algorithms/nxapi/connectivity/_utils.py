@@ -1,5 +1,7 @@
 from math import ceil
 
+from networkx.algorithms.flow import preflow_push
+
 from ..exception import NetworkXError
 from ..flow.maxflow import _check_two_nodes, _only_the_algorithm
 
@@ -24,8 +26,6 @@ def is_pair(G, s, t):
 
 def up_to(cutoff, value, flow_func):
     """A flow stops at `cutoff`, except with the one function that cannot."""
-    from networkx.algorithms.flow import preflow_push
-
     if cutoff is None or flow_func is preflow_push or not cutoff < value:
         return value
     return ceil(max(cutoff, 0))

@@ -448,9 +448,11 @@ def test_signatures_match_nx():
     assert not mismatches, "Signatures differ from NetworkX:\n" + "\n".join(mismatches)
 
 
-# Every name whose answer is a graph, checked against NetworkX below.
+# Every name whose answer is a graph, checked against NetworkX below. A random one is another graph.
 _RETURNS_GRAPH = sorted(
-    name for name in dispatcher_functions() if _registered_algorithms[name]._returns_graph
+    name
+    for name in dispatcher_functions()
+    if _registered_algorithms[name]._returns_graph and name != "random_reference"
 )
 
 

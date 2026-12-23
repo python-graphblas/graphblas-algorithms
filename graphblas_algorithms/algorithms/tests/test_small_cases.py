@@ -1,5 +1,7 @@
 """Empty graphs, missing paths and the other small cases of the library."""
 
+from functools import partial
+
 import numpy as np
 import pytest
 from graphblas import Vector
@@ -99,7 +101,6 @@ def test_a_group_is_a_vector_or_labels():
 
 
 SEARCHES = [
-    "ancestors",
     "bfs",
     "bfs_edges",
     "bfs_successors",
@@ -118,8 +119,50 @@ def test_a_search_from_several_nodes_says_which_functions_take_them(name):
     G = ga.Graph.from_edges("ab", "bc", [1, 2])
     args = [1] if name == "descendants_at_distance" else []
     for source in [["a", "b"], np.array(["a", "b"])]:
-        with pytest.raises(TypeError, match=r"one node; got a .*bfs_layers.*distances"):
+        with pytest.raises(TypeError, match=r"`source` is one node; got a .*bfs_layers.*distances"):
             list(getattr(ga, name)(G, source, *args))  # some are generators
+
+
+PATHS = [
+    ("source target", ga.has_path),
+    ("source target", ga.shortest_path),
+    ("source target", partial(ga.shortest_path, weighted=False)),
+    ("source target", partial(ga.shortest_path, heuristic=lambda node, target: 0)),
+    ("source target", ga.shortest_path_length),
+    ("source target", partial(ga.shortest_path_length, weighted=False)),
+    ("source target", lambda G, a, c: list(ga.all_shortest_paths(G, a, c))),
+    ("source", lambda G, a, c: list(ga.all_simple_paths(G, a, [c]))),
+    ("source", lambda G, a, c: ga.single_source_shortest_path(G, a)[c]),
+    ("target", lambda G, a, c: ga.single_target_shortest_path(G, c)[a]),
+]
+
+
+@pytest.mark.parametrize(("ends", "call"), PATHS)
+def test_a_path_from_or_to_several_nodes_says_which_functions_take_them(ends, call):
+    # A tuple can be a label, and is one node
+    a, b, c = (0, 0), (0, 1), (1, 1)
+    G = ga.Graph.from_edges([a, b], [b, c], [1, 2])
+    assert call(G, a, c)
+    for end in ends.split():
+        several = {"source": ([a, b], c), "target": (a, [b, c])}[end]
+        advice = {"source": "lengths_and_paths", "target": "distance_to"}[end]
+        with pytest.raises(TypeError, match=f"`{end}` is one node; got a list.*{advice}"):
+            call(G, *several)
+        missing = {"source": ("d", c), "target": (a, "d")}[end]
+        with pytest.raises(KeyError, match="'d' is not a node of the graph"):
+            call(G, *missing)
+
+
+def test_the_advice_for_several_nodes_follows_the_edges_their_way():
+    G = ga.DiGraph.from_edges("ab", "bc", [1, 2], nodes="cab")
+    with pytest.raises(TypeError, match="lengths_and_paths"):
+        ga.shortest_path_length(G, ["a", "b"], "c")
+    assert G.vector_to_dict(ga.lengths_and_paths(G, ["a", "b"])[0]) == {"a": 0, "b": 0, "c": 2}
+    for several in [partial(ga.shortest_path_length, G, "a"), partial(ga.ancestors, G)]:
+        with pytest.raises(TypeError, match=r"`distance_to`.*`distances` with `targets=`"):
+            several(["b", "c"])
+    assert G.vector_to_dict(ga.distance_to(G, ["b", "c"])) == {"a": 1, "b": 0, "c": 0}
+    assert ga.distances(G, ["a"], targets=["b", "c"]).to_dense().tolist() == [[1, 3]]
 
 
 def test_a_symmetric_matrix_is_a_directed_graph():

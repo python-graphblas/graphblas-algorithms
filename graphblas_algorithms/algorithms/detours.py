@@ -14,7 +14,8 @@ __all__ = ["local_bridges"]
 def local_bridges(G):
     """The edges of an undirected graph whose ends share no neighbor, as a boolean Matrix.
 
-    A node with a self-loop is its own neighbor, so none of its edges is a local bridge.
+    Each edge is there in both directions. A node with a self-loop is its own neighbor, so none of
+    its edges is a local bridge.
     """
     G = as_undirected_graph(G)
     A = G._A
