@@ -130,7 +130,7 @@ def test_library_functions_take_matrices(name):
 @pytest.mark.parametrize("name", PRODUCTS)
 def test_too_large_a_product_is_refused(name):
     A = Matrix(bool, 2**40, 2**40)
-    with pytest.raises(MemoryError, match="needs about"):
+    with pytest.raises(MemoryError, match="needs at least"):
         getattr(ga, name)(A, A)
 
 
@@ -156,3 +156,14 @@ def test_a_system_that_does_not_know_its_memory_refuses_little(monkeypatch):
     monkeypatch.setattr(os, "sysconf", lambda name: -1, raising=False)
     monkeypatch.delattr(ctypes, "windll", raising=False)
     assert _memory() == 2**40
+
+
+@pytest.mark.parametrize("name", PRODUCTS)
+def test_the_order_of_node_attributes(name):
+    """That of a set would change from one Python process to the next."""
+    G, H = (ga.Graph.from_edges([0], [1]) for _ in range(2))
+    for graph, names in [(G, "zebra"), (H, "crane")]:
+        for attribute in names:
+            nx.set_node_attributes(graph, 1, attribute)
+    product = getattr(ga, name)(G, H)
+    assert "".join(product.nodes[0, 0]) == "zebracn"
