@@ -4,6 +4,8 @@ from graphblas_algorithms.classes.graph import to_undirected_graph
 from ._utils import one_search, should_run
 from .exception import NodeNotFound
 
+__all__ = ["efficiency", "global_efficiency", "local_efficiency"]
+
 
 @should_run(one_search)
 def efficiency(G, u, v):
