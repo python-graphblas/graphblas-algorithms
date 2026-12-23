@@ -110,8 +110,7 @@ If it does, keep only the products that are most like each: ten or so, or two in
 
 ```pycon
 >>> nodes = [node for node in G if node[0] == "product"]
->>> bought = G.matrix[G.list_to_ids(nodes), :].new()  # a row for each product
->>> near = ga.DiGraph(ga.node_similarity(bought, top_k=2), id_to_key=nodes)
+>>> near = ga.project(G, nodes, "jaccard", top_k=2)
 >>> groups = ga.label_propagation(near, weighted=True, seed=0)
 >>> pd.Series(near.vector_to_dict(groups))["product"].to_dict()
 {1: 0, 2: 0, 3: 0, 4: 3, 5: 3, 6: 3}

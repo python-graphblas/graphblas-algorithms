@@ -12,7 +12,7 @@ from .exceptions import ConvergenceFailure
 __all__ = ["all_pairs_effective_resistance", "effective_resistance"]
 
 
-def effective_resistance(G, pairs, *, weighted=False, conductance=False, tol=1e-6, max_iter=10_000):
+def effective_resistance(G, pairs, *, weighted=True, conductance=False, tol=1e-6, max_iter=10_000):
     """How far apart two nodes are when every path between them counts, for each of many pairs.
 
     It is the electrical resistance between the nodes if each edge is a resistor. More paths, and
@@ -82,7 +82,7 @@ def effective_resistance(G, pairs, *, weighted=False, conductance=False, tol=1e-
     return result
 
 
-def all_pairs_effective_resistance(G, *, weighted=False, conductance=False):
+def all_pairs_effective_resistance(G, *, weighted=True, conductance=False):
     """The `effective_resistance` between every two nodes of a small graph.
 
     It inverts a dense matrix, so 10,000 nodes take gigabytes, and time grows with their cube. One

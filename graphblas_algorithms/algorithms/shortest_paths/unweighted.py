@@ -43,16 +43,21 @@ def _paths_of_one(G, node, cutoff, direction):
 
 
 def single_source_shortest_path(G, source, cutoff=None):
-    """A shortest path from `source` to each node it reaches: a dict of lists of nodes.
+    """A path of the fewest edges from `source` to each node it reaches: a dict of lists of nodes.
 
-    The nodes are in order of distance. `cutoff` is the most edges a path may have.
+    The nodes are in order of distance. `cutoff` is the most edges a path may have. Weights are not
+    used; `lengths_and_paths` goes by them.
     """
     G = as_graph(G)
     return _paths_of_one(G, source, cutoff, "out")
 
 
 def single_target_shortest_path(G, target, cutoff=None):
-    """A shortest path to `target` from each node that reaches it: a dict of lists of nodes."""
+    """A path of the fewest edges to `target` from each node that reaches it, as a dict of lists.
+
+    Weights are not used. By them, `lengths_and_paths(G.reverse(), [target])` has each path
+    backward.
+    """
     G = as_graph(G)
     return _paths_of_one(G, target, cutoff, "in")
 
@@ -60,7 +65,8 @@ def single_target_shortest_path(G, target, cutoff=None):
 def all_pairs_shortest_path(G, cutoff=None):
     """Yield `(node, single_source_shortest_path(G, node, cutoff))` for each node.
 
-    The searches run many at a time, which is faster than one by one.
+    The searches run many at a time, which is faster than one by one. Weights are not used;
+    `all_pairs_lengths_and_paths` goes by them.
     """
     G = as_graph(G)
     names = G.keys_by_id()
@@ -127,8 +133,8 @@ def follow(parent_of, node):
 def predecessor(G, source, cutoff=None):
     """`(predecessors, level)`, dicts by node in order of distance from `source`.
 
-    The predecessors of a node are all the nodes before it on a shortest path from `source`,
-    and its level is the number of edges on one.
+    The predecessors of a node are all the nodes before it on a path of the fewest edges from
+    `source`, and its level is the number of edges on one. `predecessor_and_length` goes by weight.
     """
     G = as_graph(G)
     level = walk(G, [G._key_to_id[source]], max_level=cutoff)[0]

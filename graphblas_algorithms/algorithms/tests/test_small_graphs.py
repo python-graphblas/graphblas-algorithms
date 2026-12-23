@@ -85,7 +85,7 @@ def test_small_graphs(name, cls, graph, kwargs, expected):
 def test_harmonic_centrality_approx_with_extreme_weights(weight):
     path = Matrix.from_coo([0, 1, 1, 2], [1, 0, 2, 1], weight)
     result = ga.harmonic_centrality_approx(path, 2, weighted=True, seed=0)
-    ones = ga.harmonic_centrality_approx(path, 2, seed=0)
+    ones = ga.harmonic_centrality_approx(path, 2, weighted=False, seed=0)
     for got, steps in zip(result, ones, strict=True):
         assert got.to_dense() == pytest.approx(steps.to_dense() / weight, abs=0)
 

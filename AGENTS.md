@@ -110,6 +110,9 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   directed graph. If only undirected graphs have an answer, use `as_undirected_graph`. Where complex
   weights have no meaning, call `check_real`. Give a Vector or Matrix argument to `check_argument`,
   which says what is wrong with its type or size.
+- What is measured along paths reads the weights as lengths and takes `weighted=True`, for
+  `as_graph(G, weighted=weighted)`; its docstring has the sentence in `algorithms/tests/test_weighted.py`,
+  where it goes into the list. What counts edges or triangles takes `weighted=False`.
 - Arguments that name nodes take labels: `G.list_to_ids(nodes)` gives their rows. A value per node is a
   Vector. A set of nodes is a Vector too: pass it through `as_set(G, S)` from `_helpers.py`, so that
   `False` in a BOOL Vector means not in the set.

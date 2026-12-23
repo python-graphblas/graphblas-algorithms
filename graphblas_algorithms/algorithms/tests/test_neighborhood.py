@@ -209,3 +209,92 @@ def test_project():
     assert set(one_way.edges(data="weight")) == {(0, 2, 1.0), (2, 4, 1.0)}
     with pytest.raises(ValueError, match="method must be"):
         ga.project(G, [0], "cosine")
+
+
+@pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
+@pytest.mark.parametrize("method", ["shared", "jaccard", "overlap", "collaboration"])
+@pytest.mark.parametrize("top_k", [1, 3, 100])
+def test_project_to_the_most_similar(cls, method, top_k):
+    rng = np.random.default_rng(5)
+    r, c = np.unique(np.sort(rng.integers(0, 30, (2, 90)), axis=0), axis=1)
+    names = [f"n{i}" for i in range(30)]
+    G = cls.from_coo(r, c, n=30, id_to_key=names)
+    G.graph["name"] = "purchases"
+    nx.set_node_attributes(G, {"n7": "thing"}, "kind")
+    nodes = [names[i] for i in rng.permutation(30)[:20]]
+    everything = ga.project(G, nodes, method)
+    P = ga.project(G, nodes, method, top_k=top_k)
+    assert type(P) is ga.DiGraph
+    assert list(P) == nodes
+    assert P.graph == {"name": "purchases"}
+    assert dict(P.nodes(data=True)) == dict(everything.nodes(data=True))
+    for u, node in enumerate(nodes):
+        ids, values = everything.matrix[u, :].new().to_coo()
+        scores = dict(zip(ids.tolist(), values.tolist(), strict=True))
+        best = sorted(scores, key=lambda v: (-scores[v], v))[:top_k]
+        expected = {nodes[v]: pytest.approx(scores[v]) for v in best}
+        assert {v: data["weight"] for v, data in P[node].items()} == expected
+
+
+def test_bad_top_k_of_a_projection():
+    G = ga.Graph.from_edges("ab", "xx")
+    with pytest.raises(ValueError, match="top_k needs a method"):
+        ga.project(G, "ab", top_k=2)
+    with pytest.raises(ValueError, match="top_k must be at least 1"):
+        ga.project(G, "ab", "jaccard", top_k=0)
+
+
+def test_edges_from_one_side_to_the_other():
+    """Then no node is two steps from another, so what was asked needs an undirected graph."""
+    D = ga.DiGraph.from_edges("aabbc", "xyxyx", nodes="abcxyz")
+    G = D.to_undirected()
+    for nodes in ["abc", "xy", "x", "z"]:
+        with pytest.warns(UserWarning, match=r"both an edge in and an edge out.*to_undir") as info:
+            P = ga.project(D, nodes, "jaccard")
+        assert [warning.filename for warning in info] == [__file__]
+        assert list(P) == list(nodes)
+        assert P.matrix.nvals == 0
+    with pytest.warns(UserWarning, match=r"No edge leads from any of `nodes`.*to_undir") as info:
+        S = ga.node_similarity(D, nodes=["x", "y", "z"])
+    assert [warning.filename for warning in info] == [__file__]
+    assert S.shape == (3, 6)
+    assert S.nvals == 0
+    assert ga.node_similarity(G, nodes=["x"]).nvals == 1
+
+
+@pytest.mark.filterwarnings("error")
+def test_no_warning_where_the_direction_is_not_why():
+    D = ga.DiGraph.from_edges("aabbc", "xyxyx", nodes="abcxyz")
+    G = D.to_undirected()
+    assert ga.project(G, "z").matrix.nvals == 0
+    assert ga.node_similarity(D, nodes=["a"]).isequal(ga.node_similarity(G, nodes=["a"]))
+    assert ga.node_similarity(D, nodes=["z"]).nvals == 0
+    assert ga.node_similarity(D, nodes=[]).nvals == 0
+    assert len(ga.project(D, [])) == 0
+    without_edges = ga.DiGraph(Matrix(int, 3, 3))
+    assert ga.project(without_edges, [0, 1]).matrix.nvals == 0
+    assert ga.node_similarity(without_edges, nodes=[0, 1]).nvals == 0
+    both = ga.DiGraph.from_edges("abc", "bcd")
+    assert ga.project(both, ["d"]).matrix.nvals == 0
+    assert ga.node_similarity(both, nodes=["d"]).nvals == 0
+    bought = nx.DiGraph([("a", "x"), ("b", "x")])
+    assert nx.bipartite.projected_graph(bought, "ab", backend="graphblas").size() == 0
+
+
+def test_pairs_as_names():
+    """The ids of two columns, told apart by a pair such as `("buyer", 1)`."""
+    buyers, products = [("buyer", i) for i in (1, 1, 2, 3)], [("product", i) for i in (1, 2, 1, 2)]
+    G = ga.Graph.from_edges(buyers, products, [5, 3, 5, 4])
+    assert set(G) == {*buyers, *products}
+    assert G["buyer", 1] == {("product", 1): {"weight": 5}, ("product", 2): {"weight": 3}}
+    P = ga.project(G, dict.fromkeys(products), "shared", top_k=1)
+    assert dict(P.edges) == {
+        (("product", 1), ("product", 2)): {"weight": 1},
+        (("product", 2), ("product", 1)): {"weight": 1},
+    }
+    S = ga.node_similarity(G, nodes=[("product", 2)])
+    assert G.vector_to_dict(S[0, :]) == {("product", 1): pytest.approx(1 / 3)}
+    near = G.vector_to_dict(ga.personalized_pagerank(G, [("buyer", 2)])[0, :])
+    assert near["product", 1] > near["product", 2] > 0
+    with pytest.raises(KeyError, match="is not a node of the graph"):
+        ga.node_similarity(G, nodes=("product", 2))
