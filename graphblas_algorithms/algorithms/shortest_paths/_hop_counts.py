@@ -22,27 +22,6 @@ _NODES_PER_LEVEL = 1000  # that SciPy finds in the time of a level; measured
 _CAN_COUNT_BITS = hasattr(np, "bitwise_count")  # new in NumPy 2.0
 
 
-def equal_weight(G):
-    """What every edge weighs if that is one positive finite number, or None.
-
-    Then a length is that number times a number of steps. It is 1 on an unweighted graph.
-    """
-    A = G._A
-    if A.nvals == 0:
-        return 1
-    if not G.get_property("is_iso"):
-        return None
-    weight = G.get_property("iso_value").get()
-    if isinstance(weight, bool):
-        weight = int(weight)
-    if isinstance(weight, complex) or not 0 < weight < np.inf:
-        return None
-    if A.nvals <= A.nrows and G.get_property("offdiag").nvals == 0:
-        # No path takes a self-loop, and the type of the lengths need not hold its weight
-        return 1
-    return weight
-
-
 def hop_counts(G, sources=None):
     """Yield `(d, where, counts)`: how many of the sources are `d` steps from each node, `d` >= 1.
 

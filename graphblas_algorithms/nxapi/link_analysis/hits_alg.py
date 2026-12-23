@@ -2,7 +2,7 @@ from graphblas import Vector
 from graphblas.io import to_scipy_sparse
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms._helpers import TotalChange
+from graphblas_algorithms.algorithms._iteration import TotalChange
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import networkx_errors

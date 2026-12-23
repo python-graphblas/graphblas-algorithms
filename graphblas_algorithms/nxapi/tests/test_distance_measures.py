@@ -239,7 +239,7 @@ def test_batches_of_one_source_give_the_same_answer(name, weight, monkeypatch):
     G = weighted(nx.karate_club_graph())
     whole = answer(name, G, weight=weight, backend="graphblas")
     monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", 1)
-    assert _distance_batches._batch_size(len(G)) == 1
+    assert _distance_batches.batch_size(len(G)) == 1
     assert typed(answer(name, G.copy(), weight=weight, backend="graphblas")) == typed(whole)
 
 

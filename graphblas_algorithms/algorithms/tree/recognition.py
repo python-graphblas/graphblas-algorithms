@@ -1,5 +1,5 @@
 from .._helpers import as_graph
-from ..components._labels import component_labels, count_roots
+from ..components._labels import count_roots, weak_component_labels
 from ..exceptions import PointlessConcept
 
 __all__ = ["is_arborescence", "is_branching", "is_forest", "is_tree"]
@@ -10,7 +10,7 @@ __all__ = ["is_arborescence", "is_branching", "is_forest", "is_tree"]
 
 
 def _number_of_components(G):
-    return count_roots(component_labels(G._A, directed=G.is_directed()))
+    return count_roots(weak_component_labels(G._A, directed=G.is_directed()))
 
 
 def _in_degrees_at_most_one(G):
