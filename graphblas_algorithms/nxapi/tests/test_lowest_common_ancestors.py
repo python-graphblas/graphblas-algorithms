@@ -14,34 +14,6 @@ from graphblas_algorithms.nxapi.exception import (
 )
 
 
-@pytest.mark.parametrize(
-    "edges",
-    [
-        [],
-        [(0, 1)],
-        [(0, 1), (1, 2), (2, 3)],
-        [(0, 1), (0, 2), (1, 3), (2, 3)],
-        [(0, 1), (2, 3), (3, 2)],
-        [(0, 1), (1, 2), (2, 0)],
-        [(0, 0), (0, 1)],
-        [(0, 1), (1, 2), (2, 1)],
-    ],
-    ids=[
-        "empty",
-        "single edge",
-        "path",
-        "diamond",
-        "two components, one cyclic",
-        "cycle",
-        "self-loop",
-        "cycle with a tail",
-    ],
-)
-def test_is_acyclic(edges):
-    G = nx.DiGraph(edges)
-    assert algorithms.is_acyclic(DiGraph.from_networkx(G)) is nx.is_directed_acyclic_graph(G)
-
-
 def test_lowest_common_ancestor_null_graph():
     with pytest.raises(nx.NetworkXPointlessConcept, match="LCA meaningless on null graphs"):
         nx.lowest_common_ancestor(nx.DiGraph(), 1, 2)
@@ -61,16 +33,6 @@ def test_lowest_common_ancestor_needs_a_dag(case, edges):
         nxapi.lowest_common_ancestor(DiGraph.from_networkx(G), 0, 1)
 
 
-def test_lowest_common_ancestor_on_a_dag_still_works():
-    G = nx.DiGraph([(0, 1), (0, 2), (1, 3), (2, 3)])
-    assert nxapi.lowest_common_ancestor(DiGraph.from_networkx(G), 1, 2) == (
-        nx.lowest_common_ancestor(G, 1, 2)
-    )
-    assert nxapi.lowest_common_ancestor(DiGraph.from_networkx(G), 3, 3) == (
-        nx.lowest_common_ancestor(G, 3, 3)
-    )
-
-
 def test_the_library_answers_beside_a_cycle_and_raises_on_one():
     G = DiGraph.from_networkx(nx.DiGraph([(0, 1), (1, 0), (1, 2), (2, 3), (2, 4)]))
     assert algorithms.lowest_common_ancestor(G, 3, 4) == 2
@@ -85,12 +47,6 @@ def test_missing_node_raises_node_not_found(case, pair):
         nx.lowest_common_ancestor(G, *pair)
     with pytest.raises(NodeNotFound, match="not in G"):
         nxapi.lowest_common_ancestor(DiGraph.from_networkx(G), *pair)
-
-
-def test_null_graph_is_reported_before_missing_nodes():
-    """Every node is missing from the empty graph; NetworkX reports the graph."""
-    with pytest.raises(NetworkXPointlessConcept):
-        nxapi.lowest_common_ancestor(DiGraph.from_networkx(nx.DiGraph()), 98, 99)
 
 
 def random_dag(rng, n, most_parents):

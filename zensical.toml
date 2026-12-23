@@ -24,6 +24,7 @@ nav = [
     { "Install" = "install.md" },
     { "Use it with NetworkX" = "networkx.md" },
     { "Use it as a library" = "library.md" },
+    { "Make a graph" = "make-a-graph.md" },
   ] },
   { "Questions" = [
     { "Important nodes" = "important.md" },

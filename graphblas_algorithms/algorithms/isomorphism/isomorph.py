@@ -19,7 +19,10 @@ def _degrees(G):
 
 
 def fast_could_be_isomorphic(G1, G2):
-    """Whether two undirected graphs have the same pairs of degree and triangles at their nodes."""
+    """Whether two undirected graphs have the same pairs of degree and triangles at their nodes.
+
+    If not, they are not isomorphic.
+    """
     G1, G2 = as_undirected_graph(G1), as_undirected_graph(G2)
     if len(G1) != len(G2):
         return False
@@ -31,7 +34,7 @@ def fast_could_be_isomorphic(G1, G2):
 
 
 def faster_could_be_isomorphic(G1, G2):
-    """Whether two graphs have the same degrees."""
+    """Whether two graphs have the same degrees. If not, they are not isomorphic."""
     G1, G2 = as_graph(G1), as_graph(G2)
     if len(G1) != len(G2):
         return False
