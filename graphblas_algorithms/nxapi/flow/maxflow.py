@@ -34,7 +34,7 @@ def _only_the_algorithm(bound):
 
 @can_run(_only_the_algorithm)
 def maximum_flow(flowG, _s, _t, capacity="capacity", flow_func=None, **kwargs):
-    _check_options(flow_func, kwargs)
+    _check_flow_func(flow_func, kwargs)
     G = convert_only("maximum_flow", flowG, {capacity: np.inf})
     value, flow = _solve(algorithms.maximum_flow, G, _s, _t, capacity)
     # 0 for each other edge. Integers, also if a capacity is inf and so all of them are floats
@@ -48,14 +48,14 @@ def maximum_flow(flowG, _s, _t, capacity="capacity", flow_func=None, **kwargs):
 
 @can_run(_only_the_algorithm)
 def maximum_flow_value(flowG, _s, _t, capacity="capacity", flow_func=None, **kwargs):
-    _check_options(flow_func, kwargs)
+    _check_flow_func(flow_func, kwargs)
     G = convert_only("maximum_flow_value", flowG, {capacity: np.inf})
     return _solve(algorithms.maximum_flow, G, _s, _t, capacity).value
 
 
 @can_run(_only_the_algorithm)
 def minimum_cut(flowG, _s, _t, capacity="capacity", flow_func=None, **kwargs):
-    _check_options(flow_func, kwargs)
+    _check_flow_func(flow_func, kwargs)
     G = convert_only("minimum_cut", flowG, {capacity: np.inf})
     value, source_side = _solve(algorithms.minimum_cut, G, _s, _t, capacity)
     source_side = G.vector_to_set(source_side)
@@ -64,21 +64,18 @@ def minimum_cut(flowG, _s, _t, capacity="capacity", flow_func=None, **kwargs):
 
 @can_run(_only_the_algorithm)
 def minimum_cut_value(flowG, _s, _t, capacity="capacity", flow_func=None, **kwargs):
-    _check_options(flow_func, kwargs)
+    _check_flow_func(flow_func, kwargs)
     G = convert_only("minimum_cut_value", flowG, {capacity: np.inf})
     return _solve(algorithms.maximum_flow, G, _s, _t, capacity).value
 
 
-def _check_options(flow_func, options):
+def _check_flow_func(flow_func, options=None):
     if flow_func is None and options:
         raise NetworkXError(
             "You have to explicitly set a flow_func if you need to pass parameters via kwargs."
         )
     if flow_func is not None and not callable(flow_func):
         raise NetworkXError("flow_func has to be callable.")
-    reason = _only_the_algorithm({"flow_func": flow_func, "kwargs": options})
-    if reason is not None:  # only for a call that did not go through NetworkX
-        raise NotImplementedError(reason)
 
 
 def _solve(func, G, source, target, capacity):

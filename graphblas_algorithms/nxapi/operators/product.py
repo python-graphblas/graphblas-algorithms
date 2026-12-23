@@ -1,10 +1,11 @@
+from functools import partial
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import Graph
 
-from .._errors import networkx_error
-from .._utils import can_run, not_implemented_for, should_run
+from .._utils import can_run, networkx_errors, no_data_to_lose, not_implemented_for, should_run
 
 __all__ = [
     "cartesian_product",
@@ -15,12 +16,8 @@ __all__ = [
 ]
 
 
-def _without_nx_data(bound):
-    """NetworkX does not hand over the edge data of a graph it converts for these names."""
-    for G in (bound["G"], bound["H"]):
-        if not isinstance(G, Graph) and any(data for *_, data in G.edges(data=True)):
-            return "NetworkX does not hand over the edge weights that the product keeps"
-    return None
+# NetworkX does not say that the products keep the data of the edges
+_no_edge_data = partial(no_data_to_lose, nodes=False)
 
 
 def _unweighted(bound):
@@ -31,7 +28,7 @@ def _unweighted(bound):
                 "the product of weighted graphs has pairs of weights on its edges; "
                 "`graphblas_algorithms.tensor_product` and `strong_product` ignore the weights"
             )
-    return _without_nx_data(bound)
+    return _no_edge_data(bound)
 
 
 def _small(bound):
@@ -59,8 +56,8 @@ def _few_nodes(bound):
 
 
 @should_run(_small)
-@can_run(_without_nx_data)
-@networkx_error()
+@can_run(_no_edge_data)
+@networkx_errors()
 def cartesian_product(G, H):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
@@ -68,8 +65,8 @@ def cartesian_product(G, H):
 
 
 @should_run(_small_lexicographic)
-@can_run(_without_nx_data)
-@networkx_error()
+@can_run(_no_edge_data)
+@networkx_errors()
 def lexicographic_product(G, H):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
@@ -78,7 +75,7 @@ def lexicographic_product(G, H):
 
 @should_run(_small)
 @can_run(_unweighted)
-@networkx_error()
+@networkx_errors()
 def tensor_product(G, H):
     G = to_graph(G)
     H = to_graph(H)
@@ -87,7 +84,7 @@ def tensor_product(G, H):
 
 @should_run(_small)
 @can_run(_unweighted)
-@networkx_error()
+@networkx_errors()
 def strong_product(G, H):
     G = to_graph(G)
     H = to_graph(H)

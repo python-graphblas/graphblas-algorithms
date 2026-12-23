@@ -24,10 +24,10 @@ def test_same_as_networkx(func, directed, weight):
             ties.add_edge(u, v, weight=w + (ties[u][v]["weight"] if ties.has_edge(u, v) else 0))
         expected = func(ties, nodes=list(G), weight="weight", backend="networkx")
         result = func(G, weight=weight, backend="graphblas")
-        assert dict(result) == pytest.approx(expected, nan_ok=True)
+        assert result == pytest.approx(expected, nan_ok=True)
         some = {node: expected[node] for node in [7, 2, 5]}
         result = func(G, nodes=[7, 2, 5], weight=weight, backend="graphblas")
-        assert dict(result) == pytest.approx(some, nan_ok=True)
+        assert result == pytest.approx(some, nan_ok=True)
 
 
 @pytest.mark.parametrize("func", FUNCS)

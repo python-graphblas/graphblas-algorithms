@@ -7,7 +7,7 @@ from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 
-from .._utils import can_run, not_implemented_for, should_run
+from .._utils import can_run, not_implemented_for, should_run, undirected_only
 from ..exception import NetworkXError, NetworkXPointlessConcept
 
 __all__ = [
@@ -57,32 +57,28 @@ def _kernel(minimum):
     return algorithms.minimum_spanning_forest if minimum else algorithms.maximum_spanning_forest
 
 
-def _undirected(bound):
+def _by_name(bound):
     """The `can_run` rule of NetworkX's per-algorithm names, which it lets a DiGraph into."""
-    if bound["G"].is_directed():
-        return "directed graphs are not supported"
     if bound.get("partition") is not None:
         return "`partition` is not supported"
-    return _data_is_a_bool(bound)
+    return undirected_only(bound) or _data_is_a_bool(bound)
 
 
-@can_run(_undirected)
+@can_run(_by_name)
 def kruskal_mst_edges(
     G, minimum, weight="weight", keys=True, data=True, ignore_nan=False, partition=None
 ):
-    if partition is not None:
-        raise NotImplementedError("`partition` is not supported")
     G = to_undirected_graph(G, weight=PRESERVE if data else weight)
     return _edges(_kernel(minimum), G, weight, data, ignore_nan)
 
 
-@can_run(_undirected)
+@can_run(_by_name)
 def prim_mst_edges(G, minimum, weight="weight", keys=True, data=True, ignore_nan=False):
     G = to_undirected_graph(G, weight=PRESERVE if data else weight)
     return _edges(_kernel(minimum), G, weight, data, ignore_nan)
 
 
-@can_run(_undirected)
+@can_run(_by_name)
 def boruvka_mst_edges(G, minimum=True, weight="weight", keys=True, data=True, ignore_nan=False):
     G = to_undirected_graph(G, weight=PRESERVE if data else weight)
     return _edges(_kernel(minimum), G, weight, data, ignore_nan)

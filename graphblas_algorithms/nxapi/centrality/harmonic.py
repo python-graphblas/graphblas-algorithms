@@ -12,6 +12,5 @@ def harmonic_centrality(G, nbunch=None, distance=None, sources=None):
     sources = nbunch_keys(G, sources, unique=True)
     with networkx_errors(dijkstra=True):
         result = algorithms.harmonic_centrality(G, keys, sources, weighted=True)
-    scores = G.vector_to_dict(result)
-    # A dict over `nbunch` alone, with NetworkX's integer 0 for a node no source reaches.
-    return {key: scores.get(key, 0) for key in (G if keys is None else keys)}
+    # NetworkX has an integer 0 for a node that no source reaches
+    return G.vector_to_dict(result, nodes=keys, fill_value=0)

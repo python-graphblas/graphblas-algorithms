@@ -90,11 +90,11 @@ In a wrapper:
   `TypeError` at best: `to_undirected_graph` accepts one of our own `DiGraph`s without complaint.
 - For a `nodes` argument, `nbunch_keys` in `nxapi/_utils.py` follows NetworkX's rules, and
   `G.list_to_mask(keys)` makes the mask.
-- Finish with `G.vector_to_dict(v, fill_value=0)`, plus `mask=` for a subset, or a sibling. Return
+- Finish with `G.vector_to_dict(v, fill_value=0)`, plus `nodes=keys` for a subset, or a sibling. Return
   Python numbers, never NumPy scalars or GraphBLAS objects.
-- An algorithm raises an exception from `algorithms/exceptions.py`, and the wrapper turns it into
-  NetworkX's, imported from `nxapi/exception.py`. Add what is missing; the second file lists each
-  name twice, once for when NetworkX is not installed.
+- An algorithm raises an exception from `algorithms/exceptions.py`. `@networkx_errors()` on the wrapper turns
+  it into NetworkX's; in a generator, write `with networkx_errors():` instead. Where NetworkX has another
+  error or another text, catch the library's in the wrapper and raise that.
 - If NetworkX's function is a generator, so is the wrapper: its errors come when it is first read.
 
 ## Adding to the library
