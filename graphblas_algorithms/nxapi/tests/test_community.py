@@ -159,9 +159,9 @@ def test_partition_quality_follows_networkx(name):
     G, partition = _partitioned()[name]
     expected = quality.partition_quality(G, partition)
     for H in (G, backend(G, weight="weight")):
-        assert quality.partition_quality(H, partition, backend="graphblas") == pytest.approx(
-            expected, rel=1e-12
-        )
+        rv = quality.partition_quality(H, partition, backend="graphblas")
+        assert rv == pytest.approx(expected, rel=1e-12)
+        assert type(rv) is tuple  # its repr is NetworkX's too
 
 
 @pytest.mark.parametrize(

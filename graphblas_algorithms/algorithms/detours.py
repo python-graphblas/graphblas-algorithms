@@ -35,6 +35,7 @@ def detour_lengths(G, sources, targets, *, weighted):
         if G.get_property("min_element+").get() < 0:
             raise Unbounded("Negative cycle detected.")
         dtype = checked_sum_type(G, "path")
+    A = G.get_property("A")
     # Each row of a batch can fill up.
     size = max(1, 2**22 // len(G))
     for i in range(0, len(sources), size):
@@ -43,8 +44,8 @@ def detour_lengths(G, sources, targets, *, weighted):
         S = Matrix.from_coo(rows, us, True, nrows=len(us), ncols=len(G))
         T = Matrix.from_coo(rows, vs, True, nrows=len(us), ncols=len(G))
         # Leave each source by its other edges. As it is at 0, no path comes back to use this one.
-        F = G._A[us, :].new(mask=~T.S)
-        yield from _least_sums(G._A, F, S, T, dtype) if weighted else _fewest_edges(G._A, F, S, T)
+        F = A[us, :].new(mask=~T.S)
+        yield from _least_sums(A, F, S, T, dtype) if weighted else _fewest_edges(A, F, S, T)
 
 
 def _fewest_edges(A, F, S, T):

@@ -3,7 +3,15 @@ from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring,
 
 from graphblas_algorithms import Graph
 
-from ._helpers import as_graph, as_undirected_graph, axb_options, check_argument
+from ._helpers import (
+    as_graph,
+    as_sparse,
+    as_undirected_graph,
+    axb_options,
+    check_argument,
+    new_sparse,
+    offdiag_as_stored,
+)
 from .cluster import edge_triangles
 
 __all__ = [
@@ -27,7 +35,7 @@ def _peel(G):
     """
     A = unary.one[np.int64](G.get_property("offdiag")).new()
     # The number of edges joining each pair: a directed degree counts edges out and in.
-    S = binary.plus(A | A.T).new() if G.is_directed() else A
+    S = new_sparse(binary.plus(A | A.T)) if G.is_directed() else as_sparse(A)
     n = S.nrows
     degrees = S.reduce_rowwise(monoid.plus).new().to_dense(fill_value=0)
     core = np.zeros(n, np.int64)
@@ -162,7 +170,7 @@ def k_truss(G: Graph, k) -> Graph:
     G = as_undirected_graph(G)
     # TODO: should we have an option to keep the output matrix the same size?
     # Ignore self-edges
-    A = S = G.get_property("offdiag")
+    A = S = offdiag_as_stored(G)
 
     if k < 3:
         # Most implementations consider k < 3 invalid,
@@ -212,7 +220,7 @@ def truss_number(G):
     G = as_undirected_graph(G)
     n = len(G)
     plus_pair = semiring.plus_pair[np.int64]
-    triangles = edge_triangles(G)  # of the edges that are left
+    triangles = as_sparse(edge_triangles(G))  # of the edges that are left
     k = 2
     numbers = []
     while triangles.nvals:
@@ -220,7 +228,7 @@ def truss_number(G):
         weak = select.valuele(triangles, k - 2).new()
         rows, cols, _ = weak.to_coo(values=False)
         numbers.append((rows, cols, np.full(rows.size, k)))
-        left = select.valuegt(triangles, k - 2).new()
+        left = new_sparse(select.valuegt(triangles, k - 2))
         # A triangle is lost with one weak edge or two, so count on each edge left the triangles
         # whose second edge is weak, and those whose third edge is weak but not the second.
         second = plus_pair(weak @ triangles).new(mask=left.S, **axb_options(left.S))

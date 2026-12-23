@@ -135,7 +135,7 @@ def transitive_closure(G, reflexive=False):
     G = to_graph(G, weight=PRESERVE)
     if reflexive not in {None, True, False}:
         raise NetworkXError("Incorrect value for the parameter `reflexive`")
-    R = algorithms.transitive_closure(G, reflexive=reflexive is True)
+    R = algorithms.transitive_closure(G, reflexive=reflexive is True)._A
     if reflexive is None:  # no self-loop but those `G` has
         R = select.offdiag(R).new(name=R.name)
     return _with_closure(G, R)
@@ -148,7 +148,7 @@ def transitive_closure_dag(G, topo_order=None):
     G = to_directed_graph(G, weight=PRESERVE)
     if not algorithms.is_acyclic(G):
         raise NetworkXUnfeasible("Graph contains a cycle.")
-    return _with_closure(G, algorithms.transitive_closure(G))
+    return _with_closure(G, algorithms.transitive_closure(G)._A)
 
 
 @not_implemented_for("undirected")
@@ -158,4 +158,4 @@ def transitive_reduction(G):
         R = algorithms.transitive_reduction(G)
     except algorithms.exceptions.Unbounded as e:
         raise NetworkXError("Directed Acyclic Graph required for transitive_reduction") from e
-    return type(G)(R, key_to_id=G._key_to_id)
+    return type(G)(R._A, weight=None, key_to_id=G._key_to_id)

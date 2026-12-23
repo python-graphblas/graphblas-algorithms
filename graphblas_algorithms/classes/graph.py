@@ -230,7 +230,6 @@ class Graph:
     vector_to_nodemap = _utils.vector_to_nodemap
     vector_to_set = _utils.vector_to_set
     _cacheit = _utils._cacheit
-    renumber_key_to_id = _utils.renumber_key_to_id
     subgraph_of = _utils.subgraph_of
     _relabeled = _utils._relabeled
 
