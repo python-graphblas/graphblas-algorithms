@@ -377,7 +377,8 @@ def all_pairs_lengths_and_paths(G, *, weighted=True, cutoff=None):
             if heights is not None:
                 lengths += heights[nodes] - heights[nodes[i]]
             ids, paths = _paths_from(some_names, i, lengths, parents, cutoff)
-            yield keys[row], (Vector.from_coo(nodes[ids], lengths[ids], size=n), paths)
+            lengths = Vector.from_coo(nodes[ids], lengths[ids], size=n, name="lengths")
+            yield keys[row], (lengths, paths)
 
 
 def _without_negative_weights(G):

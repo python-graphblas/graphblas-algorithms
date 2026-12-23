@@ -243,4 +243,10 @@ def descendants_at_distance(G, source, distance):
     G = as_graph(G)
     level, _ = walk(G, [node_id(G, source)], max_level=distance)
     ids, levels = level.to_coo()
-    return Vector.from_coo(ids[levels == distance], True, dtype=bool, size=level.size)
+    return Vector.from_coo(
+        ids[levels == distance],
+        True,
+        dtype=bool,
+        size=level.size,
+        name="descendants_at_distance",
+    )
