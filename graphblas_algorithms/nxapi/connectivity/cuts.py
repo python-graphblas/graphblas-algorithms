@@ -53,7 +53,7 @@ def _check_connected(G):
 
 def _edges(G, cut):
     rows, cols, _ = cut.to_coo(values=False)
-    return set(zip(G.list_to_keys(rows.tolist()), G.list_to_keys(cols.tolist()), strict=True))
+    return set(zip(G.list_to_keys(rows), G.list_to_keys(cols), strict=True))
 
 
 def _node_cut(G, s, t):
