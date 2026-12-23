@@ -2444,9 +2444,10 @@ way.</p>
 )
           –
           <div class="doc-md-description">
-            <p>Whether a neighbor counts as much as the weight of the edge to it, or 1. An infinite weight
-is more than all others together. With negative weights the labels might never settle, so
-ValueError is raised.</p>
+            <p>Whether a neighbor counts as much as the weight of the edge to it, or 1. If the weights
+differ a lot, as amounts of money do, each node follows its heaviest edge and the groups
+fall apart. An infinite weight is more than all others together. With negative weights the
+labels might never settle, so ValueError is raised.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -2991,7 +2992,7 @@ neighbor here, though not for its core number. Row <code>i</code> of the subgrap
 
         <p>The largest subgraph of an undirected graph with every edge in <code>k - 2</code> triangles or more.</p>
 <p>The triangles are those of the subgraph. It is a new Graph of the nodes that still have an edge,
-with their labels and the weights of <code>G</code>, and without self-loops. A <code>k</code> below 3 asks for no
+with their labels and the weights of <code>G</code>, and without self-loops. A <code>k</code> of 2 or less asks for no
 triangles. Row <code>i</code> of its matrix is node <code>list(result)[i]</code>, not row <code>i</code> of <code>G</code>.</p>
 
 

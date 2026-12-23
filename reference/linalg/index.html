@@ -1320,6 +1320,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.algebraicconnectivity.algebraic_connectivity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        algebraic_connectivity
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphblas_algorithms.linalg.bethehessianmatrix.bethe_hessian_matrix" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1346,6 +1357,17 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         directed_modularity_matrix
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.algebraicconnectivity.fiedler_vector" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        fiedler_vector
       </span>
     </span>
   </a>
@@ -1412,6 +1434,28 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         normalized_laplacian_spectrum
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.algebraicconnectivity.spectral_bisection" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        spectral_bisection
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.algebraicconnectivity.spectral_ordering" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        spectral_ordering
       </span>
     </span>
   </a>
@@ -1525,6 +1569,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.algebraicconnectivity.algebraic_connectivity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        algebraic_connectivity
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphblas_algorithms.linalg.bethehessianmatrix.bethe_hessian_matrix" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1551,6 +1606,17 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         directed_modularity_matrix
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.algebraicconnectivity.fiedler_vector" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        fiedler_vector
       </span>
     </span>
   </a>
@@ -1623,6 +1689,28 @@ NetworkX for the examples:<br />
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.algebraicconnectivity.spectral_bisection" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        spectral_bisection
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.algebraicconnectivity.spectral_ordering" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        spectral_ordering
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1654,6 +1742,8 @@ NetworkX for the examples:<br />
 <h1 id="graph-matrices">Graph matrices<a class="headerlink" href="#graph-matrices" title="Permanent link">&para;</a></h1>
 <p>The matrices are GraphBLAS ones, where the NetworkX functions of the same name return SciPy's or NumPy's. The
 spectra are NumPy arrays. All use the weights of the graph, if it has any, unless you say <code>weighted=False</code>.</p>
+<p><code>ga.fiedler_vector</code> and the functions that go with it cut a graph in two or put its nodes in an order. They
+never make a dense matrix of a large graph.</p>
 
 
 <div class="doc doc-object doc-function">
@@ -1761,6 +1851,31 @@ thousand nodes at most.</p>
 <div class="doc doc-object doc-function">
 
 
+<h3 id="graphblas_algorithms.linalg.algebraicconnectivity.algebraic_connectivity" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">algebraic_connectivity</span>
+
+
+<a href="#graphblas_algorithms.linalg.algebraicconnectivity.algebraic_connectivity" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">algebraic_connectivity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">normalized</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">0.0001</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">10000</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How well connected a graph is: the second smallest eigenvalue of its Laplacian.</p>
+<p>A float: 0 if the graph is not connected, and near 0 if few edges hold two large parts together.
+<code>ga.laplacian_spectrum(G)</code> has all eigenvalues, from a dense matrix.
+The arguments and the exceptions are those of <code>fiedler_vector</code>, but for <code>NoPath</code>. The value is
+far more exact than the vector.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/algebraicconnectivity.py#L19">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.algebraicconnectivity.algebraic_connectivity.html#networkx.linalg.algebraicconnectivity.algebraic_connectivity"><code>nx.algebraic_connectivity</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="graphblas_algorithms.linalg.bethehessianmatrix.bethe_hessian_matrix" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">bethe_hessian_matrix</span>
 
@@ -1827,6 +1942,161 @@ value, and EmptyGraphError is raised.</p>
     </div>
 
 </div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L43">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.modularitymatrix.directed_modularity_matrix.html#networkx.linalg.modularitymatrix.directed_modularity_matrix"><code>nx.directed_modularity_matrix</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.linalg.algebraicconnectivity.fiedler_vector" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">fiedler_vector</span>
+
+
+<a href="#graphblas_algorithms.linalg.algebraicconnectivity.fiedler_vector" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">fiedler_vector</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">normalized</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">0.0001</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">10000</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>A number for each node that changes little along the edges, to cut or order a graph by.</p>
+<p>It is the eigenvector for the second smallest eigenvalue of the graph's Laplacian. For more
+than one vector, and to draw a graph, see <code>spectral_embedding</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code><span title="graphblas_algorithms.classes.Graph">Graph</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>It must be connected and have at least two nodes. Self-loops are ignored.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Whether an edge counts as much as its weight, or 1. A weight is a strength here, not a
+length: larger for a stronger connection. The weights must be finite and not negative. An
+edge of weight 0 counts as none.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>normalized</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>False</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Whether to take the normalized Laplacian. A cut by it has parts with about as many edges,
+and by the plain one with about as many nodes. The plain one can put a few nodes at the end
+of a long path against all others.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>tol</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>, default:
+                  <code>0.0001</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>How exact the vector must be, relative to the eigenvalue. The default is enough to cut or
+order a graph.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>max_iter</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>, default:
+                  <code>10000</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The most products with the graph's matrix to take. It does not bound the time, as
+<code>spectral_embedding</code> says.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>seed</code></b>
+              (<code>(<a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a>, Generator or None)</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>
+          –
+          <div class="doc-md-description">
+            <p>Floats, whose squares add up to 1. The first is not above 0: the sign of the whole is
+arbitrary. Without <code>normalized</code> they add up to 0. If several vectors have the same
+eigenvalue, as for a square grid, it is any mix of them.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="graphblas_algorithms.algorithms.exceptions.PointlessConcept">PointlessConcept</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If the graph has fewer than two nodes.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+              <code>NoPath</code>
+            –
+          <div class="doc-md-description">
+            <p>If the graph is not connected.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If the eigenvalue is so far below the degrees, about 5e12 times, that rounding leaves less
+than three digits of it. Then some edges are too weak beside the others. With 30,000 edges
+at a node, 1e10 times is too much.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+              <code><span title="graphblas_algorithms.algorithms.exceptions.ConvergenceFailure">ConvergenceFailure</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If no answer is known to be right after <code>max_iter</code> products, or more would not help, and the
+graph has more than 2,000 nodes. Up to there, a dense matrix does. Its <code>result</code> is the
+vector so far, and its <code>hint</code> says what to do.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>The answer is checked, as that of <code>spectral_embedding</code>: except with a probability of about 1e-9,
+no eigenvalue but 0 is below 0.9 times the one of this vector.</p>
+<p><code>tol</code> bounds the error in the vector's equation, in which a node of high degree counts less if
+it is the plain one. What rounding leaves is allowed: 1e-14 times the greatest degree, and more
+if a node has thousands of edges.</p>
+<p>Nodes of very high degree do not make it slower. It takes many products if the eigenvalue is
+near 0 and the graph is large and wide: 3,000 for a grid of 300 by 300 nodes, and 9,000 for one
+of 1,000 by 1,000. See <code>spectral_embedding</code>.</p>
+</details>
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/algebraicconnectivity.py#L40">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.algebraicconnectivity.fiedler_vector.html#networkx.linalg.algebraicconnectivity.fiedler_vector"><code>nx.fiedler_vector</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1977,6 +2247,56 @@ for small graphs.</p>
     </div>
 
 </div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L45">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.normalized_laplacian_spectrum.html#networkx.linalg.spectrum.normalized_laplacian_spectrum"><code>nx.normalized_laplacian_spectrum</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.linalg.algebraicconnectivity.spectral_bisection" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">spectral_bisection</span>
+
+
+<a href="#graphblas_algorithms.linalg.algebraicconnectivity.spectral_bisection" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">spectral_bisection</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">normalized</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">0.0001</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">10000</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Two parts of the graph with few edges between them.</p>
+<p>A BOOL Vector: True for the nodes in one part, those for which <code>fiedler_vector</code> is not negative,
+and False for the others. So <code>ga.cut_size(G, part)</code> is the number of edges between them. The
+arguments and the exceptions are those of <code>fiedler_vector</code>, and the <code>result</code> of a
+ConvergenceFailure is that vector.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/algebraicconnectivity.py#L112">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.algebraicconnectivity.spectral_bisection.html#networkx.linalg.algebraicconnectivity.spectral_bisection"><code>nx.spectral_bisection</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.linalg.algebraicconnectivity.spectral_ordering" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">spectral_ordering</span>
+
+
+<a href="#graphblas_algorithms.linalg.algebraicconnectivity.spectral_ordering" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">spectral_ordering</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">normalized</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">0.0001</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">10000</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The nodes in an order in which most edges join nodes that are near each other.</p>
+<p>A list of their labels. The nodes of a component come one after the other, sorted by the
+component's <code>fiedler_vector</code>. The arguments and exceptions are the same but for these: the graph
+may have any number of nodes and components, and may be directed or a Matrix, in which case the
+weights of the two directions are added. A ConvergenceFailure has no <code>result</code>.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/algebraicconnectivity.py#L126">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.algebraicconnectivity.spectral_ordering.html#networkx.linalg.algebraicconnectivity.spectral_ordering"><code>nx.spectral_ordering</code></a></p>
 
 
 

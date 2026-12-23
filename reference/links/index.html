@@ -1316,6 +1316,17 @@ NetworkX for the examples:<br />
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.embedding.spectral_embedding" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        spectral_embedding
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1958,6 +1969,17 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         fast_random_projection
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.embedding.spectral_embedding" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        spectral_embedding
       </span>
     </span>
   </a>
@@ -2797,7 +2819,183 @@ CIKM 2019.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/embedding.py#L23">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/embedding.py#L27">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.embedding.spectral_embedding" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">spectral_embedding</span>
+
+
+<a href="#graphblas_algorithms.algorithms.embedding.spectral_embedding" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">spectral_embedding</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">0.0001</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">10000</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The <code>k</code> ways to give each node a number that change least along the edges.</p>
+<p>With two of them as coordinates, a drawing of the graph has short edges. Where the first is
+below 0 and where it is above are two parts of the graph with few edges between them. To find
+<code>g</code> groups, give <code>g - 1</code> of them to a method such as k-means. If you do not know <code>g</code>, take more
+and look at <code>values</code>: after the first <code>g - 1</code> they jump.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code><span title="graphblas_algorithms.classes.Graph">Graph</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>It must be connected.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>k</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>)
+          –
+          <div class="doc-md-description">
+            <p>At least 1, and less than the number of nodes. If it is more than a third of that number,
+all are computed from a dense matrix, which is for small graphs only.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1. A weight is a strength
+here, not a length: larger for a stronger connection. The weights must be finite and not
+negative. An edge of weight 0 counts as none. A self-loop counts in the degree of its node.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>tol</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>, default:
+                  <code>0.0001</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>How exact a vector must be: the error in its equation (see Notes), relative to its value.
+What rounding leaves is allowed: 1e-14, and more if a node has thousands of edges.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>max_iter</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>, default:
+                  <code>10000</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The most products with the graph's matrix to take. It does not bound the time: one product
+may be by 128 vectors at once, and to solve equations instead takes up to 10,000 steps of
+its own. So a large and hard graph can take minutes before this raises. A larger <code>tol</code>
+often answers sooner.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>seed</code></b>
+              (<code>(<a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a>, Generator or None)</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+<b><code>values</code></b> (              <code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>
+)          –
+          <div class="doc-md-description">
+            <p>How much each vector changes along the edges, the least first. It is above 0, which would be
+not at all, and at most 2. If it is near 0, few edges join two parts of the graph.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+<b><code>vectors</code></b> (              <code><a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a></code>
+)          –
+          <div class="doc-md-description">
+            <p>A row for each node and a column for each vector, as floats. With each node counted as often
+as its degree, the mean of a column is 0 and the mean of its squares is 1.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code>NoPath</code>
+            –
+          <div class="doc-md-description">
+            <p>If the graph is not connected. Embed each part by itself.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If the first value is below about 2e-13, of which rounding leaves less than three digits.
+Then some edges are so weak beside the others that parts of the graph are all but separate.
+With 30,000 edges at a node, the limit is about 1e-10.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+              <code><span title="graphblas_algorithms.algorithms.exceptions.ConvergenceFailure">ConvergenceFailure</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If no answer is known to be right after <code>max_iter</code> products, or more would not help, and the
+graph has more than 2,000 nodes. Up to there, a dense matrix does. Its <code>result</code> has the
+values and the vectors so far, which can be far off, and its <code>hint</code> says what to do.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>A vector <code>y</code> solves <code>(D - A) @ y = value * D @ y</code>, where <code>D</code> has the degrees of the nodes on its
+diagonal. In other words, it is an eigenvector of the normalized Laplacian, each entry divided
+by the square root of the node's degree. The one with the value 0, which is the same number for
+all nodes, is left out.</p>
+<p>Solvers of such problems can miss a vector and not know it, above all one of two with the same
+value, as a square grid has. So the answer is checked: except with a probability of about 1e-9,
+there is no other vector whose value is below 0.9 times the last.</p>
+<p>The sign of a vector is arbitrary. If several have the same value, any mix of them is as good,
+and <code>seed</code> decides which are returned. If the values are only close, <code>tol</code> may leave some mix.</p>
+<p>The number of products grows as one over the square root of the values. It is some hundreds for
+most networks in which a few steps lead anywhere, 3,000 for a grid of 300 by 300 nodes and 9,000
+for one of 1,000 by 1,000. Small graphs, and long and thin ones, take few: if it is less work,
+equations are solved instead, with factors of the matrix.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>Two groups of three friends, with one friendship between them. The rows of <code>vectors</code> are in the
+order of the nodes. Which side is below 0 is arbitrary, so compare with a node:</p>
+    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">one</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">]</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">other</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">,</span> <span class="s2">"fay"</span><span class="p">,</span> <span class="s2">"fay"</span><span class="p">]</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">friends</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">one</span><span class="p">,</span> <span class="n">other</span><span class="p">)</span>
+</span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">values</span><span class="p">,</span> <span class="n">vectors</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">spectral_embedding</span><span class="p">(</span><span class="n">friends</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+</span><span id="__span-0-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">vectors</span><span class="o">.</span><span class="n">to_dense</span><span class="p">()</span><span class="o">.</span><span class="n">T</span>  <span class="c1"># to draw the graph</span>
+</span><span id="__span-0-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">where</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">friends</span><span class="p">,</span> <span class="n">x</span><span class="o">.</span><span class="n">tolist</span><span class="p">()))</span>
+</span><span id="__span-0-8"><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">friends</span> <span class="k">if</span> <span class="n">where</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">*</span> <span class="n">where</span><span class="p">[</span><span class="s2">"ann"</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-0-9"><span class="go">['ann', 'bob', 'cat']</span>
+</span></code></pre></div>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/embedding.py#L150">Source</a></p>
 <h2 id="link-prediction">Link prediction<a class="headerlink" href="#link-prediction" title="Permanent link">&para;</a></h2>
 
 

@@ -1593,8 +1593,9 @@ the kind of table that <code>expression.corr()</code> makes if <code>expression<
 <p>Other measures may add less than you expect. Within a module, <code>ga.pagerank(G)</code> puts the genes in nearly the same
 order as the strength, and each module gets a share by its number of genes. <code>ga.eigenvector_centrality(G)</code> finds
 the middle of the most strongly linked module, and genes of other modules get almost 0. It also takes correlations
-with their signs. <code>ga.pagerank</code>, <code>ga.modularity</code> and others that read a weight as a share of a sum raise a
-<code>ValueError</code> if one is negative.</p>
+with their signs, and so does <code>ga.clustering(G, weighted=True)</code>, where a triangle with one negative link counts as
+negative. <code>ga.pagerank</code>, <code>ga.modularity</code> and others that read a weight as a share of a sum raise a <code>ValueError</code> if a
+weight is negative.</p>
 <h2 id="modules">Modules<a class="headerlink" href="#modules" title="Permanent link">&para;</a></h2>
 <p>Do not look for groups in the graph of all correlations: everything is linked to everything, and
 <code>ga.label_propagation</code> can find one group. Keep the strongest links of each gene: ten or so, or two in this small
@@ -1633,7 +1634,7 @@ same genes:</p>
 </span></code></pre></div>
 <p><code>G.to_edges()</code> lists all links, for a file that another program can read.</p>
 <p>For shortest paths, a strong link must be a short one. Take <code>1 - |r|</code>:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">far</span> <span class="o">=</span> <span class="n">G</span><span class="o">.</span><span class="n">with_matrix</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">G</span><span class="o">.</span><span class="n">matrix</span><span class="p">)</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">far</span> <span class="o">=</span> <span class="n">G</span><span class="o">.</span><span class="n">with_matrix</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="nb">abs</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">matrix</span><span class="p">))</span>
 </span><span id="__span-5-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">far</span><span class="p">,</span> <span class="s2">"RPL3"</span><span class="p">,</span> <span class="s2">"CCNB1"</span><span class="p">)</span>
 </span><span id="__span-5-3"><span class="go">['RPL3', 'PLK1', 'CDK1', 'CCNB1']</span>
 </span></code></pre></div>

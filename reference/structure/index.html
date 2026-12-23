@@ -5762,7 +5762,7 @@ once.</p>
           –
           <div class="doc-md-description">
             <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer
-link, pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+link, pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
           </div>
         </li>
     </ul>

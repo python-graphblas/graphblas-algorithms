@@ -1558,18 +1558,18 @@ NetworkX for the examples:<br />
 <a href="#what-can-break-your-code">What can break your code</a> before you upgrade. If you are new, the first section
 is a short tour, and <a href="../#next">the guides</a> show how to start.</p>
 <h2 id="what-you-can-do-now">What you can do now<a class="headerlink" href="#what-you-can-do-now" title="Permanent link">&para;</a></h2>
-<p><strong>Run most of NetworkX's common algorithms.</strong> The backend had 81 functions and has more than 300. New are shortest
-paths with Dijkstra's names, A*, eccentricity and diameter; closeness, betweenness and other centralities; components,
-bridges, searches, cycles and topological sorting; maximum flows and connectivity; communities, k-cores, spanning trees,
-matchings and colorings; bipartite graphs, link prediction, assortativity and more. <a href="../algorithms/">Algorithms</a> lists them
-all, with what each does not support.</p>
+<p><strong>Run most of NetworkX's common algorithms.</strong> The backend had 81 functions and has more than 300. New are shortest paths
+with Dijkstra's names, A*, eccentricity and diameter; closeness, betweenness and other centralities; components,
+bridges, searches, cycles and topological sorting; maximum flows and connectivity; the Fiedler vector; communities,
+k-cores, spanning trees, matchings and colorings; bipartite graphs, link prediction, assortativity and more.
+<a href="../algorithms/">Algorithms</a> lists them all, with what each does not support.</p>
 <p><strong>Leave <code>nx.Graph</code> out.</strong> <a href="../make-a-graph/">Make a graph</a> from a table, arrays or a matrix, with names if you have them.
 Read it as you would one of NetworkX's, with <code>G.edges</code>, <code>G.degree</code> or <code>G["ann"]</code>. To change it,
 <a href="../change/">make a new graph of it</a>.</p>
 <p><strong>Ask what NetworkX cannot answer.</strong> The library has functions of its own: PageRank around many seeds at once,
 the nodes most similar to each node, communities as a vector of labels, the graph between groups of nodes,
 effective resistance, how many small subgraphs of each kind a node is in, pairs of nodes along the heaviest edges,
-and more. See <a href="../reference/#only-in-the-library">Only in the library</a>.</p>
+coordinates to draw or group the nodes by, and more. See <a href="../reference/#only-in-the-library">Only in the library</a>.</p>
 <p><strong>Decide how much memory a call may take,</strong> with <code>chunksize="256 MiB"</code>, in betweenness centrality and other
 functions that search from every node.</p>
 <p><strong>Share a graph between threads.</strong> They can all call algorithms on it at the same time.
@@ -1808,15 +1808,17 @@ needs a <code>ga.DiGraph</code>:</p>
 <td><code>PointlessConcept</code> in <code>graphblas_algorithms.algorithms.exceptions</code></td>
 </tr>
 <tr>
-<td><code>graphblas_algorithms.utils</code>, which had <code>not_implemented_for</code></td>
-<td>Gone. NetworkX has one in <code>networkx.utils</code></td>
+<td><code>graphblas_algorithms.utils</code>, and helpers in <code>graphblas_algorithms.nxapi</code>: <code>to_graph</code>, <code>not_implemented_for</code></td>
+<td>Gone. Use <code>Graph.from_networkx</code>, <code>networkx.utils.not_implemented_for</code></td>
 </tr>
 </tbody>
 </table>
 <p>These have the same name and do something else:</p>
 <ul>
 <li>NetworkX's functions return a <code>dict</code> or a <code>set</code> of nodes. It was a <code>NodeMap</code> or a <code>NodeSet</code>, which had a
-  <code>.vector</code>. To get the vector, call the library's function.</li>
+  <code>.vector</code>. To get the vector, call the library's function. Pickled ones do not load any more. Pickled graphs do,
+  but an old <code>ga.Graph</code> is not checked for symmetry.</li>
+<li><code>G.id_to_key</code> is a list or a range, so it has no <code>.items()</code> or <code>.get()</code>. It was a <code>dict</code>.</li>
 <li><code>ga.Graph.from_networkx(G)</code> reads the edge attribute <code>"weight"</code>. It left the weights out unless you named
   them, and then <code>ga.pagerank</code> ignored them. To leave them out, give <code>weight=None</code>. It warns you if the edges
   have no <code>"weight"</code> but other numbers.</li>
@@ -1858,8 +1860,9 @@ needs a <code>ga.DiGraph</code>:</p>
   multigraph, which one matrix cannot hold, was read as if it had one edge between two nodes. Now NetworkX
   runs the call, or it raises <code>NotImplementedError</code> if you named the backend. <code>nx.k_truss</code> refuses a graph with
   self-loops, as NetworkX does.</li>
-<li><strong>With NetworkX 3.6, <code>nx.reverse(G, backend="graphblas")</code> refuses a graph with weights.</strong> 2023.10.0
-  returned it without them. Leave out <code>backend=</code>, or use NetworkX 3.7.</li>
+<li><strong><code>nx.bethe_hessian_matrix(G, backend="graphblas")</code> refuses an <code>nx.Graph</code> with weights,</strong> and so does <code>nx.reverse</code>
+  with NetworkX 3.6. 2023.10.0 answered without the weights. Leave out <code>backend=</code>, or pass a
+  <a href="../make-a-graph/">graph of the library</a>.</li>
 </ul>
 <h3 id="answers-that-were-wrong">Answers that were wrong<a class="headerlink" href="#answers-that-were-wrong" title="Permanent link">&para;</a></h3>
 <p>If you have kept results, these may differ now:</p>
@@ -1869,6 +1872,7 @@ needs a <code>ga.DiGraph</code>:</p>
   <code>average_clustering</code> of a directed graph;</li>
 <li><strong>with a complemented mask:</strong> <code>generalized_degree</code> with a mask such as <code>~v.S</code>, which answered for the nodes
   in <code>v</code>;</li>
+<li><strong>for one node:</strong> <code>nx.generalized_degree(G, node)</code>, whose keys were nodes and not numbers of triangles;</li>
 <li><strong>with nodes that no edge leads to:</strong> <code>katz_centrality</code> and <code>generalized_degree</code>, which left them out;</li>
 <li><strong>where there is no path between two nodes:</strong> <code>floyd_warshall</code>, which left the pair out;</li>
 <li><strong>on undirected graphs:</strong> <code>inter_community_edges</code> and <code>intra_community_edges</code>, which were twice too large, and

@@ -1644,7 +1644,7 @@ these look for the weakest place in the whole graph. <code>ga.minimum_edge_cut</
 </span><span id="__span-5-4"><span class="go">{'cat'}</span>
 </span></code></pre></div>
 <h2 id="fractions">Fractions<a class="headerlink" href="#fractions" title="Permanent link">&para;</a></h2>
-<p>A capacity must be an integer, or <code>np.inf</code> for no limit. For liters like 2.5, multiply all of them first, and
+<p>A capacity must be a whole number, or <code>np.inf</code> for no limit. For liters like 2.5, multiply all of them first, and
 divide the answer by as much:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-6-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">fine</span> <span class="o">=</span> <span class="n">pipes</span><span class="o">.</span><span class="n">with_matrix</span><span class="p">(</span><span class="n">gb</span><span class="o">.</span><span class="n">unary</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">1000</span> <span class="o">*</span> <span class="n">pipes</span><span class="o">.</span><span class="n">matrix</span><span class="p">))</span>
 </span><span id="__span-6-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">maximum_flow</span><span class="p">(</span><span class="n">fine</span><span class="p">,</span> <span class="s2">"spring"</span><span class="p">,</span> <span class="s2">"town"</span><span class="p">)</span><span class="o">.</span><span class="n">value</span> <span class="o">/</span> <span class="mi">1000</span>

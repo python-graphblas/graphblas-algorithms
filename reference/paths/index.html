@@ -2748,7 +2748,7 @@ NetworkX for the examples:<br />
 <p>The nodes come in their order in a connected graph, and else may come by component.</p>
 <p>This is for small graphs. For some nodes of a large one, call <code>lengths_and_paths</code> for each.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -2798,7 +2798,7 @@ each.</p>
 <p>No path has a node twice, which matters only where edges of weight 0 make a cycle. Raises NoPath
 if there is no path.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -2823,7 +2823,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 <p>Raises NoPath, before any length is found, unless every node reaches every node.</p>
 <p>This is for small graphs, as it searches from every node.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -2874,7 +2874,7 @@ whatever the value; only False leaves a node out.</p>
           –
           <div class="doc-md-description">
             <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer
-link, pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+link, pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -2962,7 +2962,7 @@ Other negative weights are fine.</p>
 <p>This is <code>distance_from</code> with every edge turned round, and the arguments, the result and the
 errors are the same.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -3031,7 +3031,7 @@ large graph.</p>
           –
           <div class="doc-md-description">
             <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer
-link, pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+link, pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -3116,7 +3116,7 @@ row number of the node before <code>v</code> on a shortest path from <code>u</co
 the one for <code>u</code> and <code>u</code> is <code>u</code> itself if there is a self-loop, and missing otherwise.</p>
 <p>This is for small graphs, as both have an entry for every pair of nodes.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -3161,7 +3161,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
         <p><code>(lengths, paths)</code> from the nearest of <code>sources</code>: a Vector, and a dict of lists of nodes.</p>
 <p>They are for each node that a path no longer than <code>cutoff</code> reaches, and for the sources.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -3213,8 +3213,8 @@ leaves a node out.</p>
           –
           <div class="doc-md-description">
             <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer
-link, pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations. With negative
-weights, another source can be the nearest to a source.</p>
+link, pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations. With
+negative weights, another source can be the nearest to a source.</p>
           </div>
         </li>
     </ul>
@@ -3315,7 +3315,7 @@ NaN or inf are not used.</p>
 <p>The predecessors of a node are all the nodes before it on a shortest path from <code>source</code>. With
 edges of weight 0 they can go round in a cycle. <code>cutoff</code> is the greatest length to give.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -3339,7 +3339,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
         <p>A shortest path from <code>source</code> to <code>target</code>, both labels, as a list of labels.</p>
 <p>Without a path it raises NoPath. The other errors are as for <code>distance_from</code>.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 <p><code>heuristic(node, target)</code>, if given, estimates how long the path from a node to <code>target</code> is, and
 nodes that seem nearer to it are searched first (A*). That can save time in a large graph if the
 two are not far apart. If it is ever more than the length, the path may not be the shortest.</p>
@@ -3378,7 +3378,7 @@ two are not far apart. If it is ever more than the length, the path may not be t
         <p>How long a shortest path from <code>source</code> to <code>target</code> is, as a number. Both are labels.</p>
 <p>Without a path it raises NoPath. The other errors are as for <code>distance_from</code>.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -3404,7 +3404,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 <p>There can be too many to list. On a grid whose edges are equally long, a node 20 steps away can
 have 184,756 of them.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -3477,7 +3477,7 @@ backward.</p>
 directed graph it is the greater of two: to a node farthest from <code>source</code>, and from one farthest
 to it. So it takes two searches, or four. Raises as <code>eccentricity</code> does.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -3502,7 +3502,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 <p><code>G.vector_to_dict</code> gives the result by label. This can take a search from every node, as
 <code>diameter</code> can, and is then for small graphs.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -3528,7 +3528,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 search from every node if the graph is directed, or if its nodes are much alike, as in a random
 graph, and is then for small graphs. <code>approximate_diameter</code> takes two searches, or four.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -3555,7 +3555,7 @@ the result by label. Raises NoPath when one of the nodes does not reach every no
 Unbounded on a negative cycle.</p>
 <p>This is for small graphs, or for few <code>nodes</code>, as it searches from each.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -3580,7 +3580,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 <p>Infinite when there is no such length, NaN for a graph of fewer than two nodes.</p>
 <p>This is for small graphs, as it searches from every node.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -3605,7 +3605,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 <p><code>G.vector_to_dict</code> gives the result by label. This can take a search from every node, as
 <code>diameter</code> can, and is then for small graphs.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -3629,7 +3629,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
         <p>The least eccentricity.</p>
 <p>This can take a search from every node, as <code>diameter</code> can, and is then for small graphs.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -4209,7 +4209,7 @@ pair, and a graph with long paths far more: a road-like grid of a million nodes 
 graph a path follows the edges, so the two orders of a pair can have different lengths.</p>
 <p>This is for small graphs, as it searches from every node.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -4258,7 +4258,7 @@ lengths count edges; weights are not used.</p>
 <p>Degrees as for <code>schultz_index</code>. Infinite unless the graph is connected.</p>
 <p>This is for small graphs, as it searches from every node.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -4283,7 +4283,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 <p>Infinite unless the graph is connected.</p>
 <p>This is for small graphs, as it searches from every node.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -4309,7 +4309,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 counts it. Infinite unless the graph is connected.</p>
 <p>This is for small graphs, as it searches from every node.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -4335,7 +4335,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 integer sum, and OverflowError is raised rather than let it wrap at 2**63.</p>
 <p>This is for small graphs, as it searches from every node.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
-pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
+pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
@@ -4414,7 +4414,7 @@ of the graph, not on the number of ways into its dead ends.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/simple_paths.py#L49">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.simple_paths.all_simple_paths.html#networkx.algorithms.simple_paths.all_simple_paths"><code>nx.all_simple_paths</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/simple_paths.py#L37">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.simple_paths.all_simple_paths.html#networkx.algorithms.simple_paths.all_simple_paths"><code>nx.all_simple_paths</code></a></p>
 
 
 <div class="doc doc-object doc-function">

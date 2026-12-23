@@ -1661,9 +1661,9 @@ between them, and how often they write to each other:</p>
 </span></code></pre></div>
 <p>Here each friendship counts the same. With <code>weighted=True</code> it counts as much as its weight. <strong>Do not say so if the
 weights differ a lot, as amounts of money do.</strong> Each node then follows its heaviest edge, and the groups fall apart
-without a warning: of 2,000 made-up customers in 20 groups, the amounts gave some 500 groups. No weights gave the 20.
-So did logarithms with <code>weighted=True</code>, where <code>least</code> is the least amount:
-<code>friends.with_matrix(gb.unary.log1p(friends.matrix / least))</code>.</p>
+without a warning: of 2,000 made-up customers in 20 groups, the amounts gave some 500 groups. No weights gave the 20,
+and so did <code>weighted=True</code> with <code>gb.unary.log1p(friends.matrix / least)</code> as the weights, where <code>least</code> is the least
+amount.</p>
 <p>The number is the row of one of the nodes, so <code>friends.vector_to_dict(labels, values_are_keys=True)</code> names each
 group after a node in it.</p>
 <p>Modularity says how good the groups are, and 0 is no better than chance. It counts the weights unless you say
