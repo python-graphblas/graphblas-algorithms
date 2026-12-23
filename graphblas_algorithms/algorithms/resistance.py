@@ -3,6 +3,7 @@ from math import inf
 import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, unary
 from graphblas.semiring import plus_times
+from scipy.linalg import lapack
 from scipy.sparse import csc_array
 from scipy.sparse.linalg import splu
 
@@ -12,6 +13,8 @@ from .components import _labels
 from .exceptions import ConvergenceFailure
 
 __all__ = ["all_pairs_effective_resistance", "effective_resistance"]
+
+_ROWS = 512  # of a dense matrix, to work on at a time
 
 
 def effective_resistance(G, u, v, *, weighted=True, conductance=False, tol=1e-6, max_iter=10_000):
@@ -82,7 +85,7 @@ def effective_resistance(G, u, v, *, weighted=True, conductance=False, tol=1e-6,
 def all_pairs_effective_resistance(G, *, weighted=True, conductance=False):
     """The `effective_resistance` between every two nodes of a small graph.
 
-    It inverts a dense matrix, so 10,000 nodes take gigabytes, and time grows with their cube. One
+    It inverts a dense matrix, so 10,000 nodes take a gigabyte, and time grows with their cube. One
     node against all the others would cost as much, so take a row of the result for that.
 
     Parameters
@@ -99,32 +102,27 @@ def all_pairs_effective_resistance(G, *, weighted=True, conductance=False):
     Matrix
         Floats, symmetric, with 0 on the diagonal and no entry where no path joins two nodes.
 
-    Notes
-    -----
-    Rounding grows with how much the weights differ, and with the number of nodes. If the weights
-    span six orders of magnitude, the relative error can be 1e-7 for tens of nodes and 1e-4 for
-    thousands; if they span ten, 1e-2 and 0.3.
+    Raises
+    ------
+    ValueError
+        If a weight is not positive and finite, or if the weights differ by so many orders of
+        magnitude that rounding would leave fewer than three digits.
     """
     G = as_undirected_graph(G)
-    L, _ = _laplacian(_conductances(G, weighted, conductance))
+    C = _conductances(G, weighted, conductance)
     label = _labels.component_labels(G._A)
+    M = _potentials(C, label)
+    diagonal = M.diagonal().copy()
+    for start in range(0, len(M), _ROWS):
+        rows = slice(start, start + _ROWS)
+        M[rows] *= -2
+        M[rows] += np.add.outer(diagonal[rows], diagonal)
+    name = "all_pairs_effective_resistance"
+    R = Matrix.ss.import_fullr(values=M, take_ownership=True, name=name)
     together = label[:, None] == label
-    M = L.to_dense(0.0)
-    # `L` has no inverse, as it takes a constant on a component to 0. Adding one number to each
-    # entry of a component's block gives it one, and cancels out below. For the least rounding the
-    # number is as large as the entries of `L`.
-    size = np.bincount(label)[label]
-    mean = np.bincount(label, M.diagonal() / size)[label]
-    M += together * np.where(mean > 0, mean, 1) / size
-    P = np.linalg.inv(M)
-    d = P.diagonal()
-    R = np.add.outer(d, d, out=M)
-    R -= P
-    R -= P.T
-    np.fill_diagonal(R, 0)
-    return Matrix.from_dense(R).dup(
-        mask=Matrix.from_dense(together).V, name="all_pairs_effective_resistance"
-    )
+    if together.all():
+        return R
+    return R.dup(mask=Matrix.from_dense(together).V, name=name)
 
 
 def _conductances(G, weighted, conductance):
@@ -145,6 +143,52 @@ def _laplacian(C):
     L = unary.ainv(C).new()
     L(binary.plus) << degrees.diag()
     return L, unary.minv(degrees).new()
+
+
+def _potentials(C, label=None):
+    """A dense array: at `[i, j]`, the potential of `i` if 1 enters at `j` and leaves at the ground.
+
+    The ground is a node of the same component, whose potential is 0. Without the rows and columns
+    of these nodes the Laplacian has an inverse, and this is it. `label` has a number for each
+    node's component, None if there is only one. Between two components the entries are 0.
+    """
+    n = C.nrows
+    degrees = C.reduce_rowwise(monoid.plus).new().to_dense(0.0)
+    if np.isinf(degrees).any():
+        raise ValueError("The strengths of a node's edges add up to more than a float can hold")
+    rows, cols, values = C.to_coo()
+    M = np.zeros((n, n))
+    M[rows, cols] = -values
+    np.fill_diagonal(M, degrees)
+    if n < 2:
+        return M
+    if label is None:
+        label = np.zeros(n, int)
+    # The node with the largest degree in each component, for the least rounding
+    order = np.lexsort((-degrees, label))
+    ground = order[np.diff(label[order], prepend=-1) != 0]
+    M[ground] = M[:, ground] = 0
+    # As large as the others, for the check below; a node with no edges has only itself
+    M[ground, ground] = np.where(degrees[ground] > 0, degrees[ground], 1)
+    # In place, so that this is the only array of its size. LAPACK has the rows as columns, and
+    # leaves one half of the symmetric result, above the diagonal here.
+    MT, failed = lapack.dpotrf(M.T, lower=True, clean=False, overwrite_a=True)
+    if not failed:
+        MT, failed = lapack.dpotri(MT, lower=True, overwrite_c=True)
+    M[:] = MT.T  # no work if it was in place
+    # A diagonal entry is at least 1 over the degree. Where it is `x` times that, `x` times the
+    # rounding error of a float is about the relative error, or some ten times more.
+    if failed or (M.diagonal() * degrees).max() * np.finfo(float).eps > 1e-3:
+        raise ValueError(
+            "The weights differ by so many orders of magnitude that rounding leaves no answer"
+        )
+    M[ground, ground] = 0
+    for start in range(0, n, _ROWS):
+        stop = start + _ROWS
+        M[stop:, start:stop] = M[start:stop, stop:].T
+        block = M[start:stop, start:stop]
+        block[:] = np.triu(block) + np.triu(block, 1).T
+    return M
 
 
 def _routing_energy(G, C, roots):

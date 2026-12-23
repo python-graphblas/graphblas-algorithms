@@ -1,7 +1,7 @@
 from math import floor, isfinite
 
 from graphblas_algorithms import algorithms, generators
-from graphblas_algorithms.classes._utils import PRESERVE
+from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.generators.ego import _subgraph_near
 

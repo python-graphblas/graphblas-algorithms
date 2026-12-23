@@ -9,8 +9,9 @@ from graphblas.core.utils import output_type
 from scipy.sparse import csr_array
 
 from graphblas_algorithms import DiGraph, Graph
+from graphblas_algorithms.classes._labels import check_pairs, has_label
 from graphblas_algorithms.classes._properties import as_sparse, check_real, new_sparse  # noqa: F401
-from graphblas_algorithms.classes._utils import check_pairs, drop_unrequested_values, has_label
+from graphblas_algorithms.classes._values import drop_unrequested_values
 
 from .exceptions import ConvergenceFailure, NoPath
 

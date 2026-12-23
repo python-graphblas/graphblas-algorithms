@@ -1,7 +1,7 @@
 import numpy as np
 from graphblas import dtypes
 
-from graphblas_algorithms.classes._utils import check_fits, drop_unrequested_values
+from graphblas_algorithms.classes._values import check_fits, drop_unrequested_values
 
 from .._bfs import walk, walk_each
 from .._helpers import as_graph, check_real
