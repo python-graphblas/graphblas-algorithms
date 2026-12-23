@@ -86,6 +86,10 @@ def test_only_a_part_of_the_graph_is_searched(cls, monkeypatch):
     del sizes[:]
     ga.distances(G, CORNER, CORNER, cutoff=2)  # which ends the search sooner
     assert sizes == [len(G)]
+    del sizes[:]
+    star = cls.from_coo(np.zeros(29, int), np.arange(1, 30), np.arange(1.0, 30))
+    ga.distances(star, range(9), range(9))  # a few steps lead everywhere
+    assert sizes == [30]
 
 
 def test_names():

@@ -65,6 +65,7 @@ def test_it_does_not_take_as_many_rounds_as_nodes(monkeypatch):
 def test_a_negative_self_loop_is_named(func):
     for cls in (ga.Graph, ga.DiGraph):
         G = cls.from_edges("abb", "bba", [1, -1, 1], dup_op=None if cls is ga.DiGraph else "first")
+        assert ga.negative_edge_cycle(G)
         with pytest.raises(Unbounded, match="'b' has a negative edge to itself"):
             func(G)
 
