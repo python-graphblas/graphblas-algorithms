@@ -311,6 +311,7 @@ _functions = (
     "overlapping_modularity",
     "pagerank",
     "partition_quality",
+    "percolation_centrality",
     "periphery",
     "power",
     "predecessor",
@@ -402,6 +403,9 @@ _extra_parameters = {
         "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
     },
     "edge_betweenness_centrality_subset": {
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
+    },
+    "percolation_centrality": {
         "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
     },
     "square_clustering": {
@@ -545,6 +549,7 @@ _additional_docs = {
     "node_disjoint_paths": "``auxiliary`` and ``residual`` are not supported.\n\nAmong several sets of paths, the one returned may differ from NetworkX's.",
     "number_of_walks": "The call needs up to 110 bytes for each pair of nodes, or 11 GB for 10,000 nodes. ``graphblas_algorithms.number_of_walks`` returns a matrix instead.",
     "overlap_weighted_projected_graph": "NetworkX graphs with node data are not supported.",
+    "percolation_centrality": "With ``weight``, every cycle needs a positive total weight, so an undirected graph needs positive weights.\n\nWith negative weights, values may differ from NetworkX's.",
     "predecessor": "The predecessors of a node may be in a different order from NetworkX's.",
     "prim_mst_edges": "Directed graphs are not supported.\n\nWith ``data``, edge data must be one numeric attribute, present on every edge.\n\nAmong several minimum spanning trees, the one returned may differ from NetworkX's.\n\nResults may be in a different order from NetworkX's.",
     "projected_graph": "``multigraph=True`` is not supported.",

@@ -8,7 +8,7 @@ from graphblas.core.matrix import TransposedMatrix
 from graphblas.core.utils import output_type
 from graphblas.semiring import any_pair, plus_pair, plus_second, plus_times
 
-from ..classes._utils import IdLabels, ids_of
+from ..classes._labels import IdLabels, ids_of
 from ._chunks import split_by_cost
 from ._helpers import as_graph, check_real
 

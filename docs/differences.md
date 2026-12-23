@@ -110,12 +110,19 @@ nan
 That is also the answer of a plain call if `backend_priority` chooses this backend. A NaN does not send the call
 back to NetworkX.
 
+Functions that pick edges by weight raise `ValueError` for a NaN: spanning trees, as in NetworkX, unless you say
+`ignore_nan=True`, and `nx.approximation.steiner_tree`, where NetworkX raises only with one of its methods. The
+library's `ga.steiner_tree` leaves the edge out, as paths do.
+
 An edge of infinite weight makes every path through it infinitely long, as in NetworkX. Betweenness
 centrality does not count such paths, and NetworkX does.
 
 PageRank, HITS, and eigenvector and Katz centrality do not converge if a weight is NaN or infinite, and
 raise `PowerIterationFailedConvergence`. NetworkX's PageRank passes over an infinite weight. Sums such as
 `nx.cut_size` and `nx.volume` come out as NaN or infinite in both.
+
+`nx.number_of_spanning_trees` raises `ValueError` for a weight that is NaN or infinite, where NetworkX's
+answer can be NaN, infinite or even 0. A plain call on a NetworkX graph still gives NetworkX's answer.
 
 ## Graphs that keep their data
 

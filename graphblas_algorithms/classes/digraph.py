@@ -2,9 +2,9 @@ from graphblas import binary, dtypes, monoid, select
 
 import graphblas_algorithms as ga
 
-from . import _utils
 from ._adjacency import Adjacency
-from ._utils import import_networkx
+from ._networkx import convert_networkx, import_networkx
+from ._values import drop_unrequested_values
 from .graph import Graph, _from_networkx, _set_by_a_view
 
 
@@ -18,8 +18,8 @@ def to_graph(G, weight=None, dtype=None, node_attrs=()):
             text = "Expected a graph; got {}. Pass a Matrix as ga.Graph or ga.DiGraph"
             raise TypeError(text.format(type(G).__name__))
         cls = DiGraph if G.is_directed() else Graph
-        return _utils.convert_networkx(cls, G, weight, dtype, node_attrs)
-    G = _utils.drop_unrequested_values(G, weight)
+        return convert_networkx(cls, G, weight, dtype, node_attrs)
+    G = drop_unrequested_values(G, weight)
     if (
         dtype is not None
         and G._A.dtype.np_type.kind == "c"

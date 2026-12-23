@@ -76,14 +76,14 @@ SuiteSparse uses all the threads OpenMP gives it, and fewer for small work. To l
 
 Threads may share a graph and call algorithms on it at the same time. A Matrix or Vector, whether your own or
 the result of a function in `ga`, is not safe that way until you have called its `wait()`, since SuiteSparse
-finishes some work when it is first read. Do not change a graph's Matrix while another thread uses the graph. `with nx.config(...)` changes the settings of every thread, so set
-them once at the start, or pass `backend=`.
+finishes some work when it is first read. Do not change a graph's Matrix while another thread uses the graph.
+`with nx.config(...)` changes the settings of every thread, so set them once at the start, or pass `backend=`.
 
 If you run several processes at once, limit each one. Otherwise they compete for the same cores.
 
 On macOS, conda-forge's OpenBLAS 0.3.31 to 0.3.33 gives wrong numbers, without an error, when several
-Python threads call `np.linalg.inv` or `np.linalg.solve` at once. `ga.all_pairs_effective_resistance` and
-`nx.resistance_distance` do so, and other dense algebra that runs beside them can go wrong too.
+Python threads call `np.linalg.inv` or `np.linalg.solve` at once. Dense algebra that runs beside them can go
+wrong too, such as `ga.all_pairs_effective_resistance` and `ga.current_flow_closeness_centrality`.
 `conda list openblas` shows your version; 0.3.34 is right. If you cannot upgrade, set `OMP_NUM_THREADS=1`
 before Python starts (`OPENBLAS_NUM_THREADS=1` does not help), then raise `gb.ss.config["nthreads"]` for
 GraphBLAS.

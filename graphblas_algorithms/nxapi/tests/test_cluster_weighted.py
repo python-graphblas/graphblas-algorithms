@@ -1,4 +1,6 @@
-"""Weighted clustering on graphs with a self-loop, or with no edges at all."""
+"""Weighted clustering on graphs with a self-loop, a NaN weight, or no edges at all."""
+
+import math
 
 import networkx as nx
 import pytest
@@ -75,3 +77,23 @@ def test_average_clustering_answers_the_weight_asked_for(first):
     for weight in [None, "weight"]:
         expected = nx.average_clustering(G, weight=weight)
         assert nxapi.average_clustering(GB, weight=weight) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("directed", [False, True])
+@pytest.mark.parametrize(("bad", "nodes"), [((0, 1), {0, 1, 2}), ((5, 4), set())])
+def test_a_nan_weight_shows_at_the_nodes_whose_triangles_have_it(directed, bad, nodes):
+    """NetworkX's maximum is NaN if such an edge comes first, and then so is every triangle."""
+    edges = [*TRIANGLE, (2, 3, 1.0), (3, 4, 2.0), (4, 2, 4.0), (5, 4, 2.0)]
+    edges = [edge for edge in edges if edge[:2] != bad]
+    G = weighted([*edges, (*bad, math.nan)], directed, nodes=[3, 5, 0, 4, 2, 1])
+    # A node's edges come in the order of the nodes, so begin with one that the bad edge is not at
+    assert not math.isnan(next(iter(G.edges(data="weight")))[2])
+    expected = nx.clustering(G, weight="weight", backend="networkx")
+    got = nx.clustering(G, weight="weight", backend="graphblas")
+    assert got == pytest.approx(expected, nan_ok=True)
+    assert {node for node, value in got.items() if math.isnan(value)} == nodes
+    for node in G:
+        one = nx.clustering(G, node, weight="weight", backend="graphblas")
+        assert one == pytest.approx(got[node], nan_ok=True)
+    average = nx.average_clustering(G, weight="weight", backend="graphblas")
+    assert math.isnan(average) == bool(nodes)

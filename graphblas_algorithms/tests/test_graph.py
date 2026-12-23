@@ -61,6 +61,16 @@ def test_the_labels_of_a_graph_without_labels_are_read_as_a_dicts():
     assert not ids.keys().isdisjoint(ids.keys())
 
 
+def test_labels_of_other_sizes_are_unequal_without_a_look_at_each(monkeypatch):
+    ids = Graph(Matrix(float, 3, 3))._key_to_id
+    assert ids != {0: 0, 1: 1, 2: 1}
+    monkeypatch.setattr(type(ids), "items", None)
+    for other in [{}, {0: 0, 1: 1}, {0: 0, 1: 1, 2: 2, 3: 3}]:
+        assert ids != other
+        assert other != ids
+    assert ids != [0, 1, 2]
+
+
 @pytest.mark.parametrize("nodes", [[2, 0], [0, 0], [], [1.0, True], [np.int64(2)], [3, 1], [-1]])
 @pytest.mark.parametrize("kind", [list, np.array])
 def test_nodes_are_found_in_a_graph_without_labels_as_with_them(nodes, kind):
@@ -381,7 +391,7 @@ def test_graphs_made_of_a_symmetric_one_are_not_checked_again(monkeypatch):
     """Each check transposes the matrix, and some functions make many graphs."""
     G = nx.Graph([("a", "b"), ("b", "c"), ("c", "c")])
     H = Graph.from_networkx(G)
-    monkeypatch.setattr("graphblas_algorithms.classes._utils.check_symmetric", None)
+    monkeypatch.setattr("graphblas_algorithms.classes.graph.check_symmetric", None)
     assert Graph.from_coo([0, 1], [1, 2], [1.0, 2.0]).to_networkx().size() == 2
     assert nx.k_core(H.subgraph("ab"), 1).to_networkx().size() == 1
     assert nx.complement(H).to_networkx().size() == 1

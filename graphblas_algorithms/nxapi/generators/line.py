@@ -1,5 +1,6 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import DiGraph, to_graph
+from graphblas_algorithms.classes.graph import Graph
 
 from .._utils import can_run, class_to_make, should_run
 
@@ -20,6 +21,8 @@ def _same_kind(bound):
 
 def _small(bound):
     G = bound["G"]
+    if bound["create_using"] in (Graph, DiGraph):
+        return None  # NetworkX cannot make one of ours
     # Each square is about the time of the edges that a node makes. The two take 0.3 ms here
     if G.number_of_edges() < 100 and sum(degree**2 for _, degree in G.degree) < 800:
         return "NetworkX makes a small line graph sooner than the graph is converted"
