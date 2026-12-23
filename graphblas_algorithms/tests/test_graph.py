@@ -551,7 +551,7 @@ def test_from_edges_combines_an_edge_given_twice(cls):
 
 @pytest.mark.usefixtures("numbering")
 @each_class
-@pytest.mark.parametrize("missing", [None, NAN, np.datetime64("NaT")])
+@pytest.mark.parametrize("missing", [None, NAN, np.datetime64("NaT", "ns")])
 def test_from_edges_refuses_a_missing_label(cls, missing):
     with pytest.raises(ValueError, match="target has no label at position 1"):
         cls.from_edges(["a", "b"], ["b", missing])

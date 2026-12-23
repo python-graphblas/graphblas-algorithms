@@ -178,7 +178,9 @@ def test_from_numpy_array_of_another_kind(create_using):
     _same(nx.from_numpy_array, np.ma.masked_equal(A, 0), create_using=create_using)
     _same(nx.from_numpy_array, np.ma.array(A), create_using=create_using)
     _same(nx.from_numpy_array, np.ma.array(A, mask=True), create_using=create_using)
-    _same(nx.from_numpy_array, np.asmatrix(A), create_using=create_using)
+    with pytest.warns(PendingDeprecationWarning):
+        M = np.asmatrix(A)
+    _same(nx.from_numpy_array, M, create_using=create_using)
 
 
 @pytest.mark.parametrize("func", [nx.from_numpy_array, nx.from_scipy_sparse_array])
