@@ -1,0 +1,139 @@
+"""Threads may share a graph: nothing it holds has work left for its first reader to do.
+
+SuiteSparse may leave a matrix with its rows unsorted, new entries unmerged or a hypersparse index
+unbuilt. The first read does that work in place, and threads that do it at once crash or spoil the
+matrix. Calls made at once fail only now and then, so these tests ask SuiteSparse instead: its
+log of `wait` says whether there was anything left.
+"""
+
+import pickle
+
+import graphblas as gb
+import networkx as nx
+import numpy as np
+import pytest
+from graphblas import Matrix, Vector
+
+import graphblas_algorithms as ga
+
+PROPERTIES = """A AT offdiag diag U+ U- L+ L- degrees+ row_degrees- column_degrees+ total_degrees+
+recip_degrees+ total_recip+ has_self_edges has_negative_edges+ has_negative_diagonal iso_value
+is_iso plus_rowwise+ plus_columnwise+ max_element+ min_diagonal"""
+
+
+def unfinished(x, capfd):
+    """Whether SuiteSparse had work left on `x`, which this does."""
+    capfd.readouterr()
+    before = gb.ss.config["burble"]
+    gb.ss.config["burble"] = True
+    try:
+        x.wait()
+    finally:
+        gb.ss.config["burble"] = before
+    return "wait" in capfd.readouterr().out
+
+
+def assert_finished(value, capfd, where):
+    if isinstance(value, ga.Graph):
+        assert not unfinished(value._A, capfd), f"the matrix of {where}"
+        for key, cached in value._cache.items():
+            assert_finished(cached, capfd, f"{where}, cached {key!r}")
+    elif isinstance(value, tuple):
+        for item in value:
+            assert_finished(item, capfd, where)
+    elif isinstance(value, (Matrix, Vector)):
+        assert not unfinished(value, capfd), where
+
+
+def jumbled(n=1000):
+    """A matrix with a row whose columns are not in order."""
+    return Matrix.from_csr([0] + [3] * n, [2, 0, 1], [1, 2, 3], ncols=n)
+
+
+def pending(n=1000):
+    A = Matrix(int, n, n)
+    A[2, 3] = 1
+    A[0, 1] = 2
+    return A
+
+
+def hypersparse(n=10**6):
+    """A few edges among a million nodes, the matrix of which gets an index when first used."""
+    ids = np.random.default_rng(0).choice(n, 2000, replace=False)
+    return Matrix.from_coo(ids, np.roll(ids, 1), 1, nrows=n, ncols=n)
+
+
+def shuffled_networkx(cls):
+    """A NetworkX graph whose adjacency is not in the order of its nodes."""
+    r = np.random.default_rng(0)
+    G = cls()
+    G.add_nodes_from(range(200))
+    G.add_weighted_edges_from(r.integers(200, size=(600, 3)).tolist())
+    return G
+
+
+@pytest.mark.parametrize("make", [jumbled, pending, hypersparse])
+def test_unfinished_is_seen(make, capfd):
+    # What the other tests rely on: these matrices have work left, and it shows
+    assert unfinished(make(), capfd)
+
+
+@pytest.mark.parametrize("make", [jumbled, pending, hypersparse])
+def test_graph_of_a_matrix(make, capfd):
+    G = ga.DiGraph(make())
+    assert_finished(G, capfd, "a new graph")
+    G.get_properties(PROPERTIES)
+    assert_finished(G, capfd, "the graph")
+    assert_finished(pickle.loads(pickle.dumps(G)), capfd, "an unpickled graph")  # noqa: S301
+    assert_finished(G.to_directed(), capfd, "a directed copy")
+    assert_finished(G.copy(), capfd, "a copy")
+
+
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+def test_converted_graph(cls, capfd):
+    H = shuffled_networkx(cls)
+    G = (ga.DiGraph if H.is_directed() else ga.Graph).from_networkx(H, weight="weight")
+    assert_finished(G, capfd, "a converted graph")
+    G.get_properties(PROPERTIES)
+    assert_finished(G, capfd, "the graph")
+    for func in [ga.pagerank, ga.core_number if not H.is_directed() else ga.reciprocity]:
+        func(G)
+    assert_finished(G, capfd, "the graph after calls")
+    assert_finished(G.to_undirected(), capfd, "the undirected graph")
+
+
+def test_converted_rows_are_sorted():
+    # The same for a converted graph, asked without the log
+    G = ga.DiGraph.from_networkx(shuffled_networkx(nx.DiGraph), weight="weight")
+    assert G.matrix.ss.export("csr", raw=True, sort=False)["sorted_cols"]
+
+
+def test_changed_matrix(capfd):
+    G = ga.DiGraph(Matrix.from_coo([0, 1], [1, 2], [1, 1], nrows=1000, ncols=1000))
+    G.matrix[5, 6] = 1
+    G.clear_cache()
+    assert_finished(G, capfd, "after clear_cache")
+
+
+def test_results(capfd):
+    G = ga.DiGraph(hypersparse())
+    assert_finished(G.vector_to_nodemap(pending_vector()).vector, capfd, "a result")
+    assert_finished(G.vector_to_nodeset(pending_vector()).vector, capfd, "a set")
+    assert_finished(G.matrix_to_nodenodemap(jumbled(10**6)).matrix, capfd, "a result of rows")
+
+
+def pending_vector(n=10**6):
+    v = Vector(int, n)
+    v[5] = 1
+    v[2] = 1
+    return v
+
+
+def test_clear_cache_while_a_property_is_computed():
+    G = ga.Graph.from_coo([0, 1], [1, 2])
+
+    def cleared():  # as another thread may, between storing a value and reading it back
+        G.clear_cache()
+        return 1
+
+    assert G._cacheit("x", cleared) == 1
