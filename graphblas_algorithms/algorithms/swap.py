@@ -29,10 +29,11 @@ def rewire(G, rounds=100, *, connected=False, seed=None):
         Undirected. Self-loops are ignored.
     rounds : int
     connected : bool
-        Keep each component of `G` in one piece, and apart from the others. Every such graph is
-        equally likely. This is for measures of paths, such as `average_shortest_path_length`. A
-        round takes a few times as long, as it takes a search of the graph. If the graph has nearly
-        all possible edges, few of them can swap, and more rounds are needed.
+        Keep each component of `G` in one piece, and apart from the others. No graph that can come
+        out is more likely than another, and with up to 7 nodes, every such graph can. This is for
+        measures of paths, such as `average_shortest_path_length`. A round takes a few times as
+        long, as it takes a search of the graph. If the graph has nearly all possible edges, few of
+        them can swap, and more rounds are needed.
     seed : int or numpy.random.Generator, optional
         As for `numpy.random.default_rng`.
 
@@ -131,7 +132,9 @@ def _pair_by_level(edges, label, rng):
     edges are paired if their upper ends are on the same level. When they swap, each lower end gets
     another neighbor on the level above, so all levels stay as they are, and all nodes are reached.
     The new graph has the same levels from the same nodes, so the way back is as likely as the way
-    there. From a node alone, two neighbors in a path could never swap places.
+    there. From a node alone, two neighbors in a path could never swap places. With both kinds of
+    root, every connected graph with the same degrees is reached. That was checked for all graphs of
+    4 to 7 nodes, and is not proven for more.
 
     Returns the edges in another order, first and second edges of the pairs before the others, the
     number of pairs, and the level of each node.
