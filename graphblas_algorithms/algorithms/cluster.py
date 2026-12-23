@@ -272,16 +272,21 @@ def single_clustering(G, node, *, weighted=False):
         if G._A.get(index, index) is not None:
             degree -= 1
         return tri / (degree * (degree - 1))
-    A, AT = G.get_properties("offdiag AT")
+    A = G.get_property("offdiag")
     index = G._key_to_id[node]
+    all_scaled = weighted and A.nvals < 2 * _SMALL
+    if all_scaled:
+        [A] = _scaled(G, A)
+    AT = A.T if all_scaled else G.get_property("AT")
     r, c = A[index, :].new(), AT[index, :].new()
     if G.get_property("has_self_edges"):
         del c[index]
     total_degree = r.nvals + c.nvals
     # As in `clustering`, a neighbor counts as 2 if edges go both ways
-    r, c = _sides(G, weighted, r, c)
+    if not all_scaled:
+        r, c = _sides(G, weighted, r, c)
     s = binary.plus(r | c).new()
-    if weighted:
+    if weighted and not all_scaled:
         [A] = _scaled(G, _rows_to_scale(s, A))
     semiring = plus_times if weighted else plus_second[int]
     v = semiring(A @ s).new(mask=s.S, **axb_options(s.S, "dot"))
