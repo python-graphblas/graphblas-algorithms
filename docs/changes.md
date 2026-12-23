@@ -25,9 +25,10 @@ is a short tour, and [the guides](index.md#next) show how to start.
 
 [Algorithms](algorithms.md) lists them all, with what each does not support.
 
-**Leave `nx.Graph` out.** NetworkX's `nx.from_pandas_edgelist`, `nx.from_scipy_sparse_array` and
-`nx.from_numpy_array` make our graph [if you add `backend="graphblas"`](networkx.md#from-a-table). Or build one
-from arrays, with names if you have them. Use it as you would use one of NetworkX's: `G.edges`, `G.degree`,
+**Leave `nx.Graph` out.** NetworkX's `nx.from_pandas_edgelist`, `nx.from_pandas_adjacency`,
+`nx.from_scipy_sparse_array` and `nx.from_numpy_array` make our graph
+[if you add `backend="graphblas"`](networkx.md#from-a-table). Or build one from arrays, with names if you have
+them. Use it as you would use one of NetworkX's: `G.edges`, `G.degree`,
 `G["ann"]` and the like read it. The functions of the library take a plain GraphBLAS `Matrix` as well, as a
 directed graph.
 
@@ -73,6 +74,13 @@ undirected graphs, take about as long as before.
 
 You need Python 3.11, python-graphblas 2026.11.0, NumPy 2.0 and SciPy 1.13, or newer. If you use NetworkX, it
 must be 3.6 or newer.
+
+With pip, name the packages that it would leave as they are. An old NetworkX gives no warning, and
+`import graphblas_algorithms` fails with an old `suitesparse-graphblas`:
+
+```bash
+pip install -U graphblas-algorithms suitesparse-graphblas networkx pandas
+```
 
 ### If you call the library
 
@@ -141,7 +149,7 @@ These have the same name and do something else:
 - **Weights are used only if the call asks for them,** as in NetworkX. A graph converted with weights used them
   in every call. Now `nx.eigenvector_centrality(G)` ignores them, and
   `nx.eigenvector_centrality(G, weight="weight")` uses them. So does `nx.pagerank(G)`, where that is the
-  default.
+  default, and `nx.hits(G)`, which ignored them.
 - **Matrices are SciPy's and NumPy's.** `nx.adjacency_matrix`, `nx.laplacian_matrix`, `nx.google_matrix` and
   the like returned a GraphBLAS `Matrix`. For that, take `G.matrix` or the function of the library, such as
   `ga.laplacian_matrix(G)`.
@@ -149,7 +157,10 @@ These have the same name and do something else:
 - **Errors instead of wrong answers.** Integer weights whose sum may pass 64 bits raise `OverflowError`; the
   sum could come out negative. `nx.bellman_ford_path` raises `NetworkXNoPath` if there is no path. A
   multigraph, which one matrix cannot hold, was read as if it had one edge between two nodes. Now NetworkX
-  runs the call, or it raises `NotImplementedError` if you named the backend.
+  runs the call, or it raises `NotImplementedError` if you named the backend. `nx.k_truss` refuses a graph with
+  self-loops, as NetworkX does.
+- **With NetworkX 3.6, `nx.reverse(G, backend="graphblas")` refuses a graph with weights.** 2023.10.0
+  returned it without them. Leave out `backend=`, or use NetworkX 3.7.
 
 ### Answers that were wrong
 
@@ -166,10 +177,10 @@ If you have kept results, these may differ now:
   the predecessors of `floyd_warshall_predecessor_and_distance`;
 - **after `to_undirected()` of a `ga.DiGraph`:** results that read weights, if the two directions of an edge had
   different ones. The matrix of the new graph was not symmetric;
-- **on directed graphs:** `s_metric`, `square_clustering`, `volume` with weights, and `edge_boundary` with one
-  set;
+- **on directed graphs:** `s_metric`, `square_clustering`, `volume` with weights, `edge_boundary` with one set,
+  and `mixing_expansion`, which was twice too large;
 - **with weights:** `conductance`, `normalized_cut_size`, `edge_expansion`, `mixing_expansion` and
-  `tournament_matrix`, which ignored them;
+  `tournament_matrix`, which ignored them, and `square_clustering`, which used them;
 - **where the two sets overlap:** `edge_boundary`, which gave some edges twice;
 - **with a Matrix of bools:** `ga.bethe_hessian_matrix`, and `ga.laplacian_matrix` and
   `ga.normalized_laplacian_matrix` with `is_weighted=True`.
