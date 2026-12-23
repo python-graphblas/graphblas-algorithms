@@ -53,17 +53,13 @@ def _declared(name):
 def _bound_args(name, args, kwargs):
     """The arguments of a `can_run` call by parameter name, with NetworkX's defaults applied.
 
-    NetworkX passes them as the caller wrote them, so one given positionally is not in
-    `kwargs`. None when they do not bind, so that no rule acts on a guess.
+    NetworkX has checked that they fit, and passes some by position and some by name.
     """
     signature = _declared(name).signature
     if not any(param.kind is param.VAR_KEYWORD for param in signature.parameters.values()):
         # A keyword NetworkX does not declare is this backend's own, such as `chunksize`.
         kwargs = {key: val for key, val in kwargs.items() if key in signature.parameters}
-    try:
-        bound = signature.bind_partial(*args, **kwargs)
-    except TypeError:
-        return None
+    bound = signature.bind_partial(*args, **kwargs)
     bound.apply_defaults()
     return bound.arguments
 
@@ -208,8 +204,6 @@ class Dispatcher:
             return True
 
         bound = _bound_args(name, args, kwargs)
-        if bound is None:
-            return True
         for parameter in _declared(name).attribute_parameters:
             value = bound.get(parameter)
             if callable(value) or isinstance(value, bool):
@@ -230,8 +224,9 @@ class Dispatcher:
         from .classes import Graph
 
         hook = getattr(getattr(Dispatcher, name, None), "_should_run", None)
-        if hook is None or (bound := _bound_args(name, args, kwargs)) is None:
+        if hook is None:
             return True
+        bound = _bound_args(name, args, kwargs)
         if any(isinstance(G, Graph) for G in bound.get("graphs", bound.values())):
             return True
         reason = hook(bound)

@@ -69,9 +69,12 @@ def test_labels_of_other_sizes_are_unequal_without_a_look_at_each(monkeypatch):
         assert ids != other
         assert other != ids
     assert ids != [0, 1, 2]
+    assert ids.keys() != [0, 1, 2]
 
 
-@pytest.mark.parametrize("nodes", [[2, 0], [0, 0], [], [1.0, True], [np.int64(2)], [3, 1], [-1]])
+@pytest.mark.parametrize(
+    "nodes", [[2, 0], [0, 0], [], [1.0, True], [np.int64(2)], [3, 1], [-1], [2**70]]
+)
 @pytest.mark.parametrize("kind", [list, np.array])
 def test_nodes_are_found_in_a_graph_without_labels_as_with_them(nodes, kind):
     nodes = kind(nodes)
@@ -131,6 +134,13 @@ def test_values_of_nodes_need_an_order():
             G.list_to_vector(unordered(nodes), values=values)
     with pytest.raises(TypeError, match="nodes and values are read as pairs, in order"):
         G.list_to_vector(nodes, values=set(values))
+
+
+def test_none_in_place_of_nodes_stays_none():
+    G = Graph(Matrix(float, 3, 3))
+    for name in ["dict_to_vector", "list_to_ids", "list_to_keys", "list_to_mask", "list_to_vector"]:
+        assert getattr(G, name)(None) is None
+    assert G.set_to_vector(None) is None
 
 
 def test_a_vector_is_a_set_of_nodes_by_row():
@@ -578,6 +588,7 @@ def test_what_is_no_matrix_gets_the_way_in_for_it(cls):
     for data, hint in [
         (nx.path_graph(2), rf"use `ga.{cls.__name__}.from_networkx`"),
         (pd.DataFrame({"a": ["x"], "b": ["y"]}), r"use `ga.\w+.from_edges` for the columns"),
+        (pd.Series(["x"]), r"use `ga.\w+.from_edges` for the columns of a Series$"),
         (to_scipy_sparse(A), "use `graphblas.io.from_scipy_sparse`"),
         (np.eye(2), r"use `ga.\w+.from_dense` for an array"),
         (A.T, r"use `.new\(\)` to make one of a TransposedMatrix"),
@@ -586,6 +597,8 @@ def test_what_is_no_matrix_gets_the_way_in_for_it(cls):
     ]:
         with pytest.raises(TypeError, match="wraps a graphblas.Matrix; .*" + hint):
             cls(data)
+    with pytest.raises(ValueError, match="must be square; got 2 x 3"):
+        cls(Matrix(float, 2, 3))
 
 
 @each_class
