@@ -52,25 +52,42 @@ def _group_degree(G, S, *, inward):
     return neighbors.nvals / (len(G) - len(S))
 
 
-def group_closeness_centrality(G, S, *, weighted=True):
-    """The nodes outside `S` over the sum of their distances to the nearest member.
+def group_closeness_centrality(G, S, *, weighted=True, wf_improved=True):
+    """How near the group `S` is to the other nodes: 1 over the mean length of the paths to it.
 
-    On a directed graph, the distance along the edges toward the group. A node that cannot reach the
-    group adds nothing to the sum, and a sum of 0 gives 0, as NetworkX has it. `S` is a list of
-    labels, or a Vector with an entry for each member.
+    A path leads from a node outside to the nearest member, along the edges. The mean is over the
+    nodes that have one. With `wf_improved`, the value is multiplied by their share of all nodes
+    outside, or a group that few can reach would seem near to everyone (Wasserman and Faust). It is
+    0 if no other node reaches the group, or if the lengths add up to 0. `S` is a list of labels, or
+    a Vector with an entry for each member.
+
+    NetworkX 3.7 and older divide the number of all nodes outside by the sum of the lengths, so
+    their value is greater where only some of them reach the group.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G)
-    members = list(set(_keys(G, S)))
-    outside = len(G) - len(members)
-    ids = G.list_to_ids(members)
+    ids = G.list_to_ids(list(set(_keys(G, S))))
+    outside = len(G) - len(ids)
+    if len(ids) == 0 or outside == 0:
+        return 0.0
+    reached, total = lengths_to_group(G, ids, weighted=weighted)
+    if total == 0:
+        return 0.0
+    closeness = reached / total
+    if wf_improved:
+        closeness *= reached / outside
+    return closeness
+
+
+def lengths_to_group(G, ids, *, weighted):
+    """From how many nodes outside it the group `ids` is reached, and the sum of those lengths."""
     # Toward the group is against the edges.
     if (weight := equal_weight(G) if weighted else 1) is not None:
         distances, _ = walk(G, ids, direction="in")
-        total = distances.reduce().get(0) * weight
     else:
         distances = _bellman_ford_path_length(reverse(G), ids, dtype=float, name="distances")
-        total = distances.reduce().get(0)
-    return outside / total if total else 0
+        distances[ids] = 0  # with negative weights, a member can be less than 0 from another
+        weight = 1
+    return distances.nvals - len(ids), distances.reduce().get(0) * weight

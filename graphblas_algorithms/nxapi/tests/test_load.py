@@ -45,7 +45,8 @@ def test_nodes_that_do_not_compare():
 
 def test_a_smaller_batch_gives_the_same_answer():
     G = ga.Graph.from_networkx(GRAPHS["undirected"])
-    assert ga.load_centrality(G, chunksize=7).isclose(ga.load_centrality(G), rel_tol=1e-12)
+    got = ga.load_centrality(G, chunksize=7).to_dense(-1)
+    assert got == pytest.approx(ga.load_centrality(G).to_dense(-1), rel=1e-12)
 
 
 def test_weight_is_declined():

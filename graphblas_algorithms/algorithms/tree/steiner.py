@@ -2,6 +2,7 @@ import numpy as np
 from graphblas import select
 
 from .._helpers import as_undirected_graph
+from ..shortest_paths._lengths import add_weights, without_nan
 from ..shortest_paths.nearest import _roots, nearest_and_parents
 from .mst import _forest, _symmetric
 
@@ -52,7 +53,7 @@ def steiner_tree(G, terminals, *, weighted=True):
     """
     G = as_undirected_graph(G)
     n = len(G)
-    H = as_undirected_graph(G, weighted=weighted)
+    H = without_nan(as_undirected_graph(G, weighted=weighted))
     distance, parent = nearest_and_parents(H, np.unique(G.list_to_ids(terminals)), weighted)
     root = _roots(parent).to_dense(fill_value=n)
     parent = parent.to_dense(fill_value=n)
@@ -62,9 +63,8 @@ def steiner_tree(G, terminals, *, weighted=True):
     rows, cols, weights = select.triu(H._A).new().to_coo()
     between = np.flatnonzero(root[rows] != root[cols])
     rows, cols = rows[between].astype(np.int64), cols[between].astype(np.int64)
-    length = distance[rows] + weights[between] + distance[cols]
+    length = add_weights(add_weights(distance[rows], weights[between]), distance[cols])
     order = np.argsort(length, kind="stable")
-    order = order[: np.count_nonzero(~np.isnan(length))]  # NaN is sorted last
     rows, cols = rows[order], cols[order]
     chosen = _forest(root[rows], root[cols], np.arange(len(rows)), n)
     rows, cols = rows[chosen], cols[chosen]

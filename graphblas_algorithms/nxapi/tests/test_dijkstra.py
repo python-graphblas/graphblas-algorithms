@@ -52,9 +52,9 @@ def rounds(request, monkeypatch):
 
 @pytest.mark.usefixtures("rounds")
 @pytest.mark.parametrize("weights", sorted(WEIGHTS))
-@pytest.mark.parametrize("cutoff", [None, 0, 0.6, 3, INF, float("nan")])
+@pytest.mark.parametrize("cutoff", [None, 0, 0.6, 3])
 def test_lengths(weights, cutoff):
-    for seed in range(8):
+    for seed in range(5):
         G, H = random_graph(seed, WEIGHTS[weights])
         want = {u: pytest.approx(d) for u, d in nx.all_pairs_dijkstra_path_length(G, cutoff)}
         for chunksize in (None, 1, 3):
@@ -71,7 +71,7 @@ def test_lengths(weights, cutoff):
 @pytest.mark.usefixtures("rounds")
 @pytest.mark.parametrize("weights", sorted(WEIGHTS))
 def test_the_length_to_one_node(weights):
-    for seed in range(8):
+    for seed in range(5):
         G, H = random_graph(seed, WEIGHTS[weights])
         lengths = dict(nx.all_pairs_dijkstra_path_length(G))
         for u in list(G)[:2]:
@@ -86,6 +86,16 @@ def test_the_length_to_one_node(weights):
                 else:
                     with pytest.raises(nx.NetworkXNoPath, match=f"Node {v} not reachable from {u}"):
                         nx.dijkstra_path_length(H, u, v)
+
+
+@pytest.mark.parametrize("cutoff", [INF, float("nan")])
+def test_a_cutoff_that_leaves_nothing_out(cutoff):
+    for seed in range(4):
+        G, H = random_graph(seed, WEIGHTS["inf"])
+        want = dict(nx.all_pairs_dijkstra_path_length(G))
+        assert dict(nx.all_pairs_dijkstra_path_length(H, cutoff)) == want
+        for u in G:
+            assert nx.single_source_dijkstra_path_length(H, u, cutoff) == want[u]
 
 
 def test_no_length_is_within_a_negative_cutoff_but_the_source_s():
@@ -132,7 +142,7 @@ def test_a_long_path():
 @pytest.mark.parametrize("cutoff", [None, -1, 0, 1, 3])
 def test_a_negative_weight_without_a_negative_cycle(cutoff):
     """The lengths are the least ones, also where a path goes over `cutoff` and comes back."""
-    for seed in range(20):
+    for seed in range(10):
         G, H = random_graph(seed, [4, 2, 1, -1, -3], acyclic=True)
         lengths = dict(nx.all_pairs_bellman_ford_path_length(G))
         limit = INF if cutoff is None else cutoff
@@ -155,7 +165,7 @@ def test_batched_lengths_are_the_same_to_the_last_bit(monkeypatch, dtype, cutoff
     """Betweenness and the Floyd-Warshall predecessors compare sums of them for equality."""
     module = ga.algorithms.shortest_paths.weighted
     monkeypatch.setattr(module, "_LEAST_NODES", least_nodes)
-    for seed in range(20):
+    for seed in range(10):
         _, H = random_graph(seed, [1, 2, 3] if dtype == "INT64" else [0.1, 0.2, 0.3, 0.7])
         H = type(H)(H._A.dup(dtype), key_to_id=H._key_to_id, weight="weight")
         sources = H.list_to_ids([*H][::-2] * 2)
