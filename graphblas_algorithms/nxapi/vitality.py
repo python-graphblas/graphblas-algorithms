@@ -18,4 +18,4 @@ def closeness_vitality(G, node=None, weight=None, wiener_index=None):
     result = _answer(
         algorithms.closeness_vitality, G, nodes, weighted=True, wiener_index=wiener_index
     )
-    return G.vector_to_nodemap(result) if node is None else result[G._key_to_id[node]].value
+    return G.vector_to_dict(result) if node is None else result[G._key_to_id[node]].value

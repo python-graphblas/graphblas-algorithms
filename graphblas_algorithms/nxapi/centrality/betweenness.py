@@ -26,7 +26,7 @@ def betweenness_centrality(
         chunksize=chunksize,
     )
     result = _rescale(G, result, normalized, endpoints, sources)
-    return G.vector_to_nodemap(result, fill_value=0.0)
+    return G.vector_to_dict(result, fill_value=0.0)
 
 
 def edge_betweenness_centrality(

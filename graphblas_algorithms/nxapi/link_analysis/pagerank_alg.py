@@ -37,7 +37,7 @@ def pagerank(
     except algorithms.exceptions.ConvergenceFailure as e:
         raise PowerIterationFailedConvergence(e.iterations) from e
     else:
-        return G.vector_to_nodemap(result, fill_value=0.0)
+        return G.vector_to_dict(result, fill_value=0.0)
 
 
 def google_matrix(

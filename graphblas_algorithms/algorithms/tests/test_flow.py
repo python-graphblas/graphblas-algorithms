@@ -71,13 +71,7 @@ def test_against_networkx(kind):
             answers["too large" if "Divide all of them" in str(e) else str(e)] += 1
             continue
         assert (type(value), flow.dtype) == (int, "INT64")
-        check_flow(
-            G,
-            source,
-            target,
-            value,
-            {u: dict(row) for u, row in H.matrix_to_nodenodemap(flow).items()},
-        )
+        check_flow(G, source, target, value, H.matrix_to_dicts(flow))
         cut = ga.minimum_cut(H, source, target)
         assert (cut.value, H.vector_to_set(cut.source_side)) == (value, expected[1][0])
         assert cut.source_side.dtype == bool
@@ -139,7 +133,7 @@ def test_the_edges_of_the_cut():
     ):
         value, side = ga.minimum_cut(G, "spring", "town")
         cut = ga.edge_boundary(G, side)
-        assert G.matrix_to_nodenodemap(cut) == {"mill": {"town": 1}, "farm": {"town": 1}}
+        assert G.matrix_to_dicts(cut) == {"mill": {"town": 1}, "farm": {"town": 1}}
         assert G.matrix.dup(mask=cut.S).reduce_scalar().get() == value == 12
         assert ga.cut_size(G, side, weighted=True) == value
 

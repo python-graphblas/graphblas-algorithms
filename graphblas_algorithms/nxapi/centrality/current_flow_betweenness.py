@@ -27,7 +27,7 @@ def current_flow_betweenness_centrality(
         algorithms.current_flow_betweenness_centrality, G, solver, weighted=weight is not None
     )
     n = len(G)
-    return G.vector_to_nodemap(result * (1 / ((n - 1) * (n - 2) if normalized else 2)))
+    return G.vector_to_dict(result * (1 / ((n - 1) * (n - 2) if normalized else 2)))
 
 
 @can_run(needs_positive_weights)

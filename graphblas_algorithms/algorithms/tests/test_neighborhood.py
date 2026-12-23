@@ -96,7 +96,7 @@ def test_some_nodes_by_name():
     S = ga.node_similarity(G, nodes=["n9", "n0"])
     scores = nx.jaccard_coefficient(H, [("n9", v) for v in H if v != "n9"], backend="networkx")
     expected = {v: score for _, v, score in scores if score}
-    assert G.vector_to_nodemap(S[0, :].new()) == pytest.approx(expected)
+    assert G.vector_to_dict(S[0, :].new()) == pytest.approx(expected)
     for unknown in ["n34", 0]:
         with pytest.raises(KeyError):
             ga.node_similarity(G, nodes=["n0", unknown])

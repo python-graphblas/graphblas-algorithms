@@ -24,7 +24,7 @@ def _refuse_self_loops(G, *, has="has"):
 def core_number(G):
     G = to_graph(G)
     _refuse_self_loops(G)
-    return G.vector_to_nodemap(algorithms.core_number(G))
+    return G.vector_to_dict(algorithms.core_number(G))
 
 
 @not_implemented_for("multigraph")
@@ -32,7 +32,7 @@ def core_number(G):
 def onion_layers(G):
     G = to_undirected_graph(G)
     _refuse_self_loops(G, has="contains")  # NetworkX's word here
-    return G.vector_to_nodemap(algorithms.onion_layers(G))
+    return G.vector_to_dict(algorithms.onion_layers(G))
 
 
 def _core_vector(G, core_number):

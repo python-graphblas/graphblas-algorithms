@@ -16,4 +16,4 @@ def number_of_walks(G, walk_length):
         raise NetworkXError("Graph has no nodes or edges")
     if not isinstance(walk_length, numbers.Integral):
         raise ValueError("exponent must be an integer")  # noqa: TRY004 (as NetworkX does)
-    return G.matrix_to_nodenodemap(algorithms.number_of_walks(G, walk_length), fill_value=0)
+    return G.matrix_to_dicts(algorithms.number_of_walks(G, walk_length), fill_value=0)
