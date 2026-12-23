@@ -379,11 +379,12 @@ one of them must be wider, and closing them all cuts the town off.
 
 ```pycon
 >>> value, side = ga.minimum_cut(pipes, "spring", "town")
->>> [(u, v) for u, v in zip(start, end) if u in side and v not in side]
-[('mill', 'town'), ('farm', 'town')]
+>>> cut = ga.edge_boundary(pipes, pipes.list_to_vector(side))
+>>> pipes.matrix_to_nodenodemap(cut)
+{'mill': {'town': 1}, 'farm': {'town': 1}}
 ```
 
-In a `ga.Graph`, a pipe from the other side is one of them too: `if (u in side) != (v in side)`.
+Those are the pipes from the mill to the town and from the farm to the town. The 1 only marks a pipe.
 
 A capacity must be an integer, or `np.inf` for no limit. For liters like 2.5, multiply all of them first, as in
 `pipes.with_matrix(gb.unary.round(1000 * pipes.matrix))`, and divide the answer by as much.

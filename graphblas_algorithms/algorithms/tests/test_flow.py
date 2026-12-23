@@ -120,6 +120,27 @@ def test_sums_over_32_bits_where_the_flow_is_under():
     assert ga.maximum_flow(G, 0, 6).value == 7 * 2**28
 
 
+def test_the_edges_of_the_cut():
+    """Those that `edge_boundary` gives for the source's side, whichever way they were written."""
+    capacities = [9, 4, 3, 5, 7]
+    source, target = [
+        "spring",
+        "spring",
+        "mill",
+        "mill",
+        "farm",
+    ], ["mill", "farm", "farm", "town", "town"]
+    turned = ["spring", "spring", "mill", "town", "farm"], ["mill", "farm", "farm", "mill", "town"]
+    for G in (
+        ga.DiGraph.from_edges(source, target, capacities),
+        ga.Graph.from_edges(*turned, capacities),
+    ):
+        value, side = ga.minimum_cut(G, "spring", "town")
+        cut = ga.edge_boundary(G, G.list_to_vector(side))
+        assert G.matrix_to_nodenodemap(cut) == {"mill": {"town": 1}, "farm": {"town": 1}}
+        assert G.matrix.dup(mask=cut.S).reduce_scalar().get() == value == 12
+
+
 def test_a_large_capacity_where_little_can_flow():
     for large in (2**40, 2**62, 1e300, INF):
         G = ga.DiGraph.from_edges("saab", "abct", [5, large, large, 7])

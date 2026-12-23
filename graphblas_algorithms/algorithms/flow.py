@@ -51,9 +51,9 @@ def maximum_flow(G, source, target):
 
     Notes
     -----
-    The time depends on how much flows how far, more than on the size of the graph. With a million
-    edges or two, it was 0.2 seconds between two nodes of a random graph, up to 12 in a road-like
-    grid, and 3 minutes from one side of that grid to the other.
+    The time depends on how much flows how far, more than on the size of the graph. Between two
+    nodes of a graph with a million edges it was 0.2 seconds if the edges are random, and 3 in a
+    road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds.
     """
     G = as_graph(G)
     value, unit, _, flow = _solve(G, *_end_ids(G, source, target))
@@ -75,9 +75,9 @@ def minimum_cut(G, source, target):
     -------
     value : int
     source_side : set of nodes
-        The edges to cut are those from these nodes to the others, and in an undirected graph all
-        between the two sides. Where several cuts are as small, this is the one that leaves the
-        fewest nodes on the side of `target`.
+        The edges to cut are those from these nodes to the others, which
+        `edge_boundary(G, G.list_to_vector(source_side))` gives. Where several cuts are as small,
+        this is the one that leaves the fewest nodes on the side of `target`.
     """
     G = as_graph(G)
     source_id, target_id = _end_ids(G, source, target)
