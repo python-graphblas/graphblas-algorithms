@@ -135,7 +135,8 @@ def test_attribute_mixing(G):
 
 
 def test_numeric_assortativity(G):
-    H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G, node_attrs="size")
+    cls = ga.DiGraph if G.is_directed() else ga.Graph
+    H = cls.from_networkx(G, weight=None, node_attrs="size")
     for nodes in [None, [0, 1, 3, 4, 6, 7], [0, 2, 3, 5, 6, 8]]:  # the last two lack a value
         expected = nx.numeric_assortativity_coefficient(G, "size", nodes)
         assert not math.isnan(expected)

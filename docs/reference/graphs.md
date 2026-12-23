@@ -84,12 +84,13 @@ each edge, usually in a matrix of its own, so do not count on a later change to 
 
 ## From NetworkX
 
-`ga.Graph.from_networkx(G, weight="weight", dtype=None, node_attrs=True)` converts a NetworkX graph.
+`ga.Graph.from_networkx(G, weight="weight", dtype=None, node_attrs=True, default=1)` converts a NetworkX graph.
 
-- `weight` is the edge attribute to read as the weights. As in NetworkX, an edge without it weighs 1. With
-  `weight=None`, or if no edge has a `"weight"`, the graph has no weights. All other edge attributes are left
-  out without a word, so name yours if it is called something else. It is an error if no edge has the one
-  you name.
+- `weight` is the edge attribute to read as the weights. All others are left out. With `weight=None`, or if no
+  edge has a `"weight"`, the graph has no weights, and each edge counts 1. There is a warning if the edges have
+  no `"weight"` but other numbers. It is an error if no edge has the attribute that you name.
+- `default` is the weight of an edge without that attribute. It is 1, as in most of NetworkX's functions. For the
+  capacities of a flow, give infinity.
 - `dtype` is the type of the weights. `dtype=float` also converts numbers that GraphBLAS has no type for, such
   as those of `decimal.Decimal`, which are an error otherwise.
 - `node_attrs` names the node attributes to keep. By default it keeps them all, and with `()` none.

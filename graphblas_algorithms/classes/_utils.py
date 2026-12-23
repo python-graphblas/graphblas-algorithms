@@ -1,9 +1,10 @@
 import sys
+import warnings
 from collections import defaultdict
 from collections.abc import ItemsView, Iterable, KeysView, Mapping, MutableSet, Set
 from contextlib import suppress
 from itertools import chain, count
-from numbers import Integral
+from numbers import Integral, Real
 
 import numpy as np
 from graphblas import Matrix, Scalar, Vector, binary, dtypes, monoid, select, unary
@@ -392,23 +393,50 @@ def _read_node_attrs(G, names):
     return node_attrs
 
 
-def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True):
+def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True, *, default=1):
     """Convert a NetworkX graph.
 
-    `weight` names the edge attribute to read as the weights, of type `dtype` if it is given. As in
-    NetworkX, an edge without it weighs 1. With `weight=None`, or if no edge has a "weight", the
-    graph has no weights. Other edge attributes are left out without a word, so name yours if it is
-    called something else. It is an error if no edge has the one you name.
+    `weight` names the edge attribute to read as the weights, of type `dtype` if it is given. Other
+    edge attributes are left out. With `weight=None`, or if no edge has a "weight", the graph has no
+    weights, and each edge counts 1. There is a warning if it has no "weight" but other numbers. It
+    is an error if no edge has the attribute that you name.
+
+    `default` is the weight of an edge without the attribute: 1 as in most of NetworkX's functions,
+    or infinity for the capacities of a flow.
 
     `node_attrs` names the node attributes to keep: all of them by default, and `()` for none. The
     attributes of the graph itself, such as its name, are always kept.
     """
-    rv = convert_networkx(cls, G, weight, dtype, node_attrs)
-    if weight not in {None, "weight"} and rv._weight is None and rv._A.nvals:
+    _check_default(default, weight, dtype)
+    rv = convert_networkx(cls, G, weight, dtype, node_attrs, default)
+    if weight is None or rv._weight is not None or rv._A.nvals == 0:
+        return rv
+    if weight != "weight" or default != 1:
         attrs = set().union(*(data for _, _, data in G.edges(data=True)))
         found = f"They have {', '.join(sorted(map(repr, attrs)))}" if attrs else "They have none"
         raise ValueError(f"No edge has the attribute {weight!r}. {found}")
+    data = next((data for _, _, data in G.edges(data=True) if data), {})
+    numbers = [k for k, x in data.items() if isinstance(x, Real) and not isinstance(x, bool)]
+    if numbers:
+        warnings.warn(
+            "No edge has the attribute 'weight', so each edge counts 1. There are numbers under "
+            f"{', '.join(map(repr, numbers[:3]))}. To use one, give its name as `weight`; to count "
+            "edges, give `weight=None`",
+            stacklevel=2,
+        )
     return rv
+
+
+def _check_default(default, weight, dtype):
+    array = np.asarray(default)
+    if array.ndim or array.dtype.kind not in "biufc":
+        raise TypeError(f"default must be a number; got {default!r}")
+    if weight is None and default != 1:
+        raise ValueError("default is for edges without the attribute `weight`, but that is None")
+    if dtype is None or dtypes.lookup_dtype(dtype).np_type.kind not in "iu":
+        return
+    if array.dtype.kind == "c" or not float(default).is_integer():
+        raise ValueError(f"default is {default!r}, which the integer type {dtype!r} cannot hold")
 
 
 def convert_networkx(cls, G, weight, dtype=None, node_attrs=(), default=1):
