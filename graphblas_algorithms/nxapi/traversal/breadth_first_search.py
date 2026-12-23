@@ -1,3 +1,5 @@
+import networkx as nx
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
@@ -33,8 +35,6 @@ def generic_bfs_edges(G, source, neighbors=None, depth_limit=None):
     G = to_graph(G)
     if neighbors is None:
         return bfs_edges(G, source, depth_limit=depth_limit)
-    import networkx as nx
-
     # It walks by what `neighbors` returns, not by the edges.
     return nx.generic_bfs_edges.orig_func(G, source, neighbors, depth_limit)
 
