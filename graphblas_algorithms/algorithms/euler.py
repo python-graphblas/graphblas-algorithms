@@ -1,8 +1,8 @@
 import numpy as np
 
 from ._helpers import as_graph, undirected_degrees
-from .components import is_weakly_connected
-from .exceptions import NoPath
+from .components._labels import count_roots, weak_labels
+from .exceptions import NoPath, PointlessConcept
 
 __all__ = [
     "eulerian_circuit",
@@ -21,6 +21,13 @@ def _imbalance(G):
     return undirected_degrees(G).to_dense(0) % 2
 
 
+def _is_connected(G):
+    """`is_weakly_connected`, but by the components, which takes half the time on a deep graph."""
+    if len(G) == 0:
+        raise PointlessConcept("Connectivity is undefined for the null graph.")
+    return count_roots(weak_labels(G)) == 1
+
+
 def _path_ends(G, source):
     """The nodes where an Eulerian path from `source` starts and ends, by id, or None."""
     eulerian = is_eulerian(G)
@@ -30,7 +37,7 @@ def _path_ends(G, source):
         return start, start
     imbalance = _imbalance(G)
     unbalanced = np.flatnonzero(imbalance)
-    if unbalanced.size != 2 or not is_weakly_connected(G):
+    if unbalanced.size != 2 or not _is_connected(G):
         return None
     start, end = unbalanced.tolist()
     if G.is_directed():
@@ -52,7 +59,7 @@ def is_eulerian(G):
     """
     G = as_graph(G)
     # If as many edges lead into each node as out of it, a weakly connected graph is strongly so
-    return not _imbalance(G).any() and is_weakly_connected(G)
+    return not _imbalance(G).any() and _is_connected(G)
 
 
 def has_eulerian_path(G, source=None):
