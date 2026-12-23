@@ -107,6 +107,20 @@ def test_the_ends_of_edges_need_an_order(cls):
                     call(*ends)
 
 
+def test_values_of_nodes_need_an_order():
+    G = Graph.from_edges([3, 0, 1], [0, 1, 2])
+    nodes, values = [3, 1], [30, 10]
+    expected = {3: 30, 1: 10}
+    assert G.vector_to_dict(G.list_to_vector(nodes, values=values)) == expected
+    assert G.vector_to_dict(G.list_to_vector(expected.keys(), values=values)) == expected
+    for unordered in (set, frozenset, G.list_to_vector):
+        assert G.vector_to_dict(G.list_to_vector(unordered(nodes), values=5)) == {3: 5, 1: 5}
+        with pytest.raises(TypeError, match="nodes and values are read as pairs, in order"):
+            G.list_to_vector(unordered(nodes), values=values)
+    with pytest.raises(TypeError, match="nodes and values are read as pairs, in order"):
+        G.list_to_vector(nodes, values=set(values))
+
+
 def test_a_vector_is_a_set_of_nodes_by_row():
     G = Graph(Matrix(float, 3, 3), id_to_key=[2, 0, 1])
     for v in [Vector.from_coo([1, 2], 0, size=3), Vector.from_dense([False, True, True])]:

@@ -833,6 +833,8 @@ def dict_to_vector(self, d, *, size=None, dtype=None, name=None):
 def list_to_vector(self, nodes, dtype=None, *, values=True, size=None, name=None):
     if nodes is None:
         return None
+    if isinstance(values, Iterable):
+        check_pairs(nodes=nodes, values=values)
     if size is None:
         size = len(self)
     return Vector.from_coo(self.list_to_ids(nodes), values, size=size, dtype=dtype, name=name)
