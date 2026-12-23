@@ -92,7 +92,7 @@ def test_false_or_zero_is_not_in_a_community(name, dtype):
 def test_communities_are_groups_the_other_way_around():
     G = ga.Graph.from_networkx(nx.path_graph(4))
     S = Matrix.from_dense(np.array([[1, 0], [1, 0], [0, 1], [0, 1]], bool))
-    forests = ga.algorithms.minimum_spanning_forests(G, S.T)
+    forests = ga.algorithms.minimum_spanning_forest_per_group(G, S.T)
     assert forests.isequal(Matrix.from_coo([0, 0, 1, 1], range(4), [0, 0, 2, 2], ncols=4))
 
 

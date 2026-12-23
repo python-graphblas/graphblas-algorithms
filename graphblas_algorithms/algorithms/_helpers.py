@@ -35,17 +35,13 @@ def as_graph(G, *, weighted=True):
     return G if weighted else drop_unrequested_values(G, None)
 
 
-def as_undirected_graph(G, *, weighted=True, directed=None):
-    """`as_graph` for an algorithm that has no meaning on directed graphs.
-
-    `directed` names the function for those, if there is one.
-    """
+def as_undirected_graph(G, *, weighted=True):
+    """`as_graph` for an algorithm that has no meaning on directed graphs."""
     if output_type(G) in {Matrix, TransposedMatrix} or isinstance(G, DiGraph):
         raise TypeError(
             "Expected an undirected graph. Pass Graph(A) if the matrix A is symmetric, or "
             "DiGraph(A).to_undirected() to ignore the direction of the edges, with "
             "`dup_op=graphblas.binary.plus` to add the weights of the two directions"
-            + (f". For a directed graph there is {directed}" if directed else "")
         )
     return as_graph(G, weighted=weighted)
 

@@ -27,13 +27,19 @@ _EDGE_BYTES_PER_PAIR = 128
 _WEIGHTED_BYTES_PER_PAIR = 640
 
 
-def betweenness_centrality(G, sources=None, *, weighted=True, endpoints=False, chunksize="256 MiB"):
+def betweenness_centrality(
+    G, sources=None, targets=None, *, weighted=True, endpoints=False, chunksize="256 MiB"
+):
     """Unnormalized betweenness over the ordered pairs of sources and targets.
 
     For each node `v`, the sum over sources `s` and targets `t` of the fraction of shortest `s`-`t`
-    paths that pass through `v`. `sources` is a list of labels or a Vector, by default all nodes.
-    `chunksize` bounds a batch by its number of sources or by its memory, None for every source at
-    once: a wider batch makes fewer, larger multiplies.
+    paths that pass through `v`, or with `endpoints` also start or end there. `sources` and
+    `targets` are each a list of labels or a Vector, by default all nodes. A node listed twice
+    counts twice.
+
+    There is a search from each source or, if edges are counted, from each target if those are
+    fewer. `chunksize` bounds a batch of them by its number or by its memory, None for all at once:
+    a wider batch makes fewer, larger multiplies.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
@@ -63,34 +69,40 @@ def betweenness_centrality(G, sources=None, *, weighted=True, endpoints=False, c
     """
     G = as_graph(G)
     if weighted and equal_weight(G) is None:
-        batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
-        return weighted_betweenness(G, batches, endpoints=endpoints)
-    A, AT = _adjacency(G), _adjacency(G, transpose=True)
-    result = Vector(float, A.nrows, name="betweenness_centrality")
-    for batch in _batches(G, sources, chunksize, _BYTES_PER_PAIR):
+        batches = _batches(_listed(G, sources)[0], len(G), chunksize, _WEIGHTED_BYTES_PER_PAIR)
+        _, targets = _listed(G, targets)
+        return weighted_betweenness(G, batches, targets=targets, endpoints=endpoints)
+    A, AT, ids, ends, _ = _searches(G, sources, targets)
+    n = A.nrows
+    result = Vector(float, n, name="betweenness_centrality")
+    for batch in _batches(ids, n, chunksize, _BYTES_PER_PAIR):
         sigma, levels = _forward(A, batch)
-        Q, _ = _backward(sigma, levels, AT)
+        Q, _ = _backward(sigma, levels, AT, ends=ends)
         _add_dependencies(result, sigma, Q)
         if endpoints:
-            # A reached node is the endpoint of the paths to it...
+            # A reached node is an end of the paths to it...
             reached = unary.one[float](sigma).new()
+            if ends is not None:
+                reached << plus_times(reached @ ends.diag())
             result(binary.plus) << reached.reduce_columnwise(monoid.plus)
-            # ...and each source of its paths to the others it reaches, `counts - 1`, less the
-            # 1 it just got for reaching itself.
-            counts = reached.reduce_rowwise(monoid.plus).new()
-            result(binary.plus)[batch] << counts - 2
+            # ...and a source of those to the others. It is reached too, but by no path.
+            itself = 1 if ends is None else ends.to_dense()[batch]
+            others = reached.reduce_rowwise(monoid.plus).new().to_dense(0) - 2 * itself
+            result(binary.plus) << Vector.from_coo(batch, others, size=n, dup_op=binary.plus)
     return result
 
 
-def edge_betweenness_centrality(G, sources=None, *, weighted=True, chunksize="256 MiB"):
+def edge_betweenness_centrality(
+    G, sources=None, targets=None, *, weighted=True, chunksize="256 MiB"
+):
     """Unnormalized edge betweenness over the ordered pairs of sources and targets.
 
     A Matrix with, at each edge `v -> w`, the sum over sources `s` and targets `t` of the
     fraction of shortest `s`-`t` paths that take the edge; a self-loop, or an edge on no
     shortest path, has no entry or 0.0. An undirected graph's matrix is symmetric, each entry
-    summing the paths that take the edge either way. `sources` and `chunksize` are as for
-    `betweenness_centrality`, and so is an estimate from a sample; the share of all pairs is the
-    result divided by `n * (n - 1)`.
+    summing the paths that take the edge either way. `sources`, `targets` and `chunksize` are as
+    for `betweenness_centrality`, and so is an estimate from a sample; the share of all pairs is
+    the result divided by `n * (n - 1)`.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. What
@@ -98,23 +110,50 @@ def edge_betweenness_centrality(G, sources=None, *, weighted=True, chunksize="25
     """
     G = as_graph(G)
     if weighted and equal_weight(G) is None:
-        batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
-        result = weighted_betweenness(G, batches, edges=True)
+        batches = _batches(_listed(G, sources)[0], len(G), chunksize, _WEIGHTED_BYTES_PER_PAIR)
+        _, targets = _listed(G, targets)
+        result = weighted_betweenness(G, batches, targets=targets, edges=True)
     else:
-        A, AT = _adjacency(G), _adjacency(G, transpose=True)
-        result = Matrix(float, A.nrows, A.ncols, name="edge_betweenness_centrality")
-        for batch in _batches(G, sources, chunksize, _EDGE_BYTES_PER_PAIR):
+        A, AT, ids, ends, turned = _searches(G, sources, targets)
+        n = A.nrows
+        result = Matrix(float, n, n, name="edge_betweenness_centrality")
+        for batch in _batches(ids, n, chunksize, _EDGE_BYTES_PER_PAIR):
             sigma, levels = _forward(A, batch)
-            _, W = _backward(sigma, levels, AT, edges=True)
-            _add_edge_credit(result, A, [_sources(batch, A.ncols), *levels[:-1]], W)
+            _, W = _backward(sigma, levels, AT, ends=ends, edges=True)
+            _add_edge_credit(result, A, [_sources(batch, n), *levels[:-1]], W)
+        if turned and G.is_directed():
+            result = result.T.new(name=result.name)
     if not G.is_directed():
         result << binary.plus(result | result.T)
     return result
 
 
-def _batches(G, sources, chunksize, bytes_per_pair):
+def _listed(G, nodes):
+    """The ids of `nodes`, and a full Vector of how often each is listed, None for once each."""
     n = len(G)
-    ids = np.arange(n, dtype=np.uint64) if sources is None else G.list_to_ids(sources)
+    if nodes is None:
+        return np.arange(n, dtype=np.uint64), None
+    ids = G.list_to_ids(nodes)
+    # NumPy 2.0 does not count unsigned integers
+    return ids, Vector.from_dense(np.bincount(ids.astype(np.int64), minlength=n).astype(float))
+
+
+def _searches(G, sources, targets):
+    """`(A, AT, ids, ends, turned)`: walk along `A` from `ids`, to nodes that count `ends` times.
+
+    If there are fewer targets than sources, walk from those, against the edges: `turned` is True,
+    and the paths are the same. Not by weight, where the order in which floats are added can decide
+    which paths tie.
+    """
+    A, AT = _adjacency(G), _adjacency(G, transpose=True)
+    source_ids, at_source = _listed(G, sources)
+    target_ids, at_target = _listed(G, targets)
+    if len(target_ids) < len(source_ids):
+        return AT, A, target_ids, at_source, True
+    return A, AT, source_ids, at_target, False
+
+
+def _batches(ids, n, chunksize, bytes_per_pair):
     size = normalize_chunksize(chunksize, bytes_per_pair * n, n) or max(len(ids), 1)
     for start in range(0, len(ids), size):
         yield ids[start : start + size]
@@ -143,24 +182,24 @@ def _sources(batch, n):
     return Matrix.from_coo(rows, batch, 1.0, float, nrows=len(batch), ncols=n)
 
 
-def _backward(sigma, levels, AT, *, targets=None, edges=False):
+def _backward(sigma, levels, AT, *, ends=None, edges=False):
     """`Q = delta / sigma` on every pair the batch reaches and, with `edges`, `W` by level.
 
     `delta[s, v]` is `sigma[s, v]` times the sum, over the successors `w` of `v` on the level
     below, of `(t(w) + delta[s, w]) / sigma[s, w]`. `t(w)` counts the paths that end at `w`:
-    its value in `targets`, a full Vector, or 1 for every node if that is None. So `Q` is, at
+    its value in `ends`, a full Vector, or 1 for every node if that is None. So `Q` is, at
     `v`, the sum over those `w` of `W[s, w] = t(w) / sigma[s, w] + Q[s, w]`: each level back up
     is one multiply. A node is on one level per source, so its `Q` is found once, from the level
     below. With `edges`, `W` is kept for every level, the first below the sources first.
     """
     # Zero on every reached pair, so a sink's `delta` is exactly 0.
     Q = binary.second(sigma, 0.0).new()
-    ends = unary.minv(sigma).new()
-    if targets is not None:
-        ends << plus_times(ends @ targets.diag())
+    share = unary.minv(sigma).new()
+    if ends is not None:
+        share << plus_times(share @ ends.diag())
     W = []
     for d in range(len(levels) - 1, -1 if edges else 0, -1):
-        Wd = binary.plus(ends & Q).new(mask=levels[d].S)
+        Wd = binary.plus(share & Q).new(mask=levels[d].S)
         if edges:
             W.append(Wd)
         if d > 0:

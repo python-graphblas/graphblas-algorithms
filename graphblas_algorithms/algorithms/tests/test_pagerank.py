@@ -185,7 +185,7 @@ def test_seeds_are_nodes_or_a_matrix_of_weights():
         ga.personalized_pagerank(G, seeds)
 
 
-@pytest.mark.parametrize("rank", [ga.personalized_pagerank, ga.personalized_pagerank_push])
+@pytest.mark.parametrize("rank", [ga.personalized_pagerank, ga.approximate_personalized_pagerank])
 def test_no_seeds(rank):
     assert rank(WEIGHTED, []).shape == (0, 4)
     assert rank(gb.Matrix(float, 0, 0), []).shape == (0, 0)
@@ -221,7 +221,7 @@ def test_values_that_make_no_ranks():
         lambda: ga.pagerank(A, personalization=imaginary[0, :].new()),
         lambda: ga.personalized_pagerank(imaginary, [0]),
         lambda: ga.personalized_pagerank(A, imaginary),
-        lambda: ga.personalized_pagerank_push(imaginary, [0]),
+        lambda: ga.approximate_personalized_pagerank(imaginary, [0]),
     ]:
         with pytest.raises(TypeError, match="not complex"):
             call()
@@ -231,7 +231,9 @@ def test_values_that_make_no_ranks():
 @pytest.mark.parametrize("alpha", [0.0, 0.85])
 def test_a_push_with_a_tiny_epsilon_is_exact(G, alpha):
     n = len(G)
-    ranks = ga.personalized_pagerank_push(G, list(range(n)), 1e-14, alpha=alpha).to_dense(0.0)
+    ranks = ga.approximate_personalized_pagerank(G, list(range(n)), 1e-14, alpha=alpha).to_dense(
+        0.0
+    )
     for i in range(n):
         assert ranks[i] == pytest.approx(_exact(G, alpha, p=np.eye(n)[i]), abs=1e-11)
 
@@ -251,7 +253,7 @@ def test_what_a_push_leaves_out(weighted, directed, epsilon):
     A = _random(60, weighted=weighted)
     G = ga.DiGraph(A) if directed else ga.Graph(_symmetric(A))
     # Many seeds, so that some finish long before others.
-    ranks = ga.personalized_pagerank_push(G, list(range(60)), epsilon).to_dense(0.0)
+    ranks = ga.approximate_personalized_pagerank(G, list(range(60)), epsilon).to_dense(0.0)
     short = np.array([_exact(G, p=p) for p in np.eye(60)]) - ranks
     assert short.min() > -1e-14
     assert short.sum(axis=1) == pytest.approx(1 - ranks.sum(axis=1))
@@ -264,13 +266,13 @@ def test_what_a_push_leaves_out(weighted, directed, epsilon):
 
 
 def test_what_a_node_keeps_back_is_counted_there():
-    ranks = ga.personalized_pagerank_push(WEIGHTED, [2, 0], 1e9)
+    ranks = ga.approximate_personalized_pagerank(WEIGHTED, [2, 0], 1e9)
     assert ranks.isclose(gb.Matrix.from_coo([0, 1], [2, 0], 0.15, nrows=2, ncols=4))
     # Seeds finish at different times, and the rows of those that have are set aside.
     A = _random(60, weighted=True)
-    together = ga.personalized_pagerank_push(A, list(range(60)), 1e-2)
+    together = ga.approximate_personalized_pagerank(A, list(range(60)), 1e-2)
     for i in range(60):
-        alone = ga.personalized_pagerank_push(A, [i], 1e-2)
+        alone = ga.approximate_personalized_pagerank(A, [i], 1e-2)
         assert together[[i], :].new().isclose(alone)
 
 
@@ -278,7 +280,7 @@ def test_one_entry_of_a_push_can_be_far_off_in_a_directed_graph():
     """Each of 100 nodes keeps a little back, and all of it was going to the same place."""
     out = [(0, i, 1.0) for i in range(1, 101)] + [(i, 101, 1.0) for i in range(1, 101)]
     G = ga.DiGraph(_matrix([*out, (101, 101, 1.0)], 102))
-    ranks = ga.personalized_pagerank_push(G, [0], 0.01).to_dense(0.0)[0]
+    ranks = ga.approximate_personalized_pagerank(G, [0], 0.01).to_dense(0.0)[0]
     short = _exact(G, p=np.eye(102)[0]) - ranks
     assert short[101] > 50 * 0.01
     assert short.sum() == pytest.approx(1 - ranks.sum())
@@ -287,7 +289,7 @@ def test_one_entry_of_a_push_can_be_far_off_in_a_directed_graph():
 def test_a_push_stays_near_its_seed():
     n = 10_000
     ring = gb.Matrix.from_coo(np.arange(n), np.roll(np.arange(n), -1), 1.0)
-    ranks = ga.personalized_pagerank_push(ga.Graph(_symmetric(ring)), [0, 5000], 1e-4)
+    ranks = ga.approximate_personalized_pagerank(ga.Graph(_symmetric(ring)), [0, 5000], 1e-4)
     assert ranks.shape == (2, n)
     assert ranks.nvals < 200
     near = ranks.to_dense(0.0)
@@ -296,27 +298,29 @@ def test_a_push_stays_near_its_seed():
 
 def test_the_scale_of_the_weights_does_not_change_a_push():
     A = _random(60, weighted=True)
-    ranks = ga.personalized_pagerank_push(A, [0, 1], 1e-2)
+    ranks = ga.approximate_personalized_pagerank(A, [0, 1], 1e-2)
     # A power of 2, so that no weight is rounded.
-    assert ranks.isclose(ga.personalized_pagerank_push((A * 1024).new(), [0, 1], 1e-2))
+    assert ranks.isclose(ga.approximate_personalized_pagerank((A * 1024).new(), [0, 1], 1e-2))
     ones = gb.unary.one(A).new()
-    ranks = ga.personalized_pagerank_push(ones, [0, 1], 1e-2)
-    assert ranks.isclose(ga.personalized_pagerank_push((ones * 7).new(), [0, 1], 1e-2))
-    assert ranks.isclose(ga.personalized_pagerank_push(ga.DiGraph(A, weight=None), [0, 1], 1e-2))
+    ranks = ga.approximate_personalized_pagerank(ones, [0, 1], 1e-2)
+    assert ranks.isclose(ga.approximate_personalized_pagerank((ones * 7).new(), [0, 1], 1e-2))
+    assert ranks.isclose(
+        ga.approximate_personalized_pagerank(ga.DiGraph(A, weight=None), [0, 1], 1e-2)
+    )
 
 
 def test_seeds_of_a_push_are_nodes_or_a_matrix_of_weights():
     G = ga.DiGraph(WEIGHTED, id_to_key=["ada", "bo", "cy", "di"])
-    by_name = ga.personalized_pagerank_push(G, ["cy", "ada"], 1e-3)
-    assert by_name.isclose(ga.personalized_pagerank_push(WEIGHTED, [2, 0], 1e-3))
+    by_name = ga.approximate_personalized_pagerank(G, ["cy", "ada"], 1e-3)
+    assert by_name.isclose(ga.approximate_personalized_pagerank(WEIGHTED, [2, 0], 1e-3))
     # "di" has no edge: what is there goes back to both seeds of its row.
     seeds = gb.Matrix.from_coo([0, 0, 1], [0, 3, 1], [3, 1, 5], nrows=2, ncols=4)
-    ranks = ga.personalized_pagerank_push(G, seeds, 1e-14).to_dense(0.0)
+    ranks = ga.approximate_personalized_pagerank(G, seeds, 1e-14).to_dense(0.0)
     assert ranks[0] == pytest.approx(_exact(G, p=np.array([3.0, 0, 0, 1])))
     assert ranks[1] == pytest.approx(_exact(G, p=np.array([0, 1.0, 0, 0])))
 
 
-@pytest.mark.parametrize("rank", [ga.personalized_pagerank, ga.personalized_pagerank_push])
+@pytest.mark.parametrize("rank", [ga.personalized_pagerank, ga.approximate_personalized_pagerank])
 def test_a_matrix_of_seeds_may_be_transposed_but_not_negative(rank):
     seeds = gb.Matrix.from_coo([0, 0, 1], [2, 0, 1], [3, 1, 5], nrows=2, ncols=4)
     assert rank(WEIGHTED, seeds.T.new().T).isclose(rank(WEIGHTED, seeds))
@@ -326,7 +330,7 @@ def test_a_matrix_of_seeds_may_be_transposed_but_not_negative(rank):
 
 
 @pytest.mark.parametrize("weight", [1e-310, 1e308, float("inf"), float("nan")])
-@pytest.mark.parametrize("rank", [ga.personalized_pagerank, ga.personalized_pagerank_push])
+@pytest.mark.parametrize("rank", [ga.personalized_pagerank, ga.approximate_personalized_pagerank])
 def test_seeds_whose_weights_cannot_be_scaled_are_refused(rank, weight):
     seeds = gb.Matrix.from_coo([0, 0, 1], [0, 1, 2], [weight, weight, 1.0], nrows=2, ncols=4)
     with pytest.raises(ValueError, match="must have a finite sum"):
@@ -339,25 +343,25 @@ def test_a_push_refuses_weights_it_cannot_divide_by(weight):
     A = WEIGHTED.dup()
     A[0, :] = weight
     with pytest.raises(ValueError, match="weights and their sum must be finite"):
-        ga.personalized_pagerank_push(A, [0])
+        ga.approximate_personalized_pagerank(A, [0])
 
 
 @pytest.mark.parametrize("scale", [2.0**-990, 2.0**990])
 def test_a_push_on_very_small_and_very_large_weights(scale):
-    ranks = ga.personalized_pagerank_push((WEIGHTED * scale).new(), [0, 1], 1e-3)
-    assert ranks.isclose(ga.personalized_pagerank_push(WEIGHTED, [0, 1], 1e-3))
+    ranks = ga.approximate_personalized_pagerank((WEIGHTED * scale).new(), [0, 1], 1e-3)
+    assert ranks.isclose(ga.approximate_personalized_pagerank(WEIGHTED, [0, 1], 1e-3))
     with pytest.raises(ValueError, match="too small for weights"):
-        ga.personalized_pagerank_push((WEIGHTED * 2.0**1020).new(), [0], 1e-9)
+        ga.approximate_personalized_pagerank((WEIGHTED * 2.0**1020).new(), [0], 1e-9)
     with pytest.raises(ValueError, match="too small for weights"):
-        ga.personalized_pagerank_push(WEIGHTED, [0], 5e-324)
+        ga.approximate_personalized_pagerank(WEIGHTED, [0], 5e-324)
 
 
 def test_what_would_keep_a_push_going_forever_is_refused():
     for epsilon in [0, -1e-3, float("nan")]:
         with pytest.raises(ValueError, match="epsilon must be greater than 0"):
-            ga.personalized_pagerank_push(WEIGHTED, [0], epsilon)
+            ga.approximate_personalized_pagerank(WEIGHTED, [0], epsilon)
     for alpha in [-0.1, 1, float("nan")]:
         with pytest.raises(ValueError, match="alpha must be at least 0 and less than 1"):
-            ga.personalized_pagerank_push(WEIGHTED, [0], alpha=alpha)
+            ga.approximate_personalized_pagerank(WEIGHTED, [0], alpha=alpha)
     with pytest.raises(ValueError, match="weights must not be negative"):
-        ga.personalized_pagerank_push((WEIGHTED * -1).new(), [0])
+        ga.approximate_personalized_pagerank((WEIGHTED * -1).new(), [0])

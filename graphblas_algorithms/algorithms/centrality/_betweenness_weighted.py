@@ -18,11 +18,11 @@ _MOST_EDGES = 2**21  # on the shortest paths of a batch, at about 400 bytes each
 
 
 def weighted_betweenness(G, batches, *, targets=None, endpoints=False, edges=False):
-    """What the functions in `betweenness` and `betweenness_subset` return, by weight.
+    """What the functions in `betweenness` return, by weight.
 
     A Vector, or with `edges` a Matrix that holds each edge in its own direction. `batches` are
-    arrays of the ids of the sources. `targets` is a Vector with 1.0 at each target and 0.0
-    elsewhere, None for every node.
+    arrays of the ids of the sources. `targets` is a full Vector of how often each node is a target,
+    None for every node once.
     """
     G = without_nan_and_inf(G)  # such an edge leads nowhere
     A = G.get_property("offdiag")
@@ -62,10 +62,11 @@ def weighted_betweenness(G, batches, *, targets=None, endpoints=False, edges=Fal
         passed[starts] = 0  # a source is an end of its paths, not between
         result += (paths * passed).reshape(n, k).sum(axis=1)
         if endpoints:
-            reached = reached.reshape(n, k)
+            reached = reached.reshape(n, k) * (1 if targets is None else targets)
             result += reached.sum(axis=1)
             # A source is an end of the path to each other node, but there is none to itself.
-            np.add.at(result, batch, reached.sum(axis=0) - 2)
+            itself = reached[batch, np.arange(k)]
+            np.add.at(result, batch, reached.sum(axis=0) - 2 * itself)
     if edges:
         return Matrix.from_coo(tails, heads, result, nrows=n, ncols=n)
     return Vector.from_dense(result)
