@@ -1,3 +1,8 @@
+---
+title: 'Make NetworkX faster with backend="graphblas"'
+description: Run NetworkX functions on GraphBLAS with one argument. How to choose the backend, make a graph from a table or arrays, and what happens when something is not supported.
+---
+
 # Use it with NetworkX
 
 NetworkX can hand a call to another package, called a

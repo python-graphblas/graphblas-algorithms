@@ -1,4 +1,6 @@
 ---
+title: Bipartite graph functions
+description: Tell whether a graph is bipartite, find its two sides, and measure its density, butterflies, clustering and redundancy.
 render_macros: true
 ---
 

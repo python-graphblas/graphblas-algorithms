@@ -1,3 +1,8 @@
+---
+title: Differences from NetworkX
+description: "What can look different when GraphBLAS runs a NetworkX call: the order of results, ties, rounding, weights that are NaN, and errors."
+---
+
 # Differences from NetworkX
 
 The aim is NetworkX's answer. This package runs NetworkX's own test suite through itself on every
