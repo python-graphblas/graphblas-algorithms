@@ -73,7 +73,8 @@ undirected graphs, take about as long as before.
 ## What can break your code
 
 You need Python 3.11, python-graphblas 2026.11.0, suitesparse-graphblas 10.5, NumPy 2.0 and SciPy 1.13, or newer.
-If you use NetworkX, it must be 3.6 or newer.
+If you use NetworkX, it must be 3.6 or newer. An older suitesparse-graphblas will not do: 9.x gives some wrong
+centralities, without an error. On conda-forge its name is `python-suitesparse-graphblas`.
 
 With pip, name NetworkX and pandas too, or it leaves them as they are. An old NetworkX gives no warning:
 
