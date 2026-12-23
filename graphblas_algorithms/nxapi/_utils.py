@@ -8,7 +8,6 @@ import numpy as np
 from graphblas import binary
 from graphblas import io as gb_io
 from networkx.utils import create_py_random_state
-from networkx.utils.backends import _restore_dispatchable
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms import exceptions
@@ -87,6 +86,8 @@ def convert_only(name, G, edge_attrs=None, *, node_attrs=False):
     """
     if isinstance(G, Graph):
         return G
+    from networkx.utils.backends import _restore_dispatchable  # private, and few functions need it
+
     return _restore_dispatchable(name)._convert_graph(
         "graphblas",
         G,
