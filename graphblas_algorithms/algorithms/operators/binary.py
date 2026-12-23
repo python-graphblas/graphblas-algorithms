@@ -30,9 +30,13 @@ def _renamed(G, prefix):
 
 
 def _aligned(G, H):
-    """`H`'s matrix with its rows and columns in the order of `G`'s, which has the same nodes."""
+    """`H`'s matrix with its rows and columns in the order of `G`'s, which needs the same nodes."""
     if G._key_to_id == H._key_to_id:
         return H._A
+    if G._key_to_id.keys() != H._key_to_id.keys():
+        raise GraphBlasAlgorithmException(
+            "Node sets of graphs not equal. `from_edges` takes a list of all nodes as `nodes`"
+        )
     ids = H.list_to_ids(G)
     return H._A[ids, ids].new()
 
@@ -167,8 +171,6 @@ def difference(G, H, *, name="difference"):
     if not G.is_directed():
         # A directed G may lose the edges an undirected H has in either direction.
         _check_kinds(G, H)
-    if G._key_to_id.keys() != H._key_to_id.keys():
-        raise GraphBlasAlgorithmException("Node sets of graphs not equal")
     B = _aligned(G, H)
     C = unary.one[int](G._A).new(mask=~B.S, name=name)
     return G._of(C, None, G._key_to_id)
@@ -182,8 +184,6 @@ def symmetric_difference(G, H, *, name="symmetric_difference"):
     """
     G, H = as_graph(G), as_graph(H)
     _check_kinds(G, H)
-    if G._key_to_id.keys() != H._key_to_id.keys():
-        raise GraphBlasAlgorithmException("Node sets of graphs not equal")
     A = G._A
     B = _aligned(G, H)
     both = binary.pair[bool](A & B).new(name="both")
@@ -204,12 +204,13 @@ def compose(G, H, *, name="compose"):
     A = _weighed(G, (G, H), weight)
     B = _weighed(H, (G, H), weight)
     # G's nodes keep their ids, and H's other nodes follow
-    key_to_id = G._key_to_id.copy()
-    for key in H._key_to_id:
-        key_to_id.setdefault(key, len(key_to_id))
+    key_to_id = G._key_to_id
+    if new := [key for key in H._key_to_id if key not in key_to_id]:
+        key_to_id = key_to_id.copy()
+        key_to_id.update(zip(new, range(len(G), len(G) + len(new)), strict=True))
     n = len(key_to_id)
-    C = Matrix(_result_dtype(A, B), n, n, name=name)
-    C[: A.nrows, : A.ncols] = A
+    C = A.dup(_result_dtype(A, B), name=name)
+    C.resize(n, n)  # many times faster than writing A into a larger Matrix
     if len(H):  # an empty id list has no dtype, and there is nothing to write
         h_ids = [key_to_id[key] for key in H]
         # An edge in both graphs takes H's value, as in NetworkX, unless H's edge is bare.

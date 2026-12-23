@@ -21,13 +21,16 @@ from .betweenness import (
 __all__ = ["betweenness_centrality_subset", "edge_betweenness_centrality_subset"]
 
 
-def betweenness_centrality_subset(G, sources, targets, *, weighted=False, chunksize="256 MiB"):
+def betweenness_centrality_subset(G, sources, targets, *, weighted=True, chunksize="256 MiB"):
     """Unnormalized betweenness over the paths from `sources` to `targets`.
 
     For each node `v`, the sum over sources `s` and targets `t` of the fraction of shortest
     `s`-`t` paths that pass through `v`. `sources` is a list of node keys, a source listed
     twice counting twice; `targets` is a collection of node keys, keys `G` does not have
-    ignored. `weighted` and `chunksize` are as for `betweenness_centrality`.
+    ignored. `chunksize` is as for `betweenness_centrality`, and so is what it says of weights.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
     G = as_graph(G)
     targets = _indicator(G, targets)
@@ -43,11 +46,14 @@ def betweenness_centrality_subset(G, sources, targets, *, weighted=False, chunks
     return result
 
 
-def edge_betweenness_centrality_subset(G, sources, targets, *, weighted=False, chunksize="256 MiB"):
+def edge_betweenness_centrality_subset(G, sources, targets, *, weighted=True, chunksize="256 MiB"):
     """Unnormalized edge betweenness over the paths from `sources` to `targets`.
 
     A Matrix as `edge_betweenness_centrality` returns, an edge no counted path takes having no
     entry or 0.0; the arguments are as for `betweenness_centrality_subset`.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
     G = as_graph(G)
     targets = _indicator(G, targets)
