@@ -18,7 +18,7 @@ is a short tour, and [the guides](index.md#next) show how to start.
 - closeness, harmonic, betweenness, load and group centrality;
 - connected, strongly connected and biconnected components, and bridges;
 - breadth-first and depth-first search, topological sorting, cycles, a cycle basis and longest paths;
-- maximum flows and minimum cuts;
+- maximum flows and minimum cuts, and the Fiedler vector, which cuts a graph in two;
 - modularity, communities by label propagation, node classification, k-cores, spanning trees, matchings,
   dominating sets, colorings and bipartite graphs;
 - link prediction, assortativity, and products and unions of graphs.
@@ -45,7 +45,7 @@ change it, [make a new graph of it](change.md) with `G.with_edges`, `G.without_e
 **Ask what NetworkX cannot answer.** The library has functions of its own: PageRank around many seeds at once,
 the nodes most similar to each node, communities as a vector of labels, the graph between groups of nodes,
 effective resistance, how many small subgraphs of each kind a node is in, pairs of nodes along the heaviest edges,
-and more. See [Only in the library](reference/index.md#only-in-the-library).
+coordinates to draw or group the nodes by, and more. See [Only in the library](reference/index.md#only-in-the-library).
 
 **Decide how much memory a call may take,** with `chunksize="256 MiB"`, in betweenness centrality and other
 functions that search from every node.
