@@ -1,7 +1,16 @@
 from graphblas import Vector, binary
 
-from .._helpers import as_graph, check_real, is_zero, normalize, step_change
-from ..exceptions import ConvergenceFailure, GraphBlasAlgorithmException
+from .._helpers import (
+    as_graph,
+    check_real,
+    failure,
+    is_answer,
+    is_zero,
+    length,
+    normalize,
+    step_change,
+)
+from ..exceptions import GraphBlasAlgorithmException
 
 __all__ = ["eigenvector_centrality"]
 
@@ -56,15 +65,19 @@ def eigenvector_centrality(G, max_iter=1000, tol=1e-6, nstart=None, name="eigenv
     # `AT @ xprev` is many times faster than `xprev @ A`; see `pagerank`
     AT = G.get_property("AT")
     xprev = Vector(float, N, name="x_prev")
+    # A share of the values stays where it is, or they would never settle in a bipartite graph. If
+    # the weights are small so is the share, or a step would change too little to tell.
+    stay = min(1.0, length((AT @ x).new()) / length(x)) or 1.0
     change = None
     for _ in range(max_iter):
         xprev << x
+        x *= stay
         x += AT @ xprev
         normalize(x, "L2")
         if tol is not None:
             change = step_change(xprev, x, tol)
-            if change < tol:
+            if not change >= tol:  # or it is NaN
                 break
-    if (tol is None or change is not None and change < tol) and not is_zero(x):
+    if is_answer(x, change, tol) and not is_zero(x):
         return x
-    raise ConvergenceFailure(max_iter, change, x)
+    raise failure(G, max_iter, change, x)

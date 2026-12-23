@@ -2,8 +2,8 @@ from graphblas import Scalar, Vector, binary
 from graphblas.core.utils import output_type
 from graphblas.semiring import plus_second, plus_times
 
-from .._helpers import as_graph, check_real, normalize, step_change
-from ..exceptions import ConvergenceFailure, GraphBlasAlgorithmException
+from .._helpers import as_graph, check_real, failure, is_answer, length, normalize, step_change
+from ..exceptions import GraphBlasAlgorithmException
 
 __all__ = ["katz_centrality"]
 
@@ -50,8 +50,8 @@ def katz_centrality(
     ------
     ConvergenceFailure
         If `max_iter` steps were not enough. Its `result` has the values so far. If `alpha` is too
-        large there is no answer, and this is raised unless a loose `tol` stops the steps early, at
-        values that mean nothing.
+        large there is no answer, and the message says about how small it must be. A loose `tol`
+        can stop the steps before that shows, at values that mean nothing.
     """
     G = as_graph(G)
     check_real(G._A, "The edge weights")
@@ -72,9 +72,10 @@ def katz_centrality(
 
     if (iso_value := G.get_property("iso_value")) is not None:
         # Fold iso-value into alpha
-        alpha *= iso_value.get(1.0)
+        factor = alpha * iso_value.get(1.0)
         semiring = plus_second[float]
     else:
+        factor = alpha
         semiring = plus_times[float]
 
     # `AT @ xprev` is many times faster than `xprev @ A`; see `pagerank`
@@ -87,15 +88,25 @@ def katz_centrality(
         xprev, x = x, xprev
         # x << alpha * semiring(AT @ xprev) + beta
         x << semiring(AT @ xprev)
-        x *= alpha
+        x *= factor
         # Accumulate into every node: `x += b` with a Scalar reaches only the product's entries.
         x(binary.plus) << b
         if tol is not None:
             change = step_change(xprev, x, tol)
-            if change < tol:
+            if not change >= tol:  # or it is NaN
                 break
     if normalized:
         normalize(x, "L2")
-    if tol is None or change is not None and change < tol:
+    if is_answer(x, change, tol):
         return x
-    raise ConvergenceFailure(max_iter, change, x)
+    # Without `beta`, each step ends up multiplying the values by this
+    xprev << 1.0
+    for _ in range(20):
+        xprev << semiring(AT @ normalize(xprev, "L2"))
+    hint = None
+    if (growth := abs(factor) * length(xprev)) >= 1:
+        hint = (
+            "alpha must be below 1 over the greatest eigenvalue of the graph's matrix, "
+            f"which is about {abs(alpha) / growth:.3g}"
+        )
+    raise failure(G, max_iter, change, x, hint)

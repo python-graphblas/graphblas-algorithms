@@ -85,6 +85,22 @@ def test_a_nan_weight_is_no_vote(ties):
     assert ga.label_propagation(G, weighted=True, ties=ties, seed=0).isequal(want)
 
 
+@pytest.mark.parametrize("weighted", [True, False])
+def test_self_loops(weighted):
+    """The diagonal of a correlation matrix kept every node by itself."""
+    A = np.kron(np.eye(2), np.full((5, 5), 0.6))
+    A[0, 5] = A[5, 0] = 0.1
+    G = ga.Graph(Matrix.from_dense(A, missing_value=0))
+    np.fill_diagonal(A, 3)
+    H = ga.Graph(Matrix.from_dense(A, missing_value=0))
+    want = [0] * 5 + [5] * 5
+    for graph in (G.without_self_loops(), G, H):
+        labels = ga.label_propagation(graph, weighted=weighted, seed=0)
+        assert labels.to_dense().tolist() == want
+    labels = ga.label_propagation(H, weighted=weighted, self_loops=True, seed=0)
+    assert labels.to_dense().tolist() == (list(range(10)) if weighted else want)
+
+
 def test_the_seed():
     G = ga.Graph.from_networkx(nx.grid_2d_graph(10, 10))
     answer = ga.label_propagation(G, seed=7)
@@ -105,7 +121,7 @@ def test_what_is_refused():
         ga.label_propagation(A, weighted=True)
     assert ga.label_propagation(A).nvals == 2
     A = Matrix.from_coo([0, 1], [1, 0], [-1.0, -1.0])
-    with pytest.raises(ValueError, match="negative weights"):
+    with pytest.raises(ValueError, match="negative weights. Leave"):
         ga.label_propagation(A, weighted=True)
     assert len(set(ga.label_propagation(A).to_dense().tolist())) == 1
     with pytest.raises(ValueError, match="got 'first'"):

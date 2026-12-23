@@ -66,7 +66,9 @@ def test_nan():
     nx.set_edge_attributes(G, 1.0, "weight")
     G[1][2]["weight"] = math.nan
     H = ga.Graph.from_networkx(G, weight="weight")
-    with pytest.raises(ValueError, match=r"NaN found as an edge weight. Edge \(1, 2"):
+    with pytest.raises(
+        ValueError, match=r"NaN found as an edge weight. Edge \(1, 2.*ignore_nan=True"
+    ):
         nx.minimum_spanning_tree(H)
     T = nx.minimum_spanning_tree(H, ignore_nan=True)
     assert set(map(frozenset, T.to_networkx().edges)) == {

@@ -7,21 +7,23 @@ class ConvergenceFailure(GraphBlasAlgorithmException):
 
     Or it came to a stop at something that is not an answer, such as all zeros.
 
-    `iterations` is the number of steps taken, `change` the size of the last one, and `result`
-    what the function would have returned had it stopped there. The last two may be None.
+    `iterations` is the number of steps allowed, `change` the size of the last one, `result` what
+    the function would have returned had it stopped there, and `hint` what may be the reason. The
+    last three may be None.
     """
 
-    def __init__(self, iterations, change=None, result=None):
-        super().__init__(iterations, change, result)
+    def __init__(self, iterations, change=None, result=None, hint=None):
+        super().__init__(iterations, change, result, hint)
         self.iterations = iterations
         self.change = change
         self.result = result
+        self.hint = hint
 
     def __str__(self):
         message = f"did not converge in {self.iterations} iterations"
         if self.change is not None:
             message += f"; the last one changed the result by {self.change:.3g}"
-        return message
+        return f"{message}. {self.hint}" if self.hint else message
 
 
 class EmptyGraphError(GraphBlasAlgorithmException):
