@@ -54,7 +54,7 @@ def girth(G):
 
     A self-loop is a cycle of length 1.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     if G.get_property("has_self_edges"):
         return 1
     A = G._A
@@ -101,7 +101,7 @@ def find_cycle(G, sources=None, *, direction="out"):
     """
     if direction not in {"out", "in", "both"}:
         raise ValueError(f'direction must be "out", "in" or "both"; got {direction!r}')
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     ids = np.arange(len(G)) if sources is None else G.list_to_ids(sources).astype(np.int64)
     if not G.is_directed() or direction == "both":
         cycle = _cycle_off_a_tree(G, ids)

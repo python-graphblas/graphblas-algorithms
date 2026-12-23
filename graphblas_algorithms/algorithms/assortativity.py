@@ -4,7 +4,14 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, monoid
 from graphblas.semiring import plus_pair, plus_second, plus_times
 
-from ._helpers import as_graph, check_real, checked_sum_type, float_type, undirected_degrees
+from ._helpers import (
+    as_graph,
+    check_real,
+    check_type,
+    checked_sum_type,
+    float_type,
+    undirected_degrees,
+)
 
 __all__ = [
     "attribute_assortativity_coefficient",
@@ -175,6 +182,7 @@ def attribute_mixing(G, groups, nodes=None):
     of a node with no group is not counted.
     """
     G = as_graph(G)
+    check_type(groups, "groups")
     y_ids, y = groups.to_coo()
     x_ids, x = y_ids, y
     if nodes is not None:
@@ -203,4 +211,5 @@ def numeric_assortativity_coefficient(G, values, nodes=None):
     or all end, at nodes with one value. With `nodes`, count only the edges that start at one of
     them. An edge of a node with no value is not counted.
     """
+    check_type(values, "values")
     return _correlation(*attribute_mixing(G, values, nodes))

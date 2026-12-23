@@ -5,7 +5,7 @@ import numpy as np
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import all_pairs_lengths, not_one_pair, should_run
+from .._utils import all_pairs_lengths, few_steps, not_one_pair, should_run
 from ..exception import NetworkXNoPath, NodeNotFound
 
 __all__ = [
@@ -25,6 +25,7 @@ def _last_level(cutoff):
     return None if cutoff is None else np.ceil(cutoff)
 
 
+@should_run(few_steps("cutoff"))
 def single_source_shortest_path_length(G, source, cutoff=None):
     G = to_graph(G)
     if source not in G:

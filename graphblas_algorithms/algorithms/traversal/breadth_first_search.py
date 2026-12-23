@@ -71,7 +71,7 @@ def bfs(G, source, *, depth_limit=None):
         number, and `G.vector_to_nodemap(parent, values_are_keys=True)` gives the labels. Where
         several would do, it is the smallest. `source` is its own parent.
     """
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     return BFS(*walk(G, [G._key_to_id[source]], max_level=depth_limit, with_parent=True))
 
 

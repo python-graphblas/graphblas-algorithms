@@ -79,7 +79,7 @@ def label_propagation(G, *, weighted=False, ties="random", max_iter=None, seed=N
 
 def _votes(G, weighted):
     """What each neighbor's label counts for, as a symmetric Matrix."""
-    G = as_graph(G, values=weighted)
+    G = as_graph(G)
     A = G._A
     if weighted:
         check_real(A, "The edge weights")
