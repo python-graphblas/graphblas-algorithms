@@ -108,26 +108,17 @@ CALLS = {
     "__class_getitem__": None,
     "__contains__": lambda d: ("a" in d, "z" in d),
     "__delitem__": lambda d: (d.__delitem__("a"), dict(d)),
-    "__doc__": None,
     "__eq__": lambda d: (d == {"a": 10}, d == {"a": 10}, d == 1),
-    "__ge__": lambda d: d.__ge__({}),
     "__getitem__": lambda d: d["a"],
-    "__gt__": lambda d: d.__gt__({}),
-    "__hash__": None,
-    "__init__": None,
     "__ior__": lambda d: d.__ior__({"z": 1}),
     "__iter__": list,
-    "__le__": lambda d: d.__le__({}),
     "__len__": len,
-    "__lt__": lambda d: d.__lt__({}),
     "__ne__": lambda d: (d != {"a": 10}, d != {"a": 10}, d != 1),
-    "__new__": None,
     "__or__": lambda d: d | {"z": 1},
     "__repr__": lambda d: (repr(d), str(d), f"{d}"),
     "__reversed__": lambda d: list(reversed(d)),
     "__ror__": lambda d: {"z": 1} | d,
     "__setitem__": lambda d: (d.__setitem__("z", 1), dict(d)),
-    "__sizeof__": lambda d: d.__sizeof__() > 0,
     "clear": lambda d: (d.clear(), dict(d)),
     "copy": lambda d: d.copy(),
     "fromkeys": lambda d: d.fromkeys(["x"], 1),
@@ -159,7 +150,7 @@ READS = {
 
 
 def test_every_method_of_a_dict_is_tried():
-    assert CALLS.keys() == vars(dict).keys()
+    assert vars(dict).keys() - vars(object).keys() <= CALLS.keys()
 
 
 @pytest.mark.parametrize("make", [make for make, _ in MAPS.values()], ids=MAPS)
@@ -243,6 +234,20 @@ def test_a_map_is_built_once_when_it_is_read():
     assert m["b"] == 7
     assert built == [1]
     assert v.isequal(vector())
+
+
+def test_a_map_never_looks_empty_while_it_is_built():
+    """`json` in another thread would write `{}`: it looks at the size before it calls a method."""
+    sizes = []
+
+    def build():
+        sizes.append(dict.__len__(m))
+        yield "a", 1
+        sizes.append(dict.__len__(m))
+
+    m = LazyDict(build)
+    assert m == {"a": 1}
+    assert min(sizes) > 0
 
 
 def test_a_map_that_could_not_be_built_can_be_read_again():

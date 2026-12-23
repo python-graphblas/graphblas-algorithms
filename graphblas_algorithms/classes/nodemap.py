@@ -29,11 +29,10 @@ class _Unread:
     def _build_now(self):
         with _LOCK:
             if isinstance(self, _Unread):  # or another thread has just built it
-                contents = self._build()
-                dict.clear(self)
-                dict.update(self, contents)
+                dict.update(self, self._build())
+                dict.pop(self, _NOT_READ, None)  # now, so that it is never empty in between
+                self.__class__ = self._read  # last, as other threads do not wait after this
                 self._build = None
-                self.__class__ = self._read
 
 
 class _BuildFirst:
@@ -49,9 +48,13 @@ class _BuildFirst:
         return getattr(obj, self.name)
 
 
-for _name in vars(dict):
-    if _name not in {"__class_getitem__", "__doc__", "__hash__", "__init__", "__new__"}:
-        setattr(_Unread, _name, _BuildFirst(_name))
+_METHODS = (vars(dict).keys() - vars(object).keys() - {"__class_getitem__"}) | {
+    "__eq__",
+    "__ne__",
+    "__repr__",
+}
+for _name in _METHODS:
+    setattr(_Unread, _name, _BuildFirst(_name))
 
 
 def _lazy(cls):
@@ -70,10 +73,12 @@ class LazyDict(dict):
 
     __slots__ = ("_build",)
 
+    def __new__(cls, *args):
+        return dict.__new__(cls._unread)
+
     def __init__(self, build):
         dict.__setitem__(self, _NOT_READ, None)
         self._build = build
-        self.__class__ = self._unread
 
     def __eq__(self, other):
         if isinstance(other, _Unread):  # `dict.__eq__` looks past the methods
