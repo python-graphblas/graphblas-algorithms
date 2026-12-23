@@ -8,6 +8,7 @@ import graphblas_algorithms as ga
 
 from . import _utils
 from ._adjacency import Adjacency, Nodes
+from ._utils import import_networkx
 
 
 def to_undirected_graph(G, weight=None, dtype=None, node_attrs=()):
@@ -35,19 +36,6 @@ _CHANGES = {
     "remove_nodes_from",
     "update",
 }
-
-
-def import_networkx(name):
-    """The networkx module, for `G.<name>`."""
-    try:
-        import networkx as nx
-    except ModuleNotFoundError as exc:
-        raise ModuleNotFoundError(
-            f"G.{name} needs NetworkX (pip install networkx). Without it, G.matrix and "
-            "G.vector_to_nodemap read the graph",
-            name="networkx",
-        ) from exc
-    return nx
 
 
 def _from_networkx(name):

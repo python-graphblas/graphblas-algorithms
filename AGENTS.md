@@ -169,8 +169,8 @@ nx.pagerank(cls.from_networkx(G, weight="weight"))
   `NotImplementedError`. Decline only what the backend cannot compute, with the `@can_run(...)` hook
   from `nxapi/_utils.py` (`nxapi/cluster.py` has examples).
 - A correct function that is slower than NetworkX on some graphs is still welcome. Say which graphs.
-  Speed is never a reason for `can_run` to decline. If NetworkX usually has the answer before the
-  graph could be converted, say so with `@should_run(...)`, which backend graphs skip.
+  Speed is never a reason for `can_run` to decline. If NetworkX never takes much longer than it takes
+  to convert the graph, say so with `@should_run(...)`, which backend graphs skip.
 - Leave conversion from NetworkX out of benchmarks. Results may be lazy, so time reading them too,
   for example with `dict(result)`.
 

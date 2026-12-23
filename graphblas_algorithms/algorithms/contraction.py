@@ -1,9 +1,8 @@
 import numpy as np
-from graphblas import Matrix, Vector, binary, select
-from graphblas.core.utils import ensure_type
+from graphblas import Matrix, binary, select
 from graphblas.semiring import plus_first, plus_second
 
-from ._helpers import as_graph, check_size, checked_sum_type
+from ._helpers import as_graph, check_argument, checked_sum_type
 
 __all__ = ["contract", "contracted_nodes"]
 
@@ -30,8 +29,7 @@ def contract(G, labels):
         degrees of the nodes in a group add up to the degree of the group.
     """
     G = as_graph(G)
-    labels = ensure_type(labels, Vector)
-    check_size(G, labels, "labels")
+    check_argument(G, labels, "labels")
     nodes, values = labels.to_coo()
     names, groups = np.unique(values, return_inverse=True)
     members = Matrix.from_coo(groups, nodes, True, nrows=names.size, ncols=len(G))

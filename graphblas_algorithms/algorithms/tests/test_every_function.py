@@ -212,7 +212,8 @@ BIPARTITE = Graph(matrix(ACYCLIC, both_ways=True))  # for the function that look
 def test_neither_a_list_nor_a_dict(name, parameter, value):
     if name.startswith("group_"):
         pytest.skip("takes a list of labels too")
-    with pytest.raises(TypeError, match=r"Vector|Matrix"):
+    message = rf"^(`{parameter}` must be|Expected) .*(Vector|Matrix)"
+    with pytest.raises(TypeError, match=message):
         FUNCTIONS[name](BIPARTITE, **{**required(name), parameter: value})
 
 
