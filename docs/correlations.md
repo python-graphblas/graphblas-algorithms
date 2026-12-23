@@ -70,16 +70,27 @@ Do not look for groups in the graph of all correlations: everything is linked to
 table.
 
 ```pycon
->>> best = r.rank(ascending=False) <= 2
->>> near = ga.Graph.from_dense(r.where(best | best.T))
->>> modules = ga.label_propagation(near, weighted=True, seed=0)
->>> near.vector_to_dict(modules)
-{'RPL3': 0, 'RPL5': 0, 'RPS6': 0, 'CDK1': 3, 'PLK1': 3, 'CCNB1': 3, 'INS': 3}
+>>> best = links.rank(ascending=False) <= 2
+>>> near = ga.Graph.from_dense(links.where(best | best.T))
+>>> labels = ga.label_propagation(near, weighted=True, seed=0)
+>>> module = pd.Series(near.vector_to_dict(labels), name="module")
+>>> module
+RPL3     0
+RPL5     0
+RPS6     0
+CDK1     3
+PLK1     3
+CCNB1    3
+INS      6
+Name: module, dtype: int64
 ```
 
-Genes with the same number are in one module. INS is in one though it goes with nothing much, because every gene
-has a strongest link. Use `links.rank` instead of `r.rank` to leave the weak ones out. If nearly all genes are in one
-module, the table has no clear modules.
+Genes with the same number are in one module. INS has no link above 0.5, so it is alone;
+`module[module.groupby(module).transform("size") > 1]` leaves out such genes. If nearly all genes are in one module,
+the table has no clear modules.
+
+Rank `links` and not `r`. Every gene has ten strongest correlations in `r`, and where these are weak, it is chance
+that puts the gene in a module.
 
 ## A tree, and distances
 
@@ -88,7 +99,7 @@ a row for each gene. Make a graph of it to list its links by name:
 
 ```pycon
 >>> tree = ga.maximum_spanning_forest(G)
->>> gene, other, size = ga.Graph(tree, id_to_key=genes).to_edges()
+>>> gene, other, size = ga.Graph(tree, id_to_key=list(G)).to_edges()
 >>> pd.DataFrame({"gene": gene, "with": other, "r": size})
    gene   with    r
 0  RPL3   RPL5  0.9
@@ -103,10 +114,12 @@ a row for each gene. Make a graph of it to list its links by name:
 For shortest paths, a strong link must be a short one. Take `1 - |r|`:
 
 ```pycon
->>> far = ga.Graph((1 - G.matrix).new(), id_to_key=genes)
+>>> far = ga.Graph((1 - G.matrix).new(), id_to_key=list(G))
 >>> ga.shortest_path(far, "RPL3", "CCNB1")
 ['RPL3', 'PLK1', 'CDK1', 'CCNB1']
 ```
+
+If no chain of links joins the two, as is usual between modules, this raises `ga.exceptions.NoPath`.
 
 An `r` that rounding left a little above 1 would give a negative length, which is an error. pandas makes none;
 for another source, start with `df.clip(-1, 1)`.
@@ -126,7 +139,7 @@ True
 ```
 
 Is that many? `ga.intersection(ga.rewire(G, seed=0), measured)` shows how many there are by chance, if each gene
-keeps its number of links.
+keeps its number of links. Try a few seeds.
 
 Do not combine `G.matrix` with `measured.matrix` yourself. Row 0 is RPL3 in one and CDK1 in the other, and if
 the sizes match there is no error.
