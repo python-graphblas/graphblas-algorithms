@@ -8,7 +8,7 @@ from numbers import Real
 import numpy as np
 from graphblas import Matrix, dtypes
 
-from ._values import AUTO, PRESERVE
+from ._values import AUTO, PRESERVE, as_stored
 
 
 def _sole_edge_attribute(G):
@@ -61,9 +61,10 @@ def _adjacency(G, key_to_id, weight, dtype, default=1):
         )
         if values.dtype.kind not in "biufc" or values.ndim > 1:
             _raise_for_an_edge(G, weight, default)
+        values = as_stored(values)
     A = Matrix.from_csr(indptr, cols, values, dtype, ncols=len(rows))
     if A.dtype._is_udt:
-        raise TypeError(f"GraphBLAS has no type for numbers like {values.flat[0]!r}")
+        raise TypeError(f"GraphBLAS has no type for {A.dtype.np_type} numbers")
     return A
 
 

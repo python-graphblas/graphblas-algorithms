@@ -533,8 +533,10 @@ class Graph:
         try:
             ids = sorted({self._key_to_id[node] for node in nodes if node in self._key_to_id})
         except TypeError as exc:
-            from networkx import NetworkXError
-
+            try:
+                from networkx import NetworkXError
+            except ModuleNotFoundError:
+                NetworkXError = TypeError
             raise NetworkXError(f"{nodes!r} is neither a node nor a collection of nodes") from exc
         rows = np.array(ids, np.uint64)
         return self.subgraph_of(self._A[rows, rows].new(), ids)

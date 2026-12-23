@@ -646,6 +646,16 @@ def test_from_networkx_keeps_weights_and_node_attributes(cls):
 
 
 @each_class
+def test_from_networkx_takes_float16_as_float32(cls):
+    N = nx.DiGraph([(0, 1, {"weight": np.float16(2.5)}), (1, 0, {"weight": np.float16(2.5)})])
+    N = N if cls is DiGraph else N.to_undirected()
+    G = cls.from_networkx(N)
+    assert G.matrix.isequal(cls.from_coo([0, 1], [1, 0], 2.5).matrix.dup("FP32"), check_dtype=True)
+    with pytest.raises(TypeError, match="no type for float16 numbers"):
+        cls.from_networkx(N, dtype=np.float16)
+
+
+@each_class
 def test_from_networkx_refuses_a_weight_that_no_edge_has(cls):
     N = (nx.DiGraph if cls is DiGraph else nx.Graph)([("a", "b", {"cost": 2, "distance": 5})])
     with pytest.raises(ValueError, match=r"'length'\. They have 'cost', 'distance'"):
