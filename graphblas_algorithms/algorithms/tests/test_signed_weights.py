@@ -105,7 +105,10 @@ NETWORKX = {
     "bethe_hessian_matrix": lambda G: nx.bethe_hessian_matrix(G).toarray(),
     "bethe_hessian_spectrum": nx.bethe_hessian_spectrum,
     "conductance": lambda G: nx.conductance(G, [0, 1, 2], weight="weight"),
+    # Without `nodes`, NetworkX has other formulas, which differ for negative weights
+    "constraint": lambda G: nx.constraint(G, nodes=list(G), weight="weight"),
     "directed_modularity_matrix": nx.directed_modularity_matrix,
+    "effective_size": lambda G: nx.effective_size(G, nodes=list(G), weight="weight"),
     "flow_hierarchy": lambda G: nx.flow_hierarchy(G, weight="weight"),
     "google_matrix": nx.google_matrix,
     "modularity": lambda G: nx.community.modularity(G, [{0, 1, 2}, {3, 4, 5}]),
@@ -126,12 +129,6 @@ def test_functions_of_networkx_answer_as_networkx_does(name):
         assert got == pytest.approx(expected, abs=1e-5)
     else:
         np.testing.assert_allclose(got, expected, atol=1e-10)
-
-
-@pytest.mark.parametrize("func", [nx.constraint, nx.effective_size])
-def test_networkx_gets_a_number_that_may_be_another(func):
-    """NetworkX's own formulas for `constraint`, with and without `nodes`, differ for these."""
-    assert np.isfinite(list(func(_signed(), weight="weight").values())).all()
 
 
 def test_signs_that_have_a_meaning():
