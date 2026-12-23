@@ -118,10 +118,11 @@ An edge of infinite weight makes every path through it infinitely long, as in Ne
 centrality does not count such paths, and NetworkX does.
 
 PageRank, HITS, and eigenvector and Katz centrality do not converge if a weight is NaN or infinite, and
-raise `PowerIterationFailedConvergence`. NetworkX's PageRank passes over an infinite weight.
-`nx.number_of_spanning_trees` raises `ValueError`; NetworkX's result can then be NaN or even 0, and a
-plain call on a NetworkX graph still gives that. Sums such as `nx.cut_size` and `nx.volume` come out as
-NaN or infinite in both.
+raise `PowerIterationFailedConvergence`. NetworkX's PageRank passes over an infinite weight. Sums such as
+`nx.cut_size` and `nx.volume` come out as NaN or infinite in both.
+
+`nx.number_of_spanning_trees` raises `ValueError` for a weight that is NaN or infinite, where NetworkX's
+answer can be NaN, infinite or even 0. A plain call on a NetworkX graph still gives NetworkX's answer.
 
 ## Graphs that keep their data
 
