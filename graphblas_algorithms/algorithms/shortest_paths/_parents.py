@@ -5,22 +5,20 @@ A root is its own parent, and a node that is in no tree has a negative one.
 
 import numpy as np
 
+from ._lengths import add_weights
 
-def find_parents(edges, lengths, reached, sources, *, is_counted=False):
+
+def find_parents(edges, lengths, reached, sources):
     """The parents on shortest paths from `sources`, given the length to each node.
 
     `edges` is the tails, heads and weights of all but the self-loops, and `reached` says which
-    nodes have a length. With `is_counted` the lengths are numbers of edges times one positive
-    weight, not sums, so adding an edge may miss by rounding. An edge to a farther node is then
-    always on a shortest path.
+    nodes have a length.
     """
     tails, heads, weights = edges
+    before, after = lengths[tails], lengths[heads]
+    is_tight = reached[tails] & (add_weights(before, weights) == after)
     # Any edge on a shortest path will do if it comes from a strictly nearer node
-    is_tight = reached[tails]
-    is_nearer = is_tight & (lengths[tails] < lengths[heads])
-    if not is_counted:
-        is_tight &= lengths[tails] + weights == lengths[heads]
-        is_nearer &= is_tight
+    is_nearer = is_tight & (before < after)
     # With negative weights, the shortest path to a source may come from another one
     roots = sources[lengths[sources] == 0]
     parents = np.full(len(lengths), -1)
@@ -37,9 +35,8 @@ def find_parents(edges, lengths, reached, sources, *, is_counted=False):
             # begin at a source, take the one that comes closest.
             left = sources[parents[sources] < 0]
             some = np.flatnonzero((parents[tails] >= 0) & (parents[heads] < 0))
-            excess = lengths[tails[some]] + weights[some] - lengths[heads[some]]
+            excess = add_weights(lengths[tails[some]], weights[some]) - lengths[heads[some]]
             excess = np.concatenate([-lengths[left], excess])
-            excess[np.isnan(excess)] = np.inf  # inf after -inf: any such edge will do
             best = np.argmin(excess)
             if best < len(left):
                 parents[left[best]] = left[best]

@@ -1,7 +1,7 @@
 """Shortest paths by weight: each path is real and as long as NetworkX says the shortest is."""
 
 from contextlib import nullcontext
-from itertools import pairwise
+from itertools import accumulate, pairwise, repeat
 
 import graphblas as gb
 import networkx as nx
@@ -140,6 +140,7 @@ def test_cutoff(cutoff):
                 assert lengths == pytest.approx(want[node])
                 check(G, paths, want[node])
                 check(G, nx.single_source_dijkstra_path(H, node, cutoff), want[node])
+                check(G, nx.multi_source_dijkstra_path(H, [node], cutoff), want[node])
             assert dict(nx.all_pairs_dijkstra_path(H, cutoff)).keys() == want.keys()
             source, target = next(iter(G)), [*G][-1]
             if target in want[source]:
@@ -148,6 +149,54 @@ def test_cutoff(cutoff):
             else:
                 with pytest.raises(nx.NetworkXNoPath, match=f"No path to {target}"):
                     nx.single_source_dijkstra(H, source, target, cutoff)
+
+
+def within(G, cutoff):
+    """What each function with a cutoff finds from node 0: a dict of lengths, or else the nodes."""
+    R, by_label = G.reverse(), G.vector_to_dict
+    options = {"weighted": True, "cutoff": cutoff}
+    yield by_label(ga.distance_from(G, [0], **options))
+    yield by_label(ga.distance_to(R, [0], **options))
+    yield by_label(ga.distances(G, [0], **options)[0, :].new())
+    yield by_label(ga.distances(R, None, [0], **options)[:, 0].new())
+    yield by_label(ga.lengths_and_paths(G, [0], **options)[0])
+    yield by_label(dict(ga.all_pairs_lengths_and_paths(G, **options))[0][0])
+    yield ga.predecessor_and_length(G, 0, **options)[1]
+    yield set(ga.ego_graph(G, 0, cutoff, weighted=True))
+    yield set(ga.ego_graph(R, 0, cutoff, weighted=True, direction="in"))
+    yield set(nx.ego_graph(G, 0, cutoff, distance="weight"))
+    yield dict(nx.all_pairs_dijkstra(G, cutoff))[0][0]
+    yield dict(nx.all_pairs_dijkstra_path_length(G, cutoff))[0]
+    yield set(dict(nx.all_pairs_dijkstra_path(G, cutoff))[0])
+    yield nx.dijkstra_predecessor_and_distance(G, 0, cutoff)[1]
+    for name in ("single_source_dijkstra", "multi_source_dijkstra"):
+        start = 0 if name.startswith("single") else [0]
+        yield getattr(nx, name)(G, start, cutoff=cutoff)[0]
+        yield getattr(nx, f"{name}_path_length")(G, start, cutoff)
+        yield set(getattr(nx, f"{name}_path")(G, start, cutoff))
+
+
+@pytest.mark.parametrize("weight", [0.1, 0.3, np.float32(0.1)])
+def test_a_cutoff_that_is_a_length(weight):
+    """All weights are the same, and 0.1 added k times is often not k * 0.1."""
+    n = 12
+    ids = np.random.default_rng(1).permutation(n)
+    A = gb.Matrix.from_coo(ids[:-1], ids[1:], np.full(n - 1, weight), nrows=n, ncols=n)
+    G = ga.DiGraph(A, key_to_id=dict(enumerate(ids.tolist())), weight="weight")
+    sums = list(accumulate(repeat(float(weight), n - 1), initial=0))
+    for k in range(1, n):
+        for cutoff in (np.nextafter(sums[k], 0), sums[k], np.nextafter(sums[k], 9)):
+            want = {node: length for node, length in enumerate(sums) if length <= cutoff}
+            for i, got in enumerate(within(G, cutoff)):
+                assert got == (set(want) if isinstance(got, set) else want), i
+                assert isinstance(got, set) or {*map(type, got.values())} == {float}, i
+            found = []
+            for func in (nx.single_source_dijkstra, nx.multi_source_dijkstra, nx.astar_path_length):
+                start = [0] if func is nx.multi_source_dijkstra else 0
+                with nullcontext() if k in want else pytest.raises(nx.NetworkXNoPath):
+                    found.append(func(G, start, k, cutoff=cutoff))
+            path = sums[k], list(range(k + 1))
+            assert found == ([path, path, sums[k]] if k in want else [])
 
 
 def test_negative_weights():
@@ -244,6 +293,7 @@ NEGATIVE_CYCLE = pytest.raises(ga.algorithms.exceptions.Unbounded, match="Negati
         ([(1, 2, -INF), (2, 3, 1)], nullcontext(), nullcontext()),
         ([(1, 2, -INF), (2, 1, INF)], nullcontext(), nullcontext()),
         ([(1, 2, INF), (2, 4, -INF), (4, 2, 1)], nullcontext(), nullcontext()),
+        ([(1, 2, INF), (2, 2, -1)], nullcontext(), nullcontext()),
     ],
 )
 def test_a_cycle_through_minus_inf(edges, from_1, from_3):
@@ -264,20 +314,64 @@ def test_a_cycle_through_minus_inf(edges, from_1, from_3):
 
 
 def test_a_length_of_inf_past_a_node_that_comes_to_minus_inf():
-    """0 -> 2 -> 3 is inf long, but the path to 2 is by way of 1, and has no sum with that."""
+    """0 -> 2 -> 3 is inf long before the path to 2 by way of 1 is found, and after."""
     A = gb.Matrix.from_coo([0, 0, 1, 2], [2, 1, 2, 3], [-1, -1, -INF, INF], nrows=4, ncols=4)
     _, paths = ga.algorithms.lengths_and_paths(ga.DiGraph(A), [0])
     assert paths == {0: [0], 1: [0, 1], 2: [0, 1, 2], 3: [0, 1, 2, 3]}
 
 
-def test_no_length_where_inf_follows_minus_inf():
-    A = gb.Matrix.from_coo([0, 1], [1, 2], [-INF, INF], nrows=9, ncols=9)
-    G = ga.DiGraph(A)
-    _, paths = ga.algorithms.lengths_and_paths(G, [0])
-    assert paths == {0: [0], 1: [0, 1]}
-    lengths, again = dict(ga.algorithms.all_pairs_lengths_and_paths(G))[0]
-    assert again == paths
-    assert G.vector_to_dict(lengths) == {0: 0, 1: -INF}
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+def test_a_path_with_an_edge_of_inf_is_inf_long():
+    """Also if another is -inf. A sum of NaN once hid the longer way to "c", of finite length."""
+    edges = ["ab", "bc", "bf", "ad", "de", "ec"]
+    weights = [-INF, INF, INF, 1, 1, 1]
+    G = ga.DiGraph.from_edges(*zip(*edges, strict=True), weights, nodes="fcaebd")
+    lengths = {"a": 0, "b": -INF, "c": 3, "d": 1, "e": 2, "f": INF}
+    paths = {
+        "a": ["a"],
+        "b": ["a", "b"],
+        "c": [*"adec"],
+        "d": [*"ad"],
+        "e": [*"ade"],
+        "f": [*"abf"],
+    }
+
+    assert G.vector_to_dict(ga.distance_from(G, ["a"])) == lengths
+    assert G.vector_to_dict(ga.nearest_source(G, ["a"]).distance) == lengths
+    assert G.vector_to_dict(ga.distances(G, ["a"])[0, :].new()) == lengths
+    assert {v: ga.shortest_path_length(G, "a", v) for v in lengths} == lengths
+    assert {v: ga.shortest_path(G, "a", v) for v in lengths} == paths
+    assert {v: list(ga.all_shortest_paths(G, "a", v)) for v in lengths} == {
+        v: [path] for v, path in paths.items()
+    }
+    before = {v: path[-2:-1] for v, path in paths.items()}
+    assert ga.predecessor_and_length(G, "a") == (before, lengths)
+    predecessor, distance = ga.floyd_warshall_predecessor_and_distance(G)
+    assert G.matrix_to_dicts(distance)["a"] == lengths
+    last = G.matrix_to_dicts(predecessor, values_are_keys=True)["a"]
+    assert {v: [u] for v, u in last.items()} == {v: u for v, u in before.items() if u}
+    for found in [
+        ga.lengths_and_paths(G, ["a"]),
+        dict(ga.all_pairs_lengths_and_paths(G))["a"],
+    ]:
+        assert (G.vector_to_dict(found[0]), found[1]) == (lengths, paths)
+
+    H = type(G)(G.matrix, key_to_id=dict(G._key_to_id), weight="weight")
+    assert nx.single_source_dijkstra(H, "a") == (lengths, paths)
+    assert nx.dijkstra_predecessor_and_distance(H, "a") == (before, lengths)
+    assert nx.johnson(H)["a"] == paths
+
+
+def test_no_path_takes_an_edge_of_nan_unless_edges_are_counted():
+    """Beside one of inf, it looked as good as that."""
+    nan = float("nan")
+    G = ga.DiGraph.from_coo([0, 0, 2, 1], [1, 2, 1, 3], [INF, 1.0, nan, nan])
+    predecessor, distance = ga.floyd_warshall_predecessor_and_distance(G)
+    assert G.vector_to_dict(predecessor[0, :].new()) == {1: 0, 2: 0}
+    assert G.vector_to_dict(distance[0, :].new()) == {0: 0, 1: INF, 2: 1}
+    predecessor, distance = ga.floyd_warshall_predecessor_and_distance(G, weighted=False)
+    assert G.vector_to_dict(predecessor[0, :].new()) == {1: 0, 2: 0, 3: 1}
+    assert G.vector_to_dict(distance[0, :].new()) == {0: 0, 1: 1, 2: 1, 3: 2}
 
 
 def test_a_cycle_that_rounding_makes_shorter_than_nothing():

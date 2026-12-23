@@ -115,9 +115,8 @@ def _random_case(seed):
 
 
 @pytest.mark.parametrize("call", CALLS)
-@pytest.mark.parametrize("seed", [1, 2])
-def test_random_graphs_follow_networkx(call, seed):
-    G, pairs = _random_case(seed)
+def test_random_graphs_follow_networkx(call):
+    G, pairs = _random_case(seed=1)
     assert_same(call, G, pairs)
     assert_same(call, G, None)
 

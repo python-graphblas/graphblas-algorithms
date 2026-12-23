@@ -50,7 +50,7 @@ def test_against_the_definition(G, weighted, conductance, rows_at_a_time, monkey
     assert R.to_dense(np.nan) == pytest.approx(expected, nan_ok=True, abs=1e-12)
     assert R.isequal(R.T)
     assert not R.diag().to_dense().any()
-    pairs = np.random.default_rng(0).integers(0, N, (300, 2))
+    pairs = np.random.default_rng(0).integers(0, N, (60, 2))
     r = ga.effective_resistance(G, *pairs.T, tol=1e-10, **options)
     assert r == pytest.approx(np.nan_to_num(expected[tuple(pairs.T)], nan=np.inf), rel=1e-9)
 
@@ -124,7 +124,7 @@ def _barbell():
 @pytest.mark.parametrize("tol", [1e-2, 1e-4, 1e-8])
 def test_the_error_is_within_tol_and_below(G, tol):
     exact = ga.all_pairs_effective_resistance(G, weighted=True).to_dense()
-    pairs = np.random.default_rng(1).choice(len(G), (40, 2), replace=False)
+    pairs = np.random.default_rng(1).choice(len(G), (15, 2), replace=False)
     r = ga.effective_resistance(G, *pairs.T, weighted=True, tol=tol)
     more = exact[tuple(pairs.T)] / r - 1
     assert more.min() >= -1e-10

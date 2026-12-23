@@ -40,6 +40,17 @@ def length_dtype(G, A, dtype=None):
     return int if A.nvals == 0 else checked_sum_type(G, "path")
 
 
+def add_weights(lengths, weights):
+    """The lengths of paths that go one edge on.
+
+    With an edge of inf a path is inf long, also if another is -inf, where NumPy gives NaN. No
+    weight may be NaN, as it would count as inf: see `without_nan`.
+    """
+    with np.errstate(invalid="ignore", over="ignore"):
+        lengths = lengths + weights
+    return np.fmin(lengths, np.inf) if lengths.dtype.kind == "f" else lengths
+
+
 def without_nan(G):
     """`G`, or a copy without the edges whose weight is NaN: no path is shorter for taking one."""
     return _keep_edges(G, "without_nan", select.valuele)
