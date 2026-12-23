@@ -2,6 +2,7 @@
 
 import copy
 import sys
+from decimal import Decimal
 
 import networkx as nx
 import numpy as np
@@ -526,6 +527,34 @@ def test_without_self_loops(cls):
 
 
 @each_class
+def test_from_networkx_keeps_weights_and_node_attributes(cls):
+    N = (nx.DiGraph if cls is DiGraph else nx.Graph)([("a", "b"), ("b", "c")])
+    N.add_node("a", size=3)
+    assert nx.utils.graphs_equal(cls.from_networkx(N).to_networkx(), N)
+    N["a"]["b"]["weight"] = 0.5
+    # An edge without a weight counts as 1, as in NetworkX's own functions
+    G = cls.from_networkx(N)
+    assert G["b"]["c"] == {"weight": 1}
+    assert nx.pagerank(G) == pytest.approx(nx.pagerank(N, backend="networkx"))
+    N["b"]["c"].update(weight=2, cost=7)
+    assert cls.from_networkx(N)["b"]["c"] == {"weight": 2}
+    assert cls.from_networkx(N, weight="cost")["a"]["b"] == {"cost": 1}
+    assert cls.from_networkx(N, weight=None)["a"]["b"] == {}
+
+
+@each_class
+@pytest.mark.parametrize("weight", ["heavy", None, Decimal("1.5"), 2**70])
+def test_from_networkx_names_an_edge_whose_weight_is_no_number(cls, weight):
+    N = (nx.DiGraph if cls is DiGraph else nx.Graph)()
+    N.add_weighted_edges_from([("a", "b", 1), ("b", "c", weight)])
+    with pytest.raises(TypeError, match=r"'weight' of the edge \('b', 'c'\) is .*weight=None"):
+        cls.from_networkx(N)
+    assert cls.from_networkx(N, weight=None).number_of_edges() == 2
+    if isinstance(weight, Decimal):
+        assert cls.from_networkx(N, dtype=float)["b"]["c"] == {"weight": 1.5}
+
+
+@each_class
 @pytest.mark.parametrize("weight", [None, "cost"])
 @pytest.mark.parametrize("names", ["cadbfe", range(6)])
 def test_new_graphs_with_changes(cls, weight, names):
@@ -535,7 +564,7 @@ def test_new_graphs_with_changes(cls, weight, names):
     N = (nx.DiGraph if cls is DiGraph else nx.Graph)(name="G")
     N.add_nodes_from(names, size=3)
     N.add_edge(names[0], names[1], **({weight: 7} if weight else {}))
-    G = cls.from_networkx(N, weight=weight, node_attrs=True)
+    G = cls.from_networkx(N, weight=weight)
     for step in range(40):
         before, old = N.copy(), G
         k = int(rng.integers(0, 5))

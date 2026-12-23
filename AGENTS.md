@@ -159,13 +159,13 @@ The API reference is built from the docstrings in `algorithms/`. Two or three li
 ## Backend graphs come first
 
 The user to design for already holds one of our graphs and passes it to NetworkX. Test that call
-too, with the class and the weight spelled out, because leaving out the weight raises no error:
+too:
 
 ```python
 import graphblas_algorithms as ga
 
 cls = ga.DiGraph if G.is_directed() else ga.Graph
-nx.pagerank(cls.from_networkx(G, weight="weight"))
+nx.pagerank(cls.from_networkx(G))
 ```
 
 - By default NetworkX does not convert such a graph back, so a call we decline raises
