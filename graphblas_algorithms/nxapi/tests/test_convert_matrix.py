@@ -1,5 +1,7 @@
 """SciPy, NumPy and pandas from a graph, against NetworkX."""
 
+import re
+
 import networkx as nx
 import numpy as np
 import pytest
@@ -87,6 +89,23 @@ def test_a_frame_and_back():
     df = pd.DataFrame({"source": ["x", "x", "y"], "target": ["y", "z", "z"], "cost": [1, 2, 3]})
     G = ga.DiGraph.from_edges(df["source"], df["target"], df["cost"], weight="cost")
     pd.testing.assert_frame_equal(nx.to_pandas_edgelist(G), df)
+
+
+@pytest.mark.parametrize("weight", [{}, {"weight": 2}])
+@pytest.mark.parametrize("edge", [("a", "b"), ("1", "2"), (1, 2), ((0, 1), (1, 1)), (1.5, 2)])
+@pytest.mark.parametrize("dtype", [int, float, "float32", str, object])
+def test_an_edgelist_of_a_dtype_is_networkx_s(dtype, edge, weight):
+    """Labels too are converted, or not, or refused."""
+    pd = pytest.importorskip("pandas")
+    G = nx.Graph([(*edge, weight)])
+    try:
+        expected = nx.to_pandas_edgelist(G, dtype=dtype, backend="networkx")
+    except ValueError as e:
+        with pytest.raises(ValueError, match=re.escape(str(e))):
+            nx.to_pandas_edgelist(G, dtype=dtype, backend="graphblas")
+    else:
+        result = nx.to_pandas_edgelist(G, dtype=dtype, backend="graphblas")
+        pd.testing.assert_frame_equal(result, expected)
 
 
 @pytest.mark.parametrize("name", ["to_numpy_array", "to_scipy_sparse_array", "to_pandas_edgelist"])

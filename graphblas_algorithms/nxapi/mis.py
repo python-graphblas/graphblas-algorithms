@@ -19,4 +19,4 @@ def maximal_independent_set(G, nodes=None, seed=None):
         rv = algorithms.maximal_independent_set(G, nodes, seed=draw_seed(seed))
     except NotIndependent as e:
         raise NetworkXUnfeasible(f"{nodes} is not an independent set of G") from e
-    return G.vector_to_nodeset(rv)
+    return G.vector_to_set(rv)
