@@ -86,28 +86,37 @@ These are gone or have another name:
 | `ga.clustering_directed`, `average_clustering_directed`, `single_clustering_directed`, `transitivity_directed` | The names without `_directed`, which take both kinds of graph            |
 | `ga.MultiGraph`, `ga.MultiDiGraph`                                                                             | Gone. They kept one edge between two nodes, so they were not multigraphs |
 | `nbunch`, `nbunch1`, `nbunch2` and `partition`, given by name                                                  | `S` and `T`                                                              |
+| `nodelist=`, `is_weighted=` and `name=` in the functions that make a matrix, such as `ga.laplacian_matrix`     | `nodes=` and `weighted=`. `name=` is gone                                |
+| `ga.bethe_hessian_matrix(G, r)`, `ga.google_matrix(G, alpha)`                                                  | `r=` and `alpha=`, by name. The second argument is `nodes`               |
 | A list of Vectors in `ga.inter_community_edges` and `ga.intra_community_edges`                                 | A Matrix with a row for each node and a column for each community        |
 | `row_degrees=` and `name=` in `ga.pagerank`, `with_authority=` in `ga.hits`                                    | Gone. To name a result, set its `name`                                   |
-| `expand_output=` in `ga.all_pairs_shortest_path_length` and `ga.bellman_ford_path_lengths`                     | Gone                                                                     |
-| `compute_predecessors=` and `permutation=` in `ga.floyd_warshall_predecessor_and_distance`                     | Gone. `ga.floyd_warshall` gives only the distances                       |
+| `ga.single_source_bellman_ford_path_length(G, a)`                                                              | `ga.distance_from(G, [a])`                                               |
+| `ga.single_source_shortest_path_length(G, a)`                                                                  | `ga.distance_from(G, [a], weighted=False)`                               |
+| `ga.single_target_shortest_path_length(G, a)`                                                                  | `ga.distance_to(G, [a], weighted=False)`                                 |
+| `ga.bellman_ford_path_lengths(G)`, `ga.floyd_warshall(G, is_weighted=True)`                                    | `ga.shortest_path_lengths(G)`                                            |
+| `ga.all_pairs_shortest_path_length(G)`, `ga.floyd_warshall(G)`                                                 | `ga.shortest_path_lengths(G, weighted=False)`                            |
+| `expand_output=` in `ga.bellman_ford_path_lengths` and `ga.all_pairs_shortest_path_length`                     | Gone. Row `i` is for `nodes[i]`                                          |
+| `ga.bellman_ford_path_length`, `ga.bellman_ford_path`                                                          | `ga.shortest_path_length`, `ga.shortest_path`. No path raises `NoPath`   |
+| `is_weighted=` in `ga.floyd_warshall_predecessor_and_distance`                                                 | `weighted=`, which is `True` unless you say otherwise                    |
+| `compute_predecessors=` and `permutation=` in `ga.floyd_warshall_predecessor_and_distance`                     | Gone. `ga.shortest_path_lengths` gives only the distances                |
 | `G.matrix_to_dicts`, `G.matrix_to_vectornodemap`                                                               | `G.matrix_to_nodenodemap`                                                |
 | `ga.PointlessConcept`                                                                                          | `PointlessConcept` in `graphblas_algorithms.algorithms.exceptions`       |
 
 These have the same name and do something else:
 
-- `ga.ancestors`, `ga.descendants` and `ga.node_connected_component` gave `True` for each node they found.
-  They now give the number of steps to it. That is 0 for the start, which `ga.node_connected_component`
-  includes, so as a mask use `v.S`, not `v.V`.
 - `ga.triangles`, `ga.single_triangle`, `ga.k_truss`, `ga.is_connected`, `ga.modularity_matrix`,
   `ga.bethe_hessian_matrix` and others that are about undirected graphs raise `TypeError` for a `DiGraph`. They
   gave a wrong answer, or a `KeyError`.
+- `ga.laplacian_matrix`, `ga.normalized_laplacian_matrix`, `ga.modularity_matrix`,
+  `ga.directed_modularity_matrix` and `ga.adjacency_matrix` use the weights of the graph. They counted edges
+  unless asked. For counts, give `weighted=False`.
 - `ga.single_square_clustering` takes the label of a node, as `ga.single_clustering` does. It took the number
   of a row.
 - `ga.bfs_layers` gives lists of nodes, not Vectors.
-- `ga.bellman_ford_path` raises `NoPath` if there is no path. It gave an empty list.
 - `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` take more steps on a large
   graph and are more accurate, because `tol` no longer grows with the number of nodes. They stop when a step
   changes the values by less than `tol` times their sum.
+- Lengths of paths and Laplacian matrices are FP64 if the weights are FP32. They were FP32 too.
 - `ga.k_truss` keeps the weights of the graph. The values were numbers of triangles.
 - A set of nodes given as a Vector of bools leaves out those that are `False`. They counted as in the set.
 - `G.matrix` holds the integer 1 for each edge if yours held bools. It was your own Matrix, so a change to that
