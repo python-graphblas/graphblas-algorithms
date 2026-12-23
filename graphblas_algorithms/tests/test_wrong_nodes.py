@@ -22,7 +22,7 @@ def as_undirected(G):
     [
         ga.bfs,
         lambda G, node: ga.shortest_path(G, node, node),
-        lambda G, node: ga.effective_resistance(as_undirected(G), [(node, node)]),
+        lambda G, node: ga.effective_resistance(as_undirected(G), node, node),
         lambda G, node: ga.personalized_pagerank(G, [node]),
         lambda G, node: ga.nearest_source(G, [node]),
         lambda G, node: G.list_to_ids([node]),

@@ -113,9 +113,42 @@ def test_only_a_deep_walk_goes_to_scipy(monkeypatch):
 @pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
 def test_a_direction_that_does_not_exist(cls):
     G = cls.from_coo([0, 1], [1, 2])
-    for walk in [_bfs.walk, ga.edge_bfs]:
+    for call in [
+        lambda **kw: _bfs.walk(G, [0], **kw),
+        lambda **kw: ga.edge_bfs(G, [0], **kw),
+        lambda **kw: ga.find_cycle(G, **kw),
+        lambda **kw: list(ga.bfs_edges(G, 0, sort_neighbors=sorted, **kw)),
+        lambda **kw: ga.bfs_tree(G, 0, **kw),
+        lambda **kw: ga.ego_graph(G, 0, weighted=True, **kw),
+    ]:
         with pytest.raises(ValueError, match="got 'reverse'"):
-            walk(G, [0], direction="reverse")
+            call(direction="reverse")
+
+
+@pytest.mark.parametrize("direction", ["out", "in", "both"])
+@pytest.mark.parametrize("directed", [False, True])
+@pytest.mark.parametrize("seed", range(5))
+def test_trees_and_ego_graphs_in_a_direction(seed, directed, direction):
+    G = random_graph(seed, directed)
+    names = np.random.default_rng(seed).permutation(len(G)).tolist()
+    G = nx.relabel_nodes(G, dict(enumerate(names)))
+    G.add_weighted_edges_from([(u, v, 1 + (u + v) % 3) for u, v in G.edges])
+    H = (ga.DiGraph if directed else ga.Graph).from_networkx(G, weight="weight")
+    if directed and direction != "out":
+        G = G.reverse() if direction == "in" else G.to_undirected()
+    source = names[0]
+    far = nx.single_source_shortest_path_length(G, source)
+    for sort_neighbors in [None, sorted]:
+        kwargs = {"direction": direction, "sort_neighbors": sort_neighbors}
+        edges = list(ga.bfs_edges(H, source, **kwargs))
+        assert sorted([source, *(v for _, v in edges)]) == sorted(far)
+        assert all(far[v] == far[u] + 1 and G.has_edge(u, v) for u, v in edges)
+        assert set(ga.bfs_tree(H, source, **kwargs).edges) == set(edges)
+    assert set(ga.ego_graph(H, source, 2, direction=direction)) == {v for v in far if far[v] <= 2}
+    near = nx.single_source_dijkstra_path_length(G, source, cutoff=4)
+    ego = ga.ego_graph(H, source, 4, direction=direction, weighted=True)
+    assert set(ego) == near.keys()
+    assert ego.is_directed() == directed
 
 
 @pytest.mark.parametrize("directed", [False, True])

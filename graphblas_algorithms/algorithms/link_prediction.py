@@ -1,4 +1,3 @@
-from collections.abc import Iterable
 from functools import wraps
 from math import inf
 
@@ -6,9 +5,8 @@ import numpy as np
 from graphblas import Matrix, Vector, binary
 from graphblas.semiring import any_first, any_second, plus_first, plus_pair
 
-from ..classes._utils import check_pairs, has_label
 from ._bfs import walk
-from ._helpers import as_graph, as_undirected_graph, axb_options, check_argument
+from ._helpers import as_graph, as_undirected_graph, axb_options, check_argument, rows_of_pairs
 from .shortest_paths._distance_batches import distance_batches
 
 __all__ = [
@@ -36,23 +34,10 @@ def _of_pairs(score):
     @wraps(score)
     def by_label(G, u, v, *args, **kwargs):
         G = as_graph(G)
-        rows, others = _rows(G, u), _rows(G, v)
-        if np.ndim(rows) and np.ndim(others):
-            check_pairs(u=u, v=v)
-        elif np.ndim(rows):
-            others = np.full(len(rows), others)
-        return score(G, rows, others, *args, **kwargs)
+        return score(G, *rows_of_pairs(G, u, v), *args, **kwargs)
 
     by_label.by_row = score
     return by_label
-
-
-def _rows(G, nodes):
-    """The row of one label, which a tuple can be too, as in `nx.grid_2d_graph`, or an array."""
-    many = isinstance(nodes, Iterable) and not isinstance(nodes, str)
-    if many and not has_label(G._key_to_id, nodes):
-        return G.list_to_ids(nodes)
-    return G._key_to_id[nodes]
 
 
 def _row_sizes(G):

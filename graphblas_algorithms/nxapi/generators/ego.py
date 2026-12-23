@@ -28,7 +28,7 @@ def ego_graph(G, n, radius=1, center=True, undirected=False, distance=None):
             n,
             radius=radius,
             center=center,
-            undirected=undirected,
+            direction="both" if undirected else "out",
             weighted=weighted,
         )
     except algorithms.exceptions.Unbounded as e:
