@@ -4,6 +4,7 @@ The functions are found by their first parameter, so a new one is tested here fr
 has a required parameter with a name that is not in `ARGUMENTS`, add one there.
 """
 
+import contextlib
 import inspect
 import re
 
@@ -347,6 +348,19 @@ def test_complex_weights(name, cls, edges):
 
 
 # What is about the weights themselves, and what returns a graph with the weights that it was given
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+@pytest.mark.parametrize("name", FUNCTIONS)
+def test_infinite_weights_give_no_warning(name):
+    """NumPy warns of inf - inf and inf / inf, which tells a user nothing they can do."""
+    for weights in [[-np.inf, 1, np.inf, 1, 1, np.inf], [1, np.inf, 1, 1, np.inf, 1]]:
+        rows, cols = ACYCLIC
+        for cls in [Graph, DiGraph]:
+            both_ways = [rows + cols, cols + rows, 2 * weights]
+            edges = both_ways if cls is Graph else [rows, cols, weights]
+            with contextlib.suppress(ValueError, NotImplementedError):  # that they must be finite
+                outcome(name, cls(Matrix.from_coo(*edges, nrows=N, ncols=N)))
+
+
 READ_WEIGHTS = """
 maximum_flow maximum_spanning_forest minimum_cut minimum_spanning_forest strongest_neighbors
 tournament_matrix
