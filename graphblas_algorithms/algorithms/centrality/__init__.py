@@ -10,3 +10,4 @@ from .laplacian import *
 from .load import *
 from .reaching import *
 from .triangle import *
+from .voterank_alg import *

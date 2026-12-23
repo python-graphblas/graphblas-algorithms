@@ -9,3 +9,4 @@ from .katz import *
 from .laplacian import *
 from .load import *
 from .reaching import *
+from .voterank_alg import *
