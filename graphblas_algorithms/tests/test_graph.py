@@ -213,6 +213,14 @@ def test_small_types_add_up_too(dtype, plus):
         assert G.matrix.dtype == dtype  # of the last one, `second`, which makes no new value
 
 
+def test_flags_and_bools_are_combined_as_they_are():
+    """The operators on bits take no signed integers, and `ne` on bools is an exclusive or."""
+    G = DiGraph.from_edges("aa", "bb", np.array([1, 4], np.uint8), dup_op=monoid.bor)
+    assert G["a"]["b"]["weight"] == 5
+    G = DiGraph.from_edges("aaa", "bbb", [True, True, True], dup_op=binary.ne)
+    assert G["a"]["b"]["weight"] == 1
+
+
 def test_a_complex_value_given_twice():
     G = Graph.from_coo([0, 1], [1, 0], [1 + 2j, 1 + 2j])
     assert G[0][1]["weight"] == 1 + 2j

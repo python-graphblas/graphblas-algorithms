@@ -488,8 +488,7 @@ def _edges_to_matrix(source, target, values, n, dup_op):
     if values.shape != source.shape:
         raise ValueError(f"There are {len(values)} values for {len(source)} edges")
     if (
-        dup_op is not None
-        and getattr(dup_op, "name", None) not in {"any", "first", "second", "min", "max"}
+        getattr(dup_op, "name", dup_op) in {"plus", "times"}
         and values.dtype.kind in "biu"
         and values.dtype != np.uint64
     ):
