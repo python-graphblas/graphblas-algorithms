@@ -25,7 +25,10 @@ GRAPHS = {
     "integer weights with a self-loop": lambda: weighted(
         [(0, 1, 1), (1, 2, 2), (0, 2, 3), (0, 0, 9)]
     ),
-    "an isolated node beside a triangle": lambda: plus_nodes(weighted(TRIANGLE), 9),
+    # It comes first, so that no node of the triangle has its label for a row number
+    "an isolated node beside a triangle": lambda: nx.compose(
+        nx.empty_graph([9]), weighted(TRIANGLE)
+    ),
     "directed triangle": lambda: weighted(DIRECTED_TRIANGLE, nx.DiGraph),
     "directed triangle with a self-loop": lambda: weighted(
         [*DIRECTED_TRIANGLE, (0, 0, 9.0)], nx.DiGraph
