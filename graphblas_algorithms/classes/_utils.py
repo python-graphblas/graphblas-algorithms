@@ -7,6 +7,7 @@ from numbers import Integral
 
 import numpy as np
 from graphblas import Matrix, Scalar, Vector, binary, dtypes, monoid, select, unary
+from graphblas.core.utils import output_type
 
 from ._properties import ALIASES, compute_property
 
@@ -952,7 +953,10 @@ def _node_dict(v, id_to_key, fill_value=None, values_are_keys=False):
 
 
 def _check_size(self, v):
-    """Refuse the Vector of another graph, which would get the labels of this one."""
+    """Refuse what is not a Vector, or is one of another graph, whose labels are not these."""
+    if (kind := output_type(v)) is not Vector:
+        hint = ". Take one row of it, as in `S[i, :]`" if kind is Matrix else ""
+        raise TypeError(f"Expected a Vector; got {kind.__name__}{hint}")
     if v.size != len(self):
         raise ValueError(f"The Vector has size {v.size}, and the graph has {len(self)} nodes")
 
@@ -1097,13 +1101,14 @@ def renumber_key_to_id(self, indices):
     # return dict(zip(keys, range(len(indices)), strict=True))
 
 
-def subgraph_of(self, A, indices=None, *, weight=AUTO):
+def subgraph_of(self, A, indices=None, *, weight=AUTO, cls=None):
     """The graph of `A`, whose nodes are this graph's (at `indices`), with this graph's data.
 
-    `weight` is what the values of `A` are, by default what this graph's are.
+    `weight` is what the values of `A` are, by default what this graph's are. The result is a
+    `cls`, by default what this graph is.
     """
     key_to_id = self._key_to_id if indices is None else self.renumber_key_to_id(indices)
-    rv = self._of(A, self._weight if weight is AUTO else weight, key_to_id)
+    rv = (cls or self)._of(A, self._weight if weight is AUTO else weight, key_to_id)
     rv.graph.update(self.graph)
     rv._node_attrs = {
         name: {node: column[node] for node in rv if node in column}
