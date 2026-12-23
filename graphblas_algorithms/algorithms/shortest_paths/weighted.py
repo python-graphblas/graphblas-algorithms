@@ -8,7 +8,7 @@ from graphblas import Matrix, Vector, binary, dtypes, monoid, replace, select, u
 from graphblas.semiring import min_plus
 
 from .._bfs import walk, walk_each
-from .._helpers import as_graph, source_id
+from .._helpers import as_graph, node_id
 from ..components._labels import component_numbers, strong_component_labels, weak_labels
 from ..exceptions import NoPath, Unbounded
 from ._lengths import equal_weight, length_dtype, without_nan, without_nan_and_inf
@@ -409,7 +409,7 @@ def length_and_path(G, sources, target, *, cutoff=None, heuristic=None):
     G = as_graph(G)
     G = without_nan(G)
     src_ids = np.unique(G.list_to_ids(sources))
-    dst_id = G._key_to_id[target]
+    dst_id = node_id(G, target, "target")
     # With equal weights `_search` walks breadth first and stops at the target, which is fast too
     if heuristic is not None or equal_weight(G) is None:
         found = _search_by_node(G, src_ids.tolist(), target, cutoff, heuristic)
@@ -438,7 +438,7 @@ def predecessor_and_length(G, source, *, weighted=True, cutoff=None):
         most = _most_edges(_limit(cutoff), weight, len(G))
         preds, levels = predecessor(G, source, cutoff=most)
         return preds, {node: level * weight for node, level in levels.items()}
-    src_id = source_id(G, source)
+    src_id = node_id(G, source)
     lengths, parents = _search(G, np.array([src_id]), cutoff)
     reached = parents >= 0
     if cutoff is not None:

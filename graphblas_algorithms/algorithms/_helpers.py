@@ -213,14 +213,15 @@ def offdiag_as_stored(G):
     return G.get_property("offdiag") if G.get_property("has_self_edges") else G._A
 
 
-def source_id(G, source):
-    """The row number of `source`, the one node that a search starts from."""
+def node_id(G, node, name="source"):
+    """The row number of `node`, for the argument `name`, which takes one node."""
     try:
-        return G._key_to_id[source]
+        return G._key_to_id[node]
     except TypeError:  # unhashable
         raise TypeError(
-            f"`source` is one node; got a {type(source).__name__}. To search from several nodes, "
-            "`bfs_layers` starts from all of them at once, and `distances` from each"
+            f"`{name}` is one node; got a {type(node).__name__}. For several, `bfs_layers` "
+            "searches from all of them at once, `lengths_and_paths` gives paths from the nearest "
+            "one, and `distances` the length for each source and target"
         ) from None
 
 

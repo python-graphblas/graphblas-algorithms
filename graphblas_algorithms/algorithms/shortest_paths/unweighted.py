@@ -4,7 +4,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, replace, semiring
 
 from .._bfs import _directions, _visited, by_level, walk, walk_each
-from .._helpers import as_graph, source_id
+from .._helpers import as_graph, node_id
 from ..exceptions import NoPath
 
 __all__ = [
@@ -35,8 +35,7 @@ def paths_in_trees(names, nodes, parents, *, roots=1, toward=False):
     return dict(zip(nodes, paths, strict=True))
 
 
-def _paths_of_one(G, node, cutoff, direction):
-    index = G._key_to_id[node]
+def _paths_of_one(G, index, cutoff, direction):
     level, parent = walk(G, [index], max_level=cutoff, direction=direction, with_parent=True)
     _starts, nodes, parents = by_level(level, parent)
     return paths_in_trees(G.keys_by_id(), nodes, parents, toward=direction == "in")
@@ -49,7 +48,7 @@ def single_source_shortest_path(G, source, *, cutoff=None):
     used; `lengths_and_paths` goes by them.
     """
     G = as_graph(G)
-    return _paths_of_one(G, source, cutoff, "out")
+    return _paths_of_one(G, node_id(G, source), cutoff, "out")
 
 
 def single_target_shortest_path(G, target, *, cutoff=None):
@@ -59,7 +58,7 @@ def single_target_shortest_path(G, target, *, cutoff=None):
     `lengths_and_paths(G.reverse(), [target])` has each path backward.
     """
     G = as_graph(G)
-    return _paths_of_one(G, target, cutoff, "in")
+    return _paths_of_one(G, node_id(G, target, "target"), cutoff, "in")
 
 
 def all_pairs_shortest_path(G, *, cutoff=None):
@@ -89,7 +88,7 @@ def all_pairs_shortest_path(G, *, cutoff=None):
 def bidirectional_shortest_path(G, source, target):
     """A shortest path from `source` to `target`, as a list of nodes. Raises NoPath if none."""
     G = as_graph(G)
-    src, dst = G._key_to_id[source], G._key_to_id[target]
+    src, dst = node_id(G, source), node_id(G, target, "target")
     # Search from both ends, the one with fewer nodes to go on from first. In a network where
     # everything is near, the two meet after reaching few of the nodes.
     n = len(G)
@@ -141,7 +140,7 @@ def predecessor(G, source, *, cutoff=None):
     have. `predecessor_and_length` goes by weight.
     """
     G = as_graph(G)
-    level = walk(G, [source_id(G, source)], max_level=cutoff)[0]
+    level = walk(G, [node_id(G, source)], max_level=cutoff)[0]
     ids, levels = level.to_coo()
     level_of = np.full(len(G), -2)  # -2: not reached
     level_of[ids] = levels
