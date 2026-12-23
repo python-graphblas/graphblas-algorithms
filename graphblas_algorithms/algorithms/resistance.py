@@ -37,7 +37,7 @@ def effective_resistance(G, u, v, *, weighted=True, conductance=False, tol=1e-6,
         Whether the weights are the inverse of resistances, larger for a stronger connection.
     tol : float or None
         The true value is at least the answer and at most `1 + tol` times it, but for rounding (see
-        Notes). None takes `max_iter` steps.
+        Notes). None takes `max_iter` steps, or fewer if the rest would only add rounding.
     max_iter : int
         The most steps to take for a pair.
 
@@ -67,7 +67,7 @@ def effective_resistance(G, u, v, *, weighted=True, conductance=False, tol=1e-6,
     result = np.full(pairs[0].shape, inf)
     sources, targets = (ids.ravel() for ids in pairs)
     result.flat[sources == targets] = 0
-    label = _labels.weak_component_labels(G._A)
+    label = _labels.weak_labels(G)
     joined = np.flatnonzero((sources != targets) & (label[sources] == label[targets]))
     if joined.size == 0:
         return result[()]  # a number if `u` and `v` are one label each
@@ -110,7 +110,7 @@ def all_pairs_effective_resistance(G, *, weighted=True, conductance=False):
     """
     G = as_undirected_graph(G)
     C = _conductances(G, weighted, conductance)
-    label = _labels.weak_component_labels(G._A)
+    label = _labels.weak_labels(G)
     M = _potentials(C, label)
     diagonal = M.diagonal().copy()
     for start in range(0, len(M), _ROWS):
@@ -232,13 +232,17 @@ def _between(L, inverse, energy, u, v, tol, max_iter):
     p = z.dup()
     power = plus_times(current @ z).new().get()
     total = 0.0
+    # Less than this share is lost in rounding, and more steps would blow up what rounding left
+    enough = max(tol or 0, 1e-15)
     for step in range(1, max_iter + 1):
         q = plus_times(L @ p).new()
         rate = power / plus_times(p @ q).new().get()
-        total += rate * power
+        gain = rate * power
+        total += gain
         current(binary.plus) << binary.times(-rate, q)
-        # A check costs about as much as a step
-        if tol is not None and step % max(1, step // 16) == 0 and energy(current) <= tol * total:
+        # A check costs about as much as a step, and would fail while the steps still add much
+        is_time = gain <= enough * total and step % max(1, step // 16) == 0
+        if is_time and energy(current) <= enough * total:
             return total, True
         z << binary.times(inverse & current)
         before, power = power, plus_times(current @ z).new().get()

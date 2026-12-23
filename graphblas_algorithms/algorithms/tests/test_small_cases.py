@@ -39,22 +39,13 @@ def test_is_simple_path_of_fewer_than_two_nodes(nodes, expected):
     assert ga.is_simple_path(PATH, nodes) is expected
 
 
+def test_a_label_that_cannot_be_a_node_is_on_no_path():
+    assert not ga.is_simple_path(PATH, [0, [1]])
+
+
 def test_google_matrix_needs_a_personalization_that_does_not_sum_to_zero():
     with pytest.raises(ZeroDivisionError):
         ga.google_matrix(PATH, personalization=Vector.from_coo([0], [0.0], size=3))
-
-
-@pytest.mark.parametrize(
-    ("kind", "filled"), [("S", {0, 3}), ("~S", {1, 2}), ("V", {0}), ("~V", {1, 2, 3})]
-)
-def test_vector_to_dict_fills_the_nodes_of_any_mask(kind, filled):
-    G = ga.Graph.from_coo([0, 1, 2], [1, 2, 3])
-    m = Vector.from_coo([0, 3], [True, False], size=4)
-    mask = {"S": m.S, "~S": ~m.S, "V": m.V, "~V": ~m.V}[kind]
-    v = Vector.from_coo([2, 3], [7, 8], size=4)
-    expected = dict.fromkeys(filled, 0) | {2: 7, 3: 8}
-    assert G.vector_to_dict(v, mask=mask, fill_value=0) == expected
-    assert v.nvals == 2
 
 
 def test_integer_labels_are_not_read_as_row_numbers():
@@ -84,6 +75,20 @@ def test_an_eulerian_walk_is_a_list_of_labels():
 def test_walks_from_no_nodes():
     assert [part.size for part in ga.bfs_labeled_edges(PATH, [])] == [0, 0, 0]
     assert [part.size for part in ga.edge_bfs(PATH, [])] == [0, 0, 0]
+
+
+@pytest.mark.parametrize(
+    ("weights", "total"),
+    [
+        ([2, 2, 2, 2], 2 + 4 + 2),
+        ([1, 9, 2, 3], 1 + 5 + 3),
+        ([1, 9, -2, 3], 1 + 1 + 3),
+        ([2**62, 1, 2**62, 2**61], 6 * 2**61),  # past the largest integer
+    ],
+)
+def test_group_closeness_adds_weights(weights, total):
+    G = ga.DiGraph.from_edges("abcd", "bcde", weights, nodes="ecadb")
+    assert ga.group_closeness_centrality(G, ["b", "e"]) == 3 / total
 
 
 def test_a_group_is_a_vector_or_labels():

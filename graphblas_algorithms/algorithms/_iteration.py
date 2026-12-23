@@ -64,10 +64,8 @@ def is_answer(x, change, tol):
     return bool(np.isfinite(total.new().get(0)))
 
 
-def failure(G, max_iter, change=None, result=None, hint=None, *, needs_positive=False):
+def failure(G, max_iter, change=None, result=None, hint=None):
     """The ConvergenceFailure to raise, which says so if the edge weights can be the reason."""
     if not np.isfinite(G._A.to_coo(rows=False, columns=False)[2]).all():
         hint = "The edge weights must not be NaN or infinite"
-    elif needs_positive and G.get_property("has_negative_edges+"):
-        hint = "The edge weights must not be negative"
     return ConvergenceFailure(max_iter, change, result, hint)

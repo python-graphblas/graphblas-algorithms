@@ -31,8 +31,8 @@ def strongest_neighbors(G, k):
 
     Notes
     -----
-    Self-loops and edges whose weight is NaN are left out. A weight below 0 is less than any other,
-    so where only the size counts, pass `G.with_matrix(abs(G.matrix))`.
+    Self-loops and edges whose weight is NaN are left out. Weights below 0 come last, so where only
+    the size counts, pass `G.with_matrix(abs(G.matrix))`.
 
     Examples
     --------

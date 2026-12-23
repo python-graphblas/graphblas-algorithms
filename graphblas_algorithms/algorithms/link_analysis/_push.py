@@ -77,12 +77,6 @@ def _rows(A, which):
     return any_second[A.dtype](which.diag() @ A).new(name=A.name)
 
 
-def check_push_weights(G):
-    check_real(G._A, "The edge weights")
-    if G.get_property("has_negative_edges+"):
-        raise ValueError("The weights must not be negative")
-
-
 def push(G, P, epsilon, alpha, start=None):
     """The ranks of `approximate_personalized_pagerank` over `1 - alpha` and a node's out-weights.
 

@@ -6,19 +6,19 @@ from networkx.utils import create_py_random_state
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from ..exception import NetworkXUnbounded
+from .._utils import networkx_errors
 
 __all__ = ["betweenness_centrality", "edge_betweenness_centrality"]
 
 
+@networkx_errors()
 def betweenness_centrality(
     G, k=None, normalized=True, weight=None, endpoints=False, seed=None, *, chunksize="256 MiB"
 ):
     G = to_graph(G, weight=weight)
     # NetworkX draws nothing when `k` is every node, though it does for edges.
     sources = None if k is None or k == len(G) else _sample(G, k, seed)
-    result = _answer(
-        algorithms.betweenness_centrality,
+    result = algorithms.betweenness_centrality(
         G,
         sources,
         weighted=weight is not None,
@@ -29,27 +29,19 @@ def betweenness_centrality(
     return G.vector_to_dict(result, fill_value=0.0)
 
 
+@networkx_errors()
 def edge_betweenness_centrality(
     G, k=None, normalized=True, weight=None, seed=None, *, chunksize="256 MiB"
 ):
     G = to_graph(G, weight=weight)
     sources = None if k is None else _sample(G, k, seed)
-    result = _answer(
-        algorithms.edge_betweenness_centrality,
+    result = algorithms.edge_betweenness_centrality(
         G,
         sources,
         weighted=weight is not None,
         chunksize=chunksize,
     )
     return _edge_dict(G, _rescale(G, result, normalized, sources=sources))
-
-
-def _answer(func, G, *args, **kwargs):
-    """`func(G, *args, **kwargs)`, raising NetworkX's error for a negative cycle."""
-    try:
-        return func(G, *args, **kwargs)
-    except algorithms.exceptions.Unbounded as e:
-        raise NetworkXUnbounded("Negative cycle detected.") from e
 
 
 def _sample(G, k, seed):
@@ -84,8 +76,5 @@ def _edge_dict(G, result):
     values(edges.S) << 0.0
     values(binary.plus, mask=edges.S) << result
     rows, cols, values = values.to_coo()
-    id_to_key = G.id_to_key
-    return {
-        (id_to_key[row], id_to_key[col]): value
-        for row, col, value in zip(rows.tolist(), cols.tolist(), values.tolist(), strict=True)
-    }
+    ends = zip(G.list_to_keys(rows), G.list_to_keys(cols), strict=True)
+    return dict(zip(ends, values.tolist(), strict=True))

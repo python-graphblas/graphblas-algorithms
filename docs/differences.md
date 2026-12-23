@@ -32,6 +32,13 @@ If all the weights of a graph are `np.float32`, NetworkX adds them in 32 bits an
 may tie in NetworkX and not here. Give a cutoff as `np.float32(0.3)` then: 0.3 is a little less, and leaves out an
 edge of that weight.
 
+## Which functions read the weights
+
+The library's defaults are not NetworkX's. Most of its functions read a graph's weights by themselves. Those that count
+edges or triangles, and `ga.label_propagation`, do so only with `weighted=True`, and a few, such as
+`ga.local_efficiency` and `ga.load_centrality`, never do. So `ga.global_efficiency(G)` takes weights for lengths, and
+`nx.global_efficiency(G)` counts edges.
+
 ## When a ranking is good enough
 
 `tol` says when PageRank, eigenvector and Katz centrality stop. In NetworkX, and in its functions when they run here, it
@@ -54,6 +61,10 @@ equally good answers can choose another one:
 >>> list(nx.bfs_edges(D, 0, backend="graphblas"))
 [(0, 1), (0, 2), (1, 3)]
 ```
+
+A `seed` picks nodes by their place in `list(G)`. If a graph from a table has them in another order,
+`nx.betweenness_centrality(G, k=100, seed=7)` takes another sample. `ga.Graph.from_edges(..., nodes=names)` sets the
+order.
 
 ## The type of a result
 
@@ -97,6 +108,10 @@ each negative edge is such a cycle, back and forth. So negative weights are supp
 without negative cycles, for shortest paths and all that is measured along them, such as closeness,
 eccentricity and the Wiener index. NetworkX's Dijkstra may be done before it meets the cycle, and then it
 answers.
+
+Where a weight is a share of a sum, as in PageRank and modularity, a negative one gives a number that means
+nothing. NetworkX returns it, and so does `nx.pagerank(G, backend="graphblas")`. The library's own functions,
+such as `ga.pagerank`, raise `ValueError`.
 
 ## NaN and infinite weights
 

@@ -16,17 +16,19 @@ class Hits(NamedTuple):
     authorities: Vector
 
 
-def hits(G, *, max_iter=1000, tol=1e-6, nstart=None, normalized=True):
+def hits(G, *, weighted=True, max_iter=1000, tol=1e-6, nstart=None, normalized=True):
     """How good each node is as a hub, with edges to good authorities, and as an authority.
 
     A node's hub score is proportional to the sum of the authority scores that its edges lead to,
     times their weights, and its authority score to the sum of the hub scores that its edges come
-    from. In an undirected graph the two are the same.
+    from. In an undirected graph the two are the same. A negative weight counts against a node.
 
     Parameters
     ----------
     G : Graph, DiGraph or Matrix
         A Matrix is read as a directed graph, `G[i, j]` the weight of the edge i -> j.
+    weighted : bool
+        `weighted=False` leaves out the weights, so each edge counts as 1.
     max_iter : int
     tol : float or None
         Stop when the absolute changes of all hub scores in a step add up to less than this share
@@ -49,7 +51,7 @@ def hits(G, *, max_iter=1000, tol=1e-6, nstart=None, normalized=True):
         If `max_iter` steps were not enough. Its `result` has the scores so far. Also if negative
         weights cancel out until every score is 0.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     check_real(G._A, "The edge weights")
     N = len(G)
     h = Vector(float, N, name="h")

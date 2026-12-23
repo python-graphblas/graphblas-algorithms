@@ -35,7 +35,6 @@ def all_simple_paths(G, source, target, cutoff=None):
 
 @should_run(_few_edges)
 def all_simple_edge_paths(G, source, target, cutoff=None):
-    G = to_graph(G)
     for path in all_simple_paths(G, source, target, cutoff):
         yield list(pairwise(path))
 

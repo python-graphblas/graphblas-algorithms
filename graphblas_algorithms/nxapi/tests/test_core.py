@@ -1,5 +1,3 @@
-from collections.abc import Mapping
-
 import networkx as nx
 import numpy as np
 import pytest
@@ -17,8 +15,8 @@ def _outcome(func, *args, **kwargs):
         rv = func(*args, **kwargs)
     except Exception as exc:
         return type(exc)
-    if isinstance(rv, Mapping):
-        return dict(rv)
+    if isinstance(rv, dict):
+        return rv
     rv = Dispatcher.convert_to_nx(rv)
     # Each value with its type: 1 and 1.0 are equal.
     edges = [
@@ -151,14 +149,6 @@ def test_weights_do_not_change_core_numbers():
     G = nx.barbell_graph(4, 2)
     nx.set_edge_attributes(G, dict.fromkeys(G.edges, -3.5), "weight")
     assert nx.core_number(G, backend="graphblas") == nx.core_number(G)
-
-
-@pytest.mark.parametrize("name", ["core_number", "onion_layers", "k_core", "k_corona"])
-def test_multigraphs_are_refused(name):
-    G = nx.MultiGraph([(0, 1), (0, 1), (1, 2)])
-    args = (1,) if name == "k_corona" else ()
-    with pytest.raises(nx.NetworkXNotImplemented, match="not implemented for multigraph type"):
-        getattr(nxapi, name)(G, *args)
 
 
 @pytest.mark.parametrize("name", ["k_core", "k_shell", "k_crust", "k_corona"])

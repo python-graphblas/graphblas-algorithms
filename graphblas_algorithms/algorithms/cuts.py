@@ -1,7 +1,15 @@
 from graphblas import binary, monoid, unary
 from graphblas.semiring import any_pair, plus_first, plus_pair
 
-from ._helpers import as_graph, as_set, axb_options, check_real, checked_sum_type, float_type
+from ._helpers import (
+    as_graph,
+    as_set,
+    axb_options,
+    check_real,
+    checked_sum_type,
+    float_type,
+    no_negative_weights,
+)
 from .boundary import node_boundary
 
 __all__ = [
@@ -118,13 +126,14 @@ def _no_volume(S, T, volume_S):
     return f"The degrees of the nodes {side} add up to 0"
 
 
+@no_negative_weights
 def normalized_cut_size(G, S, T=None, *, weighted=False):
     """The size of a cut relative to both its sides: `cut / volume(S) + cut / volume(T)`.
 
     `cut` is the `cut_size` of `S` and `T`. A set is a Vector with an entry for each of its nodes;
     in a BOOL Vector, False means not in the set. `T` is by default every node not in `S`. With
-    `weighted`, the cut and the volumes add weights instead of counting edges. Raises
-    ZeroDivisionError if a volume is 0.
+    `weighted`, the cut and the volumes add weights instead of counting edges, and ValueError is
+    raised if a weight is negative. Raises ZeroDivisionError if a volume is 0.
     """
     G = as_graph(G)
     S, T = _ones(G, S), _ones(G, T, "T")
@@ -135,14 +144,15 @@ def normalized_cut_size(G, S, T=None, *, weighted=False):
         raise ZeroDivisionError(_no_volume(S, T, volume_S)) from None
 
 
+@no_negative_weights
 def conductance(G, S, T=None, *, weighted=False):
     """The size of a cut relative to its smaller side: `cut / min(volume(S), volume(T))`.
 
     It is low if both sets have many edges and few of those are between them. `cut` is the
     `cut_size` of `S` and `T`. A set is a Vector with an entry for each of its nodes; in a BOOL
     Vector, False means not in the set. `T` is by default every node not in `S`. With `weighted`,
-    the cut and the volumes add weights instead of counting edges. Raises ZeroDivisionError if a
-    volume is 0.
+    the cut and the volumes add weights instead of counting edges, and ValueError is raised if a
+    weight is negative. Raises ZeroDivisionError if a volume is 0.
     """
     G = as_graph(G)
     if weighted:

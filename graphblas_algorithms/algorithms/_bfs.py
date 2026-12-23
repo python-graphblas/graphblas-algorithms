@@ -82,7 +82,8 @@ def walk(
     if there are several, and the node itself for a source. `direction` is the edges to follow:
     "out", "in" or "both". The walk stops after the level that reaches the id `target`, and takes
     another only while the last is below `max_level`, as NetworkX's walks do: 1.5 allows two.
-    `resume` is what an earlier call returned, to go on from its last level; it is changed.
+    `resume` is what an earlier call returned, to go on from its last level; it is changed. A node
+    with a level below 0 there is one to go around, as if the walk had been there.
     """
     n = G._A.nrows
     if max_level is None:
@@ -158,10 +159,11 @@ def _walk_in_python(csrs, frontier, level, parent, depth, max_level, target, n_f
     n = level.size
     size = n + sum(len(indices) for _, indices in csrs)
     most = max(size // _SCIPY_SEARCHES, _SCIPY_FROM)
-    if size >= 2**31:
-        most = n  # SciPy's indices have 32 bits
+    ids, levels = level.to_coo()
+    if size >= 2**31 or levels.min() < 0:
+        most = n  # SciPy's indices have 32 bits, and it would go through the nodes to go around
     seen = np.zeros(n, bool)
-    seen[level.to_coo(values=False)[0]] = True
+    seen[ids] = True
     seen = memoryview(seen)
     nodes = frontier.to_coo(values=False)[0].tolist()
     ids, levels, parents = [], [], []

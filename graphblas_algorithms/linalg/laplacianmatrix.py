@@ -1,7 +1,7 @@
 from graphblas import binary, dtypes, monoid, unary
 from graphblas.semiring import plus_times
 
-from ..algorithms._helpers import as_graph, float_type
+from ..algorithms._helpers import as_graph, float_type, no_negative_weights
 from .graphmatrix import adjacency_matrix
 
 __all__ = [
@@ -26,6 +26,7 @@ def laplacian_matrix(G, nodes=None, *, weighted=True):
     `A` is the `adjacency_matrix` for the same arguments, so the sums are of weights, or out-degrees
     if not `weighted`, and edges to nodes that are not among `nodes` do not count. A missing entry
     is 0. The type is INT64 if the weights are integers, and otherwise FP64, or FC64 if complex.
+    Weights may be negative, but then so may eigenvalues.
 
     Raises OverflowError if the absolute values of the integers in a row add up to about 2**63.
     """
@@ -47,11 +48,13 @@ def laplacian_matrix(G, nodes=None, *, weighted=True):
     return _laplacian(d, A, "laplacian_matrix")
 
 
+@no_negative_weights
 def normalized_laplacian_matrix(G, nodes=None, *, weighted=True):
     """The Laplacian `D - A`, each entry divided by the square roots of its two nodes' degrees.
 
     That is `D**-0.5 @ (D - A) @ D**-0.5`, a float Matrix in which a missing entry is 0. The row and
-    column of a node whose degree is 0 are empty. The arguments are those of `laplacian_matrix`.
+    column of a node whose degree is 0 are empty. The arguments are those of `laplacian_matrix`, but
+    ValueError is raised if a weight is negative.
     """
     A = adjacency_matrix(G, nodes, weighted=weighted)
     d = row_sums(A)

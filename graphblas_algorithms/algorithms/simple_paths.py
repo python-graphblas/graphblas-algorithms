@@ -21,29 +21,17 @@ def is_simple_path(G, nodes):
     Each node needs an edge to the next. One node of the graph is a path; an empty list is not.
     """
     G = as_graph(G)
-    if len(nodes) == 0:
-        return False
-    if len(nodes) == 1:
-        return nodes[0] in G
-    A = G._A  # offdiag instead?
-    if A.nvals < len(nodes) - 1:
-        return False
+    if len(nodes) <= 1:
+        return len(nodes) == 1 and nodes[0] in G
     key_to_id = G._key_to_id
-    indices = [key_to_id[key] for key in nodes if key in key_to_id]
-    if len(indices) != len(nodes) or len(indices) > len(set(indices)):
+    try:  # `node in G` for each would take about twice as long
+        ids = [key_to_id[node] for node in nodes if node in key_to_id]
+    except TypeError:  # unhashable, so not a node
         return False
-    # Check all steps in path at once
-    P = Matrix.from_coo(indices[:-1], indices[1:], True, nrows=A.nrows, ncols=A.ncols)
-    P << binary.second(A & P)
-    return P.nvals == len(indices) - 1
-    # Alternative
-    # it = iter(indices)
-    # prev = next(it)
-    # for cur in it:
-    #     if (prev, cur) not in A:
-    #         return False
-    #     prev = cur
-    # return True
+    if len(set(ids)) < len(nodes):  # a node twice, or one that is not in the graph
+        return False
+    steps = Matrix.from_coo(ids[:-1], ids[1:], True, nrows=len(G), ncols=len(G))
+    return binary.pair(G._A & steps).new().nvals == len(ids) - 1
 
 
 def all_simple_paths(G, source, targets, *, cutoff=None):
@@ -159,9 +147,8 @@ def _away(G, targets, path, cutoff):
     level = Vector(int, n)
     if path:
         level[path] = -1  # as if the walk had been there
-    if ends := sorted(targets.difference(path)):
-        level[ends] = 0
-        level, _ = walk(G, None, direction="in", max_level=cutoff, resume=(level, None))
+    level[sorted(targets.difference(path))] = 0  # some: no path goes on from the last
+    level, _ = walk(G, None, direction="in", max_level=cutoff, resume=(level, None))
     return _off(path, level.to_dense(fill_value=n))
 
 

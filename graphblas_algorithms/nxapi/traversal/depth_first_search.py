@@ -1,8 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import few_nodes, one_search, should_run
-from .breadth_first_search import _check_source
+from .._utils import check_node, few_nodes, one_search, should_run
 
 __all__ = [
     "dfs_edges",
@@ -17,7 +16,7 @@ __all__ = [
 
 def _check_start(G, source):
     if source is not None:
-        _check_source(G, source)
+        check_node(G, source)
 
 
 def _by_step(bound):
