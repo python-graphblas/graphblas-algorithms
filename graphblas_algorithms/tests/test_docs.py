@@ -31,3 +31,11 @@ def test_pages():
     pages = [path for path in PATHS if path.suffix == ".md"]
     command = [sys.executable, SCRIPT, *pages]
     assert subprocess.run(command, check=False).returncode == 0  # noqa: S603
+
+
+@pytest.mark.parametrize("language", ["python", "pycon"])
+def test_a_page_that_exits_fails(tmp_path, language):
+    page = tmp_path / "page.md"
+    prompt = ">>> " if language == "pycon" else ""
+    page.write_text(f"```{language}\n{prompt}raise SystemExit(0)\n```\n", encoding="utf-8")
+    assert not check_docs.main([page])

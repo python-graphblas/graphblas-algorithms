@@ -2,7 +2,7 @@
 """Run the Python examples in the documentation and compare what they print.
 
 Every fenced `pycon` block is a doctest, and every `python` block is executed. The blocks of one
-page share a namespace and run in order. No page sees the names of another, or what it sets in
+page share a namespace and run in order. No page sees the names of another, or what it assigns in
 `nx.config`. The examples in docstrings, which the API reference shows, run too: each by itself. The
 tests of the package run all of this, in `test_docs.py`.
 
@@ -50,7 +50,7 @@ def check_page(path):
     runner = doctest.DocTestRunner(optionflags=FLAGS)
     namespace = {"__name__": "__main__"}
     blocks = 0
-    # Both put back what a page sets
+    # Both put back what a page assigns
     with nx.config(), warnings.catch_warnings(action="ignore", category=UserWarning):
         for blocks, match in enumerate(BLOCK.finditer(text), 1):  # noqa: B007
             indent, language, code = match.groups()
@@ -82,7 +82,11 @@ def with_examples():
 def main(paths):
     failed = 0
     for path in map(Path, paths or with_examples()):
-        failed += not (check_docstrings if path.suffix == ".py" else check_page)(path)
+        try:
+            failed += not (check_docstrings if path.suffix == ".py" else check_page)(path)
+        except SystemExit:  # which would skip the pages after this one
+            print(f"{path}: an example calls sys.exit")
+            failed += 1
     return not failed
 
 
