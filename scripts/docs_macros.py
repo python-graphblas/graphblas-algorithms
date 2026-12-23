@@ -92,6 +92,7 @@ REFERENCE = {
         "tournament": "Tournaments",
         "tree": "Trees",
         "triads": "Triads",
+        "graphlets": "Small subgraphs",
     },
 }
 
