@@ -81,14 +81,14 @@ def test_sources_are_nodes_and_answers_are_row_numbers():
     G = ga.Graph.from_coo([0, 1], [1, 2], [1.0, 5.0], id_to_key=["ada", "bo", "cy"])
     level, parent = ga.bfs(G, "cy")
     assert level.to_dense().tolist() == [2, 1, 0]
-    assert G.vector_to_nodemap(parent, values_are_keys=True) == {
+    assert G.vector_to_dict(parent, values_are_keys=True) == {
         "ada": "bo",
         "bo": "cy",
         "cy": "cy",
     }
     distance, source = ga.nearest_source(G, ["cy", "ada"])
     assert distance.to_dense().tolist() == [0, 1, 0]
-    assert G.vector_to_nodemap(source, values_are_keys=True)["bo"] == "ada"
+    assert G.vector_to_dict(source, values_are_keys=True)["bo"] == "ada"
     with pytest.raises(KeyError, match="eve"):
         ga.bfs(G, "eve")
 

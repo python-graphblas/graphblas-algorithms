@@ -68,7 +68,7 @@ def bfs(G, source, *, depth_limit=None):
     -------
     level, parent : Vector
         Integers, with no entry for a node that was not reached. A parent is given by its row
-        number, and `G.vector_to_nodemap(parent, values_are_keys=True)` gives the labels. Where
+        number, and `G.vector_to_dict(parent, values_are_keys=True)` gives the labels. Where
         several would do, it is the smallest. `source` is its own parent.
     """
     G = as_graph(G)

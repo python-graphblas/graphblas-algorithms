@@ -133,7 +133,7 @@ def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=Tr
     if nodeA is not None and nodeB is not None:
         # In exact arithmetic it takes no more steps than nodes. Rounding can take many more, or
         # never get there, if weights differ by many orders of magnitude.
-        dense_fits = len(G) <= 10_000  # in about 4 GiB
+        dense_fits = len(G) <= 10_000  # in about 1 GiB
         options["max_iter"] = (2 if dense_fits else 10) * len(G) + 100
         try:
             r = algorithms.effective_resistance(
@@ -148,8 +148,6 @@ def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=Tr
     if nodeA is not None and nodeB is not None:
         return R.get(*G.list_to_ids([nodeA, nodeB]))
     if nodeA is None and nodeB is None:
-        keys = G.id_to_key
-        rows = R.to_dense().tolist()
-        return {key: dict(zip(keys, row, strict=True)) for key, row in zip(keys, rows, strict=True)}
+        return G.matrix_to_dicts(R)
     node = nodeB if nodeA is None else nodeA
-    return G.vector_to_dict(R[G._key_to_id[node], :].new())
+    return G.vector_to_dict(R[G._key_to_id[node], :])

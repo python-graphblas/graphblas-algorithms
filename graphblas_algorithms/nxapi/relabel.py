@@ -1,7 +1,8 @@
 import numpy as np
 from graphblas import binary
 
-from graphblas_algorithms.classes._utils import PRESERVE, IdLabels
+from graphblas_algorithms.classes._labels import IdLabels
+from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import Graph
 

@@ -20,4 +20,4 @@ def average_neighbor_degree(G, source="out", target="out", nodes=None, weight=No
     result = algorithms.average_neighbor_degree(
         G, source, target, weighted=weight is not None, mask=mask
     )
-    return G.vector_to_nodemap(result, mask=mask, fill_value=0.0)
+    return G.vector_to_dict(result, mask=mask, fill_value=0.0)

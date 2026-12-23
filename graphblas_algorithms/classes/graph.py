@@ -1,16 +1,21 @@
 from collections.abc import Iterable
+from contextlib import suppress
 from copy import deepcopy
+from itertools import pairwise
 
 import graphblas as gb
 import numpy as np
-from graphblas import Matrix, Vector, monoid, select
+from graphblas import Matrix, Scalar, Vector, binary, monoid, select
 from graphblas.core.utils import output_type
 
 import graphblas_algorithms as ga
 
-from . import _utils
+from . import _build, _networkx
 from ._adjacency import Adjacency, Nodes
-from ._utils import import_networkx
+from ._labels import IdLabels, Labels, check_pairs, has_label, ids_of, label_rows
+from ._networkx import import_networkx
+from ._properties import ALIASES, compute_property
+from ._values import AUTO, check_symmetric, edge_values
 
 
 def to_undirected_graph(G, weight=None, dtype=None, node_attrs=()):
@@ -80,7 +85,7 @@ def _way_in(cls, data):
 def _check_lists(G, *args):
     """Refuse one name in place of a list. A string would be read letter by letter."""
     for nodes in args:
-        is_one = isinstance(nodes, str) or _utils.has_label(G._key_to_id, nodes)
+        is_one = isinstance(nodes, str) or has_label(G._key_to_id, nodes)
         if is_one or not isinstance(nodes, Iterable):
             hint = f"For one node, give [{nodes!r}]"
             raise TypeError(f"Expected a list of nodes; got {nodes!r}. {hint}")
@@ -90,6 +95,41 @@ def _set_by_a_view(self, _value):
     """Do nothing: by now, the setter of `_node` has made the whole graph."""
     if not getattr(self, "frozen", False):
         raise AttributeError("The edges of this graph are `G.matrix`")
+
+
+def _finish(value):
+    """Have SuiteSparse do now what it would leave for the first read of `value`.
+
+    It may leave rows unsorted, new entries unmerged and a hypersparse matrix without its index,
+    and whoever reads first writes them. Threads that do that at once crash or spoil the matrix,
+    so this runs before a second thread can see it.
+    """
+    if isinstance(value, (Matrix, Vector, Scalar)):
+        value.wait()
+    elif isinstance(value, tuple):
+        for item in value:
+            _finish(item)
+
+
+def _by_node(others, ids, values, id_to_key, values_are_keys):
+    """A copy of the dict `others` with `values` at the nodes of `ids`, which are in order."""
+    values = values.tolist()  # Python's numbers, as `json` refuses NumPy's
+    if values_are_keys:
+        values = [id_to_key[value] for value in values]
+    if len(ids) == len(id_to_key):
+        return dict(zip(id_to_key, values, strict=True))
+    rv = others.copy()
+    rv.update(zip(map(id_to_key.__getitem__, ids.tolist()), values, strict=True))
+    return rv
+
+
+def _check_size(self, v):
+    """Refuse what is not a Vector, or is one of another graph, whose labels are not these."""
+    if (kind := output_type(v)) is not Vector:
+        hint = ". Take one row of it, as in `S[i, :]`" if kind is Matrix else ""
+        raise TypeError(f"Expected a Vector; got {kind.__name__}{hint}")
+    if v.size != len(self):
+        raise ValueError(f"The Vector has size {v.size}, and the graph has {len(self)} nodes")
 
 
 class Graph:
@@ -108,7 +148,7 @@ class Graph:
         *,
         key_to_id=None,
         id_to_key=None,
-        weight=_utils.AUTO,
+        weight=AUTO,
         assume_symmetric=False,
         **attr,
     ):
@@ -148,10 +188,10 @@ class Graph:
                 ) from None
             if A.nrows != A.ncols:
                 raise ValueError(f"Adjacency matrix must be square; got {A.nrows} x {A.ncols}")
-        A, weight = _utils.edge_values(A, weight)
+        A, weight = edge_values(A, weight)
         if not assume_symmetric and not self.is_directed():
-            _utils.check_symmetric(A, values=weight is not None)
-        self._set(A, weight, *_utils.label_rows(A.nrows, key_to_id, id_to_key))
+            check_symmetric(A, values=weight is not None)
+        self._set(A, weight, *label_rows(A.nrows, key_to_id, id_to_key))
         self.graph.update(attr)
 
     def _set(self, A, weight, key_to_id, id_to_key):
@@ -162,7 +202,7 @@ class Graph:
         A.wait()  # see `_finish`
         self._A = A
         self._weight = weight
-        self._key_to_id = _utils.Labels(key_to_id) if type(key_to_id) is dict else key_to_id
+        self._key_to_id = Labels(key_to_id) if type(key_to_id) is dict else key_to_id
         self._id_to_key = id_to_key
         self._node_attrs = {}  # {attribute: {node: value}}
         self._cache = {}
@@ -172,8 +212,8 @@ class Graph:
     def _of(cls, A, weight, key_to_id=None):
         """A graph of parts that are known to fit together, for this package's own use."""
         rv = cls.__new__(cls)
-        A, weight = _utils.edge_values(A, weight)
-        rv._set(A, weight, _utils.IdLabels(A.nrows) if key_to_id is None else key_to_id, None)
+        A, weight = edge_values(A, weight)
+        rv._set(A, weight, IdLabels(A.nrows) if key_to_id is None else key_to_id, None)
         return rv
 
     def __getattr__(self, name):  # called for what the class does not have
@@ -194,9 +234,9 @@ class Graph:
         # An older pickle may lack the first two, hold values that are no weights, and have its
         # labels out of row order.
         self.__dict__.update({"_weight": "weight", "_node_attrs": {}} | state)
-        self._A, self._weight = _utils.edge_values(self._A, self._weight)
+        self._A, self._weight = edge_values(self._A, self._weight)
         self._A.wait()  # see `_finish`
-        self._key_to_id, _ = _utils.label_rows(self._A.nrows, self._key_to_id, None)
+        self._key_to_id, _ = label_rows(self._A.nrows, self._key_to_id, None)
 
     def __str__(self):
         named = f" named {self.name!r}" if self.name else ""
@@ -208,30 +248,194 @@ class Graph:
         self._A.wait()  # see `_finish`
         self._cache = {}
 
-    from_networkx = classmethod(_utils.from_networkx)
-    from_coo = classmethod(_utils.from_coo)
-    from_edges = classmethod(_utils.from_edges)
-    from_dense = classmethod(_utils.from_dense)
-    id_to_key = property(_utils.id_to_key)
-    get_property = _utils.get_property
-    get_properties = _utils.get_properties
-    dict_to_vector = _utils.dict_to_vector
-    list_to_vector = _utils.list_to_vector
-    list_to_mask = _utils.list_to_mask
-    keys_by_id = _utils.keys_by_id
-    list_to_ids = _utils.list_to_ids
-    list_to_keys = _utils.list_to_keys
-    matrix_to_nodenodemap = _utils.matrix_to_nodenodemap
-    set_to_vector = _utils.set_to_vector
-    to_networkx = _utils.to_networkx
-    to_edges = _utils.to_edges
-    vector_to_dict = _utils.vector_to_dict
-    vector_to_list = _utils.vector_to_list
-    vector_to_nodemap = _utils.vector_to_nodemap
-    vector_to_set = _utils.vector_to_set
-    _cacheit = _utils._cacheit
-    subgraph_of = _utils.subgraph_of
-    _relabeled = _utils._relabeled
+    from_networkx = classmethod(_networkx.from_networkx)
+    from_coo = classmethod(_build.from_coo)
+    from_edges = classmethod(_build.from_edges)
+    from_dense = classmethod(_build.from_dense)
+    to_networkx = _networkx.to_networkx
+
+    @property
+    def id_to_key(self):
+        """The label of each row, in a sequence."""
+        if self._id_to_key is None:
+            if isinstance(self._key_to_id, IdLabels):
+                self._id_to_key = range(len(self._key_to_id))
+            else:
+                self._id_to_key = list(self._key_to_id)
+        return self._id_to_key
+
+    def get_property(self, name, *, mask=None):
+        """The property `name` of the graph, computed once; `_properties.py` lists the names."""
+        name = ALIASES.get(name, name)
+        rv = self._cacheit(name, compute_property, self, name)
+        return rv if mask is None else rv.dup(mask=mask)
+
+    def get_properties(self, names, *, mask=None):
+        """The properties in `names`, a list or a string with spaces between them."""
+        if isinstance(names, str):
+            names = names.split()
+        return [self.get_property(name, mask=mask) for name in names]
+
+    def dict_to_vector(self, d, *, dtype=None, name=None):
+        if d is None:
+            return None
+        key_to_id = self._key_to_id
+        # NetworkX looks up each node, and so does not notice other keys
+        items = {key_to_id[key]: val for key, val in d.items() if key in key_to_id}
+        return Vector.from_dict(items, dtype, size=len(self), name=name)
+
+    def list_to_vector(self, nodes, *, values=True):
+        if nodes is None:
+            return None
+        if isinstance(values, Iterable):
+            check_pairs(nodes=nodes, values=values)
+        return Vector.from_coo(self.list_to_ids(nodes), values, size=len(self))
+
+    def list_to_mask(self, nodes):
+        return None if nodes is None else self.list_to_vector(nodes).S
+
+    def list_to_ids(self, nodes):
+        """The row number of each of `nodes`: a list of labels, or a Vector.
+
+        A Vector stands for the nodes that it has an entry for, but False means not in the set. This
+        is how algorithms return sets.
+        """
+        return None if nodes is None else ids_of(self._key_to_id, nodes)
+
+    def keys_by_id(self):
+        """The nodes in an object array, each at its id: `keys[ids]` is faster than a dict."""
+        return self._cacheit("keys_by_id", lambda: np.fromiter(self, object, len(self)))
+
+    def to_edges(self):
+        """The edges in three arrays, `source, target, values`, as `from_edges` takes them.
+
+        The first two hold labels. An undirected edge is there once. `values` is None for a graph
+        without weights. The arrays leave out the nodes without edges, so to make the same graph
+        again, use `from_edges(*G.to_edges(), nodes=list(G))`.
+
+        For row numbers in place of labels, use `G.matrix.to_coo()`.
+        """
+        A = self._A if self.is_directed() else self.get_property("U+")
+        rows, cols, values = A.to_coo(values=self._weight is not None, sort=True)
+        if isinstance(self._key_to_id, IdLabels):
+            return rows.astype(np.int64), cols.astype(np.int64), values
+        keys = self.keys_by_id()
+        if set(map(type, keys)) == {int}:
+            with suppress(OverflowError):
+                keys = keys.astype(np.int64)
+        return keys[rows], keys[cols], values
+
+    def list_to_keys(self, indices):
+        if indices is None:
+            return None
+        id_to_key = self.id_to_key
+        return [id_to_key[idx] for idx in indices]
+
+    def set_to_vector(self, nodes, *, ignore_extra=False):
+        if nodes is None:
+            return None
+        ids = None
+        if ignore_extra and output_type(nodes) is not Vector:
+            if not isinstance(nodes, set):
+                nodes = set(nodes)
+            if isinstance(self._key_to_id, IdLabels):
+                ids = self._key_to_id.ids_of(nodes)
+            if ids is None:
+                nodes = nodes & self._key_to_id.keys()
+        if ids is None:
+            ids = self.list_to_ids(nodes)
+        return Vector.from_coo(ids, True, size=len(self))
+
+    def vector_to_dict(self, v, *, mask=None, fill_value=None, values_are_keys=False):
+        """`v` as a dict by node, with `fill_value` at the nodes (of `mask`, if given) it lacks.
+
+        If the values are row numbers, `values_are_keys=True` gives the nodes of those rows.
+        """
+        _check_size(self, v)
+        if mask is not None:
+            if fill_value is not None:
+                v = v.dup()  # not into the caller's
+                v(mask, binary.first) << fill_value
+            fill_value = None
+        ids, values = v.to_coo()
+        if fill_value is None or len(ids) == len(self):
+            others = {}
+        else:
+            others = dict.fromkeys(self.id_to_key, fill_value)
+        return _by_node(others, ids, values, self.id_to_key, values_are_keys)
+
+    def matrix_to_dicts(self, A, *, fill_value=None, values_are_keys=False):
+        """`A` as a dict of dicts by node, as `vector_to_dict` makes one of each row.
+
+        Without a `fill_value`, a node whose row is empty is left out. An entry takes about 60
+        bytes.
+        """
+        n = len(self)
+        if A.shape != (n, n):
+            raise ValueError(
+                f"The Matrix is {A.nrows} x {A.ncols}, and the graph has {n} nodes. If each row "
+                "answers for a source or a seed, `G.vector_to_dict(A[i, :])` has row `i`"
+            )
+        id_to_key = list(self)  # so that all rows have the same objects as keys, also for a range
+        others = {} if fill_value is None else dict.fromkeys(id_to_key, fill_value)
+        indptr, ids, values = A.to_csr()
+        return {
+            node: _by_node(others, ids[i:j], values[i:j], id_to_key, values_are_keys)
+            for node, (i, j) in zip(id_to_key, pairwise(indptr.tolist()), strict=True)
+            if i < j or fill_value is not None
+        }
+
+    def vector_to_list(self, v):
+        _check_size(self, v)
+        return self.list_to_keys(v.to_coo(values=False, sort=True)[0].tolist())
+
+    def vector_to_set(self, v):
+        _check_size(self, v)
+        return set(self.list_to_keys(v.to_coo(values=False, sort=False)[0].tolist()))
+
+    def _cacheit(self, key, func, *args, **kwargs):
+        cache = self._cache  # one dict throughout: another thread may call `clear_cache`
+        if key in cache:
+            return cache[key]
+        rv = func(*args, **kwargs)
+        _finish(rv)
+        return cache.setdefault(key, rv)  # the first thread's, if two computed it
+
+    def subgraph_of(self, A, indices=None, *, weight=AUTO, cls=None):
+        """The graph of `A`, whose nodes are this graph's (at `indices`), with this graph's data.
+
+        `weight` is what the values of `A` are, by default what this graph's are. The result is a
+        `cls`, by default what this graph is.
+        """
+        key_to_id = self._key_to_id
+        if indices is not None:
+            key_to_id = {key: i for i, key in enumerate(self.list_to_keys(indices))}
+        rv = (cls or self)._of(A, self._weight if weight is AUTO else weight, key_to_id)
+        rv.graph.update(self.graph)
+        rv._node_attrs = {
+            name: {node: column[node] for node in rv if node in column}
+            for name, column in self._node_attrs.items()
+        }
+        return rv
+
+    def _relabeled(self, labels, A=None):
+        """The graph of `A`, or of this one's matrix, with this graph's data and other `labels`.
+
+        There is a label for each node of this graph. Of nodes with the same one, which `A` must
+        have as one, the last gives its data.
+        """
+        if isinstance(labels, IdLabels):
+            key_to_id = labels
+        else:
+            key_to_id = {label: i for i, label in enumerate(dict.fromkeys(labels))}
+        rv = self._of(self._A if A is None else A, self._weight, key_to_id)
+        rv.graph.update(self.graph)
+        old = dict(zip(labels, self, strict=True)) if self._node_attrs else {}
+        rv._node_attrs = {
+            name: {label: column[node] for label, node in old.items() if node in column}
+            for name, column in self._node_attrs.items()
+        }
+        return rv
 
     # NetworkX methods
     def to_directed_class(self):
@@ -423,7 +627,7 @@ class Graph:
         It is no error if there was none, but it is a KeyError if a name is not in the graph.
         """
         _check_lists(self, source, target)
-        _utils.check_pairs(source=source, target=target)
+        check_pairs(source=source, target=target)
         rows, cols = self.list_to_ids(source), self.list_to_ids(target)
         if len(rows) != len(cols):
             raise ValueError(f"There are {len(rows)} sources and {len(cols)} targets")

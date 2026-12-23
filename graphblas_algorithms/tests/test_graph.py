@@ -61,6 +61,16 @@ def test_the_labels_of_a_graph_without_labels_are_read_as_a_dicts():
     assert not ids.keys().isdisjoint(ids.keys())
 
 
+def test_labels_of_other_sizes_are_unequal_without_a_look_at_each(monkeypatch):
+    ids = Graph(Matrix(float, 3, 3))._key_to_id
+    assert ids != {0: 0, 1: 1, 2: 1}
+    monkeypatch.setattr(type(ids), "items", None)
+    for other in [{}, {0: 0, 1: 1}, {0: 0, 1: 1, 2: 2, 3: 3}]:
+        assert ids != other
+        assert other != ids
+    assert ids != [0, 1, 2]
+
+
 @pytest.mark.parametrize("nodes", [[2, 0], [0, 0], [], [1.0, True], [np.int64(2)], [3, 1], [-1]])
 @pytest.mark.parametrize("kind", [list, np.array])
 def test_nodes_are_found_in_a_graph_without_labels_as_with_them(nodes, kind):
@@ -161,8 +171,8 @@ def test_labels_are_given_by_row_or_by_label(cls, labels):
     assert G._key_to_id == {"ada": 0, "bo": 1, "cy": 2}
     assert list(G.id_to_key) == ["ada", "bo", "cy"]
     v = Vector.from_coo([0, 2], [1.0, 2.0], size=3)
-    assert G.vector_to_nodemap(v) == {"ada": 1.0, "cy": 2.0}
-    assert G.vector_to_nodemap(v, fill_value=0.0) == {"ada": 1.0, "bo": 0.0, "cy": 2.0}
+    assert G.vector_to_dict(v) == {"ada": 1.0, "cy": 2.0}
+    assert G.vector_to_dict(v, fill_value=0.0) == {"ada": 1.0, "bo": 0.0, "cy": 2.0}
 
 
 @each_class
@@ -203,7 +213,7 @@ def test_labels_go_by_position_whatever_holds_them(cls):
     v = Vector.from_coo([0], [1.0], size=3)
     series = pd.Series(["ada", "bo", "cy"], index=[2, 1, 0])  # series[0] is "cy"
     for labels in [series, np.array(["ada", "bo", "cy"]), {"ada": 7, "bo": 8, "cy": 9}.keys()]:
-        ranks = cls.from_coo([0], [1], id_to_key=labels).vector_to_nodemap(v)
+        ranks = cls.from_coo([0], [1], id_to_key=labels).vector_to_dict(v)
         assert ranks == {"ada": 1.0}
         assert type(next(iter(ranks))) is str  # not np.str_
     days = np.array(["2026-01-01", "2026-01-02"], "M8[ns]")  # `tolist` makes integers of these
@@ -211,7 +221,7 @@ def test_labels_go_by_position_whatever_holds_them(cls):
     labels = ["ada", "bo", "cy"]
     G = cls.from_coo([0], [1], id_to_key=labels)
     labels[0] = "di"
-    assert G.vector_to_nodemap(v) == {"ada": 1.0}
+    assert G.vector_to_dict(v) == {"ada": 1.0}
 
 
 def test_an_undirected_graph_takes_each_edge_once_in_either_direction():
@@ -381,7 +391,7 @@ def test_graphs_made_of_a_symmetric_one_are_not_checked_again(monkeypatch):
     """Each check transposes the matrix, and some functions make many graphs."""
     G = nx.Graph([("a", "b"), ("b", "c"), ("c", "c")])
     H = Graph.from_networkx(G)
-    monkeypatch.setattr("graphblas_algorithms.classes._utils.check_symmetric", None)
+    monkeypatch.setattr("graphblas_algorithms.classes.graph.check_symmetric", None)
     assert Graph.from_coo([0, 1], [1, 2], [1.0, 2.0]).to_networkx().size() == 2
     assert nx.k_core(H.subgraph("ab"), 1).to_networkx().size() == 1
     assert nx.complement(H).to_networkx().size() == 1
