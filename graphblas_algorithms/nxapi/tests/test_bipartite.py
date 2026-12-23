@@ -7,11 +7,7 @@ import graphblas_algorithms as ga
 from graphblas_algorithms import nxapi
 from graphblas_algorithms.algorithms import similarity
 from graphblas_algorithms.algorithms.bipartite import cluster
-
-
-def native(G):
-    return (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G)
-
+from graphblas_algorithms.tests._graphs import native
 
 BIPARTITE = {
     "a path out of order": nx.Graph([(2, 0), (0, 3), (3, 1)]),

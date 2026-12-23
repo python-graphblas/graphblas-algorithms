@@ -31,9 +31,9 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, weighted
     ----------
     G : Graph, DiGraph or Matrix
         The vector of a node is made from those of the nodes it points to, by the weights of its
-        edges, which must be finite and not negative. Pass `G.matrix.T` to go by the nodes that
-        point to it. With edges from diseases to genes, `G` compares diseases by their genes, and
-        `G.matrix.T` compares genes by their diseases.
+        edges, which must be finite and not negative. Pass `G.reverse()`, or `A.T` for a Matrix,
+        to go by the nodes that point to it. With edges from diseases to genes, `G` compares
+        diseases by their genes, and `G.reverse()` compares genes by their diseases.
     dim : int
         The length of a vector. The noise in the similarity of two nodes is about `1 / sqrt(dim)`.
     step_weights : sequence of float
@@ -62,6 +62,9 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, weighted
     removes most of what popular nodes share, so to guess the next edge of a network, where
     popularity counts, combine this with the degrees. A step counts only for the nodes from which
     some walk is that long.
+
+    In a graph of two kinds of nodes, such as users and movies, compare nodes of one kind. The
+    vectors of a user and of a movie say little about whether the user likes the movie.
 
     A truncated SVD of the adjacency matrix with as many columns finds similar nodes somewhat
     better, and groups with many edges to the outside much better, but takes about ten times as

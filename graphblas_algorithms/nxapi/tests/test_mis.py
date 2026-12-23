@@ -5,8 +5,6 @@ import pytest
 
 import graphblas_algorithms as ga
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 
 def test_a_maximal_independent_set_with_the_nodes_asked_for():
     for seed in range(20):

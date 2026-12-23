@@ -1,3 +1,4 @@
+import functools
 import math
 
 import networkx as nx
@@ -6,13 +7,7 @@ import pytest
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms.shortest_paths import _hop_counts
-
-
-def weighted(G, *weights):
-    for i, (_u, _v, d) in enumerate(G.edges(data=True)):
-        d["weight"] = weights[i % len(weights)]
-    return G
-
+from graphblas_algorithms.tests._graphs import with_weights
 
 GRAPHS = {
     "undirected": nx.connected_watts_strogatz_graph(70, 4, 0.2, seed=1),
@@ -22,10 +17,12 @@ GRAPHS = {
     "two pieces": nx.disjoint_union(nx.cycle_graph(4), nx.path_graph(3)),
     "directed path": nx.path_graph(4, create_using=nx.DiGraph),
     "two nodes": nx.path_graph(2),
-    "equal weights": weighted(nx.cycle_graph(6), 2.5),
-    "equal weights that add up past 2**63": weighted(nx.complete_graph(5), 2**62),
-    "weights": weighted(nx.gnp_random_graph(15, 0.4, seed=3), 1, 4, 2, 7),
-    "directed weights": weighted(nx.gnp_random_graph(12, 0.5, seed=4, directed=True), 3, 1, 2),
+    "equal weights": with_weights(nx.cycle_graph(6), (2.5,), "weight"),
+    "equal weights that add up past 2**63": with_weights(nx.complete_graph(5), (2**62,), "weight"),
+    "weights": with_weights(nx.gnp_random_graph(15, 0.4, seed=3), (1, 4, 2, 7), "weight"),
+    "directed weights": with_weights(
+        nx.gnp_random_graph(12, 0.5, seed=4, directed=True), (3, 1, 2), "weight"
+    ),
 }
 
 
@@ -37,11 +34,18 @@ def can_count_bits(request, monkeypatch):
     monkeypatch.setattr(_hop_counts, "_CAN_COUNT_BITS", request.param)
 
 
+@functools.cache
+def _in_networkx(name):
+    return nx.closeness_vitality(GRAPHS[name], weight=_weight(name))
+
+
+def _weight(name):
+    return "weight" if "weights" in name else None
+
+
 @pytest.mark.parametrize("name", GRAPHS)
 def test_matches_networkx(name, can_count_bits):
-    G = GRAPHS[name]
-    weight = "weight" if "weights" in name else None
-    expected = nx.closeness_vitality(G, weight=weight)
+    G, weight, expected = GRAPHS[name], _weight(name), _in_networkx(name)
     got = nx.closeness_vitality(G, weight=weight, backend="graphblas")
     assert list(got) == list(expected)
     assert got == pytest.approx(expected, rel=1e-9, nan_ok=True)

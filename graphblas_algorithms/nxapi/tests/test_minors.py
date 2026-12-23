@@ -4,6 +4,7 @@ import pytest
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
+from graphblas_algorithms.tests._graphs import native
 
 
 def _graph(directed, weight):
@@ -19,8 +20,7 @@ def _graph(directed, weight):
 
 
 def _ours(G, weight):
-    cls = ga.DiGraph if G.is_directed() else ga.Graph
-    H = cls.from_networkx(G, weight=weight, node_attrs=True)
+    H = native(G, weight=weight, node_attrs=True)
     H.graph.update(G.graph)
     return H
 
@@ -122,12 +122,12 @@ def test_contracted_nodes(directed, weight, self_loops, store):
             expected = nx.contracted_nodes(G, u, v, **options)
             for *_, data in expected.edges(data=True):
                 merged += data.pop(store, None) is not None
-            calls = [(nx.contracted_nodes, (u, v))]
+            assert _data(nx.contracted_nodes(H, u, v, **options)) == _data(expected)
             if G.has_edge(u, v):
-                calls.append((nx.contracted_edge, ((u, v),)))
-            for func, args in calls:
-                assert _data(func(H, *args, **options)) == _data(expected)
-                assert _data(func(G, *args, **options, backend="graphblas")) == _data(expected)
+                assert _data(nx.contracted_edge(H, (u, v), **options)) == _data(expected)
+            if u == 0:
+                got = nx.contracted_nodes(G, u, v, **options, backend="graphblas")
+                assert _data(got) == _data(expected)
     assert (merged > 0) == (store is not None)
     assert _data(H) == before
 

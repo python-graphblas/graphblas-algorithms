@@ -5,7 +5,7 @@ from graphblas import select
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.components._labels import weak_component_labels
 from graphblas_algorithms.algorithms.detours import detour_lengths
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_undirected_graph
 
 from ._utils import networkx_errors
 from .exception import NodeNotFound

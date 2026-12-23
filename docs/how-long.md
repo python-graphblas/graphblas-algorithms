@@ -19,7 +19,7 @@ have very many. Only the paths use weights, and where it says so:
 | `ga.pagerank`, `ga.component_labels`                       | 0.03                        | 0.03   |
 | `ga.core_number`, `ga.clustering`                          | 0.07                        | 0.4    |
 | `ga.approximate_harmonic_centrality`                       | 6                           | 0.5    |
-| `ga.k_truss(G, 4)`                                         | 0.01                        | 1.2    |
+| `ga.k_truss(G, 4)`                                         | 0.01                        | 0.2    |
 | `ga.local_cluster` around one node                         | 0.01                        | 0.003  |
 | `ga.label_propagation`                                     | 0.3                         | 2      |
 | `ga.eigenvector_centrality`, `ga.hits`                     | No answer after 1,000 steps | 3      |
@@ -58,6 +58,8 @@ In a large graph, ask for less, or for an estimate. Here `some` is a random samp
 - **`ga.average_shortest_path_length`, `ga.wiener_index`.** If every node can reach every other, an estimate of the
   first is `ga.distances(G, some).reduce_scalar("mean").value`. The second is that times
   `len(G) * (len(G) - 1) / 2`, without the `/ 2` if the graph is directed.
+- **`ga.sigma`.** It searches from every node of 11 graphs. With `samples=1` there are only two, but in a sparse graph
+  the value can then be twice what it should be, or infinite.
 - **`ga.global_efficiency`, `ga.harmonic_diameter`.** An estimate of the first is
   `ga.approximate_harmonic_centrality(G).centrality.reduce("mean").value / (len(G) - 1)`. The second is 1 divided by it.
 - **`ga.distances`, `ga.all_pairs_shortest_path`, `ga.all_pairs_lengths_and_paths`,

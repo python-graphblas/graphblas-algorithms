@@ -3,13 +3,7 @@ import pytest
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
-
-
-def weighted(G):
-    for i, (_u, _v, d) in enumerate(G.edges(data=True)):
-        d["weight"] = 1 + i % 4
-    return G
-
+from graphblas_algorithms.tests._graphs import native, with_weights
 
 GRAPHS = {
     "undirected": lambda: nx.gnp_random_graph(25, 0.15, seed=1),
@@ -43,9 +37,8 @@ def test_matches_networkx(name, kwargs):
 @pytest.mark.parametrize("name", ["undirected", "directed"])
 def test_weights(name):
     """A graph of this backend has its weights; a NetworkX graph would lose them on the way."""
-    G = weighted(GRAPHS[name]())
-    cls = ga.DiGraph if G.is_directed() else ga.Graph
-    H = cls.from_networkx(G, weight="weight")
+    G = with_weights(GRAPHS[name](), (1, 2, 3, 4), "weight")
+    H = native(G, weight="weight")
     assert_same(nx.simrank_similarity(H), nx.simrank_similarity(G))
     assert "weight" in Dispatcher.can_run("simrank_similarity", (G,), {})
 

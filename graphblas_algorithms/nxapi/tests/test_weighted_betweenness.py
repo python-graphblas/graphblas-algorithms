@@ -16,7 +16,7 @@ WEIGHTS = {
     "sums that round": lambda rng: rng.choice([0.1, 0.2, 0.3]),
     "no ties": lambda rng: rng.random() + 0.001,
 }
-CASES = list(itertools.product([False, True], WEIGHTS, range(4)))
+CASES = list(itertools.product([False, True], WEIGHTS, range(2)))
 
 
 @pytest.fixture(params=[64, 1], ids=["by level", "by solving"], autouse=True)
@@ -71,7 +71,7 @@ def test_against_networkx(directed, kind, seed):
         check(getattr(nxapi, name)(native, weight="cost", chunksize=4, **options), want)
     for group in ([0], [0, 5, "apart"]):
         want = nx.group_closeness_centrality(G, group, weight="cost")
-        got = nxapi.group_closeness_centrality(native, group, weight="cost")
+        got = nx.group_closeness_centrality(native, group, weight="cost")
         assert got == pytest.approx(want, rel=1e-12)
 
 

@@ -4,6 +4,7 @@ The functions are found by their first parameter, so a new one is tested here fr
 has a required parameter with a name that is not in `ARGUMENTS`, add one there.
 """
 
+import contextlib
 import inspect
 import re
 
@@ -107,13 +108,16 @@ GRAPH_ONLY = [name for name in FUNCTIONS if not any(map(is_required, parameters(
 
 
 def plain(x):
-    """`x` in a form that `==` compares, but for the rounding of floats."""
+    """`x` in a form that `==` compares, but for the rounding of floats.
+
+    A Vector or Matrix must have a name that says what it is, as it is printed with it: not "M_12",
+    which is what python-graphblas calls one without a name, or "h_prev".
+    """
     if isinstance(x, Graph):
-        return type(x).__name__, list(x), plain(x.matrix)
-    if isinstance(x, Matrix):
+        return type(x).__name__, list(x), plain(x.matrix.dup(name="matrix"))
+    if isinstance(x, Vector | Matrix):
+        assert not re.match("[A-Za-z](_|$)", x.name), x.name
         return x.shape, [plain(part) for part in x.to_coo()]
-    if isinstance(x, Vector):
-        return x.size, [plain(part) for part in x.to_coo()]
     if isinstance(x, dict):
         return {key: plain(value) for key, value in x.items()}
     if isinstance(x, np.ndarray | np.generic):
@@ -156,7 +160,7 @@ edge_current_flow_betweenness_centrality floyd_warshall_predecessor_and_distance
 global_reaching_centrality google_matrix gutman_index harmonic_centrality harmonic_diameter
 hyper_wiener_index laplacian_spectrum load_centrality lowest_common_ancestors modularity_matrix
 modularity_spectrum normalized_laplacian_spectrum number_of_spanning_trees number_of_walks periphery
-radius schultz_index simrank_similarity transitive_closure wiener_index
+radius schultz_index sigma simrank_similarity transitive_closure wiener_index
 """
 
 
@@ -292,6 +296,40 @@ def test_a_matrix_is_a_directed_graph(name, edges):
     assert outcome(name, A.T.new().T) == expected
 
 
+SYMMETRIC = (
+    "A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`."
+)
+# These need no such sentence: their edges, one way each or both, show how the matrix was read
+GIVE_EDGES = """
+bfs_labeled_edges contract edge_bfs line_graph strongest_neighbors transitive_closure
+"""
+
+
+def test_who_says_how_a_symmetric_matrix_is_read():
+    """Whatever gives another answer for it than for the undirected graph, and no error."""
+    differ = set()
+    star = ([0] * 5, [1, 2, 3, 4, 5])  # a tree, which no walk covers
+    for name, func in FUNCTIONS.items():
+        first, rest = parameters(name)
+        options = {"weighted": True, "seed": 0, "k": ARGUMENTS["k"]}
+        kwargs = required(name) | {p.name: options[p.name] for p in rest if p.name in options}
+        for edges in [CIRCUITS, ACYCLIC, star]:
+            A = matrix(edges, both_ways=True)
+            try:
+                got, expected = (
+                    plain(func([G] if first.name == "graphs" else G, **kwargs))
+                    for G in [A, Graph(A)]
+                )
+            except (GraphBlasAlgorithmException, TypeError, ValueError):
+                continue
+            if isinstance(expected, tuple) and expected[0] == "Graph":
+                got, expected = got[1:], expected[1:]  # the kind of graph tells, and does no harm
+            if got != expected:
+                differ.add(name)
+    says = {name for name, func in FUNCTIONS.items() if SYMMETRIC in " ".join(func.__doc__.split())}
+    assert says == differ - set(GIVE_EDGES.split())
+
+
 @pytest.mark.parametrize(
     ("cls", "edges"), [(Graph, CIRCUITS), (DiGraph, CIRCUITS), (DiGraph, ACYCLIC)]
 )
@@ -299,7 +337,8 @@ def test_a_matrix_is_a_directed_graph(name, edges):
 def test_complex_weights(name, cls, edges):
     """A function that uses the weights refuses complex ones or keeps their imaginary parts."""
     A = matrix(edges, both_ways=cls is Graph)
-    G = cls(A.apply(lambda x: x + x**2 * 1j).new())
+    rows, cols, values = A.to_coo()
+    G = cls(Matrix.from_coo(rows, cols, values + values**2 * 1j, nrows=N, ncols=N))
     answer = repr(outcome(name, G, "must be real numbers, not complex"))
     # Three spectra are real, as they read one triangle of what is taken to be a Hermitian matrix
     hermitian = {"laplacian_spectrum", "normalized_laplacian_spectrum", "bethe_hessian_spectrum"}
@@ -309,6 +348,20 @@ def test_complex_weights(name, cls, edges):
 
 
 # What is about the weights themselves, and what returns a graph with the weights that it was given
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+@pytest.mark.parametrize("name", FUNCTIONS)
+def test_infinite_and_nan_weights_give_no_warning(name):
+    """NumPy warns of inf - inf and inf / inf, which tells a user nothing they can do."""
+    inf, nan = np.inf, np.nan
+    for weights in [[-inf, 1, inf, 1, 1, inf], [1, inf, 1, 1, inf, 1], [nan] * 6]:
+        rows, cols = ACYCLIC
+        for cls in [Graph, DiGraph]:
+            both_ways = [rows + cols, cols + rows, 2 * weights]
+            edges = both_ways if cls is Graph else [rows, cols, weights]
+            with contextlib.suppress(ValueError, NotImplementedError):  # that they must be finite
+                outcome(name, cls(Matrix.from_coo(*edges, nrows=N, ncols=N)))
+
+
 READ_WEIGHTS = """
 maximum_flow maximum_spanning_forest minimum_cut minimum_spanning_forest strongest_neighbors
 tournament_matrix

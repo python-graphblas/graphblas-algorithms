@@ -77,6 +77,7 @@ def test_components():
         assert (len(T), T.number_of_edges()) == (7, edges)
 
 
+@pytest.mark.filterwarnings("error::RuntimeWarning")
 def test_unusual_weights():
     def edges(source, target, weights, terminals, **kwargs):
         G = ga.Graph.from_coo(source, target, weights)
@@ -91,6 +92,7 @@ def test_unusual_weights():
     zeros = edges(source, target, [0.0, 0.0, 1.0, 0.0], [0, 2, 3])
     assert zeros == [(0, 1), (1, 2), (2, 3)]
     assert (2, 3) in edges(source, target, [inf, 1.0, inf, 1.0], [0, 3])  # by either edge of inf
+    assert edges([0, 1, 2], [1, 2, 3], [inf, -inf, inf], [0, 3]) == [(0, 1), (1, 2), (2, 3)]
     with pytest.raises(ga.exceptions.Unbounded):
         edges(source, target, [1.0, -1.0, 1.0, 1.0], [0, 3])
     narrow = np.array([200, 200, 255, 200], np.uint8)

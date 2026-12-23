@@ -49,9 +49,7 @@ In a graph of two million edges, adding or leaving out a few edges takes some mi
 up to a quarter of a second with 300,000 names, as the other nodes get new rows. The new graph has to find degrees
 and the like again, so its first answers take longer.
 
-The old graph stays as it was. So a program that answers questions while its graph changes can make the new one and
-then let its variable refer to that, as in `graph = graph.with_edges(...)`. Threads that still read the old graph
-carry on.
+The old graph stays as it was, and threads that still read it carry on. See [A graph in a service](service.md).
 
 ## In a loop
 
@@ -71,7 +69,8 @@ In NetworkX's words, the line that removes one is `left = nx.induced_subgraph(le
 
 ## Both directions as one edge
 
-As in NetworkX, `to_undirected` keeps one of the two weights. Here it happens to be the greater one. To add them, say so:
+As in NetworkX, `to_undirected` keeps one of the two weights. Here it happens to be the greater one. For lengths, keep
+the smaller with `dup_op=gb.binary.min`. Amounts are added up:
 
 ```pycon
 >>> trade.to_undirected()["us"]["cn"]
@@ -132,9 +131,5 @@ that you trust. To keep a graph for years, or to read it in another program, sav
 - If the graph has no weights, leave out the values.
 - For a table, such as a parquet file, `trade.to_edges()` has the edges by name. Save the list of nodes too, and
   pass it to `from_edges` as `nodes`.
-
-**Several processes.** First try threads, which [may share a graph](performance.md#threads). If you need processes,
-load the graph once in each, and do not pass it with every task: each task would have to work out again
-[what the graph remembers](performance.md#what-a-graph-remembers).
 
 Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)

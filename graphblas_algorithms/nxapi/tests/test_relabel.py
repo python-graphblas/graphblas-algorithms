@@ -5,6 +5,7 @@ import pytest
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.nxapi import convert_node_labels_to_integers, relabel_nodes
+from graphblas_algorithms.tests._graphs import native
 
 
 @pytest.fixture(params=[nx.Graph, nx.DiGraph])
@@ -18,8 +19,7 @@ def pair(request):
     G.nodes["d"]["color"] = "red"
     G.nodes["b"]["color"] = "blue"
     G.nodes["a"]["size"] = 1
-    cls = ga.DiGraph if G.is_directed() else ga.Graph
-    H = cls.from_networkx(G, weight="cost", node_attrs=True)
+    H = native(G, weight="cost", node_attrs=True)
     H.graph.update(G.graph)
     return G, H
 

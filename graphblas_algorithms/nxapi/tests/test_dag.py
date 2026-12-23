@@ -6,8 +6,6 @@ from graphblas import monoid
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms import dag, exceptions
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 
 def random_dag(seed, weights):
     """A DAG whose node order and ids say nothing of its edges."""

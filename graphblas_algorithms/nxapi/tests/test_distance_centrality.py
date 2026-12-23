@@ -11,11 +11,9 @@ import networkx as nx
 import numpy as np
 import pytest
 
-import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
 from graphblas_algorithms.tests._approx import outcome
-
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+from graphblas_algorithms.tests._graphs import native, plus_nodes, with_weights
 
 NAMES = {
     "closeness_centrality": nx.closeness_centrality,
@@ -37,20 +35,8 @@ def maxdiff(a, b):
     return max(abs(a[k] - b[k]) for k in a)
 
 
-def weighted(G, weights=(1.0, 2.0, 3.5, 0.5)):
-    H = G.copy()
-    for i, (_u, _v, data) in enumerate(H.edges(data=True)):
-        data["cost"] = weights[i % len(weights)]
-    return H
-
-
 def asymmetric():
     return nx.DiGraph([("a", "b"), ("a", "c"), ("b", "c"), ("c", "d"), ("d", "a")])
-
-
-def plus_node(G, node):
-    G.add_node(node)
-    return G
 
 
 UNDIRECTED = {
@@ -58,7 +44,7 @@ UNDIRECTED = {
     "complete": lambda: nx.complete_graph(5),
     "karate": nx.karate_club_graph,
     "balanced tree": lambda: nx.balanced_tree(2, 3),
-    "disconnected and isolated": lambda: plus_node(nx.Graph([(0, 1), (1, 2), (5, 6)]), 9),
+    "disconnected and isolated": lambda: plus_nodes(nx.Graph([(0, 1), (1, 2), (5, 6)]), 9),
     "self-loops": lambda: nx.Graph([(0, 1), (1, 2), (0, 0), (2, 2)]),
     "string labels": lambda: nx.Graph([("x", "y"), ("y", "z"), ("z", "w")]),
 }
@@ -67,7 +53,7 @@ DIRECTED = {
     "asymmetric with self-loops": lambda: nx.DiGraph([*asymmetric().edges, ("a", "a"), ("c", "c")]),
     "out star": lambda: nx.DiGraph([(0, 1), (0, 2), (0, 3)]),
     "diamond": lambda: nx.DiGraph([(0, 1), (1, 2), (2, 3), (0, 3), (3, 4)]),
-    "disconnected and isolated": lambda: plus_node(nx.DiGraph([(0, 1), (1, 0), (5, 6)]), 9),
+    "disconnected and isolated": lambda: plus_nodes(nx.DiGraph([(0, 1), (1, 0), (5, 6)]), 9),
 }
 DISTANCES = pytest.mark.parametrize("distance", [None, "cost"], ids=["unweighted", "weighted"])
 
@@ -77,7 +63,7 @@ DISTANCES = pytest.mark.parametrize("distance", [None, "cost"], ids=["unweighted
 @DISTANCES
 def test_undirected_matches_networkx(name, shape, distance):
     G = UNDIRECTED[shape]()
-    G = G if distance is None else weighted(G)
+    G = G if distance is None else with_weights(G)
     func = NAMES[name]
     assert_matches(func(G, distance=distance, backend="graphblas"), func(G, distance=distance))
 
@@ -87,7 +73,7 @@ def test_undirected_matches_networkx(name, shape, distance):
 @DISTANCES
 def test_directed_sums_the_paths_into_a_node(name, shape, distance):
     G = DIRECTED[shape]()
-    G = G if distance is None else weighted(G)
+    G = G if distance is None else with_weights(G)
     func = NAMES[name]
     truth = func(G, distance=distance)
     other_way = func(G.reverse(), distance=distance)
@@ -98,8 +84,8 @@ def test_directed_sums_the_paths_into_a_node(name, shape, distance):
 @pytest.mark.parametrize("name", sorted(NAMES))
 def test_integer_and_float_weights_agree(name):
     func = NAMES[name]
-    ints = weighted(asymmetric(), weights=(1, 2, 3, 4))
-    floats = weighted(asymmetric(), weights=(1.0, 2.0, 3.0, 4.0))
+    ints = with_weights(asymmetric(), weights=(1, 2, 3, 4))
+    floats = with_weights(asymmetric(), weights=(1.0, 2.0, 3.0, 4.0))
     got = func(ints, distance="cost", backend="graphblas")
     assert_matches(got, func(ints, distance="cost"))
     assert_matches(got, func(floats, distance="cost", backend="graphblas"))
@@ -133,7 +119,7 @@ def test_harmonic_from_the_targets_adds_integer_lengths_in_floats():
     """The walk from fewer targets than sources, against the edges, as the sweep does."""
 
     def G():
-        return weighted(nx.path_graph(5, create_using=nx.DiGraph), weights=(2**62, 2**61 + 1))
+        return with_weights(nx.path_graph(5, create_using=nx.DiGraph), weights=(2**62, 2**61 + 1))
 
     want = nx.harmonic_centrality(G(), nbunch=[4], distance="cost")
     assert_matches(nx.harmonic_centrality(G(), [4], distance="cost", backend="graphblas"), want)
@@ -165,7 +151,7 @@ def test_batches_of_one_source_give_the_same_answer(name, distance, monkeypatch)
     from graphblas_algorithms.algorithms.shortest_paths import _distance_batches
 
     func = NAMES[name]
-    G = weighted(nx.karate_club_graph())
+    G = with_weights(nx.karate_club_graph())
     whole = func(G, distance=distance, backend="graphblas")
     monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", 1)
     assert _distance_batches.batch_size(len(G)) == 1
@@ -176,7 +162,7 @@ def test_batches_of_one_source_give_the_same_answer(name, distance, monkeypatch)
 @pytest.mark.parametrize("distance", [lambda u, v, d: 5, True], ids=["callable", "bool"])
 def test_a_distance_that_is_not_an_attribute_name_is_declined(name, distance):
     """A matrix holds one attribute's numbers; NetworkX reads a bool as an attribute name."""
-    G = weighted(nx.path_graph(4))
+    G = with_weights(nx.path_graph(4))
     assert isinstance(Dispatcher.can_run(name, (G,), {"distance": distance}), str)
     assert isinstance(Dispatcher.can_run(name, (G, None, distance), {}), str)
     assert Dispatcher.can_run(name, (G,), {"distance": "cost"}) is True
@@ -197,7 +183,7 @@ def test_a_negative_cycle_raises_what_networkx_raises(name, cls):
 @pytest.mark.parametrize("name", sorted(NAMES))
 def test_the_result_is_a_dict_of_python_numbers(name):
     """NetworkX's `incremental_closeness_centrality` edits the dict it is handed."""
-    got = NAMES[name](plus_node(nx.path_graph(3), 9), backend="graphblas")
+    got = NAMES[name](plus_nodes(nx.path_graph(3), 9), backend="graphblas")
     assert type(got) is dict
     assert not any(isinstance(value, np.generic) for value in got.values())
     got.pop(0)
@@ -259,7 +245,7 @@ def test_harmonic_refuses_a_bunch_networkx_refuses(selector, bad):
 def test_harmonic_from_the_targets_agrees_with_the_sweep_from_the_sources(graph, distance):
     """Fewer targets than sources walks from the targets against the edges."""
     G = {"asymmetric": asymmetric, "karate": nx.karate_club_graph}[graph]()
-    G = G if distance is None else weighted(G)
+    G = G if distance is None else with_weights(G)
     nodes = list(G)
     whole = nx.harmonic_centrality(G, distance=distance, backend="graphblas")
     some_sources = {"sources": nodes[1:], "distance": distance}
@@ -289,7 +275,7 @@ WF = pytest.mark.parametrize("wf_improved", [True, False])
 @DISTANCES
 def test_closeness_without_wf_improved_matches_networkx(shape, distance):
     G = UNDIRECTED[shape]()
-    G = G if distance is None else weighted(G)
+    G = G if distance is None else with_weights(G)
     kwargs = {"wf_improved": False, "distance": distance}
     got = nx.closeness_centrality(G, **kwargs, backend="graphblas")
     assert_matches(got, nx.closeness_centrality(G, **kwargs))
@@ -315,7 +301,7 @@ def test_closeness_wf_improved_scales_only_a_graph_in_pieces(shape, changes):
 def test_closeness_of_one_node_agrees_with_the_sweep(make, wf_improved, distance):
     """`u` walks from `u` against the edges; the sweep walks from every node along them."""
     G = make()
-    G = G if distance is None else weighted(G)
+    G = G if distance is None else with_weights(G)
     kwargs = {"wf_improved": wf_improved, "distance": distance}
     whole = nx.closeness_centrality(G, **kwargs, backend="graphblas")
     for u in G:
@@ -333,8 +319,7 @@ def test_closeness_of_one_node_agrees_with_the_sweep(make, wf_improved, distance
 def test_closeness_sums_the_lengths_it_is_given(cls):
     """Lengths that are not the graph's, or are missing, are read as NetworkX reads them."""
     G = cls([(0, 1), (1, 2), (3, 4)])
-    backend_cls = ga.DiGraph if G.is_directed() else ga.Graph
-    H = backend_cls.from_networkx(G)
+    H = native(G)
     true = dict(nx.shortest_path_length(G))
     other = {s: {t: 2.5 * d for t, d in lengths.items()} for s, lengths in true.items()}
     for sp in [true, other, {0: {0: 0, 1: 4}}, {}, {n: [1] for n in G}]:
@@ -345,11 +330,11 @@ def test_closeness_sums_the_lengths_it_is_given(cls):
 
 @DISTANCES
 def test_closeness_of_an_absent_node_raises_what_networkx_raises(distance):
-    G = weighted(nx.path_graph(4))
-    with pytest.raises(nx.NodeNotFound):
-        nx.closeness_centrality(G, "absent", distance=distance)
-    with pytest.raises(nx.NodeNotFound):
-        nx.closeness_centrality(G, "absent", distance=distance, backend="graphblas")
+    G = with_weights(nx.path_graph(4))
+    theirs = outcome(nx.closeness_centrality, G, "absent", distance=distance)
+    assert theirs[0] is nx.NodeNotFound
+    ours = outcome(nx.closeness_centrality, G, "absent", distance=distance, backend="graphblas")
+    assert ours == theirs
 
 
 @pytest.mark.parametrize("u", [None, 0, 50], ids=["every node", "an end", "the middle"])

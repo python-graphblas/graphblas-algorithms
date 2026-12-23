@@ -8,10 +8,10 @@ from graphblas import Matrix, Vector, binary, dtypes, monoid, replace, select, u
 from graphblas.semiring import min_plus
 
 from .._bfs import walk, walk_each
-from .._helpers import as_graph
+from .._helpers import as_graph, node_id
 from ..components._labels import component_numbers, strong_component_labels, weak_labels
 from ..exceptions import NoPath, Unbounded
-from ._lengths import equal_weight, length_dtype, without_nan, without_nan_and_inf
+from ._lengths import add_weights, equal_weight, length_dtype, without_nan, without_nan_and_inf
 from ._parents import find_parents, in_tree_order
 from .unweighted import (
     by_nearest,
@@ -147,16 +147,20 @@ def _dijkstra_by_part(G, src_ids, cutoff, **options):
             yield batch, nodes[i:j], _dijkstra(A_part, place[src_ids[batch]] - i, cutoff, **options)
 
 
+def _has_minus_inf(G):
+    return G._A.dtype.np_type.kind == "f" and G.get_property("min_element-").get() == -np.inf
+
+
 def _tails_of_minus_inf(G):
     """The tails of the edges of -inf that are on a cycle, which no search finds to be negative.
 
-    A length of -inf gets no shorter. A cycle that has an edge of inf too adds up to nothing.
+    A length of -inf gets no shorter. A cycle that has an edge of inf too is inf long.
     """
 
     def compute():
-        A = G.get_property("offdiag")
-        if A.dtype.np_type.kind != "f" or G.get_property("min_element-").get() != -np.inf:
+        if not _has_minus_inf(G):
             return np.empty(0, np.uint64)
+        A = G.get_property("offdiag")
         tails, heads, _ = select.valueeq(A, -np.inf).new().to_coo(values=False)
         labels = strong_component_labels(select.valuelt(A, np.inf).new())
         return tails[labels[tails] == labels[heads]]
@@ -198,13 +202,15 @@ def _check_other_cycles(G, d):
         return
     if d.ndim == 2:
         d = d.reduce_columnwise(monoid.min).new()
+    if d.dtype.np_type.kind == "f":
+        d = select.valuelt(d, np.inf).new()  # past an edge of inf, nothing gets shorter
     loops = select.valuelt(G.get_property("diag"), 0).new()
     ids, _ = binary.pair(d & loops).new().to_coo(values=False)
     if ids.size:
         [node] = G.list_to_keys(ids[:1])
         raise Unbounded(f"Negative cycle detected. {node!r} has a negative edge to itself")
     ends = _tails_of_minus_inf(G)
-    if len(ends) and select.valuelt(d[ends].new(), np.inf).new().nvals:
+    if len(ends) and d[ends].new().nvals:
         raise Unbounded("Negative cycle detected.")
 
 
@@ -214,13 +220,15 @@ def _endless(G, ids):
     return Unbounded(f"Negative cycle detected. Each time round it, the way to {node!r} is shorter")
 
 
-def _shorten(d, cur, A, cutoff=None):
+def _shorten(d, cur, A, cutoff=None, *, has_minus_inf=False):
     """A round of Bellman-Ford: go one edge on from `cur`, the lengths that the last one changed.
 
     Those that are new or less than in `d` go there and stay in `cur`. Returns whether there are
     any. After as many rounds as nodes there are only if a cycle is negative.
     """
     cur << min_plus[d.dtype](cur @ A)
+    if has_minus_inf:
+        cur << binary.min(cur, np.inf)  # NaN, which is inf and -inf, to inf as in `add_weights`
     if cutoff is not None:
         cur << select.valuele(cur, cutoff)
     # True where `cur` is less than `d`, or `d` has nothing
@@ -253,7 +261,7 @@ def _bellman_ford_path_length(G, src_ids, target=None, *, dtype=None, cutoff=Non
     n = A.nrows
     d = Vector.from_coo(src_ids, 0, dtype, size=n, name=name)
     cur = d.dup(name="cur")
-    least = _least_negative(G)
+    least, has_minus_inf = _least_negative(G), _has_minus_inf(G)
     # SciPy refuses a negative cutoff, with which the sources are the whole answer.
     is_small = n + A.nvals < _SMALL and (cutoff is None or cutoff >= 0) and _suits_dijkstra(G)
     for i in range(n):
@@ -263,7 +271,7 @@ def _bellman_ford_path_length(G, src_ids, target=None, *, dtype=None, cutoff=Non
             lengths = _dijkstra(_to_scipy(G), src_ids, cutoff, min_only=True)
             ids = np.flatnonzero(lengths < np.inf)
             return Vector.from_coo(ids, lengths[ids], dtype, size=n, name=name)
-        if not _shorten(d, cur, A, cutoff):
+        if not _shorten(d, cur, A, cutoff, has_minus_inf=has_minus_inf):
             break
         if target is not None and not G.get_property("has_negative_edges+"):
             # Limit exploration if we have a target; with negative values, NetworkX raises for
@@ -307,13 +315,13 @@ def bellman_ford_path_lengths(G, ids=None, *, dtype=None, cutoff=None):
     Sources = D.dup(name="Sources") if is_negative else None
     # Dijkstra adds the weights in FP64, so its sums are the same to the last bit except in FP32.
     is_exact = D.dtype != "FP32"
-    least = _least_negative(G)
+    least, has_minus_inf = _least_negative(G), _has_minus_inf(G)
     for i in range(n):
         if least is not None:
             _check_two_way(G, least, Cur.reduce_columnwise(monoid.min).new())
         if _is_long(i, Cur, D) and is_exact and _suits_dijkstra(G):
             return _dijkstra_each(G, ids, cutoff, dtype, D.name)
-        if not _shorten(D, Cur, A, cutoff):
+        if not _shorten(D, Cur, A, cutoff, has_minus_inf=has_minus_inf):
             break
         if Sources is not None:
             shorter = binary.pair(Cur & Sources).new()
@@ -377,7 +385,8 @@ def all_pairs_lengths_and_paths(G, *, weighted=True, cutoff=None):
             if heights is not None:
                 lengths += heights[nodes] - heights[nodes[i]]
             ids, paths = _paths_from(some_names, i, lengths, parents, cutoff)
-            yield keys[row], (Vector.from_coo(nodes[ids], lengths[ids], size=n), paths)
+            lengths = Vector.from_coo(nodes[ids], lengths[ids], size=n, name="lengths")
+            yield keys[row], (lengths, paths)
 
 
 def _without_negative_weights(G):
@@ -409,7 +418,7 @@ def length_and_path(G, sources, target, *, cutoff=None, heuristic=None):
     G = as_graph(G)
     G = without_nan(G)
     src_ids = np.unique(G.list_to_ids(sources))
-    dst_id = G._key_to_id[target]
+    dst_id = node_id(G, target, "target", "in")
     # With equal weights `_search` walks breadth first and stops at the target, which is fast too
     if heuristic is not None or equal_weight(G) is None:
         found = _search_by_node(G, src_ids.tolist(), target, cutoff, heuristic)
@@ -438,7 +447,7 @@ def predecessor_and_length(G, source, *, weighted=True, cutoff=None):
         most = _most_edges(_limit(cutoff), weight, len(G))
         preds, levels = predecessor(G, source, cutoff=most)
         return preds, {node: level * weight for node, level in levels.items()}
-    src_id = G._key_to_id[source]
+    src_id = node_id(G, source)
     lengths, parents = _search(G, np.array([src_id]), cutoff)
     reached = parents >= 0
     if cutoff is not None:
@@ -447,7 +456,7 @@ def predecessor_and_length(G, source, *, weighted=True, cutoff=None):
     if weights.dtype.kind != "f":
         weights = weights.astype(np.int64)
     keep = reached[tails] & reached[heads]
-    keep &= lengths[tails] + weights == lengths[heads]
+    keep &= add_weights(lengths[tails], weights) == lengths[heads]
     reached[src_id] = True
     ids = np.flatnonzero(reached)
     return by_nearest(G, ids, lengths[ids], tails[keep], heads[keep])
@@ -478,7 +487,7 @@ def _search(G, src_ids, cutoff=None, *, target=None):
     lengths = np.zeros(len(G), dtype)
     lengths[ids] = values
     reached = np.zeros(len(G), bool)
-    reached[ids] = ~np.isnan(values)  # as inf after -inf is
+    reached[ids] = True
     tails, heads, weights = G.get_property("offdiag").to_coo()
     edges = tails, heads, weights.astype(dtype)
     return lengths, find_parents(edges, lengths, reached, src_ids)
@@ -578,7 +587,7 @@ def negative_edge_cycle(G):
     if not G.is_directed():
         return True
     A, degrees = G.get_properties("offdiag total_degrees-")
-    if G.get_property("min_element-").get() == -np.inf:
+    if _has_minus_inf(G):
         if len(_tails_of_minus_inf(G)):
             return True
         return negative_edge_cycle(G._of(select.valuegt(A, -np.inf).new(), G._weight))

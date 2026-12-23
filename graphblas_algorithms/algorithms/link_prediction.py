@@ -120,12 +120,8 @@ def _pair_sums(G, u, v, weights=None, *, A=None):
 
 def _pair_distances(G, u, v):
     """The number of edges on a shortest path joining each pair, inf where none does."""
-    n = len(G)
     if np.ndim(u) == 0:
-        row = np.full(n, inf)
-        ids, levels = walk(G, [int(u)])[0].to_coo()
-        row[ids] = levels
-        return row[v]
+        return walk(G, [int(u)])[0].to_dense(inf, dtype=float)[v]
     rv = np.full(len(u), inf)
     # A breadth-first search from each distinct node at the end with fewer of them.
     if len(np.unique(v)) < len(np.unique(u)):
@@ -217,8 +213,8 @@ def common_neighbor_centrality(G, u, v, alpha=0.8):
     """`alpha` times the number of common neighbors plus `1 - alpha` times n over the distance.
 
     The number of common neighbors alone, as integers, when `alpha` is 1. The distance is a number
-    of edges. A pair of one node has no meaningful score. `u` and `v` are as for
-    `jaccard_coefficient`.
+    of edges, and a pair without a path gets nothing for it. A pair of one node has no meaningful
+    score. `u` and `v` are as for `jaccard_coefficient`.
 
     Unless `alpha` is 1, it searches from each distinct node of `u`, or of `v` if those are fewer.
     """
@@ -232,7 +228,7 @@ def common_neighbor_centrality(G, u, v, alpha=0.8):
 
 
 def edges_within(G, groups):
-    """The edges between two nodes of one group, as a Matrix. Self-loops are left out.
+    """The edges between two nodes of one group, as a Matrix of True. Self-loops are left out.
 
     `groups` is a Vector with a number for each node, which says what group it is in.
     """

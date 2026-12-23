@@ -12,7 +12,7 @@ from scipy.sparse import csr_array
 from graphblas_algorithms import DiGraph, Graph
 from graphblas_algorithms.classes._labels import check_pairs, has_label
 from graphblas_algorithms.classes._properties import as_sparse, check_real, new_sparse  # noqa: F401
-from graphblas_algorithms.classes._values import drop_unrequested_values
+from graphblas_algorithms.classes._values import TWO_WEIGHTS, drop_unrequested_values
 
 _ADVICE = "which 64-bit integers cannot hold. Convert the weights to float."
 
@@ -36,9 +36,9 @@ def as_undirected_graph(G, *, weighted=True):
     """`as_graph` for an algorithm that has no meaning on directed graphs."""
     if output_type(G) in {Matrix, TransposedMatrix} or isinstance(G, DiGraph):
         raise TypeError(
-            "Expected an undirected graph. Pass Graph(A) if the matrix A is symmetric, or "
-            "DiGraph(A).to_undirected() to ignore the direction of the edges, with "
-            "`dup_op=graphblas.binary.plus` to add the weights of the two directions"
+            "Expected an undirected graph. Pass `Graph(A)` for a symmetric matrix A, or "
+            "`G.to_undirected()`, in which a one-way edge goes both ways. If the two directions "
+            f"have different weights, also pass {TWO_WEIGHTS}"
         )
     return as_graph(G, weighted=weighted)
 
@@ -211,6 +211,29 @@ def offdiag_as_stored(G):
     are up to 8 times as fast with bitmaps.
     """
     return G.get_property("offdiag") if G.get_property("has_self_edges") else G._A
+
+
+# What takes several nodes, by the direction of the paths
+_TAKES_SEVERAL = {
+    "out": "`bfs_layers` searches from all of them at once, `lengths_and_paths` gives paths from "
+    "the nearest one, and `distances` the length for each source and target",
+    "in": "`distance_to` gives the length to the nearest one, and `distances` with `targets=` "
+    "to each",
+}
+
+
+def node_id(G, node, name="source", direction="out"):
+    """The row number of `node`, for the argument `name`, which takes one node.
+
+    `direction` is "in" if the paths lead to the node. The error names functions that go that way.
+    """
+    try:
+        return G._key_to_id[node]
+    except TypeError:  # unhashable
+        raise TypeError(
+            f"`{name}` is one node; got a {type(node).__name__}. For several, "
+            f"{_TAKES_SEVERAL[direction]}"
+        ) from None
 
 
 def as_labels(G, nodes):

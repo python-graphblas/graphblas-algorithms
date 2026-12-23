@@ -21,6 +21,8 @@ def degree_centrality(G):
 
     A float Vector in which a missing entry is 0. A self-loop counts twice, and a directed graph's
     edges count at both ends, so a value can pass 1. In a graph of one node the value is 1.
+
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     if G.is_directed():

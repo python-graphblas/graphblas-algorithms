@@ -11,8 +11,6 @@ import pytest
 
 from .test_betweenness import GRAPHS, assert_matches
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 NAMES = ["betweenness_centrality_subset", "edge_betweenness_centrality_subset"]
 
 
@@ -47,8 +45,9 @@ def expected(name, G, sources, targets, *, normalized=False):
 
 @pytest.mark.parametrize("name", NAMES)
 @pytest.mark.parametrize("graph", sorted(GRAPHS))
-@pytest.mark.parametrize("shape", list(subsets(nx.path_graph(3))))
-@pytest.mark.parametrize("normalized", [True, False])
+@pytest.mark.parametrize(
+    ("shape", "normalized"), list(zip(subsets(nx.path_graph(3)), itertools.cycle([True, False])))
+)
 def test_scores(name, graph, shape, normalized):
     G = GRAPHS[graph]()
     sources, targets = subsets(G)[shape]

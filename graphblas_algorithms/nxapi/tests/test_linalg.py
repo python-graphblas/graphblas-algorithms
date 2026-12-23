@@ -13,6 +13,7 @@ from graphblas import Matrix, dtypes
 
 from graphblas_algorithms import DiGraph, Graph, nxapi
 from graphblas_algorithms.nxapi.exception import NetworkXError
+from graphblas_algorithms.tests._graphs import native, weighted
 
 SPARSE_FORMATS = ["bsr", "coo", "csc", "csr", "dia", "dok", "lil"]
 
@@ -219,7 +220,6 @@ def test_weighted_tournament_matrix():
     assert np.array_equal(dense(want), dense(got))
 
 
-@pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 def test_google_matrix_reads_the_structure_when_weight_is_none():
     """A weighted call leaves its conversion on the graph; `weight=None` must not read it."""
     G = nx.DiGraph([(0, 1, {"weight": 3.0}), (0, 2, {"weight": 1.0}), (1, 2, {"weight": 1.0})])
@@ -264,18 +264,14 @@ def test_floyd_warshall_numpy_nodelist_permutation():
     assert np.array_equal(want, got)
 
 
-def _weighted(cls, edges):
-    return cls([(u, v, {"weight": w}) for u, v, w in edges])
-
-
 @pytest.mark.parametrize(
     "G",
     [
-        _weighted(nx.DiGraph, [(0, 1, 1.0), (1, 2, 0.0), (2, 0, 1.0)]),
-        _weighted(nx.Graph, [(0, 1, 0.0), (1, 2, 1.0), (2, 3, 2.0), (3, 1, 1.0)]),
-        _weighted(nx.DiGraph, [(0, 1, 1), (1, 2, 0), (2, 0, 1)]),
-        _weighted(nx.DiGraph, [(0, 1, 1.0), (0, 2, -1.0), (1, 2, 1.0), (2, 0, 1.0)]),
-        _weighted(nx.Graph, [(0, 1, 1.0), (0, 2, -1.5), (1, 2, 1.0), (2, 3, 1.0), (0, 0, 0.5)]),
+        weighted([(0, 1, 1.0), (1, 2, 0.0), (2, 0, 1.0)], nx.DiGraph),
+        weighted([(0, 1, 0.0), (1, 2, 1.0), (2, 3, 2.0), (3, 1, 1.0)]),
+        weighted([(0, 1, 1), (1, 2, 0), (2, 0, 1)], nx.DiGraph),
+        weighted([(0, 1, 1.0), (0, 2, -1.0), (1, 2, 1.0), (2, 0, 1.0)], nx.DiGraph),
+        weighted([(0, 1, 1.0), (0, 2, -1.5), (1, 2, 1.0), (2, 3, 1.0), (0, 0, 0.5)]),
     ],
     ids=["zero-edge-directed", "zero-edge", "zero-edge-int", "sum-to-zero-directed", "sum-to-zero"],
 )
@@ -430,7 +426,7 @@ def test_incidence_matrix(cls, weight, oriented):
     G = cls()
     G.add_weighted_edges_from([("c", "a", 2), ("a", "b", 7), ("b", "b", 3), ("d", "a", 5)])
     G.add_node("e")
-    H = (DiGraph if G.is_directed() else Graph).from_networkx(G, weight="weight")
+    H = native(G, weight="weight")
     edges = list(H.edges)
     for nodelist in [None, list("bdca"), list("edcbax")]:
         for dtype in [None, int, np.float32]:

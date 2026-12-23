@@ -4,21 +4,10 @@ NetworkX dispatches it with `preserve_edge_attrs="data"`: `data=True` carries ev
 attribute, so the result's keys are the input's own attribute names.
 """
 
-import warnings
-
 import networkx as nx
 import pytest
 
 import graphblas_algorithms as ga
-
-
-@pytest.fixture(autouse=True)
-def _quiet_cache_warning():
-    with warnings.catch_warnings():
-        warnings.filterwarnings(
-            "ignore", message="Note: conversions to backend graphs are saved to cache"
-        )
-        yield
 
 
 def attributed(name):

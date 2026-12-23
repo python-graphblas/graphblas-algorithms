@@ -3,9 +3,16 @@
 import networkx as nx
 import pytest
 
+from graphblas_algorithms.tests._approx import outcome
+
 from .test_wiener import GRAPHS, assert_same
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+
+@pytest.mark.parametrize("ends", [(0, 99), (99, 0), (98, 99)])
+def test_efficiency_names_the_absent_node(ends):
+    theirs = outcome(nx.efficiency, nx.path_graph(3), *ends)
+    assert theirs[0] is nx.NodeNotFound
+    assert outcome(nx.efficiency, nx.path_graph(3), *ends, backend="graphblas") == theirs
 
 
 @pytest.mark.parametrize("graph", [name for name in GRAPHS if not GRAPHS[name]().is_directed()])

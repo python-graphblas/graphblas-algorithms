@@ -419,6 +419,12 @@ def _declared_extra(name):
     return {line.split(":")[0].strip() for line in lines}
 
 
+_OTHER_DEFAULT = {
+    "boruvka_mst_edges": "keys",  # for multigraphs, and True since NetworkX 3.7
+    "group_closeness_centrality": "wf_improved",  # None tells that NetworkX does not have it
+}
+
+
 def test_signatures_match_nx():
     """The wrappers take the arguments NetworkX documents, on the version that is installed.
 
@@ -440,17 +446,18 @@ def test_signatures_match_nx():
             if pname in nx_params or not (pname in allowed or (name, pname) in _NOT_EXTRA)
         ]
         theirs = [(pname, p.kind, p.default) for pname, p in nx_params.items()]
-        if name == "boruvka_mst_edges":
-            # `keys` is for multigraphs, and its default became True in NetworkX 3.7
-            ours, theirs = ([p for p in params if p[0] != "keys"] for params in (ours, theirs))
+        if other := _OTHER_DEFAULT.get(name):
+            ours, theirs = ([p for p in params if p[0] != other] for params in (ours, theirs))
         if ours != theirs:
             mismatches.append(f"  {name}:\n    networkx: {theirs}\n    ours:     {ours}")
     assert not mismatches, "Signatures differ from NetworkX:\n" + "\n".join(mismatches)
 
 
-# Every name whose answer is a graph, checked against NetworkX below.
+# Every name whose answer is a graph, checked against NetworkX below. A random one is another graph.
 _RETURNS_GRAPH = sorted(
-    name for name in dispatcher_functions() if _registered_algorithms[name]._returns_graph
+    name
+    for name in dispatcher_functions()
+    if _registered_algorithms[name]._returns_graph and name != "random_reference"
 )
 
 

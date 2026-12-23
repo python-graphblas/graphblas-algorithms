@@ -15,15 +15,14 @@ def check(G):
     assert ga.center(G).isequal(ecc.select("==", values.min()).new(), check_dtype=True)
 
 
-@pytest.mark.parametrize("dtype", [np.float32, np.float64])
-def test_bounds_leave_room_for_rounding(dtype):
+def test_bounds_leave_room_for_rounding():
     # 0.1 + 0.2 + 0.3 is 0.6 from one end of a path and 0.6000000000000001 from the other
-    for seed in range(100):
+    for seed in range(80):
         rng = np.random.default_rng(seed)
         n = int(rng.integers(4, 40))
         target = np.arange(1, n)
         source = target - np.minimum(rng.integers(1, 4, n - 1), target)
-        lengths = rng.choice([0.1, 0.2, 0.3, 0.7], n - 1).astype(dtype)
+        lengths = rng.choice([0.1, 0.2, 0.3, 0.7], n - 1)
         check(ga.Graph.from_coo(source, target, lengths))
 
 

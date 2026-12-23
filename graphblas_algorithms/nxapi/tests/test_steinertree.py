@@ -2,15 +2,10 @@ import networkx as nx
 import pytest
 
 from graphblas_algorithms import Graph
+from graphblas_algorithms.tests._graphs import weighted
 
 steiner_tree = nx.approximation.steiner_tree
 nan = float("nan")
-
-
-def weighted(*edges):
-    G = nx.Graph()
-    G.add_weighted_edges_from(edges)
-    return G
 
 
 PATH = nx.path_graph(4)
@@ -24,13 +19,16 @@ TWO_PARTS = nx.Graph([(0, 1), (2, 3)])
         (PATH, [0, 2]),
         (PATH, {1, 3}),
         (PATH, [1, 1, 3]),
-        (PATH, [2]),  # no edges, and so no nodes
+        (PATH, [2]),  # no edges, and so no nodes, or an error in newer versions of NetworkX
+        (PATH, [2, 2]),
+        (PATH, [9]),
+        (TWO_PARTS, [0]),
         (TWO_PARTS, [0, 1, 2, 3]),
         (TWO_PARTS, [0, 1, 2]),
         (TWO_PARTS, [0, 1]),
-        (weighted((0, 1, 1), (1, 2, -1), (2, 3, 1)), [0, 3]),
-        (weighted((0, 1, nan), (1, 2, 1)), [0, 2]),
-        (weighted((0, 1, float("inf")), (1, 2, 1)), [0, 2]),
+        (weighted([(0, 1, 1), (1, 2, -1), (2, 3, 1)]), [0, 3]),
+        (weighted([(0, 1, nan), (1, 2, 1)]), [0, 2]),
+        (weighted([(0, 1, float("inf")), (1, 2, 1)]), [0, 2]),
     ],
 )
 def test_the_same_graph_or_error(G, terminals, method):
@@ -39,7 +37,7 @@ def test_the_same_graph_or_error(G, terminals, method):
     for H, backend in [(G, "networkx"), (G, "graphblas"), (ours, "graphblas")]:
         try:
             T = steiner_tree(H, terminals, method=method, backend=backend)
-        except (KeyError, ValueError, nx.NetworkXError) as exc:
+        except (KeyError, ValueError, nx.NetworkXException) as exc:
             results.append(type(exc))
         else:
             results.append((set(T), {frozenset(edge) for edge in T.edges}))
@@ -54,7 +52,7 @@ def test_bad_method():
 
 @pytest.mark.parametrize("method", ["mehlhorn", "kou"])
 def test_bad_terminals(method):
-    with pytest.raises(ValueError, match="must not be empty"):
+    with pytest.raises(ValueError, match=r"must not be empty|fewer than 2 terminal nodes"):
         steiner_tree(PATH, [], method=method, backend="graphblas")
     with pytest.raises(nx.NodeNotFound, match="9"):
         steiner_tree(PATH, [0, 9], method=method, backend="graphblas")

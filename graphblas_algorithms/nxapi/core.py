@@ -3,8 +3,7 @@ from graphblas import Vector
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._values import PRESERVE
-from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_graph, to_undirected_graph
 
 from ._utils import in_graph
 from .exception import NetworkXNotImplemented
@@ -68,7 +67,6 @@ def k_corona(G, k, core_number=None):
 
 
 def k_truss(G, k):
-    # A subgraph keeps its values; a boolean dtype would make a direct call's all True.
     G = to_undirected_graph(G, weight=PRESERVE)
     _refuse_self_loops(G)
     return algorithms.k_truss(G, k)

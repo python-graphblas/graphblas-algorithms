@@ -9,8 +9,7 @@ import pytest
 import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
 from graphblas_algorithms.tests._approx import approx
-
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+from graphblas_algorithms.tests._graphs import native, with_weights
 
 ECCENTRICITY_NAMES = ["center", "diameter", "eccentricity", "periphery", "radius"]
 FROM_ECCENTRICITY = ["center", "diameter", "periphery", "radius"]
@@ -38,13 +37,6 @@ def raised(name, G, **kwargs):
     with pytest.raises((nx.NetworkXException, ValueError)) as info:
         answer(name, G, **kwargs)
     return type(info.value), str(info.value)
-
-
-def weighted(G, weights=(1.0, 2.0, 3.5, 0.5)):
-    H = G.copy()
-    for i, (_u, _v, data) in enumerate(H.edges(data=True)):
-        data["cost"] = weights[i % len(weights)]
-    return H
 
 
 def chorded_cycle():
@@ -84,14 +76,14 @@ WEIGHTS = pytest.mark.parametrize("weight", [None, "cost"], ids=["unweighted", "
 @WEIGHTS
 def test_matches_networkx(name, shape, weight):
     G = GRAPHS[shape]()
-    assert_same(name, G if weight is None else weighted(G), weight=weight)
+    assert_same(name, G if weight is None else with_weights(G), weight=weight)
 
 
 @pytest.mark.parametrize("shape", sorted(DIRECTED))
 @WEIGHTS
 def test_directed_reads_the_paths_out_of_a_node(shape, weight):
     G = DIRECTED[shape]()
-    G = G if weight is None else weighted(G)
+    G = G if weight is None else with_weights(G)
     truth = nx.eccentricity(G, weight=weight)
     assert truth != nx.eccentricity(G.reverse(), weight=weight), "the orientations agree here"
     assert nx.eccentricity(G, weight=weight, backend="graphblas") == truth
@@ -102,7 +94,7 @@ def test_directed_reads_the_paths_out_of_a_node(shape, weight):
     "weights", [(1, 2, 3, 4), (0, 2, 0, 1)], ids=["integer weights", "zero weights"]
 )
 def test_integer_weights(name, weights):
-    assert_same(name, weighted(nx.karate_club_graph(), weights), weight="cost")
+    assert_same(name, with_weights(nx.karate_club_graph(), weights), weight="cost")
 
 
 @pytest.mark.parametrize("name", ECCENTRICITY_NAMES)
@@ -210,8 +202,8 @@ def test_fewer_nodes_are_walked_from_where_the_bounds_hold(name, monkeypatch):
     for G, kwargs, walked in [
         (path, {}, range(1, 20)),
         (path, {"usebounds": True}, range(1, 20)),
-        (weighted(path, (3, 1)), {"weight": "cost"}, range(1, 20)),
-        (weighted(path, (0.5, 1.5)), {"weight": "cost"}, range(1, 20)),
+        (with_weights(path, (3, 1)), {"weight": "cost"}, range(1, 20)),
+        (with_weights(path, (0.5, 1.5)), {"weight": "cost"}, range(1, 20)),
         (nx.cycle_graph(200, create_using=nx.DiGraph), {}, [200]),
     ]:
         rows.clear()
@@ -236,7 +228,7 @@ def test_a_later_batch_that_misses_a_node_raises(monkeypatch):
 def test_batches_of_one_source_give_the_same_answer(name, weight, monkeypatch):
     from graphblas_algorithms.algorithms.shortest_paths import _distance_batches
 
-    G = weighted(nx.karate_club_graph())
+    G = with_weights(nx.karate_club_graph())
     whole = answer(name, G, weight=weight, backend="graphblas")
     monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", 1)
     assert _distance_batches.batch_size(len(G)) == 1
@@ -338,7 +330,7 @@ SP_NAMES = ["eccentricity", "harmonic_diameter"]
 @pytest.mark.parametrize("name", SP_NAMES)
 @pytest.mark.parametrize("shape", ["undirected karate", "directed chorded cycle"])
 def test_precomputed_lengths_are_read(name, shape):
-    G = weighted(GRAPHS[shape]())
+    G = with_weights(GRAPHS[shape]())
     sp = dict(nx.all_pairs_dijkstra_path_length(G, weight="cost"))
     expected = answer(name, G, sp=sp)
     assert expected != answer(name, G)
@@ -360,7 +352,7 @@ def test_precomputed_lengths_that_miss_a_node_raise():
 
 @pytest.mark.parametrize("name", ECCENTRICITY_NAMES)
 def test_a_weight_that_is_not_an_attribute_name_is_declined(name):
-    G = weighted(nx.path_graph(4))
+    G = with_weights(nx.path_graph(4))
     assert isinstance(Dispatcher.can_run(name, (G,), {"weight": lambda u, v, d: 2}), str)
     assert Dispatcher.can_run(name, (G,), {"weight": "cost"}) is True
 
@@ -388,7 +380,7 @@ HARMONIC_GRAPHS = {
 @WEIGHTS
 def test_harmonic_diameter_matches_networkx(shape, weight):
     G = HARMONIC_GRAPHS[shape]()
-    G = G if weight is None else weighted(G)
+    G = G if weight is None else with_weights(G)
     expected = nx.harmonic_diameter(G, weight=weight)
     assert_close(nx.harmonic_diameter(G, weight=weight, backend="graphblas"), expected)
 
@@ -430,14 +422,14 @@ METHODS = pytest.mark.parametrize(
 @pytest.mark.parametrize("shape", sorted(GRAPHS))
 @METHODS
 def test_average_matches_networkx(shape, weight, method):
-    G = weighted(GRAPHS[shape]())
+    G = with_weights(GRAPHS[shape]())
     expected = nx.average_shortest_path_length(G, weight=weight, method=method)
     got = nx.average_shortest_path_length(G, weight=weight, method=method, backend="graphblas")
     assert_close(got, expected)
 
 
 def test_average_with_unweighted_method_ignores_the_weight():
-    G = weighted(nx.karate_club_graph())
+    G = with_weights(nx.karate_club_graph())
     kwargs = {"weight": "cost", "method": "unweighted"}
     got = nx.average_shortest_path_length(G, **kwargs, backend="graphblas")
     assert got == nx.average_shortest_path_length(G)
@@ -533,7 +525,7 @@ def test_average_refuses_an_unknown_method():
 def test_sums_in_batches_of_one_source_give_the_same_answer(name, weight, monkeypatch):
     from graphblas_algorithms.algorithms.shortest_paths import _distance_batches
 
-    G = weighted(nx.karate_club_graph())
+    G = with_weights(nx.karate_club_graph())
     whole = answer(name, G, weight=weight, backend="graphblas")
     monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", 1)
     assert_close(answer(name, G.copy(), weight=weight, backend="graphblas"), whole)
@@ -585,6 +577,18 @@ def test_resistance_distance_of_weights_far_apart():
         assert result == pytest.approx(sum(weights[min(a, b) : max(a, b)]), rel=1e-2)
 
 
+def test_resistance_distance_that_does_not_converge(monkeypatch):
+    """Weights far apart can do that. More nodes than this do not fit the dense way out."""
+
+    def fails(*args, max_iter, **kwargs):
+        raise ga.exceptions.ConvergenceFailure(max_iter)
+
+    monkeypatch.setattr(ga.algorithms, "effective_resistance", fails)
+    G = ga.Graph.from_edges(np.zeros(10_000, int), np.arange(1, 10_001))
+    with pytest.raises(nx.PowerIterationFailedConvergence):
+        nx.resistance_distance(G, 0, 1)
+
+
 def test_resistance_distance_errors():
     def both(G, *args, **kwargs):
         errors = []
@@ -620,7 +624,7 @@ def test_approximate_diameter(seed):
     """A bound of the diameter, which nothing more is true of: NetworkX's can be another."""
     G = nx.gnp_random_graph(12, 0.3, seed=seed, directed=seed % 2 == 1)
     G.add_weighted_edges_from((u, v, 1 + (u + v) % 7) for u, v in [*G.edges])
-    H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G, weight="weight")
+    H = native(G, weight="weight")
     try:
         greatest = nx.diameter(G)
     except nx.NetworkXError:

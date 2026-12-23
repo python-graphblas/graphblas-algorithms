@@ -122,6 +122,10 @@ minversion = "6.0"
 testpaths = "graphblas_algorithms"
 xfail_strict = false
 faulthandler_timeout = 300 # Show where a test hangs
+filterwarnings = [
+  # NetworkX says this each time it uses a graph that it converted before
+  "ignore:Note. conversions to backend graphs",
+]
 addopts = [
   "--strict-config",  # Force error if config is misspelled
   "--strict-markers", # Force error if a marker is misspelled or otherwise unregistered
