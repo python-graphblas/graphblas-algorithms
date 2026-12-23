@@ -1,13 +1,14 @@
 from functools import reduce
-from itertools import chain, repeat
+from itertools import accumulate, chain, repeat
 
 import numpy as np
 from graphblas import Matrix, binary, dtypes
 
 from .._helpers import as_graph
-from ..exceptions import GraphBlasAlgorithmException
 from .binary import (
     _check_kinds,
+    _in_all,
+    _labels_in_turn,
     _merge_attrs,
     _numbered,
     _renamed,
@@ -33,7 +34,7 @@ def _merged(graphs, places, key_to_id, *, name):
     """
     weight = _shared_weight(graphs, name)
     matrices = [_weighed(G, graphs, weight) for G in graphs]
-    # A matrix with no entries has no say: it is often FP64
+    # A matrix with no entries has no say: it is often FP64, and would make floats of ints
     seen = [A.dtype for A in matrices if A.nvals] or [matrices[0].dtype]
     if len({t.np_type.base.kind in "biufc" for t in seen}) > 1:
         # `unify` would turn the number 5 into the string "5"
@@ -49,7 +50,6 @@ def _merged(graphs, places, key_to_id, *, name):
         r, c, v = matrices[i].to_coo()
         rows.append(places[i][r])
         cols.append(places[i][c])
-        # The empty FP64 values of an edgeless graph would make floats of everyone's ints
         values.append(v.astype(dtype.np_type.base, copy=False))
     n = sum(map(len, places)) if key_to_id is None else len(key_to_id)
     C = Matrix.from_coo(
@@ -65,6 +65,12 @@ def _merged(graphs, places, key_to_id, *, name):
     return _merge_attrs(graphs[0]._of(C, weight, key_to_id), graphs)
 
 
+def _places_in_turn(graphs):
+    """The `places` of the first graph's nodes, then of the second's, and so on."""
+    ends = accumulate(map(len, graphs))
+    return [np.arange(n - len(G), n, dtype=np.uint64) for G, n in zip(graphs, ends, strict=True)]
+
+
 def union_all(graphs, rename=()):
     """The `union` of a list of graphs, of which no two have a node in common.
 
@@ -75,31 +81,16 @@ def union_all(graphs, rename=()):
     graphs = [
         _renamed(G, prefix) for G, prefix in zip(graphs, chain(rename, repeat(None)), strict=False)
     ]
-    key_to_id = {}
-    places = []
-    for G in graphs:
-        offset = len(key_to_id)
-        key_to_id.update((key, offset + i) for key, i in G._key_to_id.items())
-        if len(key_to_id) < offset + len(G):
-            raise GraphBlasAlgorithmException(
-                "The node sets of the graphs are not disjoint.\n"
-                "Use `rename` to specify prefixes for the graphs or use\n"
-                "disjoint_union(G1, G2, ..., GN)."
-            )
-        places.append(np.arange(offset, offset + len(G), dtype=np.uint64))
-    return _merged(graphs, places, key_to_id, name="union_all")
+    key_to_id = _labels_in_turn(graphs)
+    return _merged(graphs, _places_in_turn(graphs), key_to_id, name="union_all")
 
 
 def disjoint_union_all(graphs):
     """The `union` of a list of graphs with nodes numbered from 0, one graph after the other."""
-    numbered = []
-    places = []
-    n = 0
-    for G in map(as_graph, graphs):
-        numbered.append(_numbered(G, n))
-        places.append(np.arange(n, n + len(G), dtype=np.uint64))
-        n += len(G)
-    return _merged(_listed(numbered, "disjoint_union_all"), places, None, name="disjoint_union_all")
+    graphs = _listed(graphs, "disjoint_union_all")
+    starts = accumulate(map(len, graphs[:-1]), initial=0)
+    graphs = [_numbered(G, start) for G, start in zip(graphs, starts, strict=True)]
+    return _merged(graphs, _places_in_turn(graphs), None, name="disjoint_union_all")
 
 
 def compose_all(graphs):
@@ -118,15 +109,4 @@ def compose_all(graphs):
 
 def intersection_all(graphs):
     """The graph with the nodes and edges that are in every graph of a list, without weights."""
-    first, *rest = _listed(graphs, "intersection_all")
-    keys = [key for key in first if all(key in G for G in rest)]
-    key_to_id = {key: i for i, key in enumerate(keys)}
-    C = None
-    for G in (first, *rest):
-        A = G._A
-        if G._key_to_id != key_to_id:
-            ids = G.list_to_ids(keys)
-            A = A[ids, ids].new()
-        C = binary.pair[int](A & (A if C is None else C)).new(name="intersection_all")
-    # Bare edges, as in NetworkX
-    return first._of(C, None, key_to_id)
+    return _in_all(_listed(graphs, "intersection_all"), "intersection_all")

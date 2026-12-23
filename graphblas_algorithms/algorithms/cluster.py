@@ -55,8 +55,8 @@ def triangles(G, *, weighted=False, mask=None):
 
     An integer Vector in which a missing entry is 0. With `weighted` it is a float Vector, and a
     triangle counts as the cube root of the product of its weights, each divided by the greatest in
-    the graph. `mask`, such as `v.S`, says which nodes to look at; by default all. Self-loops are
-    ignored.
+    the graph. With one negative weight it counts as negative. `mask`, such as `v.S`, says which
+    nodes to look at; by default all. Self-loops are ignored.
 
     Examples
     --------
@@ -148,8 +148,9 @@ def clustering(G, *, weighted=False, mask=None):
     A float Vector in which a missing entry is 0. In a directed graph an edge can go either way or
     both, and each choice of directions makes a triangle. With `weighted`, a triangle counts as the
     cube root of the product of its weights, each divided by the greatest in the graph, so a NaN
-    weight gives NaN to the nodes whose triangles have it. `mask`, such as `v.S`, says which nodes
-    to look at; by default all. Self-loops are ignored.
+    weight gives NaN to the nodes whose triangles have it. A triangle with one negative weight
+    counts as negative. `mask`, such as `v.S`, says which nodes to look at; by default all.
+    Self-loops are ignored.
 
     Examples
     --------

@@ -3,14 +3,15 @@ from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import can_run, networkx_errors
 from ..exception import NetworkXError
-from ._utils import check_options, from_scratch, is_pair
+from ..flow.maxflow import _check_flow_func
+from ._utils import from_scratch, is_pair
 
 __all__ = ["minimum_edge_cut", "minimum_node_cut", "minimum_st_edge_cut", "minimum_st_node_cut"]
 
 
 @can_run(from_scratch)
 def minimum_edge_cut(G, s=None, t=None, flow_func=None):
-    check_options(flow_func)
+    _check_flow_func(flow_func)
     G = to_graph(G)
     if not is_pair(G, s, t):
         _check_connected(G)
@@ -19,7 +20,7 @@ def minimum_edge_cut(G, s=None, t=None, flow_func=None):
 
 @can_run(from_scratch)
 def minimum_node_cut(G, s=None, t=None, flow_func=None):
-    check_options(flow_func)
+    _check_flow_func(flow_func)
     G = to_graph(G)
     if is_pair(G, s, t):
         return _node_cut(G, s, t)
@@ -29,7 +30,7 @@ def minimum_node_cut(G, s=None, t=None, flow_func=None):
 
 @can_run(from_scratch)
 def minimum_st_edge_cut(G, s, t, flow_func=None, auxiliary=None, residual=None):
-    check_options(flow_func, auxiliary, residual)
+    _check_flow_func(flow_func)
     G = to_graph(G)
     is_pair(G, s, t)
     return _edges(G, algorithms.minimum_edge_cut(G, s, t))
@@ -37,7 +38,7 @@ def minimum_st_edge_cut(G, s, t, flow_func=None, auxiliary=None, residual=None):
 
 @can_run(from_scratch)
 def minimum_st_node_cut(G, s, t, flow_func=None, auxiliary=None, residual=None):
-    check_options(flow_func, auxiliary, residual)
+    _check_flow_func(flow_func)
     G = to_graph(G)
     is_pair(G, s, t)
     return _node_cut(G, s, t)

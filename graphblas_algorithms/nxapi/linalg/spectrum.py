@@ -28,7 +28,7 @@ def laplacian_spectrum(G, weight="weight"):
 def normalized_laplacian_spectrum(G, weight="weight"):
     G = to_graph(G, weight=weight)
     check_nodelist(G, None)
-    return linalg.normalized_laplacian_spectrum(G, weighted=True)
+    return linalg.normalized_laplacian_spectrum.unchecked(G, weighted=True)
 
 
 def modularity_spectrum(G):
@@ -41,11 +41,10 @@ def modularity_spectrum(G):
 
 @can_run(undeclared_weight)
 @not_implemented_for("directed")
-@not_implemented_for("multigraph")
 def bethe_hessian_spectrum(G, r=None):
     # As `bethe_hessian_matrix`, which NetworkX calls here
     G = to_undirected_graph(G, weight="weight")
     if r is None and G._A.nvals == 0:
         raise ZeroDivisionError("division by zero")
     check_nodelist(G, None)
-    return linalg.bethe_hessian_spectrum(G, weighted=True, r=r)
+    return linalg.bethe_hessian_spectrum.unchecked(G, weighted=True, r=r)

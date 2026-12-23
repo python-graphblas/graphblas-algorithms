@@ -77,8 +77,7 @@ If your graph has weights, look up which way a function reads them.
 - **More is farther** for `ga.closeness_centrality`, `ga.harmonic_centrality` and `ga.betweenness_centrality`. A
   weight is a length. If yours count mails or money, the answer is wrong, without an error. Give them
   [lengths](routes.md#lengths-or-strengths), as in `G.with_matrix(1 / G.matrix)`.
-- `weighted=False` leaves the weights out, where a function has it. `ga.pagerank` has not: make the graph without
-  weights for it.
+- `weighted=False` leaves the weights out, as in `ga.pagerank(G, weighted=False)`.
 
 ## How to read the numbers
 

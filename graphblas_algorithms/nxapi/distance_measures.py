@@ -11,7 +11,6 @@ from ._utils import (
     nbunch_keys,
     needs_positive_weights,
     networkx_errors,
-    not_implemented_for,
 )
 from .exception import NetworkXError
 
@@ -64,7 +63,8 @@ def eccentricity(G, v=None, sp=None, weight=None):
     G = to_graph(G, weight=weight)
     keys = nbunch_keys(G, v, unique=True)
     if sp is None or len(G) == 0:
-        ecc = G.vector_to_dict(_answer(G, algorithms.eccentricity, keys, weighted=True))
+        result = _answer(G, algorithms.eccentricity, keys, weighted=True)
+        ecc = G.vector_to_dict(result, nodes=keys)
     else:
         ecc = {key: _greatest_length(G, sp, key) for key in (G if keys is None else keys)}
     return ecc[v] if v in G else ecc
@@ -114,7 +114,6 @@ def _resistances(bound):
 
 
 @can_run(_resistances)
-@not_implemented_for("directed")
 def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=True):
     G = to_undirected_graph(G, weight=weight)
     if len(G) == 0:

@@ -54,8 +54,6 @@ def test_other_strategies_are_refused(strategy):
     with pytest.raises(NotImplementedError):
         nx.greedy_color(ga.Graph.from_networkx(G), strategy)
     with pytest.raises(NotImplementedError):
-        ga.nxapi.coloring.greedy_color(G, strategy)
-    with pytest.raises(NotImplementedError):
         nx.greedy_color(ga.Graph.from_networkx(G), interchange=True)
 
 

@@ -16,7 +16,7 @@ def average_degree_connectivity(G, source="in+out", target="in+out", nodes=None,
             raise NetworkXError('target must be one of "in", "out", or "in+out"')
     elif source != "in+out" or target != "in+out":
         raise NetworkXError("source and target arguments are only supported for directed graphs")
-    result = algorithms.average_degree_connectivity(
+    result = algorithms.average_degree_connectivity.unchecked(
         G, source, target, weighted=weight is not None, nodes=nbunch_keys(G, nodes)
     )
     degrees, averages = result.to_coo()

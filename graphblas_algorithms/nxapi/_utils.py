@@ -1,5 +1,3 @@
-import functools
-import inspect
 import math
 from collections.abc import Sized
 from contextlib import contextmanager
@@ -21,6 +19,7 @@ from .exception import (
     NetworkXNoPath,
     NetworkXPointlessConcept,
     NetworkXUnbounded,
+    NodeNotFound,
     PowerIterationFailedConvergence,
 )
 
@@ -145,11 +144,7 @@ def should_run(hook):
 
 
 def unsupported(*parameters):
-    """Decline a call that gives any of `parameters` a value other than None.
-
-    The rule for `Dispatcher.can_run`, as `can_run` sets one, and for a direct call, which raises
-    NotImplementedError.
-    """
+    """`can_run` with a rule to decline any value of `parameters` other than None."""
 
     def hook(bound):
         for name in parameters:
@@ -157,18 +152,19 @@ def unsupported(*parameters):
                 return f"`{name}` is not supported"
         return None
 
-    def decorator(func):
-        signature = inspect.signature(func)
+    return can_run(hook)
 
-        @functools.wraps(func)
-        def inner(*args, **kwargs):
-            if (reason := hook(signature.bind(*args, **kwargs).arguments)) is not None:
-                raise NotImplementedError(reason)
-            return func(*args, **kwargs)
 
-        return can_run(hook)(inner)
+def undirected_only(bound):
+    """The `can_run` rule of a function that NetworkX has for directed graphs too."""
+    return "directed graphs are not supported" if bound["G"].is_directed() else None
 
-    return decorator
+
+def changes_no_copy(bound):
+    """The `can_run` rule of a function that changes the graph itself, unless `copy` is true."""
+    if bound.get("copy") or isinstance(bound["G"], Graph):
+        return None
+    return "only a converted copy would be changed"
 
 
 def needs_positive_weights(bound, *, zero=False):
@@ -207,6 +203,11 @@ def only_degrees(bound):
 def no_other_edges(bound):
     """The `should_run` rule of a function that reads no edges but those between its arguments."""
     return "NetworkX reads no edges but those between the nodes it is given"
+
+
+def data_at_hand(bound):
+    """The `should_run` rule of a function that only looks up the graph's data."""
+    return "NetworkX reads the data where it is"
 
 
 def one_pass(bound):
@@ -276,19 +277,20 @@ def often_stops_early(bound):
     return "NetworkX reads each edge about once, and few of them where the answer is no"
 
 
-def no_data_to_lose(bound):
-    """The `can_run` rule where the result keeps the graph's data and NetworkX does not say so.
+def no_data_to_lose(bound, *, edges=True, nodes=True):
+    """The `can_run` rule where the result keeps the graphs' data and NetworkX does not say so.
 
-    NetworkX then converts the graph without its data, so what is lost could not be seen later.
+    NetworkX then converts a graph without its data, so what is lost could not be seen later.
+    `edges` and `nodes` say whose data the result keeps, but does not get.
     """
     import networkx as nx
 
-    G = bound["G"]
-    if isinstance(G, nx.Graph) and (
-        any(data for *_edge, data in G.edges(data=True))
-        or any(data for _node, data in G.nodes(data=True))
-    ):
-        return "NetworkX does not hand over the edge weights and node data that the result keeps"
+    for G in bound.values():
+        if isinstance(G, nx.Graph) and (
+            (edges and any(data for *_edge, data in G.edges(data=True)))
+            or (nodes and any(data for _node, data in G.nodes(data=True)))
+        ):
+            return "NetworkX does not hand over the edge weights or node data that the result keeps"
     return None
 
 
@@ -383,6 +385,21 @@ def nbunch_keys(G, nbunch, *, unique=False):
         if present:
             keys.append(node)
     return list(dict.fromkeys(keys)) if unique else keys
+
+
+def check_node(G, node):
+    """Raise as NetworkX's `G.neighbors` does if `G` does not have `node`."""
+    # The mapping, not `G`, so that an unhashable node raises TypeError, as in NetworkX.
+    if node not in G._key_to_id:
+        kind = "digraph" if G.is_directed() else "graph"
+        raise NetworkXError(f"The node {node} is not in the {kind}.")
+
+
+def check_ends(G, source, target):
+    """Raise as NetworkX does for one path if `G` does not have one of its ends."""
+    for kind, node in (("Source", source), ("Target", target)):
+        if node not in G:
+            raise NodeNotFound(f"{kind} {node} is not in G")
 
 
 def class_to_make(create_using):

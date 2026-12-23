@@ -7,6 +7,7 @@ from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import (
     all_pairs_lengths,
+    check_ends,
     few_nodes,
     few_steps,
     networkx_errors,
@@ -75,17 +76,11 @@ def all_pairs_shortest_path(G, cutoff=None):
     yield from algorithms.all_pairs_shortest_path(to_graph(G), cutoff=cutoff)
 
 
-def _check_ends(G, source, target):
-    for kind, node in (("Source", source), ("Target", target)):
-        if node not in G:
-            raise NodeNotFound(f"{kind} {node} is not in G")
-
-
 @should_run(not_one_pair)
 @networkx_errors()
 def bidirectional_shortest_path(G, source, target):
     G = to_graph(G)
-    _check_ends(G, source, target)
+    check_ends(G, source, target)
     return algorithms.shortest_path(G, source, target, weighted=False)
 
 

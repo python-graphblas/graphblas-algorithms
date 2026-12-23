@@ -2,13 +2,12 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms._iteration import TotalChange
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import networkx_errors, not_implemented_for
+from .._utils import networkx_errors
 from ..exception import NetworkXError
 
 __all__ = ["katz_centrality"]
 
 
-@not_implemented_for("multigraph")
 @networkx_errors()
 def katz_centrality(
     G,
@@ -34,6 +33,7 @@ def katz_centrality(
         G,
         alpha=alpha,
         beta=b,
+        weighted=True,
         max_iter=max_iter,
         tol=TotalChange(len(G) * tol),  # NetworkX's `tol` is per node
         nstart=x,

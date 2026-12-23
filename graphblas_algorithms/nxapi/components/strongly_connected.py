@@ -4,7 +4,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.components.strongly_connected import _condensed
 from graphblas_algorithms.classes.digraph import DiGraph, to_directed_graph
 
-from .._utils import few_nodes, networkx_errors, not_implemented_for, should_run, unsupported
+from .._utils import few_nodes, networkx_errors, should_run, unsupported
 
 __all__ = [
     "condensation",
@@ -15,7 +15,6 @@ __all__ = [
 ]
 
 
-@not_implemented_for("undirected")
 def condensation(G, scc=None):
     G = to_directed_graph(G)
     members = dict(enumerate(algorithms.strongly_connected_components(G) if scc is None else scc))
@@ -28,7 +27,6 @@ def condensation(G, scc=None):
 
 
 @should_run(few_nodes)
-@not_implemented_for("undirected")
 @networkx_errors()
 def is_strongly_connected(G):
     G = to_directed_graph(G)
@@ -36,14 +34,12 @@ def is_strongly_connected(G):
 
 
 @should_run(few_nodes)
-@not_implemented_for("undirected")
 def number_strongly_connected_components(G):
     G = to_directed_graph(G)
     return algorithms.number_strongly_connected_components(G)
 
 
 @should_run(few_nodes)
-@not_implemented_for("undirected")
 def strongly_connected_components(G):
     G = to_directed_graph(G)
     yield from algorithms.strongly_connected_components(G)
@@ -52,7 +48,6 @@ def strongly_connected_components(G):
 # With `source`, NetworkX 3.7 and earlier give sets that depend on the order of the walk.
 @should_run(few_nodes)
 @unsupported("source")
-@not_implemented_for("undirected")
 def kosaraju_strongly_connected_components(G, source=None):
     G = to_directed_graph(G)
     yield from algorithms.strongly_connected_components(G)

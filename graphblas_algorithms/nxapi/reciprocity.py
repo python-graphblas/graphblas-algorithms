@@ -1,7 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 
-from ._utils import can_run, nbunch_keys, networkx_errors, not_implemented_for
+from ._utils import can_run, nbunch_keys, networkx_errors
 from .exception import NetworkXError, NetworkXNotImplemented
 
 __all__ = ["overall_reciprocity", "reciprocity"]
@@ -15,7 +15,6 @@ def _nodes_of_an_undirected_graph(bound):
 
 
 @can_run(_nodes_of_an_undirected_graph)
-@not_implemented_for("multigraph")
 def reciprocity(G, nodes=None):
     if nodes is None:
         return overall_reciprocity(G)
@@ -37,7 +36,6 @@ def reciprocity(G, nodes=None):
     return {node: rv.get(node) for node in keys}
 
 
-@not_implemented_for("multigraph")
 @networkx_errors()
 def overall_reciprocity(G):
     if not G.is_directed():

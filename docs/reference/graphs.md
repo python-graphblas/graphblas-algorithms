@@ -176,6 +176,9 @@ Vectors are indexed by row number. These translate:
 {0: True, 2: True}
 ```
 
+`vector_to_dict` leaves out the nodes without a value, unless you give a `fill_value`. With `nodes=`, it has only the
+nodes you name, in that order: `G.vector_to_dict(v, nodes=["c", "a"], fill_value=0)`.
+
 Some results hold row numbers as values, such as the node that stands for each component. With
 `values_are_keys=True`, `vector_to_dict` translates those as well:
 

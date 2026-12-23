@@ -28,7 +28,12 @@ def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True, *, method="p
     if x is not None and x.reduce().get(0) == 0:
         raise NetworkXError("nstart values must not sum to zero")
     h, a = algorithms.hits(
-        G, max_iter=max_iter, tol=TotalChange(tol), nstart=x, normalized=normalized
+        G,
+        weighted=True,
+        max_iter=max_iter,
+        tol=TotalChange(tol),
+        nstart=x,
+        normalized=normalized,
     )
     return G.vector_to_dict(h, fill_value=0.0), G.vector_to_dict(a, fill_value=0.0)
 
