@@ -4,6 +4,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, replace, semiring
 
 from .._bfs import _directions, _visited, by_level, walk, walk_each
+from .._helpers import as_graph
 from ..exceptions import NoPath
 
 __all__ = [
@@ -42,23 +43,32 @@ def _paths_of_one(G, node, cutoff, direction):
 
 
 def single_source_shortest_path(G, source, cutoff=None):
-    """A shortest path from `source` to each node it reaches: a dict of lists of nodes.
+    """A path of the fewest edges from `source` to each node it reaches: a dict of lists of nodes.
 
-    The nodes are in order of distance. `cutoff` is the most edges a path may have.
+    The nodes are in order of distance. `cutoff` is the most edges a path may have. Weights are not
+    used; `lengths_and_paths` goes by them.
     """
+    G = as_graph(G)
     return _paths_of_one(G, source, cutoff, "out")
 
 
 def single_target_shortest_path(G, target, cutoff=None):
-    """A shortest path to `target` from each node that reaches it: a dict of lists of nodes."""
+    """A path of the fewest edges to `target` from each node that reaches it, as a dict of lists.
+
+    Weights are not used. By them, `lengths_and_paths(G.reverse(), [target])` has each path
+    backward.
+    """
+    G = as_graph(G)
     return _paths_of_one(G, target, cutoff, "in")
 
 
 def all_pairs_shortest_path(G, cutoff=None):
     """Yield `(node, single_source_shortest_path(G, node, cutoff))` for each node.
 
-    The searches run many at a time, which is faster than one by one.
+    The searches run many at a time, which is faster than one by one. Weights are not used;
+    `all_pairs_lengths_and_paths` goes by them.
     """
+    G = as_graph(G)
     names = G.keys_by_id()
     ids = np.arange(len(G), dtype=np.uint64)
     size = max(1, _PAIRS_PER_BATCH // max(len(G), 1))
@@ -75,6 +85,7 @@ def all_pairs_shortest_path(G, cutoff=None):
 
 def bidirectional_shortest_path(G, source, target):
     """A shortest path from `source` to `target`, as a list of nodes. Raises NoPath if none."""
+    G = as_graph(G)
     src, dst = G._key_to_id[source], G._key_to_id[target]
     # Search from both ends, the one with fewer nodes to go on from first. In a network where
     # everything is near, the two meet after reaching few of the nodes.
@@ -122,9 +133,10 @@ def follow(parent_of, node):
 def predecessor(G, source, cutoff=None):
     """`(predecessors, level)`, dicts by node in order of distance from `source`.
 
-    The predecessors of a node are all the nodes before it on a shortest path from `source`,
-    and its level is the number of edges on one.
+    The predecessors of a node are all the nodes before it on a path of the fewest edges from
+    `source`, and its level is the number of edges on one. `predecessor_and_length` goes by weight.
     """
+    G = as_graph(G)
     level = walk(G, [G._key_to_id[source]], max_level=cutoff)[0]
     ids, levels = level.to_coo()
     level_of = np.full(len(G), -2)  # -2: not reached

@@ -28,8 +28,9 @@ def nearest_source(G, sources, *, weighted=True):
         measure from the node to a source.
     sources : list of nodes
     weighted : bool
-        Whether a path is as long as the sum of its weights, or as the number of its edges. With
-        negative weights, another source can be the nearest to a source.
+        The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
+        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. With negative
+        weights, another source can be the nearest to a source.
 
     Returns
     -------
@@ -43,8 +44,7 @@ def nearest_source(G, sources, *, weighted=True):
     Unbounded
         If a negative cycle can be reached.
     """
-    G = as_graph(G, values=weighted)
-    sources = list(sources)  # which may be an iterator
+    G = as_graph(G)
     ids = np.unique(G.list_to_ids(sources))
     if not weighted:
         distance, parent = walk(G, ids, with_parent=True)
@@ -61,7 +61,7 @@ def nearest_source(G, sources, *, weighted=True):
         distance = Vector.from_coo(reached, lengths[reached], size=len(G), name="distance")
         parent = Vector.from_coo(reached, parents[reached], size=len(G))
     else:
-        distance = _bellman_ford_path_length(G, sources, name="distance")
+        distance = _bellman_ford_path_length(G, G.list_to_keys(ids), name="distance")
         _, parent = walk(_last_edges(G, distance), ids, with_parent=True)
     return NearestSource(distance, _roots(parent))
 

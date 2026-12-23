@@ -20,6 +20,7 @@ def is_simple_path(G, nodes):
 
     Each node needs an edge to the next. One node of the graph is a path; an empty list is not.
     """
+    G = as_graph(G)
     if len(nodes) == 0:
         return False
     if len(nodes) == 1:
@@ -62,7 +63,7 @@ def all_simple_paths(G, source, targets, *, cutoff=None):
     cutoff : number, optional
         The most edges a path may have.
     """
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     n = len(G)
     source = G._key_to_id[source]
     targets = set(G.list_to_ids(targets).tolist())

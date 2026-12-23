@@ -1,4 +1,4 @@
-from itertools import pairwise
+from itertools import pairwise, product
 
 import numpy as np
 import pytest
@@ -6,6 +6,7 @@ from graphblas import Matrix, Vector, binary, dtypes
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms.exceptions import NoPath, Unbounded
+from graphblas_algorithms.algorithms.shortest_paths import weighted as module
 
 WEIGHTS = {
     "integers": [1, 2, 5],
@@ -96,7 +97,10 @@ def test_the_distances(cls, weights, weighted, cutoff):
 @each_kind
 @each_class
 @pytest.mark.parametrize("weighted", [True, False])
-def test_one_path(cls, weights, weighted):
+@pytest.mark.parametrize("near", [True, False])
+def test_one_path(cls, weights, weighted, near, monkeypatch):
+    if not near:  # go on at once as if the target were not found after some steps in Python
+        monkeypatch.setattr(module, "_FIRST_EDGES", -(2**60))
     for seed in range(12):
         G, _ = _random(cls, weights, seed)
         A = G.matrix.to_dense(np.inf)
@@ -117,6 +121,43 @@ def test_one_path(cls, weights, weighted):
                 assert (path[0], path[-1]) == (source, target)
                 steps = pairwise(G.list_to_ids(path).tolist())
                 assert sum(A[step] if weighted else 1 for step in steps) == length
+
+
+@each_class
+@pytest.mark.parametrize("weights", [[1, 2, 5], [0.25, 0.5, 4.0], [2.5]])
+@pytest.mark.parametrize("weighted", [True, False])
+@pytest.mark.parametrize("first_edges", [64, 3])
+def test_a_path_with_a_heuristic(cls, weights, weighted, first_edges, monkeypatch):
+    monkeypatch.setattr(module, "_FIRST_EDGES", first_edges)
+    for seed in range(12):
+        G, _ = _random(cls, weights, seed)
+        D = _all_lengths(G if weighted else cls(G.matrix, weight=None), weighted)
+        row = {name: i for i, name in enumerate(G)}
+        for source, target in product(G, G):
+
+            def half_the_length(node, goal, target=target, D=D, row=row):
+                assert goal == target
+                return D[row[node], row[goal]] / 2
+
+            options = {"weighted": weighted, "heuristic": half_the_length}
+            if D[row[source], row[target]] == np.inf:
+                with pytest.raises(NoPath):
+                    ga.shortest_path(G, source, target, **options)
+                continue
+            path = ga.shortest_path(G, source, target, **options)
+            assert (path[0], path[-1]) == (source, target)
+            steps = [(row[u], row[v]) for u, v in pairwise(path)]
+            length = sum(G.matrix[step].get() if weighted else 1 for step in steps)
+            assert length == D[row[source], row[target]]
+
+
+def test_a_heuristic_goes_toward_the_target():
+    n = 1000
+    G = ga.Graph.from_coo(np.arange(n - 1), np.arange(1, n), 2.0)
+    asked = []
+    path = ga.shortest_path(G, 500, 510, heuristic=lambda u, v: asked.append(u) or 2 * abs(u - v))
+    assert path == list(range(500, 511))
+    assert min(asked) == 499
 
 
 @pytest.mark.parametrize("weighted", [True, False])

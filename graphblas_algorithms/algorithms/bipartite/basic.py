@@ -10,7 +10,7 @@ breadth-first search takes one per level.
 import numpy as np
 from graphblas import Matrix, Vector, binary, unary
 
-from .._helpers import as_set
+from .._helpers import as_graph, as_set
 from ..components._labels import component_labels
 from ..cuts import _number_of_edges
 from ..exceptions import NotBipartite
@@ -35,6 +35,7 @@ def _two_coloring(G):
 
 def is_bipartite(G):
     """Whether the nodes can be split in two sets with every edge between the sets."""
+    G = as_graph(G)
     _, two_colorable, _ = _two_coloring(G)
     return bool(two_colorable.all())
 
@@ -45,6 +46,7 @@ def color(G):
     Raises NotBipartite if there is none. In each component the smallest node has color 1, and
     a node with no edges has color 0. The direction of edges does not matter.
     """
+    G = as_graph(G)
     _, two_colorable, colors = _two_coloring(G)
     if not two_colorable.all():
         raise NotBipartite("Graph is not bipartite.")
@@ -57,10 +59,11 @@ def is_bipartite_node_set(G, S):
     A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
     set.
     """
+    G = as_graph(G)
     component, two_colorable, colors = _two_coloring(G)
     if not two_colorable.all():
         raise NotBipartite("Graph is not bipartite.")
-    chosen = unary.one[bool](as_set(S)).new().to_dense(fill_value=False)
+    chosen = unary.one[bool](as_set(G, S)).new().to_dense(fill_value=False)
     # In each component `S` must hold all of one color and none of the other
     n_agree = np.bincount(component, weights=chosen == colors)
     return bool(((n_agree == 0) | (n_agree == np.bincount(component))).all())
@@ -68,6 +71,7 @@ def is_bipartite_node_set(G, S):
 
 def density(G, size):
     """The number of edges over the most there could be when one side has `size` nodes."""
+    G = as_graph(G)
     m = _number_of_edges(G)
     if m == 0:
         return 0.0

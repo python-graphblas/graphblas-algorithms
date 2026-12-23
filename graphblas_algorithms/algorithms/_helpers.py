@@ -1,3 +1,4 @@
+import graphblas as gb
 import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
 from graphblas.core.matrix import TransposedMatrix
@@ -5,7 +6,10 @@ from graphblas.core.utils import output_type
 from scipy.sparse import csr_array
 
 from graphblas_algorithms import DiGraph, Graph
+from graphblas_algorithms.classes._properties import check_real
 from graphblas_algorithms.classes._utils import drop_unrequested_values
+
+from .exceptions import NoPath
 
 _ADVICE = (
     "which 64-bit integers cannot hold; NetworkX computes with Python integers. Convert the "
@@ -13,11 +17,11 @@ _ADVICE = (
 )
 
 
-def as_graph(G, *, values=True):
+def as_graph(G, *, weighted=True):
     """`G` as the algorithms read it: a Matrix as a DiGraph, `G[i, j]` being the edge i -> j.
 
-    The values are the weights to use: 1 for a graph without a weight, whatever its Matrix holds.
-    An algorithm that never reads them passes `values=False`, and gets `G` as it is.
+    Its values are the weights to use, 1 for each edge of a graph without a weight. With
+    `weighted=False`, they are 1 for each edge of any graph.
     """
     if isinstance(G, TransposedMatrix):  # `A.T`, the edges the other way round
         G = G.new()
@@ -25,10 +29,10 @@ def as_graph(G, *, values=True):
         G = DiGraph(G)
     elif not isinstance(G, Graph):
         raise TypeError(f"Expected a Graph, a DiGraph or a graphblas Matrix; got {type(G)}")
-    return drop_unrequested_values(G, G._weight) if values else G
+    return G if weighted else drop_unrequested_values(G, None)
 
 
-def as_undirected_graph(G, *, values=True, directed=None):
+def as_undirected_graph(G, *, weighted=True, directed=None):
     """`as_graph` for an algorithm that has no meaning on directed graphs.
 
     `directed` names the function for those, if there is one.
@@ -36,10 +40,11 @@ def as_undirected_graph(G, *, values=True, directed=None):
     if output_type(G) in {Matrix, TransposedMatrix} or isinstance(G, DiGraph):
         raise TypeError(
             "Expected an undirected graph. Pass Graph(A) if the matrix A is symmetric, or "
-            "DiGraph(A).to_undirected() to ignore the direction of the edges"
+            "DiGraph(A).to_undirected() to ignore the direction of the edges, with "
+            "`dup_op=graphblas.binary.plus` to add the weights of the two directions"
             + (f". For a directed graph there is {directed}" if directed else "")
         )
-    return as_graph(G, values=values)
+    return as_graph(G, weighted=weighted)
 
 
 def as_directed_graph(G):
@@ -50,10 +55,20 @@ def as_directed_graph(G):
     return G
 
 
-def check_real(x, name):
-    """GraphBLAS makes complex values real by dropping the imaginary parts, without a word."""
-    if x.dtype.np_type.kind == "c":
-        raise TypeError(f"{name} must be real numbers, not complex")
+def not_connected(G):
+    """The error of a measure that needs a path from every node to every other, and found none."""
+    from .components import is_connected, is_strongly_connected
+
+    if (is_strongly_connected if G.is_directed() else is_connected)(G):
+        return NoPath(
+            "A weight is NaN. Such an edge is not used, and the others do not connect the graph"
+        )
+    if G.is_directed():
+        return NoPath(
+            "Some node cannot reach some other. ga.strongly_connected_components gives the parts "
+            "of the graph in which each node reaches all the others"
+        )
+    return NoPath("The graph is not connected. ga.connected_components gives its parts")
 
 
 def normalize(x, how):
@@ -112,6 +127,8 @@ def checked_sum_type(G, kind, *, count=1):
     in FP64: in FP32 0.1 + 0.2 is equal to 0.3, so paths would tie that do not.
     """
     A = G._A
+    if kind == "path":
+        check_real(A, "The edge weights")
     if A.dtype.np_type.kind not in "biu":
         return dtypes.FP64 if kind == "path" and A.dtype == dtypes.FP32 else A.dtype
     if kind == "path":
@@ -127,8 +144,8 @@ def checked_sum_type(G, kind, *, count=1):
         heaviest = max(-least.get(0), greatest.get(0))
         if heaviest >= 2**62:
             raise OverflowError(
-                f"integer edge weights up to {heaviest} could differ by 2**63 or more, which "
-                "64-bit integers cannot hold. Convert the weights to float."
+                f"integer edge weights up to {heaviest} could differ by, or add up to, 2**63 or "
+                "more, which 64-bit integers cannot hold. Convert the weights to float."
             )
     else:
         least, greatest = G.get_properties("min_element+ max_element+")
@@ -180,7 +197,45 @@ def float_type(x):
     return dtypes.FC64 if x.dtype.np_type.kind == "c" else dtypes.FP64
 
 
-def as_set(S):
+def axb_options(mask, method="gustavson"):
+    """Options for every product under a mask: `(B @ A).new(mask=mask, **axb_options(mask))`.
+
+    SuiteSparse can loop forever if the mask is stored as a bitmap, or in full and read for its
+    values, and is not complemented, and a row of `B` or `A` has more than 256 entries (seen in 9.3
+    to 10.5, also for vectors, transposed matrices and `C(mask) << B @ A`). It is the hash method
+    that does, so take another one.
+
+    Pass "dot" for `A @ x`, but never for `x @ A`: with few entries in `x` it took 350 ms, not 1.5.
+    Pass it too where `A` or `B` is about as full as the mask, or is the mask. There Gustavson's
+    method is slower than SuiteSparse's own choice, and "dot" is slower where both are much sparser
+    than the mask. The mask must not have pending changes, as they can turn it into a bitmap.
+    """
+    if mask.complement or gb.backend != "suitesparse":
+        return {}
+    is_sparse = mask.parent.ss.format.startswith(("sparse", "csr", "csc", "hyper"))
+    return {} if is_sparse else {"axb_method": method}
+
+
+def check_argument(G, x, name, kind=Vector):
+    """Raises unless `x`, the argument called `name`, is a Vector or a Matrix that fits `G`."""
+    if output_type(x) not in ({Vector} if kind is Vector else {Matrix, TransposedMatrix}):
+        wanted = (
+            "a Vector with a value for each node, as from G.dict_to_vector"
+            if kind is Vector
+            else "a graphblas Matrix"
+        )
+        raise TypeError(f"`{name}` must be {wanted}; got {type(x)}")
+    check_size(G, x, name)
+
+
+def check_size(G, x, name):
+    """Raises ValueError unless `x` has a place, or if it is a Matrix a column, for each node."""
+    what = "size" if output_type(x) is Vector else "ncols"
+    if (n := getattr(x, what)) != len(G):
+        raise ValueError(f"`{name}` has {what} {n}, but the graph has {len(G)} nodes")
+
+
+def as_set(G, S, name="S"):
     """`S`, a Vector or None, with an entry for each node of the set that it stands for.
 
     False in a BOOL Vector is for a node not in the set, as in `(core_number(G) >= 3).new()`. Any
@@ -192,6 +247,7 @@ def as_set(S):
         raise TypeError(
             f"Expected a set of nodes as a Vector, G.list_to_vector(nodes); got {type(S)}"
         )
+    check_size(G, S, name)
     if S.dtype != dtypes.BOOL:
         return S
     return select.valuene(S, False).new()  # not a mask, which `S.T` does not have

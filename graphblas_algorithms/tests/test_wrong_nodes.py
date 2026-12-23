@@ -62,6 +62,33 @@ def test_a_number_is_not_a_list_of_nodes(call):
         call(ga.Graph.from_edges(["ada"], ["bo"]))
 
 
+@pytest.mark.parametrize(
+    "call",
+    [
+        ga.distance_from,
+        ga.distance_to,
+        ga.shortest_path_lengths,
+        ga.nearest_source,
+        ga.personalized_pagerank,
+        ga.project,
+        lambda G, nodes: ga.node_similarity(G, nodes=nodes),
+        lambda G, nodes: G.list_to_vector(nodes),
+    ],
+)
+def test_a_node_where_a_list_goes(call):
+    pairs = ga.Graph.from_edges([(0, 0), (0, 1)], [(0, 1), (1, 1)])
+    text = r"^0 is not a node of the graph, but \(0, 0\) is. For one node, give \[\(0, 0\)\]$"
+    with pytest.raises(KeyError, match=text) as info:
+        call(pairs, (0, 0))
+    assert info.value.args == (0,)
+    with pytest.raises(KeyError, match=r"but 'ada' is. For one node, give \['ada'\]$"):
+        call(ga.Graph.from_edges(["ada"], ["bo"]), "ada")
+    with pytest.raises(TypeError, match=r"^Expected a list .* got 1. For one node, give \[1\]$"):
+        call(ga.Graph.from_coo([0], [1]), 1)
+    with pytest.raises(KeyError, match=r"^0 is not a node of the graph$"):
+        call(pairs, (0, 9))
+
+
 @each_class
 def test_an_old_pickle_gets_the_error_too(cls):
     G = cls(Matrix(float, 2, 2), id_to_key=["ada", "bo"])
@@ -87,3 +114,15 @@ def test_results_of_another_size_get_no_labels(cls):
     alone = ga.pagerank(G, personalization=G.dict_to_vector({"d": 1.0}))
     assert dict(last) == pytest.approx(G.vector_to_dict(alone), abs=1e-5)
     assert G.matrix_to_nodenodemap(G.matrix)["a"].keys() == {"b"}
+
+
+def test_what_is_not_a_vector():
+    G = ga.Graph.from_edges("ab", "bc")
+    S = ga.node_similarity(G)
+    for name in ["dict", "list", "nodemap", "nodeset", "set"]:
+        convert = getattr(G, f"vector_to_{name}")
+        with pytest.raises(TypeError, match=r"got Matrix. Take one row of it, as in `S\[i, :\]`"):
+            convert(S)
+        with pytest.raises(TypeError, match=r"Expected a Vector; got list$"):
+            convert([1, 2, 3])
+    assert G.vector_to_dict(S[0, :]) == {"c": 1.0}

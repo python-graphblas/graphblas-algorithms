@@ -102,15 +102,18 @@ In a wrapper:
 
 It goes in `algorithms/` alone, and users call it as `ga.<name>`. Put it in the module for its subject, or
 in a new one that `algorithms/__init__.py` star-imports. `component_labels` is a small example to copy:
-`algorithms/components/labels.py` and `algorithms/tests/test_component_labels.py`. Do not copy the
-function beside yours instead: one that serves NetworkX may take only our graphs, not a Matrix.
+`algorithms/components/labels.py` and `algorithms/tests/test_component_labels.py`.
 
 - Start with `G = as_graph(G)` from `algorithms/_helpers.py`, which also accepts a plain Matrix, as a
-  directed graph. If only undirected graphs have an answer, use `as_undirected_graph`. Pass
-  `values=False` if you never read the weights. Where complex weights have no meaning, call `check_real`.
+  directed graph. If only undirected graphs have an answer, use `as_undirected_graph`. Where complex
+  weights have no meaning, call `check_real`. Give a Vector or Matrix argument to `check_argument`,
+  which says what is wrong with its type or size.
+- What is measured along paths reads the weights as lengths and takes `weighted=True`, for
+  `as_graph(G, weighted=weighted)`; its docstring has the sentence in `algorithms/tests/test_weighted.py`,
+  where it goes into the list. What counts edges or triangles takes `weighted=False`.
 - Arguments that name nodes take labels: `G.list_to_ids(nodes)` gives their rows. A value per node is a
-  Vector. A set of nodes is a Vector too: pass it through `as_set` from `_helpers.py`, so that `False` in
-  a BOOL Vector means not in the set.
+  Vector. A set of nodes is a Vector too: pass it through `as_set(G, S)` from `_helpers.py`, so that
+  `False` in a BOOL Vector means not in the set.
 - Values come back in row order, without labels: a Vector with a value per node, a Matrix with a value
   per edge or a row per question, a Python number, or a `NamedTuple` of these. A set of edges is a Matrix
   with those entries. A new graph is a `Graph` or `DiGraph`, which keeps the labels.
@@ -119,6 +122,9 @@ function beside yours instead: one that serves NetworkX may take only our graphs
   the sum of the values (`step_change` in `_helpers.py`), and `max_iter` the steps.
 - List it in its module's `__all__`, and test it in `algorithms/tests/` against the definition, written
   out in NumPy or Python.
+- `algorithms/tests/test_every_function.py` calls it by itself, with a Matrix, complex weights, and no
+  edges or nodes. If a required parameter has a new name, add a value for it to `ARGUMENTS` there. If
+  an optional one takes a Vector or a Matrix, add its name to `OPTIONAL`.
 - Add a row to the table in `docs/library.md` and, for a new module, its heading to `REFERENCE` in
   `scripts/docs_macros.py`, then run `make docs docs-test`. `make all` and `run_nx_tests.sh` are for
   NetworkX's functions, and change nothing here.
@@ -166,8 +172,8 @@ nx.pagerank(cls.from_networkx(G, weight="weight"))
   `NotImplementedError`. Decline only what the backend cannot compute, with the `@can_run(...)` hook
   from `nxapi/_utils.py` (`nxapi/cluster.py` has examples).
 - A correct function that is slower than NetworkX on some graphs is still welcome. Say which graphs.
-  Speed is never a reason for `can_run` to decline. If NetworkX usually has the answer before the
-  graph could be converted, say so with `@should_run(...)`, which backend graphs skip.
+  Speed is never a reason for `can_run` to decline. If NetworkX never takes much longer than it takes
+  to convert the graph, say so with `@should_run(...)`, which backend graphs skip.
 - Leave conversion from NetworkX out of benchmarks. Results may be lazy, so time reading them too,
   for example with `dict(result)`.
 
@@ -199,6 +205,8 @@ own matrix. Use `.dup()`.
   only in `w` keeps its sign; `v - w` negates it.
 - `w(mask) << expr` keeps what `w` had outside the mask; `w(mask, replace=True) << expr` drops it. A
   BFS frontier needs `replace`.
+- Give every product with a mask that is not complemented `**axb_options(mask)`, from
+  `algorithms/_helpers.py`. Without it SuiteSparse can loop forever on a graph with a hub.
 - Integers wrap silently, small types sooner. Do sums and products of weights or counts in floats, or
   use `checked_sum_type` and `float_type` from `algorithms/_helpers.py`.
 - A Python loop over nodes is slow, since each GraphBLAS call has a fixed cost. Work on whole vectors,

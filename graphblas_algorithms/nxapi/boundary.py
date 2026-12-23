@@ -2,9 +2,12 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 
+from ._utils import few_given, should_run
+
 __all__ = ["edge_boundary", "node_boundary"]
 
 
+@should_run(few_given("nbunch1"))
 def edge_boundary(G, nbunch1, nbunch2=None, data=False, keys=False, default=None):
     if data is True:
         G = to_graph(G, weight=PRESERVE)  # every attribute, under the graph's own name
@@ -32,6 +35,7 @@ def edge_boundary(G, nbunch1, nbunch2=None, data=False, keys=False, default=None
     return zip(us, vs, values if has_values else [default] * len(us), strict=True)
 
 
+@should_run(few_given("nbunch1"))
 def node_boundary(G, nbunch1, nbunch2=None):
     G = to_graph(G)
     v1 = G.set_to_vector(nbunch1, ignore_extra=True)

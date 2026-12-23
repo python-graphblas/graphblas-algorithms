@@ -1,3 +1,8 @@
+---
+title: "Performance: conversion, threads and the JIT"
+description: "What decides how fast a graph algorithm runs: the conversion from NetworkX, the number of threads, compiled kernels, what a graph remembers, and memory."
+---
+
 # Performance
 
 Four things decide how fast a call is: whether a graph is converted first, how many threads run,
@@ -34,6 +39,13 @@ SuiteSparse uses all the threads OpenMP gives it, and fewer for small work. To l
 >>> gb.ss.config["nthreads"] = threads
 ```
 
+Threads may share a graph and call algorithms on it at the same time, and may read the same
+result of a NetworkX function. A Matrix or Vector, whether your own or the result of a function in `ga`,
+is not safe that way until you have called its `wait()`, since SuiteSparse finishes some work when it is
+first read. Do not change a graph's Matrix while
+another thread uses the graph. `with nx.config(...)` changes the settings of every thread, so set
+them once at the start, or pass `backend=`.
+
 If you run several processes at once, limit each one. Otherwise they compete for the same cores.
 
 ## The JIT
@@ -59,7 +71,8 @@ Then:
 - You need a build that can do it. The conda packages can, once a C compiler is there
   (`conda install c-compiler`). The PyPI wheels cannot. Read the setting back to see what you got:
   where the JIT cannot work it says `"run"`, not `"on"`.
-- Do not let several processes compile into the same cache at once; that can give wrong results.
+- Do not let several processes compile into the same cache at once; that can give wrong results,
+  raise `JitError` or hang.
   With multiprocessing, dask or pytest-xdist, leave the JIT off or give each process its own
   `GRAPHBLAS_CACHE_PATH`.
 
@@ -76,7 +89,7 @@ to benefit. `G.clear_cache()` frees the memory and keeps the graph.
 One of these is a copy of the edges as arrays, for reading them one node at a time. It takes 16 bytes
 for each entry of the matrix, which has two for an undirected edge, or 8 without weights. The graph
 makes it when you read edges as in NetworkX, with `G[node]` or `G.edges`, and for some searches between
-two nodes: a shortest path by weight, A* and all simple paths.
+two nodes: a shortest path or its length by weight, A* and all simple paths.
 
 ## Memory and `chunksize`
 

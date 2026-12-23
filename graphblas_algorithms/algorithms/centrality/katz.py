@@ -2,7 +2,7 @@ from graphblas import Scalar, Vector, binary
 from graphblas.core.utils import output_type
 from graphblas.semiring import plus_second, plus_times
 
-from .._helpers import as_graph, check_real, normalize, step_change
+from .._helpers import as_graph, check_argument, check_real, normalize, step_change
 from ..exceptions import ConvergenceFailure, GraphBlasAlgorithmException
 
 __all__ = ["katz_centrality"]
@@ -62,6 +62,7 @@ def katz_centrality(
     if nstart is None:
         x << 0.0
     else:
+        check_argument(G, nstart, "nstart")
         x << nstart
     if output_type(beta) is not Vector:
         b = Scalar.from_value(beta, dtype=float, name="beta")

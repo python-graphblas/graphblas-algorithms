@@ -483,3 +483,13 @@ def test_incidence_matrix(cls, weight, oriented):
             assert result.toarray()[1].tolist() == [2**60 + 1]
         with pytest.raises(TypeError, match="real numbers"):
             nx.incidence_matrix(type(H).from_coo([0], [1], [1j]), weight=weight)
+
+
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+@pytest.mark.parametrize("name", ["adjacency_matrix", "laplacian_matrix"])
+def test_a_matrix_without_edges_is_of_floats(name, cls):
+    G = nx.empty_graph(3, create_using=cls)
+    expected = getattr(nx, name)(G, backend="networkx")
+    result = getattr(nx, name)(G, backend="graphblas")
+    assert result.dtype == expected.dtype == float
+    assert result.toarray().tolist() == expected.toarray().tolist()

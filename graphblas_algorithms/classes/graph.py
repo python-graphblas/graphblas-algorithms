@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from copy import deepcopy
 
 import graphblas as gb
@@ -8,6 +9,7 @@ import graphblas_algorithms as ga
 
 from . import _utils
 from ._adjacency import Adjacency, Nodes
+from ._utils import import_networkx
 
 
 def to_undirected_graph(G, weight=None, dtype=None, node_attrs=()):
@@ -41,8 +43,7 @@ def _from_networkx(name):
     """A method of NetworkX's graph classes that needs only what `Graph` defines."""
 
     def method(self, *args, **kwargs):
-        import networkx as nx
-
+        nx = import_networkx(name)
         cls = nx.DiGraph if self.is_directed() else nx.Graph
         return getattr(cls, name)(self, *args, **kwargs)
 
@@ -61,15 +62,27 @@ def _way_in(cls, data):
     if package == "networkx":
         return f"use `ga.{cls.__name__}.from_networkx` for a NetworkX graph"
     if package == "pandas":
-        return f"use `ga.{cls.__name__}.from_edges` for the columns of a {kind.__name__}"
+        way = f"use `ga.{cls.__name__}.from_edges` for the columns of a {kind.__name__}"
+        if hasattr(data, "columns"):
+            way += ", or `from_dense` if it has a row and a column for each node"
+        return way
     if package == "scipy":
         return "use `graphblas.io.from_scipy_sparse` to make one of a SciPy array"
     if package == "numpy":
-        return "use `graphblas.Matrix.from_dense(a, missing_value=0)` to make one of an array"
+        return f"use `ga.{cls.__name__}.from_dense` for an array"
     return (
         f"got {kind.__name__}. Use `from_edges` for edges between labeled nodes, and `from_coo` "
         "for edges between row numbers"
     )
+
+
+def _check_lists(G, *args):
+    """Refuse one name in place of a list. A string would be read letter by letter."""
+    for nodes in args:
+        is_one = isinstance(nodes, str) or _utils.has_label(G._key_to_id, nodes)
+        if is_one or not isinstance(nodes, Iterable):
+            hint = f"For one node, give [{nodes!r}]"
+            raise TypeError(f"Expected a list of nodes; got {nodes!r}. {hint}")
 
 
 def _set_by_a_view(self, _value):
@@ -145,6 +158,7 @@ class Graph:
         self.graph = self.graph_attr_dict_factory()  # dictionary for graph attributes
 
         # Graphblas-specific properties
+        A.wait()  # see `_finish`
         self._A = A
         self._weight = weight
         self._key_to_id = _utils.Labels(key_to_id) if type(key_to_id) is dict else key_to_id
@@ -165,8 +179,9 @@ class Graph:
         if name in _CHANGES:
             raise AttributeError(
                 f"The nodes and edges of a ga.{type(self).__name__} cannot be changed, so it has "
-                f"no `{name}`. Build another with `from_edges` or `from_coo`, which take nodes "
-                "without edges too, or change the graph that `to_networkx()` returns."
+                f"no `{name}`. Build one with `from_edges`, which takes nodes without edges too, "
+                "or get a new one, in little time, from this one's `with_edges`, `without_edges` "
+                "or `without_nodes`, or from `ga.compose`."
             )
         return object.__getattribute__(self, name)  # the usual error
 
@@ -179,6 +194,7 @@ class Graph:
         # labels out of row order.
         self.__dict__.update({"_weight": "weight", "_node_attrs": {}} | state)
         self._A, self._weight = _utils.edge_values(self._A, self._weight)
+        self._A.wait()  # see `_finish`
         self._key_to_id, _ = _utils.label_rows(self._A.nrows, self._key_to_id, None)
 
     def __str__(self):
@@ -188,11 +204,13 @@ class Graph:
 
     def clear_cache(self):
         """Forget what was computed from `G.matrix`, as after changing its entries."""
+        self._A.wait()  # see `_finish`
         self._cache = {}
 
     from_networkx = classmethod(_utils.from_networkx)
     from_coo = classmethod(_utils.from_coo)
     from_edges = classmethod(_utils.from_edges)
+    from_dense = classmethod(_utils.from_dense)
     id_to_key = property(_utils.id_to_key)
     get_property = _utils.get_property
     get_properties = _utils.get_properties
@@ -205,6 +223,7 @@ class Graph:
     matrix_to_nodenodemap = _utils.matrix_to_nodenodemap
     set_to_vector = _utils.set_to_vector
     to_networkx = _utils.to_networkx
+    to_edges = _utils.to_edges
     vector_to_dict = _utils.vector_to_dict
     vector_to_list = _utils.vector_to_list
     vector_to_nodemap = _utils.vector_to_nodemap
@@ -262,21 +281,15 @@ class Graph:
 
     @property
     def nodes(self):
-        from networkx.classes.reportviews import NodeView
-
-        return NodeView(self)
+        return import_networkx("nodes").classes.reportviews.NodeView(self)
 
     @property
     def edges(self):
-        from networkx.classes.reportviews import EdgeView
-
-        return EdgeView(self)
+        return import_networkx("edges").classes.reportviews.EdgeView(self)
 
     @property
     def degree(self):
-        from networkx.classes.reportviews import DegreeView
-
-        return DegreeView(self)
+        return import_networkx("degree").classes.reportviews.DegreeView(self)
 
     @property
     def adj(self):
@@ -300,8 +313,7 @@ class Graph:
     def size(self, weight=None):
         if weight is None:
             return self.number_of_edges()
-        import networkx as nx
-
+        nx = import_networkx("size")
         return nx.Graph.size(self, weight)
 
     def subgraph(self, nodes):
@@ -369,9 +381,61 @@ class Graph:
         }
         return rv
 
+    def with_matrix(self, A):
+        """A new graph of the same nodes with the matrix `A`, as in `G.with_matrix(1 / G.matrix)`.
+
+        It has the labels of this graph, its data and that of its nodes. `A` has a row and a column
+        for each node, in this graph's order, and may have other edges. As for the class, its values
+        are weights unless they are bools, and that of an undirected graph must be symmetric.
+
+        To keep the edges above 0.5, pass `G.matrix.select(">", 0.5)`. `G.matrix > 0.5` has an entry
+        for every edge, True or False, and each entry is an edge.
+        """
+        G = type(self)(A.new() if hasattr(A, "new") else A)  # an expression, or `A.T`
+        n = len(G)
+        if n != len(self):
+            raise ValueError(f"The graph has {len(self)} nodes, and the matrix is {n} x {n}")
+        weight = None if G._weight is None else self._weight or G._weight
+        return self.subgraph_of(G._A, weight=weight)
+
     def without_self_loops(self):
         """A new graph with the same nodes, and the edges that join two different ones."""
         return self.subgraph_of(select.offdiag(self._A).new())
+
+    def with_edges(self, source, target, values=None, *, dup_op=None):
+        """A new graph that also has the edges between `source[k]` and `target[k]`.
+
+        The arguments are as for `from_edges`. New names become nodes, after those of this graph. An
+        edge that this graph has gets the new value, or keeps its own if there are no `values`. In a
+        graph without weights, giving `values` makes every other edge weigh 1.
+        """
+        _check_lists(self, source, target)
+        weight = {} if values is None or self._weight is None else {"weight": self._weight}
+        edges = self.from_edges(source, target, values, dup_op=dup_op, **weight)
+        return ga.compose(self, edges, name=self._A.name)
+
+    def without_edges(self, source, target):
+        """A new graph with the same nodes, and no edge between `source[k]` and `target[k]`.
+
+        It is no error if there was none, but it is a KeyError if a name is not in the graph.
+        """
+        _check_lists(self, source, target)
+        rows, cols = self.list_to_ids(source), self.list_to_ids(target)
+        if len(rows) != len(cols):
+            raise ValueError(f"There are {len(rows)} sources and {len(cols)} targets")
+        mask = Matrix.from_coo(rows, cols, True, nrows=len(self), ncols=len(self))
+        if not self.is_directed():
+            mask = monoid.any(mask | mask.T).new()
+        return self.subgraph_of(self._A.dup(mask=~mask.S))
+
+    def without_nodes(self, nodes):
+        """A new graph without these nodes and their edges; the others keep their order.
+
+        It is a KeyError if a node is not in the graph.
+        """
+        _check_lists(self, nodes)
+        rows = np.delete(np.arange(len(self)), self.list_to_ids(nodes))
+        return self.subgraph_of(self._A[rows, rows].new(), rows)
 
     def has_node(self, n):
         return n in self

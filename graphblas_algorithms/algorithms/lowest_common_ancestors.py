@@ -2,6 +2,7 @@ from graphblas import binary, replace
 from graphblas.semiring import any_pair
 
 from ._bfs import walk
+from ._helpers import as_graph, axb_options
 from .exceptions import Unbounded
 
 __all__ = ["lowest_common_ancestor"]
@@ -15,6 +16,7 @@ def lowest_common_ancestor(G, node1, node2, default=None):
     is no common ancestor, `default`. The graph should have no cycles: this raises Unbounded if they
     leave no node that qualifies, and a node with a self-loop never does.
     """
+    G = as_graph(G)
     common_ancestors, other_ancestors = (
         walk(G, [G._key_to_id[node]], direction="in")[0] for node in (node1, node2)
     )
@@ -24,7 +26,8 @@ def lowest_common_ancestor(G, node1, node2, default=None):
     # Take one BFS step along predecessors. The lowest common ancestor is one we don't visit.
     # An alternative strategy would be to walk along successors until there are no more.
     AT = G.get_property("AT")
-    other_ancestors(common_ancestors.S, replace) << any_pair[bool](common_ancestors @ AT)
+    options = axb_options(common_ancestors.S)
+    other_ancestors(common_ancestors.S, replace, **options) << any_pair[bool](common_ancestors @ AT)
     common_ancestors(~other_ancestors.S, replace) << common_ancestors
     if common_ancestors.nvals == 0:
         raise Unbounded("No common ancestor is the lowest: the graph has a cycle.")

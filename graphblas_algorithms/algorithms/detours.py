@@ -5,7 +5,7 @@ from graphblas import Matrix, Vector, binary, monoid, replace, unary
 from graphblas.semiring import any_first, any_pair, any_second, min_plus
 
 from ._bfs import _visited
-from ._helpers import as_undirected_graph, checked_sum_type
+from ._helpers import as_undirected_graph, axb_options, checked_sum_type
 from .exceptions import Unbounded
 
 __all__ = ["local_bridges"]
@@ -16,9 +16,9 @@ def local_bridges(G):
 
     A node with a self-loop is its own neighbor, so none of its edges is a local bridge.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     A = G._A
-    shared = any_pair[bool](A @ A).new(mask=A.S)
+    shared = any_pair[bool](A @ A).new(mask=A.S, **axb_options(A.S, "dot"))
     return unary.one[bool](A).new(mask=~shared.S, name="local_bridges")
 
 

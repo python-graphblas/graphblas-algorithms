@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import Vector, binary, replace, unary
 from graphblas.semiring import any_pair, min_second
 
-from ._helpers import as_undirected_graph
+from ._helpers import as_undirected_graph, axb_options
 from .exceptions import NotIndependent
 
 __all__ = ["greedy_color", "maximal_independent_set"]
@@ -29,7 +29,7 @@ def maximal_independent_set(G, nodes=(), *, seed=None):
     Vector
         True at the nodes of the set, with no entry elsewhere.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     draws = np.random.default_rng(seed).random(len(G))
     turn = _turns(draws * (1 + G.get_property("degrees-").to_dense(0)))
     A = G.get_property("offdiag")
@@ -64,7 +64,7 @@ def greedy_color(G, *, largest_first=True, seed=None):
     Vector
         An integer for every node, from 0. At most one more than the largest degree are used.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     if largest_first:
         with_loop, without = (G.get_property(f"degrees{sign}").to_dense(0) for sign in "+-")
         order = np.argsort(without - 2 * with_loop, kind="stable")  # a loop has two ends
@@ -111,7 +111,7 @@ def _first_independent_set(A, turn, name=None):
     chosen = Vector(bool, turn.size, name=name)
     waiting = turn.dup()
     while waiting.nvals:
-        earliest = min_second[int](A @ waiting).new(mask=waiting.S)
+        earliest = min_second[int](A @ waiting).new(mask=waiting.S, **axb_options(waiting.S, "dot"))
         behind = binary.lt(earliest & waiting).new()
         joining = unary.one[bool](waiting).new(mask=~behind.V)
         chosen(joining.S) << True

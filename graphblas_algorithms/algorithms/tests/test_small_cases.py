@@ -29,9 +29,9 @@ def test_eulerian_path_of_a_directed_graph_starts_where_more_edges_leave():
 
 def test_negative_edge_counts_only_for_the_sources_that_reach_it():
     G = ga.Graph.from_coo([0], [1], -1, n=3)
-    assert ga.shortest_path_lengths(G, nodes=[2]).nvals == 1
+    assert ga.shortest_path_lengths(G, [2]).nvals == 1
     with pytest.raises(Unbounded):
-        ga.shortest_path_lengths(G, nodes=[0])
+        ga.shortest_path_lengths(G, [0])
 
 
 @pytest.mark.parametrize(("nodes", "expected"), [([], False), ([2], True), ([9], False)])
@@ -55,3 +55,14 @@ def test_vector_to_nodemap_fills_the_nodes_of_any_mask(kind, filled):
     expected = dict.fromkeys(filled, 0) | {2: 7, 3: 8}
     assert G.vector_to_nodemap(v, mask=mask, fill_value=0) == expected
     assert v.nvals == 2
+
+
+def test_walks_from_no_nodes():
+    assert [part.size for part in ga.bfs_labeled_edges(PATH, [])] == [0, 0, 0]
+    assert [part.size for part in ga.edge_bfs(PATH, [])] == [0, 0, 0]
+
+
+def test_a_group_is_a_vector_or_labels():
+    S = Vector.from_coo([1], True, size=3)
+    for name in ["group_degree_centrality", "group_closeness_centrality"]:
+        assert getattr(ga, name)(PATH, S) == getattr(ga, name)(PATH, [1]) == 1

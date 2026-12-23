@@ -1,7 +1,7 @@
 from graphblas import binary, monoid, unary
 from graphblas.semiring import any_pair, plus_first, plus_pair
 
-from ._helpers import as_graph, as_set, checked_sum_type, float_type
+from ._helpers import as_graph, as_set, axb_options, check_real, checked_sum_type, float_type
 from .boundary import node_boundary
 
 __all__ = [
@@ -25,7 +25,7 @@ def cut_size(G, S, T=None, *, is_weighted=False, dtype=None):
     reach 2**63.
     """
     G = as_graph(G)
-    S, T = as_set(S), as_set(T)
+    S, T = as_set(G, S), as_set(G, T, "T")
     if T is None:
         T = (~S.S).new()
     if is_weighted:
@@ -34,7 +34,8 @@ def cut_size(G, S, T=None, *, is_weighted=False, dtype=None):
         semiring = plus_pair
 
     def total(A, rows, columns):
-        return semiring(A @ columns).new(mask=rows.S).reduce().get(0)
+        sums = semiring(A @ columns).new(mask=rows.S, **axb_options(rows.S, "dot"))
+        return sums.reduce().get(0)
 
     A = G._A
     rv = total(A, S, T)
@@ -65,12 +66,12 @@ def volume(G, S, *, weighted=False, dtype=None):
     set. See `cut_size` on `dtype`.
     """
     G = as_graph(G)
-    return _volume(G, _ones(S), weighted=weighted, dtype=dtype)
+    return _volume(G, _ones(G, S), weighted=weighted, dtype=dtype)
 
 
-def _ones(S):
+def _ones(G, S, name="S"):
     """The set `S` as `_volume` takes it, each node counted once."""
-    return None if S is None else unary.one[int](as_set(S)).new()
+    return None if S is None else unary.one[int](as_set(G, S, name)).new()
 
 
 def _volume(G, S, *, weighted=False, dtype=None):
@@ -99,7 +100,7 @@ def _cut_and_volumes(G, S, T, is_weighted):
     """The `cut_size` of S and T and the `_volume` of each, as floats if weighted."""
     if T is None:
         T = (~S.S).new()
-    dtype = float_type(G._A)
+    dtype = float_type(G._A) if is_weighted else float
     return (
         cut_size(G, S, T, is_weighted=is_weighted, dtype=dtype),
         _volume(G, S, weighted=is_weighted, dtype=dtype),
@@ -116,7 +117,7 @@ def normalized_cut_size(G, S, T=None, *, is_weighted=False):
     ZeroDivisionError if a volume is 0.
     """
     G = as_graph(G)
-    cut, volume_S, volume_T = _cut_and_volumes(G, _ones(S), _ones(T), is_weighted)
+    cut, volume_S, volume_T = _cut_and_volumes(G, _ones(G, S), _ones(G, T, "T"), is_weighted)
     return cut * (1 / volume_S + 1 / volume_T)
 
 
@@ -130,7 +131,9 @@ def conductance(G, S, T=None, *, is_weighted=False):
     volume is 0.
     """
     G = as_graph(G)
-    cut, volume_S, volume_T = _cut_and_volumes(G, _ones(S), _ones(T), is_weighted)
+    if is_weighted:
+        check_real(G._A, "The edge weights")
+    cut, volume_S, volume_T = _cut_and_volumes(G, _ones(G, S), _ones(G, T, "T"), is_weighted)
     return cut / min(volume_S, volume_T)
 
 
@@ -143,7 +146,7 @@ def edge_expansion(G, S, T=None, *, is_weighted=False, s_size=None, t_size=None)
     may name nodes the graph does not have or name one twice, and NetworkX counts those.
     """
     G = as_graph(G)
-    S, T = as_set(S), as_set(T)
+    S, T = as_set(G, S), as_set(G, T, "T")
     num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=float_type(G._A))
     if s_size is None:
         s_size = S.nvals
@@ -172,7 +175,7 @@ def node_expansion(G, S, *, s_size=None):
     set. See `edge_expansion` on `s_size`.
     """
     G = as_graph(G)
-    S = as_set(S)
+    S = as_set(G, S)
     neighborhood = any_pair(S @ G._A)
     return neighborhood.nvals / (S.nvals if s_size is None else s_size)
 
@@ -184,6 +187,6 @@ def boundary_expansion(G, S, *, s_size=None):
     set. See `edge_expansion` on `s_size`.
     """
     G = as_graph(G)
-    S = as_set(S)
+    S = as_set(G, S)
     result = node_boundary(G, S)
     return result.nvals / (S.nvals if s_size is None else s_size)

@@ -1,9 +1,8 @@
 import numpy as np
-from graphblas import Matrix, Vector, binary, select
-from graphblas.core.utils import ensure_type
+from graphblas import Matrix, binary, select
 from graphblas.semiring import plus_first, plus_second
 
-from ._helpers import as_graph, checked_sum_type
+from ._helpers import as_graph, check_argument, checked_sum_type
 
 __all__ = ["contract", "contracted_nodes"]
 
@@ -30,9 +29,7 @@ def contract(G, labels):
         degrees of the nodes in a group add up to the degree of the group.
     """
     G = as_graph(G)
-    labels = ensure_type(labels, Vector)
-    if labels.size != len(G):
-        raise ValueError(f"`labels` has size {labels.size}, but the graph has {len(G)} nodes")
+    check_argument(G, labels, "labels")
     nodes, values = labels.to_coo()
     names, groups = np.unique(values, return_inverse=True)
     members = Matrix.from_coo(groups, nodes, True, nrows=names.size, ncols=len(G))
@@ -74,7 +71,7 @@ def contracted_nodes(G, u, v, *, self_loops=True):
     Graph or DiGraph
         Undirected if `G` is. Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     i, j = G.list_to_ids([u, v]).tolist()
     if i == j:
         raise ValueError(f"A node cannot be merged into itself: {u!r}")

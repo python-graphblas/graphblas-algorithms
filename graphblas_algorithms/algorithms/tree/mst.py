@@ -4,7 +4,7 @@ from graphblas.semiring import any_second
 from scipy.sparse import csr_array
 from scipy.sparse.csgraph import breadth_first_order, connected_components
 
-from .._helpers import as_set, as_undirected_graph
+from .._helpers import as_set, as_undirected_graph, axb_options, check_argument, check_real
 from ..components._labels import smallest_ids
 
 __all__ = ["maximum_spanning_forest", "minimum_spanning_forest", "minimum_spanning_forests"]
@@ -51,11 +51,10 @@ def minimum_spanning_forests(G, groups, *, ignore_nan=False):
     """
     G = as_undirected_graph(G)
     n = len(G)
-    if groups.ncols != n:
-        raise ValueError(f"groups needs a column for each of the {n} nodes; got {groups.ncols}")
+    check_argument(G, groups, "groups", Matrix)
     rows, cols, rank = _ranked_edges(G, ignore_nan)
     R = _symmetric(n, rows, cols, rank)
-    group, node, _ = as_set(groups).to_coo(values=False)
+    group, node, _ = as_set(G, groups).to_coo(values=False)
     group, node = group.astype(np.int64), node.astype(np.int64)
     # Each node of each group is a member, a node of one graph in which the groups are apart.
     members = Matrix.from_coo(group, node, np.arange(len(node)), nrows=groups.nrows, ncols=n)
@@ -79,7 +78,7 @@ def minimum_spanning_forests(G, groups, *, ignore_nan=False):
         else:
             peers = members[group[lo:hi], :].new()
             picks = Matrix.from_coo(np.arange(count), ids, True, nrows=count, ncols=n)
-            ranks = any_second(picks @ R).new(mask=peers.S)
+            ranks = any_second(picks @ R).new(mask=peers.S, **axb_options(peers.S))
             us, _, rank = ranks.to_coo()
             vs = binary.second(ranks & peers).new().to_coo()[2] - lo
             once = us < vs
@@ -118,9 +117,8 @@ def _spanning_forest(G, rows, cols, rank):
 
 def _ranked_edges(G, ignore_nan, *, maximum=False):
     """The two ends of each edge but self-loops, and its place in the order to prefer them."""
+    check_real(G._A, "The edge weights")
     rows, cols, weights = select.triu(G._A).new().to_coo()
-    if weights.dtype.kind == "c":
-        raise TypeError("Complex edge weights have no order")
     keep = rows != cols
     if weights.dtype.kind == "f" and (nan := np.isnan(weights)).any():
         if not ignore_nan:

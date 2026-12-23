@@ -1,5 +1,6 @@
 from graphblas import Matrix, binary, dtypes, unary
 
+from .._helpers import as_graph
 from ..exceptions import GraphBlasAlgorithmException
 
 __all__ = [
@@ -29,9 +30,13 @@ def _renamed(G, prefix):
 
 
 def _aligned(G, H):
-    """`H`'s matrix with its rows and columns in the order of `G`'s, which has the same nodes."""
+    """`H`'s matrix with its rows and columns in the order of `G`'s, which needs the same nodes."""
     if G._key_to_id == H._key_to_id:
         return H._A
+    if G._key_to_id.keys() != H._key_to_id.keys():
+        raise GraphBlasAlgorithmException(
+            "Node sets of graphs not equal. `from_edges` takes a list of all nodes as `nodes`"
+        )
     ids = H.list_to_ids(G)
     return H._A[ids, ids].new()
 
@@ -87,6 +92,7 @@ def union(G, H, rename=(), *, name="union"):
     Raises GraphBlasAlgorithmException if a label is in both graphs, or if one is directed and the
     other is not, and NotImplementedError if their weights have different names.
     """
+    G, H = as_graph(G), as_graph(H)
     _check_kinds(G, H)
     if rename:
         G = _renamed(G, rename[0])
@@ -129,6 +135,7 @@ def _numbered(G, start):
 
 def disjoint_union(G, H, *, name="disjoint_union"):
     """The `union` of two graphs with nodes numbered from 0: those of `G`, then those of `H`."""
+    G, H = as_graph(G), as_graph(H)
     _check_kinds(G, H)
     return _side_by_side(_numbered(G, 0), _numbered(H, len(G)), None, name)
 
@@ -138,6 +145,7 @@ def intersection(G, H, *, name="intersection"):
 
     Raises GraphBlasAlgorithmException if one graph is directed and the other is not.
     """
+    G, H = as_graph(G), as_graph(H)
     _check_kinds(G, H)
     if G._key_to_id == H._key_to_id:
         A, B, key_to_id = G._A, H._A, G._key_to_id
@@ -159,11 +167,10 @@ def difference(G, H, *, name="difference"):
     Both need the same nodes, or this raises GraphBlasAlgorithmException. It also does if only `H`
     is directed. If only `G` is, an edge of `H` stands for one in each direction.
     """
+    G, H = as_graph(G), as_graph(H)
     if not G.is_directed():
         # A directed G may lose the edges an undirected H has in either direction.
         _check_kinds(G, H)
-    if G._key_to_id.keys() != H._key_to_id.keys():
-        raise GraphBlasAlgorithmException("Node sets of graphs not equal")
     B = _aligned(G, H)
     C = unary.one[int](G._A).new(mask=~B.S, name=name)
     return G._of(C, None, G._key_to_id)
@@ -175,9 +182,8 @@ def symmetric_difference(G, H, *, name="symmetric_difference"):
     Raises GraphBlasAlgorithmException if the graphs do not have the same nodes, or if one is
     directed and the other is not.
     """
+    G, H = as_graph(G), as_graph(H)
     _check_kinds(G, H)
-    if G._key_to_id.keys() != H._key_to_id.keys():
-        raise GraphBlasAlgorithmException("Node sets of graphs not equal")
     A = G._A
     B = _aligned(G, H)
     both = binary.pair[bool](A & B).new(name="both")
@@ -192,17 +198,19 @@ def compose(G, H, *, name="compose"):
     the weight it has in `H`. If only one graph has weights, its edges keep them, and the edges that
     are only in the other get 1. Raises as `union` does, except that labels may be in both.
     """
+    G, H = as_graph(G), as_graph(H)
     _check_kinds(G, H)
     weight = _shared_weight((G, H), "compose")
     A = _weighed(G, (G, H), weight)
     B = _weighed(H, (G, H), weight)
     # G's nodes keep their ids, and H's other nodes follow
-    key_to_id = G._key_to_id.copy()
-    for key in H._key_to_id:
-        key_to_id.setdefault(key, len(key_to_id))
+    key_to_id = G._key_to_id
+    if new := [key for key in H._key_to_id if key not in key_to_id]:
+        key_to_id = key_to_id.copy()
+        key_to_id.update(zip(new, range(len(G), len(G) + len(new)), strict=True))
     n = len(key_to_id)
-    C = Matrix(_result_dtype(A, B), n, n, name=name)
-    C[: A.nrows, : A.ncols] = A
+    C = A.dup(_result_dtype(A, B), name=name)
+    C.resize(n, n)  # many times faster than writing A into a larger Matrix
     if len(H):  # an empty id list has no dtype, and there is nothing to write
         h_ids = [key_to_id[key] for key in H]
         # An edge in both graphs takes H's value, as in NetworkX, unless H's edge is bare.
@@ -217,8 +225,10 @@ def full_join(G, H, rename=(), *, name="full_join"):
     That adds `len(G) * len(H)` edges, or twice that if directed, one in each direction. If a
     graph has weights, the new edges get 1.
     """
+    G, H = as_graph(G), as_graph(H)
     rv = union(G, H, rename, name=name)
     nrows, ncols = G._A.shape
     rv._A[:nrows, ncols:] = True
     rv._A[nrows:, :ncols] = True
+    rv.clear_cache()
     return rv

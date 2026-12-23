@@ -1,3 +1,5 @@
+import numpy as np
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
@@ -9,9 +11,9 @@ __all__ = ["node_redundancy"]
 def node_redundancy(G, nodes=None):
     G = to_graph(G)
     nodes = list(G if nodes is None else nodes)
-    ids = [G._key_to_id[node] for node in nodes]
+    ids = G.list_to_ids(nodes)
     result = algorithms.bipartite.node_redundancy(G, ids)
-    if result.nvals < len(set(ids)):
+    if result.nvals < np.unique(ids).size:
         raise NetworkXError(
             "Cannot compute redundancy coefficient for a node that has fewer than two neighbors."
         )

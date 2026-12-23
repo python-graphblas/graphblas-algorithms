@@ -6,6 +6,7 @@ from functools import partial
 import pytest
 from graphblas import Matrix
 
+import graphblas_algorithms as ga
 from graphblas_algorithms.classes import Graph
 from graphblas_algorithms.interface import Dispatcher
 
@@ -165,6 +166,32 @@ def test_a_renamed_operand_keeps_its_graph_attributes(name, weight):
     expected = getattr(nx, name)(G, H, rename=("a", "b"), backend="networkx")
     result = getattr(Dispatcher, name)(convert(G, name), convert(H, name), rename=("a", "b"))
     assert summarize(Dispatcher.convert_to_nx(result)) == summarize(expected)
+
+
+def test_a_small_product_is_left_to_networkx():
+    """Small by nodes and edges, as NetworkX loops over both."""
+    path, complete = nx.path_graph(9), nx.complete_graph(9)
+    assert isinstance(Dispatcher.should_run("strong_product", (path, path), {}), str)
+    assert Dispatcher.should_run("strong_product", (path, complete), {}) is True
+
+
+def test_a_small_lexicographic_product_can_have_many_edges():
+    pair, isolated = nx.path_graph(2), nx.empty_graph(30)  # 900 edges
+    assert isinstance(Dispatcher.should_run("strong_product", (pair, isolated), {}), str)
+    assert Dispatcher.should_run("lexicographic_product", (pair, isolated), {}) is True
+
+
+@pytest.mark.parametrize("name", ["tensor_product", "compose", "compose_all"])
+def test_a_graph_of_ours_is_not_converted_back(name, backend_priority):
+    """These two graphs are left to NetworkX if both are its own, for their size or their data."""
+    G, H = nx.path_graph(3), nx.Graph([(0, 1, {"weight": 2.0})])
+    if name == "tensor_product":
+        H = nx.path_graph(3)
+    for pair in [(G, H), (convert(G, name), H), (G, convert(H, name))]:
+        args = (list(pair),) if name == "compose_all" else pair
+        with backend_priority(name):
+            result = getattr(nx, name)(*args)
+        assert isinstance(result, nx.Graph) == all(isinstance(g, nx.Graph) for g in pair)
 
 
 def test_a_rename_that_merges_two_nodes_is_declined():
@@ -359,3 +386,13 @@ def test_a_list_of_matrices_is_refused_with_what_to_do(name):
     A = Matrix.from_coo([0], [1], 1, nrows=2, ncols=2)
     with pytest.raises(TypeError, match="Expected a graph; got Matrix"):
         getattr(nx, name)([A, A], backend="graphblas")
+
+
+@pytest.mark.parametrize("func", [ga.difference, ga.symmetric_difference])
+def test_a_difference_needs_the_same_nodes(func):
+    G = ga.Graph.from_edges("ab", "bc")
+    H = ga.Graph.from_edges("a", "b")
+    with pytest.raises(ga.exceptions.GraphBlasAlgorithmException, match="all nodes as `nodes`"):
+        func(G, H)
+    H = ga.Graph.from_edges("a", "b", nodes="cba")
+    assert set(map(frozenset, func(G, H).edges)) == {frozenset("bc")}

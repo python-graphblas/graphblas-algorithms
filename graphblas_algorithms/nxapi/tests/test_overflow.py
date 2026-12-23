@@ -98,6 +98,9 @@ PATHS = {
 }
 
 
+ONE_PATH = {"bellman_ford_path", "bellman_ford_path_length"}
+
+
 def call(name, G, typed=True, **kw):
     return plain(PATHS[name][0](getattr(nx, name), G, **kw), typed)
 
@@ -126,7 +129,7 @@ def test_path_lengths_just_below_the_bound_are_networkx_s(name):
 @pytest.mark.parametrize("name", sorted(PATHS))
 @pytest.mark.parametrize("graph", sorted(AT))
 def test_path_lengths_at_the_bound_raise(name, graph):
-    if name == "bellman_ford_path" and graph == "at the bound":
+    if name in ONE_PATH and graph == "at the bound":
         # Without negative weights a short search adds Python's integers, which do not wrap
         want = call(name, AT[graph](), backend="networkx")
         assert call(name, AT[graph](), backend="graphblas") == want
@@ -147,7 +150,8 @@ def test_lengths_that_fit_but_whose_sums_would_wrap_raise(name, value):
     Bellman-Ford's `dist + w` wrapped into a negative cycle that is not there, and Floyd-Warshall's
     sum of two lengths did the same.
     """
-    if name == "bellman_ford_path":  # as above
+    # As above, but the length of a path of equal weights is a product in 64 bits
+    if name == "bellman_ford_path" or (name in ONE_PATH and value != 2**61):
         want = call(name, path(4, [2**61, value]), backend="networkx")
         assert call(name, path(4, [2**61, value]), backend="graphblas") == want
         return
@@ -295,8 +299,8 @@ def test_sums_at_the_bound_raise(name, graph):
     """Every absolute value counts, so a negative weight cannot cancel a positive one."""
     with pytest.raises(OverflowError, match="could make a sum of them reach 2\\*\\*63"):
         sum_of(name, AT_SUMS[graph](), backend="graphblas")
-    with graphblas_first(), pytest.raises(OverflowError):
-        sum_of(name, AT_SUMS[graph]())
+    with graphblas_first():  # left to NetworkX, as so few nodes are given
+        assert sum_of(name, AT_SUMS[graph]()) == sum_of(name, AT_SUMS[graph](), backend="networkx")
     with pytest.raises(OverflowError):
         SUMS[name][1](convert(AT_SUMS[graph]()))
 
