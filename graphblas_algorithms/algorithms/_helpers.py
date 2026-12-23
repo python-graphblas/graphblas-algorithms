@@ -171,9 +171,9 @@ def check_argument(G, x, name, kind=Vector):
     check_size(G, x, name)
 
 
-def check_size(G, x, name):
-    """Raises ValueError unless `x` has a place, or if it is a Matrix a column, for each node."""
-    what = "size" if output_type(x) is Vector else "ncols"
+def check_size(G, x, name, axis="ncols"):
+    """Raises ValueError unless the Vector `x`, or this axis of the Matrix `x`, fits the nodes."""
+    what = "size" if output_type(x) is Vector else axis
     if (n := getattr(x, what)) != len(G):
         raise ValueError(f"`{name}` has {what} {n}, but the graph has {len(G)} nodes")
 
@@ -241,8 +241,13 @@ def as_memberships(G, S):
     `S` is node by community, and may be BOOL. The counts become wide enough to add up. Or it is a
     Vector with the label of each node's community. Those are then in increasing order.
     """
+    if output_type(S) not in {Vector, Matrix, TransposedMatrix}:
+        raise TypeError(
+            f"Expected a node-by-community Matrix, or a Vector with the label of each node's "
+            f"community; got {type(S)}"
+        )
+    check_size(G, S, "S", "nrows")
     if output_type(S) is Vector:
-        check_size(G, S, "S")
         nodes, labels = S.to_coo()
         if labels.dtype.kind == "f" and (scores := labels != np.floor(labels)).any():
             raise ValueError(
@@ -251,13 +256,6 @@ def as_memberships(G, S):
             )
         names, community = np.unique(labels, return_inverse=True)
         return Matrix.from_coo(nodes, community, 1, nrows=S.size, ncols=max(len(names), 1))
-    if output_type(S) not in {Matrix, TransposedMatrix}:
-        raise TypeError(
-            f"Expected a node-by-community Matrix, or a Vector with the label of each node's "
-            f"community; got {type(S)}"
-        )
-    if S.nrows != len(G):
-        raise ValueError(f"`S` has nrows {S.nrows}, but the graph has {len(G)} nodes")
     return select.valuene(S, 0).new(dtypes.unify(S.dtype, dtypes.INT64))
 
 
