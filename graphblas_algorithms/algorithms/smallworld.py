@@ -18,6 +18,8 @@ def sigma(G, rounds=100, samples=10, *, seed=None):
 
     The value grows with the number of nodes, so it does not compare graphs of different sizes.
 
+    This is for small graphs, as it searches from every node of `G` and of each random graph.
+
     Parameters
     ----------
     G : Graph
