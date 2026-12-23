@@ -1,10 +1,9 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.exceptions import PointlessConcept
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import can_run
-from ..exception import NetworkXPointlessConcept
-from ._utils import check_options, from_scratch, is_pair, up_to
+from .._utils import can_run, networkx_errors
+from ..flow.maxflow import _check_flow_func
+from ._utils import from_scratch, is_pair, up_to
 
 __all__ = [
     "edge_connectivity",
@@ -15,33 +14,29 @@ __all__ = [
 
 
 @can_run(from_scratch)
+@networkx_errors()
 def edge_connectivity(G, s=None, t=None, flow_func=None, cutoff=None):
-    check_options(flow_func)
+    _check_flow_func(flow_func)
     G = to_graph(G)
     if is_pair(G, s, t):
         return up_to(cutoff, algorithms.edge_connectivity(G, s, t), flow_func)
-    try:
-        value = algorithms.edge_connectivity(G)
-    except PointlessConcept as e:
-        raise NetworkXPointlessConcept(*e.args) from e
+    value = algorithms.edge_connectivity(G)
     return value if cutoff is None else min(value, cutoff)
 
 
 @can_run(from_scratch)
+@networkx_errors()
 def node_connectivity(G, s=None, t=None, flow_func=None):
-    check_options(flow_func)
+    _check_flow_func(flow_func)
     G = to_graph(G)
     if is_pair(G, s, t):
         return algorithms.node_connectivity(G, s, t)
-    try:
-        return algorithms.node_connectivity(G)
-    except PointlessConcept as e:
-        raise NetworkXPointlessConcept(*e.args) from e
+    return algorithms.node_connectivity(G)
 
 
 @can_run(from_scratch)
 def local_edge_connectivity(G, s, t, flow_func=None, auxiliary=None, residual=None, cutoff=None):
-    check_options(flow_func, auxiliary, residual)
+    _check_flow_func(flow_func)
     G = to_graph(G)
     is_pair(G, s, t)
     return up_to(cutoff, algorithms.edge_connectivity(G, s, t), flow_func)
@@ -49,7 +44,7 @@ def local_edge_connectivity(G, s, t, flow_func=None, auxiliary=None, residual=No
 
 @can_run(from_scratch)
 def local_node_connectivity(G, s, t, flow_func=None, auxiliary=None, residual=None, cutoff=None):
-    check_options(flow_func, auxiliary, residual)
+    _check_flow_func(flow_func)
     G = to_graph(G)
     is_pair(G, s, t)
     return up_to(cutoff, algorithms.node_connectivity(G, s, t), flow_func)

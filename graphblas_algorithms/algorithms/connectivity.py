@@ -22,10 +22,10 @@ __all__ = [
 
 
 def edge_connectivity(G, source=None, target=None):
-    """The fewest edges to remove so that `source` no longer reaches `target`.
+    """The least number of edges to remove so that `source` no longer reaches `target`.
 
     It is also how many paths from `source` to `target` can go without a common edge. Without the
-    two nodes, it is the fewest to remove so that some node no longer reaches some other: 0 if that
+    two nodes, it is the least number after which some node no longer reaches some other: 0 if that
     is so already, and for a single node. Weights and self-loops do not count.
 
     Raises PointlessConcept if the graph has no nodes.
@@ -37,11 +37,11 @@ def edge_connectivity(G, source=None, target=None):
 
 
 def node_connectivity(G, source=None, target=None):
-    """The fewest nodes to remove so that `source` no longer reaches `target`.
+    """The least number of nodes to remove so that `source` no longer reaches `target`.
 
     It is also how many paths from `source` to `target` can go without another common node. An edge
     from one to the other is such a path, and counts as one more. Without the two nodes, it is the
-    fewest to remove so that some node no longer reaches some other: 0 if that is so already, and
+    least number after which some node no longer reaches some other: 0 if that is so already, and
     one less than there are nodes if every node has an edge to every other. Weights and self-loops
     do not count.
 

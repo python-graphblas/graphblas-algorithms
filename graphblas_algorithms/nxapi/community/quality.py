@@ -4,8 +4,8 @@ from graphblas import Vector, monoid
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
+from graphblas_algorithms.classes.graph import to_undirected_graph
 
-from .._utils import not_implemented_for
 from ..exception import NetworkXError, NetworkXException
 
 # is_cover and is_partition are found here too, as in NetworkX
@@ -43,8 +43,7 @@ def inter_community_non_edges(G, partition):
 
 def modularity(G, communities, weight="weight", resolution=1):
     G = to_graph(G, weight=weight)
-    if not isinstance(communities, list):
-        communities = list(communities)
+    communities = list(communities)
     S = _memberships(G, communities)
     if not _is_partition(G, communities, S):
         from networkx.algorithms.community.quality import NotAPartition
@@ -53,11 +52,9 @@ def modularity(G, communities, weight="weight", resolution=1):
     return algorithms.modularity(G, S, resolution=resolution, weighted=weight is not None)
 
 
-@not_implemented_for("directed")
 def overlapping_modularity(G, communities, *, weight="weight", resolution=1):
-    G = to_graph(G, weight=weight)
-    if not isinstance(communities, list):
-        communities = list(communities)
+    G = to_undirected_graph(G, weight=weight)
+    communities = list(communities)
     S = _memberships(G, communities)
     if not algorithms.is_cover(G, S):
         raise NetworkXError("`communities` is not a valid cover of the nodes of G")

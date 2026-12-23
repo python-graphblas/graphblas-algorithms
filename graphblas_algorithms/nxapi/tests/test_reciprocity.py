@@ -41,7 +41,7 @@ def test_reciprocity_follows_networkx(make):
     got = nx.overall_reciprocity(make(), backend="graphblas")
     assert got == approx(nx.overall_reciprocity(make()))
     got = nx.reciprocity(make(), nodes, backend="graphblas")
-    assert dict(got) == approx(nx.reciprocity(make(), nodes))
+    assert got == approx(nx.reciprocity(make(), nodes))
 
 
 @pytest.mark.parametrize(

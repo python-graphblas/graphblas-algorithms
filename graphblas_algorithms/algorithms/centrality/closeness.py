@@ -70,7 +70,7 @@ def lengths_into(G, nodes=None):
             reached(monoid.plus) << D.reduce_columnwise(agg.count)
     else:
         # One walk from each node against the edges, rather than one from every node.
-        for ids, D in distance_batches(reverse(G), nodes, dtype=float):
+        for ids, D in distance_batches(reverse(G), G.list_to_ids(nodes), dtype=float):
             totals[ids] << D.reduce_rowwise(monoid.plus)
             reached[ids] << D.reduce_rowwise(agg.count)
     return totals, reached

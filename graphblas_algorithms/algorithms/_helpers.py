@@ -12,10 +12,7 @@ from graphblas_algorithms.classes._labels import check_pairs, has_label
 from graphblas_algorithms.classes._properties import as_sparse, check_real, new_sparse  # noqa: F401
 from graphblas_algorithms.classes._values import drop_unrequested_values
 
-_ADVICE = (
-    "which 64-bit integers cannot hold; NetworkX computes with Python integers. Convert the "
-    "weights to float, or call with backend='networkx'."
-)
+_ADVICE = "which 64-bit integers cannot hold. Convert the weights to float."
 
 
 def as_graph(G, *, weighted=True):
@@ -85,7 +82,7 @@ def checked_sum_type(G, kind, *, count=1):
         if heaviest >= 2**62:
             raise OverflowError(
                 f"integer edge weights up to {heaviest} could differ by, or add up to, 2**63 or "
-                "more, which 64-bit integers cannot hold. Convert the weights to float."
+                f"more, {_ADVICE}"
             )
     else:
         least, greatest = G.get_properties("min_element+ max_element+")

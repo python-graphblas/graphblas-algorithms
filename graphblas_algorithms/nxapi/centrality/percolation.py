@@ -4,11 +4,12 @@ from graphblas import Vector
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .betweenness import _answer
+from .._utils import networkx_errors
 
 __all__ = ["percolation_centrality"]
 
 
+@networkx_errors()
 def percolation_centrality(
     G, attribute="percolation", states=None, weight=None, *, chunksize="256 MiB"
 ):
@@ -27,8 +28,7 @@ def percolation_centrality(
             "percolation centrality is undefined for 2 nodes, and for a node if the states of all "
             "the others add up to 0"
         )
-    result = _answer(
-        algorithms.betweenness_centrality,
+    result = algorithms.betweenness_centrality(
         G,
         weighted=weight is not None,
         source_values=Vector.from_dense(values),
