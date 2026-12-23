@@ -197,6 +197,14 @@ def test_negative_edge_cycle_answers_without_adding_when_no_weight_is_negative()
     assert nx.negative_edge_cycle(G, backend="graphblas") is False
 
 
+@pytest.mark.parametrize("cutoff", [None, 2**62 - 1, 2**63])
+def test_the_lengths_of_a_path_of_equal_weights(cutoff):
+    """They are multiples of one Python integer."""
+    G = path(4, [2**62])
+    want = nx.dijkstra_predecessor_and_distance(G, 0, cutoff)
+    assert nx.dijkstra_predecessor_and_distance(G, 0, cutoff, backend="graphblas") == want
+
+
 @pytest.mark.parametrize("weights", [[2**61, 2**61 + 1], [2**62], [-3, 2**62]])
 def test_floyd_warshall_numpy_adds_in_floats_as_networkx_does(weights):
     """NetworkX's array is floats, so nothing raises."""

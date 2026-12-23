@@ -1,7 +1,12 @@
 """The group centralities against NetworkX: unweighted."""
 
+import inspect
+
 import networkx as nx
 import pytest
+
+from graphblas_algorithms import nxapi
+from graphblas_algorithms.classes.digraph import to_graph
 
 from .test_betweenness import GRAPHS
 
@@ -29,9 +34,9 @@ def outcome(func, *args, **kwargs):
     return type(value), value
 
 
-def check(name, G, S):
+def check(name, G, S, **options):
     func = getattr(nx, name)
-    assert outcome(func, G, S, backend="graphblas") == outcome(func, G, S)
+    assert outcome(func, G, S, **options, backend="graphblas") == outcome(func, G, S, **options)
 
 
 # The in and out forms on directed graphs only: NetworkX refuses the rest before dispatching.
@@ -91,6 +96,35 @@ def test_closeness_with_a_negative_cycle():
     assert expected[0] is ValueError
     ours = outcome(nx.group_closeness_centrality, G, [0], weight="weight", backend="graphblas")
     assert ours == expected
+
+
+HAS_WF_IMPROVED = "wf_improved" in inspect.signature(nx.group_closeness_centrality).parameters
+
+
+@pytest.mark.skipif(not HAS_WF_IMPROVED, reason="NetworkX 3.7 has no `wf_improved`")
+@pytest.mark.parametrize("weight", [None, "weight"])
+@pytest.mark.parametrize("graph", sorted(GRAPHS))
+def test_closeness_without_wf_improved(graph, weight):
+    G = GRAPHS[graph]()
+    for S in [[], ["absent"], *groups(G).values()]:
+        check("group_closeness_centrality", G, S, weight=weight, wf_improved=False)
+
+
+def test_closeness_as_a_newer_networkx_asks_for_it():
+    """With `wf_improved`, also where the installed NetworkX does not have it."""
+    G = to_graph(nx.DiGraph([(3, 0), (0, 1), (1, 2)]))
+    closeness = nxapi.group_closeness_centrality
+    assert closeness(G, [0], wf_improved=True) == pytest.approx(1 / 3)
+    assert closeness(G, [0], wf_improved=False) == 1
+    assert closeness(G, [], wf_improved=True) == 0.0
+    with pytest.raises(nx.NodeNotFound, match=r"The node\(s\) \{9\} are in S but not in G\."):
+        closeness(G, [0, 9], wf_improved=True)
+    # And as NetworkX 3.7 does
+    assert closeness(G, [0]) == 3
+    with pytest.raises(ValueError, match="sources must not be empty"):
+        closeness(G, [])
+    with pytest.raises(nx.NodeNotFound, match="Node 9 not found in graph"):
+        closeness(G, [0, 9])
 
 
 def test_closeness_on_a_larger_graph():

@@ -22,8 +22,13 @@ from graphblas_algorithms.classes._values import drop_unrequested_values
 from graphblas_algorithms.interface import _READ_LESS, Dispatcher
 from graphblas_algorithms.nxapi.cluster import average_clustering as nxapi_average_clustering
 from graphblas_algorithms.nxapi.link_analysis import pagerank as nxapi_pagerank
-from graphblas_algorithms.tests._approx import approx
-from graphblas_algorithms.tests._dispatched import CALLS, call_args, dispatcher_functions
+from graphblas_algorithms.tests._approx import approx, outcome
+from graphblas_algorithms.tests._dispatched import (
+    CALLS,
+    call_args,
+    dispatcher_functions,
+    make_graph,
+)
 
 # `edge_boundary` says "no edge data" with `data`, not with `weight`.
 _NO_DATA_ARGS = {"edge_boundary": ([0, 1], [2, 3], False)}
@@ -200,6 +205,78 @@ def test_a_call_naming_weight_reads_no_values_from_a_graph_converted_for_another
     nx.ego_graph(G, 0, backend="graphblas")  # caches a conversion that keeps `cost`
     got = _comparable(_registered(name)(G, backend="graphblas"))
     assert got == approx(expected, rel=1e-8)
+
+
+# `descendants_at_distance` takes a number, and the others leave weighted graphs to NetworkX.
+_READ_NO_ATTRIBUTE = {
+    "descendants_at_distance",
+    "global_reaching_centrality",
+    "local_reaching_centrality",
+    "newman_betweenness_centrality",
+}
+_NAMES_AN_ATTRIBUTE = [
+    (name, parameter)
+    for name in sorted(dispatcher_functions())
+    for parameter in inspect.signature(_registered(name).orig_func).parameters
+    if parameter in {"weight", "distance", "capacity"} and name not in _READ_NO_ATTRIBUTE
+]
+_GIVEN_TOO = {
+    "eigenvector_centrality": {"max_iter": 1000},
+    "katz_centrality": {"alpha": 0.001},
+    "number_of_spanning_trees": {"root": 0},
+}
+
+
+# On the graphs of `CALLS` the answers of these are the same for all positive weights
+_ON_A_RING = {"fast_label_propagation_communities", "local_bridges"}
+_ON_NEGATIVE_WEIGHTS = {"is_negatively_weighted", "negative_edge_cycle"}
+
+
+def _without_the_name(answer):
+    """Some answers have edges with their data, and so with the name of the attribute."""
+    if isinstance(answer, dict):
+        return {
+            "cost" if key == "weight" else key: _without_the_name(val)
+            for key, val in answer.items()
+        }
+    if isinstance(answer, list | tuple):
+        return type(answer)(map(_without_the_name, answer))
+    return answer
+
+
+def _told_to_read(attribute, name, parameter, cls, *, has):
+    """What `name` says of a `cls` if `parameter` names `attribute`, and the edges have `has`."""
+    G, args = call_args(*CALLS[name])
+    if name in _ON_A_RING:
+        G = nx.cycle_graph(9)
+    parameters = list(inspect.signature(_registered(name).orig_func).parameters)
+    args = [G, *args[: parameters.index(parameter) - 1]]  # a few of `CALLS` give it by position
+    sign = -1 if name in _ON_NEGATIVE_WEIGHTS else 1
+    for k, H in enumerate(args):
+        if isinstance(H, nx.Graph):
+            args[k] = H = cls(H)
+            H.add_edges_from([(min(H), node) for node in list(nx.isolates(H))])
+            for i, (*_, data) in enumerate(H.edges(data=True)):
+                data.clear()
+                data[has] = sign * 2.0 ** ((2 * i + 2) % 7)
+    kwargs = {parameter: attribute} | _GIVEN_TOO.get(name, {})
+    if "seed" in parameters:
+        kwargs["seed"] = random.Random(0)
+    return _without_the_name(_comparable(_registered(name)(*args, **kwargs, backend="graphblas")))
+
+
+@pytest.mark.parametrize(("name", "parameter"), _NAMES_AN_ATTRIBUTE)
+def test_a_call_reads_the_attribute_it_names(name, parameter):
+    """The same numbers give the same answer, called `weight` or not, and another if not read."""
+    for cls in (nx.Graph, nx.DiGraph):
+        try:
+            expected = _told_to_read("weight", name, parameter, cls, has="weight")
+        except (NotImplementedError, nx.NetworkXNotImplemented, nx.NetworkXError):
+            assert cls is not type(make_graph(CALLS[name][0]))  # it may refuse the other kind
+            continue
+        assert _told_to_read("cost", name, parameter, cls, has="cost") == approx(expected)
+        unread = outcome(_told_to_read, "absent", name, parameter, cls, has="cost")
+        assert unread != approx(expected)
 
 
 @pytest.mark.parametrize(

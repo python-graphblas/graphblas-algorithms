@@ -59,7 +59,8 @@ def distance_from(G, sources, *, weighted=True, cutoff=None):
 
     Notes
     -----
-    An edge whose weight is NaN is not used. `nearest_source` also says which source is nearest.
+    An edge whose weight is NaN is not used. A path with an edge of inf is inf long, also if another
+    is -inf. `nearest_source` also says which source is nearest.
 
     Examples
     --------

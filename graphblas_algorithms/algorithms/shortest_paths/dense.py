@@ -4,7 +4,7 @@ import numpy as np
 from graphblas import Matrix
 
 from .._helpers import as_graph
-from ._lengths import equal_weight
+from ._lengths import without_nan
 from ._parents import find_parents
 from .distances_alg import distances
 
@@ -32,10 +32,10 @@ def floyd_warshall_predecessor_and_distance(G, *, weighted=True):
     G = as_graph(G)
     D = distances(G, weighted=weighted)
     n = D.nrows
-    rows, cols, weights = G.get_property("offdiag").to_coo()
-    is_counted = not weighted or equal_weight(G) is not None
-    if not is_counted:
-        weights = weights.astype(D.dtype.np_type)
+    H = without_nan(as_graph(G, weighted=weighted))
+    rows, cols, weights = H.get_property("offdiag").to_coo()
+    # NumPy looks up faster by int64 than by uint64
+    edges = rows.astype(np.int64), cols.astype(np.int64), weights.astype(D.dtype.np_type)
 
     P = np.empty((n, n), int)
     for u in range(n):
@@ -44,7 +44,7 @@ def floyd_warshall_predecessor_and_distance(G, *, weighted=True):
         d[ids] = lengths
         reached = np.zeros(n, bool)
         reached[ids] = True
-        P[u] = find_parents((rows, cols, weights), d, reached, np.array([u]), is_counted=is_counted)
+        P[u] = find_parents(edges, d, reached, np.array([u]))
         P[u, u] = -1
     loops = G.get_property("diag").to_coo(values=False)[0]
     P[loops, loops] = loops

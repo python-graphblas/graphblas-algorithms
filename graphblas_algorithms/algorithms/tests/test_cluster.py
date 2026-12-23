@@ -1,9 +1,11 @@
 import graphblas as gb
 import networkx as nx
+import numpy as np
 import pytest
 
 import graphblas_algorithms as ga
 from graphblas_algorithms import Graph
+from graphblas_algorithms.algorithms import cluster
 
 
 @pytest.mark.parametrize("has_self_loops", [False, True])
@@ -50,11 +52,97 @@ def test_one_name_takes_both_kinds_of_graph(directed, weight):
     assert ga.transitivity(H) == pytest.approx(nx.transitivity(G))
 
 
+def _with_a_hub(directed):
+    """A graph of 4,000 nodes with self-loops, negative weights, and edges to node 0 from many."""
+    rng = np.random.default_rng(0)
+    u, v = rng.integers(0, 4000, (2, 24_000))
+    u[:400], v[:50] = 0, u[:50]
+    v[400:1200] = rng.integers(0, 60, 800)
+    v[1200:1600] = u[1200:1600]
+    # Neighbors of node 0 in a row, each with an edge to the next
+    u[1600:1800], v[1600:1800] = 0, np.arange(200)
+    u[1800:2000], v[1800:2000] = np.arange(200), np.arange(1, 201)
+    weights = rng.choice([-1, 0.5, 2, 3.5], 24_000)
+    cls = ga.DiGraph if directed else ga.Graph
+    return cls.from_coo(u, v, weights, n=4000, dup_op=gb.binary.first)
+
+
+@pytest.mark.parametrize("weight", [None, "weight"])
+@pytest.mark.parametrize("directed", [False, True])
+def test_a_few_nodes_are_looked_at_by_themselves(directed, weight):
+    G = _with_a_hub(directed)
+    H = G.to_networkx()
+    v = gb.Vector.from_coo([0, 3, 7, 3999], [True, True, False, True], size=4000)
+    others = gb.Vector.from_coo(np.arange(4, 4000), True, size=4000)
+    for mask, nodes in [
+        (v.S, [0, 3, 7, 3999]),
+        (v.V, [0, 3, 3999]),
+        (v, [0, 3, 3999]),
+        ((gb.Vector.from_coo(np.arange(4000), np.arange(4000)) < 3).new().V, [0, 1, 2]),
+        (~others.S, [0, 1, 2, 3]),
+    ]:
+        assert set(cluster._few(G, mask).to_coo(values=False)[0]) == set(nodes)
+        expected = nx.clustering(H, nodes, weight=weight, backend="networkx")
+        got = ga.clustering(G, weighted=weight is not None, mask=mask)
+        assert got.dtype == "FP64"
+        assert got.to_dict() == pytest.approx({i: x for i, x in expected.items() if x != 0})
+        if not directed:
+            triangles = ga.triangles(G, weighted=weight is not None, mask=mask)
+            every = ga.triangles(G, weighted=weight is not None)
+            assert triangles.isclose(every.dup(mask=gb.Vector.from_coo(nodes, 1, size=4000).S))
+    for node in [0, 3]:
+        got = ga.single_clustering(G, node, weighted=weight is not None)
+        assert got == pytest.approx(expected[node])
+
+
+@pytest.mark.parametrize("dtype", ["FP32", "UINT64", "FC64", "S2"])
+@pytest.mark.parametrize("directed", [False, True])
+def test_a_few_nodes_with_weights_of_any_type(directed, dtype):
+    G = _with_a_hub(directed)
+    rows, cols, _ = G.matrix.to_coo(values=False)
+    values = np.full(rows.size, "ab") if dtype == "S2" else rows % 5 + cols % 5 + 1
+    options = {} if dtype == "S2" else {"dtype": dtype}
+    H = type(G)(gb.Matrix.from_coo(rows, cols, values, nrows=4000, ncols=4000, **options))
+    mask = gb.Vector.from_coo([0, 3], True, size=4000).S
+    assert cluster._few(H, mask).nvals == 2
+    assert ga.clustering(H, mask=mask).isequal(ga.clustering(G, mask=mask), check_dtype=True)
+    func = ga.clustering if directed else ga.triangles
+    if dtype == "FC64":
+        with pytest.raises(TypeError, match="must be real numbers"):
+            func(H, weighted=True, mask=mask)
+    elif dtype != "S2":
+        few, every = (func(H, weighted=True, mask=m) for m in [mask, None])
+        assert few.isclose(every.dup(mask=mask), rel_tol=1e-5, check_dtype=True)
+
+
+@pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
+def test_all_nodes_are_looked_at_if_a_few_have_many_edges(cls):
+    hub = cls.from_coo(np.zeros(30_000, int), np.arange(1, 30_001))
+    leaves = gb.Vector.from_coo(np.arange(1, 2500), True, size=30_001)
+    assert cluster._few(hub, leaves.S).nvals == 2499
+    assert cluster._few(hub, ~leaves.S) is None
+    assert cluster._few(hub, gb.Vector.from_coo([0], True, size=30_001).S) is None
+    small = cls.from_coo(np.arange(99), np.arange(1, 100))
+    assert cluster._few(small, gb.Vector.from_coo([0], True, size=100).S) is None
+
+
+@pytest.mark.parametrize("func", [ga.triangles, ga.clustering, ga.generalized_degree])
+def test_what_is_no_mask_is_refused(func):
+    G = _with_a_hub(directed=False)
+    v = gb.Vector.from_coo([1, 2], [True, False], size=4000)
+    assert func(G, mask=v).isequal(func(G, mask=v.V))
+    with pytest.raises(TypeError, match="Invalid mask"):
+        func(G, mask=[1, 2])
+    with pytest.raises(TypeError, match="Mask must be boolean"):
+        func(G, mask=v.dup(int))
+
+
 def test_a_graph_with_no_nodes():
     G = Graph(gb.Matrix(bool, 0, 0))
     assert ga.triangles(G).size == ga.clustering(G).size == 0
     assert ga.total_triangles(G) == ga.transitivity(G) == 0
     assert ga.generalized_degree(G).shape == (0, 0)
+    assert ga.triangles(Graph(gb.Matrix("UINT8", 3, 3)), weighted=True).dtype == "FP64"
     with pytest.raises(ZeroDivisionError):
         ga.average_clustering(G)
 

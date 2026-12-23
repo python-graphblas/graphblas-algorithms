@@ -1,3 +1,6 @@
+import functools
+
+import networkx as nx
 import numpy as np
 from graphblas import monoid
 
@@ -13,9 +16,23 @@ from ..shortest_paths.weighted import _check_sources
 __all__ = ["steiner_tree"]
 
 
+@functools.cache
+def _refuses_one_terminal():
+    """Whether the installed NetworkX does; 3.7 returns an empty graph."""
+    try:
+        nx.approximation.steiner_tree(nx.path_graph(2), [0], backend="networkx")
+    except ValueError:
+        return True
+    return False
+
+
 def steiner_tree(G, terminal_nodes, weight="weight", method=None):
     if method not in {None, "mehlhorn", "kou"}:
         raise ValueError(f"{method} is not a valid choice for an algorithm.")
+    if _refuses_one_terminal() and len(terminal_nodes) < 2:
+        raise ValueError(
+            "The steiner tree problem with fewer than 2 terminal nodes is not well defined"
+        )
     G = to_undirected_graph(G, weight=PRESERVE)
     H = to_undirected_graph(G, weight=weight)
     terminals = _check_sources(H, terminal_nodes)

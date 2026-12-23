@@ -3,7 +3,9 @@
 from numbers import Integral
 
 import numpy as np
-from graphblas import Matrix, binary
+from graphblas import Matrix, binary, monoid
+
+import graphblas_algorithms as ga
 
 from ._labels import (
     check_not_masked,
@@ -105,14 +107,22 @@ def _edges_to_matrix(source, target, values, n, dup_op):
         values = np.full(source.shape, values)  # to combine, such as to count equal edges
     if values.shape != source.shape:
         raise ValueError(f"There are {len(values)} values for {len(source)} edges")
-    if (
-        getattr(dup_op, "name", dup_op) in {"plus", "times"}
-        and values.dtype.kind in "biu"
-        and values.dtype != np.uint64
-    ):
-        values = values.astype(np.int64)  # as bools, True and True add up to True
+    if isinstance(dup_op, str):
+        dup_op = binary.from_string(dup_op)  # "+" is plus
+    op = getattr(dup_op, "parent", dup_op)  # of one with a type
+    if op in (monoid.plus, monoid.times):
+        op = op.binaryop
+    can_wrap = op in (binary.plus, binary.times) and values.dtype.kind in "biu"
+    if can_wrap:  # in 64 bits, and not in 8, or as bools, where True and True add up to True
+        dup_op = op
+        if values.dtype != np.uint64:
+            values = values.astype(np.int64)
     A = build(values, binary.any if dup_op is None else dup_op)
-    if dup_op is not None or A.nvals == source.size:
+    if A.nvals == source.size:
+        return A
+    if dup_op is not None:
+        if can_wrap:
+            _check_not_wrapped(A, values, dup_op, build)
         return A
     # An edge is given more than once: harmless if its values agree, so that the least is the
     # greatest. Both skip a NaN, so which values are NaN is compared apart.
@@ -126,6 +136,22 @@ def _edges_to_matrix(source, target, values, n, dup_op):
                 f"An edge is given more than once with different values. Pass {TWO_WEIGHTS}"
             )
     return A
+
+
+def _check_not_wrapped(A, values, dup_op, build):
+    """Raise OverflowError if a sum or product of the integers `values` does not fit in `A`."""
+    if dup_op is binary.plus and values.size * max(-int(values.min()), int(values.max())) < 2**62:
+        return
+    floats = build(values.astype(float), dup_op)
+    found, about = (X.to_coo(rows=False, columns=False, sort=True)[2] for X in (A, floats))
+    # A number that wrapped is off by a multiple of 2**64, and the others by the rounding of floats
+    wrapped = np.abs(found - about) > 2**62
+    if wrapped.any():
+        verb = "add up" if dup_op is binary.plus else "multiply"
+        raise OverflowError(
+            f"An edge is given more than once, and its values {verb} to about "
+            f"{about[wrapped][0]:.4g}, {ga.algorithms._helpers._ADVICE}"
+        )
 
 
 def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op=None, **kwargs):
@@ -147,7 +173,8 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
         (u, v) and (v, u) are the same edge. By default it is an error if they differ.
         `graphblas.binary.min` keeps the smallest, as for lengths, and `graphblas.binary.plus`
         adds them up, as for amounts. With `values=1`, the latter counts how often each edge is
-        given, and with bools how often it is given as True.
+        given, and with bools how often it is given as True. If integers add up to more than 64
+        bits hold, it raises OverflowError.
     **kwargs
         As for the class: `key_to_id`, `weight` and graph attributes.
     """

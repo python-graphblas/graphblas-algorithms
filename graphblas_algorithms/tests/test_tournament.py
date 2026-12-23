@@ -39,6 +39,26 @@ def test_tournament_matrix_of_weights_too_large(weight, dtype):
     assert Dispatcher.tournament_matrix(H)[1, 0] == 1 - 2**62
 
 
+@pytest.mark.parametrize(
+    ("edges", "expected"),
+    [
+        ([], True),
+        ([(0, 1), (1, 2), (2, 0)], True),
+        ([(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)], True),
+        ([(0, 1), (1, 2)], False),
+        ([(0, 1), (1, 0), (1, 2), (2, 0)], False),
+        # As many edges as a tournament has
+        ([(0, 1), (1, 0), (1, 2)], False),
+        ([(0, 0), (0, 1), (1, 2)], False),
+    ],
+    ids=["null", "cycle", "in order", "too few", "too many", "one pair twice", "a self-loop"],
+)
+def test_is_tournament(edges, expected):
+    G = nx.DiGraph(edges)
+    assert nx.is_tournament(G) is expected
+    assert nx.is_tournament(G, backend="graphblas") is expected
+
+
 def test_score_sequence():
     G = DiGraph.from_coo([0, 1, 2, 0, 1, 2], [1, 2, 0, 3, 3, 3])  # all three win against node 3
     scores = score_sequence(G)

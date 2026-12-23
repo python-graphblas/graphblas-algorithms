@@ -71,7 +71,7 @@ def test_against_networkx(directed, kind, seed):
         check(getattr(nxapi, name)(native, weight="cost", chunksize=4, **options), want)
     for group in ([0], [0, 5, "apart"]):
         want = nx.group_closeness_centrality(G, group, weight="cost")
-        got = nxapi.group_closeness_centrality(native, group, weight="cost")
+        got = nx.group_closeness_centrality(native, group, weight="cost")
         assert got == pytest.approx(want, rel=1e-12)
 
 
