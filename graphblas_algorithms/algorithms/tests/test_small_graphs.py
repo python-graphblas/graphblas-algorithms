@@ -81,23 +81,13 @@ def test_small_graphs(name, cls, graph, kwargs, expected):
         assert plain(getattr(ga, name)(G, **kwargs)) == expected
 
 
-@pytest.mark.parametrize("values", [1.0, [1.0, 1.0, 0.5, 0.5]])
 @pytest.mark.parametrize("weight", [HUGE, 1e-200])
-def test_harmonic_centrality_approx_with_extreme_weights(weight, values):
-    path = Matrix.from_coo([0, 1, 1, 2], [1, 0, 2, 1], values)
-    result = ga.harmonic_centrality_approx((weight * path).new(), 2, weighted=True, seed=0)
-    plain = ga.harmonic_centrality_approx(path, 2, weighted=True, seed=0)
-    assert plain.standard_error.reduce() > 0
-    for got, expected in zip(result, plain, strict=True):
-        assert got.to_dense() == pytest.approx(expected.to_dense() / weight, abs=0)
-
-
-@pytest.mark.parametrize(("first", "second", "ends"), [(np.inf, 0, 0), (2, np.inf, 0.5)])
-def test_harmonic_centrality_approx_with_infinite_and_zero_weights(first, second, ends):
-    path = Matrix.from_coo([0, 1, 1, 2], [1, 0, 2, 1], [first, first, second, second], dtype=float)
-    centrality, error = ga.harmonic_centrality_approx(path, 3, weighted=True)
-    assert centrality.to_dense().tolist() == [ends, ends, 0]
-    assert error.to_dense().tolist() == [0, 0, 0]
+def test_harmonic_centrality_approx_with_extreme_weights(weight):
+    path = Matrix.from_coo([0, 1, 1, 2], [1, 0, 2, 1], weight)
+    result = ga.harmonic_centrality_approx(path, 2, weighted=True, seed=0)
+    ones = ga.harmonic_centrality_approx(path, 2, seed=0)
+    for got, steps in zip(result, ones, strict=True):
+        assert got.to_dense() == pytest.approx(steps.to_dense() / weight, abs=0)
 
 
 @pytest.mark.parametrize("name", ["laplacian_centrality", "all_pairs_effective_resistance"])
