@@ -36,10 +36,21 @@ def _unweighted(bound):
 
 
 def _small(bound):
-    # About where converting costs what NetworkX's loops do: random graphs of mean degree 4
-    if len(bound["G"]) * len(bound["H"]) < 100:
+    # On random small graphs this loses 1 to 19 us a call, and `len(G) * len(H) < 100` 28 to 157
+    G, H = bound["G"], bound["H"]
+    if len(G) * len(H) >= 300:  # NetworkX takes a while to count the edges of a large graph
+        return None
+    if (len(G) + G.number_of_edges()) * (len(H) + H.number_of_edges()) < 300:
         return "NetworkX builds a small product sooner than the graphs are converted"
     return None
+
+
+def _small_lexicographic(bound):
+    G, H = bound["G"], bound["H"]
+    # An edge of G joins each node of one copy of H to each of another, though H may have no edges
+    if len(G) * len(H) < 300 <= G.number_of_edges() * len(H) ** 2:
+        return None
+    return _small(bound)
 
 
 def _few_nodes(bound):
@@ -57,7 +68,7 @@ def cartesian_product(G, H):
     return algorithms.cartesian_product(G, H)
 
 
-@should_run(_small)
+@should_run(_small_lexicographic)
 @can_run(_without_nx_data)
 @networkx_error()
 def lexicographic_product(G, H):

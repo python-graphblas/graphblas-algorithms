@@ -89,7 +89,7 @@ def harmonic_centrality_approx(G, k=256, *, weighted=False, seed=None):
     k = index(k)
     if k < 2:
         raise ValueError(f"k must be at least 2; got {k}")
-    G = as_graph(G, values=weighted)
+    G = as_graph(G)
     if weighted:
         check_real(G._A, "The edge weights")
     n = len(G)

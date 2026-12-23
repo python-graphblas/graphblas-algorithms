@@ -77,7 +77,7 @@ def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
         BT = B.T.new()
         key_to_id = IdLabels(B.nrows)
     else:
-        G = as_graph(G, values=method == "cosine")
+        G = as_graph(G)
         B = G._A
         BT = G.get_property("AT")
         key_to_id = G._key_to_id
@@ -129,7 +129,7 @@ def project(G, nodes, method=None):
         raise ValueError(
             f"method must be shared, jaccard, overlap, collaboration or None; got {method!r}"
         )
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     ids, first = np.unique(G.list_to_ids(nodes), return_index=True)
     return project_ids(G, ids[np.argsort(first)], method)
 

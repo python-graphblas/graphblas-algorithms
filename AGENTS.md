@@ -105,8 +105,9 @@ in a new one that `algorithms/__init__.py` star-imports. `component_labels` is a
 `algorithms/components/labels.py` and `algorithms/tests/test_component_labels.py`.
 
 - Start with `G = as_graph(G)` from `algorithms/_helpers.py`, which also accepts a plain Matrix, as a
-  directed graph. If only undirected graphs have an answer, use `as_undirected_graph`. Pass
-  `values=False` if you never read the weights. Where complex weights have no meaning, call `check_real`.
+  directed graph. If only undirected graphs have an answer, use `as_undirected_graph`. Where complex
+  weights have no meaning, call `check_real`. If a wrong type of an argument fails deep inside, call
+  `check_type`.
 - Arguments that name nodes take labels: `G.list_to_ids(nodes)` gives their rows. A value per node is a
   Vector. A set of nodes is a Vector too: pass it through `as_set` from `_helpers.py`, so that `False` in
   a BOOL Vector means not in the set.
@@ -167,8 +168,8 @@ nx.pagerank(cls.from_networkx(G, weight="weight"))
   `NotImplementedError`. Decline only what the backend cannot compute, with the `@can_run(...)` hook
   from `nxapi/_utils.py` (`nxapi/cluster.py` has examples).
 - A correct function that is slower than NetworkX on some graphs is still welcome. Say which graphs.
-  Speed is never a reason for `can_run` to decline. If NetworkX usually has the answer before the
-  graph could be converted, say so with `@should_run(...)`, which backend graphs skip.
+  Speed is never a reason for `can_run` to decline. If NetworkX never takes much longer than it takes
+  to convert the graph, say so with `@should_run(...)`, which backend graphs skip.
 - Leave conversion from NetworkX out of benchmarks. Results may be lazy, so time reading them too,
   for example with `dict(result)`.
 

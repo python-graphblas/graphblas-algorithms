@@ -61,7 +61,7 @@ def all_simple_paths(G, source, targets, *, cutoff=None):
     cutoff : number, optional
         The most edges a path may have.
     """
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     n = len(G)
     source = G._key_to_id[source]
     targets = set(G.list_to_ids(targets).tolist())
