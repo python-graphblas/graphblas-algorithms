@@ -68,34 +68,29 @@ def checked_sum_type(G, kind, *, count=1):
         check_real(A, "The edge weights")
     if A.dtype.np_type.kind not in "biu":
         return A.dtype if kind == "pair" else float_type(A)
-    if kind == "path":
-        least, greatest = G.get_properties("min_element- max_element-")
-        heaviest = max(-least.get(0), greatest.get(0))
-        if A.nrows * heaviest >= 2**62:
+    # No shortest path has a self-loop
+    names = "min_element- max_element-" if kind == "path" else "min_element+ max_element+"
+    least, greatest = G.get_properties(names)
+    heaviest = max(-least.get(0), greatest.get(0))
+    if kind == "path" and A.nrows * heaviest >= 2**62:
+        raise OverflowError(
+            f"integer edge weights up to {heaviest} on {A.nrows} nodes could make a path length "
+            f"reach 2**63, {_ADVICE}"
+        )
+    if kind == "pair" and heaviest >= 2**62:
+        raise OverflowError(
+            f"integer edge weights up to {heaviest} could differ by, or add up to, 2**63 or more, "
+            f"{_ADVICE}"
+        )
+    # The cheap bound first: the absolute sum is needed only when it fails.
+    if kind == "sum" and A.nvals * heaviest * count >= 2**63:
+        total = G._cacheit("abs_sum+", _abs_sum, A)
+        if total * count >= 2**63:
+            times = f", counted up to {count} times," if count > 1 else ""
             raise OverflowError(
-                f"integer edge weights up to {heaviest} on {A.nrows} nodes could make a path "
-                f"length reach 2**63, {_ADVICE}"
+                f"integer edge weights whose absolute values sum to {total:.4g}{times} could make "
+                f"a sum of them reach 2**63, {_ADVICE}"
             )
-    elif kind == "pair":
-        least, greatest = G.get_properties("min_element+ max_element+")
-        heaviest = max(-least.get(0), greatest.get(0))
-        if heaviest >= 2**62:
-            raise OverflowError(
-                f"integer edge weights up to {heaviest} could differ by, or add up to, 2**63 or "
-                f"more, {_ADVICE}"
-            )
-    else:
-        least, greatest = G.get_properties("min_element+ max_element+")
-        heaviest = max(-least.get(0), greatest.get(0))
-        # The cheap bound first: the absolute sum is needed only when it fails.
-        if A.nvals * heaviest * count >= 2**63:
-            total = G._cacheit("abs_sum+", _abs_sum, A)
-            if total * count >= 2**63:
-                times = f", counted up to {count} times," if count > 1 else ""
-                raise OverflowError(
-                    f"integer edge weights whose absolute values sum to {total:.4g}{times} "
-                    f"could make a sum of them reach 2**63, {_ADVICE}"
-                )
     return dtypes.INT64
 
 
