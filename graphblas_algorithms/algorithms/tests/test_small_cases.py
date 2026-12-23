@@ -39,6 +39,10 @@ def test_is_simple_path_of_fewer_than_two_nodes(nodes, expected):
     assert ga.is_simple_path(PATH, nodes) is expected
 
 
+def test_a_label_that_cannot_be_a_node_is_on_no_path():
+    assert not ga.is_simple_path(PATH, [0, [1]])
+
+
 def test_google_matrix_needs_a_personalization_that_does_not_sum_to_zero():
     with pytest.raises(ZeroDivisionError):
         ga.google_matrix(PATH, personalization=Vector.from_coo([0], [0.0], size=3))

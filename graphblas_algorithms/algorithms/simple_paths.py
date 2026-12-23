@@ -24,7 +24,10 @@ def is_simple_path(G, nodes):
     if len(nodes) <= 1:
         return len(nodes) == 1 and nodes[0] in G
     key_to_id = G._key_to_id
-    ids = [key_to_id[node] for node in nodes if node in key_to_id]
+    try:  # `node in G` for each would take about twice as long
+        ids = [key_to_id[node] for node in nodes if node in key_to_id]
+    except TypeError:  # unhashable, so not a node
+        return False
     if len(set(ids)) < len(nodes):  # a node twice, or one that is not in the graph
         return False
     steps = Matrix.from_coo(ids[:-1], ids[1:], True, nrows=len(G), ncols=len(G))
