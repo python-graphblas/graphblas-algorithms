@@ -125,6 +125,9 @@ What a missing weight does depends on what a function does with weights:
 | add up weights, such as `nx.cut_size` and `nx.volume`                                                                       | NaN, and infinity for infinity, or NaN in a ratio of them   | The same                                        |
 | count trees: `nx.number_of_spanning_trees`                                                                                  | `ValueError`, and for infinity too                          | NaN, infinity or even 0                         |
 
+Where NetworkX's functions raise `PowerIterationFailedConvergence`, the library's, such as `ga.pagerank`, raise
+`ga.exceptions.ConvergenceFailure`, and one does not catch the other.
+
 For the first kind, two parts that only such an edge joins are not connected:
 
 ```pycon

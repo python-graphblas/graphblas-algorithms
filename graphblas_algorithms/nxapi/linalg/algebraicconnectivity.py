@@ -8,8 +8,7 @@ from graphblas_algorithms.algorithms.exceptions import (
     NoPath,
     PointlessConcept,
 )
-from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_graph, to_undirected_graph
 
 from .._utils import draw_seed
 from ..exception import ExceededMaxIterations, NetworkXError

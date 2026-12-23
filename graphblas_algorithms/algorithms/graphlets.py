@@ -3,7 +3,7 @@ from graphblas import Matrix, Vector, agg, binary, monoid, select, unary
 from graphblas.semiring import plus_first, plus_pair, plus_second, plus_times
 
 from ._chunks import split_by_cost
-from ._helpers import as_undirected_graph, axb_options
+from ._helpers import as_sparse, as_undirected_graph, axb_options, new_sparse
 from .cluster import edge_triangles
 
 __all__ = ["graphlet_counts"]
@@ -79,8 +79,8 @@ def graphlet_counts(G):
 
     That compares every two nodes. In a large graph, pass the rows of a few as `nodes`.
 
-    A graph of millions of edges takes seconds, but a dense one is slow: 150 s for a complete graph
-    of 2,000 nodes.
+    A graph of millions of edges takes seconds, but a dense one is slow: a minute or two for a
+    complete graph of 2,000 nodes.
 
     Columns 1 to 15 are the graphlet degrees of a node, in the order of the reference. This gives
     them as the orbits 0 to 14, in the order of ORCA and most of the literature:
@@ -176,6 +176,7 @@ def _squares(A):
     lesser degree. That of `A @ A` is the sum of the squares of the degrees.
     """
     A, order = _by_degree(A)
+    A = as_sparse(A)  # only here: `_cliques` is faster with a bitmap
     count = np.zeros(A.nrows, np.uint64)
     L = select.tril(A).new()
     for start, stop in split_by_cost(_times(L, _row_sums(A)), _PAIRS_PER_CHUNK):
@@ -203,7 +204,7 @@ def _cliques(A):
     for start, stop in split_by_cost(sizes[u] + sizes[v], _PAIRS_PER_CHUNK):
         ends = u[start:stop], v[start:stop]
         # A row for each edge u -> v, and an entry for each w after v that is next to both
-        T = binary.pair[int](U[ends[0], :].new() & U[ends[1], :].new()).new()
+        T = new_sparse(binary.pair[int](U[ends[0], :].new() & U[ends[1], :].new()))
         # For each of those w, how many others in the row are next to it
         cliques = plus_pair(T @ A.T).new(mask=T.S, **axb_options(T.S, "dot"))
         count += _row_sums(cliques.T)

@@ -1,7 +1,7 @@
 from networkx.utils import not_implemented_for
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_undirected_graph
 
 from ._utils import networkx_errors
 from .distance_measures import diameter  # noqa: F401 (NetworkX's module has it too)

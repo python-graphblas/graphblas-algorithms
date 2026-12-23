@@ -1,7 +1,7 @@
 from graphblas import Vector, binary
 
 from .._helpers import as_graph, check_argument, check_real
-from .._iteration import failure, is_answer, is_zero, length, normalize, step_change
+from .._iteration import failure, for_products, is_answer, is_zero, length, normalize, step_change
 from ..exceptions import GraphBlasAlgorithmException
 
 __all__ = ["eigenvector_centrality"]
@@ -74,7 +74,7 @@ def eigenvector_centrality(G, *, weighted=True, max_iter=1000, tol=1e-6, nstart=
 
     # Power iteration
     # `AT @ xprev` is many times faster than `xprev @ A`; see `pagerank`
-    AT = G.get_property("AT")
+    AT = for_products(G.get_property("AT"))
     xprev = Vector(float, N, name="x_prev")
     # A share of the values stays where it is, or they would never settle in a bipartite graph.
     # The product's length nears the greatest eigenvalue, and a share of that size cancels the

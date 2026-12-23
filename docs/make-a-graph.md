@@ -110,8 +110,8 @@ DiGraph with 4 nodes and 4 edges
 ```
 
 `ga.Graph(A)` refuses a matrix that is not symmetric. If yours lists each edge once, `ga.DiGraph(A).to_undirected()`
-makes an undirected graph of it. If it has edges in both directions, that keeps one of the two weights, and
-[`dup_op=gb.binary.plus`](change.md#both-directions-as-one-edge) adds them.
+makes an undirected graph of it. If it has edges in both directions,
+[say what to do with the two weights](change.md#both-directions-as-one-edge).
 
 ## From an `nx.Graph`
 
@@ -148,8 +148,9 @@ ask for a name that the graph does not have, they count edges, without an error.
 Real data makes a wrong graph in a few ways, most of them without an error:
 
 - **Repeated edges.** NetworkX's functions keep the last row. `from_edges` and `from_coo` raise an error if the values
-  differ, unless you say what to do with them, such as `dup_op=gb.binary.plus`. With `values=1` as well, the weight is
-  how many rows there were, such as how many payments.
+  differ, unless you say what to do. `dup_op=gb.binary.min` keeps the smallest, as for lengths and times, and
+  `gb.binary.plus` adds them up, as for amounts. With `values=1` as well, that counts the rows, such as payments. For
+  ratings, keep the last with `df.drop_duplicates(["source", "target"], keep="last")`, or the stars are added up.
 - **Missing weights.** An edge whose weight is NaN is still an edge. Paths
   [avoid it](differences.md#nan-and-infinite-weights), but PageRank fails and sums are NaN. If pandas shows it as
   `<NA>` or `None`, it is an error that names the row, and so is a missing name. With NetworkX's functions, the row is
