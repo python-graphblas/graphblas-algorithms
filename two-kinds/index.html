@@ -1538,32 +1538,32 @@ they have in common; <code>"cosine"</code> compares the amounts as well:</p>
 <p>If nothing is alike, there is no <code>"product"</code> in the result, and this raises <code>KeyError</code>. <code>.get("product")</code> gives
 <code>None</code> instead.</p>
 <p>Buyers are alike in the same way: ask for <code>nodes=[("buyer", 1)]</code>.</p>
-<p>If that takes long in a large table, leave out the products that a large share of the buyers bought, such as more
+<p>For several nodes, row <code>i</code> of the result is for <code>nodes[i]</code>, and its columns are the nodes of <code>G</code>. This makes a
+table of it:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-4-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">ask</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"product"</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="s2">"product"</span><span class="p">,</span> <span class="mi">6</span><span class="p">)]</span>
+</span><span id="__span-4-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">node_similarity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="n">ask</span><span class="p">)</span><span class="o">.</span><span class="n">to_coo</span><span class="p">()</span>
+</span><span id="__span-4-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+</span><span id="__span-4-4"><span class="gp">... </span>    <span class="p">{</span>
+</span><span id="__span-4-5"><span class="gp">... </span>        <span class="s2">"product"</span><span class="p">:</span> <span class="p">[</span><span class="n">ask</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">],</span>
+</span><span id="__span-4-6"><span class="gp">... </span>        <span class="s2">"like"</span><span class="p">:</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">G</span><span class="o">.</span><span class="n">list_to_keys</span><span class="p">(</span><span class="n">cols</span><span class="p">)],</span>
+</span><span id="__span-4-7"><span class="gp">... </span>        <span class="s2">"score"</span><span class="p">:</span> <span class="n">values</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span>
+</span><span id="__span-4-8"><span class="gp">... </span>    <span class="p">}</span>
+</span><span id="__span-4-9"><span class="gp">... </span><span class="p">)</span>
+</span><span id="__span-4-10"><span class="go">   product  like  score</span>
+</span><span id="__span-4-11"><span class="go">0        1     2   0.50</span>
+</span><span id="__span-4-12"><span class="go">1        1     3   0.25</span>
+</span><span id="__span-4-13"><span class="go">2        6     4   0.67</span>
+</span><span id="__span-4-14"><span class="go">3        6     5   0.33</span>
+</span></code></pre></div>
+<p>If this takes long in a large table, leave out the products that a large share of the buyers bought, such as more
 than 5%. They take most of the time and say little about who is alike:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-4-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">how_many</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"product"</span><span class="p">)[</span><span class="s2">"buyer"</span><span class="p">]</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="s2">"nunique"</span><span class="p">)</span>
-</span><span id="__span-4-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">some</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">how_many</span> <span class="o">&lt;=</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="n">df</span><span class="p">[</span><span class="s2">"buyer"</span><span class="p">]</span><span class="o">.</span><span class="n">nunique</span><span class="p">()]</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">how_many</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"product"</span><span class="p">)[</span><span class="s2">"buyer"</span><span class="p">]</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="s2">"nunique"</span><span class="p">)</span>
+</span><span id="__span-5-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">some</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">how_many</span> <span class="o">&lt;=</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="n">df</span><span class="p">[</span><span class="s2">"buyer"</span><span class="p">]</span><span class="o">.</span><span class="n">nunique</span><span class="p">()]</span>
 </span></code></pre></div>
 <p>Make a second graph from these rows, and keep <code>G</code>, or the best sellers are never recommended. A lower limit is
 faster, and finds fewer of those who are alike. In a table of 93,000 users and the machines they log in to,
 comparing 4,000 of the users took 93 seconds, and 1 without the machines that more than 1 in 1,000 users had. For
 products that are alike, the same goes for a buyer who bought nearly everything.</p>
-<p>For several nodes, row <code>i</code> of the result is for <code>nodes[i]</code>, and its columns are the nodes of <code>G</code>. This makes a
-table of it:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">ask</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"product"</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="s2">"product"</span><span class="p">,</span> <span class="mi">6</span><span class="p">)]</span>
-</span><span id="__span-5-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">node_similarity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="n">ask</span><span class="p">)</span><span class="o">.</span><span class="n">to_coo</span><span class="p">()</span>
-</span><span id="__span-5-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
-</span><span id="__span-5-4"><span class="gp">... </span>    <span class="p">{</span>
-</span><span id="__span-5-5"><span class="gp">... </span>        <span class="s2">"product"</span><span class="p">:</span> <span class="p">[</span><span class="n">ask</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">],</span>
-</span><span id="__span-5-6"><span class="gp">... </span>        <span class="s2">"like"</span><span class="p">:</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">G</span><span class="o">.</span><span class="n">list_to_keys</span><span class="p">(</span><span class="n">cols</span><span class="p">)],</span>
-</span><span id="__span-5-7"><span class="gp">... </span>        <span class="s2">"score"</span><span class="p">:</span> <span class="n">values</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span>
-</span><span id="__span-5-8"><span class="gp">... </span>    <span class="p">}</span>
-</span><span id="__span-5-9"><span class="gp">... </span><span class="p">)</span>
-</span><span id="__span-5-10"><span class="go">   product  like  score</span>
-</span><span id="__span-5-11"><span class="go">0        1     2   0.50</span>
-</span><span id="__span-5-12"><span class="go">1        1     3   0.25</span>
-</span><span id="__span-5-13"><span class="go">2        6     4   0.67</span>
-</span><span id="__span-5-14"><span class="go">3        6     5   0.33</span>
-</span></code></pre></div>
 <h2 id="what-goes-together">What goes together<a class="headerlink" href="#what-goes-together" title="Permanent link">&para;</a></h2>
 <p><code>ga.project(G, nodes, "shared")</code> is a graph of the products alone, where an edge counts the people who bought
 both. It is a good answer for pairs, but often not for groups. A few best sellers share buyers with nearly all

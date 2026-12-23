@@ -1559,8 +1559,8 @@ products, see <a href="../two-kinds/">Two kinds of things in one table</a>.</p>
 <td><a href="../correlations/">From a table of correlations to a network</a></td>
 </tr>
 <tr>
-<td>What is the cheapest way to connect everything?</td>
-<td><a href="../reference/structure/#trees"><code>ga.minimum_spanning_forest</code></a></td>
+<td>What is the cheapest way to connect everything, or only some of it?</td>
+<td><a href="../reference/structure/#trees"><code>ga.minimum_spanning_forest</code> or <code>ga.steiner_tree</code></a></td>
 </tr>
 <tr>
 <td>In what order can I do things that wait for each other?</td>
@@ -1719,7 +1719,7 @@ graph it came from.</p>
 </span></code></pre></div>
 <p>A name that is not in the graph raises <code>KeyError</code>. The result is still a vector indexed by node number.
 The graph translates it, and translates names into a vector for an algorithm that takes one:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-12-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_nodemap</span><span class="p">(</span><span class="n">lengths</span><span class="p">)</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-12-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">lengths</span><span class="p">)</span>
 </span><span id="__span-12-2"><span class="go">{'ann': 0, 'bob': 1, 'cat': 1}</span>
 </span><span id="__span-12-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">dict_to_vector</span><span class="p">({</span><span class="s2">"ann"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">:</span> <span class="mf">3.0</span><span class="p">})</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
 </span><span id="__span-12-4"><span class="go">{0: 1.0, 3: 3.0}</span>
@@ -1744,11 +1744,8 @@ vector or a set is an error, as it has no order to pair by.</p>
 <p>A result with a value for each edge or pair is a <code>Matrix</code>. <a href="../reference/graphs/#between-names-and-numbers">Between names and numbers</a>
 shows how to make a table with names of it.</p>
 <h2 id="with-networkx">With NetworkX<a class="headerlink" href="#with-networkx" title="Permanent link">&para;</a></h2>
-<p>The same graph objects work in NetworkX calls: see
-<a href="../networkx/#without-a-networkx-graph">Without a NetworkX graph</a>. The functions often differ in
-what they take and return. <code>nx.pagerank(G)</code> takes names and gives a dictionary, and
-<code>ga.pagerank(G)</code> takes vectors and gives a vector. The <a href="../reference/">API reference</a> has the
-library's functions.</p>
+<p>The same graphs work in <a href="../networkx/#without-a-networkx-graph">NetworkX calls</a>, which take names and give
+dictionaries: <code>nx.pagerank(G)</code> gives a <code>dict</code>, where <code>ga.pagerank(G)</code> gives a <code>Vector</code>.</p>
 
 
 

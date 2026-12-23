@@ -1544,10 +1544,9 @@ last bit. Compare them with a tolerance:</p>
 </span><span id="__span-1-4"><span class="gp">&gt;&gt;&gt; </span><span class="nb">all</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">ours</span><span class="p">[</span><span class="n">node</span><span class="p">],</span> <span class="n">theirs</span><span class="p">[</span><span class="n">node</span><span class="p">])</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">G</span><span class="p">)</span>
 </span><span id="__span-1-5"><span class="go">True</span>
 </span></code></pre></div>
-<p>If all the weights of a graph are <code>np.float32</code>, NetworkX adds them in 32 bits and we add them in 64. Two paths
-may tie in NetworkX and not here, and <code>nx.center</code> may give other nodes. A cutoff is compared in 64 bits too:
-<code>np.float32(0.3)</code> is a little more than 0.3, so <code>cutoff=0.3</code> leaves out an edge of that weight, and
-<code>cutoff=np.float32(0.3)</code> does not. Python's own floats are added in 64 bits in both.</p>
+<p>If all the weights of a graph are <code>np.float32</code>, NetworkX adds them in 32 bits and we add them in 64, so two paths
+may tie in NetworkX and not here. Give a cutoff as <code>np.float32(0.3)</code> then: 0.3 is a little less, and leaves out an
+edge of that weight.</p>
 <h2 id="the-order-of-results">The order of results<a class="headerlink" href="#the-order-of-results" title="Permanent link">&para;</a></h2>
 <p>Where NetworkX's order comes from the order you added the edges, ours comes from the order of the
 nodes. Dictionaries hold the same items in another order, and an algorithm that may choose between
@@ -1561,8 +1560,6 @@ equally good answers can choose another one:</p>
 </span><span id="__span-2-7"><span class="go">[(0, 1), (0, 2), (1, 3)]</span>
 </span></code></pre></div>
 <h2 id="the-type-of-a-result">The type of a result<a class="headerlink" href="#the-type-of-a-result" title="Permanent link">&para;</a></h2>
-<p>A value for each node comes back in a <code>dict</code> that is filled in when you first read it. A few libraries written
-in C need <a href="../networkx/#what-you-get-back"><code>dict(result)</code></a>.</p>
 <p>Functions that return a graph give you a <code>ga.Graph</code> or <code>ga.DiGraph</code>; see
 <a href="../networkx/#what-you-get-back">What you get back</a>. NetworkX's spring, Kamada-Kawai, spectral and planar
 layouts do not see the edges of one, so <a href="../networkx/#drawing">draw <code>G.to_networkx()</code></a>.</p>
@@ -1607,11 +1604,16 @@ is the only way between two parts, then to them the parts are not connected. Net
 </span></code></pre></div>
 <p>That is also the answer of a plain call if <code>backend_priority</code> chooses this backend. A NaN does not send the call
 back to NetworkX.</p>
+<p>Functions that pick edges by weight raise <code>ValueError</code> for a NaN: spanning trees, as in NetworkX, unless you say
+<code>ignore_nan=True</code>, and <code>nx.approximation.steiner_tree</code>, where NetworkX raises only with one of its methods. The
+library's <code>ga.steiner_tree</code> leaves the edge out, as paths do.</p>
 <p>An edge of infinite weight makes every path through it infinitely long, as in NetworkX. Betweenness
 centrality does not count such paths, and NetworkX does.</p>
 <p>PageRank, HITS, and eigenvector and Katz centrality do not converge if a weight is NaN or infinite, and
 raise <code>PowerIterationFailedConvergence</code>. NetworkX's PageRank passes over an infinite weight. Sums such as
 <code>nx.cut_size</code> and <code>nx.volume</code> come out as NaN or infinite in both.</p>
+<p><code>nx.number_of_spanning_trees</code> raises <code>ValueError</code> for a weight that is NaN or infinite, where NetworkX's
+answer can be NaN, infinite or even 0. A plain call on a NetworkX graph still gives NetworkX's answer.</p>
 <h2 id="graphs-that-keep-their-data">Graphs that keep their data<a class="headerlink" href="#graphs-that-keep-their-data" title="Permanent link">&para;</a></h2>
 <p>A matrix holds one number for each edge. So a function that returns your graph, or part of it, is not
 run by this backend when the graph has data it would lose: a second edge attribute, a weight on only

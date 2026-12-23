@@ -1123,6 +1123,28 @@ NetworkX for the examples:<br />
 </li>
         
           <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.centrality.current_flow.current_flow_betweenness_centrality" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        current_flow_betweenness_centrality
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.centrality.current_flow.current_flow_closeness_centrality" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        current_flow_closeness_centrality
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.centrality.degree_alg.degree_centrality" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1138,6 +1160,17 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         edge_betweenness_centrality
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.centrality.current_flow.edge_current_flow_betweenness_centrality" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        edge_current_flow_betweenness_centrality
       </span>
     </span>
   </a>
@@ -1706,6 +1739,28 @@ NetworkX for the examples:<br />
 </li>
         
           <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.centrality.current_flow.current_flow_betweenness_centrality" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        current_flow_betweenness_centrality
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.centrality.current_flow.current_flow_closeness_centrality" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        current_flow_closeness_centrality
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.centrality.degree_alg.degree_centrality" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1721,6 +1776,17 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         edge_betweenness_centrality
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.centrality.current_flow.edge_current_flow_betweenness_centrality" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        edge_current_flow_betweenness_centrality
       </span>
     </span>
   </a>
@@ -2119,7 +2185,7 @@ errors of one answer are not independent, as they come from the same starting no
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/harmonic.py#L58">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/harmonic.py#L62">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2130,7 +2196,7 @@ errors of one answer are not independent, as they come from the same starting no
 
 
 <a href="#graphblas_algorithms.algorithms.centrality.betweenness.betweenness_centrality" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">betweenness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">targets</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">endpoints</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="s1">'256 MiB'</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">betweenness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">targets</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">source_values</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">endpoints</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="s1">'256 MiB'</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -2140,9 +2206,14 @@ errors of one answer are not independent, as they come from the same starting no
 paths that pass through <code>v</code>, or with <code>endpoints</code> also start or end there. <code>sources</code> and
 <code>targets</code> are each a list of labels or a Vector, by default all nodes. A node listed twice
 counts twice.</p>
+<p><code>source_values</code>, a Vector, is how much each path counts by its source, such as the number of
+people who set out from there, or the state of a node in percolation centrality. A source
+without a value counts 0, and costs no search.</p>
 <p>There is a search from each source or, if edges are counted, from each target if those are
 fewer. <code>chunksize</code> bounds a batch of them by its number or by its memory, None for all at once:
 a wider batch makes fewer, larger multiplies.</p>
+<p>This is for small graphs, or for few <code>sources</code>, as it searches from each. A random sample of
+them gives an estimate, as below.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
 pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
 <p>By weight, no cycle may have weight 0, and an edge of weight inf or NaN is not used. Paths are
@@ -2170,7 +2241,7 @@ once from either end:</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L30">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.betweenness_centrality.html#networkx.algorithms.centrality.betweenness_centrality"><code>nx.betweenness_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L29">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.betweenness_centrality.html#networkx.algorithms.centrality.betweenness_centrality"><code>nx.betweenness_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2191,6 +2262,8 @@ once from either end:</p>
 Vector, says which nodes to score, by default all. With <code>wf_improved</code>, each score is scaled by
 <code>(r - 1) / (n - 1)</code>, the Wasserman and Faust correction for a graph in several pieces. A node
 whose lengths do not sum to a positive number has no entry.</p>
+<p>This is for small graphs, or for few <code>nodes</code>, as it searches from each.
+<code>approximate_harmonic_centrality</code> scores every node of a large graph.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
 pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
 
@@ -2211,7 +2284,154 @@ Leave out pairs with 0 mails, as their length would be infinite:</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/closeness.py#L11">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.closeness_centrality.html#networkx.algorithms.centrality.closeness_centrality"><code>nx.closeness_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/closeness.py#L12">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.closeness_centrality.html#networkx.algorithms.centrality.closeness_centrality"><code>nx.closeness_centrality</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.centrality.current_flow.current_flow_betweenness_centrality" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">current_flow_betweenness_centrality</span>
+
+
+<a href="#graphblas_algorithms.algorithms.centrality.current_flow.current_flow_betweenness_centrality" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">current_flow_betweenness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">conductance</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How much passes through each node when all paths are used, the better ones more.</p>
+<p>For each two other nodes, let a current of 1 enter at one and leave at the other, where every
+edge is a resistor. This is the sum of what goes through the node. As in
+<code>betweenness_centrality</code>, a pair counts twice, once from either end, and in a tree the two are
+equal. Newman's betweenness by random walks is the same.</p>
+<p>The parameters and errors are those of <code>current_flow_closeness_centrality</code>, and like it this is
+for small graphs. Here time grows with the number of edges times the number of nodes too.
+Rounding errors are those of a difference, so where weights are far apart, a value much smaller
+than the largest has fewer right digits.</p>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>
+          –
+          <div class="doc-md-description">
+            <p>Floats. Divide by <code>(n - 1) * (n - 2)</code> for the share of all pairs that NetworkX gives.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>Cat and Dan link two groups of friends. Gus knows both, so news can also go by Gus, which is
+not the shortest way. A third of it does:</p>
+    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">one</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"gus"</span><span class="p">,</span> <span class="s2">"gus"</span><span class="p">]</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">other</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">,</span> <span class="s2">"fay"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">]</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">one</span><span class="p">,</span> <span class="n">other</span><span class="p">)</span>
+</span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">betweenness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">))</span>
+</span><span id="__span-0-6"><span class="go">{'ann': 0.0, 'cat': 18.0, 'bob': 0.0, 'dan': 18.0, 'eve': 0.0, 'fay': 0.0, 'gus': 0.0}</span>
+</span><span id="__span-0-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">current</span> <span class="o">=</span> <span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">current_flow_betweenness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">))</span>
+</span><span id="__span-0-8"><span class="gp">&gt;&gt;&gt; </span><span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">current</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+</span><span id="__span-0-9"><span class="go">{'ann': 0.0, 'cat': 20.0, 'bob': 0.0, 'dan': 20.0, 'eve': 0.0, 'fay': 0.0, 'gus': 6.0}</span>
+</span></code></pre></div>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/current_flow.py#L60">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.current_flow_betweenness_centrality.html#networkx.algorithms.centrality.current_flow_betweenness_centrality"><code>nx.current_flow_betweenness_centrality</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.centrality.current_flow.current_flow_closeness_centrality" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">current_flow_closeness_centrality</span>
+
+
+<a href="#graphblas_algorithms.algorithms.centrality.current_flow.current_flow_closeness_centrality" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">current_flow_closeness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">conductance</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How near each node is to all the others when every path counts, not only the shortest.</p>
+<p>It is <code>n - 1</code> over the sum of the <code>effective_resistance</code> to each other node. In a tree it is the
+same as <code>closeness_centrality</code>. It is also known as information centrality.</p>
+<p>This is for small graphs, of up to 10,000 nodes or so.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code><span title="graphblas_algorithms.classes.Graph">Graph</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>A connected graph. It inverts a dense matrix, which takes 800 MB for 10,000 nodes, and time
+grows with the cube of the nodes. Self-loops are ignored.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Whether an edge's resistance is its weight, which must be positive, or 1.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>conductance</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>False</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Whether the weights are the inverse of resistances, larger for a stronger connection.
+NetworkX's function of this name reads them so.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>
+          –
+          <div class="doc-md-description">
+            <p>Floats. Divide by <code>n - 1</code> for what NetworkX gives. A node that is alone has no entry.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code>NoPath</code>
+            –
+          <div class="doc-md-description">
+            <p>If the graph is not connected.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If a weight is not positive and finite, or if the weights differ by so many orders of
+magnitude that rounding would leave fewer than three digits.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/current_flow.py#L19">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.current_flow_closeness_centrality.html#networkx.algorithms.centrality.current_flow_closeness_centrality"><code>nx.current_flow_closeness_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2245,7 +2465,7 @@ edges count at both ends, so a value can pass 1. In a graph of one node the valu
 
 
 <a href="#graphblas_algorithms.algorithms.centrality.betweenness.edge_betweenness_centrality" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">edge_betweenness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">targets</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="s1">'256 MiB'</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">edge_betweenness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">targets</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">source_values</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="s1">'256 MiB'</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -2254,9 +2474,10 @@ edges count at both ends, so a value can pass 1. In a graph of one node the valu
 <p>A Matrix with, at each edge <code>v -&gt; w</code>, the sum over sources <code>s</code> and targets <code>t</code> of the
 fraction of shortest <code>s</code>-<code>t</code> paths that take the edge; a self-loop, or an edge on no
 shortest path, has no entry or 0.0. An undirected graph's matrix is symmetric, each entry
-summing the paths that take the edge either way. <code>sources</code>, <code>targets</code> and <code>chunksize</code> are as
-for <code>betweenness_centrality</code>, and so is an estimate from a sample; the share of all pairs is
-the result divided by <code>n * (n - 1)</code>.</p>
+summing the paths that take the edge either way. <code>sources</code>, <code>targets</code>, <code>source_values</code> and
+<code>chunksize</code> are as for <code>betweenness_centrality</code>, and so is an estimate from a sample; the share
+of all pairs is the result divided by <code>n * (n - 1)</code>.</p>
+<p>This is for small graphs, or for few <code>sources</code>, as it searches from each.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
 pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations. What
 <code>betweenness_centrality</code> says of weights holds here too.</p>
@@ -2264,7 +2485,46 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L95">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality.html#networkx.algorithms.centrality.edge_betweenness_centrality"><code>nx.edge_betweenness_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L104">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality.html#networkx.algorithms.centrality.edge_betweenness_centrality"><code>nx.edge_betweenness_centrality</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.centrality.current_flow.edge_current_flow_betweenness_centrality" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">edge_current_flow_betweenness_centrality</span>
+
+
+<a href="#graphblas_algorithms.algorithms.centrality.current_flow.edge_current_flow_betweenness_centrality" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">edge_current_flow_betweenness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">conductance</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How much passes along each edge when all paths are used, the better ones more.</p>
+<p>The sum over every two nodes of the current in the edge, as for
+<code>current_flow_betweenness_centrality</code>. A pair counts twice, once from either end, and in a tree
+it is the same as <code>edge_betweenness_centrality</code>.</p>
+<p>The parameters and errors are those of <code>current_flow_closeness_centrality</code>: a weight is a
+resistance unless <code>conductance</code> is set, and this is for small graphs.</p>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a></code>
+          –
+          <div class="doc-md-description">
+            <p>Floats, symmetric, with an entry for each edge but self-loops. Divide by
+<code>2 * (n - 1) * (n - 2)</code> for what NetworkX gives.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/current_flow.py#L103">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_current_flow_betweenness_centrality.html#networkx.algorithms.centrality.edge_current_flow_betweenness_centrality"><code>nx.edge_current_flow_betweenness_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2370,7 +2630,7 @@ step changes little: give a smaller <code>tol</code> and more steps there.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/eigenvector.py#L19">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.eigenvector_centrality.html#networkx.algorithms.centrality.eigenvector_centrality"><code>nx.eigenvector_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/eigenvector.py#L10">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.eigenvector_centrality.html#networkx.algorithms.centrality.eigenvector_centrality"><code>nx.eigenvector_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2389,6 +2649,7 @@ step changes little: give a smaller <code>tol</code> and more steps there.</p>
         <p>The mean, over the nodes but one, of how far each local value falls short of the greatest.</p>
 <p>The local values are those of <code>local_reaching_centrality</code>. Raises PointlessConcept if there are
 fewer than two nodes.</p>
+<p>This is for small graphs, as it searches from every node.</p>
 
 
     </div>
@@ -2505,13 +2766,15 @@ denominator, as NetworkX counts it.</p>
 <p><code>nodes</code> and <code>sources</code> are each a list of distinct labels or a Vector, by default all nodes. A
 length of 0 adds nothing. The result has an entry for each node of <code>nodes</code> that some source
 reaches at a nonzero length; other entries may be present for nodes outside <code>nodes</code>.</p>
+<p>This is for small graphs, or for few <code>nodes</code> or <code>sources</code>, as it searches from each.
+<code>approximate_harmonic_centrality</code> scores every node of a large graph.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
 pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/harmonic.py#L20">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.harmonic_centrality.html#networkx.algorithms.centrality.harmonic_centrality"><code>nx.harmonic_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/harmonic.py#L21">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.harmonic_centrality.html#networkx.algorithms.centrality.harmonic_centrality"><code>nx.harmonic_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2657,7 +2920,7 @@ large there is no answer, and the message says about how small it must be. With 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/katz.py#L20">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.katz_centrality.html#networkx.algorithms.centrality.katz_centrality"><code>nx.katz_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/katz.py#L12">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.katz_centrality.html#networkx.algorithms.centrality.katz_centrality"><code>nx.katz_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2674,8 +2937,9 @@ large there is no answer, and the message says about how small it must be. With 
     <div class="doc doc-contents first">
 
         <p>How much the Laplacian energy of an undirected graph drops when each node is removed.</p>
-<p>The energy is the sum of the squared eigenvalues of the Laplacian <code>D - A</code>. With <code>normalized</code>,
-each drop is a fraction of the energy, NaN where the energy is 0. Self-loops do not count.</p>
+<p>The energy is the sum of the squared eigenvalues of the Laplacian <code>D - A</code>, where <code>A</code> has the
+weights, or 1 for each edge of a graph without them. With <code>normalized</code>, each drop is a fraction
+of the energy, NaN where the energy is 0. Self-loops do not count.</p>
 
 
     </div>
@@ -2701,11 +2965,13 @@ each drop is a fraction of the energy, NaN where the energy is 0. Self-loops do 
 it splits equally among them, where betweenness splits it by how many paths each is on.
 Edge values are not used. No unit is sent further than <code>cutoff</code> steps, None for no limit.
 <code>chunksize</code> is as for <code>betweenness_centrality</code>.</p>
+<p>This is for small graphs, as it searches from every node. With a <code>cutoff</code> of 2 it took minutes
+on a graph with 5 million edges.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/load.py#L11">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/load.py#L12">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2729,7 +2995,7 @@ PointlessConcept if there are no other nodes.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/reaching.py#L30">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.local_reaching_centrality.html#networkx.algorithms.centrality.local_reaching_centrality"><code>nx.local_reaching_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/reaching.py#L32">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.local_reaching_centrality.html#networkx.algorithms.centrality.local_reaching_centrality"><code>nx.local_reaching_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2846,8 +3112,7 @@ of highest degree may be next to each other (Zhang et al., 2016).</p>
 )
           –
           <div class="doc-md-description">
-            <p>How many nodes to choose, by default as many as get votes. Each takes a time that grows with
-the number of nodes.</p>
+            <p>How many nodes to choose, by default as many as get votes.</p>
           </div>
         </li>
     </ul>
@@ -2868,7 +3133,7 @@ the smallest row number comes first.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/voterank_alg.py#L10">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.voterank.html#networkx.algorithms.centrality.voterank"><code>nx.voterank</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/voterank_alg.py#L11">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.voterank.html#networkx.algorithms.centrality.voterank"><code>nx.voterank</code></a></p>
 <h2 id="link-analysis">Link analysis<a class="headerlink" href="#link-analysis" title="Permanent link">&para;</a></h2>
 
 
@@ -2972,7 +3237,7 @@ does, sum to at most <code>1 / (epsilon * (1 - alpha))</code>. That bounds the w
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L302">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L223">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2991,8 +3256,8 @@ does, sum to at most <code>1 / (epsilon * (1 - alpha))</code>. That bounds the w
         <p>The chance that PageRank's random walk goes from each node to each other in one step.</p>
 <p>With probability <code>alpha</code> the walk follows an outgoing edge, each as likely as its weight says,
 and otherwise it starts again at a random node. The result is a float Matrix whose rows add up
-to 1, and a missing entry is 0. It has all <code>n**2</code> entries unless <code>personalization</code> is given.
-<code>pagerank</code> finds its answer without it.</p>
+to 1, and a missing entry is 0. It has all <code>n**2</code> entries unless <code>personalization</code> is given, so
+it is for small graphs, or for few <code>nodes</code>. <code>pagerank</code> finds its answer without it.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -3065,7 +3330,7 @@ in the same order. By default this is as for starting again.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L421">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.google_matrix.html#networkx.algorithms.link_analysis.pagerank_alg.google_matrix"><code>nx.google_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L290">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.google_matrix.html#networkx.algorithms.link_analysis.pagerank_alg.google_matrix"><code>nx.google_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3170,7 +3435,7 @@ weights cancel out until every score is 0.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/hits_alg.py#L27">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.hits_alg.hits.html#networkx.algorithms.link_analysis.hits_alg.hits"><code>nx.hits</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/hits_alg.py#L19">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.hits_alg.hits.html#networkx.algorithms.link_analysis.hits_alg.hits"><code>nx.hits</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3222,8 +3487,9 @@ a DiGraph to call this more than once: the graph keeps the transpose.</p>
           –
           <div class="doc-md-description">
             <p>Weights of the nodes to jump to, in row order; <code>G.dict_to_vector</code> makes one from a dict by
-label. They need not sum to 1, and a missing entry is 0. <code>personalization</code> is every node
-alike by default, and <code>dangling</code> is <code>personalization</code>.</p>
+label. They need not sum to 1, and a missing entry is 0. A greater value means more jumps
+there, so do not give a distance; to jump to some nodes, give <code>G.list_to_vector(nodes)</code>.
+<code>personalization</code> is every node alike by default, and <code>dangling</code> is <code>personalization</code>.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -3234,8 +3500,9 @@ alike by default, and <code>dangling</code> is <code>personalization</code>.</p>
           –
           <div class="doc-md-description">
             <p>Weights of the nodes to jump to, in row order; <code>G.dict_to_vector</code> makes one from a dict by
-label. They need not sum to 1, and a missing entry is 0. <code>personalization</code> is every node
-alike by default, and <code>dangling</code> is <code>personalization</code>.</p>
+label. They need not sum to 1, and a missing entry is 0. A greater value means more jumps
+there, so do not give a distance; to jump to some nodes, give <code>G.list_to_vector(nodes)</code>.
+<code>personalization</code> is every node alike by default, and <code>dangling</code> is <code>personalization</code>.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -3319,7 +3586,7 @@ every node alike.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L68">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.pagerank.html#networkx.algorithms.link_analysis.pagerank_alg.pagerank"><code>nx.pagerank</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L46">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.pagerank.html#networkx.algorithms.link_analysis.pagerank_alg.pagerank"><code>nx.pagerank</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3440,7 +3707,7 @@ this size are in use at once, 24 bytes for every seed and node, so pass many see
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L191">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L143">Source</a></p>
 <h2 id="vitality">Vitality<a class="headerlink" href="#vitality" title="Permanent link">&para;</a></h2>
 
 
@@ -3464,13 +3731,14 @@ others need to reach each other gives <code>-inf</code>. If <code>G</code> itsel
 where removing the node connects it, and NaN elsewhere.</p>
 <p>Unequal weights are slow, tens of times slower than equal ones: they take a Wiener index for
 each node that can go without disconnecting the rest.</p>
+<p>This is for small graphs, even with few <code>nodes</code>, as it searches from every node.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
 pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for correlations.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/vitality.py#L19">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.vitality.closeness_vitality.html#networkx.algorithms.vitality.closeness_vitality"><code>nx.closeness_vitality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/vitality.py#L20">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.vitality.closeness_vitality.html#networkx.algorithms.vitality.closeness_vitality"><code>nx.closeness_vitality</code></a></p>
 
 
 

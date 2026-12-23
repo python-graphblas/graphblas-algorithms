@@ -1556,7 +1556,7 @@ between them, and how often they write to each other:</p>
 </span><span id="__span-1-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">group</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="n">group</span> <span class="o">==</span> <span class="n">group</span><span class="p">[</span><span class="s2">"ann"</span><span class="p">]]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
 </span><span id="__span-1-6"><span class="go">['ann', 'bob', 'cat']</span>
 </span></code></pre></div>
-<p>The number is the row of one of the nodes, so <code>friends.vector_to_nodemap(labels, values_are_keys=True)</code> names each
+<p>The number is the row of one of the nodes, so <code>friends.vector_to_dict(labels, values_are_keys=True)</code> names each
 group after a node in it.</p>
 <p>Without <code>weighted=True</code> each friendship counts the same. Modularity says how good the groups are, and 0 is no better
 than chance. It counts the weights unless you say <code>weighted=False</code>:</p>

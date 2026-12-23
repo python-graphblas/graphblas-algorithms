@@ -1026,10 +1026,10 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
-  <a href="#connectivity" class="md-nav__link">
+  <a href="#connectivity-and-disjoint-paths" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Connectivity
+        Connectivity and disjoint paths
       </span>
     </span>
   </a>
@@ -1400,10 +1400,10 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
-  <a href="#simrank" class="md-nav__link">
+  <a href="#similar-nodes" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        SimRank
+        Similar nodes
       </span>
     </span>
   </a>
@@ -2061,10 +2061,10 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
-  <a href="#connectivity" class="md-nav__link">
+  <a href="#connectivity-and-disjoint-paths" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Connectivity
+        Connectivity and disjoint paths
       </span>
     </span>
   </a>
@@ -2435,10 +2435,10 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
-  <a href="#simrank" class="md-nav__link">
+  <a href="#similar-nodes" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        SimRank
+        Similar nodes
       </span>
     </span>
   </a>
@@ -2605,6 +2605,11 @@ something that is not supported depends on
 <td><a class="autorefs autorefs-internal" title="diameter" href="../reference/paths/#graphblas_algorithms.algorithms.distance_measures.diameter">API</a></td>
 <td>With the same <code>seed</code>, results may differ from NetworkX's.</td>
 </tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.approximation.steinertree.steiner_tree.html#networkx.algorithms.approximation.steinertree.steiner_tree"><code>networkx.algorithms.approximation.steinertree.steiner_tree</code></a></td>
+<td><a class="autorefs autorefs-internal" title="steiner_tree" href="../reference/structure/#graphblas_algorithms.algorithms.tree.steiner.steiner_tree">API</a></td>
+<td>Edge data, if any, must be one numeric attribute, present on every edge. The tree may differ from NetworkX's, and weigh a little less or more.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="assortativity">Assortativity<a class="headerlink" href="#assortativity" title="Permanent link">&para;</a></h2>
@@ -2747,6 +2752,11 @@ something that is not supported depends on
 <td></td>
 </tr>
 <tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.centrality.betweenness_centrality.html#networkx.algorithms.bipartite.centrality.betweenness_centrality"><code>nx.bipartite.betweenness_centrality</code></a></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.matrix.biadjacency_matrix.html#networkx.algorithms.bipartite.matrix.biadjacency_matrix"><code>nx.bipartite.biadjacency_matrix</code></a></td>
 <td></td>
 <td></td>
@@ -2754,6 +2764,11 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.cluster.butterflies.html#networkx.algorithms.bipartite.cluster.butterflies"><code>nx.bipartite.butterflies</code></a></td>
 <td><a class="autorefs autorefs-internal" title="butterflies" href="../reference/bipartite/#graphblas_algorithms.algorithms.bipartite.cluster.butterflies">API</a></td>
+<td></td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.centrality.closeness_centrality.html#networkx.algorithms.bipartite.centrality.closeness_centrality"><code>nx.bipartite.closeness_centrality</code></a></td>
+<td></td>
 <td></td>
 </tr>
 <tr>
@@ -2765,6 +2780,11 @@ something that is not supported depends on
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.basic.color.html#networkx.algorithms.bipartite.basic.color"><code>nx.bipartite.color</code></a></td>
 <td><a class="autorefs autorefs-internal" title="color" href="../reference/bipartite/#graphblas_algorithms.algorithms.bipartite.basic.color">API</a></td>
 <td>On a directed graph, a component's two colors may be the reverse of NetworkX's.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.centrality.degree_centrality.html#networkx.algorithms.bipartite.centrality.degree_centrality"><code>nx.bipartite.degree_centrality</code></a></td>
+<td></td>
+<td></td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.basic.density.html#networkx.algorithms.bipartite.basic.density"><code>nx.bipartite.density</code></a></td>
@@ -2903,6 +2923,16 @@ something that is not supported depends on
 <td></td>
 </tr>
 <tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.current_flow_betweenness_centrality.html#networkx.algorithms.centrality.current_flow_betweenness_centrality"><code>nx.current_flow_betweenness_centrality</code></a></td>
+<td><a class="autorefs autorefs-internal" title="current_flow_betweenness_centrality" href="../reference/centrality/#graphblas_algorithms.algorithms.centrality.current_flow.current_flow_betweenness_centrality">API</a></td>
+<td>Negative weights are not supported. Unlike in NetworkX, no current goes through a self-loop.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.current_flow_closeness_centrality.html#networkx.algorithms.centrality.current_flow_closeness_centrality"><code>nx.current_flow_closeness_centrality</code></a></td>
+<td><a class="autorefs autorefs-internal" title="current_flow_closeness_centrality" href="../reference/centrality/#graphblas_algorithms.algorithms.centrality.current_flow.current_flow_closeness_centrality">API</a></td>
+<td>Negative weights are not supported.</td>
+</tr>
+<tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.degree_centrality.html#networkx.algorithms.centrality.degree_centrality"><code>nx.degree_centrality</code></a></td>
 <td><a class="autorefs autorefs-internal" title="degree_centrality" href="../reference/centrality/#graphblas_algorithms.algorithms.centrality.degree_alg.degree_centrality">API</a></td>
 <td></td>
@@ -2916,6 +2946,11 @@ something that is not supported depends on
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality_subset.html#networkx.algorithms.centrality.edge_betweenness_centrality_subset"><code>nx.edge_betweenness_centrality_subset</code></a></td>
 <td></td>
 <td>With <code>weight</code>, every cycle needs a positive total weight, so an undirected graph needs positive weights. Values may differ from NetworkX's, which are not always the edge's share of the shortest paths.<br><code>chunksize</code>: How many nodes to process at once: a count, or a memory size such as <code>"1 GiB"</code>. Smaller values use less memory. <code>None</code> means all nodes. Default <code>"256 MiB"</code>.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_current_flow_betweenness_centrality.html#networkx.algorithms.centrality.edge_current_flow_betweenness_centrality"><code>nx.edge_current_flow_betweenness_centrality</code></a></td>
+<td><a class="autorefs autorefs-internal" title="edge_current_flow_betweenness_centrality" href="../reference/centrality/#graphblas_algorithms.algorithms.centrality.current_flow.edge_current_flow_betweenness_centrality">API</a></td>
+<td>Negative weights are not supported. Unlike in NetworkX, no current goes through a self-loop.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.eigenvector_centrality.html#networkx.algorithms.centrality.eigenvector_centrality"><code>nx.eigenvector_centrality</code></a></td>
@@ -2981,6 +3016,11 @@ something that is not supported depends on
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.out_degree_centrality.html#networkx.algorithms.centrality.out_degree_centrality"><code>nx.out_degree_centrality</code></a></td>
 <td><a class="autorefs autorefs-internal" title="out_degree_centrality" href="../reference/centrality/#graphblas_algorithms.algorithms.centrality.degree_alg.out_degree_centrality">API</a></td>
 <td></td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.percolation_centrality.html#networkx.algorithms.centrality.percolation_centrality"><code>nx.percolation_centrality</code></a></td>
+<td></td>
+<td>With <code>weight</code>, every cycle needs a positive total weight, so an undirected graph needs positive weights. With negative weights, values may differ from NetworkX's.<br><code>chunksize</code>: How many nodes to process at once: a count, or a memory size such as <code>"1 GiB"</code>. Smaller values use less memory. <code>None</code> means all nodes. Default <code>"256 MiB"</code>.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.voterank.html#networkx.algorithms.centrality.voterank"><code>nx.voterank</code></a></td>
@@ -3227,7 +3267,7 @@ something that is not supported depends on
 </tr>
 </tbody>
 </table>
-<h2 id="connectivity">Connectivity<a class="headerlink" href="#connectivity" title="Permanent link">&para;</a></h2>
+<h2 id="connectivity-and-disjoint-paths">Connectivity and disjoint paths<a class="headerlink" href="#connectivity-and-disjoint-paths" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -3238,9 +3278,39 @@ something that is not supported depends on
 </thead>
 <tbody>
 <tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.connectivity.local_edge_connectivity.html#networkx.algorithms.connectivity.connectivity.local_edge_connectivity"><code>networkx.algorithms.connectivity.connectivity.local_edge_connectivity</code></a></td>
+<td></td>
+<td><code>auxiliary</code> and <code>residual</code> are not supported.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.connectivity.local_node_connectivity.html#networkx.algorithms.connectivity.connectivity.local_node_connectivity"><code>networkx.algorithms.connectivity.connectivity.local_node_connectivity</code></a></td>
+<td></td>
+<td><code>auxiliary</code> and <code>residual</code> are not supported.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.cuts.minimum_st_edge_cut.html#networkx.algorithms.connectivity.cuts.minimum_st_edge_cut"><code>networkx.algorithms.connectivity.cuts.minimum_st_edge_cut</code></a></td>
+<td></td>
+<td><code>auxiliary</code> and <code>residual</code> are not supported. Among several minimum cuts, the one returned may differ from NetworkX's.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.cuts.minimum_st_node_cut.html#networkx.algorithms.connectivity.cuts.minimum_st_node_cut"><code>networkx.algorithms.connectivity.cuts.minimum_st_node_cut</code></a></td>
+<td></td>
+<td><code>auxiliary</code> and <code>residual</code> are not supported. Among several minimum cuts, the one returned may differ from NetworkX's.</td>
+</tr>
+<tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.edge_kcomponents.bridge_components.html#networkx.algorithms.connectivity.edge_kcomponents.bridge_components"><code>networkx.algorithms.connectivity.edge_kcomponents.bridge_components</code></a></td>
 <td></td>
 <td></td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.connectivity.edge_connectivity.html#networkx.algorithms.connectivity.connectivity.edge_connectivity"><code>nx.edge_connectivity</code></a></td>
+<td><a class="autorefs autorefs-internal" title="edge_connectivity" href="../reference/paths/#graphblas_algorithms.algorithms.connectivity.edge_connectivity">API</a></td>
+<td></td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.disjoint_paths.edge_disjoint_paths.html#networkx.algorithms.connectivity.disjoint_paths.edge_disjoint_paths"><code>nx.edge_disjoint_paths</code></a></td>
+<td><a class="autorefs autorefs-internal" title="edge_disjoint_paths" href="../reference/paths/#graphblas_algorithms.algorithms.connectivity.edge_disjoint_paths">API</a></td>
+<td><code>auxiliary</code> and <code>residual</code> are not supported. Among several sets of paths, the one returned may differ from NetworkX's.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.edge_kcomponents.k_edge_components.html#networkx.algorithms.connectivity.edge_kcomponents.k_edge_components"><code>nx.k_edge_components</code></a></td>
@@ -3251,6 +3321,26 @@ something that is not supported depends on
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.edge_kcomponents.k_edge_subgraphs.html#networkx.algorithms.connectivity.edge_kcomponents.k_edge_subgraphs"><code>nx.k_edge_subgraphs</code></a></td>
 <td></td>
 <td><code>k</code> can be at most 2, or 1 in a directed graph.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.cuts.minimum_edge_cut.html#networkx.algorithms.connectivity.cuts.minimum_edge_cut"><code>nx.minimum_edge_cut</code></a></td>
+<td><a class="autorefs autorefs-internal" title="minimum_edge_cut" href="../reference/paths/#graphblas_algorithms.algorithms.connectivity.minimum_edge_cut">API</a></td>
+<td>Among several minimum cuts, the one returned may differ from NetworkX's.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.cuts.minimum_node_cut.html#networkx.algorithms.connectivity.cuts.minimum_node_cut"><code>nx.minimum_node_cut</code></a></td>
+<td><a class="autorefs autorefs-internal" title="minimum_node_cut" href="../reference/paths/#graphblas_algorithms.algorithms.connectivity.minimum_node_cut">API</a></td>
+<td>Among several minimum cuts, the one returned may differ from NetworkX's.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.connectivity.node_connectivity.html#networkx.algorithms.connectivity.connectivity.node_connectivity"><code>nx.node_connectivity</code></a></td>
+<td><a class="autorefs autorefs-internal" title="node_connectivity" href="../reference/paths/#graphblas_algorithms.algorithms.connectivity.node_connectivity">API</a></td>
+<td></td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.disjoint_paths.node_disjoint_paths.html#networkx.algorithms.connectivity.disjoint_paths.node_disjoint_paths"><code>nx.node_disjoint_paths</code></a></td>
+<td><a class="autorefs autorefs-internal" title="node_disjoint_paths" href="../reference/paths/#graphblas_algorithms.algorithms.connectivity.node_disjoint_paths">API</a></td>
+<td><code>auxiliary</code> and <code>residual</code> are not supported. Among several sets of paths, the one returned may differ from NetworkX's.</td>
 </tr>
 </tbody>
 </table>
@@ -3847,7 +3937,7 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.isolate.isolates.html#networkx.algorithms.isolate.isolates"><code>nx.isolates</code></a></td>
 <td><a class="autorefs autorefs-internal" title="isolates" href="../reference/structure/#graphblas_algorithms.algorithms.isolate.isolates">API</a></td>
-<td>Results may be in a different order from NetworkX's.</td>
+<td></td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.isolate.number_of_isolates.html#networkx.algorithms.isolate.number_of_isolates"><code>nx.number_of_isolates</code></a></td>
@@ -3990,9 +4080,19 @@ something that is not supported depends on
 </thead>
 <tbody>
 <tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.lowest_common_ancestors.all_pairs_lowest_common_ancestor.html#networkx.algorithms.lowest_common_ancestors.all_pairs_lowest_common_ancestor"><code>nx.all_pairs_lowest_common_ancestor</code></a></td>
+<td></td>
+<td>Among several lowest common ancestors, the one returned may differ from NetworkX's.</td>
+</tr>
+<tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.lowest_common_ancestors.lowest_common_ancestor.html#networkx.algorithms.lowest_common_ancestors.lowest_common_ancestor"><code>nx.lowest_common_ancestor</code></a></td>
 <td><a class="autorefs autorefs-internal" title="lowest_common_ancestor" href="../reference/components/#graphblas_algorithms.algorithms.lowest_common_ancestors.lowest_common_ancestor">API</a></td>
 <td></td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.lowest_common_ancestors.tree_all_pairs_lowest_common_ancestor.html#networkx.algorithms.lowest_common_ancestors.tree_all_pairs_lowest_common_ancestor"><code>nx.tree_all_pairs_lowest_common_ancestor</code></a></td>
+<td></td>
+<td>The order of the pairs, and of the two nodes in each, may differ from NetworkX's. Raises <code>NetworkXError</code> if what <code>root</code> leads to is not a tree, which NetworkX does not check.</td>
 </tr>
 </tbody>
 </table>
@@ -4491,7 +4591,7 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.dense.floyd_warshall.html#networkx.algorithms.shortest_paths.dense.floyd_warshall"><code>nx.floyd_warshall</code></a></td>
 <td></td>
-<td></td>
+<td>The call needs up to 110 bytes for each pair of nodes, or 11 GB for 10,000 nodes. <code>graphblas_algorithms.distances</code> returns a matrix instead.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.dense.floyd_warshall_numpy.html#networkx.algorithms.shortest_paths.dense.floyd_warshall_numpy"><code>nx.floyd_warshall_numpy</code></a></td>
@@ -4501,7 +4601,7 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.dense.floyd_warshall_predecessor_and_distance.html#networkx.algorithms.shortest_paths.dense.floyd_warshall_predecessor_and_distance"><code>nx.floyd_warshall_predecessor_and_distance</code></a></td>
 <td><a class="autorefs autorefs-internal" title="floyd_warshall_predecessor_and_distance" href="../reference/paths/#graphblas_algorithms.algorithms.shortest_paths.dense.floyd_warshall_predecessor_and_distance">API</a></td>
-<td>Among several shortest paths, the one the predecessors follow may differ from NetworkX's.</td>
+<td>Among several shortest paths, the one the predecessors follow may differ from NetworkX's. The call needs up to 160 bytes for each pair of nodes, or 16 GB for 10,000 nodes. <code>graphblas_algorithms.floyd_warshall_predecessor_and_distance</code> returns matrices instead.</td>
 </tr>
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.has_path.html#networkx.algorithms.shortest_paths.generic.has_path"><code>nx.has_path</code></a></td>
@@ -4605,7 +4705,7 @@ something that is not supported depends on
 </tr>
 </tbody>
 </table>
-<h2 id="simrank">SimRank<a class="headerlink" href="#simrank" title="Permanent link">&para;</a></h2>
+<h2 id="similar-nodes">Similar nodes<a class="headerlink" href="#similar-nodes" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -4618,7 +4718,7 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.similarity.simrank_similarity.html#networkx.algorithms.similarity.simrank_similarity"><code>nx.simrank_similarity</code></a></td>
 <td><a class="autorefs autorefs-internal" title="simrank_similarity" href="../reference/links/#graphblas_algorithms.algorithms.similarity.simrank_similarity">API</a></td>
-<td>Weighted NetworkX graphs are not supported.</td>
+<td>Weighted NetworkX graphs are not supported. The call needs up to 110 bytes for each pair of nodes, or 11 GB for 10,000 nodes. <code>graphblas_algorithms.simrank_similarity</code> returns a matrix instead.</td>
 </tr>
 </tbody>
 </table>
@@ -4690,6 +4790,11 @@ something that is not supported depends on
 <td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.generators.ego.ego_graph.html#networkx.generators.ego.ego_graph"><code>nx.ego_graph</code></a></td>
 <td><a class="autorefs autorefs-internal" title="ego_graph" href="../reference/structure/#graphblas_algorithms.generators.ego.ego_graph">API</a></td>
 <td>Edge data, if any, must be one numeric attribute, present on every edge.</td>
+</tr>
+<tr>
+<td><a href="https://networkx.org/documentation/stable/reference/generated/networkx.generators.line.line_graph.html#networkx.generators.line.line_graph"><code>nx.line_graph</code></a></td>
+<td><a class="autorefs autorefs-internal" title="line_graph" href="../reference/structure/#graphblas_algorithms.algorithms.operators.line.line_graph">API</a></td>
+<td><code>create_using</code> must be directed if <code>G</code> is, and undirected if not.</td>
 </tr>
 </tbody>
 </table>
@@ -4861,7 +4966,7 @@ something that is not supported depends on
 <tr>
 <td><a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.walks.number_of_walks.html#networkx.algorithms.walks.number_of_walks"><code>nx.number_of_walks</code></a></td>
 <td><a class="autorefs autorefs-internal" title="number_of_walks" href="../reference/paths/#graphblas_algorithms.algorithms.walks.number_of_walks">API</a></td>
-<td></td>
+<td>The call needs up to 110 bytes for each pair of nodes, or 11 GB for 10,000 nodes. <code>graphblas_algorithms.number_of_walks</code> returns a matrix instead.</td>
 </tr>
 </tbody>
 </table>

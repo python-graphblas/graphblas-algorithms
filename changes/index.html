@@ -1507,7 +1507,7 @@ is a short tour, and <a href="../#next">the guides</a> show how to start.</p>
 <li>closeness, harmonic, betweenness, load and group centrality;</li>
 <li>connected, strongly connected and biconnected components, and bridges;</li>
 <li>breadth-first and depth-first search, topological sorting, cycles, a cycle basis and longest paths;</li>
-<li>maximum flows and minimum cuts;</li>
+<li>maximum flows, minimum cuts, connectivity and disjoint paths;</li>
 <li>modularity, communities by label propagation, node classification, k-cores, spanning trees, matchings,
   dominating sets, colorings and bipartite graphs;</li>
 <li>link prediction, assortativity, and products and unions of graphs.</li>
@@ -1521,7 +1521,7 @@ change it, <a href="../change/">make a new graph of it</a> with <code>G.with_edg
 <code>G.without_nodes</code>. The functions of the library take a plain GraphBLAS <code>Matrix</code> as well, as a directed graph.</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
 </span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">])</span>
-</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_nodemap</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">out_degree_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">))</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">out_degree_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">))</span>
 </span><span id="__span-0-4"><span class="go">{'ann': 1.0, 'bob': 0.5, 'cat': 0.5}</span>
 </span></code></pre></div>
 <p><strong>Put results side by side.</strong> NetworkX's functions return a <code>dict</code> where NetworkX does, so
@@ -1536,7 +1536,8 @@ functions that search from every node.</p>
 <a href="../performance/#threads">Threads</a> says what else is safe.</p>
 <h2 id="what-is-faster">What is faster<a class="headerlink" href="#what-is-faster" title="Permanent link">&para;</a></h2>
 <p>Seconds for the first call on a graph that is already converted, with four threads and the same version of
-python-graphblas for both. The machine was busy, so read them as a rough guide:</p>
+python-graphblas for both. They are medians of five on a quiet machine, an Apple M5 Pro, in December 2026. The JIT was
+on, which <a href="../performance/#the-jit">makes little difference</a> for most functions:</p>
 <table>
 <thead>
 <tr>
@@ -1550,60 +1551,60 @@ python-graphblas for both. The machine was busy, so read them as a rough guide:<
 <tr>
 <td><code>bellman_ford_path</code></td>
 <td>Grid of 250,000 nodes with weights</td>
-<td>6.4</td>
-<td>0.06</td>
+<td>2.4</td>
+<td>0.029</td>
 </tr>
 <tr>
 <td><code>single_source_bellman_ford_path_length</code></td>
 <td>The same</td>
-<td>1.9</td>
-<td>0.1</td>
+<td>0.66</td>
+<td>0.040</td>
 </tr>
 <tr>
 <td><code>single_source_shortest_path_length</code></td>
 <td>Path of 100,000 nodes</td>
-<td>2.6</td>
-<td>0.09</td>
+<td>1.6</td>
+<td>0.011</td>
 </tr>
 <tr>
 <td><code>floyd_warshall_numpy</code></td>
 <td>500 nodes, about 2,500 edges</td>
-<td>0.4</td>
-<td>0.006</td>
+<td>0.20</td>
+<td>0.0035</td>
 </tr>
 <tr>
 <td><code>ancestors</code></td>
 <td>Links between web pages, 5 million (web-Google)</td>
-<td>1.0</td>
-<td>0.13</td>
+<td>0.57</td>
+<td>0.15</td>
 </tr>
 <tr>
 <td><code>pagerank</code> with <code>tol=1e-10</code></td>
 <td>The same</td>
-<td>2.1</td>
-<td>0.4</td>
+<td>1.2</td>
+<td>0.26</td>
 </tr>
 <tr>
 <td><code>intersection</code> with itself</td>
 <td>The same</td>
-<td>0.17</td>
-<td>0.01</td>
+<td>0.12</td>
+<td>0.0076</td>
 </tr>
 <tr>
 <td><code>inter_community_edges</code>, 100 groups</td>
 <td>500,000 links between people (soc-Epinions1)</td>
-<td>1.5</td>
-<td>0.04</td>
+<td>0.56</td>
+<td>0.011</td>
 </tr>
 <tr>
 <td><code>square_clustering</code></td>
 <td>200,000 nodes, about 400,000 edges</td>
-<td>4.2</td>
-<td>0.12</td>
+<td>1.2</td>
+<td>0.054</td>
 </tr>
 </tbody>
 </table>
-<p>Later calls on the same graph can be faster still, because it
+<p>Later calls on the same graph are often a little faster, as it
 <a href="../performance/#what-a-graph-remembers">remembers</a> what it has worked out. Triangles, and clustering of
 undirected graphs, take about as long as before.</p>
 <h2 id="what-can-break-your-code">What can break your code<a class="headerlink" href="#what-can-break-your-code" title="Permanent link">&para;</a></h2>
@@ -1690,8 +1691,8 @@ needs a <code>ga.DiGraph</code>:</p>
 <td>Gone. For another type, <code>G.list_to_vector(nodes, values=1)</code></td>
 </tr>
 <tr>
-<td><code>mask=</code> in <code>G.vector_to_dict</code>, <code>values_are_keys=</code> in <code>G.vector_to_list</code></td>
-<td>Gone. <code>G.vector_to_nodemap</code> has both</td>
+<td><code>values_are_keys=</code> in <code>G.vector_to_list</code></td>
+<td>Gone. <code>G.vector_to_dict</code> has it</td>
 </tr>
 <tr>
 <td><code>G.renumber_key_to_id</code></td>
@@ -1742,8 +1743,16 @@ needs a <code>ga.DiGraph</code>:</p>
 <td>Gone. <code>ga.distances</code> gives only the distances</td>
 </tr>
 <tr>
-<td><code>G.matrix_to_dicts</code>, <code>G.matrix_to_vectornodemap</code></td>
-<td><code>G.matrix_to_nodenodemap</code></td>
+<td><code>G.vector_to_nodemap</code></td>
+<td><code>G.vector_to_dict</code></td>
+</tr>
+<tr>
+<td><code>G.matrix_to_nodenodemap</code>, <code>G.matrix_to_vectornodemap</code></td>
+<td><code>G.matrix_to_dicts</code></td>
+</tr>
+<tr>
+<td><code>use_row_index=</code> and <code>use_column_index=</code> in <code>G.matrix_to_dicts</code></td>
+<td>Gone. For row numbers, use <code>A.to_dicts()</code></td>
 </tr>
 <tr>
 <td><code>G.vector_to_nodeset</code></td>
@@ -1753,12 +1762,19 @@ needs a <code>ga.DiGraph</code>:</p>
 <td><code>ga.PointlessConcept</code></td>
 <td><code>PointlessConcept</code> in <code>graphblas_algorithms.algorithms.exceptions</code></td>
 </tr>
+<tr>
+<td><code>graphblas_algorithms.utils</code>, which had <code>not_implemented_for</code></td>
+<td>Gone. NetworkX has one in <code>networkx.utils</code></td>
+</tr>
 </tbody>
 </table>
 <p>These have the same name and do something else:</p>
 <ul>
+<li>NetworkX's functions return a <code>dict</code> or a <code>set</code> of nodes. It was a <code>NodeMap</code> or a <code>NodeSet</code>, which had a
+  <code>.vector</code>. To get the vector, call the library's function.</li>
 <li><code>ga.Graph.from_networkx(G)</code> reads the edge attribute <code>"weight"</code>. It left the weights out unless you named
-  them, and then <code>ga.pagerank</code> ignored them. To leave them out, give <code>weight=None</code>.</li>
+  them, and then <code>ga.pagerank</code> ignored them. To leave them out, give <code>weight=None</code>. It warns you if the edges
+  have no <code>"weight"</code> but other numbers.</li>
 <li><code>ga.triangles</code>, <code>ga.single_triangle</code>, <code>ga.k_truss</code>, <code>ga.is_connected</code>, <code>ga.bethe_hessian_matrix</code> and others
   that are about undirected graphs raise <code>TypeError</code> for a <code>DiGraph</code>. They gave a wrong answer, or a <code>KeyError</code>.</li>
 <li><code>ga.modularity_matrix</code> takes a <code>DiGraph</code> too, as <code>ga.directed_modularity_matrix</code> does. It gave a wrong answer.</li>

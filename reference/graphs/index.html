@@ -1593,12 +1593,14 @@ NaN. <a href="../../correlations/">From a table of correlations to a network</a>
 <p>If <code>A</code> holds weights, the graph holds <code>A</code> itself, not a copy. An unweighted graph holds the integer 1 for
 each edge, usually in a matrix of its own, so do not count on a later change to <code>A</code> reaching it.</p>
 <h2 id="from-networkx">From NetworkX<a class="headerlink" href="#from-networkx" title="Permanent link">&para;</a></h2>
-<p><code>ga.Graph.from_networkx(G, weight="weight", dtype=None, node_attrs=True)</code> converts a NetworkX graph.</p>
+<p><code>ga.Graph.from_networkx(G, weight="weight", dtype=None, node_attrs=True, *, default=1)</code> converts a NetworkX
+graph.</p>
 <ul>
-<li><code>weight</code> is the edge attribute to read as the weights. As in NetworkX, an edge without it weighs 1. With
-  <code>weight=None</code>, or if no edge has a <code>"weight"</code>, the graph has no weights. All other edge attributes are left
-  out without a word, so name yours if it is called something else. It is an error if no edge has the one
-  you name.</li>
+<li><code>weight</code> is the edge attribute to read as the weights. All others are left out. With <code>weight=None</code>, or if no
+  edge has a <code>"weight"</code>, the graph has no weights, and each edge counts 1. There is a warning if the edges have
+  no <code>"weight"</code> but other numbers. It is an error if no edge has the attribute that you name.</li>
+<li><code>default</code> is the weight of an edge without that attribute. It is 1, as in most of NetworkX's functions. For the
+  capacities of a flow, give infinity.</li>
 <li><code>dtype</code> is the type of the weights. <code>dtype=float</code> also converts numbers that GraphBLAS has no type for, such
   as those of <code>decimal.Decimal</code>, which are an error otherwise.</li>
 <li><code>node_attrs</code> names the node attributes to keep. By default it keeps them all, and with <code>()</code> none.</li>
@@ -1723,10 +1725,6 @@ node of <code>G</code>:</p>
 <td>A dictionary from names to values.</td>
 </tr>
 <tr>
-<td><code>G.vector_to_nodemap(v)</code></td>
-<td>The same, but filled in when first read; its <code>vector</code> is <code>v</code>.</td>
-</tr>
-<tr>
 <td><code>G.vector_to_set(v)</code></td>
 <td>The names of the nodes that have a value.</td>
 </tr>
@@ -1747,7 +1745,7 @@ node of <code>G</code>:</p>
 <td>A list of the names of these rows.</td>
 </tr>
 <tr>
-<td><code>G.matrix_to_nodenodemap(A)</code></td>
+<td><code>G.matrix_to_dicts(A)</code></td>
 <td>A dictionary from two names to a value: <code>d["a"]["b"]</code>.</td>
 </tr>
 </tbody>
@@ -1759,8 +1757,8 @@ node of <code>G</code>:</p>
 </span><span id="__span-5-5"><span class="go">{0: True, 2: True}</span>
 </span></code></pre></div>
 <p>Some results hold row numbers as values, such as the node that stands for each component. With
-<code>values_are_keys=True</code>, <code>vector_to_nodemap</code> translates those as well:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-6-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_nodemap</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">component_labels</span><span class="p">(</span><span class="n">G</span><span class="p">),</span> <span class="n">values_are_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<code>values_are_keys=True</code>, <code>vector_to_dict</code> translates those as well:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-6-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">component_labels</span><span class="p">(</span><span class="n">G</span><span class="p">),</span> <span class="n">values_are_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span><span id="__span-6-2"><span class="go">{'a': 'a', 'b': 'a', 'c': 'a'}</span>
 </span></code></pre></div>
 <p>A result with a value for each edge or pair is a <code>Matrix</code>. This makes a table with names of it. A
@@ -1775,7 +1773,7 @@ symmetric result has each pair twice, and <code>gb.select.triu</code> keeps one 
 Leave <code>triu</code> out if the result is not symmetric, or it drops entries that you need. With <code>top_k</code>,
 <code>ga.node_similarity</code> gives each node a row with the nodes most like it, and <code>a</code> can be in the row of <code>b</code> without
 <code>b</code> in the row of <code>a</code>.
-To look up a few values, <code>N.matrix_to_nodenodemap(truss)["cat"]["dan"]</code> does.</p>
+To look up one value, <code>truss.get(*N.list_to_ids(["cat", "dan"]))</code> does.</p>
 <p>If you gave a list of <code>nodes</code>, <code>seeds</code> or sources, row <code>i</code> of the result is for the node <code>nodes[i]</code>, not for row
 <code>i</code> of the graph. The names of the rows are then <code>[nodes[i] for i in rows]</code>, and <code>list_to_keys</code> is for the columns.</p>
 

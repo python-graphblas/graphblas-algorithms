@@ -1316,13 +1316,14 @@ NetworkX for the examples:<br />
 
 
 <h1 id="api-reference">API reference<a class="headerlink" href="#api-reference" title="Permanent link">&para;</a></h1>
-<p>The functions of the library, <code>import graphblas_algorithms as ga</code>. If you call algorithms through
-NetworkX, you want <a href="https://networkx.org/documentation/stable/reference/index.html">NetworkX's reference</a>
-instead, and the notes under <a href="../algorithms/">Algorithms</a>.</p>
-<p>Every function takes a <a href="graphs/"><code>ga.Graph</code> or <code>ga.DiGraph</code></a> first; those that list <code>Matrix</code> for
-<code>G</code> also take a plain adjacency matrix, as a directed graph. Values for nodes are a
-<code>Vector</code> indexed by node number, and values for pairs of nodes are a <code>Matrix</code>; an entry that is
-missing means there is no value for that node or pair. For pairs that you name, as in
+<p>The functions of the library, <code>import graphblas_algorithms as ga</code>, some 280 of them. If you call algorithms
+through NetworkX, you want
+<a href="https://networkx.org/documentation/stable/reference/index.html">NetworkX's reference</a> instead, and the notes
+under <a href="../algorithms/">Algorithms</a>.</p>
+<p>Every function takes a <a href="graphs/"><code>ga.Graph</code> or <code>ga.DiGraph</code></a> first. Those that list <code>Matrix</code> for <code>G</code> also
+take a plain adjacency matrix, as a directed graph; one that needs an undirected graph asks for <code>ga.Graph(A)</code>.
+Values for nodes are a <code>Vector</code> indexed by node number, and values for pairs of nodes are a <code>Matrix</code>; an
+entry that is missing means there is no value for that node or pair. For pairs that you name, as in
 <code>ga.jaccard_coefficient(G, u, v)</code>, you get a number, or an array if <code>u</code> and <code>v</code> are lists.
 <a href="../library/">Use it as a library</a> explains both with examples.</p>
 <ul>
@@ -1399,6 +1400,10 @@ missing means there is no value for that node or pair. For pairs that you name, 
 <td>Which of several nodes each node is nearest to, and how far away</td>
 </tr>
 <tr>
+<td><a href="components/#lowest-common-ancestors"><code>ga.lowest_common_ancestors</code></a></td>
+<td>The nearest ancestor that two nodes share, for many pairs</td>
+</tr>
+<tr>
 <td><a href="paths/#effective-resistance"><code>ga.effective_resistance</code></a></td>
 <td>How far apart two nodes are when every path between them counts</td>
 </tr>
@@ -1428,8 +1433,6 @@ missing means there is no value for that node or pair. For pairs that you name, 
 </tr>
 </tbody>
 </table>
-<p>They take a plain <code>Matrix</code> too, and read it as a directed graph; one that needs an undirected graph asks
-for <code>ga.Graph(A)</code>.</p>
 
 
 

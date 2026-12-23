@@ -1548,7 +1548,7 @@ carry on.</p>
 <h2 id="the-strongest-links">The strongest links<a class="headerlink" href="#the-strongest-links" title="Permanent link">&para;</a></h2>
 <p>If nearly everything is linked, keep the best few of each node, here the greatest sale of each country:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">best</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">strongest_neighbors</span><span class="p">(</span><span class="n">trade</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-</span><span id="__span-3-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">best</span><span class="o">.</span><span class="n">matrix_to_nodenodemap</span><span class="p">(</span><span class="n">best</span><span class="o">.</span><span class="n">matrix</span><span class="p">)</span>
+</span><span id="__span-3-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">best</span><span class="o">.</span><span class="n">matrix_to_dicts</span><span class="p">(</span><span class="n">best</span><span class="o">.</span><span class="n">matrix</span><span class="p">)</span>
 </span><span id="__span-3-3"><span class="go">{'us': {'cn': 100}, 'cn': {'us': 400}, 'de': {'cn': 50}}</span>
 </span></code></pre></div>
 <h2 id="new-weights">New weights<a class="headerlink" href="#new-weights" title="Permanent link">&para;</a></h2>

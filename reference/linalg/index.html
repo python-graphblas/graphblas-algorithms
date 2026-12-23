@@ -1691,7 +1691,7 @@ real type raises TypeError for complex weights.</p>
     <div class="doc doc-contents first">
 
         <p>The eigenvalues of <code>adjacency_matrix</code>, a NumPy array of complex numbers in no set order.</p>
-<p>The matrix is made dense and the solver takes cubic time, so this suits graphs of a few
+<p>The matrix is made dense and the solver takes cubic time, so this is for small graphs, of a few
 thousand nodes at most.</p>
 
 
@@ -1741,7 +1741,7 @@ value, and EmptyGraphError is raised.</p>
     <div class="doc doc-contents first">
 
         <p>The eigenvalues of <code>bethe_hessian_matrix</code> in rising order, a NumPy array.</p>
-<p>The cost is that of <code>adjacency_spectrum</code>.</p>
+<p>Like <code>adjacency_spectrum</code>, it is for small graphs.</p>
 
 
     </div>
@@ -1767,7 +1767,7 @@ value, and EmptyGraphError is raised.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/modularitymatrix.py#L41">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.modularitymatrix.directed_modularity_matrix.html#networkx.linalg.modularitymatrix.directed_modularity_matrix"><code>nx.directed_modularity_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/modularitymatrix.py#L43">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.modularitymatrix.directed_modularity_matrix.html#networkx.linalg.modularitymatrix.directed_modularity_matrix"><code>nx.directed_modularity_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1810,8 +1810,8 @@ is 0. The type is INT64 if the weights are integers, and otherwise FP64, or FC64
 
         <p>The eigenvalues of <code>laplacian_matrix</code> in rising order, a NumPy array.</p>
 <p>As in NetworkX, only the lower triangle of the dense matrix is read, in row order, so for a
-directed graph these are not the eigenvalues of its Laplacian. The cost is that of
-<code>adjacency_spectrum</code>.</p>
+directed graph these are not the eigenvalues of its Laplacian. Like <code>adjacency_spectrum</code>, it is
+for small graphs.</p>
 
 
     </div>
@@ -1841,6 +1841,7 @@ two are the same.</p>
 ones, in an undirected graph for every two nodes that have edges: up to <code>n**2</code> in all. A missing
 entry is 0. It is empty if there are no edges. If there are, but <code>k_out</code> adds up to 0, all is
 infinite or NaN.</p>
+<p>This is for small graphs, or for few <code>nodes</code>.</p>
 
 
     </div>
@@ -1862,8 +1863,8 @@ infinite or NaN.</p>
     <div class="doc doc-contents first">
 
         <p>The eigenvalues of <code>modularity_matrix</code>, a NumPy array of complex numbers in no set order.</p>
-<p>SciPy raises ValueError where the matrix is not finite. The cost is that of
-<code>adjacency_spectrum</code>.</p>
+<p>SciPy raises ValueError where the matrix is not finite. Like <code>adjacency_spectrum</code>, it is for
+small graphs.</p>
 
 
     </div>
@@ -1891,7 +1892,7 @@ column of a node whose degree is 0 are empty. The arguments are those of <code>l
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/laplacianmatrix.py#L46">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.normalized_laplacian_matrix.html#networkx.linalg.laplacianmatrix.normalized_laplacian_matrix"><code>nx.normalized_laplacian_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/laplacianmatrix.py#L50">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.normalized_laplacian_matrix.html#networkx.linalg.laplacianmatrix.normalized_laplacian_matrix"><code>nx.normalized_laplacian_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1908,8 +1909,8 @@ column of a node whose degree is 0 are empty. The arguments are those of <code>l
     <div class="doc doc-contents first">
 
         <p>The eigenvalues of <code>normalized_laplacian_matrix</code> in rising order, a NumPy array.</p>
-<p>Only the lower triangle is read, as in <code>laplacian_spectrum</code>. The cost is that of
-<code>adjacency_spectrum</code>.</p>
+<p>Only the lower triangle is read, as in <code>laplacian_spectrum</code>. Like <code>adjacency_spectrum</code>, it is
+for small graphs.</p>
 
 
     </div>

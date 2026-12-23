@@ -1304,15 +1304,22 @@ NetworkX for the examples:<br />
 <h1 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h1>
 <p>These pages describe the next release. The latest one, 2023.10.0, is much older (see <a href="../changes/">What is new</a>) and
 cannot run most of the examples. Until the next one, install from GitHub. The examples also use pandas and NetworkX:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">pip</label><label for="__tabbed_1_2">conda</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1">pip<span class="w"> </span>install<span class="w"> </span>git+https://github.com/python-graphblas/graphblas-algorithms
 </span><span id="__span-0-2">pip<span class="w"> </span>install<span class="w"> </span>pandas<span class="w"> </span>networkx
 </span></code></pre></div>
-<p>If you use conda, run this first, for speed. SuiteSparse:GraphBLAS can then compile kernels for your data types as it
-runs, and the wheels on PyPI are built without that. See <a href="../performance/#the-jit">Performance</a>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1">conda<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span>python-graphblas<span class="w"> </span>pandas<span class="w"> </span>networkx
+</div>
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1">conda<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span>python-graphblas<span class="w"> </span>scipy<span class="w"> </span>pandas<span class="w"> </span>networkx
+</span><span id="__span-1-2">pip<span class="w"> </span>install<span class="w"> </span>git+https://github.com/python-graphblas/graphblas-algorithms
 </span></code></pre></div>
+</div>
+</div>
+</div>
 <p>Once the next release is out:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">conda</label><label for="__tabbed_1_2">pip</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">conda</label><label for="__tabbed_2_2">pip</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1">conda<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span>graphblas-algorithms
@@ -1331,6 +1338,9 @@ NetworkX finds the backend by itself:</p>
 </span><span id="__span-4-2"><span class="gp">&gt;&gt;&gt; </span><span class="s2">"graphblas"</span> <span class="ow">in</span> <span class="n">nx</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">backends</span>
 </span><span id="__span-4-3"><span class="go">True</span>
 </span></code></pre></div>
+<p>pip or conda? Either will do. With the packages from conda, SuiteSparse:GraphBLAS can compile kernels for your data
+types as it runs, which makes a few functions faster, such as PageRank. The wheels on PyPI are built without that. See
+<a href="../performance/#the-jit">Performance</a>.</p>
 
 
 

@@ -1510,12 +1510,16 @@ second each can carry, its capacity. Water runs one way in a <code>ga.DiGraph</c
 <td><code>ga.minimum_cut(pipes, "spring", "town")</code></td>
 </tr>
 <tr>
-<td>How many edges must fail before two nodes are cut off</td>
-<td><code>ga.maximum_flow</code> on a graph without weights</td>
+<td>How many edges or nodes must fail before two nodes are cut off</td>
+<td><code>ga.edge_connectivity(G, "ann", "dan")</code>, <code>ga.node_connectivity</code></td>
 </tr>
 <tr>
-<td>Which single edges cut others off if they fail, and which nodes</td>
-<td><code>G.matrix_to_nodenodemap(ga.bridges(G))</code>, <code>ga.articulation_points</code>, for a <code>ga.Graph</code></td>
+<td>How many must fail before any node is cut off from another</td>
+<td><code>ga.edge_connectivity(G)</code>, <code>ga.node_connectivity(G)</code></td>
+</tr>
+<tr>
+<td>Which single edges (bridges) or nodes cut others off if lost</td>
+<td><code>G.matrix_to_dicts(ga.bridges(G))</code>, <code>ga.articulation_points</code>, for a <code>ga.Graph</code></td>
 </tr>
 <tr>
 <td>How much crosses a border that you know</td>
@@ -1548,7 +1552,7 @@ other side are full. For more water at least one of them must be wider, and clos
 </span><span id="__span-2-2"><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">pipes</span><span class="o">.</span><span class="n">vector_to_set</span><span class="p">(</span><span class="n">side</span><span class="p">))</span>
 </span><span id="__span-2-3"><span class="go">['mill', 'spring']</span>
 </span><span id="__span-2-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">cut</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">edge_boundary</span><span class="p">(</span><span class="n">pipes</span><span class="p">,</span> <span class="n">side</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-2-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">pipes</span><span class="o">.</span><span class="n">matrix_to_nodenodemap</span><span class="p">(</span><span class="n">cut</span><span class="p">)</span>
+</span><span id="__span-2-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">pipes</span><span class="o">.</span><span class="n">matrix_to_dicts</span><span class="p">(</span><span class="n">cut</span><span class="p">)</span>
 </span><span id="__span-2-6"><span class="go">{'spring': {'farm': 4}, 'mill': {'farm': 3, 'town': 5}}</span>
 </span></code></pre></div>
 <p>Several cuts can be as small, and then each of them needs a wider pipe. You get the one nearest to the town. For the
@@ -1564,21 +1568,29 @@ the two cuts differ, start with a pipe that is in both.</p>
 </span><span id="__span-3-5"><span class="go">14</span>
 </span></code></pre></div>
 <h2 id="how-many-links-must-fail">How many links must fail<a class="headerlink" href="#how-many-links-must-fail" title="Permanent link">&para;</a></h2>
-<p>In a graph without weights every edge carries 1. So the flow is how many ways there are that share no edge, and
-as many links must fail before the two are cut off:</p>
+<p><code>ga.edge_connectivity</code> is the fewest links that must fail before one node is cut off from another. There are as
+many ways between the two that share no link. Weights do not count here.</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-4-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">cables</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">])</span>
-</span><span id="__span-4-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">maximum_flow</span><span class="p">(</span><span class="n">cables</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
-</span><span id="__span-4-3"><span class="go">2</span>
-</span><span id="__span-4-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">maximum_flow</span><span class="p">(</span><span class="n">cables</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
-</span><span id="__span-4-5"><span class="go">1</span>
+</span><span id="__span-4-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">edge_connectivity</span><span class="p">(</span><span class="n">cables</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">)</span>
+</span><span id="__span-4-3"><span class="go">1</span>
+</span><span id="__span-4-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">edge_connectivity</span><span class="p">(</span><span class="n">cables</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">)</span>
+</span><span id="__span-4-5"><span class="go">2</span>
+</span><span id="__span-4-6"><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">edge_disjoint_paths</span><span class="p">(</span><span class="n">cables</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">))</span>
+</span><span id="__span-4-7"><span class="go">[['ann', 'bob', 'cat'], ['ann', 'cat']]</span>
 </span></code></pre></div>
-<p>If the graph has weights, make each a 1 first, with <code>G.with_matrix(gb.unary.one(G.matrix))</code>.</p>
+<p><code>ga.node_connectivity</code> and <code>ga.node_disjoint_paths</code> ask the same about the nodes in between. Without the two names,
+these look for the weakest place in the whole graph. <code>ga.minimum_edge_cut</code> and <code>ga.minimum_node_cut</code> say where it is:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">node_connectivity</span><span class="p">(</span><span class="n">cables</span><span class="p">)</span>
+</span><span id="__span-5-2"><span class="go">1</span>
+</span><span id="__span-5-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">cables</span><span class="o">.</span><span class="n">vector_to_set</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">minimum_node_cut</span><span class="p">(</span><span class="n">cables</span><span class="p">))</span>
+</span><span id="__span-5-4"><span class="go">{'cat'}</span>
+</span></code></pre></div>
 <h2 id="fractions">Fractions<a class="headerlink" href="#fractions" title="Permanent link">&para;</a></h2>
 <p>A capacity must be an integer, or <code>np.inf</code> for no limit. For liters like 2.5, multiply all of them first, and
 divide the answer by as much:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">fine</span> <span class="o">=</span> <span class="n">pipes</span><span class="o">.</span><span class="n">with_matrix</span><span class="p">(</span><span class="n">gb</span><span class="o">.</span><span class="n">unary</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">1000</span> <span class="o">*</span> <span class="n">pipes</span><span class="o">.</span><span class="n">matrix</span><span class="p">))</span>
-</span><span id="__span-5-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">maximum_flow</span><span class="p">(</span><span class="n">fine</span><span class="p">,</span> <span class="s2">"spring"</span><span class="p">,</span> <span class="s2">"town"</span><span class="p">)</span><span class="o">.</span><span class="n">value</span> <span class="o">/</span> <span class="mi">1000</span>
-</span><span id="__span-5-3"><span class="go">12.0</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-6-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">fine</span> <span class="o">=</span> <span class="n">pipes</span><span class="o">.</span><span class="n">with_matrix</span><span class="p">(</span><span class="n">gb</span><span class="o">.</span><span class="n">unary</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">1000</span> <span class="o">*</span> <span class="n">pipes</span><span class="o">.</span><span class="n">matrix</span><span class="p">))</span>
+</span><span id="__span-6-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">maximum_flow</span><span class="p">(</span><span class="n">fine</span><span class="p">,</span> <span class="s2">"spring"</span><span class="p">,</span> <span class="s2">"town"</span><span class="p">)</span><span class="o">.</span><span class="n">value</span> <span class="o">/</span> <span class="mi">1000</span>
+</span><span id="__span-6-3"><span class="go">12.0</span>
 </span></code></pre></div>
 <h2 id="in-a-large-graph">In a large graph<a class="headerlink" href="#in-a-large-graph" title="Permanent link">&para;</a></h2>
 <p>The time grows with the amount of flow and the length of its paths, more than with the size of the graph.

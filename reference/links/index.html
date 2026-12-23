@@ -1198,7 +1198,7 @@ NetworkX for the examples:<br />
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.neighborhood.node_similarity" class="md-nav__link">
+  <a href="#graphblas_algorithms.algorithms.similarity.node_similarity" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         node_similarity
@@ -1209,10 +1209,21 @@ NetworkX for the examples:<br />
 </li>
         
           <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.neighborhood.project" class="md-nav__link">
+  <a href="#graphblas_algorithms.algorithms.similarity.project" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         project
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.similarity.simrank_similarity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        simrank_similarity
       </span>
     </span>
   </a>
@@ -1241,34 +1252,6 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         fast_random_projection
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#simrank" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        SimRank
-      </span>
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="SimRank">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.similarity.simrank_similarity" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        simrank_similarity
       </span>
     </span>
   </a>
@@ -1863,7 +1846,7 @@ NetworkX for the examples:<br />
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.neighborhood.node_similarity" class="md-nav__link">
+  <a href="#graphblas_algorithms.algorithms.similarity.node_similarity" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         node_similarity
@@ -1874,10 +1857,21 @@ NetworkX for the examples:<br />
 </li>
         
           <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.neighborhood.project" class="md-nav__link">
+  <a href="#graphblas_algorithms.algorithms.similarity.project" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         project
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.similarity.simrank_similarity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        simrank_similarity
       </span>
     </span>
   </a>
@@ -1906,34 +1900,6 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         fast_random_projection
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#simrank" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        SimRank
-      </span>
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="SimRank">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#graphblas_algorithms.algorithms.similarity.simrank_similarity" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        simrank_similarity
       </span>
     </span>
   </a>
@@ -2412,11 +2378,11 @@ NetworkX for the examples:<br />
 <div class="doc doc-object doc-function">
 
 
-<h3 id="graphblas_algorithms.algorithms.neighborhood.node_similarity" class="doc doc-heading">
+<h3 id="graphblas_algorithms.algorithms.similarity.node_similarity" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">node_similarity</span>
 
 
-<a href="#graphblas_algorithms.algorithms.neighborhood.node_similarity" class="headerlink" title="Permanent link">&para;</a></h3>
+<a href="#graphblas_algorithms.algorithms.similarity.node_similarity" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">node_similarity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'jaccard'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 
@@ -2492,7 +2458,7 @@ every pair where some node is a neighbor of most.</p>
 <code>nodes[i]</code>, or for the <code>i</code>-th entry of a Vector. An entry for each two nodes that share a
 neighbor; a missing entry is 0, and that of a node and itself is left out. The values are
 integers for "shared" and floats otherwise. For row <code>i</code> by name, use
-<code>G.vector_to_nodemap(S[i, :].new())</code>.</p>
+<code>G.vector_to_dict(S[i, :].new())</code>.</p>
           </div>
         </li>
     </ul>
@@ -2515,24 +2481,24 @@ numbers, tell them apart, as in <code>("customer", 1)</code>, or customer 1 and 
 </span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">product</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"tea"</span><span class="p">,</span> <span class="s2">"jam"</span><span class="p">,</span> <span class="s2">"tea"</span><span class="p">,</span> <span class="s2">"jam"</span><span class="p">,</span> <span class="s2">"rye"</span><span class="p">,</span> <span class="s2">"rye"</span><span class="p">,</span> <span class="s2">"oil"</span><span class="p">]</span>
 </span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">bought</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">customer</span><span class="p">,</span> <span class="n">product</span><span class="p">)</span>
 </span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">similar</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">node_similarity</span><span class="p">(</span><span class="n">bought</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-</span><span id="__span-0-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">bought</span><span class="o">.</span><span class="n">matrix_to_nodenodemap</span><span class="p">(</span><span class="n">similar</span><span class="p">)</span>
+</span><span id="__span-0-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">bought</span><span class="o">.</span><span class="n">matrix_to_dicts</span><span class="p">(</span><span class="n">similar</span><span class="p">)</span>
 </span><span id="__span-0-7"><span class="go">{'ann': {'bob': 0.6666666666666666}, 'bob': {'ann': 0.6666666666666666}, 'cat': {'bob': 0.25}}</span>
 </span></code></pre></div>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/neighborhood.py#L29">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/similarity.py#L31">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
 
 
-<h3 id="graphblas_algorithms.algorithms.neighborhood.project" class="doc doc-heading">
+<h3 id="graphblas_algorithms.algorithms.similarity.project" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">project</span>
 
 
-<a href="#graphblas_algorithms.algorithms.neighborhood.project" class="headerlink" title="Permanent link">&para;</a></h3>
+<a href="#graphblas_algorithms.algorithms.similarity.project" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">project</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 
@@ -2627,7 +2593,33 @@ product to a customer. If both have numbers, tell them apart, as in <code>("cust
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/neighborhood.py#L141">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/similarity.py#L143">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.similarity.simrank_similarity" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">simrank_similarity</span>
+
+
+<a href="#graphblas_algorithms.algorithms.similarity.simrank_similarity" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">simrank_similarity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">importance_factor</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">0.0001</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How similar each pair of nodes is, by how similar the nodes with edges to them are.</p>
+<p>A node's similarity to itself is 1. That of two others is <code>importance_factor</code> times the mean
+similarity of an in-neighbor of one to an in-neighbor of the other, each weighted by its edge.
+The result is a symmetric Matrix, with no entry where the similarity is 0; on a connected graph
+it can be full, so this is for small graphs. Stops when no entry <code>x</code> changes by more than
+<code>tol + 1e-5 * abs(x)</code>, and raises ConvergenceFailure if that takes more than <code>max_iter</code> steps.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/similarity.py#L295">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.similarity.simrank_similarity.html#networkx.algorithms.similarity.simrank_similarity"><code>nx.simrank_similarity</code></a></p>
 <h2 id="vectors-for-nodes">Vectors for nodes<a class="headerlink" href="#vectors-for-nodes" title="Permanent link">&para;</a></h2>
 
 
@@ -2736,33 +2728,6 @@ CIKM 2019.</p>
     </div>
 
 </div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/embedding.py#L23">Source</a></p>
-<h2 id="simrank">SimRank<a class="headerlink" href="#simrank" title="Permanent link">&para;</a></h2>
-
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="graphblas_algorithms.algorithms.similarity.simrank_similarity" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">simrank_similarity</span>
-
-
-<a href="#graphblas_algorithms.algorithms.similarity.simrank_similarity" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">simrank_similarity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">importance_factor</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">0.0001</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents first">
-
-        <p>How similar each pair of nodes is, by how similar the nodes with edges to them are.</p>
-<p>A node's similarity to itself is 1. That of two others is <code>importance_factor</code> times the mean
-similarity of an in-neighbor of one to an in-neighbor of the other, each weighted by its
-edge. The result is a symmetric Matrix, with no entry where the similarity is 0; on a
-connected graph it can be full. Stops when no entry <code>x</code> changes by more than
-<code>tol + 1e-5 * abs(x)</code>, and raises ConvergenceFailure if that takes more than <code>max_iter</code> steps.</p>
-
-
-    </div>
-
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/similarity.py#L9">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.similarity.simrank_similarity.html#networkx.algorithms.similarity.simrank_similarity"><code>nx.simrank_similarity</code></a></p>
 <h2 id="link-prediction">Link prediction<a class="headerlink" href="#link-prediction" title="Permanent link">&para;</a></h2>
 
 
@@ -2808,7 +2773,7 @@ connected graph it can be full. Stops when no entry <code>x</code> changes by mo
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L257">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.cn_soundarajan_hopcroft.html#networkx.algorithms.link_prediction.cn_soundarajan_hopcroft"><code>nx.cn_soundarajan_hopcroft</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L260">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.cn_soundarajan_hopcroft.html#networkx.algorithms.link_prediction.cn_soundarajan_hopcroft"><code>nx.cn_soundarajan_hopcroft</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2825,8 +2790,10 @@ connected graph it can be full. Stops when no entry <code>x</code> changes by mo
     <div class="doc doc-contents first">
 
         <p><code>alpha</code> times the number of common neighbors plus <code>1 - alpha</code> times n over the distance.</p>
-<p>The number of common neighbors alone, as integers, when <code>alpha</code> is 1. A pair of one node
-has no meaningful score. <code>u</code> and <code>v</code> are as for <code>jaccard_coefficient</code>.</p>
+<p>The number of common neighbors alone, as integers, when <code>alpha</code> is 1. The distance is a number
+of edges. A pair of one node has no meaningful score. <code>u</code> and <code>v</code> are as for
+<code>jaccard_coefficient</code>.</p>
+<p>Unless <code>alpha</code> is 1, it searches from each distinct node of <code>u</code>, or of <code>v</code> if those are fewer.</p>
 
 
     </div>
@@ -2853,7 +2820,7 @@ has no meaningful score. <code>u</code> and <code>v</code> are as for <code>jacc
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L237">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L240">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2975,7 +2942,7 @@ row order. For nodes known by row number, such as those of a Matrix, pass
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L269">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.ra_index_soundarajan_hopcroft.html#networkx.algorithms.link_prediction.ra_index_soundarajan_hopcroft"><code>nx.ra_index_soundarajan_hopcroft</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L272">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.ra_index_soundarajan_hopcroft.html#networkx.algorithms.link_prediction.ra_index_soundarajan_hopcroft"><code>nx.ra_index_soundarajan_hopcroft</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3020,7 +2987,7 @@ row order. For nodes known by row number, such as those of a Matrix, pass
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L280">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.within_inter_cluster.html#networkx.algorithms.link_prediction.within_inter_cluster"><code>nx.within_inter_cluster</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L283">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.within_inter_cluster.html#networkx.algorithms.link_prediction.within_inter_cluster"><code>nx.within_inter_cluster</code></a></p>
 <h2 id="boundaries">Boundaries<a class="headerlink" href="#boundaries" title="Permanent link">&para;</a></h2>
 
 
@@ -3039,7 +3006,8 @@ row order. For nodes known by row number, such as those of a Matrix, pass
 
         <p>The edges between two sets of nodes, each with its end in <code>S</code> as its row.</p>
 <p>A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
-set. <code>T</code> is by default every node not in <code>S</code>. An undirected edge appears once, even with both
+set. Group <code>k</code> of a Vector <code>labels</code> is <code>(labels == k).new()</code>; <code>labels</code> itself is every node.
+<code>T</code> is by default every node not in <code>S</code>. An undirected edge appears once, even with both
 ends in both sets. Only the edges out of <code>S</code> appear for a directed graph; as in NetworkX, those
 out of a node in both sets may end in either.</p>
 
@@ -3069,7 +3037,7 @@ set. The result is one too. <code>mask</code>, such as <code>v.S</code>, says wh
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/boundary.py#L37">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.boundary.node_boundary.html#networkx.algorithms.boundary.node_boundary"><code>nx.node_boundary</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/boundary.py#L38">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.boundary.node_boundary.html#networkx.algorithms.boundary.node_boundary"><code>nx.node_boundary</code></a></p>
 <h2 id="cuts">Cuts<a class="headerlink" href="#cuts" title="Permanent link">&para;</a></h2>
 
 
@@ -3093,7 +3061,7 @@ set. See <code>edge_expansion</code> on <code>s_size</code>.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L184">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.boundary_expansion.html#networkx.algorithms.cuts.boundary_expansion"><code>nx.boundary_expansion</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L203">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.boundary_expansion.html#networkx.algorithms.cuts.boundary_expansion"><code>nx.boundary_expansion</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3119,7 +3087,7 @@ volume is 0.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L125">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.conductance.html#networkx.algorithms.cuts.conductance"><code>nx.conductance</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L138">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.conductance.html#networkx.algorithms.cuts.conductance"><code>nx.conductance</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3137,8 +3105,9 @@ volume is 0.</p>
 
         <p>The weight of the edges between sets S and T (both ways when directed), or their number.</p>
 <p>A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
-set. T is by default every node not in S. Raises OverflowError if a sum of integer weights
-could reach 2**63.</p>
+set. Group <code>k</code> of a Vector <code>labels</code> is <code>(labels == k).new()</code>; <code>labels</code> itself is every node. T
+is by default every node not in S. Raises OverflowError if a sum of integer weights could reach
+2**63.</p>
 
 
     </div>
@@ -3168,7 +3137,7 @@ may name nodes the graph does not have or name one twice, and NetworkX counts th
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L141">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.edge_expansion.html#networkx.algorithms.cuts.edge_expansion"><code>nx.edge_expansion</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L158">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.edge_expansion.html#networkx.algorithms.cuts.edge_expansion"><code>nx.edge_expansion</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3193,7 +3162,7 @@ the graph has no edges.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L159">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.mixing_expansion.html#networkx.algorithms.cuts.mixing_expansion"><code>nx.mixing_expansion</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L178">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.mixing_expansion.html#networkx.algorithms.cuts.mixing_expansion"><code>nx.mixing_expansion</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3216,7 +3185,7 @@ set. See <code>edge_expansion</code> on <code>s_size</code>.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L172">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.node_expansion.html#networkx.algorithms.cuts.node_expansion"><code>nx.node_expansion</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L191">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.node_expansion.html#networkx.algorithms.cuts.node_expansion"><code>nx.node_expansion</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3241,7 +3210,7 @@ ZeroDivisionError if a volume is 0.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L112">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.normalized_cut_size.html#networkx.algorithms.cuts.normalized_cut_size"><code>nx.normalized_cut_size</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L121">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.normalized_cut_size.html#networkx.algorithms.cuts.normalized_cut_size"><code>nx.normalized_cut_size</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3259,12 +3228,13 @@ ZeroDivisionError if a volume is 0.</p>
 
         <p>The sum of the degrees (out-degrees when directed) of the nodes in a set.</p>
 <p>A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
-set. Raises OverflowError if a sum of integer weights could reach 2**63.</p>
+set. Group <code>k</code> of a Vector <code>labels</code> is <code>(labels == k).new()</code>; <code>labels</code> itself is every node.
+Raises OverflowError if a sum of integer weights could reach 2**63.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L63">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.volume.html#networkx.algorithms.cuts.volume"><code>nx.volume</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L57">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.volume.html#networkx.algorithms.cuts.volume"><code>nx.volume</code></a></p>
 <h2 id="structural-holes">Structural holes<a class="headerlink" href="#structural-holes" title="Permanent link">&para;</a></h2>
 
 
@@ -3282,8 +3252,8 @@ set. Raises OverflowError if a sum of integer weights could reach 2**63.</p>
     <div class="doc doc-contents first">
 
         <p>How much each node's ties are concentrated in a few nodes that are tied to each other.</p>
-<p>This is Burt's constraint. The direction of an edge does not matter. An entry is missing for a
-node with no ties to others.</p>
+<p>This is Burt's constraint. A weight is the strength of a tie. The direction of an edge does not
+matter. An entry is missing for a node with no ties to others.</p>
 
 
     </div>
@@ -3306,8 +3276,8 @@ node with no ties to others.</p>
 
         <p>How many neighbors each node has, less how much they are tied to each other.</p>
 <p>This is Burt's effective size: the number of neighbors if no two of them are tied, and 1 if they
-all are, without weights. The direction of an edge does not matter. An entry is missing for a
-node with no ties to others.</p>
+all are, without weights. A weight is the strength of a tie. The direction of an edge does not
+matter. An entry is missing for a node with no ties to others.</p>
 
 
     </div>
@@ -3523,8 +3493,9 @@ between them.</p>
     <div class="doc doc-contents first">
 
         <p>The correlation between the values at the two ends of an edge, from -1 to 1.</p>
-<p><code>values</code> is a Vector with a real number for each node. The result is nan if all edges start,
-or all end, at nodes with one value. With <code>nodes</code>, count only the edges that start at one of
+<p><code>values</code> is a Vector with a real number for each node, an amount such as an age; for the labels
+of groups, use <code>attribute_assortativity_coefficient</code>. The result is nan if all edges start, or
+all end, at nodes with one value. With <code>nodes</code>, count only the edges that start at one of
 them. An edge of a node with no value is not counted.</p>
 
 

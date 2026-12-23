@@ -1570,7 +1570,7 @@ minutes each takes. If some of yours go one way, see <a href="#one-way-roads">On
 </tr>
 <tr>
 <td>Which roads cut others off if closed (bridges), and which places</td>
-<td><code>roads.matrix_to_nodenodemap(ga.bridges(roads))</code>, <code>ga.articulation_points</code></td>
+<td><code>roads.matrix_to_dicts(ga.bridges(roads))</code>, <code>ga.articulation_points</code></td>
 </tr>
 <tr>
 <td>Every way that visits no place twice</td>
@@ -1578,8 +1578,8 @@ minutes each takes. If some of yours go one way, see <a href="#one-way-roads">On
 </tr>
 </tbody>
 </table>
-<p>All but the last three rows take <code>weighted=False</code>, to count roads instead of minutes, as if the graph
-was unweighted.</p>
+<p>All but the last three rows take <code>weighted=False</code>, to count roads instead of minutes, as on an
+unweighted graph.</p>
 <h2 id="from-one-place-to-another">From one place to another<a class="headerlink" href="#from-one-place-to-another" title="Permanent link">&para;</a></h2>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-1-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">roads</span><span class="p">,</span> <span class="s2">"home"</span><span class="p">,</span> <span class="s2">"lake"</span><span class="p">)</span>
 </span><span id="__span-1-2"><span class="go">['home', 'park', 'shop', 'lake']</span>
@@ -1610,7 +1610,7 @@ lists. With pandas it becomes a table with names:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-4-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">distance</span><span class="p">,</span> <span class="n">depot</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">nearest_source</span><span class="p">(</span><span class="n">roads</span><span class="p">,</span> <span class="p">[</span><span class="s2">"home"</span><span class="p">,</span> <span class="s2">"lake"</span><span class="p">])</span>
 </span><span id="__span-4-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">roads</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">distance</span><span class="p">)</span>
 </span><span id="__span-4-3"><span class="go">{'home': 0, 'park': 1, 'shop': 3, 'lake': 0, 'pier': 3}</span>
-</span><span id="__span-4-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">roads</span><span class="o">.</span><span class="n">vector_to_nodemap</span><span class="p">(</span><span class="n">depot</span><span class="p">,</span> <span class="n">values_are_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-4-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">roads</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">depot</span><span class="p">,</span> <span class="n">values_are_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span><span id="__span-4-5"><span class="go">{'home': 'home', 'park': 'home', 'shop': 'home', 'lake': 'lake', 'pier': 'lake'}</span>
 </span></code></pre></div>
 <h2 id="what-hurts-most-if-it-is-closed">What hurts most if it is closed<a class="headerlink" href="#what-hurts-most-if-it-is-closed" title="Permanent link">&para;</a></h2>
@@ -1633,7 +1633,8 @@ result, so count them apart:</p>
 two-way road twice.</p>
 <p>On a large map, try only the roads that cut others off, <code>ga.bridges(roads)</code>, and the busiest.
 <code>ga.edge_betweenness_centrality(roads, sources=some)</code> says how many shortest paths go along each road, from a random
-sample such as <code>some = random.sample(list(roads), 100)</code>.</p>
+sample such as <code>some = random.sample(list(roads), 100)</code>. Or say how many people live at each place, with
+<code>source_values=roads.dict_to_vector(people)</code>, to have each path count once for everyone who sets out on it.</p>
 <h2 id="one-way-roads">One-way roads<a class="headerlink" href="#one-way-roads" title="Permanent link">&para;</a></h2>
 <p>A <code>ga.DiGraph</code> has a road only in the direction you give. So give each two-way road twice, or you get detours
 without an error. Drop the rows without a time first, with <code>table.dropna()</code>, or they are roads of NaN minutes:</p>
