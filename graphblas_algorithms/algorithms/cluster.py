@@ -78,11 +78,10 @@ def _triangles(L, U, *, weighted, mask=None):
     if weighted:
         C *= L
         D *= U
-    return (
-        C.reduce_rowwise().new(mask=mask)
-        + C.reduce_columnwise().new(mask=mask)
-        + D.reduce_rowwise().new(mask=mask)
-    ).new(name="triangles")
+    # A mask on each reduction would save little, and SuiteSparse can loop forever (`axb_options`)
+    return (C.reduce_rowwise().new() + C.reduce_columnwise().new() + D.reduce_rowwise().new()).new(
+        mask=mask, name="triangles"
+    )
 
 
 def edge_triangles(G):

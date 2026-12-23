@@ -110,7 +110,10 @@ def test_axb_options(sparsity, complement):
 
 
 def products_without_options(source):
-    """The lines of products under a mask that may not be complemented, without `axb_options`."""
+    """The lines of products under a mask that may not be complemented, without `axb_options`.
+
+    And of reductions of rows or columns under any mask, for which there is no option.
+    """
     tree = ast.parse(source)
     complements = {}  # whether a variable is one wherever it is set
     for node in ast.walk(tree):
@@ -129,6 +132,8 @@ def products_without_options(source):
         else:
             continue
         masks += [keyword.value for keyword in call.keywords if keyword.arg == "mask"]
+        if masks and getattr(getattr(product, "func", None), "attr", "").startswith("reduce_"):
+            yield call.lineno
         if not masks or not any(map(is_product, ast.walk(product))):
             continue
         if is_complement(masks[0]) or all(complements.get(getattr(masks[0], "id", None), [False])):
@@ -163,7 +168,7 @@ def test_every_product_under_a_mask_has_options():
         if "tests" not in path.parts
         for line in products_without_options(path.read_text())
     ]
-    assert not found, "Add `**axb_options(mask)`, or SuiteSparse can loop forever"
+    assert not found, "SuiteSparse can loop forever: see `axb_options`"
 
 
 @pytest.mark.parametrize(
@@ -179,6 +184,10 @@ def test_every_product_under_a_mask_has_options():
         ("C = A.mxm(B, plus_pair).new(mask=M.S)", 1),
         ("C(binary.plus) << A @ B", 0),
         ("C(M.S) << A", 0),
+        ("v = A.reduce_rowwise(monoid.any).new(mask=m.S)", 1),
+        ("v(m.S, binary.plus) << A.reduce_columnwise()", 1),
+        ("v = A.reduce_rowwise().new().dup(mask=m.S)", 0),
+        ("v = (A.reduce_rowwise().new() + w).new(mask=m.S)", 0),
     ],
 )
 def test_products_without_options(source, count):

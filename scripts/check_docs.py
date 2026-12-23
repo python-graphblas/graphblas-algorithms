@@ -4,11 +4,13 @@
 Every fenced `pycon` block is a doctest, and every `python` block is executed. The blocks of one
 page share a namespace and run in order, in a process of their own, so each page works by itself.
 
-    python scripts/check_docs.py                  # README.md and every page under docs/
+    python scripts/check_docs.py      # README.md, CONTRIBUTING.md and every page under docs/
     python scripts/check_docs.py docs/library.md
 """
 
+import contextlib
 import doctest
+import io
 import re
 import subprocess
 import sys
@@ -32,7 +34,8 @@ def check(path):
         code = re.sub(f"^{indent}", "", code, flags=re.MULTILINE)
         line = text.count("\n", 0, match.start(3))
         if language == "python":
-            exec(compile("\n" * line + code, str(path), "exec"), namespace)  # noqa: S102
+            with contextlib.redirect_stdout(io.StringIO()):
+                exec(compile("\n" * line + code, str(path), "exec"), namespace)  # noqa: S102
         else:
             test = parser.get_doctest(code, namespace, path.name, str(path), line)
             runner.run(test, clear_globs=False)
@@ -46,7 +49,11 @@ def main(paths):
     if len(paths) == 1:
         return check(Path(paths[0]))
     ok = True
-    for path in paths or [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]:
+    for path in paths or [
+        ROOT / "README.md",
+        ROOT / "CONTRIBUTING.md",
+        *sorted((ROOT / "docs").rglob("*.md")),
+    ]:
         if BLOCK.search(Path(path).read_text(encoding="utf-8")):
             command = [sys.executable, "-W", "ignore::UserWarning", __file__, path]
             ok &= subprocess.run(command, check=False).returncode == 0  # noqa: S603
