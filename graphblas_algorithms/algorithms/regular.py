@@ -25,7 +25,7 @@ def is_regular(G):
         return True  # every node has degree 0
     if not G.is_directed():
         return _all_equal(undirected_degrees(G))
-    return all(map(_all_equal, G.get_properties("row_degrees+ column_degrees+")))
+    return all(_all_equal(G.get_property(p)) for p in ("row_degrees+", "column_degrees+"))
 
 
 def is_k_regular(G, k):
