@@ -84,6 +84,7 @@ _ONE_PATH = "Among several shortest paths, the one returned may differ from Netw
 _ONE_LABEL = "Among equally likely labels, the one a node gets may differ from NetworkX's."
 _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may differ from NetworkX's."
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
+_LOOPS = "Unlike in NetworkX, no current goes through a self-loop."
 _UNDIRECTED = "Directed graphs are not supported."
 _ADDED_EDGES = "If the graph has edge data, added edges get the attribute, set to 1."
 _BARE_EDGES = "If any graph has edge data, edges without the attribute get it, set to 1."
@@ -181,6 +182,7 @@ _ADDITIONAL_DOCS = {
     ),
     "edge_bfs": _EDGE_ORDER,
     "edge_boundary": _join(_WITH_DATA, _ORDER),
+    "edge_current_flow_betweenness_centrality": _join(_NO_NEGATIVE, _LOOPS),
     "effective_size": f"If the graph is directed or weighted or has self-loops, {_NODES}",
     "ego_graph": _EDGE_DATA,
     "eulerian_circuit": (
@@ -188,6 +190,8 @@ _ADDITIONAL_DOCS = {
     ),
     "eulerian_path": "Among several Eulerian paths, the one returned may differ from NetworkX's.",
     "fast_label_propagation_communities": _join(_NO_NEGATIVE, _OTHER_SEED),
+    "current_flow_betweenness_centrality": _join(_NO_NEGATIVE, _LOOPS),
+    "current_flow_closeness_centrality": _NO_NEGATIVE,
     "cycle_basis": "The cycles, and their order, may differ from NetworkX's.",
     "find_cycle": "Among several cycles, the one returned may differ from NetworkX's.",
     "floyd_warshall_predecessor_and_distance": (

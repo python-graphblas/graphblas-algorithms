@@ -50,7 +50,13 @@ ALONG_PATHS = {
     "wiener_index": (),
 }
 # A resistance is a length too, but has its own argument for strengths, `conductance`.
-RESISTANCES = {"all_pairs_effective_resistance": (), "effective_resistance": (0, 5)}
+RESISTANCES = {
+    "all_pairs_effective_resistance": (),
+    "current_flow_betweenness_centrality": (),
+    "current_flow_closeness_centrality": (),
+    "edge_current_flow_betweenness_centrality": (),
+    "effective_resistance": (0, 5),
+}
 # These read weights that are not lengths.
 OTHERS = {"modularity", "overlapping_modularity", *vars(ga.linalg)}
 

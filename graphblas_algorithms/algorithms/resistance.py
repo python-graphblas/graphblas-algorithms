@@ -135,7 +135,7 @@ def _conductances(G, weighted, conductance):
     C = A.dup(float) if conductance else unary.minv[float](A).new()
     usable = unary.isfinite(C).reduce_scalar(monoid.land).get(True)
     if not usable or C.reduce_scalar(monoid.min).get(1) <= 0:
-        raise ValueError("effective resistance needs weights that are positive and finite")
+        raise ValueError("The weights must be positive and finite, as they are resistances")
     return C
 
 
