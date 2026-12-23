@@ -369,7 +369,8 @@ def from_networkx(cls, G, weight=None, dtype=None, node_attrs=()):
 
     `weight` names the edge attribute to read as the values, of type `dtype` if it is given.
     Without it every edge counts 1. The graph has no other edge attribute.
-    `node_attrs` names the node attributes to keep, and True keeps them all.
+    `node_attrs` names the node attributes to keep, and True keeps them all. The attributes of the
+    graph itself, such as its name, are always kept.
     """
     if G.is_multigraph():
         raise NotImplementedError("A GraphBLAS matrix holds one edge from a node to another")
@@ -395,6 +396,7 @@ def from_networkx(cls, G, weight=None, dtype=None, node_attrs=()):
         )
     if node_attrs:
         rv._node_attrs = _read_node_attrs(G, node_attrs)
+    rv.graph.update(G.graph)
     return rv
 
 

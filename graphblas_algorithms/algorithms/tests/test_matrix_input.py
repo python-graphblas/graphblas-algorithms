@@ -17,6 +17,7 @@ CALLS = [
     ("cut_size", (S,), {}),
     ("cut_size", (S,), WEIGHTED),
     ("diameter", (), {}),
+    ("dominating_set", (), {"seed": 0}),
     ("eccentricity", (), {}),
     ("edge_boundary", (S,), {}),
     ("edge_boundary", (S,), WEIGHTED),
@@ -59,6 +60,7 @@ CALLS = [
     ("transitive_closure", (), {}),
     ("triadic_census", (), {}),
     ("volume", (S,), {"weighted": True}),
+    ("voterank", (), {}),
     ("wiener_index", (), {}),
 ]
 UNDIRECTED = [

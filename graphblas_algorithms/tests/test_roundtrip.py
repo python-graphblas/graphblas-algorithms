@@ -109,6 +109,18 @@ def test_graph_attributes_survive_the_round_trip():
     assert roundtrip(G, preserve_graph_attrs=True).graph == G.graph
 
 
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+def test_from_networkx_keeps_the_graph_attributes(cls):
+    G = nx.path_graph(3, nx.DiGraph if cls is DiGraph else nx.Graph)
+    G.graph.update({"name": "p", "extra": [1, 2]})
+    H = cls.from_networkx(G)
+    assert H.name == "p"
+    for copy in (H, H.copy(), H.subgraph([0, 1]), nx.ego_graph(H, 0), H.to_networkx()):
+        assert copy.graph == G.graph
+    H.graph["name"] = "q"  # the dict is a new one, as in `G.copy()`
+    assert G.name == "p"
+
+
 @pytest.mark.parametrize(
     "name",
     ["complement", "compose", "disjoint_union", "ego_graph", "intersection", "k_truss", "reverse"],

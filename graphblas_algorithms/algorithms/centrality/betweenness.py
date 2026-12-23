@@ -12,6 +12,7 @@ from graphblas.semiring import plus_first, plus_times
 from graphblas_algorithms.utils import normalize_chunksize
 
 from .._bfs import _adjacency
+from .._helpers import axb_options
 from ..shortest_paths._hop_counts import equal_weight
 from ._betweenness_weighted import weighted_betweenness
 
@@ -143,7 +144,8 @@ def _backward(sigma, levels, AT, *, targets=None, edges=False):
         if edges:
             W.append(Wd)
         if d > 0:
-            Q(binary.plus) << plus_first[float](Wd @ AT).new(mask=levels[d - 1].S)
+            above = levels[d - 1].S
+            Q(binary.plus) << plus_first[float](Wd @ AT).new(mask=above, **axb_options(above))
     W.reverse()
     return Q, W
 

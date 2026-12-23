@@ -29,6 +29,7 @@ from .lowest_common_ancestors import *
 from .matching import *
 from .moral import *
 from .neighborhood import *
+from .node_classification import *
 from .operators import *
 from .reciprocity import *
 from .regular import *
