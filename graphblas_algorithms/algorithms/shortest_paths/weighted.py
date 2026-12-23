@@ -344,6 +344,9 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
         D = D.diag(name="shortest_path_lengths")
     else:
         ids = G.list_to_ids(nodes)
+        if len(ids) == 0:
+            # Some versions of SuiteSparse:GraphBLAS reduce a matrix without rows to a full vector
+            return Matrix(dtype, 0, n, name="shortest_path_lengths")
         D = Matrix.from_coo(
             np.arange(len(ids), dtype=np.uint64),
             ids,
