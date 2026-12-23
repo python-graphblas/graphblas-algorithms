@@ -3,7 +3,7 @@ from graphblas.semiring import plus_first, plus_pair
 
 from .._bfs import _adjacency
 from .._helpers import as_graph, axb_options
-from .betweenness import _BYTES_PER_PAIR, _batches, _sources
+from .betweenness import _BYTES_PER_PAIR, _batches, _listed, _sources
 
 __all__ = ["load_centrality"]
 
@@ -21,7 +21,7 @@ def load_centrality(G, *, cutoff=None, chunksize="256 MiB"):
     G = as_graph(G)
     A, AT = _adjacency(G), _adjacency(G, transpose=True)
     result = Vector(float, A.nrows, name="load_centrality")
-    for batch in _batches(G, None, chunksize, _BYTES_PER_PAIR):
+    for batch in _batches(_listed(G, None)[0], len(G), chunksize, _BYTES_PER_PAIR):
         parents = _parent_counts(A, batch, cutoff)
         load = None
         # A node on the first level has one parent, the source, which carries no load.

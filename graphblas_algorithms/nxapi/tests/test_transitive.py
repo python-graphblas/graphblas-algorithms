@@ -90,9 +90,9 @@ def test_errors():
 @pytest.mark.parametrize("n", [0, 1, 3])
 def test_no_edges(n):
     G = ga.DiGraph.from_networkx(nx.empty_graph(n, create_using=nx.DiGraph))
-    assert ga.algorithms.transitive_closure(G).nvals == 0
-    assert ga.algorithms.transitive_closure(G, reflexive=True).nvals == n
-    assert ga.algorithms.transitive_reduction(G).shape == (n, n)
+    assert ga.algorithms.transitive_closure(G).matrix.nvals == 0
+    assert ga.algorithms.transitive_closure(G, reflexive=True).matrix.nvals == n
+    assert ga.algorithms.transitive_reduction(G).matrix.shape == (n, n)
     assert len(nx.transitive_closure(G)) == n
 
 

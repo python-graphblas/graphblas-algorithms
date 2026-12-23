@@ -99,12 +99,12 @@ def test_no_edges(n):
     G = ga.Graph.from_networkx(nx.empty_graph(n))
     assert list(nx.minimum_spanning_edges(G)) == []
     assert len(nx.minimum_spanning_tree(G)) == n
-    assert ga.algorithms.minimum_spanning_forest(G).nvals == 0
+    assert ga.algorithms.minimum_spanning_forest(G).matrix.nvals == 0
 
 
 def test_the_forest_as_a_matrix():
     G = ga.Graph.from_networkx(nx.Graph([(0, 1), (1, 2), (2, 0), (3, 4)]))
-    F = ga.algorithms.minimum_spanning_forest(G)
+    F = ga.algorithms.minimum_spanning_forest(G).matrix
     assert F.isequal(F.T.new())
     assert F.nvals == 6
 
@@ -119,9 +119,9 @@ def test_forests_of_groups(seed):
     groups[3] = False
     row, col = groups.nonzero()
     B = Matrix.from_coo(row, col, 0, nrows=12, ncols=len(G))
-    forests = ga.algorithms.minimum_spanning_forests(H, B)
+    forests = ga.algorithms.minimum_spanning_forest_per_group(H, B)
     dense = Matrix.from_dense(groups)  # a False for each node that is not a member
-    assert ga.algorithms.minimum_spanning_forests(H, dense).isequal(forests)
+    assert ga.algorithms.minimum_spanning_forest_per_group(H, dense).isequal(forests)
     group, node, parent = forests.to_coo()
     assert np.array_equal(forests.to_dense(-1) >= 0, groups)  # an entry for each member
     edges = node != parent
@@ -144,7 +144,7 @@ def test_a_forest_as_parents():
     G = ga.Graph.from_networkx(nx.Graph([(3, 1), (1, 2), (2, 0), (4, 5)]))
     nodes = G.list_to_ids([0, 1, 2, 3, 4])
     B = Matrix.from_coo(np.repeat([0, 1], [5, 2]), np.r_[nodes, nodes[:2]], True, nrows=3, ncols=6)
-    forests = ga.algorithms.minimum_spanning_forests(G, B)
+    forests = ga.algorithms.minimum_spanning_forest_per_group(G, B)
     assert forests.shape == (3, 6)
     first, second, third = (G.vector_to_dict(forests[i, :].new()) for i in range(3))
     key = {i: node for node, i in G._key_to_id.items()}
@@ -170,7 +170,7 @@ def test_small_and_large_groups_together():
     row = np.repeat(np.arange(len(groups)), list(map(len, groups)))
     B = Matrix.from_coo(row, np.concatenate(groups).astype(int), True, nrows=7, ncols=700)
     H = ga.Graph.from_networkx(G, weight="weight")
-    group, node, parent = ga.algorithms.minimum_spanning_forests(H, B).to_coo()
+    group, node, parent = ga.algorithms.minimum_spanning_forest_per_group(H, B).to_coo()
     for i, nodes in enumerate(groups):
         edges = (group == i) & (node != parent)
         ours = {frozenset(edge) for edge in zip(node[edges], parent[edges], strict=True)}
@@ -180,7 +180,7 @@ def test_small_and_large_groups_together():
 
 def test_no_groups():
     G = ga.Graph.from_networkx(nx.path_graph(3))
-    assert ga.algorithms.minimum_spanning_forests(G, Matrix(bool, 0, 3)).shape == (0, 3)
+    assert ga.algorithms.minimum_spanning_forest_per_group(G, Matrix(bool, 0, 3)).shape == (0, 3)
 
 
 def test_a_directed_graph_has_no_spanning_forest():
@@ -190,7 +190,7 @@ def test_a_directed_graph_has_no_spanning_forest():
     with pytest.raises(TypeError, match="undirected"):
         ga.algorithms.maximum_spanning_forest(G)
     with pytest.raises(TypeError, match="undirected"):
-        ga.algorithms.minimum_spanning_forests(G, Matrix(bool, 1, 2))
+        ga.algorithms.minimum_spanning_forest_per_group(G, Matrix(bool, 1, 2))
 
 
 BY_ALGORITHM = pytest.mark.parametrize("name", ["boruvka", "kruskal", "prim"])
@@ -214,8 +214,11 @@ def test_weights_that_some_edges_lack(name):
     """An edge without a weight counts as 1, where the call asks for no data."""
     func = getattr(nx.tree.mst, f"{name}_mst_edges")
     G = nx.Graph([(5, 3, {"weight": 0.5}), (3, 7, {}), (7, 5, {"weight": 2})])
-    result = func(G, True, data=False, backend="graphblas")
-    assert {frozenset(edge) for edge in result} == {frozenset((5, 3)), frozenset((3, 7))}
+    for _ in range(2):
+        with pytest.raises(NotImplementedError):  # an answer would say None for the edge (3, 7)
+            nx.edge_boundary(G, [3], data="weight", backend="graphblas")
+        result = func(G, True, data=False, backend="graphblas")
+        assert {frozenset(edge) for edge in result} == {frozenset((5, 3)), frozenset((3, 7))}
 
 
 @BY_ALGORITHM

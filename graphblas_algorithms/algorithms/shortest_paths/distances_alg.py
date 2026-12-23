@@ -20,9 +20,9 @@ from .weighted import (
 __all__ = [
     "distance_from",
     "distance_to",
+    "distances",
     "shortest_path",
     "shortest_path_length",
-    "shortest_path_lengths",
 ]
 
 
@@ -100,7 +100,7 @@ def _whole(cutoff):
     return None if cutoff is None else np.floor(cutoff)
 
 
-def shortest_path_lengths(G, sources=None, targets=None, *, weighted=True, cutoff=None, dtype=None):
+def distances(G, sources=None, targets=None, *, weighted=True, cutoff=None, dtype=None):
     """How far it is from each of `sources` to each of `targets`, or to every node.
 
     This is for small graphs, or for few `sources` or `targets`, as there is a length for each pair.
@@ -142,7 +142,7 @@ def shortest_path_lengths(G, sources=None, targets=None, *, weighted=True, cutof
     >>> import graphblas_algorithms as ga
     >>> start, end, minutes = ["home", "home", "park"], ["lake", "park", "lake"], [9, 2, 3]
     >>> roads = ga.Graph.from_edges(start, end, minutes)
-    >>> lengths = ga.shortest_path_lengths(roads, ["home", "lake"])
+    >>> lengths = ga.distances(roads, ["home", "lake"])
     >>> roads.vector_to_dict(lengths[0, :])
     {'home': 0, 'lake': 5, 'park': 2}
     """
@@ -168,7 +168,7 @@ def shortest_path_lengths(G, sources=None, targets=None, *, weighted=True, cutof
     if dtype is not None and dtype != rv.dtype:
         check_fits(rv.to_coo(rows=False, columns=False)[2], dtype.np_type)
         rv = rv.dup(dtype)
-    rv.name = "shortest_path_lengths"
+    rv.name = "distances"
     return rv
 
 

@@ -1,6 +1,7 @@
 import functools
 import inspect
 from collections.abc import Sized
+from contextlib import contextmanager
 from itertools import pairwise
 
 import numpy as np
@@ -13,11 +14,24 @@ from graphblas_algorithms.classes.digraph import DiGraph
 from graphblas_algorithms.classes.graph import Graph
 from graphblas_algorithms.utils import normalize_chunksize
 
-from .exception import NetworkXError
+from .exception import NetworkXError, NetworkXNoPath, NetworkXUnbounded
+
+
+@contextmanager
+def networkx_errors(no_path=None, *, dijkstra=False):
+    """Raise NetworkX's errors for a negative cycle, where Dijkstra has its own, and for no path."""
+    try:
+        yield
+    except algorithms.exceptions.Unbounded as e:
+        if dijkstra:
+            raise ValueError("Contradictory paths found:", "negative weights?") from e
+        raise NetworkXUnbounded(*e.args) from e
+    except algorithms.exceptions.NoPath as e:
+        raise NetworkXNoPath(no_path or str(e)) from e
 
 
 def all_pairs_lengths(G, chunksize, **options):
-    """Yield `(node, lengths)` for each node, by `shortest_path_lengths` with `options`.
+    """Yield `(node, lengths)` for each node, by `distances` with `options`.
 
     `chunksize` is how many nodes to start from at a time, or the memory for the lengths they find.
     """
@@ -32,11 +46,37 @@ def all_pairs_lengths(G, chunksize, **options):
     everyone = list(G)
     for first in range(0, n, chunksize):
         nodes = everyone[first : first + chunksize]
-        ends, ids, lengths = algorithms.shortest_path_lengths(G, nodes, **options).to_csr()
+        ends, ids, lengths = algorithms.distances(G, nodes, **options).to_csr()
         # Not `D[i, :]`: a call for each row takes longer than finding a short one
         for node, (start, stop) in zip(nodes, pairwise(ends.tolist()), strict=True):
             found = names[ids[start:stop]].tolist()
             yield node, dict(zip(found, lengths[start:stop].tolist(), strict=True))
+
+
+def convert_only(name, G, edge_attrs=None, *, node_attrs=False):
+    """Convert `G` for a call of `name` that reads less than NetworkX's declaration of it says.
+
+    `edge_attrs` is `{attribute: the value of an edge without it}`, and `node_attrs` whether to keep
+    the data of nodes. NetworkX remembers the conversion, and warns when it uses it again. A graph
+    of this backend stays as it is.
+    """
+    if isinstance(G, Graph):
+        return G
+    from networkx import config
+    from networkx.utils.backends import _restore_dispatchable
+
+    return _restore_dispatchable(name)._convert_graph(
+        "graphblas",
+        G,
+        edge_attrs=edge_attrs,
+        node_attrs=None,
+        preserve_edge_attrs=False,
+        preserve_node_attrs=node_attrs,
+        preserve_graph_attrs=False,
+        graph_name="G",
+        use_cache=config.cache_converted_graphs,
+        mutations=None,
+    )
 
 
 def direction_of(G, orientation):

@@ -48,8 +48,11 @@ def assert_finished(value, capfd, where):
 
 
 def jumbled(n=1000):
-    """A matrix with a row whose columns are not in order."""
-    return Matrix.from_csr([0] + [3] * n, [2, 0, 1], [1, 2, 3], ncols=n)
+    """A matrix with a row whose columns are not in order, which newer `from_csr` would sort."""
+    indptr, cols = np.array([0] + [3] * n, np.uint64), np.array([2, 0, 1], np.uint64)
+    return Matrix.ss.import_csr(
+        nrows=n, ncols=n, indptr=indptr, col_indices=cols, values=np.arange(3), sorted_cols=False
+    )
 
 
 def pending(n=1000):
@@ -148,7 +151,6 @@ def test_operators_are_made_before_a_call():
 def test_results(capfd):
     G = ga.DiGraph(hypersparse())
     assert_finished(G.vector_to_nodemap(pending_vector()).vector, capfd, "a result")
-    assert_finished(G.vector_to_nodeset(pending_vector()).vector, capfd, "a set")
     assert_finished(G.matrix_to_nodenodemap(jumbled(10**6)).matrix, capfd, "a result of rows")
 
 

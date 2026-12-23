@@ -61,7 +61,7 @@ SPECIAL = {
     "is_cover": PARTITION,
     "is_partition": PARTITION,
     "jaccard_coefficient": PAIR,
-    "minimum_spanning_forests": {"groups": COMMUNITIES.T.new()},
+    "minimum_spanning_forest_per_group": {"groups": COMMUNITIES.T.new()},
     "modularity": PARTITION,
     "overlapping_modularity": PARTITION,
     "partition_quality": PARTITION,
@@ -149,12 +149,12 @@ def outcome(name, G, *messages):
 FOR_SMALL_GRAPHS = """
 adjacency_spectrum all_pairs_effective_resistance all_pairs_lengths_and_paths
 all_pairs_shortest_path average_shortest_path_length bethe_hessian_spectrum betweenness_centrality
-center closeness_centrality closeness_vitality complement diameter directed_modularity_matrix
-eccentricity edge_betweenness_centrality floyd_warshall_predecessor_and_distance global_efficiency
+center closeness_centrality closeness_vitality complement diameter distances eccentricity
+edge_betweenness_centrality floyd_warshall_predecessor_and_distance global_efficiency
 global_reaching_centrality google_matrix gutman_index harmonic_centrality harmonic_diameter
 hyper_wiener_index laplacian_spectrum load_centrality modularity_matrix modularity_spectrum
 normalized_laplacian_spectrum number_of_spanning_trees number_of_walks periphery radius
-schultz_index shortest_path_lengths simrank_similarity transitive_closure wiener_index
+schultz_index simrank_similarity transitive_closure wiener_index
 """
 
 
