@@ -5,7 +5,7 @@ that no edge joins two nodes of one side.
 """
 
 import numpy as np
-from graphblas import Vector, select, unary
+from graphblas import Vector, select
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms._helpers import undirected_degrees
@@ -75,8 +75,8 @@ def closeness_centrality(G, nodes, normalized=True):
     # The lengths from a node. NetworkX's `closeness_centrality` for any graph has those to it.
     totals, reached = lengths_into(reverse(G))
     # The least they can sum to: 1 for each node of the other side, 2 for each one of its own
-    result = unary.minv(select.valuegt(totals, 0)).new()
-    result << result * _by_side(G, side, m + 2 * (n - 1), n + 2 * (m - 1))
+    least = _by_side(G, side, m + 2 * (n - 1), n + 2 * (m - 1))
+    result = (least / select.valuegt(totals, 0)).new()
     if normalized:
         result << result * ((reached - 1) / (len(G) - 1))
     return G.vector_to_dict(result, fill_value=0.0)
