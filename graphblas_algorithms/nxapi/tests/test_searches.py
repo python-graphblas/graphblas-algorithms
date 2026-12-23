@@ -21,7 +21,7 @@ def as_list(paths):
 def patience(request, monkeypatch):
     """Whether a search changes to GraphBLAS or SciPy, as a long one in a large graph does."""
     if request.param == "changes soon":
-        monkeypatch.setattr(simple_paths, "_FIRST_STEPS", 1)
+        monkeypatch.setattr(simple_paths, "_FIRST_STEPS", 3)
         monkeypatch.setattr(weighted, "_FIRST_EDGES", 3)
 
 
@@ -59,6 +59,30 @@ def test_simple_paths_come_soon_among_dead_ends():
     paths = list(islice(nx.all_simple_paths(H, 0, 465), 30))  # to the middle
     assert len(set(map(tuple, paths))) == 30
     assert all(nx.is_simple_path(G, path) and path[-1] == 465 for path in paths)
+
+
+@pytest.mark.parametrize("cutoff", [None, 1500])
+def test_simple_paths_do_not_come_back_to_every_dead_end(monkeypatch, cutoff):
+    """Nodes that failed before the search learned from them opened all the others again.
+
+    That took 100,000 steps back for each path here.
+    """
+    steps_back = []
+    free = simple_paths._free
+    monkeypatch.setattr(simple_paths, "_free", lambda *args: steps_back.append(1) or free(*args))
+    H = ga.Graph.from_networkx(nx.convert_node_labels_to_integers(nx.grid_2d_graph(40, 40)))
+    assert len(list(islice(nx.all_simple_paths(H, 0, 820, cutoff), 20))) == 20
+    assert 0 < len(steps_back) < 20 * len(H)
+
+
+def test_a_node_with_a_way_to_a_target_is_never_blocked():
+    """Without a cutoff a node can seem farther than it is, but `n` would mean that it has no way."""
+    n = 4
+    away = np.array([n + 1, n - 1, n, 0])
+    # 2 -> 0 -> 1, and 0 leaves the path
+    starts, cols = memoryview(np.array([0, 1, 2, 2, 2])), memoryview(np.array([2, 0]))
+    assert simple_paths._free(0, [1], False, memoryview(away), False, 9, starts, cols)
+    assert away.tolist() == [n - 1, n - 1, n - 1, 0]
 
 
 def test_simple_paths_leave_out_what_is_too_far_away(patience):

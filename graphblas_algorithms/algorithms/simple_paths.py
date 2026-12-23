@@ -1,8 +1,7 @@
 import math
-from collections import defaultdict
 
 import numpy as np
-from graphblas import Matrix, binary
+from graphblas import Matrix, Vector, binary
 
 from ._bfs import walk
 from ._helpers import as_graph
@@ -10,8 +9,8 @@ from ._helpers import as_graph
 __all__ = ["all_simple_paths", "is_simple_path"]
 
 # After this many steps, and one more for so many edges, a search finds how far each node is from a
-# target, which takes about as long, and from then on leaves out what is too far away. After this
-# many without a path it learns from dead ends too. That doubles the time of a step.
+# target, which takes about as long, and from then on leaves out what is too far away. It does so
+# again each time that it has taken this many without a path, now for the nodes not on its path.
 _FIRST_STEPS = 256
 _EDGES_FOR_A_STEP = 512
 
@@ -51,8 +50,8 @@ def all_simple_paths(G, source, targets, *, cutoff=None):
 
     A path is a list of labels. It can go through one target to another, and is `[source]` alone
     if `source` is a target. There can be very many: in a complete graph of 12 nodes, 10 million
-    between any two. But they come one by one, and the time to the next one does not grow with the
-    number of ways into dead ends. At worst it grows with the number of nodes times that of edges.
+    between any two. But they come one by one, and how long the next one takes depends on the size
+    of the graph, not on the number of ways into its dead ends.
 
     Parameters
     ----------
@@ -67,21 +66,23 @@ def all_simple_paths(G, source, targets, *, cutoff=None):
     n = len(G)
     source = G._key_to_id[source]
     targets = set(G.list_to_ids(targets).tolist())
-    cutoff = n - 1 if cutoff is None else math.ceil(min(cutoff, n - 1))
+    # Any simple path is short enough for some cutoffs. Then it only matters which nodes have a way.
+    is_limited = cutoff is not None and cutoff < n - 1
+    cutoff = math.ceil(cutoff) if is_limited else n - 1
     adj = G._adj
     starts, cols = memoryview(adj._indptr), memoryview(adj._cols)
     label = G.id_to_key.__getitem__
 
     # Each node is at least so far from a target by nodes off the path. `n` is never, and a node on
     # the path has `n + 1`.
-    away = memoryview(np.zeros(n, np.int64))
-    path, labels, rows, was_away = [], [], [], []
+    away_from_start = np.zeros(n, np.int64)  # with no node on the path
+    away = memoryview(away_from_start.copy())
+    path, labels, rows = [], [], []
     room = cutoff  # how many edges the path may still get
     left = len(targets)  # how many targets are not on it
     steps = 0
-    steps_at_path = 0  # when the last one was found
-    learns = False
-    learned, behind = set(), defaultdict(list)  # for `_learn`
+    since = 0  # the step of the last path, or inf if the next one is near
+    into = None  # the edges into each node, once there are dead ends to learn from
     patience = _FIRST_STEPS + len(cols) // _EDGES_FOR_A_STEP
     row = iter([source])
     while True:
@@ -91,7 +92,7 @@ def all_simple_paths(G, source, targets, *, cutoff=None):
             is_target = node in targets
             if is_target:
                 yield [*labels, label(node)]
-                steps_at_path = steps
+                since = steps
             if room > 0 and left > is_target:
                 break
         else:
@@ -99,55 +100,89 @@ def all_simple_paths(G, source, targets, *, cutoff=None):
                 return
             node = path.pop()
             labels.pop()
-            before = was_away.pop()
-            if learns:
-                around = cols[starts[node] : starts[node + 1]].tolist()
-                _learn(node, around, node in targets, away, learned, behind)
-            else:
-                away[node] = before
             left += node in targets
-            room += 1
+            room += is_limited
             row = rows.pop()
+            if into is None:
+                away[node] = away_from_start[node]
+                continue
+            around = cols[starts[node] : starts[node + 1]].tolist()
+            if not _free(node, around, node in targets, away, is_limited, patience, *into):
+                # Many dead ends are none any more. It takes less time to learn the others again.
+                away = memoryview(_off(path, away_from_start))
+                since = steps
             continue
         rows.append(row)
-        row = iter(cols[starts[node] : starts[node + 1]].tolist())
+        around = cols[starts[node] : starts[node + 1]].tolist()
+        if into is not None:
+            around.sort(key=away.__getitem__)
+        row = iter(around)
         path.append(node)
         labels.append(label(node))
-        was_away.append(away[node])
         away[node] = n + 1
         left -= is_target
-        room -= 1
+        room -= is_limited
         steps += 1
-        if steps - steps_at_path > _FIRST_STEPS:
-            learns = True
         if steps == patience:
-            level, _ = walk(G, sorted(targets), direction="in", max_level=cutoff)
-            level = np.array(level.to_dense(fill_value=n))  # ours to change
-            was_away = level[path].tolist()
-            level[path] = n + 1
-            away = memoryview(level)
+            away_from_start = _away(G, targets, [], cutoff)
+            away = memoryview(_off(path, away_from_start))
+        if steps - since >= patience:
+            # Now `away` is exact, and `_free` keeps it so while the path gets shorter. When a node
+            # with a way to a target is next, the nearest ones from there lead straight to it.
+            away = memoryview(_away(G, targets, path, cutoff))
+            since = math.inf  # so not again before that path
+            if into is None:
+                adj = G._pred if G.is_directed() else adj
+                into = memoryview(adj._indptr), memoryview(adj._cols)
 
 
-def _learn(node, around, is_target, away, learned, behind):
+def _off(path, away):
+    """A copy of the array `away`, for a search that has the nodes of `path` on its path."""
+    away = away.copy()
+    away[path] = len(away) + 1
+    return away
+
+
+def _away(G, targets, path, cutoff):
+    """How many edges each node is from a target if it cannot go through the nodes of `path`."""
+    n = len(G)
+    level = Vector(int, n)
+    if path:
+        level[path] = -1  # as if the walk had been there
+    ends = sorted(targets.difference(path))
+    if ends:
+        level[ends] = 0
+        level, _ = walk(G, None, direction="in", max_level=cutoff, resume=(level, None))
+    return _off(path, level.to_dense(fill_value=n))
+
+
+def _free(node, around, is_target, away, is_limited, most, starts, cols):
     """Set `away` of a `node` that leaves the path, from that of the nodes `around` it.
 
     So a search does not go twice into a dead end for the same path. This is the idea of Johnson's
     search for cycles, with distances in place of blocked nodes, to hold with a cutoff too.
 
     `away` must never be more than one step above that of any node around. So nodes that `node` has
-    cut off while it was on the path come nearer again. Only a node that has been here can be too
-    far: those are `learned`, and `behind[other]` lists the ones that `other` is around.
+    cut off while it was on the path come nearer again. Unless the search `is_limited`, only those
+    that are `n` away do. Others can then seem too far, but less than `n`, so no path is lost.
+    `starts` and `cols` have the edges into each node.
+
+    Returns False if it gave up because more than `most` nodes come nearer. `away` is of no use then.
     """
     n = len(away)
-    away[node] = 0 if is_target else min(n, 1 + min(map(away.__getitem__, around), default=n))
-    if node not in learned:
-        learned.add(node)
-        for other in around:
-            behind[other].append(node)
+    nearest = -1 if is_target else min(map(away.__getitem__, around), default=n)
+    if nearest >= n:
+        away[node] = n
+        return True
+    away[node] = min(nearest + 1, n - 1)
     nearer = [node]
     for other in nearer:  # which grows
-        distance = away[other] + 1
-        for one in behind.get(other, ()):
-            if distance < away[one] <= n:
+        if len(nearer) > most:
+            return False
+        distance = min(away[other] + 1, n - 1)
+        limit = distance if is_limited else n - 1
+        for one in cols[starts[other] : starts[other + 1]].tolist():
+            if limit < away[one] <= n:
                 away[one] = distance
                 nearer.append(one)
+    return True
