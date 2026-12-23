@@ -110,10 +110,11 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   `distance_batches` yields the distances from many nodes, some rows at a time, and `hop_counts` how
   many of them are 1, 2 or more edges from each node.
 - Start with `G = as_graph(G)` from `algorithms/_helpers.py`, which also accepts a plain Matrix, as a
-  directed graph. If only undirected graphs have an answer, use `as_undirected_graph`. Where complex
-  weights have no meaning, call `check_real`, and where a weight is a share of a sum or a chance, refuse
-  negative ones with `@no_negative_weights`. Give a Vector or Matrix argument to `check_argument`, which
-  says what is wrong with its type or size.
+  directed graph. If a symmetric one gets another answer than `Graph(A)` does, the docstring says so, in
+  the words that `test_every_function.py` looks for. If only undirected graphs have an answer, use
+  `as_undirected_graph`. Where complex weights have no meaning, call `check_real`, and where a weight is
+  a share of a sum or a chance, refuse negative ones with `@no_negative_weights`. Give a Vector or
+  Matrix argument to `check_argument`, which says what is wrong with its type or size.
 - What is about weights takes `weighted=True`, for `as_graph(G, weighted=weighted)`. Along paths they are
   lengths, and elsewhere mostly strengths; `algorithms/tests/test_weighted.py` has a sentence for the
   docstring of each kind, and a list to add the function to. What counts edges or triangles takes

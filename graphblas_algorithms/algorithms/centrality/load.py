@@ -12,10 +12,10 @@ __all__ = ["load_centrality"]
 def load_centrality(G, *, cutoff=None, chunksize="256 MiB"):
     """The load that passes through each node when every node sends a unit to every other.
 
-    A unit moves along shortest paths. Where several neighbors are one step nearer to its goal,
-    it splits equally among them, where betweenness splits it by how many paths each is on.
-    Edge values are not used. No unit is sent further than `cutoff` steps, None for no limit.
-    `chunksize` is as for `betweenness_centrality`.
+    A float Vector in which a missing entry is 0. A unit moves along shortest paths. Where several
+    neighbors are one step nearer to its goal, it splits equally among them, where betweenness
+    splits it by how many paths each is on. Edge values are not used. No unit is sent further than
+    `cutoff` steps, None for no limit. `chunksize` is as for `betweenness_centrality`.
 
     This is for small graphs, as it searches from every node. With a `cutoff` of 2 it took minutes
     on a graph with 5 million edges.

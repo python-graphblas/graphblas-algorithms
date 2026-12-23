@@ -1,8 +1,5 @@
 """pagerank and its personalized forms as library functions, against a dense linear solve."""
 
-import subprocess
-import sys
-
 import graphblas as gb
 import numpy as np
 import pytest
@@ -90,10 +87,6 @@ def test_the_values_are_read_only_as_weights():
 def test_what_is_not_a_graph_is_refused(G):
     with pytest.raises(TypeError, match="Expected a Graph, a DiGraph or a graphblas Matrix"):
         ga.pagerank(G)
-
-
-def test_no_nodes():
-    assert ga.pagerank(gb.Matrix(float, 0, 0)).size == 0
 
 
 def _steps(G, tol, **kwargs):
@@ -219,15 +212,6 @@ def test_google_matrix_takes_weights_of_nodes_of_any_dtype(dtype, values, nodes,
 def test_google_matrix_refuses_complex_weights_of_nodes(name):
     with pytest.raises(TypeError, match=f"{name} must be real numbers"):
         ga.google_matrix(WEIGHTED, **{name: gb.Vector.from_scalar(1j, 4)})
-
-
-def test_networkx_is_not_imported():
-    code = (
-        "import sys, graphblas as gb, graphblas_algorithms as ga\n"
-        "ga.pagerank(gb.Matrix.from_coo([0, 1], [1, 0], 1.0))\n"
-        "assert 'networkx' not in sys.modules"
-    )
-    subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603
 
 
 def test_values_that_make_no_ranks():

@@ -7,7 +7,7 @@ from graphblas import Matrix, Vector, monoid, select
 from graphblas_algorithms.classes.digraph import DiGraph
 
 from .._bfs import _directions, by_level, walk
-from .._helpers import as_graph, as_labels, source_id
+from .._helpers import as_graph, as_labels, node_id
 
 __all__ = [
     "bfs",
@@ -74,7 +74,7 @@ def bfs(G, source, *, depth_limit=None):
         several would do, it is the smallest. `source` is its own parent.
     """
     G = as_graph(G)
-    return BFS(*walk(G, [source_id(G, source)], max_level=depth_limit, with_parent=True))
+    return BFS(*walk(G, [node_id(G, source)], max_level=depth_limit, with_parent=True))
 
 
 def _tree(G, source, depth_limit, sort_neighbors=None, *, direction="out"):
@@ -82,7 +82,7 @@ def _tree(G, source, depth_limit, sort_neighbors=None, *, direction="out"):
 
     The source comes first, as its own parent.
     """
-    index = source_id(G, source)
+    index = node_id(G, source)
     if sort_neighbors is not None:
         return _sorted_tree(G, index, depth_limit, sort_neighbors, direction)
     level, parent = walk(G, [index], max_level=depth_limit, direction=direction, with_parent=True)
@@ -137,7 +137,8 @@ def _tree_graph(G, nodes, parents):
 def bfs_edges(G, source, *, direction="out", depth_limit=None, sort_neighbors=None):
     """Yield the edges of a breadth-first tree from `source`, level by level, as (parent, child).
 
-    `direction` is how a directed graph's edges are followed: "out", "in" or "both" ways.
+    `direction` is how a directed graph's edges are followed: "out", "in" or "both" ways. The
+    tree goes no further than `depth_limit` edges from `source`.
 
     A node's parent is its neighbor on the level above that is first in node order; a level's
     edges come by child in node order. With `sort_neighbors`, a function that takes a node's
@@ -149,7 +150,7 @@ def bfs_edges(G, source, *, direction="out", depth_limit=None, sort_neighbors=No
     if sort_neighbors is None:
         stages = _in_stages(
             G,
-            [source_id(G, source)],
+            [node_id(G, source)],
             depth_limit,
             direction=direction,
             with_parent=True,
@@ -240,6 +241,6 @@ def bfs_layers(G, sources):
 def descendants_at_distance(G, source, distance):
     """The nodes whose shortest path from `source` has `distance` edges, as a bool Vector."""
     G = as_graph(G)
-    level, _ = walk(G, [source_id(G, source)], max_level=distance)
+    level, _ = walk(G, [node_id(G, source)], max_level=distance)
     ids, levels = level.to_coo()
     return Vector.from_coo(ids[levels == distance], True, dtype=bool, size=level.size)
