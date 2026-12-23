@@ -519,7 +519,7 @@ def test_a_graph_without_a_weight_holds_ones(cls, values):
         assert H.matrix.dtype == "INT64"
         assert set(H.matrix.to_coo()[2].tolist()) == {1}
     assert A.isequal(Matrix.from_coo(rows, cols, values), check_dtype=True)
-    lengths = algorithms.single_source_bellman_ford_path_length(G, 0)
+    lengths = algorithms.distance_from(G, [0])
     assert lengths.to_coo()[1].tolist() == [0, 1, 2]
 
 

@@ -1,37 +1,33 @@
+from typing import NamedTuple
+
 import numpy as np
 from graphblas import Matrix
 
+from .._helpers import as_graph
 from ._hop_counts import equal_weight
 from ._parents import find_parents
-from .unweighted import all_pairs_shortest_path_length
-from .weighted import bellman_ford_path_lengths
+from .distances import shortest_path_lengths
 
-__all__ = ["floyd_warshall", "floyd_warshall_predecessor_and_distance"]
+__all__ = ["floyd_warshall_predecessor_and_distance"]
 
 
-def floyd_warshall(G, is_weighted=False, *, dtype=None):
-    """The distance between every pair of nodes; a pair with no path has no entry.
+class PredecessorAndDistance(NamedTuple):
+    predecessor: Matrix
+    distance: Matrix
 
-    Batched Bellman-Ford or breadth-first search finds them. The Floyd-Warshall algorithm needs
-    a Python step and an update of the whole matrix for every node, and is many times slower.
 
-    `dtype` is the distances' dtype, as in `bellman_ford_path_lengths`.
+def floyd_warshall_predecessor_and_distance(G, *, weighted=True):
+    """The last step of a shortest path between every pair of nodes, and how long the path is.
+
+    `distance` is what `shortest_path_lengths(G, weighted=weighted)` returns. `predecessor` has the
+    row number of the node before `v` on a shortest path from `u` in row `u` and column `v`. As in
+    NetworkX, that is `u` itself for `u` and `u` if there is a self-loop, and missing otherwise.
     """
-    if is_weighted:
-        return bellman_ford_path_lengths(G, dtype=dtype)
-    return all_pairs_shortest_path_length(G)
-
-
-def floyd_warshall_predecessor_and_distance(G, is_weighted=False):
-    """The predecessors and the distances between every pair of nodes.
-
-    `P[u, v]` is the node before `v` on a shortest path from `u`. As in NetworkX, `P[u, u]` is
-    `u` if `u` has a self-loop, and is missing otherwise.
-    """
-    D = floyd_warshall(G, is_weighted)
+    G = as_graph(G)
+    D = shortest_path_lengths(G, weighted=weighted)
     n = D.nrows
     rows, cols, weights = G.get_property("offdiag").to_coo()
-    is_counted = not is_weighted or equal_weight(G) is not None
+    is_counted = not weighted or equal_weight(G) is not None
     if not is_counted:
         weights = weights.astype(D.dtype.np_type)
 
@@ -46,4 +42,5 @@ def floyd_warshall_predecessor_and_distance(G, is_weighted=False):
         P[u, u] = -1
     loops = G.get_property("diag").to_coo(values=False)[0]
     P[loops, loops] = loops
-    return Matrix.from_dense(P, missing_value=-1, name="floyd_warshall_pred"), D
+    P = Matrix.from_dense(P, missing_value=-1, name="predecessor")
+    return PredecessorAndDistance(P, D)

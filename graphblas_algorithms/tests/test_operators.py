@@ -350,3 +350,12 @@ def test_a_list_of_native_graphs_needs_no_backend_argument():
     G = Graph.from_networkx(nx.path_graph(2))
     H = Graph.from_networkx(nx.path_graph([2, 3]))
     assert sorted(nx.union_all([G, H]).edges) == [(0, 1), (2, 3)]
+
+
+@pytest.mark.parametrize(
+    "name", ["compose_all", "disjoint_union_all", "intersection_all", "union_all"]
+)
+def test_a_list_of_matrices_is_refused_with_what_to_do(name):
+    A = Matrix.from_coo([0], [1], 1, nrows=2, ncols=2)
+    with pytest.raises(TypeError, match="Expected a graph; got Matrix"):
+        getattr(nx, name)([A, A], backend="graphblas")

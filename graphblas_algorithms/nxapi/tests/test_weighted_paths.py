@@ -254,11 +254,9 @@ def test_a_cycle_through_minus_inf(edges, from_1, from_3):
     G = ga.DiGraph(gb.Matrix.from_coo(tails, heads, values, dtype=float, nrows=5, ncols=5))
     for source, outcome in ((1, from_1), (3, from_3)):
         for search in (
-            lambda source: ga.algorithms.single_source_bellman_ford_path_length(G, source),
-            lambda source: ga.algorithms.single_source_bellman_ford_path_length(
-                G, source, cutoff=1
-            ),
-            lambda source: ga.algorithms.bellman_ford_path_lengths(G, [source]),
+            lambda source: ga.distance_from(G, [source]),
+            lambda source: ga.distance_from(G, [source], cutoff=1),
+            lambda source: ga.shortest_path_lengths(G, [source]),
             lambda source: ga.algorithms.lengths_and_paths(G, [source]),
         ):
             with outcome:
