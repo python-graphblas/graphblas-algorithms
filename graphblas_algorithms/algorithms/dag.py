@@ -4,7 +4,7 @@ from graphblas.semiring import max_plus, plus_pair
 
 from . import components
 from ._bfs import walk
-from ._helpers import as_directed_graph, as_graph, checked_sum_type, source_id
+from ._helpers import as_directed_graph, as_graph, checked_sum_type, node_id
 from .exceptions import GraphBlasAlgorithmException, PointlessConcept, Unbounded
 
 __all__ = [
@@ -37,7 +37,7 @@ def ancestors(G, source):
 
 
 def _reached(G, source, direction, name):
-    index = source_id(G, source)
+    index = node_id(G, source, direction=direction)
     level, _ = walk(G, [index], direction=direction)
     del level[index]
     return unary.one[bool](level).new(name=name)

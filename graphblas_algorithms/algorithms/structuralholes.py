@@ -48,7 +48,7 @@ def constraint(G, *, weighted=True, mask=None):
 
     This is Burt's constraint. A weight is the strength of a tie, and ValueError is raised if one is
     negative. The direction of an edge does not matter. An entry is missing for a node with no ties
-    to others.
+    to others. `mask`, such as `v.S`, says which nodes to answer for; by default all.
 
     `weighted=False` leaves out the weights, so each edge counts as 1. `mask`, such as `v.S`, says
     which nodes to look at; by default all.
@@ -67,7 +67,7 @@ def effective_size(G, *, weighted=True, mask=None):
     This is Burt's effective size: the number of neighbors if no two of them are tied, and 1 if they
     all are, without weights. A weight is the strength of a tie, and ValueError is raised if one is
     negative. The direction of an edge does not matter. An entry is missing for a node with no ties
-    to others.
+    to others. `mask`, such as `v.S`, says which nodes to answer for; by default all.
 
     `weighted=False` leaves out the weights, so each edge counts as 1. `mask`, such as `v.S`, says
     which nodes to look at; by default all.
