@@ -23,8 +23,9 @@ __all__ = [
 def eccentricity(G, nodes=None, *, weighted=True):
     """The greatest length from each node of `nodes` to any node, by row number.
 
-    `nodes` is a list of distinct labels or a Vector, by default all nodes. Raises NoPath when one
-    of them does not reach every node, and Unbounded on a negative cycle.
+    `nodes` is a list of distinct labels or a Vector, by default all nodes. `G.vector_to_dict` gives
+    the result by label. Raises NoPath when one of the nodes does not reach every node, and
+    Unbounded on a negative cycle.
 
     This is for small graphs, or for few `nodes`, as it searches from each.
 
@@ -91,7 +92,7 @@ def _bounded_eccentricity(G, *, greatest, ties):
             d = D.to_dense().astype(kind, copy=False)
             e = d.max(axis=1)
             if e.max() == np.inf:
-                return eccentricity(G)  # inf - inf is no bound
+                return eccentricity(G, weighted=True)  # inf - inf is no bound
             ecc[ids] = e
             known[ids] = True
             room = 4 * n * np.finfo(float).eps * e[:, None] if is_float else 0
@@ -113,7 +114,7 @@ def _eccentricities(G, *, greatest, ties):
     """Eccentricities that hold every extreme one: of few nodes where the bounds apply, or all."""
     if not G.is_directed():
         return _bounded_eccentricity(G, greatest=greatest, ties=ties)
-    return eccentricity(G)
+    return eccentricity(G, weighted=True)
 
 
 def diameter(G, *, weighted=True):
@@ -155,7 +156,7 @@ def approximate_diameter(G, source=None, *, weighted=True):
 
 
 def _lengths_to_all(G, node):
-    lengths = distance_from(G, [node])
+    lengths = distance_from(G, [node], weighted=True)
     if lengths.nvals != len(G):
         raise not_connected(G)
     return lengths
@@ -176,7 +177,8 @@ def radius(G, *, weighted=True):
 def periphery(G, *, weighted=True):
     """The eccentricity of each node whose eccentricity is the diameter, by row number.
 
-    This can take a search from every node, as `diameter` can, and is then for small graphs.
+    `G.vector_to_dict` gives the result by label. This can take a search from every node, as
+    `diameter` can, and is then for small graphs.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
@@ -189,7 +191,8 @@ def periphery(G, *, weighted=True):
 def center(G, *, weighted=True):
     """The eccentricity of each node whose eccentricity is the radius, by row number.
 
-    This can take a search from every node, as `diameter` can, and is then for small graphs.
+    `G.vector_to_dict` gives the result by label. This can take a search from every node, as
+    `diameter` can, and is then for small graphs.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
@@ -211,6 +214,6 @@ def harmonic_diameter(G, *, weighted=True):
     """
     G = as_graph(G, weighted=weighted)
     n = len(G)
-    if (total := harmonic_centrality(G).reduce(monoid.plus).get(0)) != 0:
+    if (total := harmonic_centrality(G, weighted=True).reduce(monoid.plus).get(0)) != 0:
         return n * (n - 1) / total
     return math.inf if n > 1 else math.nan

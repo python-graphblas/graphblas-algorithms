@@ -52,7 +52,7 @@ def volume(G, S, weight=None):
 def _cut_and_volumes(G, S, T, weight):
     """The volumes count a repeated member each time and the cut counts it once, as in NetworkX."""
     T = None if T is None else _counts(G, T)
-    return cuts._cut_and_volumes(G, _counts(G, S), T, weight is not None)
+    return cuts._cut_and_volumes(G, _counts(G, S), T, weighted=weight is not None)
 
 
 def normalized_cut_size(G, S, T=None, weight=None):

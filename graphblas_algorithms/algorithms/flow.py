@@ -31,9 +31,9 @@ def maximum_flow(G, source, target):
     G : Graph, DiGraph or Matrix
         A weight is the capacity of its edge: an integer, or inf for no limit. An edge of an
         undirected graph can carry that much in either direction. Without weights each edge
-        carries 1. An edge whose weight is negative or NaN carries nothing. For the capacities of a
-        NetworkX graph, call `ga.DiGraph.from_networkx(G, weight="capacity")`. An edge without one
-        gets 1 there, but NetworkX takes it for no limit: set those to inf first.
+        carries 1. An edge whose weight is negative or NaN carries nothing. To read a NetworkX
+        graph, call `ga.DiGraph.from_networkx(G, weight="capacity", default=np.inf)`, as there an
+        edge without a capacity has no limit.
     source, target : label
 
     Returns
@@ -87,8 +87,7 @@ def maximum_flow(G, source, target):
 def minimum_cut(G, source, target):
     """The least capacity to take away so that nothing flows from `source` to `target`.
 
-    `G`, `value` and the errors are as for `maximum_flow`. So are the edges without a capacity in a
-    NetworkX graph: set them to inf first.
+    `G`, `value` and the errors are as for `maximum_flow`.
 
     Returns
     -------
@@ -128,17 +127,28 @@ def _solve(G, source, target):
     check_real(G._A, "The capacities")
     capacities, limit = _capacities(G, source, target)
     capacities, unit = _in_32_bits(capacities, limit)
+    value, flow = _scipy_flow(capacities, source, target, is_symmetric=not G.is_directed())
+    return value * unit, unit, capacities, flow
+
+
+def _scipy_flow(capacities, source, target, *, is_symmetric):
+    """`(value, flow)`, each flow being there twice: also as a negative one, the opposite way."""
     # Dinic's algorithm searches from its source, and is much faster from the end that has less
     # capacity. The flow from there, along the edges turned round, is the same one negated.
     into_target = capacities[:, [target]].sum()
     if into_target < capacities[[source], :].sum():
-        turned = capacities.T.tocsr() if G.is_directed() else capacities
+        turned = capacities if is_symmetric else capacities.T.tocsr()
         found = sp.sparse.csgraph.maximum_flow(turned, target, source)
         flow = -found.flow
     else:
         found = sp.sparse.csgraph.maximum_flow(capacities, source, target)
         flow = found.flow
-    return int(found.flow_value) * unit, unit, capacities, sp.sparse.csr_array(flow)
+    return int(found.flow_value), sp.sparse.csr_array(flow)
+
+
+def _check_edge_count(count):
+    if count >= 2**30:  # SciPy adds the opposite of each edge, and counts them in 32 bits
+        raise NotImplementedError("SciPy cannot find the flow in a graph with 2**30 edges or more")
 
 
 def _capacities(G, source, target):
@@ -147,8 +157,7 @@ def _capacities(G, source, target):
     No more than that can flow, so it is as good as inf for an edge that can carry more.
     """
     A = G.get_property("offdiag")  # from a node to itself nothing gets nearer to `target`
-    if A.nvals >= 2**30:  # SciPy adds the opposite of each edge, and counts them in 32 bits
-        raise NotImplementedError("SciPy cannot find the flow in a graph with 2**30 edges or more")
+    _check_edge_count(A.nvals)
     indptr, indices, capacity = A.to_csr()
     capacity = np.where(capacity > 0, capacity, 0).astype(float)  # 0 also for NaN
     indices, indptr = indices.astype(np.int32), indptr.astype(np.int32)

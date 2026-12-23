@@ -98,10 +98,10 @@ def is_matching(G, matching):
     """Whether the edges in `matching` are edges of `G` that share no node.
 
     `matching` holds pairs of labels, or is a graph, whose edges are the pairs. Or it has the rows
-    of `G`: a Matrix with an entry for each pair, or a Vector as `maximal_matching` returns, with
-    the row number of the other node at each node of a pair. A self-loop is never part of a
-    matching. Edges are read in turn, and the first that rules the matching out decides: ValueError
-    if it is not a pair of nodes of `G`, and otherwise False.
+    of `G`: a Matrix with an entry for each pair, either way round, or a Vector as
+    `maximal_matching` returns, with the row number of the other node at each node of a pair. A
+    self-loop is never part of a matching. Edges are read in turn, and the first that rules the
+    matching out decides: ValueError if it is not a pair of nodes of `G`, and otherwise False.
     """
     G = as_graph(G)
     return _matched_ids(G, matching) is not None
@@ -128,7 +128,7 @@ def is_perfect_matching(G, matching):
 
 def _matched_ids(G, matching):
     """The ids of the nodes that `matching` covers, or None if it is not a matching of `G`."""
-    if output_type(matching) is Vector:
+    if by_row(matching):
         ids, mates = other_ends(G, matching, "matching")
         mate = np.full(len(G), -1)
         mate[ids] = mates
@@ -143,7 +143,7 @@ def _matched_ids(G, matching):
     rows, cols, matched = [], [], set()
     bad = None
     disjoint = True
-    for edge in as_pairs(G, matching, "matching"):
+    for edge in as_pairs(matching, "matching"):
         if len(edge) != 2:
             bad = f"matching has non-2-tuple edge {edge}"
             break
@@ -169,26 +169,33 @@ def _matched_ids(G, matching):
     return list(matched) if disjoint else None
 
 
-def as_pairs(G, pairs, name):
-    """`pairs` of labels, also from a graph, or from a Matrix with a row for each node of `G`."""
+def as_pairs(pairs, name):
+    """`pairs`, or the edges if it is a graph, which is iterated over by its nodes."""
     if isinstance(pairs, Graph):
         return pairs.edges
     if isinstance(pairs, dict):
         raise TypeError(
             f"`{name}` must hold pairs of labels, and a dict is read by its keys; give `.items()`"
         )
-    if output_type(pairs) not in {Matrix, TransposedMatrix}:
-        return pairs
-    if pairs.shape != G._A.shape:
-        raise ValueError(f"`{name}` is {pairs.shape}, but the graph has {len(G)} nodes")
-    if not G.is_directed():  # one of the two entries that an edge has
-        pairs = select.triu(binary.any(pairs | pairs.T)).new()
-    u, v, _ = pairs.to_coo(values=False)
-    return zip(G.list_to_keys(u), G.list_to_keys(v), strict=True)
+    return pairs
+
+
+def by_row(pairs):
+    """Whether `pairs` has the rows of the graph and no labels: see `other_ends`."""
+    return output_type(pairs) in {Vector, Matrix, TransposedMatrix}
 
 
 def other_ends(G, pairs, name):
-    """The row numbers with an entry in a Vector, and those of the other ends, its values."""
+    """The row numbers of the nodes in `pairs`, and those of the other ends.
+
+    `pairs` is a Vector with the other ends as its values, or a Matrix with an entry for each pair,
+    either way round.
+    """
+    if output_type(pairs) is not Vector:
+        if pairs.shape != G._A.shape:
+            raise ValueError(f"`{name}` is {pairs.shape}, but the graph has {len(G)} nodes")
+        ids, ends, _ = binary.any(pairs | pairs.T).new().to_coo(values=False)
+        return ids.astype(np.int64), ends.astype(np.int64)
     check_argument(G, pairs, name)
     ids, ends = pairs.to_coo()
     if ends.dtype.kind not in "iu":
