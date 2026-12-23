@@ -82,8 +82,8 @@ finishes some work when it is first read. Do not change a graph's Matrix while a
 If you run several processes at once, limit each one. Otherwise they compete for the same cores.
 
 On macOS, conda-forge's OpenBLAS 0.3.31 to 0.3.33 gives wrong numbers, without an error, when several
-Python threads call `np.linalg.inv` or `np.linalg.solve` at once. `ga.all_pairs_effective_resistance` and
-`nx.resistance_distance` do so, and other dense algebra that runs beside them can go wrong too.
+Python threads call `np.linalg.inv` or `np.linalg.solve` at once. Dense algebra that runs beside them can go
+wrong too, such as `ga.all_pairs_effective_resistance` and `ga.current_flow_closeness_centrality`.
 `conda list openblas` shows your version; 0.3.34 is right. If you cannot upgrade, set `OMP_NUM_THREADS=1`
 before Python starts (`OPENBLAS_NUM_THREADS=1` does not help), then raise `gb.ss.config["nthreads"]` for
 GraphBLAS.
