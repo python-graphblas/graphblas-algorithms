@@ -475,14 +475,6 @@ def _check_items(items, array, name):
         )
 
 
-def picks_one(dup_op):
-    """Whether the result is one of the values that `dup_op` combines, which their type can hold.
-
-    A sum may not fit: as int8, 100 + 100 is -56.
-    """
-    return getattr(dup_op, "name", dup_op) in {"any", "first", "second", "min", "max"}
-
-
 def _edges_to_matrix(source, target, values, n, dup_op):
     def build(values, dup_op):
         return Matrix.from_coo(source, target, values, nrows=n, ncols=n, dup_op=dup_op)
@@ -496,12 +488,14 @@ def _edges_to_matrix(source, target, values, n, dup_op):
         values = array
     if values.shape != source.shape:
         raise ValueError(f"There are {len(values)} values for {len(source)} edges")
-    if dup_op is not None:
-        if values.dtype.kind in "iu" and values.dtype.itemsize < 8 and not picks_one(dup_op):
-            values = values.astype(np.int64)
-        return build(values, dup_op)
-    A = build(values, binary.any)
-    if A.nvals == source.size:
+    if (
+        getattr(dup_op, "name", dup_op) in {"plus", "times"}
+        and values.dtype.kind in "biu"
+        and values.dtype != np.uint64
+    ):
+        values = values.astype(np.int64)  # as bools, True and True add up to True
+    A = build(values, binary.any if dup_op is None else dup_op)
+    if dup_op is not None or A.nvals == source.size:
         return A
     # An edge is given more than once: harmless if its values agree, so that the least is the
     # greatest. Both skip a NaN, so which values are NaN is compared apart.
@@ -535,7 +529,8 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
     dup_op : BinaryOp, optional
         Combines the values of an edge that is given more than once; in an undirected graph
         (u, v) and (v, u) are the same edge. By default it is an error if they differ. With
-        `values=1`, `graphblas.binary.plus` counts how often each edge is given.
+        `values=1`, `graphblas.binary.plus` counts how often each edge is given, and with bools
+        how often it is given as True.
     **kwargs
         As for the class: `key_to_id`, `weight` and graph attributes.
     """

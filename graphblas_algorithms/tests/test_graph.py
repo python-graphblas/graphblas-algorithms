@@ -6,7 +6,7 @@ import sys
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Matrix, Vector, binary, select
+from graphblas import Matrix, Vector, binary, monoid, select
 from graphblas.io import to_scipy_sparse
 
 from graphblas_algorithms import (
@@ -194,6 +194,31 @@ def test_an_edge_given_twice_needs_one_value_or_a_dup_op(cls, source, target):
     assert np.isnan(cls.from_coo(source, target, [nan, nan]).matrix[0, 1].new().value)
     # The two directions of an edge are one edge only where there are no directions.
     assert DiGraph.from_coo([0, 1], [1, 0], [2, 3]).matrix.nvals == 2
+
+
+@pytest.mark.parametrize("dtype", [bool, np.int8, np.uint8, np.int64, np.uint64])
+@pytest.mark.parametrize("plus", [binary.plus, monoid.plus])
+def test_small_types_add_up_too(dtype, plus):
+    """Three times True gave 1, and 300 in 8 bits gave 44."""
+    values = np.ones(301, dtype)
+    values[0] = 0
+    G = DiGraph.from_edges(["a"] * 301, ["b"] * 301, values, dup_op=plus)
+    assert G["a"]["b"]["weight"] == 300
+    G = DiGraph.from_edges(["a"] * 301, ["b"] * 301, dtype(1), dup_op=plus)
+    assert G["a"]["b"]["weight"] == 301
+    for op, want in [(binary.lor, 1), (binary.land, 0), (binary.first, 0), (binary.second, 1)]:
+        G = DiGraph.from_edges(["a"] * 301, ["b"] * 301, values, dup_op=op)
+        assert G["a"]["b"]["weight"] == want
+    if dtype is not bool:
+        assert G.matrix.dtype == dtype  # of the last one, `second`, which makes no new value
+
+
+def test_flags_and_bools_are_combined_as_they_are():
+    """The operators on bits take no signed integers, and `ne` on bools is an exclusive or."""
+    G = DiGraph.from_edges("aa", "bb", np.array([1, 4], np.uint8), dup_op=monoid.bor)
+    assert G["a"]["b"]["weight"] == 5
+    G = DiGraph.from_edges("aaa", "bbb", [True, True, True], dup_op=binary.ne)
+    assert G["a"]["b"]["weight"] == 1
 
 
 def test_a_complex_value_given_twice():
@@ -632,17 +657,13 @@ def test_to_undirected_with_dup_op():
     with pytest.raises(NotImplementedError, match="`dup_op` to combine them"):
         G.to_undirected(as_view=True)
     assert G.to_undirected(as_view=True, dup_op=binary.plus)[0][1] == {"weight": 3}
+    # One of the two fits their type, but a sum may not
+    G = DiGraph.from_coo([0, 1], [1, 0], np.array([100, 90], np.int8))
+    assert G.to_undirected(dup_op=binary.max).matrix.dtype == np.int8
+    assert G.to_undirected(dup_op=monoid.plus)[0][1] == {"weight": 190}
     # Each edge of a graph without weights counts 1
     U = DiGraph.from_coo([0, 1], [1, 0]).to_undirected(dup_op=binary.plus)
     assert U.matrix.to_coo()[2].tolist() == [1, 1]
-
-
-def test_from_coo_adds_small_integers_in_64_bits():
-    values = np.array([100, 100, 100], np.int8)
-    assert DiGraph.from_coo([0, 0, 1], [1, 1, 0], values, dup_op=binary.plus)[0][1]["weight"] == 200
-    assert Graph.from_coo([0, 0, 1], [1, 1, 0], values, dup_op=binary.plus)[0][1]["weight"] == 300
-    G = DiGraph.from_coo([0, 0, 1], [1, 1, 0], values, dup_op=binary.max)  # one of them fits
-    assert G.matrix.dtype == G.to_undirected(dup_op=binary.max).matrix.dtype == np.int8
 
 
 @pytest.mark.parametrize("cls", [Graph, DiGraph])

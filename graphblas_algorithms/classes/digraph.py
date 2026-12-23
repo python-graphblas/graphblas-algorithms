@@ -94,7 +94,15 @@ class DiGraph(Graph):
         there is no `dup_op`. Otherwise that gives a new graph too.
         """
         A = self._A
-        if dup_op is not None and not _utils.picks_one(dup_op):
+        picks_one = getattr(dup_op, "name", dup_op) in {
+            None,
+            "any",
+            "first",
+            "second",
+            "min",
+            "max",
+        }
+        if not picks_one:  # as int8, 100 + 100 is -56
             A = A.dup(ga.algorithms._helpers.checked_sum_type(self, "pair"))
         L = select.tril(A).new()
         U = select.triu(A).new()
