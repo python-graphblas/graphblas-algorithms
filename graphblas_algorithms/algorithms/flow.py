@@ -31,8 +31,9 @@ def maximum_flow(G, source, target):
     G : Graph, DiGraph or Matrix
         A weight is the capacity of its edge: an integer, or inf for no limit. An edge of an
         undirected graph can carry that much in either direction. Without weights each edge
-        carries 1. An edge whose weight is negative or NaN carries nothing. `from_networkx` reads 1
-        for an edge without a capacity, which NetworkX takes for no limit: give it inf first.
+        carries 1. An edge whose weight is negative or NaN carries nothing. For the capacities of a
+        NetworkX graph, call `ga.DiGraph.from_networkx(G, weight="capacity")`. An edge without one
+        gets 1 there, but NetworkX takes it for no limit: set those to inf first.
     source, target : label
 
     Returns
@@ -55,7 +56,7 @@ def maximum_flow(G, source, target):
     The time depends on how much flows how far, more than on the size of the graph. Between two
     nodes of a graph with a million edges it was 0.2 seconds if the edges are random, and 3 in a
     road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds. A
-    path of 32,000 nodes that each have an edge to `target` took 28.
+    path of 32,000 nodes that each have an edge to `target` took 28 seconds.
 
     Examples
     --------
@@ -86,8 +87,8 @@ def maximum_flow(G, source, target):
 def minimum_cut(G, source, target):
     """The least capacity to take away so that nothing flows from `source` to `target`.
 
-    `G` and the errors are as for `maximum_flow`, and so is `value`. An edge that has no capacity in
-    NetworkX counts as 1 here too, unless you give it inf.
+    `G`, `value` and the errors are as for `maximum_flow`. So are the edges without a capacity in a
+    NetworkX graph: set them to inf first.
 
     Returns
     -------

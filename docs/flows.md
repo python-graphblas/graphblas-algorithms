@@ -25,7 +25,9 @@ second each can carry, its capacity. Water runs one way in a `ga.DiGraph`, and e
 | Which single edges cut others off if they fail, and which nodes | `G.matrix_to_nodenodemap(ga.bridges(G))`, `ga.articulation_points`, for a `ga.Graph` |
 | How much crosses a border that you know                         | `ga.cut_size(pipes, inside, weighted=True)`                                          |
 
-Here `inside` is the set of nodes on one side, such as `pipes.list_to_vector(["spring", "mill"])`.
+Here `inside` is the set of nodes on one side, such as `pipes.list_to_vector(["spring", "mill"])`. In a `ga.DiGraph`,
+`ga.cut_size` adds up what crosses in both directions. For what leaves `inside` only, use
+`ga.edge_boundary(pipes, inside, weighted=True).reduce_scalar().get()`.
 
 ## How much gets through
 
