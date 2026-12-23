@@ -80,7 +80,7 @@ CALLS = {
     "k_shell": [{}, {"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 2.0}, {"k": 1.5}, {"k": -1}],
     "k_crust": [{}, {"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 1.5}, {"k": -1}],
     "k_corona": [{"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 1.5}, {"k": -1}],
-    "k_truss": [{"k": 0}, {"k": 2}, {"k": 3}, {"k": 3.5}, {"k": 4}, {"k": 9}],
+    "k_truss": [{"k": 0}, {"k": 2}, {"k": 2.5}, {"k": 3}, {"k": 3.5}, {"k": 4}, {"k": 9}],
 }
 _CASES = [(name, kwargs) for name, calls in CALLS.items() for kwargs in calls]
 
@@ -164,9 +164,9 @@ def test_precomputed_core_numbers_are_read(name, shape, k):
     assert _outcome(func, G, k, core_number=nx.core_number(G), backend="graphblas") == expected
     assert _outcome(func, H, k, core_number=nx.core_number(H)) == expected
     # The caller's numbers are used as given, and a node without one is left out. But in `k_corona`
-    # NetworkX looks up every neighbor.
+    # NetworkX looks up every neighbor. The largest may be of a node that is not in `G`.
     nodes = list(G)[name != "k_corona" :]
-    other = {node: 1 + i % 4 / 2 for i, node in enumerate(nodes)}
+    other = {"elsewhere": 3.5} | {node: 1 + i % 4 / 2 for i, node in enumerate(nodes)}
     assert _outcome(func, H, k, core_number=other) == _outcome(func, G, k, core_number=other)
 
 
