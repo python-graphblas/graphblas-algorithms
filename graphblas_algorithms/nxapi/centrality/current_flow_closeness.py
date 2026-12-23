@@ -3,14 +3,13 @@ from graphblas import select
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.graph import to_undirected_graph
 
-from .._utils import can_run, needs_positive_weights, not_implemented_for
+from .._utils import can_run, needs_positive_weights
 from ..exception import NetworkXError, NetworkXPointlessConcept
 
 __all__ = ["current_flow_closeness_centrality", "information_centrality"]
 
 
 @can_run(needs_positive_weights)
-@not_implemented_for("directed")
 def current_flow_closeness_centrality(G, weight=None, dtype=float, solver="lu"):
     G = to_undirected_graph(G, weight=weight)
     if len(G) < 2:

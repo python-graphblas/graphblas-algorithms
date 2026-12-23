@@ -2,7 +2,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 
-from .._utils import can_run, nbunch_keys, networkx_errors, not_implemented_for, undirected_only
+from .._utils import can_run, nbunch_keys, networkx_errors, undirected_only
 from ..exception import NetworkXError
 
 __all__ = [
@@ -20,7 +20,6 @@ def robins_alexander_clustering(G):
     return algorithms.bipartite.robins_alexander_clustering(G)
 
 
-@not_implemented_for("directed")
 def butterflies(G, nodes=None):
     G = to_undirected_graph(G)
     result = algorithms.bipartite.butterflies(G)

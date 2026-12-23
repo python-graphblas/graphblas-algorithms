@@ -3,12 +3,11 @@ from graphblas_algorithms.algorithms.components._labels import node_sets, weak_c
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 
-from .._utils import can_run, not_implemented_for
+from .._utils import can_run
 
 __all__ = ["bridge_components", "k_edge_components", "k_edge_subgraphs"]
 
 
-@not_implemented_for("directed")
 def bridge_components(G):
     G = to_undirected_graph(G)
     bridges = algorithms.bridges(G)

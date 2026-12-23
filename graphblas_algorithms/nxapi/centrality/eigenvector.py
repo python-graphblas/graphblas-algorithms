@@ -2,13 +2,12 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms._iteration import TotalChange
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import networkx_errors, not_implemented_for
+from .._utils import networkx_errors
 from ..exception import NetworkXPointlessConcept
 
 __all__ = ["eigenvector_centrality"]
 
 
-@not_implemented_for("multigraph")
 @networkx_errors()
 def eigenvector_centrality(G, max_iter=100, tol=1.0e-6, nstart=None, weight=None):
     G = to_graph(G, weight=weight, dtype=float)

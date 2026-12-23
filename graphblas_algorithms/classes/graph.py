@@ -19,12 +19,15 @@ from ._values import AUTO, check_symmetric, edge_values
 
 
 def to_undirected_graph(G, weight=None, dtype=None, node_attrs=()):
-    """`to_graph` for an undirected graph."""
+    """`to_graph` for a function that has no meaning on directed graphs.
+
+    For a graph of its own, NetworkX gives the answer itself after a NotImplementedError.
+    """
     from .digraph import to_graph
 
     G = to_graph(G, weight, dtype, node_attrs)
     if G.is_directed():
-        raise TypeError("Expected an undirected graph")
+        raise NotImplementedError("Expected an undirected graph")
     return G
 
 

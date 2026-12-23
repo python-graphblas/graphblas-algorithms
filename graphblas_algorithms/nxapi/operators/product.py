@@ -3,9 +3,9 @@ from functools import partial
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.classes.graph import Graph
+from graphblas_algorithms.classes.graph import Graph, to_undirected_graph
 
-from .._utils import can_run, networkx_errors, no_data_to_lose, not_implemented_for, should_run
+from .._utils import can_run, networkx_errors, no_data_to_lose, should_run
 
 __all__ = [
     "cartesian_product",
@@ -92,7 +92,6 @@ def strong_product(G, H):
 
 
 @should_run(_few_nodes)
-@not_implemented_for("directed")
 def power(G, k):
-    G = to_graph(G)
+    G = to_undirected_graph(G)
     return algorithms.power(G, k)
