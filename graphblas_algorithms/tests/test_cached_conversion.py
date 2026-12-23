@@ -202,6 +202,61 @@ def test_a_call_naming_weight_reads_no_values_from_a_graph_converted_for_another
     assert got == approx(expected, rel=1e-8)
 
 
+# `descendants_at_distance` takes a number, and the others leave weighted graphs to NetworkX.
+_READ_NO_ATTRIBUTE = {
+    "descendants_at_distance",
+    "global_reaching_centrality",
+    "local_reaching_centrality",
+    "newman_betweenness_centrality",
+}
+_NAMES_AN_ATTRIBUTE = [
+    (name, parameter)
+    for name in sorted(dispatcher_functions())
+    for parameter in inspect.signature(_registered(name).orig_func).parameters
+    if parameter in {"weight", "distance", "capacity"} and name not in _READ_NO_ATTRIBUTE
+]
+_TO_CONVERGE = {
+    "eigenvector_centrality": {"max_iter": 1000},
+    "katz_centrality": {"alpha": 0.001},
+}
+
+
+def _told_to_read(attribute, name, parameter):
+    """The answer of `name` if `attribute` is all that the edges have, and `parameter` names it."""
+    G, args = call_args(*CALLS[name])
+    parameters = list(inspect.signature(_registered(name).orig_func).parameters)
+    args = args[: parameters.index(parameter) - 1]  # a few of `CALLS` give it by position
+    for H in [G, *args]:
+        if isinstance(H, nx.Graph):
+            H.add_edges_from([(min(H), node) for node in list(nx.isolates(H))])
+            for i, (*_, data) in enumerate(H.edges(data=True)):
+                data.clear()
+                data[attribute] = 2.0 ** ((2 * i + 2) % 7)
+    kwargs = {parameter: attribute} | _TO_CONVERGE.get(name, {})
+    if "seed" in parameters:
+        kwargs["seed"] = random.Random(0)
+    return _comparable(_registered(name)(G, *args, **kwargs, backend="graphblas"))
+
+
+def _without_the_name(answer):
+    """Some answers have edges with their data, and so with the name of the attribute."""
+    if isinstance(answer, dict):
+        return {
+            "cost" if key == "weight" else key: _without_the_name(val)
+            for key, val in answer.items()
+        }
+    if isinstance(answer, list | tuple):
+        return type(answer)(map(_without_the_name, answer))
+    return answer
+
+
+@pytest.mark.parametrize(("name", "parameter"), _NAMES_AN_ATTRIBUTE)
+def test_a_call_reads_the_attribute_it_names(name, parameter):
+    """The same numbers give the same answer, whether they are called `weight` or not."""
+    expected = _without_the_name(_told_to_read("weight", name, parameter))
+    assert _without_the_name(_told_to_read("cost", name, parameter)) == approx(expected)
+
+
 @pytest.mark.parametrize(
     "view",
     [nx.subgraph_view, lambda G: G.subgraph([0, 1, 2]), lambda G: G.reverse(copy=False)],
