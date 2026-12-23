@@ -19,7 +19,7 @@ def _by_node(func, G, nodes):
     if len(G) == 0 and nodes is None:
         raise NetworkXError("Graph has no nodes or edges")
     mask = G.list_to_mask(nodes)
-    return G.vector_to_nodemap(func(G, mask=mask), mask=mask, fill_value=math.nan)
+    return G.vector_to_dict(func(G, mask=mask), mask=mask, fill_value=math.nan)
 
 
 def constraint(G, nodes=None, weight=None):

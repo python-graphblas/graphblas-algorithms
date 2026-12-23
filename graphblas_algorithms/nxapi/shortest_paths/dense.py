@@ -13,7 +13,7 @@ def floyd_warshall(G, weight="weight"):
     with networkx_errors():
         D = algorithms.distances(G, weighted=True)
     # Every pair is present, inf when unreachable, as in NetworkX's defaultdict.
-    return G.matrix_to_nodenodemap(D, fill_value=float("inf"))
+    return G.matrix_to_dicts(D, fill_value=float("inf"))
 
 
 def floyd_warshall_predecessor_and_distance(G, weight="weight"):
@@ -21,8 +21,8 @@ def floyd_warshall_predecessor_and_distance(G, weight="weight"):
     with networkx_errors():
         P, D = algorithms.floyd_warshall_predecessor_and_distance(G, weighted=True)
     return (
-        G.matrix_to_nodenodemap(P, values_are_keys=True),
-        G.matrix_to_nodenodemap(D, fill_value=float("inf")),
+        G.matrix_to_dicts(P, values_are_keys=True),
+        G.matrix_to_dicts(D, fill_value=float("inf")),
     )
 
 

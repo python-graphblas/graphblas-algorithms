@@ -60,7 +60,7 @@ def test_condensation(seed):
     H = ga.DiGraph.from_networkx(G)
     expected = nx.condensation(G)
     C, component = ga.algorithms.condensation(H)
-    number = H.vector_to_nodemap(component)
+    number = H.vector_to_dict(component)
     # The numbers may differ from NetworkX's, so match the components by a member.
     same = {expected.graph["mapping"][node]: number[node] for node in G}
     assert sorted(same.values()) == list(C)

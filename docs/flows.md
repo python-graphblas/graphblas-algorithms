@@ -17,14 +17,14 @@ second each can carry, its capacity. Water runs one way in a `ga.DiGraph`, and e
 >>> pipes = ga.DiGraph.from_edges(start, end, [9, 4, 3, 5, 9])
 ```
 
-| What do you want to know?                                      | Call                                                                                 |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| How much gets from one node to another, and along which edges  | `ga.maximum_flow(pipes, "spring", "town")`                                           |
-| Which edges hold it back, or cut the two apart at least cost   | `ga.minimum_cut(pipes, "spring", "town")`                                            |
-| How many edges or nodes must fail before two nodes are cut off | `ga.edge_connectivity(G, "ann", "dan")`, `ga.node_connectivity`                      |
-| How many must fail before any node is cut off from another     | `ga.edge_connectivity(G)`, `ga.node_connectivity(G)`                                 |
-| Which single edges (bridges) or nodes cut others off if lost   | `G.matrix_to_nodenodemap(ga.bridges(G))`, `ga.articulation_points`, for a `ga.Graph` |
-| How much crosses a border that you know                        | `ga.cut_size(pipes, inside, weighted=True)`                                          |
+| What do you want to know?                                      | Call                                                                           |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| How much gets from one node to another, and along which edges  | `ga.maximum_flow(pipes, "spring", "town")`                                     |
+| Which edges hold it back, or cut the two apart at least cost   | `ga.minimum_cut(pipes, "spring", "town")`                                      |
+| How many edges or nodes must fail before two nodes are cut off | `ga.edge_connectivity(G, "ann", "dan")`, `ga.node_connectivity`                |
+| How many must fail before any node is cut off from another     | `ga.edge_connectivity(G)`, `ga.node_connectivity(G)`                           |
+| Which single edges (bridges) or nodes cut others off if lost   | `G.matrix_to_dicts(ga.bridges(G))`, `ga.articulation_points`, for a `ga.Graph` |
+| How much crosses a border that you know                        | `ga.cut_size(pipes, inside, weighted=True)`                                    |
 
 Here `inside` is the set of nodes on one side, such as `pipes.list_to_vector(["spring", "mill"])`. In a `ga.DiGraph`,
 `ga.cut_size` adds up what crosses in both directions. For what leaves `inside` only, use
@@ -59,7 +59,7 @@ other side are full. For more water at least one of them must be wider, and clos
 >>> sorted(pipes.vector_to_set(side))
 ['mill', 'spring']
 >>> cut = ga.edge_boundary(pipes, side, weighted=True)
->>> pipes.matrix_to_nodenodemap(cut)
+>>> pipes.matrix_to_dicts(cut)
 {'spring': {'farm': 4}, 'mill': {'farm': 3, 'town': 5}}
 ```
 

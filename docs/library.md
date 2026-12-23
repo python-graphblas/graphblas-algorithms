@@ -213,7 +213,7 @@ A name that is not in the graph raises `KeyError`. The result is still a vector 
 The graph translates it, and translates names into a vector for an algorithm that takes one:
 
 ```pycon
->>> G.vector_to_nodemap(lengths)
+>>> G.vector_to_dict(lengths)
 {'ann': 0, 'bob': 1, 'cat': 1}
 >>> G.dict_to_vector({"ann": 1.0, "dan": 3.0}).to_dict()
 {0: 1.0, 3: 3.0}

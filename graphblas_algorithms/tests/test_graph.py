@@ -2,6 +2,7 @@
 
 import copy
 import sys
+import warnings
 from decimal import Decimal
 
 import networkx as nx
@@ -10,6 +11,7 @@ import pytest
 from graphblas import Matrix, Vector, binary, monoid, select
 from graphblas.io import to_scipy_sparse
 
+import graphblas_algorithms as ga
 from graphblas_algorithms import (
     DiGraph,
     Graph,
@@ -159,8 +161,8 @@ def test_labels_are_given_by_row_or_by_label(cls, labels):
     assert G._key_to_id == {"ada": 0, "bo": 1, "cy": 2}
     assert list(G.id_to_key) == ["ada", "bo", "cy"]
     v = Vector.from_coo([0, 2], [1.0, 2.0], size=3)
-    assert G.vector_to_nodemap(v) == {"ada": 1.0, "cy": 2.0}
-    assert G.vector_to_nodemap(v, fill_value=0.0) == {"ada": 1.0, "bo": 0.0, "cy": 2.0}
+    assert G.vector_to_dict(v) == {"ada": 1.0, "cy": 2.0}
+    assert G.vector_to_dict(v, fill_value=0.0) == {"ada": 1.0, "bo": 0.0, "cy": 2.0}
 
 
 @each_class
@@ -201,7 +203,7 @@ def test_labels_go_by_position_whatever_holds_them(cls):
     v = Vector.from_coo([0], [1.0], size=3)
     series = pd.Series(["ada", "bo", "cy"], index=[2, 1, 0])  # series[0] is "cy"
     for labels in [series, np.array(["ada", "bo", "cy"]), {"ada": 7, "bo": 8, "cy": 9}.keys()]:
-        ranks = cls.from_coo([0], [1], id_to_key=labels).vector_to_nodemap(v)
+        ranks = cls.from_coo([0], [1], id_to_key=labels).vector_to_dict(v)
         assert ranks == {"ada": 1.0}
         assert type(next(iter(ranks))) is str  # not np.str_
     days = np.array(["2026-01-01", "2026-01-02"], "M8[ns]")  # `tolist` makes integers of these
@@ -209,7 +211,7 @@ def test_labels_go_by_position_whatever_holds_them(cls):
     labels = ["ada", "bo", "cy"]
     G = cls.from_coo([0], [1], id_to_key=labels)
     labels[0] = "di"
-    assert G.vector_to_nodemap(v) == {"ada": 1.0}
+    assert G.vector_to_dict(v) == {"ada": 1.0}
 
 
 def test_an_undirected_graph_takes_each_edge_once_in_either_direction():
@@ -628,12 +630,77 @@ def test_from_networkx_refuses_a_weight_that_no_edge_has(cls):
     N = (nx.DiGraph if cls is DiGraph else nx.Graph)([("a", "b", {"cost": 2, "distance": 5})])
     with pytest.raises(ValueError, match=r"'length'\. They have 'cost', 'distance'"):
         cls.from_networkx(N, weight="length")
-    assert cls.from_networkx(N).to_edges()[2] is None
+    with pytest.warns(UserWarning, match="numbers under 'cost', 'distance'"):
+        assert cls.from_networkx(N).to_edges()[2] is None
+    with pytest.raises(ValueError, match=r"'weight'\. They have 'cost', 'distance'"):
+        cls.from_networkx(N, default=5)
     N["a"]["b"].clear()
     with pytest.raises(ValueError, match=r"'distance'\. They have none"):
         cls.from_networkx(N, weight="distance")
     N.remove_edge("a", "b")
     assert cls.from_networkx(N, weight="distance").number_of_edges() == 0
+
+
+@each_class
+def test_from_networkx_says_when_it_leaves_numbers_out(cls):
+    """Else the length of a path is its number of edges, and looks like an answer."""
+    N = (nx.DiGraph if cls is DiGraph else nx.Graph)([("a", "b"), ("b", "c", {"length": 2.5})])
+    with pytest.warns(UserWarning, match="No edge has the attribute 'weight'") as record:
+        G = cls.from_networkx(N)
+    assert len(record) == 1
+    assert "numbers under 'length'. To use one, give its name" in str(record[0].message)
+    assert record[0].filename == __file__
+    assert G.to_edges()[2] is None
+    N["b"]["c"].update(road="A1", toll=True, lanes=np.int64(2), speed=np.float32(80), age=3)
+    with pytest.warns(UserWarning, match=r"numbers under 'length', 'lanes', 'speed'\. To"):
+        cls.from_networkx(N)
+    road = type(N)([("a", "b", {"name": "x"}), ("b", "c", {"length": Decimal("2.5")})])
+    with pytest.warns(UserWarning, match="numbers under 'length'"):
+        cls.from_networkx(road)
+    long = nx.path_graph(3000, create_using=type(N))
+    long.edges[900, 901]["length"] = 2
+    with pytest.warns(UserWarning, match="numbers under 'length'"):
+        cls.from_networkx(long)
+    del long.edges[900, 901]["length"]
+    long.edges[2000, 2001]["length"] = 2  # farther than it looks, which would take long
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        cls.from_networkx(long)
+        cls.from_networkx(N, weight=None)
+        cls.from_networkx(N, weight="length")
+        nx.pagerank(N, backend="graphblas")  # NetworkX says what it asks for
+        N["b"]["c"]["weight"] = 3
+        cls.from_networkx(N)
+        N["b"]["c"].clear()
+        cls.from_networkx(N)
+        N["b"]["c"].update(road="A1", toll=True)
+        cls.from_networkx(N)
+
+
+@each_class
+def test_from_networkx_with_a_default(cls):
+    N = (nx.DiGraph if cls is DiGraph else nx.Graph)()
+    N.add_edge("a", "b", capacity=5)
+    N.add_edge("b", "c")
+    G = cls.from_networkx(N, weight="capacity", default=np.inf)
+    assert G["a"]["b"] == {"capacity": 5}
+    assert G["b"]["c"] == {"capacity": np.inf}
+    assert G.matrix.dtype == float
+    assert ga.maximum_flow(G, "a", "c").value == 5
+    assert nx.maximum_flow(G, "a", "c") == nx.maximum_flow(N, "a", "c", backend="networkx")
+    G = cls.from_networkx(N, weight="capacity", default=np.inf, dtype="FP32")
+    assert G.matrix.dtype == "FP32"
+    assert cls.from_networkx(N, "capacity", int, default=0)["b"]["c"] == {"capacity": 0}
+    for default in [np.inf, np.nan, 2.5, 1j]:
+        with pytest.raises(ValueError, match=r"the integer type .* cannot hold"):
+            cls.from_networkx(N, "capacity", int, default=default)
+    for default in [None, "inf", [1]]:
+        with pytest.raises(TypeError, match="default must be a number"):
+            cls.from_networkx(N, "capacity", float, default=default)
+    with pytest.raises(ValueError, match="but that is None"):
+        cls.from_networkx(N, weight=None, default=np.inf)
+    N["b"]["c"]["capacity"] = 7  # then the default is not needed, and the integers stay
+    assert cls.from_networkx(N, weight="capacity", default=np.inf).matrix.dtype == "INT64"
 
 
 @each_class

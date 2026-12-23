@@ -196,7 +196,7 @@ def test_a_search_that_is_all_but_done_goes_on(monkeypatch, leaves, tail, rounds
         got = {0: dict(nx.single_source_dijkstra_path_length(H, 0))}
     else:
         D = ga.distances(H, sources)
-        got = {u: dict(H.vector_to_nodemap(D[i, :].new())) for i, u in enumerate(sources)}
+        got = {u: H.vector_to_dict(D[i, :]) for i, u in enumerate(sources)}
     assert got == {u: nx.single_source_dijkstra_path_length(G, u) for u in got}
     assert changed_over == ([] if rounds is None else [rounds])
 
@@ -208,18 +208,18 @@ def test_a_small_graph_is_left_to_scipy_at_once(monkeypatch):
     dijkstra = module._dijkstra
     monkeypatch.setattr(module, "_dijkstra", lambda *a, **kw: given.append(1) or dijkstra(*a, **kw))
     G = ga.DiGraph.from_edges("abcx", "bcay", [1, 2, 3, 4])
-    assert G.vector_to_nodemap(ga.distance_from(G, ["a"])) == {"a": 0, "b": 1, "c": 3}
+    assert G.vector_to_dict(ga.distance_from(G, ["a"])) == {"a": 0, "b": 1, "c": 3}
     assert ga.distance_from(G, ["a"]).dtype == "INT64"
     assert ga.shortest_path_length(G, "a", "c") == 3
     assert ga.distance_from(G, []).nvals == 0
     assert ga.distance_from(G, ["a", "x"], cutoff=1).nvals == 3
     assert given
     given.clear()
-    assert G.vector_to_nodemap(ga.distance_from(G, ["a"], cutoff=-1)) == {"a": 0}
+    assert G.vector_to_dict(ga.distance_from(G, ["a"], cutoff=-1)) == {"a": 0}
     not_for_it = [([1, -2, 3, 4], -1), ([1, INF, 3, 4], INF), ([2**54 + 1, 2, 1, 1], 2**54 + 3)]
     for weights, want in not_for_it:
         G = ga.DiGraph.from_edges("abcx", "bcay", weights)
-        got = G.vector_to_nodemap(ga.distance_from(G, ["a"]))
+        got = G.vector_to_dict(ga.distance_from(G, ["a"]))
         assert got["c"] == want
     assert not given
     monkeypatch.setattr(module, "_SMALL", len(G) + G.matrix.nvals)

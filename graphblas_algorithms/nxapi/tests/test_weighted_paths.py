@@ -191,12 +191,12 @@ def test_all_pairs_with_negative_weights(weights, cutoff):
         for node, (lengths, paths) in got.items():
             want, _ = ga.algorithms.lengths_and_paths(G, [node], cutoff=cutoff)
             assert lengths.dtype == want.dtype
-            assert G.vector_to_nodemap(lengths) == pytest.approx(dict(G.vector_to_nodemap(want)))
+            assert G.vector_to_dict(lengths) == pytest.approx(G.vector_to_dict(want))
             for end, path in paths.items():
                 assert (path[0], path[-1]) == (node, end)
                 length = sum(edges[edge] for edge in pairwise(path))
                 assert length == pytest.approx(lengths[G._key_to_id[end]].new().value)
-            assert paths.keys() == set(G.vector_to_nodemap(lengths))
+            assert paths.keys() == set(G.vector_to_dict(lengths))
 
 
 def _lists(A):
@@ -224,7 +224,7 @@ def test_all_pairs_with_weights_large_and_small(large):
     lengths, paths = dict(ga.algorithms.all_pairs_lengths_and_paths(H))["b"]
     assert paths == {"b": ["b"], "c": ["b", "d", "c"], "d": ["b", "d"]}
     want = {"b": 0, "c": 5e-4, "d": 2e-4}
-    assert dict(H.vector_to_nodemap(lengths)) == pytest.approx(want, rel=1e-6)
+    assert H.vector_to_dict(lengths) == pytest.approx(want, rel=1e-6)
 
 
 def test_all_pairs_with_a_weight_of_minus_inf():
@@ -279,7 +279,7 @@ def test_no_length_where_inf_follows_minus_inf():
     assert paths == {0: [0], 1: [0, 1]}
     lengths, again = dict(ga.algorithms.all_pairs_lengths_and_paths(G))[0]
     assert again == paths
-    assert dict(G.vector_to_nodemap(lengths)) == {0: 0, 1: -INF}
+    assert G.vector_to_dict(lengths) == {0: 0, 1: -INF}
 
 
 def test_a_cycle_that_rounding_makes_shorter_than_nothing():

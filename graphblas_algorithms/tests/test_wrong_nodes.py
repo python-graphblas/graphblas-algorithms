@@ -106,22 +106,22 @@ def test_an_old_pickle_gets_the_error_too(cls):
 def test_results_of_another_size_get_no_labels(cls):
     G = cls.from_edges("abc", "bcd")
     v = Vector.from_coo([0, 1], [5, 6], size=2)
-    for translate in [G.vector_to_nodemap, G.vector_to_dict, G.vector_to_set, G.vector_to_list]:
+    for translate in [G.vector_to_dict, G.vector_to_set, G.vector_to_list]:
         with pytest.raises(ValueError, match="has size 2, and the graph has 4 nodes"):
             translate(v)
     ranks = ga.personalized_pagerank(G, ["a", "d"])
     with pytest.raises(ValueError, match=r"is 2 x 4, and the graph has 4 nodes. If each row"):
-        G.matrix_to_nodenodemap(ranks)
-    last = G.vector_to_nodemap(ranks[1, :].new())  # as the message says
+        G.matrix_to_dicts(ranks)
+    last = G.vector_to_dict(ranks[1, :])  # as the message says
     alone = ga.pagerank(G, personalization=G.dict_to_vector({"d": 1.0}))
-    assert dict(last) == pytest.approx(G.vector_to_dict(alone), abs=1e-5)
-    assert G.matrix_to_nodenodemap(G.matrix)["a"].keys() == {"b"}
+    assert last == pytest.approx(G.vector_to_dict(alone), abs=1e-5)
+    assert G.matrix_to_dicts(G.matrix)["a"].keys() == {"b"}
 
 
 def test_what_is_not_a_vector():
     G = ga.Graph.from_edges("ab", "bc")
     S = ga.node_similarity(G)
-    for name in ["dict", "list", "nodemap", "set"]:
+    for name in ["dict", "list", "set"]:
         convert = getattr(G, f"vector_to_{name}")
         with pytest.raises(TypeError, match=r"got Matrix. Take one row of it, as in `S\[i, :\]`"):
             convert(S)

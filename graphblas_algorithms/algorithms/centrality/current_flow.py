@@ -21,11 +21,13 @@ def current_flow_closeness_centrality(G, *, weighted=True, conductance=False):
     It is `n - 1` over the sum of the `effective_resistance` to each other node. In a tree it is the
     same as `closeness_centrality`. It is also known as information centrality.
 
+    This is for small graphs, of up to 10,000 nodes or so.
+
     Parameters
     ----------
     G : Graph
-        A connected graph, of up to 10,000 nodes or so: it inverts a dense matrix, which then takes
-        800 MB, and time grows with the cube of the nodes. Self-loops are ignored.
+        A connected graph. It inverts a dense matrix, which takes 800 MB for 10,000 nodes, and time
+        grows with the cube of the nodes. Self-loops are ignored.
     weighted : bool
         Whether an edge's resistance is its weight, which must be positive, or 1.
     conductance : bool
@@ -62,10 +64,10 @@ def current_flow_betweenness_centrality(G, *, weighted=True, conductance=False):
     `betweenness_centrality`, a pair counts twice, once from either end, and in a tree the two are
     equal. Newman's betweenness by random walks is the same.
 
-    The parameters and errors are those of `current_flow_closeness_centrality`. Here time grows
-    with the number of edges times the number of nodes too. Rounding errors are those of a
-    difference, so where weights are far apart, a value much smaller than the largest has fewer
-    right digits.
+    The parameters and errors are those of `current_flow_closeness_centrality`, and like it this is
+    for small graphs. Here time grows with the number of edges times the number of nodes too.
+    Rounding errors are those of a difference, so where weights are far apart, a value much smaller
+    than the largest has fewer right digits.
 
     Returns
     -------
@@ -105,7 +107,7 @@ def edge_current_flow_betweenness_centrality(G, *, weighted=True, conductance=Fa
     it is the same as `edge_betweenness_centrality`.
 
     The parameters and errors are those of `current_flow_closeness_centrality`: a weight is a
-    resistance unless `conductance` is set, and the graph may have up to 10,000 nodes or so.
+    resistance unless `conductance` is set, and this is for small graphs.
 
     Returns
     -------
