@@ -14,7 +14,7 @@ Seconds for a call of NetworkX's own code, and of the same function here. Two gr
 with hubs, which are nodes with very many edges, as among people and web pages (R-MAT, 131,072 nodes), and one like a
 road map (a grid of 490,000 places). The weights are whole numbers from 1 to 100.
 
-**"Here" starts from a `ga.Graph`,** which you can [make without NetworkX](networkx.md#without-a-networkx-graph), as from
+**"Here" starts from a `ga.Graph`,** which you can [make without NetworkX](make-a-graph.md), as from
 a table. If you have an `nx.Graph`, the first call converts it. That takes 0.1 to 0.25 seconds for these two graphs, and
 the copy is kept for later calls. With the conversion, a first PageRank or Dijkstra takes about half as long as in
 NetworkX. Of the functions in the table, only `nx.connected_components` is then no faster.
@@ -47,7 +47,7 @@ there. This package is for you if you want NetworkX's functions and names, or ha
 ## Skip the conversion
 
 Turning an `nx.Graph` into a matrix walks every edge in Python, and for a quick algorithm that can
-take longer than the algorithm. [Build a GraphBLAS graph](networkx.md#without-a-networkx-graph)
+take longer than the algorithm. [Make a GraphBLAS graph](make-a-graph.md)
 from your data, or convert once and keep the result:
 
 ```pycon
