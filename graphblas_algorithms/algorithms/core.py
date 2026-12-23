@@ -144,7 +144,7 @@ def k_truss(G: Graph, k) -> Graph:
     with their labels and the weights of `G`, and without self-loops. A `k` below 3 asks for no
     triangles. Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     # TODO: should we have an option to keep the output matrix the same size?
     # Ignore self-edges
     A = S = G.get_property("offdiag")
@@ -194,7 +194,7 @@ def truss_number(G):
         An integer for every edge, in both directions, and 2 for an edge in no triangle. A
         self-loop has no value.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     n = len(G)
     plus_pair = semiring.plus_pair[np.int64]
     triangles = edge_triangles(G)  # of the edges that are left

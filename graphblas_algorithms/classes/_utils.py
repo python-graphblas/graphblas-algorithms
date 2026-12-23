@@ -846,14 +846,26 @@ def matrix_to_nodenodemap(self, A, *, fill_value=None, values_are_keys=False):
     return NodeNodeMap(A, rows)
 
 
+def import_networkx(name):
+    """The networkx module, for `G.<name>`."""
+    try:
+        import networkx as nx
+    except ModuleNotFoundError as exc:
+        raise ModuleNotFoundError(
+            f"G.{name} needs NetworkX (pip install networkx). Without it, list(G), G[node] and "
+            "G.matrix read the graph",
+            name="networkx",
+        ) from exc
+    return nx
+
+
 def to_networkx(self, edge_attribute=AUTO):
     """Materialize as a NetworkX graph.
 
     The values are written under `edge_attribute`, by default the attribute they were read
     from. With None, or by default for an unweighted graph, the edges carry no data.
     """
-    import networkx as nx
-
+    nx = import_networkx("to_networkx")
     if edge_attribute is AUTO:
         edge_attribute = self._weight
     if self.is_directed():

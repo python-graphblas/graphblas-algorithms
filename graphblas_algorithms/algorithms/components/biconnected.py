@@ -33,7 +33,7 @@ _Forest = namedtuple("_Forest", "ids parent pre size low high tails heads loops"
 
 
 def _forest(G):
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     indptr, indices, _ = G._A.to_csr()
     n = len(G)
     count, number = connected_components(scipy_graph(indptr, indices), directed=False)

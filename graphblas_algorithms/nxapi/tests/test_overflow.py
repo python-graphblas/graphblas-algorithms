@@ -299,8 +299,8 @@ def test_sums_at_the_bound_raise(name, graph):
     """Every absolute value counts, so a negative weight cannot cancel a positive one."""
     with pytest.raises(OverflowError, match="could make a sum of them reach 2\\*\\*63"):
         sum_of(name, AT_SUMS[graph](), backend="graphblas")
-    with graphblas_first(), pytest.raises(OverflowError):
-        sum_of(name, AT_SUMS[graph]())
+    with graphblas_first():  # left to NetworkX, as so few nodes are given
+        assert sum_of(name, AT_SUMS[graph]()) == sum_of(name, AT_SUMS[graph](), backend="networkx")
     with pytest.raises(OverflowError):
         SUMS[name][1](convert(AT_SUMS[graph]()))
 

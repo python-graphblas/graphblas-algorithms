@@ -4,6 +4,7 @@ import graphblas_algorithms as ga
 
 from . import _utils
 from ._adjacency import Adjacency
+from ._utils import import_networkx
 from .graph import Graph, _from_networkx, _set_by_a_view
 
 
@@ -53,35 +54,25 @@ class DiGraph(Graph):
 
     @property
     def edges(self):
-        from networkx.classes.reportviews import OutEdgeView
-
-        return OutEdgeView(self)
+        return import_networkx("edges").classes.reportviews.OutEdgeView(self)
 
     out_edges = edges
 
     @property
     def in_edges(self):
-        from networkx.classes.reportviews import InEdgeView
-
-        return InEdgeView(self)
+        return import_networkx("in_edges").classes.reportviews.InEdgeView(self)
 
     @property
     def degree(self):
-        from networkx.classes.reportviews import DiDegreeView
-
-        return DiDegreeView(self)
+        return import_networkx("degree").classes.reportviews.DiDegreeView(self)
 
     @property
     def in_degree(self):
-        from networkx.classes.reportviews import InDegreeView
-
-        return InDegreeView(self)
+        return import_networkx("in_degree").classes.reportviews.InDegreeView(self)
 
     @property
     def out_degree(self):
-        from networkx.classes.reportviews import OutDegreeView
-
-        return OutDegreeView(self)
+        return import_networkx("out_degree").classes.reportviews.OutDegreeView(self)
 
     successors = _from_networkx("successors")
     predecessors = _from_networkx("predecessors")

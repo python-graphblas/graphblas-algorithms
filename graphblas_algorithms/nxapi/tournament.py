@@ -2,7 +2,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_directed_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import check_nodelist, to_scipy
+from ._utils import check_nodelist, only_degrees, should_run, to_scipy
 
 __all__ = ["is_tournament", "score_sequence", "tournament_matrix"]
 
@@ -14,6 +14,7 @@ def is_tournament(G):
     return algorithms.is_tournament(G)
 
 
+@should_run(only_degrees)
 @not_implemented_for("undirected")
 @not_implemented_for("multigraph")
 def score_sequence(G):
