@@ -6,7 +6,7 @@ from ..exceptions import ConvergenceFailure, GraphBlasAlgorithmException
 __all__ = ["eigenvector_centrality"]
 
 
-def eigenvector_centrality(G, max_iter=1000, tol=1e-6, nstart=None, name="eigenvector_centrality"):
+def eigenvector_centrality(G, *, max_iter=1000, tol=1e-6, nstart=None):
     """How central each node is, if edges from central nodes are what makes a node central.
 
     Each value is proportional to the sum of the values at the start of the node's incoming edges,
@@ -39,7 +39,7 @@ def eigenvector_centrality(G, max_iter=1000, tol=1e-6, nstart=None, name="eigenv
     G = as_graph(G)
     check_real(G._A, "The edge weights")
     N = len(G)
-    x = Vector(float, N, name=name)
+    x = Vector(float, N, name="eigenvector_centrality")
     if N == 0:
         return x
     if nstart is None:

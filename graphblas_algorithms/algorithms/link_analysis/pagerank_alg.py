@@ -59,7 +59,7 @@ def _distribution(G, v, name):
 
 
 def pagerank(
-    G, alpha=0.85, personalization=None, max_iter=100, tol=1e-6, nstart=None, dangling=None
+    G, alpha=0.85, personalization=None, *, max_iter=100, tol=1e-6, nstart=None, dangling=None
 ):
     """The PageRank of each node: the share of its time a random surfer spends there.
 
@@ -170,7 +170,7 @@ def _seed_columns(G, seeds):
     )
 
 
-def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
+def personalized_pagerank(G, seeds, alpha=0.85, *, max_iter=100, tol=1e-6):
     """The PageRank around each of many seeds, computed together.
 
     Row `i` of the result is `pagerank` with every jump, a dangling node's too, going back to

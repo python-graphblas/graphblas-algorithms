@@ -24,13 +24,14 @@ def is_connected(G):
     return walk(G, [0])[0].nvals == len(G)
 
 
-def node_connected_component(G, n):
-    """The nodes of an undirected graph that can be reached from the node labeled `n`.
+def node_connected_component(G, node):
+    """The nodes of an undirected graph that can be reached from the node labeled `node`.
 
-    The result is a set: a Vector with True at each of them, `n` included, and no entry elsewhere.
+    The result is a set: a Vector with True at each of them, `node` included, and no entry
+    elsewhere.
     """
     G = as_undirected_graph(G)
-    level, _ = walk(G, [G._key_to_id[n]])
+    level, _ = walk(G, [G._key_to_id[node]])
     return unary.one[bool](level).new(name="node_connected_component")
 
 

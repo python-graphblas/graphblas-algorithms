@@ -6,7 +6,7 @@ from ..exceptions import GraphBlasAlgorithmException
 __all__ = ["complement", "reverse"]
 
 
-def complement(G, *, name="complement"):
+def complement(G):
     """The graph with an edge between two nodes wherever `G` has none, without weights.
 
     It has no self-loops. If `G` is directed, each direction counts by itself. If `G` has few edges,
@@ -14,7 +14,7 @@ def complement(G, *, name="complement"):
     """
     G = as_graph(G)
     A = G._A
-    R = (~A.S).new(A.dtype, name=name)
+    R = (~A.S).new(A.dtype, name="complement")
     R << select.offdiag(R)
     # Edges the input did not have, so bare, as NetworkX's.
     return G._of(R, None, G._key_to_id)

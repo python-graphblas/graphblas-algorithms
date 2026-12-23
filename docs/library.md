@@ -69,10 +69,10 @@ If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` t
 `ga.DiGraph(A).to_undirected()` makes an undirected graph of it.
 
 The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank`, the
-shortest paths and the matrices in `ga.linalg`. Others count edges unless you ask, with `weighted=True`
-or `is_weighted=True`: `ga.clustering(U, weighted=True)`. If your values mean something else, say
-`ga.DiGraph(A, weight=None)`: then each edge counts 1. A bool matrix only says which edges exist, so its
-graph has no weights either.
+shortest paths and the matrices in `ga.linalg`. Others count edges unless you ask, with
+`weighted=True`: `ga.clustering(U, weighted=True)`. If your values mean something else, say
+`ga.DiGraph(A, weight=None)`: then each edge counts 1. A bool matrix only says which edges exist, so
+its graph has no weights either.
 
 The graph holds your matrix, not a copy, as `G.matrix`. Without weights it holds a matrix of ones
 instead. It also remembers what it learns about the matrix, such as degrees and triangular halves, so
@@ -289,7 +289,7 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.personalized_pagerank`, `ga.personalized_pagerank_push`](reference/centrality.md#link-analysis)     | The PageRank around each of many seeds; `_push` for large graphs |
 | [`ga.node_similarity`](reference/links.md#similar-nodes)                                                 | The nodes most like each node, by the neighbors they share       |
 | [`ga.project`](reference/links.md#similar-nodes)                                                         | Which nodes on one side share a neighbor, as a graph             |
-| [`ga.harmonic_centrality_approx`](reference/centrality.md#centrality)                                    | How close each node is to the others, estimated from a sample    |
+| [`ga.approximate_harmonic_centrality`](reference/centrality.md#centrality)                               | How close each node is to the others, estimated from a sample    |
 | [`ga.component_labels`](reference/components.md#components)                                              | The component of each node                                       |
 | [`ga.label_propagation`](reference/clustering.md#communities)                                            | Communities, quickly                                             |
 | [`ga.classify_nodes`](reference/clustering.md#labels-for-nodes)                                          | A label for each node, from the labels of a few                  |

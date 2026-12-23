@@ -16,7 +16,7 @@ __all__ = [
 ]
 
 
-def cut_size(G, S, T=None, *, is_weighted=False, dtype=None):
+def cut_size(G, S, T=None, *, weighted=False, dtype=None):
     """The weight of the edges between sets S and T (both ways when directed), or their number.
 
     A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
@@ -28,7 +28,7 @@ def cut_size(G, S, T=None, *, is_weighted=False, dtype=None):
     S, T = as_set(G, S), as_set(G, T, "T")
     if T is None:
         T = (~S.S).new()
-    if is_weighted:
+    if weighted:
         semiring = plus_first[checked_sum_type(G, "sum") if dtype is None else dtype]
     else:
         semiring = plus_pair
@@ -96,48 +96,48 @@ def _volume(G, S, *, weighted=False, dtype=None):
     return total
 
 
-def _cut_and_volumes(G, S, T, is_weighted):
+def _cut_and_volumes(G, S, T, weighted):
     """The `cut_size` of S and T and the `_volume` of each, as floats if weighted."""
     if T is None:
         T = (~S.S).new()
-    dtype = float_type(G._A) if is_weighted else float
+    dtype = float_type(G._A) if weighted else float
     return (
-        cut_size(G, S, T, is_weighted=is_weighted, dtype=dtype),
-        _volume(G, S, weighted=is_weighted, dtype=dtype),
-        _volume(G, T, weighted=is_weighted, dtype=dtype),
+        cut_size(G, S, T, weighted=weighted, dtype=dtype),
+        _volume(G, S, weighted=weighted, dtype=dtype),
+        _volume(G, T, weighted=weighted, dtype=dtype),
     )
 
 
-def normalized_cut_size(G, S, T=None, *, is_weighted=False):
+def normalized_cut_size(G, S, T=None, *, weighted=False):
     """The size of a cut relative to both its sides: `cut / volume(S) + cut / volume(T)`.
 
     `cut` is the `cut_size` of `S` and `T`. A set is a Vector with an entry for each of its nodes;
     in a BOOL Vector, False means not in the set. `T` is by default every node not in `S`. With
-    `is_weighted`, the cut and the volumes add weights instead of counting edges. Raises
+    `weighted`, the cut and the volumes add weights instead of counting edges. Raises
     ZeroDivisionError if a volume is 0.
     """
     G = as_graph(G)
-    cut, volume_S, volume_T = _cut_and_volumes(G, _ones(G, S), _ones(G, T, "T"), is_weighted)
+    cut, volume_S, volume_T = _cut_and_volumes(G, _ones(G, S), _ones(G, T, "T"), weighted)
     return cut * (1 / volume_S + 1 / volume_T)
 
 
-def conductance(G, S, T=None, *, is_weighted=False):
+def conductance(G, S, T=None, *, weighted=False):
     """The size of a cut relative to its smaller side: `cut / min(volume(S), volume(T))`.
 
     It is low if both sets have many edges and few of those are between them. `cut` is the
     `cut_size` of `S` and `T`. A set is a Vector with an entry for each of its nodes; in a BOOL
-    Vector, False means not in the set. `T` is by default every node not in `S`. With `is_weighted`,
+    Vector, False means not in the set. `T` is by default every node not in `S`. With `weighted`,
     the cut and the volumes add weights instead of counting edges. Raises ZeroDivisionError if a
     volume is 0.
     """
     G = as_graph(G)
-    if is_weighted:
+    if weighted:
         check_real(G._A, "The edge weights")
-    cut, volume_S, volume_T = _cut_and_volumes(G, _ones(G, S), _ones(G, T, "T"), is_weighted)
+    cut, volume_S, volume_T = _cut_and_volumes(G, _ones(G, S), _ones(G, T, "T"), weighted)
     return cut / min(volume_S, volume_T)
 
 
-def edge_expansion(G, S, T=None, *, is_weighted=False, s_size=None, t_size=None):
+def edge_expansion(G, S, T=None, *, weighted=False, s_size=None, t_size=None):
     """The size of a cut relative to the number of nodes on its smaller side.
 
     That is the `cut_size` of `S` and `T` over the size of the smaller. A set is a Vector with an
@@ -147,7 +147,7 @@ def edge_expansion(G, S, T=None, *, is_weighted=False, s_size=None, t_size=None)
     """
     G = as_graph(G)
     S, T = as_set(G, S), as_set(G, T, "T")
-    num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=float_type(G._A))
+    num_cut_edges = cut_size(G, S, T, weighted=weighted, dtype=float_type(G._A))
     if s_size is None:
         s_size = S.nvals
     if t_size is None:
@@ -155,16 +155,16 @@ def edge_expansion(G, S, T=None, *, is_weighted=False, s_size=None, t_size=None)
     return num_cut_edges / min(s_size, t_size)
 
 
-def mixing_expansion(G, S, T=None, *, is_weighted=False):
+def mixing_expansion(G, S, T=None, *, weighted=False):
     """The size of a cut relative to the whole graph: `cut / (2 * number of edges)`.
 
     `cut` is the `cut_size` of `S` and `T`. A set is a Vector with an entry for each of its nodes;
     in a BOOL Vector, False means not in the set. `T` is by default every node not in `S`. With
-    `is_weighted` the cut adds weights, but the edges are still counted. Raises ZeroDivisionError if
+    `weighted` the cut adds weights, but the edges are still counted. Raises ZeroDivisionError if
     the graph has no edges.
     """
     G = as_graph(G)
-    num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=float_type(G._A))
+    num_cut_edges = cut_size(G, S, T, weighted=weighted, dtype=float_type(G._A))
     return num_cut_edges / (2 * _number_of_edges(G))  # a count even when weighted, as in NetworkX
 
 

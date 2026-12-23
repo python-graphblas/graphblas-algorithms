@@ -128,7 +128,7 @@ def outcome(name, G, *messages):
     first, rest = parameters(name)
     kwargs = required(name)
     for p in rest:
-        if p.name in {"weighted", "is_weighted"}:
+        if p.name == "weighted":
             kwargs[p.name] = True
         elif p.name == "seed":
             kwargs[p.name] = 0

@@ -15,7 +15,7 @@ class Hits(NamedTuple):
     authorities: Vector
 
 
-def hits(G, max_iter=1000, tol=1e-6, nstart=None, normalized=True):
+def hits(G, *, max_iter=1000, tol=1e-6, nstart=None, normalized=True):
     """How good each node is as a hub, with edges to good authorities, and as an authority.
 
     A node's hub score is proportional to the sum of the authority scores that its edges lead to,

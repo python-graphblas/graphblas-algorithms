@@ -9,10 +9,10 @@ from .._helpers import as_graph, check_real
 from ..shortest_paths._distance_batches import distance_batches, reverse
 from ..shortest_paths._hop_counts import equal_weight, hop_counts
 
-__all__ = ["harmonic_centrality", "harmonic_centrality_approx"]
+__all__ = ["approximate_harmonic_centrality", "harmonic_centrality"]
 
 
-class HarmonicCentralityApprox(NamedTuple):
+class ApproximateHarmonicCentrality(NamedTuple):
     centrality: Vector
     standard_error: Vector
 
@@ -51,7 +51,7 @@ def harmonic_centrality(G, nodes=None, sources=None):
     return result
 
 
-def harmonic_centrality_approx(G, k=256, *, weighted=False, seed=None):
+def approximate_harmonic_centrality(G, k=256, *, weighted=False, seed=None):
     """How close each node is to the others, estimated from the paths that start at `k` of them.
 
     The harmonic centrality of a node is the sum of `1 / d` over the other nodes, where `d` is the
@@ -94,7 +94,7 @@ def harmonic_centrality_approx(G, k=256, *, weighted=False, seed=None):
         check_real(G._A, "The edge weights")
     n = len(G)
     if n < 2:  # no other nodes
-        return HarmonicCentralityApprox(*(Vector.from_dense(np.zeros(n)) for _ in range(2)))
+        return ApproximateHarmonicCentrality(*(Vector.from_dense(np.zeros(n)) for _ in range(2)))
     k = min(k, n)
     ids = np.sort(np.random.default_rng(seed).choice(n, k, replace=False)).astype(np.uint64)
     known = 0
@@ -117,7 +117,7 @@ def harmonic_centrality_approx(G, k=256, *, weighted=False, seed=None):
             squares[where] += counts / d**2
     # Of a mean over `k` of `n` values: the last factor is for drawing none of them twice.
     variance = np.maximum(squares - sums**2 / k, 0) / (k - 1) / k * (1 - k / n)
-    return HarmonicCentralityApprox(
+    return ApproximateHarmonicCentrality(
         Vector.from_dense((known + sums * (n / k)) / weight, name="centrality"),
         Vector.from_dense(n * np.sqrt(variance) / weight, name="standard_error"),
     )

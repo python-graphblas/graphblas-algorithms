@@ -5,23 +5,23 @@ from ..algorithms.shortest_paths.distances import distance_from
 __all__ = ["ego_graph"]
 
 
-def ego_graph(G, n, radius=1, center=True, undirected=False, is_weighted=False):
-    """The nodes within `radius` of the node labeled `n` and the edges between them, as a graph.
+def ego_graph(G, node, radius=1, *, center=True, undirected=False, weighted=False):
+    """The nodes within `radius` of the node labeled `node` and the edges between them, as a graph.
 
-    The distance is the number of edges on a path from `n`, or its total weight if `is_weighted`. A
+    The distance is the number of edges on a path from `node`, or its total weight if `weighted`. A
     directed graph's edges are followed forward only, or both ways with `undirected`; the result is
-    directed either way. It keeps the labels and weights of `G`. With `center=False`, `n` is left
+    directed either way. It keeps the labels and weights of `G`. With `center=False`, `node` is left
     out. Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
     G = as_graph(G)
-    if is_weighted:
+    if weighted:
         searched = G.to_undirected() if undirected and G.is_directed() else G
-        v = distance_from(searched, [n], cutoff=radius)
+        v = distance_from(searched, [node], cutoff=radius)
     else:
         direction = "both" if undirected else "out"
-        v, _ = walk(G, [G._key_to_id[n]], max_level=radius, direction=direction)
+        v, _ = walk(G, [G._key_to_id[node]], max_level=radius, direction=direction)
     if not center:
-        del v[G._key_to_id[n]]
+        del v[G._key_to_id[node]]
 
     indices, _ = v.to_coo(values=False)
     A = G._A[indices, indices].new(name="ego")
