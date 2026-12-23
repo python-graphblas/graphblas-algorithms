@@ -6,7 +6,7 @@ from graphblas.core.utils import output_type
 from scipy.sparse import csr_array
 
 from graphblas_algorithms import DiGraph, Graph
-from graphblas_algorithms.classes._properties import check_real  # noqa: F401
+from graphblas_algorithms.classes._properties import check_real
 
 from .exceptions import ConvergenceFailure
 
@@ -135,6 +135,8 @@ def checked_sum_type(G, kind, *, count=1):
     in FP64: in FP32 0.1 + 0.2 is equal to 0.3, so paths would tie that do not.
     """
     A = G._A
+    if kind == "path":
+        check_real(A, "The edge weights")
     if A.dtype.np_type.kind not in "biu":
         return dtypes.FP64 if kind == "path" and A.dtype == dtypes.FP32 else A.dtype
     if kind == "path":
@@ -222,8 +224,8 @@ def axb_options(mask, method="gustavson"):
     return {} if is_sparse else {"axb_method": method}
 
 
-def check_type(x, name, kind=Vector):
-    """Raises TypeError unless `x`, the argument called `name`, is a `kind`, Vector or Matrix."""
+def check_argument(G, x, name, kind=Vector):
+    """Raises unless `x`, the argument called `name`, is a Vector or a Matrix that fits `G`."""
     if output_type(x) not in ({Vector} if kind is Vector else {Matrix, TransposedMatrix}):
         wanted = (
             "a Vector with a value for each node, as from G.dict_to_vector"
@@ -231,9 +233,17 @@ def check_type(x, name, kind=Vector):
             else "a graphblas Matrix"
         )
         raise TypeError(f"`{name}` must be {wanted}; got {type(x)}")
+    check_size(G, x, name)
 
 
-def as_set(S):
+def check_size(G, x, name):
+    """Raises ValueError unless `x` has a place, or if it is a Matrix a column, for each node."""
+    what = "size" if output_type(x) is Vector else "ncols"
+    if (n := getattr(x, what)) != len(G):
+        raise ValueError(f"`{name}` has {what} {n}, but the graph has {len(G)} nodes")
+
+
+def as_set(G, S, name="S"):
     """`S`, a Vector or None, with an entry for each node of the set that it stands for.
 
     False in a BOOL Vector is for a node not in the set, as in `(core_number(G) >= 3).new()`. Any
@@ -245,6 +255,7 @@ def as_set(S):
         raise TypeError(
             f"Expected a set of nodes as a Vector, G.list_to_vector(nodes); got {type(S)}"
         )
+    check_size(G, S, name)
     if S.dtype != dtypes.BOOL:
         return S
     return select.valuene(S, False).new()  # not a mask, which `S.T` does not have

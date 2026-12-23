@@ -4,8 +4,8 @@ from graphblas import Vector
 
 from .._helpers import (
     as_graph,
+    check_argument,
     check_real,
-    check_type,
     failure,
     is_answer,
     is_zero,
@@ -67,7 +67,7 @@ def hits(G, max_iter=1000, tol=1e-6, nstart=None, normalized=True):
     if nstart is None:
         h << 1.0 / N
     else:
-        check_type(nstart, "nstart")
+        check_argument(G, nstart, "nstart")
         h << nstart
         denom = h.reduce().get(0)
         if denom == 0:

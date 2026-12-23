@@ -4,8 +4,8 @@ from graphblas.semiring import plus_second, plus_times
 
 from .._helpers import (
     as_graph,
+    check_argument,
     check_real,
-    check_type,
     failure,
     is_answer,
     length,
@@ -71,7 +71,7 @@ def katz_centrality(
     if nstart is None:
         x << 0.0
     else:
-        check_type(nstart, "nstart")
+        check_argument(G, nstart, "nstart")
         x << nstart
     if output_type(beta) is not Vector:
         b = Scalar.from_value(beta, dtype=float, name="beta")
