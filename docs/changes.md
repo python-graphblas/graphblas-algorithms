@@ -56,19 +56,20 @@ functions that search from every node.
 ## What is faster
 
 Seconds for the first call on a graph that is already converted, with four threads and the same version of
-python-graphblas for both. The machine was busy, so read them as a rough guide:
+python-graphblas for both. They are medians of five on a quiet machine, an Apple M5 Pro, in December 2026. The JIT was
+on, which [makes little difference](performance.md#the-jit) for most functions:
 
-| Function                                 | Graph                                           | 2023.10.0 | Now   |
-| ---------------------------------------- | ----------------------------------------------- | --------- | ----- |
-| `bellman_ford_path`                      | Grid of 250,000 nodes with weights              | 6.4       | 0.06  |
-| `single_source_bellman_ford_path_length` | The same                                        | 1.9       | 0.1   |
-| `single_source_shortest_path_length`     | Path of 100,000 nodes                           | 2.6       | 0.09  |
-| `floyd_warshall_numpy`                   | 500 nodes, about 2,500 edges                    | 0.4       | 0.006 |
-| `ancestors`                              | Links between web pages, 5 million (web-Google) | 1.0       | 0.13  |
-| `pagerank` with `tol=1e-10`              | The same                                        | 2.1       | 0.4   |
-| `intersection` with itself               | The same                                        | 0.17      | 0.01  |
-| `inter_community_edges`, 100 groups      | 500,000 links between people (soc-Epinions1)    | 1.5       | 0.04  |
-| `square_clustering`                      | 200,000 nodes, about 400,000 edges              | 4.2       | 0.12  |
+| Function                                 | Graph                                           | 2023.10.0 | Now    |
+| ---------------------------------------- | ----------------------------------------------- | --------- | ------ |
+| `bellman_ford_path`                      | Grid of 250,000 nodes with weights              | 2.4       | 0.029  |
+| `single_source_bellman_ford_path_length` | The same                                        | 0.66      | 0.040  |
+| `single_source_shortest_path_length`     | Path of 100,000 nodes                           | 1.6       | 0.011  |
+| `floyd_warshall_numpy`                   | 500 nodes, about 2,500 edges                    | 0.20      | 0.0035 |
+| `ancestors`                              | Links between web pages, 5 million (web-Google) | 0.57      | 0.15   |
+| `pagerank` with `tol=1e-10`              | The same                                        | 1.2       | 0.26   |
+| `intersection` with itself               | The same                                        | 0.12      | 0.0076 |
+| `inter_community_edges`, 100 groups      | 500,000 links between people (soc-Epinions1)    | 0.56      | 0.011  |
+| `square_clustering`                      | 200,000 nodes, about 400,000 edges              | 1.2       | 0.054  |
 
 Later calls on the same graph can be faster still, because it
 [remembers](performance.md#what-a-graph-remembers) what it has worked out. Triangles, and clustering of
