@@ -1,5 +1,6 @@
 from graphblas import select
 
+from .._helpers import as_graph
 from ..exceptions import GraphBlasAlgorithmException
 
 __all__ = ["complement", "reverse"]
@@ -11,6 +12,7 @@ def complement(G, *, name="complement"):
     It has no self-loops. If `G` is directed, each direction counts by itself. If `G` has few edges,
     this has almost `n**2`.
     """
+    G = as_graph(G)
     A = G._A
     R = (~A.S).new(A.dtype, name=name)
     R << select.offdiag(R)
@@ -23,6 +25,7 @@ def reverse(G, copy=True):
 
     This is a new graph whatever `copy` is. Raises GraphBlasAlgorithmException if `G` is undirected.
     """
+    G = as_graph(G)
     if not G.is_directed():
         raise GraphBlasAlgorithmException("Cannot reverse an undirected graph.")
     return G.reverse(copy=copy)

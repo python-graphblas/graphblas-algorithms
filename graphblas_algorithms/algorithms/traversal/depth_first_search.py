@@ -6,6 +6,7 @@ from math import inf
 import numpy as np
 from scipy.sparse.csgraph import depth_first_order
 
+from .._helpers import as_graph
 from ..components._labels import scipy_graph
 from .breadth_first_search import _tree_graph
 
@@ -114,6 +115,7 @@ def dfs_edges(G, source=None, *, depth_limit=None, sort_neighbors=None):
     started, so it can miss a node that a shorter path leads to. It is many times slower with either
     of these arguments.
     """
+    G = as_graph(G)
     nodes, parents = _tree(G, source, depth_limit, sort_neighbors)
     keys = G.keys_by_id()
     reached = nodes != parents
@@ -125,6 +127,7 @@ def dfs_tree(G, source=None, *, depth_limit=None, sort_neighbors=None):
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_graph(G)
     return _tree_graph(G, *_tree(G, source, depth_limit, sort_neighbors))
 
 
@@ -144,6 +147,7 @@ def dfs_successors(G, source=None, *, depth_limit=None, sort_neighbors=None):
 
 def dfs_preorder_nodes(G, source=None, *, depth_limit=None, sort_neighbors=None):
     """Yield the nodes in the order that the search of `dfs_edges` reaches them, starts included."""
+    G = as_graph(G)
     nodes, _ = _tree(G, source, depth_limit, sort_neighbors)
     yield from G.keys_by_id()[nodes].tolist()
 
@@ -154,6 +158,7 @@ def dfs_postorder_nodes(G, source=None, *, depth_limit=None, sort_neighbors=None
     That is after all that it reaches from them. In a directed graph without cycles, it is a
     topological order backward. Nodes at the `depth_limit` are left out, as in NetworkX.
     """
+    G = as_graph(G)
     if depth_limit is not None or sort_neighbors is not None:
         for _, node, label in dfs_labeled_edges(
             G, source, depth_limit=depth_limit, sort_neighbors=sort_neighbors
@@ -180,6 +185,7 @@ def dfs_labeled_edges(G, source=None, *, depth_limit=None, sort_neighbors=None):
     or "reverse-depth_limit" if it did not go on from there. An undirected edge has a step from each
     end. A start has a "forward" and a "reverse" step from itself to itself.
     """
+    G = as_graph(G)
     names = G.keys_by_id().tolist()
     for node, neighbor, label in _walk_by_step(G, source, depth_limit, sort_neighbors):
         yield names[node], names[neighbor], label

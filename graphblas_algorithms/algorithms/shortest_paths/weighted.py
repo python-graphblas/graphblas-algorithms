@@ -8,7 +8,7 @@ from graphblas import Matrix, Vector, binary, dtypes, monoid, replace, select, u
 from graphblas.semiring import min_plus
 
 from .._bfs import walk, walk_each
-from .._helpers import checked_sum_type
+from .._helpers import as_graph, checked_sum_type
 from ..components._labels import component_numbers, strong_component_labels, weak_labels
 from ..exceptions import NoPath, Unbounded
 from ._hop_counts import equal_weight
@@ -407,6 +407,7 @@ def lengths_and_paths(G, sources, *, cutoff=None):
 
     They are for each node that a path no longer than `cutoff` reaches, and for the sources.
     """
+    G = as_graph(G)
     G = without_nan(G)
     src_ids = np.unique(G.list_to_ids(sources))
     lengths, parents = _search(G, src_ids, cutoff)
@@ -419,6 +420,7 @@ def all_pairs_lengths_and_paths(G, *, cutoff=None):
 
     The nodes come in their order in a connected graph, and else may come by component.
     """
+    G = as_graph(G)
     G = without_nan(G)
     n = len(G)
     keys, names = list(G), G.keys_by_id()
@@ -469,6 +471,7 @@ def length_and_path(G, sources, target, *, cutoff=None, heuristic=None):
 
     `heuristic` is as for `shortest_path`.
     """
+    G = as_graph(G)
     G = without_nan(G)
     src_ids = np.unique(G.list_to_ids(sources))
     dst_id = G._key_to_id[target]
@@ -491,6 +494,7 @@ def predecessor_and_length(G, source, *, cutoff=None):
     The predecessors of a node are all the nodes before it on a shortest path from `source`. With
     edges of weight 0 they can go round in a cycle. `cutoff` is the greatest length to give.
     """
+    G = as_graph(G)
     G = without_nan(G)
     if (weight := equal_weight(G)) is not None:
         most = _most_edges(_limit(cutoff), weight, len(G))
@@ -626,6 +630,7 @@ def negative_edge_cycle(G):
     negative edge of an undirected graph, which can be walked back and forth. Edges with a weight of
     NaN or inf are not used.
     """
+    G = as_graph(G)
     # TODO: use a heuristic to try to stop early
     G = without_nan_and_inf(G)
     if G.get_property("has_negative_diagonal"):

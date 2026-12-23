@@ -1,5 +1,6 @@
 from graphblas import Matrix, binary, dtypes, unary
 
+from .._helpers import as_graph
 from ..exceptions import GraphBlasAlgorithmException
 
 __all__ = [
@@ -87,6 +88,7 @@ def union(G, H, rename=(), *, name="union"):
     Raises GraphBlasAlgorithmException if a label is in both graphs, or if one is directed and the
     other is not, and NotImplementedError if their weights have different names.
     """
+    G, H = as_graph(G), as_graph(H)
     _check_kinds(G, H)
     if rename:
         G = _renamed(G, rename[0])
@@ -129,6 +131,7 @@ def _numbered(G, start):
 
 def disjoint_union(G, H, *, name="disjoint_union"):
     """The `union` of two graphs with nodes numbered from 0: those of `G`, then those of `H`."""
+    G, H = as_graph(G), as_graph(H)
     _check_kinds(G, H)
     return _side_by_side(_numbered(G, 0), _numbered(H, len(G)), None, name)
 
@@ -138,6 +141,7 @@ def intersection(G, H, *, name="intersection"):
 
     Raises GraphBlasAlgorithmException if one graph is directed and the other is not.
     """
+    G, H = as_graph(G), as_graph(H)
     _check_kinds(G, H)
     if G._key_to_id == H._key_to_id:
         A, B, key_to_id = G._A, H._A, G._key_to_id
@@ -159,6 +163,7 @@ def difference(G, H, *, name="difference"):
     Both need the same nodes, or this raises GraphBlasAlgorithmException. It also does if only `H`
     is directed. If only `G` is, an edge of `H` stands for one in each direction.
     """
+    G, H = as_graph(G), as_graph(H)
     if not G.is_directed():
         # A directed G may lose the edges an undirected H has in either direction.
         _check_kinds(G, H)
@@ -175,6 +180,7 @@ def symmetric_difference(G, H, *, name="symmetric_difference"):
     Raises GraphBlasAlgorithmException if the graphs do not have the same nodes, or if one is
     directed and the other is not.
     """
+    G, H = as_graph(G), as_graph(H)
     _check_kinds(G, H)
     if G._key_to_id.keys() != H._key_to_id.keys():
         raise GraphBlasAlgorithmException("Node sets of graphs not equal")
@@ -192,6 +198,7 @@ def compose(G, H, *, name="compose"):
     the weight it has in `H`. If only one graph has weights, its edges keep them, and the edges that
     are only in the other get 1. Raises as `union` does, except that labels may be in both.
     """
+    G, H = as_graph(G), as_graph(H)
     _check_kinds(G, H)
     weight = _shared_weight((G, H), "compose")
     A = _weighed(G, (G, H), weight)
@@ -217,8 +224,10 @@ def full_join(G, H, rename=(), *, name="full_join"):
     That adds `len(G) * len(H)` edges, or twice that if directed, one in each direction. If a
     graph has weights, the new edges get 1.
     """
+    G, H = as_graph(G), as_graph(H)
     rv = union(G, H, rename, name=name)
     nrows, ncols = G._A.shape
     rv._A[:nrows, ncols:] = True
     rv._A[nrows:, :ncols] = True
+    rv.clear_cache()
     return rv

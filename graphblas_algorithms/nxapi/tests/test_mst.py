@@ -259,3 +259,11 @@ def test_any_true_data_gives_all_the_data(func, data):
     G = nx.Graph([(0, 1, {"weight": 2}), (1, 2, {"weight": 3})])
     H = ga.Graph.from_networkx(G, weight="weight")
     assert sorted(func(H, data=data)) == [(0, 1, {"weight": 2}), (1, 2, {"weight": 3})]
+
+
+@MAXIMUM
+def test_complex_weights_have_no_order(m):
+    G = nx.Graph()
+    G.add_edge(0, 1, weight=1j)
+    with pytest.raises(TypeError, match="must be real numbers"):
+        getattr(nx, f"{m}_spanning_tree")(G, backend="graphblas")

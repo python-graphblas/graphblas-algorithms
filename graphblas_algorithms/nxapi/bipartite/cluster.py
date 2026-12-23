@@ -39,7 +39,7 @@ def butterflies(G, nodes=None):
 
 
 def _latapy_clustering(G, nodes, mode):
-    ids = None if nodes is None else [G._key_to_id[node] for node in nodes]
+    ids = G.list_to_ids(nodes)
     try:
         result = algorithms.bipartite.latapy_clustering(G, ids, mode=mode)
     except NotBipartite as e:
