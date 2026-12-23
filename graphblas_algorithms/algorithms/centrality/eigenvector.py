@@ -63,7 +63,9 @@ def eigenvector_centrality(G, *, max_iter=1000, tol=1e-6, nstart=None):
         x(binary.plus) << nstart
         denom = x.reduce().get(0)
         if denom == 0:
-            raise GraphBlasAlgorithmException("nstart must not sum to 0")
+            raise GraphBlasAlgorithmException(
+                "initial vector cannot have all zero values, or values that sum to 0"
+            )
         x *= 1.0 / denom  # so that values that are all negative become positive
 
     # Power iteration
