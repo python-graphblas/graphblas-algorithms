@@ -92,4 +92,7 @@ def test_complex_weights_make_no_lengths():
     A = Matrix.from_coo([0, 1], [1, 0], 1j)
     with pytest.raises(TypeError, match="not complex"):
         ga.approximate_harmonic_centrality(A, weighted=True)
-    assert ga.approximate_harmonic_centrality(A).centrality.to_dense().tolist() == [1, 1]
+    assert ga.approximate_harmonic_centrality(A, weighted=False).centrality.to_dense().tolist() == [
+        1,
+        1,
+    ]

@@ -23,6 +23,9 @@ def floyd_warshall_predecessor_and_distance(G, *, weighted=True):
     row number of the node before `v` on a shortest path from `u` in row `u` and column `v`, and
     `G.matrix_to_nodenodemap(predecessor, values_are_keys=True)` gives the labels. As in NetworkX,
     the one for `u` and `u` is `u` itself if there is a self-loop, and missing otherwise.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
     G = as_graph(G)
     D = shortest_path_lengths(G, weighted=weighted)

@@ -62,11 +62,14 @@ def _way_in(cls, data):
     if package == "networkx":
         return f"use `ga.{cls.__name__}.from_networkx` for a NetworkX graph"
     if package == "pandas":
-        return f"use `ga.{cls.__name__}.from_edges` for the columns of a {kind.__name__}"
+        way = f"use `ga.{cls.__name__}.from_edges` for the columns of a {kind.__name__}"
+        if hasattr(data, "columns"):
+            way += ", or `from_dense` if it has a row and a column for each node"
+        return way
     if package == "scipy":
         return "use `graphblas.io.from_scipy_sparse` to make one of a SciPy array"
     if package == "numpy":
-        return "use `graphblas.Matrix.from_dense(a, missing_value=0)` to make one of an array"
+        return f"use `ga.{cls.__name__}.from_dense` for an array"
     return (
         f"got {kind.__name__}. Use `from_edges` for edges between labeled nodes, and `from_coo` "
         "for edges between row numbers"
@@ -197,6 +200,7 @@ class Graph:
     from_networkx = classmethod(_utils.from_networkx)
     from_coo = classmethod(_utils.from_coo)
     from_edges = classmethod(_utils.from_edges)
+    from_dense = classmethod(_utils.from_dense)
     id_to_key = property(_utils.id_to_key)
     get_property = _utils.get_property
     get_properties = _utils.get_properties
@@ -209,6 +213,7 @@ class Graph:
     matrix_to_nodenodemap = _utils.matrix_to_nodenodemap
     set_to_vector = _utils.set_to_vector
     to_networkx = _utils.to_networkx
+    to_edges = _utils.to_edges
     vector_to_dict = _utils.vector_to_dict
     vector_to_list = _utils.vector_to_list
     vector_to_nodemap = _utils.vector_to_nodemap
@@ -367,6 +372,23 @@ class Graph:
             for name, column in self._node_attrs.items()
         }
         return rv
+
+    def with_matrix(self, A):
+        """A new graph of the same nodes with the matrix `A`, as in `G.with_matrix(1 / G.matrix)`.
+
+        It has the labels of this graph, its data and that of its nodes. `A` has a row and a column
+        for each node, in this graph's order, and may have other edges. As for the class, its values
+        are weights unless they are bools, and that of an undirected graph must be symmetric.
+
+        To keep the edges above 0.5, pass `G.matrix.select(">", 0.5)`. `G.matrix > 0.5` has an entry
+        for every edge, True or False, and each entry is an edge.
+        """
+        G = type(self)(A.new() if hasattr(A, "new") else A)  # an expression, or `A.T`
+        n = len(G)
+        if n != len(self):
+            raise ValueError(f"The graph has {len(self)} nodes, and the matrix is {n} x {n}")
+        weight = None if G._weight is None else self._weight or G._weight
+        return self.subgraph_of(G._A, weight=weight)
 
     def without_self_loops(self):
         """A new graph with the same nodes, and the edges that join two different ones."""

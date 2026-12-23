@@ -38,6 +38,15 @@ def test_a_negative_edge_that_is_not_reached(name):
     FROM_A[name](G)
 
 
+@pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
+def test_no_sources_reach_no_cycle(cls):
+    for source, target in [("ab", "ba"), ("aa", "ab"), ("ab", "bc")]:
+        G = cls.from_edges(source, target, [-1, -1])
+        assert ga.shortest_path_lengths(G, []).shape == (0, len(G))
+        assert ga.shortest_path_lengths(G, [], ["a"]).shape == (0, 1)
+        assert ga.distance_from(G, []).nvals == 0
+
+
 def test_it_does_not_take_as_many_rounds_as_nodes(monkeypatch):
     n = 2000
     weight = np.arange(1, n) % 7 + 1

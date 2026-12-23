@@ -51,7 +51,7 @@ _FEW_EDGES = 512
 def _peel(G, dtype=None):
     """Kahn's algorithm: remove the nodes with no in-edge left, a generation at a time.
 
-    Returns two arrays by node id. The first holds the generation each node goes in, from 0, or
+    Returns two arrays by row number. The first holds the generation each node goes in, from 0, or
     -1 for a node on a cycle or after one. The second, None unless `dtype` is given, holds the
     greatest sum of weights, in `dtype`, of a path that ends at each node, and 0 if all are less.
     """

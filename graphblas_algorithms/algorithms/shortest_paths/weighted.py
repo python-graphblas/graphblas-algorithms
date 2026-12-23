@@ -348,6 +348,9 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
         D = D.diag(name="shortest_path_lengths")
     else:
         ids = G.list_to_ids(nodes)
+        if len(ids) == 0:
+            # Some versions of SuiteSparse:GraphBLAS reduce a matrix without rows to a full vector
+            return Matrix(dtype, 0, n, name="shortest_path_lengths")
         D = Matrix.from_coo(
             np.arange(len(ids), dtype=np.uint64),
             ids,
@@ -406,12 +409,15 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
     return D
 
 
-def lengths_and_paths(G, sources, *, cutoff=None):
+def lengths_and_paths(G, sources, *, weighted=True, cutoff=None):
     """`(lengths, paths)` from the nearest of `sources`: a Vector, and a dict of lists of nodes.
 
     They are for each node that a path no longer than `cutoff` reaches, and for the sources.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     G = without_nan(G)
     src_ids = np.unique(G.list_to_ids(sources))
     lengths, parents = _search(G, src_ids, cutoff)
@@ -419,12 +425,15 @@ def lengths_and_paths(G, sources, *, cutoff=None):
     return Vector.from_coo(ids, lengths[ids], size=len(G), name="lengths"), paths
 
 
-def all_pairs_lengths_and_paths(G, *, cutoff=None):
+def all_pairs_lengths_and_paths(G, *, weighted=True, cutoff=None):
     """Yield `(node, lengths_and_paths(G, [node], cutoff=cutoff))` for each node.
 
     The nodes come in their order in a connected graph, and else may come by component.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     G = without_nan(G)
     n = len(G)
     keys, names = list(G), G.keys_by_id()
@@ -492,13 +501,16 @@ def length_and_path(G, sources, target, *, cutoff=None, heuristic=None):
     return length, G.list_to_keys(reversed(ids))
 
 
-def predecessor_and_length(G, source, *, cutoff=None):
+def predecessor_and_length(G, source, *, weighted=True, cutoff=None):
     """`(predecessors, length)`, dicts by node in order of length from `source`, by weight.
 
     The predecessors of a node are all the nodes before it on a shortest path from `source`. With
     edges of weight 0 they can go round in a cycle. `cutoff` is the greatest length to give.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     G = without_nan(G)
     if (weight := equal_weight(G)) is not None:
         most = _most_edges(_limit(cutoff), weight, len(G))

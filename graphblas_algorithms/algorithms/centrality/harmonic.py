@@ -17,14 +17,17 @@ class ApproximateHarmonicCentrality(NamedTuple):
     standard_error: Vector
 
 
-def harmonic_centrality(G, nodes=None, sources=None):
+def harmonic_centrality(G, nodes=None, sources=None, *, weighted=True):
     """The sum of `1 / d(v, u)` over the sources `v`, for each node `u` of `nodes`.
 
-    `nodes` and `sources` are lists of distinct node keys, or None for every node. A length
-    of 0 adds nothing. The result has an entry for each node of `nodes` that some source
+    `nodes` and `sources` are each a list of distinct labels or a Vector, by default all nodes. A
+    length of 0 adds nothing. The result has an entry for each node of `nodes` that some source
     reaches at a nonzero length; other entries may be present for nodes outside `nodes`.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     n = len(G)
     nodes, sources = as_labels(G, nodes), as_labels(G, sources)
     result = Vector(float, n, name="harmonic_centrality")
@@ -52,7 +55,7 @@ def harmonic_centrality(G, nodes=None, sources=None):
     return result
 
 
-def approximate_harmonic_centrality(G, k=256, *, weighted=False, seed=None):
+def approximate_harmonic_centrality(G, k=256, *, weighted=True, seed=None):
     """How close each node is to the others, estimated from the paths that start at `k` of them.
 
     The harmonic centrality of a node is the sum of `1 / d` over the other nodes, where `d` is the
@@ -66,7 +69,8 @@ def approximate_harmonic_centrality(G, k=256, *, weighted=False, seed=None):
         How many nodes to start from, at least 2, chosen at random. With `k` at or above the number
         of nodes the answer is exact.
     weighted : bool
-        Whether a path is as long as the sum of its weights, or as the number of its edges.
+        The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
+        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     seed : int or numpy.random.Generator, optional
         The same seed gives the same answer.
 

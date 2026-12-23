@@ -114,3 +114,15 @@ def test_results_of_another_size_get_no_labels(cls):
     alone = ga.pagerank(G, personalization=G.dict_to_vector({"d": 1.0}))
     assert dict(last) == pytest.approx(G.vector_to_dict(alone), abs=1e-5)
     assert G.matrix_to_nodenodemap(G.matrix)["a"].keys() == {"b"}
+
+
+def test_what_is_not_a_vector():
+    G = ga.Graph.from_edges("ab", "bc")
+    S = ga.node_similarity(G)
+    for name in ["dict", "list", "nodemap", "nodeset", "set"]:
+        convert = getattr(G, f"vector_to_{name}")
+        with pytest.raises(TypeError, match=r"got Matrix. Take one row of it, as in `S\[i, :\]`"):
+            convert(S)
+        with pytest.raises(TypeError, match=r"Expected a Vector; got list$"):
+            convert([1, 2, 3])
+    assert G.vector_to_dict(S[0, :]) == {"c": 1.0}

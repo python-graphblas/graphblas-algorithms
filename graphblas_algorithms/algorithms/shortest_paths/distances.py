@@ -5,7 +5,7 @@ from graphblas_algorithms.classes._utils import drop_unrequested_values
 from .._bfs import walk, walk_each
 from .._helpers import as_graph, check_real
 from ..exceptions import NoPath
-from ._distance_batches import reverse
+from ._distance_batches import lengths_between, reverse
 from ._hop_counts import equal_weight
 from .unweighted import bidirectional_shortest_path
 from .weighted import (
@@ -32,10 +32,11 @@ def distance_from(G, sources, *, weighted=True, cutoff=None):
     ----------
     G : Graph, DiGraph or Matrix
         Paths follow the direction of the edges.
-    sources : list
-        Labels of nodes. For one node, give a list of one.
+    sources : list of labels or Vector
+        For one node, give a list of one.
     weighted : bool
-        Whether a path is as long as the sum of its weights, or as the number of its edges.
+        The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
+        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     cutoff : number, optional
         Leave out the nodes that are farther than this.
 
@@ -67,6 +68,9 @@ def distance_to(G, targets, *, weighted=True, cutoff=None):
 
     This is `distance_from` with every edge turned round, and the arguments, the result and the
     errors are the same.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
     return _distances(reverse(as_graph(G)), targets, weighted, cutoff, "distance_to")
 
@@ -85,21 +89,23 @@ def _whole(cutoff):
     return None if cutoff is None else np.floor(cutoff)
 
 
-def shortest_path_lengths(G, nodes=None, *, weighted=True, cutoff=None, dtype=None):
-    """How far it is from each node, or each of `nodes`, to every node.
+def shortest_path_lengths(G, sources=None, targets=None, *, weighted=True, cutoff=None, dtype=None):
+    """How far it is from each of `sources` to each of `targets`, or to every node.
 
     Parameters
     ----------
     G : Graph, DiGraph or Matrix
         Paths follow the direction of the edges.
-    nodes : list, optional
-        The labels of the nodes to start from, in the order of the rows. By default it is all
-        nodes, in row order.
+    sources, targets : list of labels or Vector, optional
+        The nodes to start from, in the order of the rows, and to go to, in the order of the
+        columns. By default it is all nodes, in row order. With `targets`, less memory is used, and
+        less time if they are fewer than `sources`, or near to them in a large graph.
     weighted : bool
-        Whether a path is as long as the sum of its weights, or as the number of its edges.
+        The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
+        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     cutoff : number, optional
         Leave out the lengths greater than this. Without it, a connected graph fills the matrix:
-        `n**2` lengths if `nodes` is not given.
+        `n**2` lengths if neither `sources` nor `targets` is given.
     dtype : optional
         The type to add in, and to compare with `cutoff`; by default as for `distance_from`. A
         float type never raises OverflowError.
@@ -107,7 +113,7 @@ def shortest_path_lengths(G, nodes=None, *, weighted=True, cutoff=None, dtype=No
     Returns
     -------
     Matrix
-        A row for each start and a column for each end, and no entry where there is no path.
+        A row for each source and a column for each target, and no entry where there is no path.
 
     Notes
     -----
@@ -116,10 +122,14 @@ def shortest_path_lengths(G, nodes=None, *, weighted=True, cutoff=None, dtype=No
     G = as_graph(G)
     if weighted:
         check_real(G._A, "The edge weights")
-        rv = bellman_ford_path_lengths(G, nodes, dtype=dtype, cutoff=cutoff)
+    if targets is not None:
+        G = G if weighted else drop_unrequested_values(G, None)
+        rv = lengths_between(G, sources, targets, cutoff=cutoff, dtype=dtype)
+    elif weighted:
+        rv = bellman_ford_path_lengths(G, sources, dtype=dtype, cutoff=cutoff)
     else:
         dtype = int if dtype is None else dtype
-        rv, _ = walk_each(G, G.list_to_ids(nodes), max_level=_whole(cutoff), dtype=dtype)
+        rv, _ = walk_each(G, G.list_to_ids(sources), max_level=_whole(cutoff), dtype=dtype)
     rv.name = "shortest_path_lengths"
     return rv
 
@@ -127,7 +137,10 @@ def shortest_path_lengths(G, nodes=None, *, weighted=True, cutoff=None, dtype=No
 def shortest_path_length(G, source, target, *, weighted=True):
     """How long a shortest path from `source` to `target` is, as a number. Both are labels.
 
-    Without a path it raises NoPath. Otherwise `weighted` and the errors are as for `distance_from`.
+    Without a path it raises NoPath. The other errors are as for `distance_from`.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
     G = as_graph(G)
     if not weighted:
@@ -148,7 +161,10 @@ def shortest_path_length(G, source, target, *, weighted=True):
 def shortest_path(G, source, target, *, weighted=True, heuristic=None):
     """A shortest path from `source` to `target`, both labels, as a list of labels.
 
-    Without a path it raises NoPath. Otherwise `weighted` and the errors are as for `distance_from`.
+    Without a path it raises NoPath. The other errors are as for `distance_from`.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
 
     `heuristic(node, target)`, if given, estimates how long the path from a node to `target` is, and
     nodes that seem nearer to it are searched first (A*). That can save time in a large graph if the

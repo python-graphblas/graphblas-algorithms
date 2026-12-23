@@ -174,8 +174,8 @@ def personalized_pagerank(G, seeds, alpha=0.85, *, max_iter=100, tol=1e-6):
     """The PageRank around each of many seeds, computed together.
 
     Row `i` of the result is `pagerank` with every jump, a dangling node's too, going back to
-    `seeds[i]`: a measure of how near each node is to that seed. In a graph of more than about ten
-    million edges, `personalized_pagerank_push` finds the nodes nearest to each seed much sooner.
+    `seeds[i]`: a measure of how near each node is to that seed. If the nodes nearest to each seed
+    are enough, `personalized_pagerank_push` finds most of them sooner.
 
     Parameters
     ----------
@@ -268,12 +268,15 @@ def _rows(A, which):
     return any_second[A.dtype](which.diag() @ A).new(name=A.name)
 
 
-def personalized_pagerank_push(G, seeds, epsilon=1e-5, *, alpha=0.85):
+def personalized_pagerank_push(G, seeds, epsilon=1e-6, *, alpha=0.85):
     """The nodes near each of many seeds in a large graph, ranked by an approximate PageRank.
 
     `personalized_pagerank` without the nodes that would get next to nothing. The time and memory
-    for a seed depend on `epsilon` and little on the size of the graph. In a graph of less than
-    about ten million edges, `personalized_pagerank` is likely to be as fast, and is more exact.
+    for a seed depend on `epsilon` and little on the size of the graph. In tests on
+    graphs of 0.3 to 69 million edges, it was 1 to 25 times faster, the most on the largest graph,
+    and found 88 to 100% of the ten nodes nearest to a seed, on average. Where it found the least,
+    `epsilon=1e-7` found 99%, in about twice the time. `epsilon=1e-5` was 5 to 85 times faster than
+    `personalized_pagerank`, and found 60 to 100%.
 
     Parameters
     ----------
@@ -293,12 +296,13 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-5, *, alpha=0.85):
     Matrix
         A row for each seed and a column for each node. No entry is above its exact value, and a
         missing one is a node that was not reached. About 40 bytes for each entry are in
-        use while it is computed, so pass many seeds in parts.
+        use while it is computed, so pass many seeds in parts: on a social network of 69 million
+        edges a seed had 70,000 entries, so a thousand need about 3 GB.
 
     Notes
     -----
-    What the sum of a row lacks of 1 is the total error of the row. On a social network that is
-    often a half, though most of the nodes nearest to the seed are found.
+    What the sum of a row lacks of 1 is the total error of the row. On a social network that can
+    be a third, though most of the nodes nearest to the seed are found.
 
     On an undirected graph where every seed has an edge, each entry is short by less than
     `epsilon` times the degree of its node. On a directed graph no such bound holds: a node that
