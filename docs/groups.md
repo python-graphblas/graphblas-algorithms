@@ -47,9 +47,9 @@ The result has a number for each node, the same for all of a group. In pandas, b
 
 Here each friendship counts the same. With `weighted=True` it counts as much as its weight. **Do not say so if the
 weights differ a lot, as amounts of money do.** Each node then follows its heaviest edge, and the groups fall apart
-without a warning: of 2,000 made-up customers in 20 groups, the amounts gave some 500 groups. No weights gave the 20.
-So did logarithms with `weighted=True`, where `least` is the least amount:
-`friends.with_matrix(gb.unary.log1p(friends.matrix / least))`.
+without a warning: of 2,000 made-up customers in 20 groups, the amounts gave some 500 groups. No weights gave the 20,
+and so did `weighted=True` with `gb.unary.log1p(friends.matrix / least)` as the weights, where `least` is the least
+amount.
 
 The number is the row of one of the nodes, so `friends.vector_to_dict(labels, values_are_keys=True)` names each
 group after a node in it.
