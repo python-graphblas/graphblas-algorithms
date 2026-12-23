@@ -124,3 +124,14 @@ def test_longest_path_topo_order_settles_ties():
     for order, path in [([0, 1, 2], [0, 1]), ([0, 2, 1], [0, 2]), ([0], [0])]:
         assert nx.dag_longest_path(G, topo_order=order) == path
         assert nx.dag_longest_path(H, topo_order=iter(order)) == path
+
+
+def test_an_edge_of_nan_is_not_used():
+    G = ga.DiGraph.from_coo([0, 1, 0, 3], [1, 2, 2, 4], [2.0, np.nan, 1.0, np.nan])
+    assert ga.dag_longest_path_lengths(G).to_dense().tolist() == [0, 2, 1, 0, 0]
+    assert ga.dag_longest_path(G) == [0, 1]
+
+
+def test_large_unsigned_weights_are_not_rounded():
+    G = ga.DiGraph.from_coo([0, 1], [2, 2], np.array([2**60 + 1, 2**60], np.uint64))
+    assert ga.dag_longest_path(G) == [0, 2]

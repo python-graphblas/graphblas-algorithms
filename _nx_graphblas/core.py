@@ -318,8 +318,10 @@ _ADDITIONAL_DOCS = {
     "topological_sort": "Among several valid orders, the one returned may differ from NetworkX's.",
     "transitive_closure": _join(_EDGE_DATA, _ADDED_EDGES),
     "transitive_closure_dag": _join(_EDGE_DATA, _ADDED_EDGES),
-    "tree_all_pairs_lowest_common_ancestor": (
-        "The order of the pairs, and of the two nodes in each, may differ from NetworkX's."
+    "tree_all_pairs_lowest_common_ancestor": _join(
+        "The order of the pairs, and of the two nodes in each, may differ from NetworkX's.",
+        "Raises ``NetworkXError`` if what ``root`` leads to is not a tree, which NetworkX does not "
+        "check.",
     ),
     "triadic_census": (
         "Self-loops are ignored. With ``nodelist``, they change some of NetworkX's counts."
