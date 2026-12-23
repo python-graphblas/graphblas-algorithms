@@ -118,17 +118,24 @@ A graph keeps what algorithms compute from its matrix, such as the degrees. If y
 the matrix, call `G.clear_cache()`, or you get answers about the old one. In a `ga.Graph` each edge has two
 entries, `[i, j]` and `[j, i]`: change both. Do not change its size.
 
-You cannot add or remove nodes and edges, but you can make a new graph:
+## Changing one
 
-| Expression               | The new graph                                                                         |
-| ------------------------ | ------------------------------------------------------------------------------------- |
-| `G.with_matrix(A)`       | The same nodes and names, with the edges and weights of `A`.                          |
-| `G.without_self_loops()` | The same without self-loops, as `ga.k_core` and some other functions need.            |
-| `G.reverse()`            | Of a `ga.DiGraph`: each edge the other way round.                                     |
-| `G.to_undirected()`      | Of a `ga.DiGraph`: one edge for both directions. `dup_op` combines their two weights. |
-| `G.subgraph(nodes)`      | The nodes named, and the edges between them.                                          |
+You cannot add or remove nodes and edges, but these make a new graph with the same names, order and data of
+nodes. [The guide](../library.md#changing-a-graph) says how to use them.
 
-`A` may be an expression, and has a row for each node of `G`:
+| Expression                                               | The new graph                                                                   |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `G.with_edges(source, target, values=None, dup_op=None)` | Has these edges too, with new names as nodes. Values replace old ones.          |
+| `G.without_edges(source, target)`                        | Lacks these edges, if they were there.                                          |
+| `G.without_nodes(nodes)`                                 | Lacks these nodes and their edges.                                              |
+| `G.without_self_loops()`                                 | Lacks the edges from a node to itself, as `ga.k_core` and some others need.     |
+| `G.with_matrix(A)`                                       | Has the edges and weights of `A` in place of its own.                           |
+| `G.subgraph(nodes)`                                      | Has only these nodes, and the edges between them.                               |
+| `G.reverse()`                                            | Of a `ga.DiGraph`: has each edge the other way round.                           |
+| `G.to_undirected(dup_op=None)`                           | Of a `ga.DiGraph`: has one edge for both directions, `dup_op` of their weights. |
+
+`source`, `target` and `nodes` are lists or arrays of names. `A` may be an expression, and has a row for each
+node of `G`:
 
 ```pycon
 >>> list(G.with_matrix(1 / G.matrix).edges(data="weight"))

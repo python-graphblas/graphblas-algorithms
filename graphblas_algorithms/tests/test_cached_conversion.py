@@ -291,6 +291,7 @@ def test_every_dispatched_wrapper_converts_through_one_of_the_three_helpers():
 
 
 _ASKS = {"get_edge_attributes", "is_weighted"}
+_FLOWS = {"maximum_flow", "maximum_flow_value", "minimum_cut", "minimum_cut_value"}
 
 
 def test_the_preserve_set_is_the_one_networkx_asks_for():
@@ -302,7 +303,8 @@ def test_the_preserve_set_is_the_one_networkx_asks_for():
     `tournament_matrix`). `reverse` and `moral_graph` are added: their results keep the edge
     data, which NetworkX declares for `reverse` only from 3.7 and not for `moral_graph`. The
     spanning tree names are added too: they pick edges by `weight`, and give each with all its
-    data. `get_edge_attributes` and `is_weighted` ask which attribute the edges hold.
+    data. `get_edge_attributes` and `is_weighted` ask which attribute the edges hold. So do the
+    flows, as a missing capacity is not 1; NetworkX declares that from 3.7.
     """
     from networkx.utils.backends import _registered_algorithms as registry
 
@@ -317,7 +319,8 @@ def test_the_preserve_set_is_the_one_networkx_asks_for():
     spanning = {f"{m}imum_spanning_{kind}" for m in ("max", "min") for kind in ("edges", "tree")}
     spanning |= {f"{name}_mst_edges" for name in ("boruvka", "kruskal", "prim")}
     kept = {"cartesian_product", "lexicographic_product"}  # for graphs of this backend
-    assert _helper_calls()[1] == declared | {"moral_graph", "reverse"} | spanning | _ASKS | kept
+    added = {"moral_graph", "reverse"} | spanning | _ASKS | _FLOWS | kept
+    assert _helper_calls()[1] == declared | added
 
 
 def test_the_structural_twin_is_reused_and_leaves_the_weighted_graph_alone():

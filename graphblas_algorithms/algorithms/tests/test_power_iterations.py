@@ -140,3 +140,93 @@ def test_a_start_of_zeros_is_refused(solve):
     for start in [Vector.from_dense(np.zeros(12)), Vector(float, 12)]:
         with pytest.raises(ga.exceptions.GraphBlasAlgorithmException, match=r"zero|sum to 0"):
             solve(M, nstart=start)
+
+
+@pytest.mark.parametrize(("tol", "times"), [(1e-6, 2.1), (1e-6, 2.3), (1e-6, 2.6), (None, 3)])
+@pytest.mark.parametrize("normalized", [True, False])
+@pytest.mark.parametrize("scale", [1, 50])
+def test_katz_says_how_small_alpha_must_be(tol, times, normalized, scale):
+    """The values grow until they overflow, which looked like zeros, or like the answer."""
+    A = scale * (dense_graph(4, n=40) > 0)
+    limit = 1 / np.abs(np.linalg.eigvals(A)).max()
+    kwargs = {"tol": tol, "normalized": normalized}
+    with pytest.raises(ConvergenceFailure, match="alpha may be too large") as info:
+        ga.katz_centrality(as_matrix(A), alpha=times * limit, **kwargs)
+    assert float(info.value.hint.split()[-1]) == pytest.approx(limit, rel=0.02)
+    x = values(ga.katz_centrality(as_matrix(A), alpha=0.9 * limit, **kwargs))
+    y = np.linalg.solve(np.eye(40) - 0.9 * limit * A.T, np.ones(40))
+    assert x == pytest.approx(y / np.linalg.norm(y) if normalized else y, rel=1e-3)
+
+
+def test_too_few_steps_for_katz_are_not_the_fault_of_alpha():
+    with pytest.raises(ConvergenceFailure) as info:
+        ga.katz_centrality(as_matrix(dense_graph(4)), alpha=0.01, max_iter=1)
+    assert info.value.hint is None
+
+
+@each_solver
+@pytest.mark.parametrize("tol", [1e-6, None])
+@pytest.mark.parametrize("weight", [np.nan, np.inf])
+def test_weights_without_an_answer(solve, tol, weight):
+    A = as_matrix(dense_graph(5))
+    A[0, 1] = weight
+    with pytest.raises(ConvergenceFailure, match="must not be NaN or inf"):
+        solve(A, tol=tol)
+
+
+def test_pagerank_says_that_weights_are_negative():
+    A = as_matrix(np.array([[0, 10, -9], [1, 0, 0], [0, 1, 0]]))
+    for solve in [ga.pagerank, lambda A: ga.personalized_pagerank(A, [0, 1])]:
+        with pytest.raises(ConvergenceFailure, match="must not be negative"):
+            solve(A)
+
+
+@pytest.mark.parametrize("scale", [1e-200, 1e-160, 1e-9, 1e-3, 1e200])
+def test_eigenvector_centrality_whatever_the_unit_of_the_weights(scale):
+    """With small weights the first step changed too little to go on."""
+    A = dense_graph(6)
+    x = values(ga.eigenvector_centrality(as_matrix(A * scale), tol=1e-9))
+    assert x == pytest.approx(largest_eigenvector(A.T), abs=1e-6)
+    if scale > 1:
+        return
+    star = np.zeros((101, 101))
+    star[0, 1:] = star[1:, 0] = 1
+    x = values(ga.eigenvector_centrality(as_matrix(star * scale), tol=1e-9))
+    assert x == pytest.approx([0.5**0.5] + [0.005**0.5] * 100, abs=1e-6)
+
+
+@pytest.mark.parametrize("weight", [1, 0.01])
+def test_nodes_without_edges_do_not_slow_eigenvector_centrality(weight):
+    """NetworkX takes 100 steps at most, and 22 for this one."""
+    G = ga.Graph.from_coo([0] * 10, range(1, 11), [weight] * 10, n=10_000)
+    x = values(ga.eigenvector_centrality(G, max_iter=100))
+    assert x[:11] == pytest.approx([0.5**0.5] + [0.05**0.5] * 10, abs=1e-4)
+    assert x[11:].max() < 1e-6
+
+
+def test_eigenvector_centrality_of_a_large_star_with_tiny_weights():
+    G = ga.Graph.from_coo([0] * 100_000, range(1, 100_001), [1e-6] * 100_000)
+    x = values(ga.eigenvector_centrality(G, max_iter=10))
+    assert x[0] == pytest.approx(0.5**0.5)
+    assert x[1:] == pytest.approx(200_000**-0.5)
+
+
+@pytest.mark.parametrize("weight", [-0.3, -1e-3])
+def test_eigenvector_centrality_does_not_cancel_the_answer(weight):
+    """All nodes are alike here, and the eigenvalue of that is negative."""
+    G = ga.Graph.from_coo(range(7), [1, 2, 3, 4, 5, 6, 0], [weight] * 7)
+    assert values(ga.eigenvector_centrality(G)) == pytest.approx(7**-0.5)
+
+
+@pytest.mark.parametrize("weight", [1, 0.1, 1e-200])
+def test_eigenvector_centrality_without_a_cycle(weight):
+    """No eigenvalue but 0, so the values shrink for ever. NetworkX gives up too."""
+    path = ga.DiGraph.from_coo(range(20), range(1, 21), [weight] * 20)
+    with pytest.raises(ConvergenceFailure):
+        ga.eigenvector_centrality(path)
+
+
+def test_eigenvector_centrality_where_squares_lose_digits():
+    """The squares of weights near 1e-160 have fewer digits than other floats."""
+    pair = ga.Graph.from_coo([0], [1], [1e-160])
+    assert values(ga.eigenvector_centrality(pair)) == pytest.approx(0.5**0.5)
