@@ -157,7 +157,15 @@ def convert_networkx(cls, G, weight, dtype=None, node_attrs=(), default=1):
     If only some lack it, `default` is their value. `weight` may be `PRESERVE`.
     """
     if G.is_multigraph():
-        raise NotImplementedError("A GraphBLAS matrix holds one edge from a node to another")
+        raise NotImplementedError(
+            "graphblas-algorithms does not support multigraphs: a GraphBLAS matrix holds one value "
+            "per node pair, so parallel edges would be combined"
+        )
+    if G.is_directed() and not cls.is_directed(None):
+        raise TypeError(
+            f"{cls.__name__} is undirected and the given graph is directed: use "
+            "DiGraph.from_networkx, or pass nx.Graph(G) to ignore the directions"
+        )
     if weight is PRESERVE:
         weight = _sole_edge_attribute(G)
     elif weight is not None and not any(
@@ -173,11 +181,6 @@ def convert_networkx(cls, G, weight, dtype=None, node_attrs=(), default=1):
         )
     key_to_id = {k: i for i, k in enumerate(G)}
     rv = cls._of(_adjacency(G, key_to_id, weight, dtype, default), weight, key_to_id)
-    if G.is_directed() and not rv.is_directed():
-        raise TypeError(
-            f"{cls.__name__} is undirected and the given graph is directed: use "
-            "DiGraph.from_networkx, or pass nx.Graph(G) to ignore the directions"
-        )
     if node_attrs:
         rv._node_attrs = _read_node_attrs(G, node_attrs)
     rv.graph.update(G.graph)
