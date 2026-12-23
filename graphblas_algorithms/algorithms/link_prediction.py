@@ -131,7 +131,7 @@ def _pair_distances(G, u, v):
         u, v = v, u
     sources, source_index = np.unique(u, return_inverse=True)
     start = 0
-    for _ids, D in distance_batches(G, G.list_to_keys(sources.tolist())):
+    for _ids, D in distance_batches(G, G.list_to_keys(sources)):
         stop = start + D.nrows
         selected = np.flatnonzero((source_index >= start) & (source_index < stop))
         rows = source_index[selected] - start

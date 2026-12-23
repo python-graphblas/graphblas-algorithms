@@ -68,7 +68,7 @@ def _generations(G):
     """Yield the generations as lists. All of them are found before the first is yielded."""
     _refuse_undirected(G)
     ids, generation = algorithms.topological_generations(G).to_coo()
-    keys = G.list_to_keys(ids[np.argsort(generation, kind="stable")].tolist())
+    keys = G.list_to_keys(ids[np.argsort(generation, kind="stable")])
     ends = np.cumsum(np.bincount(generation)).tolist()
     for start, stop in pairwise([0, *ends]):
         yield keys[start:stop]

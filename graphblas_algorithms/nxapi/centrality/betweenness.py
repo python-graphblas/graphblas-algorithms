@@ -76,8 +76,5 @@ def _edge_dict(G, result):
     values(edges.S) << 0.0
     values(binary.plus, mask=edges.S) << result
     rows, cols, values = values.to_coo()
-    id_to_key = G.id_to_key
-    return {
-        (id_to_key[row], id_to_key[col]): value
-        for row, col, value in zip(rows.tolist(), cols.tolist(), values.tolist(), strict=True)
-    }
+    ends = zip(G.list_to_keys(rows), G.list_to_keys(cols), strict=True)
+    return dict(zip(ends, values.tolist(), strict=True))
