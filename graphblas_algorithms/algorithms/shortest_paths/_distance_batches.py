@@ -3,7 +3,6 @@ import numpy as np
 from graphblas import Matrix
 
 from .._bfs import walk
-from .._helpers import as_labels
 from ..components._labels import largest_piece
 from ._lengths import length_dtype, reverse, without_nan
 from .weighted import bellman_ford_path_lengths
@@ -22,21 +21,21 @@ def batch_size(reached):
     return max(1, _BATCH_BUDGET // (_BYTES_PER_PAIR * max(reached, 1)))
 
 
-def distance_batches(G, sources=None, *, cutoff=None, dtype=None):
-    """Yield `(ids, D)` per batch of `sources`: `D[i, j]` is the length from `ids[i]` to `j`.
+def distance_batches(G, ids=None, *, cutoff=None, dtype=None):
+    """Yield `(some_ids, D)`: `D[i, j]` is the length from `some_ids[i]` to `j`.
 
-    `sources` is a list of labels or a Vector, by default all nodes. A length is the least sum of
-    `G`'s values along a path, a hop count on an unweighted graph. A pair with no path has no entry,
-    and a source's length to itself is a stored 0. `cutoff` and `dtype` are as
-    `bellman_ford_path_lengths` takes them.
+    `some_ids` are the next of `ids`, by default all nodes. A length is the least sum of `G`'s
+    values along a path, a hop count on an unweighted graph. A pair with no path has no entry, and
+    a source's length to itself is a stored 0. `cutoff` and `dtype` are as for `distances`.
     """
-    sources = list(G) if sources is None else as_labels(G, sources)
+    if ids is None:
+        ids = np.arange(len(G))
     size = batch_size(len(G))
-    if size < len(sources):  # finding the components takes longer than a search or two
+    if size < len(ids):  # finding the components takes longer than a search or two
         size = batch_size(largest_piece(G))
-    for start in range(0, len(sources), size):
-        batch = sources[start : start + size]
-        yield G.list_to_ids(batch), bellman_ford_path_lengths(G, batch, cutoff=cutoff, dtype=dtype)
+    for start in range(0, len(ids), size):
+        batch = ids[start : start + size]
+        yield batch, bellman_ford_path_lengths(G, batch, cutoff=cutoff, dtype=dtype)
 
 
 def lengths_between(G, sources, targets, *, cutoff=None, dtype=None):
@@ -54,7 +53,7 @@ def lengths_between(G, sources, targets, *, cutoff=None, dtype=None):
     else:
         if cutoff is None:  # which keeps every search to a part already
             G, src, dst = _part_between(G, src, dst)
-        batches = distance_batches(G, G.list_to_keys(src.tolist()), cutoff=cutoff, dtype=dtype)
+        batches = distance_batches(G, src, cutoff=cutoff, dtype=dtype)
         D = gb.ss.concat([[D[:, dst].new()] for _, D in batches])
     return D.T.new() if turned else D
 
@@ -73,10 +72,9 @@ def _part_between(G, src, dst):
         return whole  # a length of inf is not less than any other
     if 2 * walk(G, src[:1], max_level=_FEW_STEPS)[0].nvals > len(G):
         return whole
-    first = G.list_to_keys(src[:1])
-    trip = bellman_ford_path_lengths(G, first, dtype=float).to_dense(np.inf)[0]
+    trip = bellman_ford_path_lengths(G, src[:1], dtype=float).to_dense(np.inf)[0]
     if G.is_directed():
-        back = bellman_ford_path_lengths(reverse(G), first, dtype=float)
+        back = bellman_ford_path_lengths(reverse(G), src[:1], dtype=float)
         trip += back.to_dense(np.inf)[0]
     else:
         trip *= 2

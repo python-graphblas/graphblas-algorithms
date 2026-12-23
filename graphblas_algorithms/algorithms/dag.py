@@ -177,7 +177,8 @@ def dag_longest_path(G, ends=None):
     weights = weights.astype(length.dtype)  # NumPy adds int64 and uint64 as floats
     to_head = length[heads]
     # The edges that end a greatest path to their head. Any one of them per node will do.
-    last = (to_head > 0) & (length[tails] + weights == to_head)
+    with np.errstate(invalid="ignore", over="ignore"):  # weights of inf, or near it
+        last = (to_head > 0) & (length[tails] + weights == to_head)
     before = np.full(len(length), -1, np.int64)
     before[heads[last]] = tails[last]
     before = memoryview(before)

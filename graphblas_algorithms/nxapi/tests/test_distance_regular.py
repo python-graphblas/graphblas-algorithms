@@ -1,6 +1,7 @@
 import networkx as nx
 import pytest
 
+import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms import distance_regular
 
 NAMES = ["intersection_array", "is_distance_regular", "is_strongly_regular"]
@@ -53,3 +54,8 @@ def test_same_as_networkx(name, budget, monkeypatch):
     ]
     for G in graphs:
         assert outcome(name, G, "graphblas") == outcome(name, G, "networkx")
+
+
+def test_the_library_s_exception_is_among_the_others():
+    with pytest.raises(ga.exceptions.NotDistanceRegular):
+        ga.intersection_array(ga.Graph.from_coo([0], [1], n=3))

@@ -32,6 +32,20 @@ If all the weights of a graph are `np.float32`, NetworkX adds them in 32 bits an
 may tie in NetworkX and not here. Give a cutoff as `np.float32(0.3)` then: 0.3 is a little less, and leaves out an
 edge of that weight.
 
+## Which functions read the weights
+
+The library's defaults are not NetworkX's. Most of its functions read a graph's weights by themselves. Those that count
+edges or triangles, and `ga.label_propagation`, do so only with `weighted=True`, and a few, such as
+`ga.local_efficiency` and `ga.load_centrality`, never do. So `ga.global_efficiency(G)` takes weights for lengths, and
+`nx.global_efficiency(G)` counts edges.
+
+## When a ranking is good enough
+
+`tol` says when PageRank, eigenvector and Katz centrality stop. In NetworkX, and in its functions when they run here, it
+is multiplied by the number of nodes, so on a large graph they stop sooner, with less accurate values. The library's
+`ga.pagerank`, `ga.eigenvector_centrality`, `ga.katz_centrality` and `ga.hits` stop when a step changes the values by
+less than `tol` times their sum, which means the same for a graph of any size. `tol=None` takes exactly `max_iter` steps.
+
 ## The order of results
 
 Where NetworkX's order comes from the order you added the edges, ours comes from the order of the
@@ -47,6 +61,10 @@ equally good answers can choose another one:
 >>> list(nx.bfs_edges(D, 0, backend="graphblas"))
 [(0, 1), (0, 2), (1, 3)]
 ```
+
+A `seed` picks nodes by their place in `list(G)`. If a graph from a table has them in another order,
+`nx.betweenness_centrality(G, k=100, seed=7)` takes another sample. `ga.Graph.from_edges(..., nodes=names)` sets the
+order.
 
 ## The type of a result
 
@@ -93,9 +111,17 @@ answers.
 
 ## NaN and infinite weights
 
-Functions that add up lengths do not use an edge whose weight is NaN, as if it were not there: shortest
-paths, closeness, harmonic and betweenness centrality, eccentricity, the Wiener index and the like. If it
-is the only way between two parts, then to them the parts are not connected. NetworkX often answers NaN:
+What a missing weight does depends on what a function does with weights:
+
+| Functions that                                                                                                              | With a NaN, here                                            | In NetworkX                                     |
+| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------- |
+| add up lengths: shortest paths, closeness, harmonic and betweenness centrality, eccentricity, the Wiener index and the like | Leave the edge out, as if it were not there                 | Often NaN                                       |
+| pick edges by weight: spanning trees, `nx.approximation.steiner_tree`                                                       | `ValueError`, unless a spanning tree gets `ignore_nan=True` | The same, but `steiner_tree` not always         |
+| repeat a step until it changes little: PageRank, HITS, eigenvector and Katz centrality                                      | `PowerIterationFailedConvergence`, and for infinity too     | The same, but its PageRank passes over infinity |
+| add up weights, such as `nx.cut_size` and `nx.volume`                                                                       | NaN, and infinity for infinity, or NaN in a ratio of them   | The same                                        |
+| count trees: `nx.number_of_spanning_trees`                                                                                  | `ValueError`, and for infinity too                          | NaN, infinity or even 0                         |
+
+For the first kind, two parts that only such an edge joins are not connected:
 
 ```pycon
 >>> N = nx.Graph()
@@ -106,22 +132,12 @@ nan
 2.0
 ```
 
-That is also the answer of a plain call if `backend_priority` chooses this backend. A NaN does not send the call
-back to NetworkX.
-
-Functions that pick edges by weight raise `ValueError` for a NaN: spanning trees, as in NetworkX, unless you say
-`ignore_nan=True`, and `nx.approximation.steiner_tree`, where NetworkX raises only with one of its methods. The
+That is also the answer of a plain call if `backend_priority` chooses this backend, as a NaN does not send these
+functions back to NetworkX. `nx.number_of_spanning_trees` is the exception: a plain call then runs in NetworkX. The
 library's `ga.steiner_tree` leaves the edge out, as paths do.
 
 An edge of infinite weight makes every path through it infinitely long, as in NetworkX. Betweenness
 centrality does not count such paths, and NetworkX does.
-
-PageRank, HITS, and eigenvector and Katz centrality do not converge if a weight is NaN or infinite, and
-raise `PowerIterationFailedConvergence`. NetworkX's PageRank passes over an infinite weight. Sums such as
-`nx.cut_size` and `nx.volume` come out as NaN or infinite in both.
-
-`nx.number_of_spanning_trees` raises `ValueError` for a weight that is NaN or infinite, where NetworkX's
-answer can be NaN, infinite or even 0. A plain call on a NetworkX graph still gives NetworkX's answer.
 
 ## Graphs that keep their data
 

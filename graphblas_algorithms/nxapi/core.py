@@ -1,3 +1,4 @@
+import numpy as np
 from graphblas import Vector
 
 from graphblas_algorithms import algorithms
@@ -41,7 +42,10 @@ def _core_vector(G, core_number):
         _refuse_self_loops(G)
         return algorithms.core_number(G)
     known = {key: number for key, number in core_number.items() if key in G}
-    return Vector.from_coo(G.list_to_ids(known), list(known.values()), int, size=len(G))
+    numbers = np.array(list(known.values()))
+    if numbers.dtype.kind not in "biuf":
+        raise TypeError("Core numbers must be integers or floats")
+    return Vector.from_coo(G.list_to_ids(known), numbers, size=len(G))
 
 
 @not_implemented_for("multigraph")

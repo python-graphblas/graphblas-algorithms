@@ -3,7 +3,7 @@
 import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring
 from graphblas.semiring import any_pair
-from scipy.sparse.csgraph import dijkstra
+from scipy.sparse.csgraph import breadth_first_order
 
 from graphblas_algorithms.classes._values import check_fits
 
@@ -20,9 +20,11 @@ _FEW_NODES = 64
 _EDGES_COPIED = 2**16
 _NODES_COPIED = 2**12
 # SciPy searches much faster than that loop, but it needs a copy of the whole graph. In the time of
-# one node in the loop, it copies and searches this many nodes and edges. Its calls take the time of
-# a few hundred nodes besides, so the loop always gets to find the first `_SCIPY_FROM`.
-_SCIPY_SEARCHES = 32
+# one node in the loop, it copies and searches about 100 nodes and edges. A deep walk most often
+# has far to go, so it changes after about a fifth of SciPy's time: when the loop has found a node
+# for each `_SCIPY_SEARCHES` nodes and edges of the graph. SciPy's calls take the time of a few
+# hundred nodes besides, so the loop always gets to find the first `_SCIPY_FROM`.
+_SCIPY_SEARCHES = 512
 _SCIPY_FROM = 512
 # The walk of a random graph or a balanced tree ends within some 25 levels. It is nearly over once
 # it has found so many nodes, and SciPy would start again. So only a deeper walk goes there.
@@ -80,7 +82,8 @@ def walk(
     if there are several, and the node itself for a source. `direction` is the edges to follow:
     "out", "in" or "both". The walk stops after the level that reaches the id `target`, and takes
     another only while the last is below `max_level`, as NetworkX's walks do: 1.5 allows two.
-    `resume` is what an earlier call returned, to go on from its last level; it is changed.
+    `resume` is what an earlier call returned, to go on from its last level; it is changed. A node
+    with a level below 0 there is one to go around, as if the walk had been there.
     """
     n = G._A.nrows
     if max_level is None:
@@ -150,16 +153,17 @@ def _walk_in_python(csrs, frontier, level, parent, depth, max_level, target, n_f
     """Take `walk`'s levels while they have few edges; return the frontier and depth reached.
 
     `n_found` is how many nodes this loop has found before in the same walk, and is returned with
-    the new ones. Once that has taken as long as SciPy would take for everything, SciPy does it
-    all, if the walk is a deep one.
+    the new ones. Once they are enough for the size of the graph, and the walk is a deep one, SciPy
+    does it all.
     """
     n = level.size
     size = n + sum(len(indices) for _, indices in csrs)
     most = max(size // _SCIPY_SEARCHES, _SCIPY_FROM)
-    if size >= 2**31:
-        most = n  # SciPy's indices have 32 bits
+    ids, levels = level.to_coo()
+    if size >= 2**31 or levels.min() < 0:
+        most = n  # SciPy's indices have 32 bits, and it would go through the nodes to go around
     seen = np.zeros(n, bool)
-    seen[level.to_coo(values=False)[0]] = True
+    seen[ids] = True
     seen = memoryview(seen)
     nodes = frontier.to_coo(values=False)[0].tolist()
     ids, levels, parents = [], [], []
@@ -196,32 +200,48 @@ def _walk_in_python(csrs, frontier, level, parent, depth, max_level, target, n_f
 def _walk_in_scipy(csrs, level, parent, max_level, target):
     """Fill `level` and `parent` with all of a walk, which SciPy has to start from the sources."""
     n = level.size
-    sources = select.valueeq(level, 0).new().to_coo(values=False)[0].astype(np.int32)
-    graphs = [scipy_graph(*map(np.asarray, csr)) for csr in csrs]
-    hops = dijkstra(
-        graphs[0],
-        directed=len(csrs) == 1,
-        indices=sources,
-        unweighted=True,
-        limit=np.ceil(max_level),
-        min_only=True,
-    )
-    if target is not None:
-        hops[hops > hops[target]] = np.inf
-    ids = np.flatnonzero(hops < np.inf)
+    sources = select.valueeq(level, 0).new().to_coo(values=False)[0]
+    csrs = [tuple(map(np.asarray, csr)) for csr in csrs]
+    # SciPy walks from one node, so give it one more, with an edge to each source
+    indptr, indices = csrs[0]
+    graph = scipy_graph(np.append(indptr, indptr[-1] + len(sources)), np.append(indices, sources))
+    ids, depths = scipy_levels(graph, n, directed=len(csrs) == 1)
+    hops = np.full(n + 1, -2)  # -2: not reached
+    hops[ids] = depths - 1
+    hops = hops[:n]
+    if target is not None and hops[target] >= 0:
+        max_level = min(max_level, hops[target])
+    ids = np.flatnonzero((hops >= 0) & (hops < max_level + 1))
     level << Vector.from_coo(ids, hops[ids], dtype=int, size=n)
     if parent is not None:
         # SciPy's own predecessors are not the first in node order
         first = np.full(n, n)
-        for graph in graphs:
-            tails = np.repeat(np.arange(n, dtype=np.int32), np.diff(graph.indptr))
-            follows = np.flatnonzero(hops[tails] + 1 == hops[graph.indices])
+        for indptr, indices in csrs:
+            tails = np.repeat(np.arange(n, dtype=np.int32), np.diff(indptr).astype(np.int64))
+            follows = np.flatnonzero(hops[tails] + 1 == hops[indices])
             last_to_first = follows[::-1]  # so the first in node order is written last, and stays
             found = np.full(n, n)
-            found[graph.indices[last_to_first]] = tails[last_to_first]
+            found[indices[last_to_first]] = tails[last_to_first]
             first = np.minimum(first, found)
         first[sources] = sources
         parent << Vector.from_coo(ids, first[ids], size=n)
+
+
+def scipy_levels(graph, source, *, directed=True):
+    """`(ids, levels)` of the nodes that SciPy finds from `source`, the nearest first.
+
+    `graph` is as `scipy_graph` makes it. If not `directed`, edges are followed both ways.
+    """
+    ids, parents = breadth_first_order(graph, source, directed=directed)
+    # SciPy finds the children of a node one after the other, so those of a level are the next
+    # level, and it ends where the children of its last node do.
+    n_children = np.bincount(parents[ids[1:]], minlength=len(parents))
+    last_child = memoryview(np.cumsum(n_children[ids]))
+    ends, end, last = [0], 0, len(ids) - 1
+    while end < last:
+        end = last_child[end]
+        ends.append(end)
+    return ids, np.repeat(np.arange(len(ends)), np.diff(ends, prepend=-1))
 
 
 def by_level(level, values=None):

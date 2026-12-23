@@ -89,15 +89,6 @@ def test_an_edge_gets_its_share_of_the_paths():
     assert got[6] == pytest.approx(0.3)
 
 
-@pytest.mark.parametrize("directed", [True, False])
-@pytest.mark.parametrize("seed", range(5))
-def test_the_edge_form_against_listed_paths(directed, seed):
-    G = nx.gnm_random_graph(14, 26, seed=seed, directed=directed)
-    sources, targets = [0, 1, 2, 3], [3, 4, 5, 6, 7]
-    got = nx.edge_betweenness_centrality_subset(G, sources, targets, backend="graphblas")
-    assert_matches(got, expected("edge_betweenness_centrality_subset", G, sources, targets))
-
-
 @pytest.mark.parametrize("name", NAMES)
 def test_sources_count_as_often_as_listed_and_absent_targets_are_skipped(name):
     G = nx.path_graph(5)

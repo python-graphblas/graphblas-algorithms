@@ -35,7 +35,7 @@ def test_the_default_strategy_gives_the_colors_of_networkx():
         G = nx.gnp_random_graph(50, 0.2, seed=seed)
         G.add_edges_from([(3, 3), (9, 9)])
         color = nx.greedy_color(ga.Graph.from_networkx(G))
-        assert dict(color) == nx.greedy_color(G, backend="networkx")
+        assert color == nx.greedy_color(G, backend="networkx")
 
 
 def test_the_random_strategy_follows_the_random_module():
