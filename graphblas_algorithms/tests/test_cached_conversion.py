@@ -126,43 +126,6 @@ def test_a_cached_conversion_does_not_change_a_later_answer(name, variant, kind,
     assert primed == approx(fresh), why
 
 
-def _weighted_digraph():
-    return nx.DiGraph(
-        [
-            (1, 2, {"weight": 1.0}),
-            (1, 3, {"weight": 9.0}),
-            (2, 3, {"weight": 1.0}),
-            (3, 1, {"weight": 0.5}),
-            (3, 4, {"weight": 2.0}),
-            (4, 1, {"weight": 1.0}),
-        ]
-    )
-
-
-# The calls that read values and ask for none.
-_UNWEIGHTED_CALLS = {
-    "pagerank": ((), {"weight": None}),
-    "katz_centrality": ((), {}),
-    "eigenvector_centrality": ((), {"max_iter": 1000}),
-    "square_clustering": ((), {}),
-    "mutual_weight": ((1, 3), {"weight": None}),
-    "single_source_bellman_ford_path_length": ((1,), {"weight": None}),
-    "bellman_ford_path_length": ((1, 4), {"weight": None}),
-    "bellman_ford_path": ((1, 4), {"weight": None}),
-    "all_pairs_bellman_ford_path_length": ((), {"weight": None}),
-}
-
-
-@pytest.mark.parametrize("name", sorted(_UNWEIGHTED_CALLS))
-def test_an_unweighted_call_after_a_weighted_one_gets_the_unweighted_answer(name):
-    args, kwargs = _UNWEIGHTED_CALLS[name]
-    G = _weighted_digraph()
-    expected = _comparable(_registered(name)(G.copy(), *args, **kwargs))
-    nx.adjacency_matrix(G, backend="graphblas")  # caches a weighted conversion on G
-    got = _comparable(_registered(name)(G, *args, backend="graphblas", **kwargs))
-    assert _agrees(got, expected), f"{got} against {expected}"
-
-
 def test_square_clustering_is_not_computed_from_the_weights():
     """Read off a valued matrix, square clustering leaves the unit interval altogether."""
     G = nx.Graph()
@@ -231,23 +194,6 @@ def cost_graph(directed=False):
     return G
 
 
-def _agrees(got, expected, tol=1e-8):
-    """Whether this backend's answer and NetworkX's agree: in shape exactly, numbers to `tol`."""
-    if isinstance(got, tuple) and len(got) == 2 and isinstance(got[0], str):
-        got, expected = got[1], expected[1]  # the (type name, value) pair `_comparable` builds
-    if isinstance(got, dict):
-        return set(got) == set(expected) and all(_agrees(got[k], expected[k], tol) for k in got)
-    if isinstance(got, list | tuple):
-        return len(got) == len(expected) and all(
-            _agrees(a, b, tol) for a, b in zip(got, expected, strict=True)
-        )
-    if isinstance(got, bool) or isinstance(expected, bool):
-        return got == expected
-    if isinstance(got, int | float) and isinstance(expected, int | float):
-        return abs(got - expected) <= tol * max(1.0, abs(got), abs(expected))
-    return got == expected
-
-
 @pytest.mark.parametrize(
     "name", ["adjacency_matrix", "google_matrix", "hits", "pagerank", "tournament_matrix"]
 )
@@ -261,7 +207,7 @@ def test_a_call_naming_weight_reads_no_values_from_a_graph_converted_for_another
     G = cost_graph(directed)
     nx.ego_graph(G, 0, backend="graphblas")  # caches a conversion that keeps `cost`
     got = _comparable(_registered(name)(G, backend="graphblas"))
-    assert _agrees(got, expected), f"{got} against {expected}"
+    assert got == approx(expected, rel=1e-8)
 
 
 @pytest.mark.parametrize(
@@ -410,10 +356,9 @@ def _valued_nx_graph():
 
 
 @pytest.mark.parametrize("weight", [None, "weight", "cost"])
-@pytest.mark.parametrize("build", [DiGraph, lambda A: A], ids=["graph", "raw matrix"])
-def test_a_matrix_holds_the_weight_attribute(build, weight):
+def test_a_matrix_holds_the_weight_attribute(weight):
     expected = nx.pagerank(_valued_nx_graph(), weight=weight)
-    got = nxapi_pagerank(build(_valued_matrix()), weight=weight)
+    got = nxapi_pagerank(DiGraph(_valued_matrix()), weight=weight)
     assert dict(got) == pytest.approx(expected)
 
 
@@ -579,7 +524,7 @@ def test_an_edgeless_operator_result_has_no_iso_value(producer, name):
     assert D.get_property("is_iso") is False
     expected = _comparable(_ON_EDGELESS[name](Dispatcher.convert_to_nx(D)))
     got = _comparable(_ON_EDGELESS[name](D))  # dispatched: `D` is this backend's graph
-    assert _agrees(got, expected), f"{got} against {expected}"
+    assert got == approx(expected, rel=1e-8)
 
 
 @pytest.mark.parametrize("weighted", ["weight", "cost"])

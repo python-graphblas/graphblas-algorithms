@@ -13,6 +13,7 @@ import pytest
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
+from graphblas_algorithms.tests._approx import outcome
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
@@ -339,15 +340,8 @@ def test_closeness_sums_the_lengths_it_is_given(cls):
     other = {s: {t: 2.5 * d for t, d in lengths.items()} for s, lengths in true.items()}
     for sp in [true, other, {0: {0: 0, 1: 4}}, {}, {n: [1] for n in G}]:
         for kwargs in [{}, {"wf_improved": False}, {"u": 1}, {"u": 0, "distance": "x"}, {"u": 9}]:
-            expected = _outcome(G, sp=sp, **kwargs)
-            assert _outcome(H, sp=sp, **kwargs) == pytest.approx(expected)
-
-
-def _outcome(G, **kwargs):
-    try:
-        return nx.closeness_centrality(G, **kwargs)
-    except Exception as exc:
-        return type(exc)
+            expected = outcome(nx.closeness_centrality, G, sp=sp, **kwargs)
+            assert outcome(nx.closeness_centrality, H, sp=sp, **kwargs) == pytest.approx(expected)
 
 
 def test_closeness_of_one_node_is_one_traversal(monkeypatch):

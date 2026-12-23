@@ -16,15 +16,18 @@ def _plain(x):
 @pytest.mark.parametrize(
     "func",
     [
-        lambda G: ga.single_source_bellman_ford_path_length(G, 0, cutoff=0.3),
-        lambda G: ga.multi_source_bellman_ford_path_length(G, [0, 1], cutoff=0.3),
-        lambda G: ga.bellman_ford_path_lengths(G, [0, 1], cutoff=0.3),
-        ga.bellman_ford_path_lengths,
+        lambda G: ga.distance_from(G, [0], cutoff=0.3),
+        lambda G: ga.distance_from(G, [0, 1], cutoff=0.3),
+        lambda G: ga.shortest_path_lengths(G, [0, 1], cutoff=0.3),
+        ga.shortest_path_lengths,
         lambda G: ga.ego_graph(G, 0, radius=0.3, is_weighted=True),
-        lambda G: ga.floyd_warshall_predecessor_and_distance(G, is_weighted=True),
+        ga.floyd_warshall_predecessor_and_distance,
         ga.center,
         ga.periphery,
-        lambda G: ga.modularity_matrix(G, is_weighted=True),
+        ga.modularity_matrix,
+        ga.laplacian_matrix,
+        ga.normalized_laplacian_matrix,
+        ga.bethe_hessian_matrix,
         lambda G: ga.nearest_source(G, [0, 1]),
     ],
 )
@@ -47,7 +50,7 @@ def test_fp32_weights_give_what_the_same_weights_give_in_fp64(func):
         # 0 -> 1 -> 2 is longer than 0 -> 2 by 1, which FP32 does not see beside 2**25
         (ga.dag_longest_path, {(0, 1): 2**25, (1, 2): 1, (0, 2): 2**25}),
         (
-            lambda G: ga.directed_modularity_matrix(G, is_weighted=True),
+            ga.directed_modularity_matrix,
             {(0, 1): 2**25, (0, 2): 1, (1, 2): 1, (2, 0): 3},
         ),
         # The sum of all lengths less that without node 0

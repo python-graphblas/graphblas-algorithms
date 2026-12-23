@@ -21,7 +21,7 @@ def as_undirected(G):
     "call",
     [
         ga.bfs,
-        lambda G, node: ga.bellman_ford_path(G, node, node),
+        lambda G, node: ga.shortest_path(G, node, node),
         lambda G, node: ga.effective_resistance(as_undirected(G), [(node, node)]),
         lambda G, node: ga.personalized_pagerank(G, [node]),
         lambda G, node: ga.nearest_source(G, [node]),
@@ -47,6 +47,19 @@ def test_a_node_that_is_not_there(cls, call):
                 call(G, node)
             assert str(info.value) == f"{node!r} is not a node of the graph"
             assert info.value.args == (node,)  # NetworkX's message is made of it
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda G: ga.google_matrix(G, 0.9),
+        lambda G: ga.bethe_hessian_matrix(G, 0.9),
+        lambda G: G.list_to_ids(0.9),
+    ],
+)
+def test_a_number_is_not_a_list_of_nodes(call):
+    with pytest.raises(TypeError, match=r"^Expected a list of nodes; got 0\.9$"):
+        call(ga.Graph.from_edges(["ada"], ["bo"]))
 
 
 @each_class

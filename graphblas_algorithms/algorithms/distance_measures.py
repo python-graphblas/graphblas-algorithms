@@ -7,7 +7,7 @@ from ._helpers import as_graph
 from .centrality.harmonic import harmonic_centrality
 from .exceptions import NoPath, PointlessConcept
 from .shortest_paths._distance_batches import _batch_size, distance_batches, reverse
-from .shortest_paths.weighted import single_source_bellman_ford_path_length
+from .shortest_paths.distances import distance_from
 
 __all__ = [
     "approximate_diameter",
@@ -130,7 +130,7 @@ def approximate_diameter(G, source=None):
 
 
 def _lengths_to_all(G, node):
-    lengths = single_source_bellman_ford_path_length(G, node)
+    lengths = distance_from(G, [node])
     if lengths.nvals != len(G):
         raise NoPath("Found infinite path length")
     return lengths
