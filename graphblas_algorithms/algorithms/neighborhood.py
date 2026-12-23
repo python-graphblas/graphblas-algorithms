@@ -63,7 +63,9 @@ def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
     Notes
     -----
     The time is that of comparing each two nodes for each neighbor they share, the sum of the
-    squares of the numbers of nodes that have each neighbor.
+    squares of the numbers of nodes that have each neighbor. A few neighbors that a large share of
+    the nodes has can take most of it, and say little about which nodes are alike. If it takes too
+    long, leave them out first.
     """
     if method not in _METHODS:
         raise ValueError(f"method must be one of {', '.join(_METHODS)}; got {method!r}")

@@ -41,6 +41,9 @@ If the nodes in your file are already numbered from 0, use `from_coo`, which is 
 are not row numbers. If some nodes have no edge, list all of the nodes with `nodes=`. If you know
 `nx.from_pandas_edgelist`, it can make [the same graph](networkx.md#from-a-table).
 
+A label that is in both columns is one node. If the columns are ids of different things, such as buyers and
+products, see [Two kinds of things in one table](two-kinds.md).
+
 ## Graphs
 
 `ga.DiGraph` is a directed graph and `ga.Graph` an undirected one. With `from_coo`, give each
@@ -58,7 +61,8 @@ True
 ```
 
 If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` to `j` wherever
-`A[i, j]` has a value, whatever that value is: a stored 0 is an edge.
+`A[i, j]` has a value, whatever that value is: a stored 0 is an edge, and so is NaN.
+`A.select("<=", np.inf)` leaves out the NaN.
 
 ```pycon
 >>> A = gb.Matrix.from_coo(source, target, [5.0, 1.0, 2.0, 4.0, 3.0], nrows=4, ncols=4)
@@ -66,7 +70,8 @@ If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` t
 ```
 
 `ga.Graph(A)` refuses a matrix that is not symmetric. If yours lists each edge once,
-`ga.DiGraph(A).to_undirected()` makes an undirected graph of it.
+`ga.DiGraph(A).to_undirected()` makes an undirected graph of it. If it says how alike each two nodes are, see
+[From a table of correlations to a network](correlations.md).
 
 The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank`, the
 shortest paths and the matrices in `ga.linalg`. Others count edges unless you ask, with `weighted=True`
@@ -197,8 +202,10 @@ For pandas, that is `pd.DataFrame({"a": N.list_to_keys(rows), "b": N.list_to_key
 Leave `triu` out if the result is not symmetric, or it drops entries that you need. With `top_k`,
 `ga.node_similarity` gives each node a row with the nodes most like it, and `a` can be in the row of `b` without
 `b` in the row of `a`.
-To look up a few values, `N.matrix_to_nodenodemap(truss)["cat"]["dan"]` does. If the result has a row for
-each seed or source, as from `ga.personalized_pagerank`, row `i` is for `seeds[i]`.
+To look up a few values, `N.matrix_to_nodenodemap(truss)["cat"]["dan"]` does.
+
+If you gave a list of `nodes`, `seeds` or sources, row `i` of the result is for the node `nodes[i]`, not for row
+`i` of the graph. The names of the rows are then `[nodes[i] for i in rows]`, and `list_to_keys` is for the columns.
 
 ## Routes
 
@@ -244,8 +251,18 @@ number, and `vector_to_nodemap` gives it names. A place without a value cannot b
 False
 ```
 
-`ga.distance_to(roads, ["home"])` is the way back, which differs in a `ga.DiGraph`. For several starts, each
-with a row of its own, use `ga.shortest_path_lengths(roads, ["home", "lake"])`.
+`ga.distance_to(roads, ["home"])` is the way back, which differs in a `ga.DiGraph`.
+
+**From several places to several others.** There is a row for each start and a column for each end, in the
+order you give them, so the result is small in a graph of any size. Leave out the second list to get a column
+for every place:
+
+```pycon
+>>> lengths = ga.shortest_path_lengths(roads, ["home", "lake"], ["shop", "park", "isle"])
+>>> lengths.to_dense(np.inf, float)  # inf where there is no way
+array([[ 3.,  1., inf],
+       [ 5.,  7., inf]])
+```
 
 **From the nearest of several places,** such as depots:
 
@@ -286,7 +303,7 @@ NetworkX has no function like these, or one that takes or returns something else
 
 | Function                                                                                                 | What it finds                                                    |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| [`ga.personalized_pagerank`, `ga.personalized_pagerank_push`](reference/centrality.md#link-analysis)     | The PageRank around each of many seeds; `_push` for large graphs |
+| [`ga.personalized_pagerank`, `ga.personalized_pagerank_push`](reference/centrality.md#link-analysis)     | The PageRank around each of many seeds; `_push` is approximate   |
 | [`ga.node_similarity`](reference/links.md#similar-nodes)                                                 | The nodes most like each node, by the neighbors they share       |
 | [`ga.project`](reference/links.md#similar-nodes)                                                         | Which nodes on one side share a neighbor, as a graph             |
 | [`ga.harmonic_centrality_approx`](reference/centrality.md#centrality)                                    | How close each node is to the others, estimated from a sample    |
