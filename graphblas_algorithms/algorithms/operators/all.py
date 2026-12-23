@@ -66,6 +66,10 @@ def _merged(graphs, places, key_to_id, *, name):
 
 
 def union_all(graphs, rename=()):
+    """The `union` of a list of graphs, of which no two have a node in common.
+
+    `rename` holds a prefix, or None, for the labels of each; the graphs after its end keep theirs.
+    """
     graphs = _listed(graphs, "union_all")
     # `rename` may be endless, as `itertools.count()` is
     graphs = [
@@ -87,6 +91,7 @@ def union_all(graphs, rename=()):
 
 
 def disjoint_union_all(graphs):
+    """The `union` of a list of graphs with nodes numbered from 0, one graph after the other."""
     numbered = []
     places = []
     n = 0
@@ -98,6 +103,10 @@ def disjoint_union_all(graphs):
 
 
 def compose_all(graphs):
+    """The graph with the nodes and edges that are in any graph of a list, as `compose` joins two.
+
+    An edge in several graphs has the weight it has in the last one that has weights.
+    """
     graphs = _listed(graphs, "compose_all")
     key_to_id = {}
     for G in graphs:
@@ -108,6 +117,7 @@ def compose_all(graphs):
 
 
 def intersection_all(graphs):
+    """The graph with the nodes and edges that are in every graph of a list, without weights."""
     first, *rest = _listed(graphs, "intersection_all")
     keys = [key for key in first if all(key in G for G in rest)]
     key_to_id = {key: i for i, key in enumerate(keys)}

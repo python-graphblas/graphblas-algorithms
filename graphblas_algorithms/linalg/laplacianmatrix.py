@@ -1,7 +1,7 @@
 from graphblas import binary, dtypes, monoid, unary
 from graphblas.semiring import plus_times
 
-from ..algorithms._helpers import float_type
+from ..algorithms._helpers import as_graph, float_type
 from .graphmatrix import adjacency_matrix
 
 __all__ = [
@@ -29,16 +29,20 @@ def laplacian_matrix(G, nodes=None, *, weighted=True):
 
     Raises OverflowError if the absolute values of the integers in a row add up to about 2**63.
     """
+    G = as_graph(G, weighted=weighted)
     A = adjacency_matrix(G, nodes, weighted=weighted)
     if A.dtype.np_type.kind not in "biu":
         return _laplacian(row_sums(A), A, "laplacian_matrix")
-    # No entry of a row is greater than this sum, which is rounded: not by a thousandth of itself.
-    greatest = row_sums(unary.abs[dtypes.FP64](A).new()).reduce(monoid.max).get(0)
-    if greatest >= 0.999 * 2**63:
-        raise OverflowError(
-            f"The absolute values of the integers in one row add up to {greatest:.4g}, but the "
-            "result has 64-bit integers, which end at 2**63. Convert the weights to float."
-        )
+    ends = [] if G._weight is None else G.get_properties("min_element+ max_element+")
+    heaviest = max((abs(x.get(0)) for x in ends), default=1)
+    if A.ncols * heaviest >= 2**63:  # or else no row can reach it
+        # No entry of a row is greater than this sum, rounded by less than a thousandth of itself.
+        greatest = row_sums(unary.abs[dtypes.FP64](A).new()).reduce(monoid.max).get(0)
+        if greatest >= 0.999 * 2**63:
+            raise OverflowError(
+                f"The absolute values of the integers in one row add up to {greatest:.4g}, but the "
+                "result has 64-bit integers, which end at 2**63. Convert the weights to float."
+            )
     d = A.reduce_rowwise(monoid.plus[dtypes.INT64]).new(name="d")
     return _laplacian(d, A, "laplacian_matrix")
 

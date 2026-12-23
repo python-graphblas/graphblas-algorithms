@@ -109,10 +109,12 @@ def is_semiconnected(G):
     G = as_graph(G)
     if len(G) == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
-    C, _ = condensation(G)
+    number, count = _labels.component_numbers(_labels.strong_component_labels(G._A))
+    if count == 1:
+        return True
     # True when one path passes through every component, which gives each its own generation.
-    generation = topological_generations(C)
-    return generation.reduce(monoid.max).get() == len(C) - 1
+    generation = topological_generations(DiGraph(_condensed(G, number)))
+    return generation.reduce(monoid.max).get() == count - 1
 
 
 def _is_attracting(G, labels):

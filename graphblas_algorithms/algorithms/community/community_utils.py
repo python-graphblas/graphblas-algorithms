@@ -17,6 +17,11 @@ def as_memberships(G, S):
     if output_type(S) is Vector:
         check_size(G, S, "S")
         nodes, labels = S.to_coo()
+        if labels.dtype.kind == "f" and (scores := labels != np.floor(labels)).any():
+            raise ValueError(
+                "Expected the label of each node's community, and a label is a whole number; got "
+                f"{labels[scores][0]}"
+            )
         names, community = np.unique(labels, return_inverse=True)
         return Matrix.from_coo(nodes, community, 1, nrows=S.size, ncols=max(len(names), 1))
     if output_type(S) not in {Matrix, TransposedMatrix}:
