@@ -167,9 +167,9 @@ class Graph:
         if name in _CHANGES:
             raise AttributeError(
                 f"The nodes and edges of a ga.{type(self).__name__} cannot be changed, so it has "
-                f"no `{name}`. Build one with `from_edges`, which takes nodes without edges too."
-                " Or get a new one, in little time, from this one's `with_edges`, `without_edges` or "
-                "`without_nodes`, or from `ga.compose`."
+                f"no `{name}`. Build one with `from_edges`, which takes nodes without edges too, "
+                "or get a new one, in little time, from this one's `with_edges`, `without_edges` "
+                "or `without_nodes`, or from `ga.compose`."
             )
         return object.__getattribute__(self, name)  # the usual error
 
