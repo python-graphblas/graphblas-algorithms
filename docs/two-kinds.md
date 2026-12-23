@@ -1,5 +1,5 @@
 ---
-title: Bipartite graph from a pandas table
+title: "Customers and products: a bipartite graph"
 description: "Buyers and products, or people and papers, in one pandas table: what matters most, what is alike, what goes together, and what to recommend."
 ---
 
