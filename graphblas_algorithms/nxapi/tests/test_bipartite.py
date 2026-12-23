@@ -228,6 +228,17 @@ def test_projections(name, kwargs, cls, monkeypatch):
             assert _edges(P) == pytest.approx(_edges(expected))
 
 
+@pytest.mark.parametrize(("name", "kwargs"), PROJECTIONS)
+def test_projections_have_the_data_the_graph_has_now(name, kwargs):
+    B = ga.Graph.from_networkx(nx.path_graph(4), weight="weight")
+    B = B.with_matrix(B.matrix.apply("times", 2))  # with weights, which the call does not read
+    project = getattr(bipartite, name)
+    B.graph["year"] = 2025
+    assert project(B, [0, 2], **kwargs).graph == {"year": 2025}
+    B.graph["year"] = 2026
+    assert project(B, [0, 2], **kwargs).graph == {"year": 2026}
+
+
 def test_projections_errors():
     G = nx.path_graph(4)
     for H in [G, native(G)]:
