@@ -8,10 +8,12 @@ __all__ = ["ego_graph"]
 def ego_graph(G, n, radius=1, center=True, undirected=False, is_weighted=False):
     """The nodes within `radius` of the node labeled `n` and the edges between them, as a graph.
 
-    The distance is the number of edges on a path from `n`, or its total weight if `is_weighted`. A
-    directed graph's edges are followed forward only, or both ways with `undirected`; the result is
-    directed either way. It keeps the labels and weights of `G`. With `center=False`, `n` is left
-    out. Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
+    The distance is the number of edges on a path from `n`, or its total weight if `is_weighted`. By
+    weight, the default `radius` of 1 would leave out the neighbors that are farther than 1, so here
+    edges are counted unless you ask. A directed graph's edges are followed forward only, or both
+    ways with `undirected`; the result is directed either way. It keeps the labels and weights of
+    `G`. With `center=False`, `n` is left out. Row `i` of its matrix is node `list(result)[i]`, not
+    row `i` of `G`.
     """
     G = as_graph(G)
     if is_weighted:
