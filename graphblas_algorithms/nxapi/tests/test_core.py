@@ -174,9 +174,9 @@ def test_precomputed_core_numbers_are_read(name, shape, k):
     assert _outcome(func, G, k, core_number=nx.core_number(G), backend="graphblas") == expected
     assert _outcome(func, H, k, core_number=nx.core_number(H)) == expected
     # The caller's numbers are used as given, and a node without one is left out. But in `k_corona`
-    # NetworkX looks up every neighbor.
+    # NetworkX looks up every neighbor. The largest may be of a node that is not in `G`.
     nodes = list(G)[name != "k_corona" :]
-    other = {node: 1 + i % 4 / 2 for i, node in enumerate(nodes)}
+    other = {node: 1 + i % 4 / 2 for i, node in enumerate(nodes)} | {"elsewhere": 3.5}
     assert _outcome(func, H, k, core_number=other) == _outcome(func, G, k, core_number=other)
 
 
