@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from copy import deepcopy
 
 import graphblas as gb
@@ -73,6 +74,15 @@ def _way_in(cls, data):
         f"got {kind.__name__}. Use `from_edges` for edges between labeled nodes, and `from_coo` "
         "for edges between row numbers"
     )
+
+
+def _check_lists(G, *args):
+    """Refuse one name in place of a list. A string would be read letter by letter."""
+    for nodes in args:
+        is_one = isinstance(nodes, str) or _utils.has_label(G._key_to_id, nodes)
+        if is_one or not isinstance(nodes, Iterable):
+            hint = f"For one node, give [{nodes!r}]"
+            raise TypeError(f"Expected a list of nodes; got {nodes!r}. {hint}")
 
 
 def _set_by_a_view(self, _value):
@@ -169,8 +179,9 @@ class Graph:
         if name in _CHANGES:
             raise AttributeError(
                 f"The nodes and edges of a ga.{type(self).__name__} cannot be changed, so it has "
-                f"no `{name}`. Build another with `from_edges` or `from_coo`, which take nodes "
-                "without edges too, or change the graph that `to_networkx()` returns."
+                f"no `{name}`. Build one with `from_edges`, which takes nodes without edges too, "
+                "or get a new one, in little time, from this one's `with_edges`, `without_edges` "
+                "or `without_nodes`, or from `ga.compose`."
             )
         return object.__getattribute__(self, name)  # the usual error
 
@@ -390,6 +401,41 @@ class Graph:
     def without_self_loops(self):
         """A new graph with the same nodes, and the edges that join two different ones."""
         return self.subgraph_of(select.offdiag(self._A).new())
+
+    def with_edges(self, source, target, values=None, *, dup_op=None):
+        """A new graph that also has the edges between `source[k]` and `target[k]`.
+
+        The arguments are as for `from_edges`. New names become nodes, after those of this graph. An
+        edge that this graph has gets the new value, or keeps its own if there are no `values`. In a
+        graph without weights, giving `values` makes every other edge weigh 1.
+        """
+        _check_lists(self, source, target)
+        weight = {} if values is None or self._weight is None else {"weight": self._weight}
+        edges = self.from_edges(source, target, values, dup_op=dup_op, **weight)
+        return ga.compose(self, edges, name=self._A.name)
+
+    def without_edges(self, source, target):
+        """A new graph with the same nodes, and no edge between `source[k]` and `target[k]`.
+
+        It is no error if there was none, but it is a KeyError if a name is not in the graph.
+        """
+        _check_lists(self, source, target)
+        rows, cols = self.list_to_ids(source), self.list_to_ids(target)
+        if len(rows) != len(cols):
+            raise ValueError(f"There are {len(rows)} sources and {len(cols)} targets")
+        mask = Matrix.from_coo(rows, cols, True, nrows=len(self), ncols=len(self))
+        if not self.is_directed():
+            mask = monoid.any(mask | mask.T).new()
+        return self.subgraph_of(self._A.dup(mask=~mask.S))
+
+    def without_nodes(self, nodes):
+        """A new graph without these nodes and their edges; the others keep their order.
+
+        It is a KeyError if a node is not in the graph.
+        """
+        _check_lists(self, nodes)
+        rows = np.delete(np.arange(len(self)), self.list_to_ids(nodes))
+        return self.subgraph_of(self._A[rows, rows].new(), rows)
 
     def has_node(self, n):
         return n in self
