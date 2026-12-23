@@ -22,8 +22,8 @@ def harmonic_centrality(G, nodes=None, sources=None, *, weighted=True):
     """The sum of `1 / d(v, u)` over the sources `v`, for each node `u` of `nodes`.
 
     `nodes` and `sources` are each a list of distinct labels or a Vector, by default all nodes. A
-    length of 0 adds nothing. A node that no source reaches has no entry, and one that is not in
-    `nodes` may have one.
+    length of 0 adds nothing. The result is a float Vector, in which a node that no source reaches
+    has no entry, and one that is not in `nodes` may have one.
 
     This is for small graphs, or for few `nodes` or `sources`, as it searches from each.
     `approximate_harmonic_centrality` scores every node of a large graph.

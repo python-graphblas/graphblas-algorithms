@@ -114,6 +114,8 @@ def edge_betweenness_centrality(
     `chunksize` are as for `betweenness_centrality`, and so is an estimate from a sample; the share
     of all pairs is the result divided by `n * (n - 1)`.
 
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
+
     This is for small graphs, or for few `sources`, as it searches from each.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
