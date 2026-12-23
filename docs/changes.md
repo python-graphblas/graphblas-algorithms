@@ -72,14 +72,13 @@ undirected graphs, take about as long as before.
 
 ## What can break your code
 
-You need Python 3.11, python-graphblas 2026.11.0, NumPy 2.0 and SciPy 1.13, or newer. If you use NetworkX, it
-must be 3.6 or newer.
+You need Python 3.11, python-graphblas 2026.11.0, suitesparse-graphblas 10.5, NumPy 2.0 and SciPy 1.13, or newer.
+If you use NetworkX, it must be 3.6 or newer.
 
-With pip, name the packages that it would leave as they are. An old NetworkX gives no warning, and
-`import graphblas_algorithms` fails with an old `suitesparse-graphblas`:
+With pip, name NetworkX and pandas too, or it leaves them as they are. An old NetworkX gives no warning:
 
 ```bash
-pip install -U graphblas-algorithms suitesparse-graphblas networkx pandas
+pip install -U graphblas-algorithms networkx pandas
 ```
 
 ### If you call the library
