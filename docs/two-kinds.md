@@ -63,14 +63,23 @@ they have in common; `"cosine"` compares the amounts as well:
 dtype: float64
 ```
 
-Buyers are alike in the same way: ask for `nodes=[("buyer", 1)]`. In a large table, first leave out the products
-that very many people bought. They say little about who is alike, and take most of the time. For 4,000 users and
-the machines they log in to, 93 seconds became 1 without the machines of more than 100 users. Make the graph from
-these rows:
+If nothing is alike, there is no `"product"` in the result, and this raises `KeyError`. `.get("product")` gives
+`None` instead.
+
+Buyers are alike in the same way: ask for `nodes=[("buyer", 1)]`.
+
+If that takes long in a large table, leave out the products that a large share of the buyers bought, such as more
+than 5%. They take most of the time and say little about who is alike:
 
 ```pycon
->>> some = df[df.groupby("product")["buyer"].transform("nunique") <= 100]
+>>> how_many = df.groupby("product")["buyer"].transform("nunique")
+>>> some = df[how_many <= 0.05 * df["buyer"].nunique()]
 ```
+
+Make a second graph from these rows, and keep `G`, or the best sellers are never recommended. A lower limit is
+faster, and finds fewer of those who are alike. In a table of 93,000 users and the machines they log in to,
+comparing 4,000 of the users took 93 seconds, and 1 without the machines that more than 1 in 1,000 users had. For
+products that are alike, the same goes for a buyer who bought nearly everything.
 
 For several nodes, row `i` of the result is for `nodes[i]`, and its columns are the nodes of `G`. This makes a
 table of it:
@@ -95,9 +104,9 @@ table of it:
 ## What goes together
 
 `ga.project(G, nodes, "shared")` is a graph of the products alone, where an edge counts the people who bought
-both. It is a good answer for pairs, but not for groups: a few best sellers join almost every two products, and
-`ga.label_propagation` then finds one group. Keep only the products that are most like each: ten or so, or
-two in this small table.
+both. It is a good answer for pairs, but often not for groups. A few best sellers share buyers with nearly all
+products, and someone who bought nearly everything links every two. `ga.label_propagation` can then find one group.
+If it does, keep only the products that are most like each: ten or so, or two in this small table.
 
 ```pycon
 >>> nodes = [node for node in G if node[0] == "product"]
@@ -118,15 +127,20 @@ nearest products:
 ```pycon
 >>> nearness = ga.personalized_pagerank(G, [("buyer", 2)])
 >>> scores = pd.Series(G.vector_to_dict(nearness[0, :].new()))
->>> scores.drop(list(G["buyer", 2]))["product"].nlargest(2).round(3)
+>>> has = [i for _, i in G["buyer", 2]]
+>>> best = scores["product"].drop(has).nlargest(2)
+>>> best[best > 0].round(3)
 4    0.059
 3    0.036
 dtype: float64
 ```
 
+A score of 0 is for a product that nothing connects to the buyer, so the last line leaves it out.
+
 The result has a row for each buyer that you ask for, with a number for every node, so ask for a thousand or so at
-a time. `ga.personalized_pagerank_push(G, some_buyers)` takes less time and memory, and finds nearly the same
-products.
+a time. `ga.personalized_pagerank_push(G, some_buyers)` takes less time and memory, and finds most of the same
+products. A smaller `epsilon` finds more: with `epsilon=1e-7` it was still three times as fast, and found 99% of the
+ten best.
 
 ## More
 
