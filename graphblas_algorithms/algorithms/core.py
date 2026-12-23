@@ -201,7 +201,7 @@ def k_truss(G, k):
     triangles. Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
     G = as_undirected_graph(G)
-    S = offdiag_as_stored(G)
+    S = left = offdiag_as_stored(G)
     nodes = np.arange(len(G))
     if k > 2:
         least = math.ceil(min(k, len(G) + 2)) - 2
@@ -219,9 +219,10 @@ def k_truss(G, k):
             else:
                 weak = select.valuelt(triangles, least).new()
                 triangles = _subtract_lost(triangles, weak, left)
-        S = unary.identity(S).new(mask=left.S)
-    ids, _ = S.reduce_rowwise(monoid.any).to_coo(values=False)
-    return G.subgraph_of(S[ids, ids].new(name="k_truss"), nodes[ids].tolist())
+    ids, _ = left.reduce_rowwise(monoid.any).to_coo(values=False)
+    # The weights of `G`: `left` has numbers of triangles
+    truss = S[ids, ids].new(mask=left[ids, ids].new().S, name="k_truss")
+    return G.subgraph_of(truss, nodes[ids].tolist())
 
 
 def truss_number(G):
