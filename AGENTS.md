@@ -33,8 +33,9 @@ What goes wrong with them:
   it raises `NotImplementedError` if not.
 - `pre-commit run --all-files` skips files git does not track, so add new files first. Most hooks
   fix what they find and then report failure: run it again.
-- With several checkouts or git worktrees, check which one you are testing:
-  `python -c "import graphblas_algorithms as ga; print(ga.__file__)"`.
+- Several checkouts or git worktrees can share one install, of any of them. `PYTHONPATH=<checkout> python
+  script.py` uses that checkout. `python -c` and `python -m` use the one you are in, whatever `PYTHONPATH`
+  says. Print `graphblas_algorithms.__file__` to be sure.
 
 ## Layout
 
@@ -127,8 +128,7 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
 - `algorithms/tests/test_every_function.py` calls it by itself, with a Matrix, complex weights, and no
   edges or nodes. If a required parameter has a new name, add a value for it to `ARGUMENTS` there. If
   an optional one takes a Vector or a Matrix, add its name to `OPTIONAL`.
-- The documentation lists it by itself. A new module needs a heading in `REFERENCE` in
-  `scripts/docs_macros.py`. Run `make docs docs-test`.
+- Give a new module a heading in `REFERENCE` in `scripts/docs_macros.py`, and run `make docs docs-test`.
 
 ## Docstrings of the library
 
