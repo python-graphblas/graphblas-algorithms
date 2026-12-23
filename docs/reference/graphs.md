@@ -26,7 +26,8 @@ Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 ## From edges between names
 
 `ga.Graph.from_edges(source, target, values=None, *, nodes=None, dup_op=None)`, and the same for
-`ga.DiGraph`, where `source` and `target` are names, or ids that are not row numbers.
+`ga.DiGraph`, where `source` and `target` are names, or ids that are not row numbers. A label that is in both is one
+node; see [Two kinds of things in one table](../two-kinds.md) if that is not what you mean.
 
 - `nodes` lists every node, in the order of the rows. Without it, the nodes are those that have an edge,
   in the order they first appear.
