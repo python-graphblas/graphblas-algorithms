@@ -141,8 +141,8 @@ You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` 
 | a Matrix Market file                       | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                                                 |
 | an `nx.Graph`                              | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph`                       |
 
-`from_networkx` keeps one edge attribute, the one you name, and no node attributes unless you add
-`node_attrs=True`. Functions that need more, such as flows with both a capacity and a cost, need the `nx.Graph`.
+`from_networkx` keeps the attributes of the graph itself, one edge attribute, the one you name, and no node
+attributes unless you add `node_attrs=True`. Functions that need more, such as flows with both a capacity and a cost, need the `nx.Graph`.
 
 All of them make the same kind of graph, for NetworkX's functions and the library's. `ga.Graph` and `ga.DiGraph`
 have the same methods, for undirected and directed graphs.

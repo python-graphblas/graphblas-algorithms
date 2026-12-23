@@ -130,7 +130,7 @@ class Dispatcher:
         # Ask the graph, not its class: `PlanarEmbedding` subclasses `DiGraph` but is undirected.
         cls = DiGraph if graph.is_directed() else Graph
         try:
-            G = cls.from_networkx(
+            return cls.from_networkx(
                 graph, weight=weight, node_attrs=bool(preserve_node_attrs) or node_attrs or ()
             )
         except (TypeError, ValueError) as exc:
@@ -138,8 +138,6 @@ class Dispatcher:
             raise NotImplementedError(
                 f"The edges have values a GraphBLAS matrix cannot hold: {exc}"
             ) from exc
-        G.graph.update(graph.graph)
-        return G
 
     @staticmethod
     def convert_to_nx(obj, *, name=None):

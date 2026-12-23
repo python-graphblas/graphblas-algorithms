@@ -434,7 +434,7 @@ def test_values_that_are_no_numbers_are_refused(cls):
 @each_class
 def test_a_graph_says_that_it_cannot_be_changed(cls):
     G = cls.from_edges("ab", "bc")
-    for name in ["add_node", "add_edges_from", "remove_node", "clear", "copy"]:
+    for name in ["add_node", "add_edges_from", "remove_node", "clear", "update"]:
         assert not hasattr(G, name)
         with pytest.raises(AttributeError, match=f"cannot be changed, so it has no `{name}`"):
             getattr(G, name)
