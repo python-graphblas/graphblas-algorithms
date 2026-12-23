@@ -51,20 +51,9 @@ equally good answers can choose another one:
 
 ## The type of a result
 
-A value for each node comes back as a mapping, not a `dict`. It acts like a dictionary and compares
-equal to one with the same items, but some code insists on a real one, such as `json.dumps(result)` and
-`pd.DataFrame({"triangles": result})`. Give that `dict(result)`. Functions that return a graph give you a
-`ga.Graph` or `ga.DiGraph`; see [What you get back](networkx.md#what-you-get-back). NetworkX's
-spring, Kamada-Kawai, spectral and planar layouts do not see the edges of one, so
-[draw `G.to_networkx()`](networkx.md#drawing).
-
-```pycon
->>> triangles = nx.triangles(G, backend="graphblas")
->>> triangles == nx.triangles(G)
-True
->>> isinstance(triangles, dict)
-False
-```
+Functions that return a graph give you a `ga.Graph` or `ga.DiGraph`; see
+[What you get back](networkx.md#what-you-get-back). NetworkX's spring, Kamada-Kawai, spectral and planar
+layouts do not see the edges of one, so [draw `G.to_networkx()`](networkx.md#drawing).
 
 ## Very large integers
 

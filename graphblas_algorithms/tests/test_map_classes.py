@@ -253,7 +253,7 @@ def test_a_map_never_looks_empty_while_it_is_built():
 def test_a_map_that_could_not_be_built_can_be_read_again():
     m = LazyDict(iter([1, {"a": 1}]).__next__)
     with pytest.raises(TypeError):
-        len(m)
+        m.keys()
     assert m == {"a": 1}
 
 
