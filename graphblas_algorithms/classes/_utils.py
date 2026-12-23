@@ -607,7 +607,9 @@ def _is_missing(label):
 
 def _number_labels(labels):
     """The number of each label, and the labels in order: numbered as they first appear."""
-    if (pd := sys.modules.get("pandas")) is not None:
+    if "pandas" in sys.modules:
+        import pandas as pd  # which waits if another thread is still importing it
+
         # Faster than a dict: twice for strings, and 20 times for integers
         ids, unique = pd.factorize(labels)  # the number of a missing label is -1
         if labels.dtype.kind not in "OSU":
