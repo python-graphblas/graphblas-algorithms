@@ -194,13 +194,15 @@ def test_no_nodes(name, cls):
     outcome(name, cls(Matrix(float, 0, 0)), "Without nodes there is no largest core number")
 
 
-# Parameters that take a Vector or a Matrix
-SIZED = {"S", "T", "core", "dangling", "groups", "labels", "nstart", "personalization", "values"}
+# Each parameter with a Vector or a Matrix for the nodes of the graph
+OPTIONAL = {"T", "core", "dangling", "nstart", "personalization"}
+GRAPHS_AND_EDGES = {"G2", "H", "cover", "matching"}
 SIZED = [
     (name, p.name)
     for name in FUNCTIONS
     for p in parameters(name)[1]
-    if p.name in {*SIZED, "within"}
+    if p.name in OPTIONAL
+    or (p.name not in GRAPHS_AND_EDGES and isinstance(required(name).get(p.name), Vector | Matrix))
 ]
 BIPARTITE = Graph(matrix(ACYCLIC, both_ways=True))  # for the function that looks
 
