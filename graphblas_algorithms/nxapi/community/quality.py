@@ -1,6 +1,7 @@
 from itertools import chain
 
 from graphblas import Vector, monoid
+from networkx.algorithms.community.quality import NotAPartition
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
@@ -46,8 +47,6 @@ def modularity(G, communities, weight="weight", resolution=1):
     communities = list(communities)
     S = _memberships(G, communities)
     if not _is_partition(G, communities, S):
-        from networkx.algorithms.community.quality import NotAPartition
-
         raise NotAPartition(G, communities)
     return algorithms.modularity.unchecked(G, S, resolution=resolution, weighted=weight is not None)
 

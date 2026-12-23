@@ -6,12 +6,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 
-from ._utils import (
-    can_run,
-    nbunch_keys,
-    needs_positive_weights,
-    networkx_errors,
-)
+from ._utils import can_run, nbunch_keys, needs_positive_weights, networkx_errors
 from .exception import NetworkXError
 
 __all__ = [

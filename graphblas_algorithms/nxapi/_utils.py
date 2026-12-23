@@ -4,9 +4,11 @@ from contextlib import contextmanager
 from functools import partial
 from itertools import pairwise
 
+import networkx as nx
 import numpy as np
 from graphblas import binary
 from graphblas import io as gb_io
+from networkx.utils import create_py_random_state
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms import exceptions
@@ -85,8 +87,7 @@ def convert_only(name, G, edge_attrs=None, *, node_attrs=False):
     """
     if isinstance(G, Graph):
         return G
-    from networkx import config
-    from networkx.utils.backends import _restore_dispatchable
+    from networkx.utils.backends import _restore_dispatchable  # private, and few functions need it
 
     return _restore_dispatchable(name)._convert_graph(
         "graphblas",
@@ -97,7 +98,7 @@ def convert_only(name, G, edge_attrs=None, *, node_attrs=False):
         preserve_node_attrs=node_attrs,
         preserve_graph_attrs=False,
         graph_name="G",
-        use_cache=config.cache_converted_graphs,
+        use_cache=nx.config.cache_converted_graphs,
         mutations=None,
     )
 
@@ -191,8 +192,6 @@ def needs_positive_weights(bound, *, zero=False):
 
 def draw_seed(seed):
     """A seed for the library, from `seed` as NetworkX takes it: None reads Python's `random`."""
-    from networkx.utils import create_py_random_state
-
     return create_py_random_state(seed).randrange(2**32)
 
 
@@ -284,8 +283,6 @@ def no_data_to_lose(bound, *, edges=True, nodes=True):
     NetworkX then converts a graph without its data, so what is lost could not be seen later.
     `edges` and `nodes` say whose data the result keeps, but does not get.
     """
-    import networkx as nx
-
     for G in bound.values():
         if isinstance(G, nx.Graph) and (
             (edges and any(data for *_edge, data in G.edges(data=True)))
@@ -408,8 +405,6 @@ def check_ends(G, source, target):
 
 def class_to_make(create_using):
     """`Graph` or `DiGraph`, whichever a function that makes a graph is asked for."""
-    import networkx as nx
-
     if create_using is None or create_using in (nx.Graph, Graph):
         return Graph
     if create_using in (nx.DiGraph, DiGraph):
@@ -437,10 +432,3 @@ def make_graph(constructor, source, target, values, *, weight, **kwargs):
     except (TypeError, ValueError) as exc:
         # A label that is missing, or a value that is not a number: NetworkX may take them.
         raise NotImplementedError(str(exc)) from exc
-
-
-def not_implemented_for(*graph_types):
-    """NetworkX's decorator, imported when it is used: the library runs without NetworkX."""
-    from networkx.utils import not_implemented_for
-
-    return not_implemented_for(*graph_types)

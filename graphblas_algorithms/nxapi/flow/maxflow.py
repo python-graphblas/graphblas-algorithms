@@ -2,6 +2,7 @@ from itertools import pairwise
 
 import numpy as np
 from graphblas import binary, monoid
+from networkx.algorithms import flow as nx_flow
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.exceptions import Unbounded
@@ -17,14 +18,12 @@ def _only_the_algorithm(bound):
     flow_func = bound.get("flow_func")
     if not callable(flow_func):
         return None  # the default, or an error
-    from networkx.algorithms import flow
-
     if flow_func not in {
-        flow.boykov_kolmogorov,
-        flow.dinitz,
-        flow.edmonds_karp,
-        flow.preflow_push,
-        flow.shortest_augmenting_path,
+        nx_flow.boykov_kolmogorov,
+        nx_flow.dinitz,
+        nx_flow.edmonds_karp,
+        nx_flow.preflow_push,
+        nx_flow.shortest_augmenting_path,
     }:
         return "`flow_func` must be a function of NetworkX's"
     if options := bound.get("kwargs"):

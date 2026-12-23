@@ -1,6 +1,8 @@
 from itertools import islice, pairwise
 from math import isqrt
 
+import networkx as nx
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
@@ -18,8 +20,6 @@ def _meets_a_cycle(bound):
     order of the edges, and so goes all along a ring or a ladder before it meets one. Where the
     direction of the edges counts, a way back to a node need not close a cycle.
     """
-    import networkx as nx
-
     G, source, orientation = bound["G"], bound["source"], bound["orientation"]
     if G.is_directed() and orientation != "ignore" or source is not None and source not in G:
         return None

@@ -3,6 +3,7 @@ import inspect
 import networkx as nx
 from graphblas import Vector
 from graphblas.io import to_scipy_sparse
+from scipy.sparse.linalg import ArpackNoConvergence, svds
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms._iteration import TotalChange, normalize
@@ -54,8 +55,6 @@ def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True, *, method="p
 
 def _hits_svd(G, max_iter, tol, nstart, normalized):
     """NetworkX's `method="svd"`: the matrix's largest singular vectors, by ARPACK."""
-    from scipy.sparse.linalg import ArpackNoConvergence, svds
-
     if max_iter <= 0:
         raise PowerIterationFailedConvergence(max_iter)
     A = to_scipy_sparse(G._A).astype(float)  # SciPy 1.13 refuses integers
