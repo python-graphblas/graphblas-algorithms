@@ -1,20 +1,8 @@
-from graphblas import Matrix
-
 __all__ = ["not_implemented_for"]
 
 
 def not_implemented_for(*graph_types):
-    import networkx.utils.decorators
+    """NetworkX's decorator, imported when it is used: the library runs without NetworkX."""
+    from networkx.utils import not_implemented_for
 
-    rv = networkx.utils.decorators.not_implemented_for(*graph_types)
-    func = rv._func
-
-    def inner(g):
-        if not isinstance(g, Matrix):
-            return func(g)
-        # Let Matrix objects pass through and check later.
-        # We could check now and convert to appropriate graph type.
-        return g
-
-    rv._func = inner
-    return rv
+    return not_implemented_for(*graph_types)
