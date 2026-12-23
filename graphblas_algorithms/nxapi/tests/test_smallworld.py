@@ -78,3 +78,10 @@ def test_the_same_errors(func, G):
             func(H, backend=backend)
         errors.append((type(info.value), str(info.value)))
     assert errors[0] == errors[1] == errors[2]
+
+
+@pytest.mark.parametrize("func", FUNCTIONS)
+@pytest.mark.parametrize("niter", [2.5, math.nan])
+def test_niter_is_a_whole_number(func, niter):
+    with pytest.raises(TypeError, match="cannot be interpreted as an integer"):
+        func(nx.cycle_graph(6), niter, backend="graphblas")

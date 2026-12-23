@@ -50,7 +50,7 @@ def rewire(G, rounds=100, *, connected=False, seed=None):
     dense = not connected and rows.size > n * (n - 1) // 4
     if dense:
         rows, cols = _complement(rows, cols, n)
-    label = _labels.weak_component_labels(G._A) if connected else None
+    label = _labels.weak_labels(G) if connected else None
     rows, cols = _swap_edges(rows, cols, rounds, np.random.default_rng(seed), label)
     if dense:
         rows, cols = _complement(rows, cols, n)
@@ -157,7 +157,7 @@ def _pair_by_level(edges, label, rng):
     # The edge between two roots shares an end with all others of its number. In a pair, it would
     # keep the other edge from a swap
     kind = np.where(level[rows] + level[cols] > 0, kind, -1 - label[rows])
-    order = np.argsort(kind)
+    order = np.argsort(kind, kind="stable")  # else a seed gives another graph on another processor
     kind = kind[order]
     new = np.append(True, kind[1:] != kind[:-1])[: kind.size]
     place = np.arange(kind.size) - np.flatnonzero(new)[np.cumsum(new) - 1]

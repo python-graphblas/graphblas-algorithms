@@ -1,3 +1,5 @@
+from operator import index
+
 from graphblas import binary, select
 
 from graphblas_algorithms import algorithms
@@ -40,4 +42,4 @@ def _rounds(niter):
 
     With fewer than 100 rounds a graph with long paths can stay too much as it was.
     """
-    return max(100, 2 * niter) if niter > 0 else 0
+    return max(100, 2 * niter) if index(niter) > 0 else 0

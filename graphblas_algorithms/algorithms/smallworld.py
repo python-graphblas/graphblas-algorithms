@@ -16,14 +16,20 @@ def sigma(G, rounds=100, samples=10, *, seed=None):
     `average_shortest_path_length`, counting edges, for `L`. `Cr` and `Lr` are their means over
     `samples` random graphs from `rewire(G, rounds, connected=True)`.
 
-    The value grows with the number of nodes, so it does not compare graphs of different sizes.
+    A graph with long paths can have a high value too: a ring of 1,000 nodes, each linked to the
+    nearest four, has about 10, though its paths are 22 times as long as at random. So compare the
+    paths as well, with those of `rewire(G, connected=True)`.
+
+    The value grows with the number of nodes, so it does not compare graphs of different sizes. In a
+    sparse graph it is rough, as a random one has only a few triangles, however large it is: with
+    four neighbors for each of 1,000 nodes, it was from 80 to 159 for 30 seeds. More `samples` help.
 
     This is for small graphs, as it searches from every node of `G` and of each random graph.
 
     Parameters
     ----------
     G : Graph
-        A connected graph. Self-loops are ignored.
+        A connected graph. Weights and self-loops are ignored.
     rounds, samples : int
     seed : int or numpy.random.Generator, optional
         As for `numpy.random.default_rng`.
