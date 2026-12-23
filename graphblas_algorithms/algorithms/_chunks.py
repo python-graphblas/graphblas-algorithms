@@ -22,7 +22,7 @@ def split_by_cost(costs, most):
         done = totals[stop - 1]
 
 
-def normalize_chunksize(chunksize, itemsize=1, N=None):
+def normalize_chunksize(chunksize, itemsize, N):
     """How many of `N` items to take at a time, or None for all of them.
 
     `chunksize` is that number, the memory for them ("256 MiB") if each takes `itemsize` bytes, or
@@ -37,7 +37,7 @@ def normalize_chunksize(chunksize, itemsize=1, N=None):
         size = int(chunksize)
     else:
         raise TypeError(f"chunksize must be a number or a string; got {type(chunksize)}")
-    return size if size > 0 and (N is None or size < N) else None
+    return size if 0 < size < N else None
 
 
 def _parse_chunksize(chunksize, itemsize, N):
@@ -54,13 +54,7 @@ def _parse_chunksize(chunksize, itemsize, N):
             f"Bad chunksize: {chunksize!r}. Could not interpret {digits!r} as a number."
         ) from exc
     if unit in {"chunk", "chunks"}:
-        if number <= 1:
-            return 0
-        if N is None:
-            raise TypeError(
-                f"N argument is required to determine chunksize to split into {int(number)} chunks"
-            )
-        return ceil(N / number)
+        return ceil(N / number) if number > 1 else 0
     if not unit:
         return round(number)
     if not re.fullmatch("([kmgtpez]i?)?b", unit):
