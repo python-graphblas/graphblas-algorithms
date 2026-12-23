@@ -415,7 +415,9 @@ class Graph:
         _check_lists(self, source, target)
         weight = {} if values is None or self._weight is None else {"weight": self._weight}
         edges = self.from_edges(source, target, values, dup_op=dup_op, **weight)
-        return ga.compose(self, edges, name=self._A.name)
+        rv = ga.compose(self, edges)
+        rv._A.name = self._A.name
+        return rv
 
     def without_edges(self, source, target):
         """A new graph with the same nodes, and no edge between `source[k]` and `target[k]`.
