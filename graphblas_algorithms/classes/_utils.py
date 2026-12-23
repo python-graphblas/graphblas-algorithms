@@ -2,7 +2,7 @@ import sys
 from collections import defaultdict
 from collections.abc import ItemsView, Iterable, KeysView, Mapping, MutableSet, Set
 from contextlib import suppress
-from itertools import chain, count
+from itertools import chain, count, pairwise
 from numbers import Integral
 
 import numpy as np
@@ -986,13 +986,70 @@ def set_to_vector(self, nodes, *, ignore_extra=False):
     return Vector.from_coo(ids, True, size=len(self))
 
 
-def vector_to_dict(self, v, *, fill_value=None):
-    return self.vector_to_nodemap(v, fill_value=fill_value)._build()
+def vector_to_dict(self, v, *, mask=None, fill_value=None, values_are_keys=False):
+    """`v` as a dict by node, with `fill_value` at the nodes (of `mask`, if given) it lacks.
+
+    If the values are row numbers, `values_are_keys=True` gives the nodes of those rows.
+    """
+    _check_size(self, v)
+    if mask is not None:
+        if fill_value is not None:
+            v = v.dup()  # not into the caller's
+            v(mask, binary.first) << fill_value
+        fill_value = None
+    ids, values = v.to_coo()
+    if fill_value is None or len(ids) == len(self):
+        others = {}
+    else:
+        others = dict.fromkeys(self.id_to_key, fill_value)
+    return _by_node(others, ids, values, self.id_to_key, values_are_keys)
+
+
+def matrix_to_dicts(self, A, *, fill_value=None, values_are_keys=False):
+    """`A` as a dict of dicts by node, as `vector_to_dict` makes one of each row.
+
+    Without a `fill_value`, a node whose row is empty is left out. An entry takes about 60 bytes.
+    """
+    n = len(self)
+    if A.shape != (n, n):
+        raise ValueError(
+            f"The Matrix is {A.nrows} x {A.ncols}, and the graph has {n} nodes. If each row "
+            "answers for a source or a seed, `G.vector_to_dict(A[i, :])` has row `i`"
+        )
+    id_to_key = list(self)  # so that all rows have the same objects as keys, also for a range
+    others = {} if fill_value is None else dict.fromkeys(id_to_key, fill_value)
+    indptr, ids, values = A.to_csr()
+    return {
+        node: _by_node(others, ids[i:j], values[i:j], id_to_key, values_are_keys)
+        for node, (i, j) in zip(id_to_key, pairwise(indptr.tolist()), strict=True)
+        if i < j or fill_value is not None
+    }
 
 
 def vector_to_list(self, v):
     _check_size(self, v)
     return self.list_to_keys(v.to_coo(values=False, sort=True)[0].tolist())
+
+
+def _by_node(others, ids, values, id_to_key, values_are_keys):
+    """A copy of the dict `others` with `values` at the nodes of `ids`, which are in order."""
+    values = values.tolist()  # Python's numbers, as `json` refuses NumPy's
+    if values_are_keys:
+        values = [id_to_key[value] for value in values]
+    if len(ids) == len(id_to_key):
+        return dict(zip(id_to_key, values, strict=True))
+    rv = others.copy()
+    rv.update(zip(map(id_to_key.__getitem__, ids.tolist()), values, strict=True))
+    return rv
+
+
+def _check_size(self, v):
+    """Refuse what is not a Vector, or is one of another graph, whose labels are not these."""
+    if (kind := output_type(v)) is not Vector:
+        hint = ". Take one row of it, as in `S[i, :]`" if kind is Matrix else ""
+        raise TypeError(f"Expected a Vector; got {kind.__name__}{hint}")
+    if v.size != len(self):
+        raise ValueError(f"The Vector has size {v.size}, and the graph has {len(self)} nodes")
 
 
 def _node_dict(v, id_to_key, fill_value=None, values_are_keys=False):
@@ -1007,15 +1064,6 @@ def _node_dict(v, id_to_key, fill_value=None, values_are_keys=False):
     rv = dict.fromkeys(id_to_key, fill_value)
     rv.update(zip(keys, values, strict=True))
     return rv
-
-
-def _check_size(self, v):
-    """Refuse what is not a Vector, or is one of another graph, whose labels are not these."""
-    if (kind := output_type(v)) is not Vector:
-        hint = ". Take one row of it, as in `S[i, :]`" if kind is Matrix else ""
-        raise TypeError(f"Expected a Vector; got {kind.__name__}{hint}")
-    if v.size != len(self):
-        raise ValueError(f"The Vector has size {v.size}, and the graph has {len(self)} nodes")
 
 
 def vector_to_nodemap(self, v, *, mask=None, fill_value=None, values_are_keys=False):
