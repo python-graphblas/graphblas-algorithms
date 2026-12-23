@@ -503,11 +503,11 @@ new one and then let its variable refer to that, as in `graph = graph.with_edges
 read the old graph carry on. The new graph has to find degrees and the like again, so its first answers take
 longer.
 
-You can also change the values of `G.matrix` itself, such as all weights at once. Then call
-`G.clear_cache()`, or you get answers about the old values. Do this only while nothing else uses the graph:
-not another thread, and not a generator such as `ga.all_simple_paths` that you have yet to finish, which would
-go on with wrong paths and no error. A `ga.Graph` holds each edge twice, so change both entries. Never
-resize the matrix: the graph would have no names for the new rows.
+For other weights everywhere, `G.with_matrix(A)` makes a graph of a new matrix. You can also change the
+values of `G.matrix` itself. Then call `G.clear_cache()`, or you get answers about the old values. Do this only
+while nothing else uses the graph: not another thread, and not a generator such as `ga.all_simple_paths` that
+you have yet to finish, which would go on with wrong paths and no error. A `ga.Graph` holds each edge twice, so
+change both entries. Never resize the matrix: the graph would have no names for the new rows.
 
 ## Keeping a graph
 
