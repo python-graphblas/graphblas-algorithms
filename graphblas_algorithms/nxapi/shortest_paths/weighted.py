@@ -1,5 +1,8 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.shortest_paths.weighted import without_nan_and_inf
+from graphblas_algorithms.algorithms.shortest_paths.weighted import (
+    length_and_path,
+    without_nan_and_inf,
+)
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import all_pairs_lengths, not_one_pair, should_run
@@ -72,7 +75,7 @@ def multi_source_dijkstra(G, sources, target=None, cutoff=None, weight="weight")
             lengths, paths = algorithms.lengths_and_paths(G, sources, cutoff=cutoff)
             return G.vector_to_nodemap(lengths), paths
         if target in G:
-            return algorithms.length_and_path(G, sources, target, cutoff=cutoff)
+            return length_and_path(G, sources, target, cutoff=cutoff)
     except algorithms.exceptions.NoPath as e:
         raise NetworkXNoPath(f"No path to {target}.") from e
     except algorithms.exceptions.Unbounded as e:
@@ -109,7 +112,7 @@ def bidirectional_dijkstra(G, source, target, weight="weight"):
     if source == target:
         return 0, [source]
     try:
-        return algorithms.length_and_path(G, [source], target)
+        return length_and_path(G, [source], target)
     except algorithms.exceptions.NoPath as e:
         raise NetworkXNoPath(f"No path between {source} and {target}.") from e
     except algorithms.exceptions.Unbounded as e:
@@ -205,7 +208,7 @@ def single_source_bellman_ford(G, source, target=None, weight="weight"):
             # NetworkX walks before it looks for the target: a negative cycle on the walk wins.
             algorithms.distance_from(G, [source])
             raise NetworkXNoPath(f"Target {target} cannot be reached from given sources")
-        return algorithms.length_and_path(G, [source], target)
+        return length_and_path(G, [source], target)
     except algorithms.exceptions.Unbounded as e:
         raise NetworkXUnbounded(*e.args) from e
     except algorithms.exceptions.NoPath as e:
@@ -276,7 +279,7 @@ def bellman_ford_path_length(G, source, target, weight="weight"):
     except algorithms.exceptions.Unbounded as e:
         raise NetworkXUnbounded(*e.args) from e
     except algorithms.exceptions.NoPath as e:
-        raise NetworkXNoPath(*e.args) from e
+        raise NetworkXNoPath(f"node {target} not reachable from {source}") from e
 
 
 def negative_edge_cycle(G, weight="weight", heuristic=True):

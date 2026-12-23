@@ -157,6 +157,7 @@ class Graph:
         self.graph = self.graph_attr_dict_factory()  # dictionary for graph attributes
 
         # Graphblas-specific properties
+        A.wait()  # see `_finish`
         self._A = A
         self._weight = weight
         self._key_to_id = _utils.Labels(key_to_id) if type(key_to_id) is dict else key_to_id
@@ -191,6 +192,7 @@ class Graph:
         # labels out of row order.
         self.__dict__.update({"_weight": "weight", "_node_attrs": {}} | state)
         self._A, self._weight = _utils.edge_values(self._A, self._weight)
+        self._A.wait()  # see `_finish`
         self._key_to_id, _ = _utils.label_rows(self._A.nrows, self._key_to_id, None)
 
     def __str__(self):
@@ -200,6 +202,7 @@ class Graph:
 
     def clear_cache(self):
         """Forget what was computed from `G.matrix`, as after changing its entries."""
+        self._A.wait()  # see `_finish`
         self._cache = {}
 
     from_networkx = classmethod(_utils.from_networkx)
