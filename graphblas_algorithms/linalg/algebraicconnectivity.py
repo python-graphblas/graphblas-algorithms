@@ -59,8 +59,8 @@ def fiedler_vector(G, *, weighted=True, normalized=False, tol=1e-4, max_iter=10_
         How exact the vector must be, relative to the eigenvalue. The default is enough to cut or
         order a graph.
     max_iter : int
-        The most products with the graph's matrix to take. One may be by 128 vectors at once, so
-        this does not bound the time.
+        The most products with the graph's matrix to take. It does not bound the time, as
+        `spectral_embedding` says.
     seed : int, numpy.random.Generator or None
 
     Returns

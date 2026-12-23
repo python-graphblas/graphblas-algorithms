@@ -170,8 +170,10 @@ def spectral_embedding(G, k, *, weighted=True, tol=1e-4, max_iter=10_000, seed=N
         How exact a vector must be: the error in its equation (see Notes), relative to its value.
         What rounding leaves is allowed: 1e-14, and more if a node has thousands of edges.
     max_iter : int
-        The most products with the graph's matrix to take. One may be by 128 vectors at once, so
-        this does not bound the time.
+        The most products with the graph's matrix to take. It does not bound the time: one product
+        may be by 128 vectors at once, and to solve equations instead takes up to 10,000 steps of
+        its own. So a large and hard graph can take minutes before this raises. A larger `tol`
+        often answers sooner.
     seed : int, numpy.random.Generator or None
 
     Returns
