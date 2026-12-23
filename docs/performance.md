@@ -83,6 +83,13 @@ them once at the start, or pass `backend=`.
 
 If you run several processes at once, limit each one. Otherwise they compete for the same cores.
 
+On macOS, conda-forge's OpenBLAS 0.3.31 to 0.3.33 gives wrong numbers, without an error, when several
+Python threads call `np.linalg.inv` or `np.linalg.solve` at once. `ga.all_pairs_effective_resistance` and
+`nx.resistance_distance` do so, and other dense algebra that runs beside them can go wrong too.
+`conda list openblas` shows your version; 0.3.34 is right. If you cannot upgrade, set `OMP_NUM_THREADS=1`
+before Python starts (`OPENBLAS_NUM_THREADS=1` does not help), then raise `gb.ss.config["nthreads"]` for
+GraphBLAS.
+
 ## The JIT
 
 SuiteSparse ships with fast kernels for common operations and data types. For the rest it can
