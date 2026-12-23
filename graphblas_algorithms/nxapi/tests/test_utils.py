@@ -8,46 +8,41 @@ from graphblas_algorithms.algorithms._chunks import normalize_chunksize
 from graphblas_algorithms.interface import Dispatcher
 from graphblas_algorithms.nxapi._utils import nbunch_keys
 
-
-def test_normalize_chunksize():
-    assert normalize_chunksize(None) is None
-    assert normalize_chunksize("all") is None
-    assert normalize_chunksize("") is None
-    assert normalize_chunksize(-1) is None
-    assert normalize_chunksize("-1") is None
-    assert normalize_chunksize(10, N=10) is None
-    assert normalize_chunksize("1 MB", N=100) is None
-    assert normalize_chunksize("1 chunk") is None
-    assert normalize_chunksize("2 chunks", N=20) == 10
-    assert normalize_chunksize(10) == 10
-    assert normalize_chunksize(10.0) == 10
-    assert normalize_chunksize("10") == 10
-    assert normalize_chunksize("10.0") == 10
-    assert normalize_chunksize("1_0 B") == 10
-    assert normalize_chunksize("1e1") == 10
-    assert normalize_chunksize("1e-2 kb") == 10
-    assert normalize_chunksize("Mb") == 1000**2
-    assert normalize_chunksize(" mb") == 1000**2
-    assert normalize_chunksize("gib") == 1024**3
-    with pytest.raises(TypeError, match="chunksize must be"):
-        normalize_chunksize(object())
-    with pytest.raises(ValueError, match="as a bytes"):
-        normalize_chunksize("10 badbytes")
-    with pytest.raises(ValueError, match="as a number"):
-        normalize_chunksize("1bad0 TB")
-    with pytest.raises(TypeError, match="N argument is required"):
-        normalize_chunksize("10 chunks")
+MANY = 10**12
 
 
-def test_a_graph_with_no_nodes_has_nothing_to_chunk():
-    """An item size of zero (`len(G) * itemsize` for no nodes) or no items: one chunk."""
-    assert normalize_chunksize("256 MiB", 0, 0) is None
-    assert normalize_chunksize("1 MiB", itemsize=0) is None
-    assert normalize_chunksize("1 b", itemsize=0) is None
-    assert normalize_chunksize("2 chunks", itemsize=0, N=0) is None
-    assert normalize_chunksize(10, itemsize=0, N=0) is None
-    # A real item size still splits.
-    assert normalize_chunksize("1 kb", itemsize=100, N=1000) == 10
+@pytest.mark.parametrize(
+    ("chunksize", "itemsize", "N", "expected"),
+    [
+        *((everything, 1, MANY, None) for everything in [None, "all", "", -1, "-1", "1 chunk"]),
+        *((ten, 1, MANY, 10) for ten in [10, 10.0, "10", "10.", "10.0", "1_0 B", "1e1", "1e-2 kb"]),
+        *((mega, 1, MANY, 1000**2) for mega in ["Mb", " mb"]),
+        ("gib", 1, MANY, 1024**3),
+        (10, 1, 10, None),
+        ("1 MB", 1, 100, None),
+        ("2 chunks", 1, 20, 10),
+        ("3 chunks", 1, 20, 7),  # not 6, which makes four
+        ("1 kb", 100, 1000, 10),
+        ("1 b", 100, 1000, 1),  # one at a time if there is less memory than one takes, not all
+        # A graph with no nodes, where a row takes no memory
+        *((chunksize, 0, 0, None) for chunksize in ["256 MiB", "1 b", "2 chunks", 10]),
+    ],
+)
+def test_normalize_chunksize(chunksize, itemsize, N, expected):
+    assert normalize_chunksize(chunksize, itemsize, N) == expected
+
+
+@pytest.mark.parametrize(
+    ("chunksize", "error", "message"),
+    [
+        (object(), TypeError, "chunksize must be"),
+        ("10 badbytes", ValueError, "as a bytes"),
+        ("1bad0 TB", ValueError, "as a number"),
+    ],
+)
+def test_a_chunksize_that_means_nothing(chunksize, error, message):
+    with pytest.raises(error, match=message):
+        normalize_chunksize(chunksize, 1, MANY)
 
 
 CHUNKED = [
