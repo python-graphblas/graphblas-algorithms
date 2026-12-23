@@ -181,7 +181,7 @@ def personalized_pagerank(G, seeds, alpha=0.85, *, max_iter=100, tol=1e-6):
     ----------
     G : Graph, DiGraph or Matrix
         As for `pagerank`.
-    seeds : list of nodes, or Matrix
+    seeds : list of labels, or Matrix
         A Matrix has a row for each set of seeds and a column for each node of `G`. Its values
         weigh the seeds in a row; they must not be negative, and need not sum to 1.
     alpha : float
@@ -279,7 +279,7 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-5, *, alpha=0.85):
     ----------
     G : Graph, DiGraph or Matrix
         As for `pagerank`, with no weight that is negative or not finite.
-    seeds : list of nodes, or Matrix
+    seeds : list of labels, or Matrix
         As for `personalized_pagerank`.
     epsilon : float
         A node passes its rank on until less than `epsilon` for each of its out-edges is left. A
@@ -376,8 +376,8 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     Parameters
     ----------
     G : Graph, DiGraph or Matrix
-    nodes : list, optional
-        The labels of the nodes to take, in the order of the rows. Edges to other nodes are left
+    nodes : list of labels or Vector, optional
+        The nodes to take, in the order of the rows. Edges to other nodes are left
         out. By default it is all nodes, in row order.
     alpha : float
     personalization : Vector, optional

@@ -10,8 +10,8 @@ __all__ = ["edge_bfs"]
 def edge_bfs(G, sources=None, *, direction="out"):
     """`(tails, heads, forward)`: each edge a breadth-first search crosses, once.
 
-    `sources` is a list of nodes, or None for all of them. `direction` is how a directed graph's
-    edges are followed: "out", "in" or "both" ways. The first two arrays hold row numbers;
+    `sources` is a list of labels or a Vector, by default all nodes. `direction` is how a directed
+    graph's edges are followed: "out", "in" or "both" ways. The first two arrays hold row numbers;
     `G.list_to_keys(tails)` gives the labels. The last says whether the edge was crossed from tail
     to head. Edges are in the order the search reaches the end it crosses them from, and there by
     the other end.

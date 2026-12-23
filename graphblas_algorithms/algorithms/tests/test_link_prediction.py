@@ -3,7 +3,7 @@ from functools import partial
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Matrix
+from graphblas import Matrix, Vector
 
 from graphblas_algorithms import Graph
 from graphblas_algorithms.algorithms import link_prediction
@@ -76,12 +76,22 @@ def test_pairs_are_given_by_label(func, labels):
     named = [[labels[i] for i in ids] for ids in (u, v)]
     np.testing.assert_array_equal(func(H, *named), expected)
     np.testing.assert_array_equal(func(H, *map(H.list_to_keys, (u, v))), expected)
+    rows = Vector.from_coo([1, 3], True, size=6)
+    np.testing.assert_array_equal(func(H, labels[0], rows), func(G, 0, [1, 3]))
     for i, j, score in zip(*named, expected.tolist(), strict=True):
         assert func(H, i, j) == score
         assert func(H, i, [j]).tolist() == func(H, [i], j).tolist() == [score]
     for pair in [("absent", [labels[0]]), ([labels[0]], ["absent"])]:
         with pytest.raises(KeyError, match="'absent' is not a node of the graph"):
             func(H, *pair)
+
+
+def test_pairs_in_a_table():
+    pd = pytest.importorskip("pandas")
+    G = Graph(_graph().matrix, id_to_key="abcdef")
+    df = pd.DataFrame({"u": ["a", "b"], "v": ["c", "d"]}, index=[7, 3])
+    expected = link_prediction.jaccard_coefficient(G, ["a", "b"], ["c", "d"])
+    assert link_prediction.jaccard_coefficient(G, df["u"], df["v"]).tolist() == expected.tolist()
 
 
 def test_no_pairs():

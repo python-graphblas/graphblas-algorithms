@@ -87,6 +87,18 @@ def test_an_array_of_labels():
         Graph(A).list_to_ids(np.array([[0, 1], [1, 2]]))  # two arrays are not two labels
 
 
+def test_a_vector_is_a_set_of_nodes_by_row():
+    G = Graph(Matrix(float, 3, 3), id_to_key=[2, 0, 1])
+    for v in [Vector.from_coo([1, 2], 0, size=3), Vector.from_dense([False, True, True])]:
+        assert G.list_to_ids(v).tolist() == [1, 2]
+        assert list(G.subgraph(v)) == [0, 1]
+        for method in (G.set_to_vector, G.list_to_vector):
+            assert method(v).to_dict() == {1: True, 2: True}
+        assert G.set_to_vector(v, ignore_extra=True).to_dict() == {1: True, 2: True}
+    with pytest.raises(ValueError, match="The Vector has size 2, but the graph has 3 nodes"):
+        G.subgraph(Vector(bool, 2))
+
+
 @each_class
 def test_disjoint_union_numbers_the_nodes_and_keeps_their_attributes(cls):
     G = cls.from_edges(["a", "b"], ["b", "c"])

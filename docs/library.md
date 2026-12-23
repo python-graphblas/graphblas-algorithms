@@ -176,6 +176,18 @@ The graph translates it, and translates names into a vector for an algorithm tha
 {0: 1.0, 3: 3.0}
 ```
 
+Wherever a list of nodes goes, so does a set of them in a `Vector`, as `ga.descendants`, `ga.isolates`
+and others return it. It has an entry for each node in the set; in a `bool` vector, `False` is for a node
+that is not:
+
+```pycon
+>>> reached = ga.descendants(G, "ann")
+>>> reached.to_dict()
+{1: True, 2: True}
+>>> list(G.subgraph(reached))
+['bob', 'cat']
+```
+
 `G.list_to_ids` gives the rows of some names, to look them up in `G.matrix` or in a result that is a
 `Matrix`, and `list(G)[i]` is the name of row `i`:
 

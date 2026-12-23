@@ -36,7 +36,7 @@ def node_connected_component(G, node):
 
 
 def connected_components(G):
-    """Yield the node sets of `G`'s components, by smallest node id."""
+    """Yield `G`'s components as sets of labels, by smallest row number."""
     G = as_undirected_graph(G)
     yield from _labels.node_sets(G, _labels.component_labels(G._A))
 

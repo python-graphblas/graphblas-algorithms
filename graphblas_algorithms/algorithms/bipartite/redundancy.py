@@ -21,9 +21,10 @@ def _count_pairs(ids, rows, cols, nodes):
 def node_redundancy(G, nodes=None):
     """The share of the pairs of neighbors of each node that another node is joined to as well.
 
-    A node with fewer than two neighbors has no value. `nodes` lists the labels of the nodes to look
-    at, by default all; the others have no value either. Self-loops are ignored. In a directed graph
-    the neighbors of a node are its successors, and the other node has to be a successor of both.
+    A node with fewer than two neighbors has no value. `nodes`, a list of labels or a Vector, says
+    which nodes to look at, by default all; the others have no value either. Self-loops are ignored.
+    In a directed graph the neighbors of a node are its successors, and the other node has to be a
+    successor of both.
     """
     G = as_graph(G)
     n = len(G)

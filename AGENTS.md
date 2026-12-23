@@ -108,9 +108,10 @@ in a new one that `algorithms/__init__.py` star-imports. `component_labels` is a
   directed graph. If only undirected graphs have an answer, use `as_undirected_graph`. Where complex
   weights have no meaning, call `check_real`. Give a Vector or Matrix argument to `check_argument`,
   which says what is wrong with its type or size.
-- Arguments that name nodes take labels: `G.list_to_ids(nodes)` gives their rows. A value per node is a
-  Vector. A set of nodes is a Vector too: pass it through `as_set(G, S)` from `_helpers.py`, so that
-  `False` in a BOOL Vector means not in the set.
+- Arguments that name nodes take labels, or a set of nodes as a Vector: `G.list_to_ids(nodes)` gives the
+  rows for both, so read the argument in no other way. A value per node is a Vector. Pass an argument
+  that must be a set, such as `S`, through `as_set` from `_helpers.py`, so that `False` in a BOOL Vector
+  means not in the set.
 - Values come back in row order, without labels: a Vector with a value per node, a Matrix with a value
   per edge or a row per question, a Python number, or a `NamedTuple` of these. A set of edges is a Matrix
   with those entries. A new graph is a `Graph` or `DiGraph`, which keeps the labels. Nodes in an

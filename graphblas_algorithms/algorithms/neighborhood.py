@@ -49,7 +49,7 @@ def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
         Keep the `top_k` most similar nodes of each node, or all if there are fewer; of equals,
         those of smallest row number. By default every similar pair is kept, which can be nearly
         every pair where some node is a neighbor of most.
-    nodes : list of nodes, optional
+    nodes : list of labels or Vector, optional
         Compare only these with every node, which is much faster if they are few. By default all.
 
     Returns
@@ -104,7 +104,7 @@ def project(G, nodes, method=None):
     ----------
     G : Graph, DiGraph or Matrix
         Usually bipartite, such as users and the items they chose, though it need not be.
-    nodes : iterable of nodes
+    nodes : list of labels or Vector
         The nodes to keep, usually one side of `G`.
     method : {"shared", "jaccard", "overlap", "collaboration"}, optional
         What the weight of an edge is, as in `node_similarity`. By default the edges have none.

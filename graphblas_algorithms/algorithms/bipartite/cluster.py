@@ -119,9 +119,9 @@ def latapy_clustering(G, nodes=None, *, mode="dot"):
 
     The mean over the nodes two steps away: the number of neighbors in common over the number in
     the union ("dot"), or over the smaller ("min") or larger ("max") of the two degrees. It is 0 if
-    there are no such nodes. `nodes` lists the labels of the nodes to look at, by default all; the
-    others have no value. In a directed graph the neighbors are the successors, and "min" raises
-    ZeroDivisionError if a node two steps away has none.
+    there are no such nodes. `nodes`, a list of labels or a Vector, says which nodes to look at, by
+    default all; the others have no value. In a directed graph the neighbors are the successors, and
+    "min" raises ZeroDivisionError if a node two steps away has none.
     """
     G = as_graph(G)
     if not is_bipartite(G):

@@ -268,9 +268,9 @@ def single_square_clustering(G, node):
 def square_clustering(G, nodes=None):
     """The share of the possible squares at each node that exist; no entry where that is 0.
 
-    `nodes` lists the labels of the nodes to look at, by default all. In a directed graph the
-    neighbors of a node are its successors, and the corner opposite a node has to be one or two
-    steps from it.
+    `nodes`, a list of labels or a Vector, says which nodes to look at, by default all. In a
+    directed graph the neighbors of a node are its successors, and the corner opposite a node has to
+    be one or two steps from it.
     """
     G = as_graph(G)
     return square_clustering_of(G, G.list_to_ids(nodes))

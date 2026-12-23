@@ -20,9 +20,9 @@ __all__ = [
 def group_degree_centrality(G, S):
     """The nodes outside the group `S` that a member has an edge to, over `len(G) - len(S)`.
 
-    On a directed graph, the edges out of the group. `S` is a list of node keys, or a Vector with an
-    entry for each member. A key listed twice counts once as a member and twice in the denominator,
-    as NetworkX counts it.
+    On a directed graph, the edges out of the group. `S` is a list of labels, or a Vector with an
+    entry for each member. A label listed twice counts once as a member and twice in the
+    denominator, as NetworkX counts it.
     """
     return _group_degree(G, S, inward=False)
 
@@ -38,7 +38,7 @@ def group_out_degree_centrality(G, S):
 
 
 def _keys(G, S):
-    """The group `S` as a list of node keys, if it is a Vector."""
+    """The group `S` as a list of labels, if it is a Vector."""
     return G.list_to_keys(as_set(G, S).to_coo(values=False)[0]) if output_type(S) is Vector else S
 
 
