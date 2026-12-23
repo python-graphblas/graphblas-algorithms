@@ -4,56 +4,21 @@ import pytest
 
 import graphblas_algorithms as ga
 from graphblas_algorithms import Graph
-from graphblas_algorithms.algorithms import cluster
 
 
-def test_triangles_full():
-    # Including self-edges!
-    G = gb.Matrix(bool, 5, 5)
-    G[:, :] = True
-    G2 = gb.select.offdiag(G).new()
-    G = Graph(G)
-    G2 = Graph(G2)
-    result = cluster.triangles(G)
-    expected = gb.Vector(int, 5)
-    expected[:] = 6
-    assert result.isequal(expected)
-    result = cluster.triangles(G2)
-    assert result.isequal(expected)
-    mask = gb.Vector(bool, 5)
-    mask[0] = True
-    mask[3] = True
-    result = cluster.triangles(G, mask=mask.S)
-    expected = gb.Vector(int, 5)
-    expected[0] = 6
-    expected[3] = 6
-    assert result.isequal(expected)
-    result = cluster.triangles(G2, mask=mask.S)
-    assert result.isequal(expected)
-    assert cluster.single_triangle(G, 1) == 6
-    assert cluster.single_triangle(G, 0) == 6
-    assert cluster.single_triangle(G2, 0) == 6
-    assert cluster.total_triangles(G2) == 10
-    assert cluster.total_triangles(G) == 10
-    assert cluster.transitivity(G) == 1.0
-    assert cluster.transitivity(G2) == 1.0
-    result = cluster.clustering(G)
-    expected = gb.Vector(float, 5)
-    expected[:] = 1
-    assert result.isequal(expected)
-    result = cluster.clustering(G2)
-    assert result.isequal(expected)
-    assert cluster.single_clustering(G, 0) == 1
-    assert cluster.single_clustering(G2, 0) == 1
-    expected(mask.S, replace=True) << 1
-    result = cluster.clustering(G, mask=mask.S)
-    assert result.isequal(expected)
-    result = cluster.clustering(G2, mask=mask.S)
-    assert result.isequal(expected)
-    assert cluster.average_clustering(G) == 1
-    assert cluster.average_clustering(G2) == 1
-    assert cluster.average_clustering(G, mask=mask.S) == 1
-    assert cluster.average_clustering(G2, mask=mask.S) == 1
+@pytest.mark.parametrize("has_self_loops", [False, True])
+def test_a_complete_graph(has_self_loops):
+    A = gb.Matrix.from_scalar(True, 5, 5)
+    G = Graph(A if has_self_loops else gb.select.offdiag(A).new())
+    mask = gb.Vector.from_coo([0, 3], True, size=5)
+    assert ga.triangles(G).isequal(gb.Vector.from_scalar(6, 5))
+    assert ga.triangles(G, mask=mask.S).isequal(gb.Vector.from_coo([0, 3], 6, size=5))
+    assert ga.clustering(G, mask=mask.S).isequal(gb.Vector.from_coo([0, 3], 1.0, size=5))
+    assert ga.single_triangle(G, 1) == 6
+    assert ga.total_triangles(G) == 10
+    assert ga.single_clustering(G, 0) == ga.average_clustering(G) == ga.transitivity(G) == 1
+    counts = gb.Matrix.from_coo(range(5), [3] * 5, 4, ncols=4)
+    assert ga.generalized_degree(G).isequal(counts)
 
 
 @pytest.mark.parametrize("directed", [False, True])
@@ -63,8 +28,8 @@ def test_one_name_takes_both_kinds_of_graph(directed, weight):
     for u, v in G.edges:
         G[u][v]["weight"] = 1 + (3 * u + v) % 5
     G.add_edge(0, 0, weight=9)
-    H = (ga.DiGraph if directed else ga.Graph).from_networkx(G, weight=weight)
-    weighted = weight is not None
+    H = (ga.DiGraph if directed else ga.Graph).from_networkx(G)
+    weighted = weight is not None  # else the weights that `H` has are not read
     expected = nx.clustering(G, weight=weight)
     mask = gb.Vector.from_coo([1, 2, 5], True, size=12)
 

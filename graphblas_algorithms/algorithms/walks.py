@@ -1,4 +1,4 @@
-from graphblas import Vector, monoid, unary
+from graphblas import Vector, monoid
 from graphblas.semiring import plus_first
 
 from ._helpers import as_graph
@@ -15,19 +15,18 @@ def number_of_walks(G, length):
     OverflowError if a count would reach 2**63.
     """
     G = as_graph(G)
+    if length < 0:
+        raise ValueError(f"length must not be negative; got {length}")
     A = G.get_property("A")
     X = Vector.from_scalar(1, A.nrows, dtype=int).diag(name="number_of_walks")
-    if length == 0 or A.nvals == 0:
-        return X if length == 0 else X.dup(clear=True)
-    most_in = unary.one[int](A).reduce_columnwise(monoid.plus).new().reduce(monoid.max).get()
-    step = plus_first[int]
+    most_in = G.get_property("column_degrees+").reduce(monoid.max).get(0)
     for _ in range(length):
         if X.reduce_scalar(monoid.max).get(0) * most_in >= 2**63:
             # The bound is loose, so see how large the counts get, to within rounding.
             largest = plus_first[float](X @ A).new().reduce_scalar(monoid.max).get(0)
             if largest >= 2**63 * (1 - 1e-9):
                 raise OverflowError(f"the number of walks of {length} edges can reach 2**63")
-        X << step(X @ A)
+        X << plus_first[int](X @ A)
         if X.nvals == 0:
             break
     return X
