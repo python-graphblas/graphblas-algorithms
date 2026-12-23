@@ -51,8 +51,10 @@
   }
 }
 
-/* The copy button takes the code of a Python session, without its prompts and output. */
-[data-md-copying] :is(.gp, .go, .gt, .gr) {
+/* The copy button takes the code of a Python session, without the prompts and the lines of output
+   and errors. */
+[data-md-copying] .gp,
+[data-md-copying] > span:has(> :is(.go, .gt, .gr)) {
   display: none;
 }
 
