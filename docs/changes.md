@@ -109,7 +109,7 @@ These are gone or have another name:
 | `ga.MultiGraph`, `ga.MultiDiGraph`                                                                                 | Gone. They kept one edge between two nodes, so they were not multigraphs |
 | `nbunch`, `nbunch1`, `nbunch2` and `partition`, given by name                                                      | `S` and `T`                                                              |
 | `n=` in `ga.ego_graph`, `ga.is_isolate` and `ga.node_connected_component`, `idx=` in `ga.single_square_clustering` | `node=`                                                                  |
-| `undirected=True` in `ga.ego_graph`                                                                                | `direction="both"`                                                       |
+| `undirected=True` in `ga.ego_graph`                                                                                | `direction="both"`. By weight, the lighter of two edges counts           |
 | `is_weighted=`, in any function                                                                                    | `weighted=`                                                              |
 | `nodelist=` in the functions that make a matrix, such as `ga.laplacian_matrix`                                     | `nodes=`                                                                 |
 | `node_ids=` in `ga.square_clustering`                                                                              | `nodes=`                                                                 |
