@@ -6,6 +6,7 @@ from numbers import Integral
 
 import numpy as np
 from graphblas import Matrix, Scalar, Vector, binary, dtypes, monoid, select, unary
+from graphblas.core.utils import output_type
 
 from ._properties import ALIASES, compute_property
 
@@ -686,12 +687,22 @@ def list_to_mask(self, nodes, *, size=None, name="mask"):
 
 
 def list_to_ids(self, nodes):
-    """The row number of each of `nodes`, which are labels."""
+    """The row number of each of `nodes`: a list of labels, or a Vector.
+
+    A Vector stands for the nodes that it has an entry for, but False means not in the set. This is
+    how algorithms return sets.
+    """
     return None if nodes is None else ids_of(self._key_to_id, nodes)
 
 
 def ids_of(key_to_id, nodes):
     """The id of each of `nodes`, or an error that says what to do if `nodes` is a node itself."""
+    if output_type(nodes) is Vector:
+        if nodes.size != (n := len(key_to_id)):
+            raise ValueError(f"The Vector has size {nodes.size}, but the graph has {n} nodes")
+        if nodes.dtype == dtypes.BOOL:
+            nodes = select.valuene(nodes, False).new()
+        return nodes.to_coo(values=False)[0]
     if not isinstance(nodes, Iterable):
         hint = f". For one node, give [{nodes!r}]" if _has_label(key_to_id, nodes) else ""
         raise TypeError(f"Expected a list of nodes; got {nodes!r}{hint}")
@@ -738,7 +749,7 @@ def set_to_vector(self, nodes, dtype=bool, *, ignore_extra=False, size=None, nam
     if size is None:
         size = len(self)
     ids = None
-    if ignore_extra:
+    if ignore_extra and output_type(nodes) is not Vector:
         if not isinstance(nodes, set):
             nodes = set(nodes)
         if isinstance(self._key_to_id, IdLabels):

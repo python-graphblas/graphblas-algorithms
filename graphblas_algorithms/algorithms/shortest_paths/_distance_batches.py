@@ -1,4 +1,5 @@
 from .._bfs import walk
+from .._helpers import as_labels
 from ..components._labels import largest_piece
 from ..exceptions import PointlessConcept
 from .weighted import bellman_ford_path_lengths, without_nan
@@ -21,8 +22,7 @@ def distance_batches(G, sources=None, *, dtype=None):
     entry, and a source's length to itself is a stored 0. `dtype` is the lengths' dtype, as
     `bellman_ford_path_lengths` takes it.
     """
-    if sources is None:
-        sources = list(G)
+    sources = list(G) if sources is None else as_labels(G, sources)
     size = _batch_size(len(G))
     if size < len(sources):  # finding the components takes longer than a search or two
         size = _batch_size(largest_piece(G))

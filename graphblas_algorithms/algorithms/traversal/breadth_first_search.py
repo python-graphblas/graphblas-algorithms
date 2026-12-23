@@ -7,7 +7,7 @@ from graphblas import Matrix, Vector, select
 from graphblas_algorithms.classes.digraph import DiGraph
 
 from .._bfs import by_level, walk
-from .._helpers import as_graph
+from .._helpers import as_graph, as_labels
 
 __all__ = [
     "bfs",
@@ -219,7 +219,7 @@ def bfs_layers(G, sources):
     G = as_graph(G)
     if sources in G:
         sources = [sources]
-    layer = list(set(sources))
+    layer = list(set(as_labels(G, sources)))
     ids = G.list_to_ids(layer)
     if not layer:
         return

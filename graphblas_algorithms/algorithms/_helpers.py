@@ -214,6 +214,13 @@ def check_size(G, x, name):
         raise ValueError(f"`{name}` has {what} {n}, but the graph has {len(G)} nodes")
 
 
+def as_labels(G, nodes):
+    """`nodes` as a list of labels, for what needs its length or a part of it."""
+    if nodes is None or isinstance(nodes, list):
+        return nodes
+    return G.list_to_keys(G.list_to_ids(nodes))
+
+
 def as_set(G, S, name="S"):
     """`S`, a Vector or None, with an entry for each node of the set that it stands for.
 

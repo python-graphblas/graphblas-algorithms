@@ -2,7 +2,8 @@ from copy import deepcopy
 
 import graphblas as gb
 import numpy as np
-from graphblas import Matrix, monoid, select
+from graphblas import Matrix, Vector, monoid, select
+from graphblas.core.utils import output_type
 
 import graphblas_algorithms as ga
 
@@ -303,10 +304,12 @@ class Graph:
     def subgraph(self, nodes):
         """A new graph of the given nodes and the edges between them; NetworkX returns a view.
 
-        `nodes` may be a single node, and those not in the graph are ignored.
+        `nodes` may be a single node or a Vector, and those not in the graph are ignored.
         """
         if nodes is None:
             nodes = self
+        elif output_type(nodes) is Vector:
+            nodes = self.list_to_keys(self.list_to_ids(nodes))
         elif nodes in self:
             nodes = [nodes]
         try:

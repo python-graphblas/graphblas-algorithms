@@ -42,7 +42,7 @@ def _paths_of_one(G, node, cutoff, direction):
     return paths_in_trees(G.keys_by_id(), nodes, parents, toward=direction == "in")
 
 
-def single_source_shortest_path(G, source, cutoff=None):
+def single_source_shortest_path(G, source, *, cutoff=None):
     """A shortest path from `source` to each node it reaches: a dict of lists of nodes.
 
     The nodes are in order of distance. `cutoff` is the most edges a path may have.
@@ -51,14 +51,14 @@ def single_source_shortest_path(G, source, cutoff=None):
     return _paths_of_one(G, source, cutoff, "out")
 
 
-def single_target_shortest_path(G, target, cutoff=None):
+def single_target_shortest_path(G, target, *, cutoff=None):
     """A shortest path to `target` from each node that reaches it: a dict of lists of nodes."""
     G = as_graph(G)
     return _paths_of_one(G, target, cutoff, "in")
 
 
-def all_pairs_shortest_path(G, cutoff=None):
-    """Yield `(node, single_source_shortest_path(G, node, cutoff))` for each node.
+def all_pairs_shortest_path(G, *, cutoff=None):
+    """Yield `(node, single_source_shortest_path(G, node, cutoff=cutoff))` for each node.
 
     The searches run many at a time, which is faster than one by one.
     """
@@ -124,7 +124,7 @@ def follow(parent_of, node):
     return ids
 
 
-def predecessor(G, source, cutoff=None):
+def predecessor(G, source, *, cutoff=None):
     """`(predecessors, level)`, dicts by node in order of distance from `source`.
 
     The predecessors of a node are all the nodes before it on a shortest path from `source`,

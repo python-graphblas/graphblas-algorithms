@@ -5,7 +5,7 @@ import numpy as np
 from graphblas import Vector, binary, monoid, select, unary
 from graphblas.semiring import plus_first
 
-from .._helpers import as_graph, check_real
+from .._helpers import as_graph, as_labels, check_real
 from ..shortest_paths._distance_batches import distance_batches, reverse
 from ..shortest_paths._hop_counts import equal_weight, hop_counts
 
@@ -26,6 +26,7 @@ def harmonic_centrality(G, nodes=None, sources=None):
     """
     G = as_graph(G)
     n = len(G)
+    nodes, sources = as_labels(G, nodes), as_labels(G, sources)
     result = Vector(float, n, name="harmonic_centrality")
     # Lengths in floats, as the answer is: integer ones could pass 2**63.
     if nodes is not None and len(nodes) < (n if sources is None else len(sources)):

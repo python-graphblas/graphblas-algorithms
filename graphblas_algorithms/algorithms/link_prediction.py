@@ -44,8 +44,12 @@ def _of_pairs(score):
 
 
 def _rows(G, nodes):
-    # A tuple is one label, as in `nx.grid_2d_graph`
-    return G.list_to_ids(nodes) if isinstance(nodes, list | np.ndarray) else G._key_to_id[nodes]
+    if not isinstance(nodes, Vector):
+        try:
+            return G._key_to_id[nodes]  # one label, which a tuple is too, as in `nx.grid_2d_graph`
+        except TypeError:  # unhashable, so a list, an array or a column of a table
+            pass
+    return G.list_to_ids(nodes)
 
 
 def _row_sizes(G):

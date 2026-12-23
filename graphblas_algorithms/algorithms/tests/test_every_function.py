@@ -145,11 +145,44 @@ def outcome(name, G, *messages):
 
 
 def test_options_are_spelled_one_way():
+    by_name = {"cutoff", "mask", "max_iter", "nstart", "seed", "tol", "weighted"}
     for name in FUNCTIONS:
         rest = {p.name: p.kind for p in parameters(name)[1]}
-        assert not rest.keys() & {"is_weighted", "node_ids", "name"}, name
-        for option in rest.keys() & {"weighted", "max_iter", "tol", "nstart", "seed"}:
+        assert not rest.keys() & {"copy", "is_weighted", "name", "node_ids"}, name
+        for option in rest.keys() & by_name:
             assert rest[option] is inspect.Parameter.KEYWORD_ONLY, (name, option)
+
+
+NODES = [
+    (name, p.name)
+    for name in FUNCTIONS
+    for p in parameters(name)[1]
+    if p.name in {"ends", "nodes", "sources", "targets"} and name != "is_simple_path"
+]
+
+
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+@pytest.mark.parametrize(("name", "parameter"), NODES)
+def test_nodes_are_labels_or_a_vector_by_row(name, parameter, cls):
+    edges = ACYCLIC if cls is DiGraph or name in vars(algorithms.bipartite) else CIRCUITS
+    G = cls(matrix(edges, both_ways=cls is Graph), id_to_key=[3, 0, 1, 2, 4, 5])
+
+    kwargs = required(name) | {p.name: 0 for p in parameters(name)[1] if p.name == "seed"}
+
+    def answer(nodes):
+        return plain(FUNCTIONS[name](G, **{**kwargs, parameter: nodes}))
+
+    try:
+        expected = answer([0, 2])
+    except (GraphBlasAlgorithmException, TypeError) as exc:
+        pytest.skip(str(exc))  # the other kind of graph has an answer
+    rows = np.array([1, 3])
+    assert answer(np.array([0, 2])) == answer({0, 2}) == expected
+    assert answer(Vector.from_coo(rows, True, size=N)) == expected
+    assert answer(Vector.from_dense(np.isin(np.arange(N), rows))) == expected
+    assert answer(Vector.from_coo(rows, 0, size=N)) == expected  # such as distances
+    with pytest.raises(ValueError, match="size 5, but the graph has 6 nodes"):
+        answer(Vector.from_coo(rows, True, size=N - 1))
 
 
 CIRCUITS = ([0, 1, 2, 2, 3, 4, 5], [1, 2, 0, 3, 4, 5, 2])

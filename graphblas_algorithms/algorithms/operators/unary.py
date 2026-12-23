@@ -20,12 +20,12 @@ def complement(G):
     return G._of(R, None, G._key_to_id)
 
 
-def reverse(G, copy=True):
+def reverse(G):
     """The directed graph with each edge the other way, and its weight.
 
-    This is a new graph whatever `copy` is. Raises GraphBlasAlgorithmException if `G` is undirected.
+    Raises GraphBlasAlgorithmException if `G` is undirected.
     """
     G = as_graph(G)
     if not G.is_directed():
         raise GraphBlasAlgorithmException("Cannot reverse an undirected graph.")
-    return G.reverse(copy=copy)
+    return G.reverse()

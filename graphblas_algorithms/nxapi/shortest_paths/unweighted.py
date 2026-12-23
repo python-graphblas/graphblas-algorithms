@@ -51,18 +51,18 @@ def single_source_shortest_path(G, source, cutoff=None):
     G = to_graph(G)
     if source not in G:
         raise NodeNotFound(f"Source {source} not in G")
-    return algorithms.single_source_shortest_path(G, source, cutoff)
+    return algorithms.single_source_shortest_path(G, source, cutoff=cutoff)
 
 
 def single_target_shortest_path(G, target, cutoff=None):
     G = to_graph(G)
     if target not in G:
         raise NodeNotFound(f"Target {target} not in G")
-    return algorithms.single_target_shortest_path(G, target, cutoff)
+    return algorithms.single_target_shortest_path(G, target, cutoff=cutoff)
 
 
 def all_pairs_shortest_path(G, cutoff=None):
-    yield from algorithms.all_pairs_shortest_path(to_graph(G), cutoff)
+    yield from algorithms.all_pairs_shortest_path(to_graph(G), cutoff=cutoff)
 
 
 def _check_ends(G, source, target):
@@ -87,7 +87,7 @@ def predecessor(G, source, target=None, cutoff=None, return_seen=None):
         raise NodeNotFound(f"Source {source} not in G")
     # NetworkX compares `cutoff` after each level: 0 and NaN set no limit, and any other takes one
     cutoff = max(cutoff, 1) if cutoff and not isnan(cutoff) else None
-    pred, level = algorithms.predecessor(G, source, cutoff)
+    pred, level = algorithms.predecessor(G, source, cutoff=cutoff)
     if target is not None:
         pred, level = pred.get(target, []), level.get(target, -1)
     return (pred, level) if return_seen else pred
