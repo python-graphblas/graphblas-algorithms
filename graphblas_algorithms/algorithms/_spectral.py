@@ -40,8 +40,8 @@ _PROBES = 4
 _FEW = 200
 # The largest factorization: about half a GB and some seconds.
 _MOST_FILL, _MOST_WORK = 2e7, 1e10
-# It mostly takes 10 to 40 solutions of an equation, and hundreds if many values are very close.
-_MOST_SOLUTIONS = 1000
+# It mostly takes 10 to 40 solutions of an equation, and thousands if many values are very close.
+_MOST_SOLUTIONS = 10_000
 
 
 def usable_weights(A):
@@ -397,7 +397,7 @@ class _Laplacian:
 
         On average a node has at most `_densest` in edges that are counted there, and each edge is
         in two degrees. So this is below `1e-12 * greatest`, which the greatest degree may not be.
-        Without it the last pivot would be 0. With it, that is at least 5 times what rounding makes
+        Without it the last pivot would be 0. With it, that is about 5 times what rounding makes
         of it, for the 70,000 edges at a hub that `fits` allows at most.
         """
         return 1e-12 * self.diagonal.mean()

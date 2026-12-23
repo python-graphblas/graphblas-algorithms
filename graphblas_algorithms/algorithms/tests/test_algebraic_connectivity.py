@@ -299,6 +299,20 @@ def test_a_long_path():
     assert min(abs(x - expected).max(), abs(x + expected).max()) < 1e-6
 
 
+def test_many_values_that_are_nearly_the_same():
+    """Paths of slightly different weights around a node, for which 1,000 solutions do not do."""
+    num, length = 20, 101
+    weights = 1 + 1e-4 * np.random.default_rng(0).random(num)
+    nodes = 1 + np.arange(num * length).reshape(num, length)
+    before = np.column_stack([np.zeros(num, int), nodes[:, :-1]])
+    G = ga.Graph.from_coo(before.ravel(), nodes.ravel(), np.repeat(weights, length))
+    value = ga.algebraic_connectivity(G, tol=1e-8, seed=0)
+    # Without the row and column of that node, each path has values of its own. The smallest of all
+    # is at most the value looked for, and the next is at least that (Cauchy).
+    least, second = np.sort(weights)[:2] * (2 - 2 * np.cos(np.pi / (2 * length + 1)))
+    assert least * (1 - 1e-7) <= value <= second * (1 + 1e-7)
+
+
 @pytest.mark.parametrize("normalized", [False, True])
 def test_a_graph_of_moderate_size_has_an_answer(monkeypatch, normalized):
     monkeypatch.setattr(_spectral, "_MOST_SOLUTIONS", 1)
