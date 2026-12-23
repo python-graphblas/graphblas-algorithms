@@ -61,6 +61,9 @@ def group_closeness_centrality(G, S, *, weighted=True, wf_improved=True):
     0 if no other node reaches the group, or if the lengths add up to 0. `S` is a list of labels, or
     a Vector with an entry for each member.
 
+    NetworkX 3.7 and older divide the number of all nodes outside by the sum of the lengths, so
+    their value is greater where only some of them reach the group.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
