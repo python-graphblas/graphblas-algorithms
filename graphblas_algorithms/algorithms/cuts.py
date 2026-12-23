@@ -1,7 +1,7 @@
 from graphblas import binary, monoid, unary
 from graphblas.semiring import any_pair, plus_first, plus_pair
 
-from ._helpers import as_graph, as_set, axb_options, checked_sum_type, float_type
+from ._helpers import as_graph, as_set, axb_options, check_real, checked_sum_type, float_type
 from .boundary import node_boundary
 
 __all__ = [
@@ -100,7 +100,7 @@ def _cut_and_volumes(G, S, T, is_weighted):
     """The `cut_size` of S and T and the `_volume` of each, as floats if weighted."""
     if T is None:
         T = (~S.S).new()
-    dtype = float_type(G._A)
+    dtype = float_type(G._A) if is_weighted else float
     return (
         cut_size(G, S, T, is_weighted=is_weighted, dtype=dtype),
         _volume(G, S, weighted=is_weighted, dtype=dtype),
@@ -131,6 +131,8 @@ def conductance(G, S, T=None, *, is_weighted=False):
     volume is 0.
     """
     G = as_graph(G)
+    if is_weighted:
+        check_real(G._A, "The edge weights")
     cut, volume_S, volume_T = _cut_and_volumes(G, _ones(S), _ones(T), is_weighted)
     return cut / min(volume_S, volume_T)
 

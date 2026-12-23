@@ -1,7 +1,7 @@
 from graphblas import binary, dtypes, monoid, select, unary
 from graphblas.semiring import any_times, plus_times
 
-from ._helpers import as_graph, axb_options
+from ._helpers import as_graph, axb_options, check_real
 
 __all__ = ["constraint", "effective_size", "mutual_weight"]
 
@@ -28,6 +28,7 @@ def _ties(G, mask):
     to itself, and of one not in `mask`, are left out of the last matrix.
     """
     A = G._A
+    check_real(A, "The edge weights")
     if G.is_directed():
         ties = binary.plus[dtypes.FP64](A | A.T).new()
     else:

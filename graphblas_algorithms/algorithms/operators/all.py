@@ -4,6 +4,7 @@ from itertools import chain, repeat
 import numpy as np
 from graphblas import Matrix, binary, dtypes
 
+from .._helpers import as_graph
 from ..exceptions import GraphBlasAlgorithmException
 from .binary import (
     _check_kinds,
@@ -18,7 +19,7 @@ __all__ = ["compose_all", "disjoint_union_all", "intersection_all", "union_all"]
 
 
 def _listed(graphs, name):
-    graphs = list(graphs)
+    graphs = [as_graph(G) for G in graphs]
     if not graphs:
         raise ValueError(f"cannot apply {name} to an empty list")
     _check_kinds(*graphs)
@@ -89,7 +90,7 @@ def disjoint_union_all(graphs, *, name="disjoint_union_all"):
     numbered = []
     places = []
     n = 0
-    for G in graphs:
+    for G in map(as_graph, graphs):
         numbered.append(_numbered(G, n))
         places.append(np.arange(n, n + len(G), dtype=np.uint64))
         n += len(G)

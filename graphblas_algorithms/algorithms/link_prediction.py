@@ -5,7 +5,7 @@ from graphblas import Matrix, Vector, binary
 from graphblas.semiring import any_first, any_second, plus_first, plus_pair
 
 from ._bfs import walk
-from ._helpers import as_undirected_graph, axb_options
+from ._helpers import as_graph, as_undirected_graph, axb_options
 from .shortest_paths._distance_batches import distance_batches
 
 __all__ = [
@@ -136,6 +136,7 @@ def jaccard_coefficient(G, u, v):
 
     In a directed graph the neighbors are the successors.
     """
+    G = as_graph(G)
     shared = _pair_sums(G, u, v)
     if G.get_property("has_self_edges"):
         # A self-loop makes a node its own neighbor, which the union counts.
@@ -186,6 +187,7 @@ def edges_within(G, groups):
 
     `groups` is a Vector with a number for each node, which says what group it is in.
     """
+    G = as_graph(G)
     A = G.get_property("offdiag")
     D = groups.diag()
     same = binary.eq(any_first(D @ A) & any_second(A @ D)).new()
@@ -200,6 +202,7 @@ def cn_soundarajan_hopcroft(G, u, v, within):
 
     In a directed graph the neighbors are the successors.
     """
+    G = as_graph(G)
     return _pair_sums(G, u, v) + _pair_sums(G, u, v, A=within)
 
 
@@ -214,5 +217,6 @@ def within_inter_cluster(G, u, v, within, delta=0.001):
 
     In a directed graph the neighbors are the successors.
     """
+    G = as_graph(G)
     inside = _pair_sums(G, u, v, A=within)
     return inside / (_pair_sums(G, u, v) - inside + delta)
