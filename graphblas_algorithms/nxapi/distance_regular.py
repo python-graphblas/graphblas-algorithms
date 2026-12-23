@@ -1,6 +1,5 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.distance_regular import NotDistanceRegular
-from graphblas_algorithms.algorithms.exceptions import PointlessConcept
+from graphblas_algorithms.algorithms.exceptions import NotDistanceRegular, PointlessConcept
 from graphblas_algorithms.classes.graph import to_undirected_graph
 
 from ._utils import not_implemented_for
