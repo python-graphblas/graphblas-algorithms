@@ -42,14 +42,8 @@ def _project(G, nodes, method=None):
     return P
 
 
-def _multigraph(bound):
-    return "`multigraph=True` is not supported" if bound["multigraph"] else None
-
-
-@can_run(_multigraph)
+@unsupported("multigraph")
 def projected_graph(B, nodes, multigraph=False):
-    if (reason := _multigraph({"multigraph": multigraph})) is not None:
-        raise NotImplementedError(reason)
     return _project(to_graph(B), nodes)
 
 
