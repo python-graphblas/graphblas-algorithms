@@ -1,9 +1,11 @@
 import graphblas as gb
 import networkx as nx
+import numpy as np
 import pytest
 
 import graphblas_algorithms as ga
 from graphblas_algorithms import Graph
+from graphblas_algorithms.algorithms import cluster
 
 
 @pytest.mark.parametrize("has_self_loops", [False, True])
@@ -50,11 +52,78 @@ def test_one_name_takes_both_kinds_of_graph(directed, weight):
     assert ga.transitivity(H) == pytest.approx(nx.transitivity(G))
 
 
+def _with_a_hub(directed):
+    """A graph of 2,000 nodes with self-loops, negative weights, and edges to node 0 from many."""
+    rng = np.random.default_rng(0)
+    u, v = rng.integers(0, 2000, (2, 8000))
+    u[:400], v[:50] = 0, u[:50]
+    v[400:1200] = rng.integers(0, 60, 800)
+    weights = rng.choice([-1, 0.5, 2, 3.5], 8000)
+    cls = ga.DiGraph if directed else ga.Graph
+    return cls.from_coo(u, v, weights, n=2000, dup_op=gb.binary.first)
+
+
+@pytest.mark.parametrize("weight", [None, "weight"])
+@pytest.mark.parametrize("directed", [False, True])
+def test_a_few_nodes_are_looked_at_by_themselves(directed, weight):
+    G = _with_a_hub(directed)
+    H = G.to_networkx()
+    v = gb.Vector.from_coo([0, 3, 7, 1999], [True, True, False, True], size=2000)
+    others = gb.Vector.from_coo(np.arange(4, 2000), True, size=2000)
+    for mask, nodes in [
+        (v.S, [0, 3, 7, 1999]),
+        (v.V, [0, 3, 1999]),
+        (v, [0, 3, 1999]),
+        (~others.S, [0, 1, 2, 3]),
+    ]:
+        assert set(cluster._few(G, mask).to_coo(values=False)[0]) == set(nodes)
+        expected = nx.clustering(H, nodes, weight=weight, backend="networkx")
+        got = ga.clustering(G, weighted=weight is not None, mask=mask)
+        assert got.dtype == "FP64"
+        assert got.to_dict() == pytest.approx({i: x for i, x in expected.items() if x != 0})
+        if not directed:
+            triangles = ga.triangles(G, weighted=weight is not None, mask=mask)
+            every = ga.triangles(G, weighted=weight is not None)
+            assert triangles.isclose(every.dup(mask=gb.Vector.from_coo(nodes, 1, size=2000).S))
+    for node in [0, 3]:
+        got = ga.single_clustering(G, node, weighted=weight is not None)
+        assert got == pytest.approx(expected[node])
+
+
+def test_all_nodes_are_looked_at_if_that_is_less_work():
+    G = _with_a_hub(directed=False)
+    first = gb.Vector.from_coo(np.arange(700), True, size=2000)
+    assert cluster._few(G, first.S) is None
+    assert cluster._few(G, ~first.S) is None
+    # A few nodes that have most of the edges, or edges to each other, which take most of the steps
+    hubs = np.r_[np.zeros(3000, int), np.ones(3000, int)]
+    G = ga.Graph.from_coo(hubs, np.r_[2:3002, 2:3002])
+    assert cluster._few(G, gb.Vector.from_coo([0, 1], True, size=3002).S) is None
+    u, v = np.triu_indices(100, 1)
+    path = np.arange(100, 20_000)
+    G = ga.Graph.from_coo(np.r_[u, path], np.r_[v, path + 1])
+    assert cluster._few(G, gb.Vector.from_coo(np.arange(100), True, size=20_001).S) is None
+    assert cluster._few(G, gb.Vector.from_coo(np.arange(50, 150), True, size=20_001).S).nvals == 100
+    assert cluster._few(Graph(gb.Matrix(bool, 9, 9)), gb.Vector(bool, 9).S) is None
+
+
+@pytest.mark.parametrize("func", [ga.triangles, ga.clustering, ga.generalized_degree])
+def test_what_is_no_mask_is_refused(func):
+    G = _with_a_hub(directed=False)
+    v = gb.Vector.from_coo([1, 2], [True, False], size=2000)
+    assert func(G, mask=v).isequal(func(G, mask=v.V))
+    with pytest.raises(TypeError, match="Invalid mask"):
+        func(G, mask=[1, 2])
+    with pytest.raises(TypeError, match="Mask must be boolean"):
+        func(G, mask=v.dup(int))
+
+
 def test_a_graph_with_no_nodes():
     G = Graph(gb.Matrix(bool, 0, 0))
     assert ga.triangles(G).size == ga.clustering(G).size == 0
     assert ga.total_triangles(G) == ga.transitivity(G) == 0
     assert ga.generalized_degree(G).shape == (0, 0)
+    assert ga.triangles(Graph(gb.Matrix("UINT8", 3, 3)), weighted=True).dtype == "FP64"
     with pytest.raises(ZeroDivisionError):
         ga.average_clustering(G)
 

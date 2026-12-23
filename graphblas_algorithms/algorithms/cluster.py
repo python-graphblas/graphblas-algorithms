@@ -1,5 +1,6 @@
 import numpy as np
-from graphblas import Matrix, Vector, binary, replace, select, unary
+from graphblas import Matrix, Vector, binary, monoid, replace, select, unary
+from graphblas.core.mask import Mask
 from graphblas.semiring import any_pair, plus_first, plus_pair, plus_second, plus_times
 
 from ._helpers import as_graph, as_undirected_graph, axb_options, offdiag_as_stored
@@ -20,15 +21,80 @@ __all__ = [
 ]
 
 
+# With fewer entries, all rows of a matrix take less time than to choose some
+_SMALL = 5000
+
+
 def _scaled(G, *matrices):
     """Each of `matrices` divided by the heaviest edge, self-loops included, and cube-rooted.
 
-    NetworkX divides by that maximum. A graph with no edges has none, and nothing is scaled.
+    NetworkX divides by that maximum. A graph with no edges has none, and any number will do.
     """
     maxval = G.get_property("max_element+")
     if maxval.is_empty:
-        return matrices
-    return tuple(unary.cbrt(matrix / maxval) for matrix in matrices)
+        maxval = 1.0
+    return tuple(unary.cbrt(matrix / maxval).new() for matrix in matrices)
+
+
+def _sides(G, weighted, *matrices):
+    """What an edge counts in a triangle of a directed graph, `_scaled` or 1."""
+    if weighted:
+        return _scaled(G, *matrices)
+    return tuple(unary.one[int](matrix).new() for matrix in matrices)
+
+
+def _rows(nodes, A):
+    """The rows of `A` for which the Vector `nodes` has an entry, as a Matrix of the same shape."""
+    return binary.second(nodes & A).new()
+
+
+def _rows_to_scale(nodes, A):
+    """What to scale of `A` for a product that needs only these rows of it."""
+    return A if A.nvals < 2 * _SMALL or 2 * nodes.nvals > A.nrows else _rows(nodes, A)
+
+
+def _few(G, mask):
+    """The nodes that `mask` lets through, if to look at their rows is less work than at all.
+
+    A Vector of their degrees, without nodes that have no edges; or None if it is not, or if there
+    is no mask. For each neighbor of a node, it takes as many steps as the two have edges.
+    `_triangles` takes half as many for all nodes together, which is the sum of the squares of the
+    degrees, and less time for each entry.
+    """
+    if mask is None or G._A.nvals < _SMALL:
+        return None
+    directed = G.is_directed()
+    degrees = G.get_property("total_degrees-" if directed else "degrees-")
+    if not isinstance(mask, Mask):
+        mask = degrees.dup(mask=mask).S  # GraphBLAS takes a BOOL Vector too, and nothing else
+    given = mask.parent.nvals
+    if 3 * (len(G) - given if mask.complement else given) > len(G):
+        return None
+    nodes = degrees.dup(mask=mask)
+    if 3 * nodes.reduce().get(0) > degrees.reduce().get(0):
+        return None
+    steps = (nodes * nodes).reduce().get(0)
+    for name in ["offdiag", "AT"] if directed else ["offdiag"]:
+        others = plus_second(G.get_property(name) @ degrees)
+        steps += others.new(mask=nodes.S, **axb_options(nodes.S, "dot")).reduce().get(0)
+    return nodes if steps < (degrees * degrees).reduce().get(0) else None
+
+
+def _triangles_in_rows(G, B, A, *, weighted):
+    """How many triangles, or their weight, each node has whose neighbors are its row in `B`.
+
+    `A` has the edges between the neighbors: "offdiag" of a directed graph, and "L-" of an
+    undirected one, so that none counts twice. There the values of `B` count only if `weighted`.
+    """
+    if weighted:
+        [A] = _scaled(G, _rows_to_scale(B.reduce_columnwise(monoid.any).new(), A))
+        semiring = plus_times
+    else:
+        semiring = plus_first if G.is_directed() else plus_pair
+    T = semiring(B @ A.T).new(mask=B.S, **axb_options(B.S, "dot"))
+    if weighted or G.is_directed():
+        T *= B
+    return T.reduce_rowwise().new(name="triangles")
 
 
 def single_triangle(G, node, *, weighted=False):
@@ -40,14 +106,10 @@ def single_triangle(G, node, *, weighted=False):
     if G.get_property("has_self_edges"):
         del r[index]  # Ignore self-edges
     if weighted:
-        L, r = _scaled(G, L, r)
-        semiring = plus_times
-    else:
-        semiring = plus_pair
+        L, r = _scaled(G, _rows_to_scale(r, L), r)
+    semiring = plus_times if weighted else plus_pair
     val = semiring(L @ r).new(mask=r.S, **axb_options(r.S, "dot"))
-    if weighted:
-        val *= r
-    return val.reduce().get(0)
+    return (plus_times(val @ r) if weighted else val.reduce()).get(0)
 
 
 def triangles(G, *, weighted=False, mask=None):
@@ -56,7 +118,8 @@ def triangles(G, *, weighted=False, mask=None):
     An integer Vector in which a missing entry is 0. With `weighted` it is a float Vector, and a
     triangle counts as the cube root of the product of its weights, each divided by the greatest in
     the graph. With one negative weight it counts as negative. `mask`, such as `v.S`, says which
-    nodes to look at; by default all. Self-loops are ignored.
+    nodes to look at; by default all. For a few nodes only their neighbors' edges are read, which
+    can take far less time. Self-loops are ignored.
 
     Examples
     --------
@@ -68,6 +131,16 @@ def triangles(G, *, weighted=False, mask=None):
     {'ann': 1, 'bob': 1, 'cat': 1, 'dan': 0}
     """
     G = as_undirected_graph(G)
+    return _undirected_triangles(G, _few(G, mask), weighted=weighted, mask=mask)
+
+
+def _undirected_triangles(G, nodes, *, weighted, mask):
+    """`triangles`, where `nodes` is what `_few` returns."""
+    if nodes is not None:
+        B = _rows(nodes, G.get_property("offdiag"))
+        if weighted:
+            [B] = _scaled(G, B)
+        return _triangles_in_rows(G, B, G.get_property("L-"), weighted=weighted)
     L, U = G.get_properties("L- U-")
     if weighted:
         L, U = _scaled(G, L, U)
@@ -149,8 +222,9 @@ def clustering(G, *, weighted=False, mask=None):
     both, and each choice of directions makes a triangle. With `weighted`, a triangle counts as the
     cube root of the product of its weights, each divided by the greatest in the graph, so a NaN
     weight gives NaN to the nodes whose triangles have it. A triangle with one negative weight
-    counts as negative. `mask`, such as `v.S`, says which nodes to look at; by default all.
-    Self-loops are ignored.
+    counts as negative. `mask`, such as `v.S`, says which nodes to look at; by default all. For a
+    few nodes only their neighbors' edges are read, which can take far less time. Self-loops are
+    ignored.
 
     Examples
     --------
@@ -162,21 +236,25 @@ def clustering(G, *, weighted=False, mask=None):
     {'ann': 1.0, 'bob': 1.0, 'cat': 0.3333333333333333, 'dan': 0.0}
     """
     G = as_graph(G)
+    nodes = _few(G, mask)
     if not G.is_directed():
-        tri = 2 * triangles(G, weighted=weighted, mask=mask)
-        degrees = G.get_property("degrees-")
+        tri = 2 * _undirected_triangles(G, nodes, weighted=weighted, mask=mask)
+        degrees = G.get_property("degrees-") if nodes is None else nodes
         return (tri / (degrees * (degrees - 1))).new(name="clustering")
     A = G.get_property("offdiag")
-    if weighted:
-        [A] = _scaled(G, A)
-    else:
-        A = unary.one[int](A)
     # A triangle counts once for each way to pick a direction along each of its sides, so an edge
     # of the undirected graph `A + A.T` counts as 2 when it goes both ways.
-    S = binary.plus(A | A.T).new(name="S")
-    L = select.tril(S).new(name="L")
-    U = select.triu(S).new(name="U")
-    tri = _triangles(L, U, weighted=True, mask=mask)
+    if nodes is None:
+        [A] = _sides(G, weighted, A)
+        S = binary.plus(A | A.T).new(name="S")
+        L = select.tril(S).new(name="L")
+        U = select.triu(S).new(name="U")
+        tri = _triangles(L, U, weighted=True, mask=mask)
+    else:
+        out, into = _sides(G, weighted, _rows(nodes, A), _rows(nodes, G.get_property("AT")))
+        S = binary.plus(out | into).new(name="S")
+        S << select.offdiag(S)  # "AT" has the self-loops
+        tri = _triangles_in_rows(G, S, A, weighted=weighted)
     recip_degrees, total_degrees = G.get_properties("recip_degrees- total_degrees-", mask=mask)
     denom = total_degrees * (total_degrees - 1) - 2 * recip_degrees
     return (tri / denom).new(name="clustering")
@@ -194,20 +272,20 @@ def single_clustering(G, node, *, weighted=False):
         if G._A.get(index, index) is not None:
             degree -= 1
         return tri / (degree * (degree - 1))
-    A = G.get_property("offdiag")
+    A, AT = G.get_properties("offdiag AT")
     index = G._key_to_id[node]
-    if weighted:
-        [A] = _scaled(G, A)
-    r, c = A[index, :].new(), A[:, index].new()
+    r, c = A[index, :].new(), AT[index, :].new()
+    if G.get_property("has_self_edges"):
+        del c[index]
     total_degree = r.nvals + c.nvals
-    if not weighted:
-        r, c = unary.one[int](r), unary.one[int](c)
     # As in `clustering`, a neighbor counts as 2 if edges go both ways
+    r, c = _sides(G, weighted, r, c)
     s = binary.plus(r | c).new()
+    if weighted:
+        [A] = _scaled(G, _rows_to_scale(s, A))
     semiring = plus_times if weighted else plus_second[int]
     v = semiring(A @ s).new(mask=s.S, **axb_options(s.S, "dot"))
-    v *= s
-    tri = v.reduce().get(0)
+    tri = plus_times(v @ s).get(0)
     if tri == 0:
         return 0
     recip_degree = total_degree - s.nvals
@@ -336,8 +414,7 @@ def generalized_degree(G, *, mask=None):
     A = offdiag_as_stored(G)
     Tri = Matrix(int, A.nrows, A.ncols, name="Tri")
     if mask is not None:
-        v_mask = mask.new()  # not `mask.parent`, which a complemented mask does not stand for
-        Tri << binary.pair(v_mask & A)  # Mask out rows
+        Tri << binary.pair(G.get_property("degrees-", mask=mask) & A)  # only these rows
         Tri(Tri.S) << 0
     else:
         Tri(A.S) << 0
