@@ -1,3 +1,8 @@
+---
+title: Bipartite graph from a pandas table
+description: "Buyers and products, or people and papers, in one pandas table: what matters most, what is alike, what goes together, and what to recommend."
+---
+
 # Two kinds of things in one table
 
 Buyers and products, people and papers, viewers and films: each row joins one thing of each kind. This

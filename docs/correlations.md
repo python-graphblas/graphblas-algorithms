@@ -1,3 +1,8 @@
+---
+title: Correlation matrix to network in Python
+description: "From a pandas table of correlations to a network: which links to keep, which genes or stocks are central, modules, a spanning tree and distances."
+---
+
 # From a table of correlations to a network
 
 Genes, stocks, sensors, survey questions: a table says how much each two of them go together, and you want

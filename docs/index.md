@@ -1,5 +1,6 @@
 ---
-title: Home
+title: Fast graph algorithms for Python
+description: PageRank, connected components, shortest paths, communities and about 300 more functions for graphs with millions of edges, from a table, from arrays or through NetworkX.
 hide:
   - toc
 ---
