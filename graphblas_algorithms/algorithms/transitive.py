@@ -24,7 +24,7 @@ def transitive_closure(G, *, reflexive=False):
     j, and so `[i, i]` is when i is on a cycle. In an undirected graph, `[i, j]` is there when i
     and j are different nodes that a path joins. With `reflexive`, every `[i, i]` is there too.
 
-    The result can have an entry for every pair of nodes.
+    The result can have an entry for every pair of nodes, so this is for small graphs.
     """
     G = as_graph(G)
     n = len(G)
@@ -58,9 +58,13 @@ def transitive_reduction(G):
     if A.nrows**2 <= _PAIRS:
         longer = any_pair[bool](A @ _reached_by_bits(A)).new(mask=A.S, **axb_options(A.S))
         return A.dup(mask=~longer.S)
-    # Hold what is reached for a block of nodes at a time. A node's only edge always stays.
-    nodes = np.flatnonzero(G.get_property("row_degrees+").to_dense(fill_value=0) > 1)
-    for block in _blocks(nodes, A.nrows):
+    # Hold what is reached for a block of nodes at a time. An edge to the next generation always
+    # stays, as a longer path would pass through a generation between, and so does an only edge.
+    generation = topological_generations(G).to_dense()
+    rows, cols, _ = A.to_coo(values=False)
+    skips = generation[cols] - generation[rows] > 1
+    several = G.get_property("row_degrees+").to_dense(fill_value=0) > 1
+    for block in _blocks(np.unique(rows[skips & several[rows]]), A.nrows):
         E = A[block, :].new()
         rows, cols, _ = _walk(A, any_pair[bool](E @ A).new()).dup(mask=E.S).to_coo(values=False)
         longer = Matrix.from_coo(block[rows], cols, True, nrows=A.nrows, ncols=A.ncols)

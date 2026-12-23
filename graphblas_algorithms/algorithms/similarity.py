@@ -10,9 +10,9 @@ def simrank_similarity(G, *, importance_factor=0.9, tol=1e-4, max_iter=1000):
     """How similar each pair of nodes is, by how similar the nodes with edges to them are.
 
     A node's similarity to itself is 1. That of two others is `importance_factor` times the mean
-    similarity of an in-neighbor of one to an in-neighbor of the other, each weighted by its
-    edge. The result is a symmetric Matrix, with no entry where the similarity is 0; on a
-    connected graph it can be full. Stops when no entry `x` changes by more than
+    similarity of an in-neighbor of one to an in-neighbor of the other, each weighted by its edge.
+    The result is a symmetric Matrix, with no entry where the similarity is 0; on a connected graph
+    it can be full, so this is for small graphs. Stops when no entry `x` changes by more than
     `tol + 1e-5 * abs(x)`, and raises ConvergenceFailure if that takes more than `max_iter` steps.
     """
     G = as_graph(G)

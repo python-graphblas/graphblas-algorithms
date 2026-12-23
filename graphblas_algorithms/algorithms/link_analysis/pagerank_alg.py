@@ -421,8 +421,8 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
 
     With probability `alpha` the walk follows an outgoing edge, each as likely as its weight says,
     and otherwise it starts again at a random node. The result is a float Matrix whose rows add up
-    to 1, and a missing entry is 0. It has all `n**2` entries unless `personalization` is given.
-    `pagerank` finds its answer without it.
+    to 1, and a missing entry is 0. It has all `n**2` entries unless `personalization` is given, so
+    it is for small graphs, or for few `nodes`. `pagerank` finds its answer without it.
 
     Parameters
     ----------

@@ -1,6 +1,7 @@
+from heapq import heapify, heappop, heappush
+
 import numpy as np
-from graphblas import Vector, binary, monoid, unary
-from graphblas.semiring import plus_times
+from graphblas import binary, monoid, unary
 
 from .._helpers import as_graph
 
@@ -20,8 +21,7 @@ def voterank(G, k=None):
     G : Graph, DiGraph or Matrix
         Weights are ignored.
     k : int, optional
-        How many nodes to choose, by default as many as get votes. Each takes a time that grows with
-        the number of nodes.
+        How many nodes to choose, by default as many as get votes.
 
     Returns
     -------
@@ -42,21 +42,28 @@ def voterank(G, k=None):
     # Count in units of 1 / total, where all numbers are integers: a vote loses n / total at a time
     votes = votes * total
     worth = np.full(n, total)
-    indptr, indices, _ = A.to_csr()
-    indices = indices.astype(np.int64)
+    starts, neighbors, _ = A.to_csr()
+    neighbors = neighbors.astype(np.int64)
+    starts_in, voters, times = AT.to_csr() if G.is_directed() else A.to_csr()
+    voters = voters.astype(np.int64)
     chosen = []
-    for _ in range(n if k is None else min(k, n)):
-        i = int(votes.argmax())
-        if votes[i] <= 0:
-            break
+    # Votes only fall, so the first of the heap has the most if its own have not since it went in
+    heap = [(-count, i) for i, count in enumerate(votes.tolist()) if count]
+    heapify(heap)
+    while heap and (k is None or len(chosen) < k):
+        count, i = heappop(heap)
+        if votes[i] != -count:
+            if votes[i] > 0:
+                heappush(heap, (-int(votes[i]), i))
+            continue
         chosen.append(i)
-        ids = indices[indptr[i] : indptr[i + 1]]
+        ids = neighbors[starts[i] : starts[i + 1]]
         own, worth[i] = worth[i], 0
         lost = np.minimum(worth[ids], n)
         worth[ids] -= lost
-        less = lost > 0
-        lost = Vector.from_coo(np.append(ids[less], i), np.append(lost[less], own), size=n)
-        ids, lost = plus_times(lost @ AT).new().to_coo()
-        votes[ids] -= lost
+        for node, less in zip([i, *ids.tolist()], [own, *lost.tolist()], strict=True):
+            if less:
+                row = slice(starts_in[node], starts_in[node + 1])
+                votes[voters[row]] -= less * times[row]
         votes[i] = 0
     return G.list_to_keys(chosen)

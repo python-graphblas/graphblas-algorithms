@@ -32,6 +32,8 @@ def modularity_matrix(G, nodes=None, *, weighted=True):
     The result is a float Matrix with an entry for every two nodes that have edges, about `n**2` in
     all, and a missing entry is 0. It is empty if there are no edges. If there are, but `k` adds up
     to 0, all is infinite or NaN.
+
+    This is for small graphs, or for few `nodes`.
     """
     G = as_undirected_graph(G, directed="directed_modularity_matrix")
     A = adjacency_matrix(G, nodes, weighted=weighted)
@@ -49,6 +51,8 @@ def directed_modularity_matrix(G, nodes=None, *, weighted=True):
     The result is a float Matrix with an entry wherever `i` has outgoing edges and `j` incoming
     ones, and a missing entry is 0. Without edges, or if `k_out` adds up to 0, it is as for
     `modularity_matrix`.
+
+    This is for small graphs, or for few `nodes`, as about `n**2` entries are there.
     """
     A = adjacency_matrix(G, nodes, weighted=weighted)
     k_out = row_sums(A)

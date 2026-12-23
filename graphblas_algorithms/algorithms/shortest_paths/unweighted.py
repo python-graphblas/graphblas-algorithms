@@ -67,6 +67,9 @@ def all_pairs_shortest_path(G, *, cutoff=None):
 
     The searches run many at a time, which is faster than one by one. Weights are not used;
     `all_pairs_lengths_and_paths` goes by them.
+
+    This is for small graphs. For some nodes of a large one, call `single_source_shortest_path` for
+    each.
     """
     G = as_graph(G)
     names = G.keys_by_id()

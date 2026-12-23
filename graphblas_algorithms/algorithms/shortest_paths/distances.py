@@ -103,6 +103,8 @@ def _whole(cutoff):
 def shortest_path_lengths(G, sources=None, targets=None, *, weighted=True, cutoff=None, dtype=None):
     """How far it is from each of `sources` to each of `targets`, or to every node.
 
+    This is for small graphs, or for few `sources` or `targets`, as there is a length for each pair.
+
     Parameters
     ----------
     G : Graph, DiGraph or Matrix

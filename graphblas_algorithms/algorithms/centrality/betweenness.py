@@ -35,6 +35,9 @@ def betweenness_centrality(G, sources=None, *, weighted=True, endpoints=False, c
     `chunksize` bounds a batch by its number of sources or by its memory, None for every source at
     once: a wider batch makes fewer, larger multiplies.
 
+    This is for small graphs, or for few `sources`, as it searches from each. A random sample of
+    them gives an estimate, as below.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
 
@@ -91,6 +94,8 @@ def edge_betweenness_centrality(G, sources=None, *, weighted=True, chunksize="25
     summing the paths that take the edge either way. `sources` and `chunksize` are as for
     `betweenness_centrality`, and so is an estimate from a sample; the share of all pairs is the
     result divided by `n * (n - 1)`.
+
+    This is for small graphs, or for few `sources`, as it searches from each.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. What

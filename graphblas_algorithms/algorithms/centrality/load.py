@@ -15,6 +15,8 @@ def load_centrality(G, *, cutoff=None, chunksize="256 MiB"):
     it splits equally among them, where betweenness splits it by how many paths each is on.
     Edge values are not used. No unit is sent further than `cutoff` steps, None for no limit.
     `chunksize` is as for `betweenness_centrality`.
+
+    This is for small graphs, or for a small `cutoff`, as it searches from every node.
     """
     G = as_graph(G)
     A, AT = _adjacency(G), _adjacency(G, transpose=True)
