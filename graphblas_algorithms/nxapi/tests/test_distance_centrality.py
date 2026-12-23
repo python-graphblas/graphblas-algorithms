@@ -206,6 +206,22 @@ def test_the_result_is_a_dict_of_python_numbers(name):
     assert set(got) == {1, 2, 9, "new"}
 
 
+@pytest.mark.parametrize("name", sorted(NAMES))
+def test_one_node_is_one_traversal(name, monkeypatch):
+    from graphblas_algorithms.algorithms.shortest_paths import _distance_batches
+
+    rows = []
+    real = _distance_batches.bellman_ford_path_lengths
+
+    def spy(G, nodes=None, **kwargs):
+        rows.append(len(G) if nodes is None else len(nodes))
+        return real(G, nodes, **kwargs)
+
+    monkeypatch.setattr(_distance_batches, "bellman_ford_path_lengths", spy)
+    NAMES[name](asymmetric(), "a", backend="graphblas")
+    assert rows == [1]
+
+
 # harmonic_centrality's selectors: `nbunch` picks the keys, `sources` the paths' first nodes.
 BUNCHES = pytest.mark.parametrize(
     "bunch",
@@ -255,22 +271,6 @@ def test_harmonic_from_the_targets_agrees_with_the_sweep_from_the_sources(graph,
         assert one == pytest.approx({u: whole[u]}, rel=1e-12)
         one = nx.harmonic_centrality(G, nbunch=[u], **some_sources, backend="graphblas")
         assert one == pytest.approx({u: restricted[u]}, rel=1e-12)
-
-
-def test_harmonic_of_one_node_is_one_traversal(monkeypatch):
-    from graphblas_algorithms.algorithms.shortest_paths import _distance_batches
-
-    rows = []
-    real = _distance_batches.bellman_ford_path_lengths
-
-    def spy(G, nodes=None, **kwargs):
-        rows.append(len(G) if nodes is None else len(nodes))
-        return real(G, nodes, **kwargs)
-
-    monkeypatch.setattr(_distance_batches, "bellman_ford_path_lengths", spy)
-    G = nx.karate_club_graph()
-    nx.harmonic_centrality(G, nbunch=[0], backend="graphblas")
-    assert rows == [1]
 
 
 @pytest.mark.parametrize("cost", [-1.0, 0.0], ids=["negative", "zero"])
@@ -342,22 +342,6 @@ def test_closeness_sums_the_lengths_it_is_given(cls):
         for kwargs in [{}, {"wf_improved": False}, {"u": 1}, {"u": 0, "distance": "x"}, {"u": 9}]:
             expected = outcome(nx.closeness_centrality, G, sp=sp, **kwargs)
             assert outcome(nx.closeness_centrality, H, sp=sp, **kwargs) == pytest.approx(expected)
-
-
-def test_closeness_of_one_node_is_one_traversal(monkeypatch):
-    from graphblas_algorithms.algorithms.shortest_paths import _distance_batches
-
-    rows = []
-    real = _distance_batches.bellman_ford_path_lengths
-
-    def spy(G, nodes=None, **kwargs):
-        rows.append(len(G) if nodes is None else len(nodes))
-        return real(G, nodes, **kwargs)
-
-    monkeypatch.setattr(_distance_batches, "bellman_ford_path_lengths", spy)
-    G = asymmetric()
-    nx.closeness_centrality(G, "a", backend="graphblas")
-    assert rows == [1]
 
 
 @DISTANCES

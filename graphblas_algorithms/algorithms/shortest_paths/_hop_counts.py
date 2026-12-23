@@ -4,11 +4,10 @@ import itertools
 
 import graphblas as gb
 import numpy as np
-import scipy as sp
 from graphblas import Matrix, monoid
 from graphblas.semiring import bor_band
 
-from .._bfs import _adjacency, walk_each
+from .._bfs import _adjacency, scipy_levels, walk_each
 from .._helpers import as_sparse, scipy_graph
 from ..components._labels import by_pieces
 
@@ -18,7 +17,7 @@ _FEWEST_FOR_BITS = 16
 _LENGTHS = 2**23  # to hold at once
 _TOGETHER = 2048  # sources to find the pieces of at a time
 _PATIENCE = 64  # levels before a walk that has found few nodes is given up
-_NODES_PER_LEVEL = 1000  # that SciPy finds in the time of a level; measured
+_NODES_PER_LEVEL = 30_000  # to be found, for each level to walk before SciPy; measured
 _CAN_COUNT_BITS = hasattr(np, "bitwise_count")  # new in NumPy 2.0
 
 
@@ -110,33 +109,31 @@ def _beyond(depth, G, ids):
 
     A level of the walk costs its calls to GraphBLAS however few nodes it has, and there are many
     levels on a road network. SciPy's cost is roughly known before: it searches from each source
-    alone. So walk until about that much is spent, and then change. The other sources of the same
+    alone. So walk until a part of that is spent, and then change. The other sources of the same
     piece then go to SciPy at once: a graph that is deep from one node is at least half as deep from
     every other, if it is undirected.
     """
     # The lengths from a source cost every node, reached or not.
     for H, keep, _, sources in by_pieces(G, ids, _TOGETHER):
         n = len(H)
-        can_change = H._A.nvals < 2**31
         size = max(_LENGTHS // n, 1)
         graph = None  # for SciPy, once the walk is given up
         for start in range(0, len(sources), size):
             batch = sources[start : start + size]
             if graph is None:
-                most = max(_PATIENCE, len(batch) * n // _NODES_PER_LEVEL) if can_change else n
+                most = max(_PATIENCE, len(batch) * n // _NODES_PER_LEVEL)
+                if H._A.nvals >= 2**31:
+                    most = n  # SciPy's indices have 32 bits
                 D, _ = walk_each(H, batch, max_level=most)
                 if D.reduce_scalar(monoid.max).get(0) < most:
-                    lengths = D.to_dense(0)
-                else:
-                    indptr, indices, _ = H._A.to_csr()
-                    graph = scipy_graph(indptr, indices)
-            if graph is not None:
-                lengths = sp.sparse.csgraph.dijkstra(
-                    graph, indices=batch.astype(np.int32), unweighted=True
-                )
-                lengths[lengths == np.inf] = 0
-            for d, where, counts in _by_source(lengths, depth):
-                yield d, keep[where], counts
+                    for d, where, counts in _by_source(D.to_dense(0), depth):
+                        yield d, keep[where], counts
+                    continue
+                graph = scipy_graph(*H._A.to_csr()[:2])
+            for source in batch.tolist():
+                found, levels = scipy_levels(graph, source)
+                first = np.searchsorted(levels, depth, side="right")
+                yield levels[first:], keep[found[first:]], np.ones(len(found) - first, np.int64)
 
 
 def _by_source(lengths, depth):

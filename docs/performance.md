@@ -40,7 +40,7 @@ NetworkX 3.7. Making the graph is in neither. A second call on the same graph sa
 long with hubs, and 1.1 times on the road map.
 
 Other libraries can be faster still. Next to the times here, igraph took less than a quarter for core numbers, and two
-fifths for clustering with hubs. On the road map, SciPy took a quarter for connected components, and a fifth for a
+fifths for clustering with hubs. On the road map, SciPy took a quarter for connected components, and a third for a
 breadth-first search, which is not in the table. If you have one such question about one graph, you may be better off
 there. This package is for you if you want NetworkX's functions and names, or have many questions about one graph.
 
@@ -158,14 +158,15 @@ The python-graphblas guide has
 ## What a graph remembers
 
 An algorithm often needs something derived from the matrix: its degrees, its upper triangle,
-whether it has self-loops. The graph keeps these once computed, so the second call on a graph can be
-much cheaper than the first, and the graph takes more memory than its matrix. Reuse the graph object
-to benefit. `G.clear_cache()` frees the memory and keeps the graph.
+whether it has self-loops. The graph keeps these once computed, so it takes more memory than its matrix, and
+a second call on it is often a little faster, and a short search much faster, as said below. Reuse the graph
+object to benefit. `G.clear_cache()` frees the memory and keeps the graph.
 
 One of these is a copy of the edges as arrays, for reading them one node at a time. It takes 16 bytes
 for each entry of the matrix, which has two for an undirected edge, or 8 without weights. The graph
 makes it when you read edges as in NetworkX, with `G[node]` or `G.edges`, and for some searches between
-two nodes: a shortest path or its length by weight, A* and all simple paths.
+two nodes: a shortest path or its length by weight, A* and all simple paths. With 400,000 edges that took 0.2
+seconds, and a path between two near nodes then took less than a millisecond.
 
 Another is for a dense graph, such as one made from a table of similarities. Its matrix is stored with a
 place for every pair of nodes, which is slow to multiply by. So PageRank, betweenness, lengths from many
@@ -191,10 +192,10 @@ take it, and each default.
 
 ## What a call costs
 
-Most functions are quick: some 180 of 270 took less than a second on each of three graphs with 400,000 to a million
-edges. Here are seconds for those used most, with four threads on a busy machine, so read them as a rough guide.
-The road map is a grid of 250,000 places. The people are as many, with 2.5 million links, and a few of them have
-very many. Only the paths use weights, and where it says so:
+Most functions are quick: two thirds of the library's took less than a second on each of three graphs with 400,000 to
+a million edges. Here are seconds for those used most, with four threads on a busy machine, so read them as a rough
+guide. The road map is a grid of 250,000 places. The people are as many, with 2.5 million links, and a few of them
+have very many. Only the paths use weights, and where it says so:
 
 | Function                                                   | Road map                    | People |
 | ---------------------------------------------------------- | --------------------------- | ------ |

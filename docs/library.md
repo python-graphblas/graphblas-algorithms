@@ -247,8 +247,5 @@ shows how to make a table with names of it.
 
 ## With NetworkX
 
-The same graph objects work in NetworkX calls: see
-[Without a NetworkX graph](networkx.md#without-a-networkx-graph). The functions often differ in
-what they take and return. `nx.pagerank(G)` takes names and gives a dictionary, and
-`ga.pagerank(G)` takes vectors and gives a vector. The [API reference](reference/index.md) has the
-library's functions.
+The same graphs work in [NetworkX calls](networkx.md#without-a-networkx-graph), which take names and give
+dictionaries: `nx.pagerank(G)` gives a `dict`, where `ga.pagerank(G)` gives a `Vector`.
