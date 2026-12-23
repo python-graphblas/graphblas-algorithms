@@ -57,6 +57,17 @@ than once with different weights, say what to do with them, such as `dup_op=gb.b
 True
 ```
 
+A table with a row and a column for each node, such as distances or trade between countries, is a graph too. 0
+and NaN mean no edge. The columns of a `DataFrame` name the nodes; for a NumPy array, give `id_to_key=names`:
+
+```pycon
+>>> import pandas as pd
+>>> places = ["home", "shop", "lake"]
+>>> km = pd.DataFrame([[0, 2, 9], [2, 0, 4], [9, 4, 0]], index=places, columns=places)
+>>> ga.shortest_path(ga.Graph.from_dense(km), "home", "lake")
+['home', 'shop', 'lake']
+```
+
 If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` to `j` wherever
 `A[i, j]` has a value, whatever that value is: a stored 0 is an edge.
 
@@ -126,15 +137,15 @@ leave the 2-core:
 
 Or take results elsewhere:
 
-| You want                          | Use                                         |
-| --------------------------------- | ------------------------------------------- |
-| NumPy arrays                      | `v.to_dense(fill_value=0)`, or `v.to_coo()` |
-| a dictionary by name              | `G.vector_to_dict(v)`                       |
-| a pandas `Series` by name         | `pd.Series(G.vector_to_dict(v))`            |
-| a new column for a table of nodes | `df["name"].map(G.vector_to_dict(v))`       |
-| the edges of a graph, as arrays   | `G.matrix.to_coo()`                         |
-| a SciPy sparse array of them      | `gb.io.to_scipy_sparse(G.matrix)`           |
-| a pandas table of them            | `nx.to_pandas_edgelist(G)`, with NetworkX   |
+| You want                          | Use                                                    |
+| --------------------------------- | ------------------------------------------------------ |
+| NumPy arrays                      | `v.to_dense(fill_value=0)`, or `v.to_coo()`            |
+| a dictionary by name              | `G.vector_to_dict(v)`                                  |
+| a pandas `Series` by name         | `pd.Series(G.vector_to_dict(v))`                       |
+| a new column for a table of nodes | `df["name"].map(G.vector_to_dict(v))`                  |
+| the edges of a graph, as arrays   | `G.to_edges()`, or `G.matrix.to_coo()` for row numbers |
+| a SciPy sparse array of them      | `gb.io.to_scipy_sparse(G.matrix)`                      |
+| a pandas table of them            | `nx.to_pandas_edgelist(G)`, with NetworkX              |
 
 Other results are what you would expect: a number, `True` or `False`, or another graph.
 

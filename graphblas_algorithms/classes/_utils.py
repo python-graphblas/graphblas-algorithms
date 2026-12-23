@@ -1,8 +1,9 @@
 import sys
 from collections import defaultdict
 from collections.abc import ItemsView, Iterable, KeysView, Mapping, Set
+from contextlib import suppress
 from itertools import chain, count
-from numbers import Integral
+from numbers import Integral, Number
 
 import numpy as np
 from graphblas import Matrix, Scalar, Vector, binary, dtypes, monoid, select, unary
@@ -626,6 +627,135 @@ def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **k
     return cls.from_coo(ids[::2], ids[1::2], values, dup_op=dup_op, **kwargs)
 
 
+def _rows_as_columns(table):
+    """A DataFrame with its rows in the order of its columns, which must have the same names."""
+    columns, index = list(table.columns), getattr(table, "index", None)  # polars has no index
+    n = len(columns)
+    if len(table) != n:
+        hint = ""
+        if index is not None and n == len(table) + 1:
+            hint = f". If the first names the rows, start with `table.set_index({columns[0]!r})`"
+        raise ValueError(
+            "table must have a row and a column for each node; got "
+            f"{len(table)} rows and {n} columns{hint}"
+        )
+    if index is None or (index := list(index)) == columns:
+        return table
+    key_to_id, _ = label_rows(n, None, columns)
+    for name in index:
+        if name not in key_to_id:
+            raise ValueError(
+                f"The rows and the columns must have the same names, but the row {name!r} is no "
+                "column. If they are in the same order, set `table.index = table.columns`"
+            )
+    rows, _ = label_rows(n, None, index)
+    return table.iloc[[rows[name] for name in columns]]
+
+
+def _table_numbers(table, labels):
+    """The numbers in a square table, in an array with 0 for what is missing."""
+    if type(table).__module__.partition(".")[0] in ("graphblas", "scipy"):
+        raise TypeError(
+            f"table must be a DataFrame or an array; got {type(table).__name__}. The class itself, "
+            "`ga.Graph` or `ga.DiGraph`, takes a Matrix, and `graphblas.io.from_scipy_sparse` "
+            "makes one of a SciPy array"
+        )
+    array = np.asarray(table.filled(0) if np.ma.isMaskedArray(table) else table)
+    if array.ndim != 2 or array.shape[0] != array.shape[1]:
+        raise ValueError(
+            "table must be a DataFrame or an array with a row and a column for each node; got "
+            f"{type(table).__name__} of shape {getattr(table, 'shape', array.shape)}"
+        )
+    if array.dtype == object:
+        items = [0 if _is_missing(item) else item for item in array.ravel().tolist()]
+        for k, item in enumerate(items):
+            if not isinstance(item, (Number, np.bool_)):
+                place = _place(divmod(k, len(array)), labels)
+                raise TypeError(f"table must hold numbers, but {place} is {item!r}")
+        array = _edge_numbers(items).reshape(array.shape)
+    array = _edge_numbers(array)
+    if array.dtype.kind in "fc" and (missing := np.isnan(array)).any():
+        array = np.where(missing, 0, array)
+    return array
+
+
+def _place(at, labels):
+    """How to look up an entry of a table: by the names of a DataFrame, or by row and column."""
+    i, j = at
+    return f"table[{i}, {j}]" if labels is None else f"table.loc[{labels[i]!r}, {labels[j]!r}]"
+
+
+def _asymmetry(array, labels):
+    """What to say about a table that is not symmetric: where it is so the most, and the way out."""
+    dtype = complex if array.dtype.kind == "c" else float
+    most = None
+    one_way = True
+    for i, (there, back) in enumerate(zip(array, array.T, strict=True)):
+        apart = np.flatnonzero(there != back)
+        if apart.size:
+            size = np.abs(np.subtract(there[apart], back[apart], dtype=dtype))
+            k = size.argmax()
+            if most is None or size[k] > most[0]:
+                most = size[k], i, int(apart[k])
+        both = np.flatnonzero((there != 0) & (back != 0))
+        one_way = one_way and not (both != i).any()
+    _, i, j = most
+    there, back = array[i, j].item(), array[j, i].item()
+    found = (
+        f"The table of an undirected graph must be symmetric, but {_place((i, j), labels)} is "
+        f"{there} and {_place((j, i), labels)} is {back}"
+    )
+    if one_way:
+        return (
+            f"{found}. If it has each edge in one direction only, use "
+            "`ga.DiGraph.from_dense(table).to_undirected()`."
+        )
+    if array.dtype.kind == "b":
+        rest = "or `table | table.T` for an edge where either is True"
+    else:
+        found += f". That is the greatest difference, {abs(there - back):.3g}"
+        rest = "or `(table + table.T) / 2` for the mean of the two"
+    return f"{found}. Use `ga.DiGraph.from_dense` if the directions differ, {rest}."
+
+
+def from_dense(cls, table, *, id_to_key=None, **kwargs):
+    """Build a graph from a table with a row and a column for each node.
+
+    `table[i, j]` is the weight of the edge i -> j.
+
+    Parameters
+    ----------
+    table : DataFrame or 2-dimensional array
+        There is no edge where it holds 0, NaN or another missing value. What is on the diagonal is
+        a self-loop; `G.without_self_loops()` is the graph without them. The table of an undirected
+        graph must be symmetric up to rounding. One of bools makes a graph without weights.
+
+        The columns of a DataFrame name the nodes. Its rows must have the same names, and may be in
+        another order.
+    id_to_key : sequence, optional
+        The label of each node of an array. By default a node's label is its row number.
+    **kwargs
+        As for the class: `weight` and graph attributes.
+    """
+    labels = None
+    if hasattr(table, "columns"):
+        if id_to_key is not None or "key_to_id" in kwargs:
+            raise TypeError(
+                "The columns of a DataFrame name the nodes. For other names, pass "
+                "`table.to_numpy()` and `id_to_key`"
+            )
+        table = _rows_as_columns(table)
+        id_to_key = labels = list(table.columns)
+    array = _table_numbers(table, labels)
+    A = Matrix.from_dense(array, missing_value=0)
+    if not cls.is_directed(None):
+        try:
+            check_symmetric(A, values=kwargs.get("weight", AUTO) is not None)
+        except ValueError:
+            raise ValueError(_asymmetry(array, labels)) from None
+    return cls(A, id_to_key=id_to_key, assume_symmetric=True, **kwargs)
+
+
 ##############
 # Properties #
 ##############
@@ -718,6 +848,26 @@ def _has_label(key_to_id, label):
 def keys_by_id(self):
     """The nodes in an object array, each at its id: `keys[ids]` is faster than a dict lookup."""
     return self._cacheit("keys_by_id", lambda: np.fromiter(self, object, len(self)))
+
+
+def to_edges(self):
+    """The edges in three arrays, `source, target, values`, as `from_edges` takes them.
+
+    The first two hold labels. An undirected edge is there once. `values` is None for a graph
+    without weights. The arrays leave out the nodes without edges, so to make the same graph
+    again, use `from_edges(*G.to_edges(), nodes=list(G))`.
+
+    For row numbers in place of labels, use `G.matrix.to_coo()`.
+    """
+    A = self._A if self.is_directed() else self.get_property("U+")
+    rows, cols, values = A.to_coo(values=self._weight is not None, sort=True)
+    if isinstance(self._key_to_id, IdLabels):
+        return rows.astype(np.int64), cols.astype(np.int64), values
+    keys = self.keys_by_id()
+    if set(map(type, keys)) == {int}:
+        with suppress(OverflowError):
+            keys = keys.astype(np.int64)
+    return keys[rows], keys[cols], values
 
 
 def list_to_keys(self, indices):

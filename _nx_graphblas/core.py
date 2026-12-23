@@ -17,6 +17,7 @@ _NOT_EXTRA = {
     ("adjacency_matrix", "format"),
     ("closeness_centrality", "sp"),
     ("from_numpy_array", "nonedge"),
+    ("from_pandas_adjacency", "nonedge"),
     ("hits", "method"),
     ("rich_club_coefficient", "n_samples"),
 }
@@ -206,6 +207,7 @@ _ADDITIONAL_DOCS = {
     ),
     "from_biadjacency_matrix": _MAKES_A_GRAPH,
     "from_numpy_array": _MAKES_A_GRAPH,
+    "from_pandas_adjacency": _MAKES_A_GRAPH,
     "from_pandas_edgelist": _join(_MAKES_A_GRAPH, "Several edge attributes are not supported."),
     "from_scipy_sparse_array": _MAKES_A_GRAPH,
     "full_join": _join(
