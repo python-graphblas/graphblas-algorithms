@@ -200,29 +200,33 @@ In a large graph, ask for less, or for an estimate. Here `some` is a random samp
 `random.sample(list(G), 100)`:
 
 - **`ga.closeness_centrality`, `ga.harmonic_centrality`.** For some nodes, `ga.closeness_centrality(G, nodes=some)` or
-  `ga.harmonic_centrality(G, nodes=some)`. To estimate all, `ga.approximate_harmonic_centrality(G)`.
+  `ga.harmonic_centrality(G, nodes=some)`. `ga.approximate_harmonic_centrality(G)` estimates the harmonic one of all.
 - **`ga.betweenness_centrality`, `ga.edge_betweenness_centrality`.** An estimate is
-  `ga.betweenness_centrality(G, sources=some)`, multiplied by `len(G) / len(some)`. The other takes `sources` too.
+  `ga.betweenness_centrality(G, sources=some)`, multiplied by `len(G) / len(some)`, and the same for edges. It is right
+  on average, but rough for a single node.
 - **`ga.diameter`, `ga.radius`, `ga.center`, `ga.periphery`.** Try them if the graph is undirected: on a road-like grid
   of half a million places they took 7 to 30 seconds. If it is directed, or its nodes are much alike, as in a random
   graph, they search from every node. `ga.approximate_diameter(G)` is quick, never too high, and at least half of the
   diameter.
 - **`ga.eccentricity`.** For some nodes, `ga.eccentricity(G, nodes=some)`.
 - **`ga.average_shortest_path_length`, `ga.wiener_index`.** If every node can reach every other, an estimate of the
-  first is `ga.distances(G, some).reduce_scalar("mean").value`. The second is that times the number of pairs.
+  first is `ga.distances(G, some).reduce_scalar("mean").value`. The second is that times
+  `len(G) * (len(G) - 1) / 2`, without the `/ 2` if the graph is directed.
 - **`ga.global_efficiency`, `ga.harmonic_diameter`.** An estimate of the first is
   `ga.approximate_harmonic_centrality(G).centrality.reduce("mean").value / (len(G) - 1)`. The second is 1 divided by it.
-- **`ga.distances`, `ga.all_pairs_shortest_path`.** Ask for what you need: `ga.distances(G, some)`,
-  `ga.distance_from(G, [node])` or `ga.shortest_path(G, start, end)`.
+- **`ga.distances`, `ga.all_pairs_shortest_path`, `ga.all_pairs_lengths_and_paths`,
+  `ga.floyd_warshall_predecessor_and_distance`.** Ask for what you need: `ga.distances(G, some)`,
+  `ga.distance_from(G, [node])`, `ga.lengths_and_paths(G, [node])` or `ga.shortest_path(G, start, end)`.
 - **`ga.all_pairs_effective_resistance`.** For one pair, `ga.effective_resistance(G, start, end)`.
 - **`ga.transitive_closure`.** `ga.descendants(G, node)` or `ga.has_path(G, start, end)`.
+- **`ga.lowest_common_ancestors`.** For some pairs, `ga.lowest_common_ancestors(G, starts, ends)`, with two lists.
 - **`ga.simrank_similarity`.** `ga.node_similarity(G, nodes=some, top_k=10)` is another measure, which compares only
   neighbors.
 
 There is no such way around for `ga.load_centrality`, `ga.closeness_vitality`, `ga.global_reaching_centrality`,
-`ga.hyper_wiener_index`, `ga.number_of_spanning_trees`, `ga.complement`, `ga.modularity_matrix`, `ga.google_matrix`,
-the spectra, such as `ga.laplacian_spectrum`, and centrality by current flow, such as
-`ga.current_flow_betweenness_centrality`.
+`ga.hyper_wiener_index`, `ga.gutman_index`, `ga.schultz_index`, `ga.number_of_spanning_trees`, `ga.complement`,
+`ga.modularity_matrix`, `ga.google_matrix`, the spectra, such as `ga.laplacian_spectrum`, and centrality by current
+flow, such as `ga.current_flow_betweenness_centrality`. `ga.number_of_walks` is quick only for a few steps.
 
 ## Timing it yourself
 
