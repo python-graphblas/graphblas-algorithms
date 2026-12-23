@@ -6,7 +6,7 @@ import pytest
 from graphblas import Matrix
 
 import graphblas_algorithms as ga
-from graphblas_algorithms.algorithms import graphlets, neighborhood
+from graphblas_algorithms.algorithms import graphlets
 
 # The column by the degrees within the subgraph, of all its nodes and then of the node
 PLACE = {
@@ -45,7 +45,7 @@ def count_by_hand(A):
 @pytest.mark.parametrize("chunk", [1, 20, 2**22])
 @pytest.mark.parametrize("density", [0.15, 0.4, 0.7, 0.95])
 def test_as_counted_by_hand(density, chunk, monkeypatch):
-    monkeypatch.setattr(neighborhood, "_PAIRS_PER_CHUNK", chunk)
+    monkeypatch.setattr(graphlets, "_PAIRS_PER_CHUNK", chunk)
     for seed in range(3):
         rng = np.random.default_rng(seed)
         A = np.triu(rng.random((11, 11)) < density, 1)
