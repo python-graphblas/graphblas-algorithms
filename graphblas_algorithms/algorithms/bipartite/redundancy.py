@@ -18,18 +18,18 @@ def _count_pairs(ids, rows, cols, nodes):
     return count.reduce_columnwise().new().to_dense(0)
 
 
-def node_redundancy(G, node_ids=None):
+def node_redundancy(G, nodes=None):
     """The share of the pairs of neighbors of each node that another node is joined to as well.
 
-    A node with fewer than two neighbors has no value, nor do nodes not in `node_ids` if given.
-    Self-loops are ignored. In a directed graph the neighbors of a node are its successors, and
-    the other node has to be a successor of both.
+    A node with fewer than two neighbors has no value. `nodes` lists the labels of the nodes to look
+    at, by default all; the others have no value either. Self-loops are ignored. In a directed graph
+    the neighbors of a node are its successors, and the other node has to be a successor of both.
     """
     G = as_graph(G)
     n = len(G)
     A, degrees = G.get_properties("offdiag degrees-")
     degrees = degrees.to_dense(0)
-    node_ids = np.arange(n) if node_ids is None else np.unique(node_ids).astype(np.int64)
+    node_ids = np.arange(n) if nodes is None else np.unique(G.list_to_ids(nodes)).astype(np.int64)
     node_ids = node_ids[degrees[node_ids] > 1]
     degrees = degrees[node_ids]
     # A column for each node, with an entry for each of its neighbors

@@ -57,6 +57,22 @@ def test_vector_to_nodemap_fills_the_nodes_of_any_mask(kind, filled):
     assert v.nvals == 2
 
 
+def test_integer_labels_are_not_read_as_row_numbers():
+    rows, cols = [0, 1, 2, 3, 4, 5, 6], [1, 2, 3, 0, 5, 6, 7]  # a square and a path
+    A = ga.Graph.from_coo(rows, cols).matrix
+    G = ga.Graph(A, id_to_key=range(7, -1, -1))
+    for func in [
+        ga.square_clustering,
+        ga.bipartite.latapy_clustering,
+        ga.bipartite.node_redundancy,
+    ]:
+        assert G.vector_to_dict(func(G, [7, 6])) == {7: 1, 6: 1}
+        with pytest.raises(KeyError, match="8 is not a node of the graph"):
+            func(G, [8])
+    assert ga.single_square_clustering(G, 7) == 1
+    assert ga.single_square_clustering(G, 0) == 0
+
+
 def test_walks_from_no_nodes():
     assert [part.size for part in ga.bfs_labeled_edges(PATH, [])] == [0, 0, 0]
     assert [part.size for part in ga.edge_bfs(PATH, [])] == [0, 0, 0]

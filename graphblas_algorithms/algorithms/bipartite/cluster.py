@@ -114,21 +114,22 @@ def _shared_neighbors(G, node_ids, *, near=False):
         yield ids, rows.astype(np.int64), cols, counts
 
 
-def latapy_clustering(G, node_ids=None, *, mode="dot"):
+def latapy_clustering(G, nodes=None, *, mode="dot"):
     """How much the neighbors of a node in a bipartite graph overlap with those of other nodes.
 
     The mean over the nodes two steps away: the number of neighbors in common over the number in
     the union ("dot"), or over the smaller ("min") or larger ("max") of the two degrees. It is 0 if
-    there are no such nodes. With `node_ids`, the other nodes have no value. In a directed graph
-    the neighbors are the successors, and "min" raises ZeroDivisionError if a node two steps away
-    has none.
+    there are no such nodes. `nodes` lists the labels of the nodes to look at, by default all; the
+    others have no value. In a directed graph the neighbors are the successors, and "min" raises
+    ZeroDivisionError if a node two steps away has none.
     """
     G = as_graph(G)
     if not is_bipartite(G):
         raise NotBipartite("Graph is not bipartite")
     if mode not in {"dot", "min", "max"}:
         raise ValueError(f'`mode` must be "dot", "min" or "max", not {mode!r}')
-    node_ids = np.arange(len(G)) if node_ids is None else np.unique(node_ids).astype(np.int64)
+    node_ids = np.arange(len(G)) if nodes is None else np.unique(G.list_to_ids(nodes))
+    node_ids = node_ids.astype(np.int64)
     degrees = G.get_property("degrees-").to_dense(0)
     result = [np.empty(0)]
     for ids, rows, cols, common in _shared_neighbors(G, node_ids, near=True):
