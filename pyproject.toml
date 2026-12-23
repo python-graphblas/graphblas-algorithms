@@ -82,7 +82,8 @@ repository = "https://github.com/python-graphblas/graphblas-algorithms"
 changelog = "https://github.com/python-graphblas/graphblas-algorithms/releases"
 
 [project.optional-dependencies]
-test = ["pytest", "pytest-xdist", "networkx >=3.6", "pandas >=2.2.2"]
+# The backend works with NetworkX 3.6.0, but the tests pass arguments that 3.6.1 added.
+test = ["pytest", "pytest-xdist", "networkx >=3.6.1", "pandas >=2.2.2"]
 docs = [
   # Zensical is in beta, so a new minor version waits until someone has read its release notes.
   "zensical ~=0.1.7",

@@ -124,7 +124,9 @@ def _ranked_edges(G, ignore_nan, *, maximum=False):
         if not ignore_nan:
             first = nan.argmax()
             u, v = G.list_to_keys([int(rows[first]), int(cols[first])])
-            raise ValueError(f"NaN found as an edge weight. Edge {(u, v)}")
+            raise ValueError(
+                f"NaN found as an edge weight. Edge {(u, v)}. ignore_nan=True leaves such edges out"
+            )
         keep &= ~nan
     rows, cols, weights = rows[keep], cols[keep], weights[keep]
     # Stable, so that ties go to the first edge in node order on every machine.
