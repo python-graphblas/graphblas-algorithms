@@ -8,6 +8,6 @@ def is_edge_cover(G, cover):
 
     `cover` holds pairs of labels. As in NetworkX, they need not be edges of `G`.
     """
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     covered = {node for edge in cover for node in edge}
     return all(node in covered for node in G)

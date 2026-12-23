@@ -4,7 +4,7 @@ from graphblas.semiring import any_second
 from scipy.sparse import csr_array
 from scipy.sparse.csgraph import breadth_first_order, connected_components
 
-from .._helpers import as_set, as_undirected_graph, axb_options, check_real
+from .._helpers import as_set, as_undirected_graph, axb_options, check_real, check_type
 from ..components._labels import smallest_ids
 
 __all__ = ["maximum_spanning_forest", "minimum_spanning_forest", "minimum_spanning_forests"]
@@ -51,6 +51,7 @@ def minimum_spanning_forests(G, groups, *, ignore_nan=False):
     """
     G = as_undirected_graph(G)
     n = len(G)
+    check_type(groups, "groups", Matrix)
     if groups.ncols != n:
         raise ValueError(f"groups needs a column for each of the {n} nodes; got {groups.ncols}")
     rows, cols, rank = _ranked_edges(G, ignore_nan)
