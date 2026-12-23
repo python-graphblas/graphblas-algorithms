@@ -76,7 +76,7 @@ def minimum_edge_cut(G, source=None, target=None):
         _, side, is_forward = _weakest_place(G, by_nodes=False)
         if not is_forward:
             side = ~side
-    return edge_boundary(G, _as_vector(side))
+    return edge_boundary(G, _as_vector(side), weighted=False)
 
 
 def minimum_node_cut(G, source=None, target=None):

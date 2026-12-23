@@ -17,19 +17,19 @@ __all__ = [
 def adjacency_spectrum(G, weight="weight"):
     G = to_graph(G, weight=weight)
     check_nodelist(G, None)
-    return linalg.adjacency_spectrum(G)
+    return linalg.adjacency_spectrum(G, weighted=True)
 
 
 def laplacian_spectrum(G, weight="weight"):
     G = to_graph(G, weight=weight)
     check_nodelist(G, None)
-    return linalg.laplacian_spectrum(G)
+    return linalg.laplacian_spectrum(G, weighted=True)
 
 
 def normalized_laplacian_spectrum(G, weight="weight"):
     G = to_graph(G, weight=weight)
     check_nodelist(G, None)
-    return linalg.normalized_laplacian_spectrum(G)
+    return linalg.normalized_laplacian_spectrum(G, weighted=True)
 
 
 def modularity_spectrum(G):
@@ -37,7 +37,7 @@ def modularity_spectrum(G):
     check_nodelist(G, None)
     if G._A.nvals == 0:  # NetworkX's matrix is all NaN, and SciPy refuses it
         raise ValueError("array must not contain infs or NaNs")
-    return linalg.modularity_spectrum(G)
+    return linalg.modularity_spectrum(G, weighted=False)
 
 
 @can_run(undeclared_weight)
@@ -49,4 +49,4 @@ def bethe_hessian_spectrum(G, r=None):
     if r is None and G._A.nvals == 0:
         raise ZeroDivisionError("division by zero")
     check_nodelist(G, None)
-    return linalg.bethe_hessian_spectrum(G, r=r)
+    return linalg.bethe_hessian_spectrum(G, weighted=True, r=r)
