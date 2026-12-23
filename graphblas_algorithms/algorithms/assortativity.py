@@ -6,8 +6,8 @@ from graphblas.semiring import plus_pair, plus_second, plus_times
 
 from ._helpers import (
     as_graph,
+    check_argument,
     check_real,
-    check_type,
     checked_sum_type,
     float_type,
     undirected_degrees,
@@ -30,6 +30,8 @@ def _degrees(G, kind, *, weighted=False):
     The weighted degree is the sum of the weights of the edges. A node with no edges has no entry.
     """
     directed = G.is_directed()
+    if directed and kind not in ("in", "out", "in+out"):
+        raise ValueError(f'A kind of degree is "in", "out" or "in+out"; got {kind!r}')
     if not weighted:
         if not directed:
             return undirected_degrees(G)
@@ -182,7 +184,7 @@ def attribute_mixing(G, groups, nodes=None):
     of a node with no group is not counted.
     """
     G = as_graph(G)
-    check_type(groups, "groups")
+    check_argument(G, groups, "groups")
     y_ids, y = groups.to_coo()
     x_ids, x = y_ids, y
     if nodes is not None:
@@ -211,5 +213,6 @@ def numeric_assortativity_coefficient(G, values, nodes=None):
     or all end, at nodes with one value. With `nodes`, count only the edges that start at one of
     them. An edge of a node with no value is not counted.
     """
-    check_type(values, "values")
+    G = as_graph(G)
+    check_argument(G, values, "values")
     return _correlation(*attribute_mixing(G, values, nodes))
