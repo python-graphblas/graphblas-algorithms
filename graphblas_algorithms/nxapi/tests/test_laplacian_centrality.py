@@ -94,5 +94,5 @@ def test_a_directed_graph_is_declined():
     assert Dispatcher.can_run("laplacian_centrality", (G,), {}) == (
         "a directed graph is not supported"
     )
-    with pytest.raises(NotImplementedError, match="directed"):
+    with pytest.raises(TypeError, match="Expected an undirected graph"):
         ga.nxapi.laplacian_centrality(G)
