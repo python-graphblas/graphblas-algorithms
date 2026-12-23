@@ -155,16 +155,15 @@ node of `G`:
 
 Vectors are indexed by row number. These translate:
 
-| Method                       | Result                                                        |
-| ---------------------------- | ------------------------------------------------------------- |
-| `G.vector_to_dict(v)`        | A dictionary from names to values.                            |
-| `G.vector_to_nodemap(v)`     | The same, but filled in when first read; its `vector` is `v`. |
-| `G.vector_to_set(v)`         | The names of the nodes that have a value.                     |
-| `G.dict_to_vector(d)`        | A `Vector` of the values of `d`, whose keys are names.        |
-| `G.list_to_vector(nodes)`    | A `Vector` that is `True` at the nodes named.                 |
-| `G.list_to_ids(nodes)`       | An array of the rows of the nodes named.                      |
-| `G.list_to_keys(rows)`       | A list of the names of these rows.                            |
-| `G.matrix_to_nodenodemap(A)` | A dictionary from two names to a value: `d["a"]["b"]`.        |
+| Method                    | Result                                                 |
+| ------------------------- | ------------------------------------------------------ |
+| `G.vector_to_dict(v)`     | A dictionary from names to values.                     |
+| `G.vector_to_set(v)`      | The names of the nodes that have a value.              |
+| `G.dict_to_vector(d)`     | A `Vector` of the values of `d`, whose keys are names. |
+| `G.list_to_vector(nodes)` | A `Vector` that is `True` at the nodes named.          |
+| `G.list_to_ids(nodes)`    | An array of the rows of the nodes named.               |
+| `G.list_to_keys(rows)`    | A list of the names of these rows.                     |
+| `G.matrix_to_dicts(A)`    | A dictionary from two names to a value: `d["a"]["b"]`. |
 
 ```pycon
 >>> reached = ga.descendants(G, "a")
@@ -175,10 +174,10 @@ Vectors are indexed by row number. These translate:
 ```
 
 Some results hold row numbers as values, such as the node that stands for each component. With
-`values_are_keys=True`, `vector_to_nodemap` translates those as well:
+`values_are_keys=True`, `vector_to_dict` translates those as well:
 
 ```pycon
->>> G.vector_to_nodemap(ga.component_labels(G), values_are_keys=True)
+>>> G.vector_to_dict(ga.component_labels(G), values_are_keys=True)
 {'a': 'a', 'b': 'a', 'c': 'a'}
 ```
 
@@ -197,7 +196,7 @@ For pandas, that is `pd.DataFrame({"a": N.list_to_keys(rows), "b": N.list_to_key
 Leave `triu` out if the result is not symmetric, or it drops entries that you need. With `top_k`,
 `ga.node_similarity` gives each node a row with the nodes most like it, and `a` can be in the row of `b` without
 `b` in the row of `a`.
-To look up a few values, `N.matrix_to_nodenodemap(truss)["cat"]["dan"]` does.
+To look up one value, `truss.get(*N.list_to_ids(["cat", "dan"]))` does.
 
 If you gave a list of `nodes`, `seeds` or sources, row `i` of the result is for the node `nodes[i]`, not for row
 `i` of the graph. The names of the rows are then `[nodes[i] for i in rows]`, and `list_to_keys` is for the columns.

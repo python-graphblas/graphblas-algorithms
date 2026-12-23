@@ -222,13 +222,11 @@ class Graph:
     list_to_ids = _utils.list_to_ids
     list_to_keys = _utils.list_to_keys
     matrix_to_dicts = _utils.matrix_to_dicts
-    matrix_to_nodenodemap = _utils.matrix_to_nodenodemap
     set_to_vector = _utils.set_to_vector
     to_networkx = _utils.to_networkx
     to_edges = _utils.to_edges
     vector_to_dict = _utils.vector_to_dict
     vector_to_list = _utils.vector_to_list
-    vector_to_nodemap = _utils.vector_to_nodemap
     vector_to_set = _utils.vector_to_set
     _cacheit = _utils._cacheit
     subgraph_of = _utils.subgraph_of

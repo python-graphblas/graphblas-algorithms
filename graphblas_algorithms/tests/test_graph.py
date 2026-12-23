@@ -159,8 +159,8 @@ def test_labels_are_given_by_row_or_by_label(cls, labels):
     assert G._key_to_id == {"ada": 0, "bo": 1, "cy": 2}
     assert list(G.id_to_key) == ["ada", "bo", "cy"]
     v = Vector.from_coo([0, 2], [1.0, 2.0], size=3)
-    assert G.vector_to_nodemap(v) == {"ada": 1.0, "cy": 2.0}
-    assert G.vector_to_nodemap(v, fill_value=0.0) == {"ada": 1.0, "bo": 0.0, "cy": 2.0}
+    assert G.vector_to_dict(v) == {"ada": 1.0, "cy": 2.0}
+    assert G.vector_to_dict(v, fill_value=0.0) == {"ada": 1.0, "bo": 0.0, "cy": 2.0}
 
 
 @each_class
@@ -201,7 +201,7 @@ def test_labels_go_by_position_whatever_holds_them(cls):
     v = Vector.from_coo([0], [1.0], size=3)
     series = pd.Series(["ada", "bo", "cy"], index=[2, 1, 0])  # series[0] is "cy"
     for labels in [series, np.array(["ada", "bo", "cy"]), {"ada": 7, "bo": 8, "cy": 9}.keys()]:
-        ranks = cls.from_coo([0], [1], id_to_key=labels).vector_to_nodemap(v)
+        ranks = cls.from_coo([0], [1], id_to_key=labels).vector_to_dict(v)
         assert ranks == {"ada": 1.0}
         assert type(next(iter(ranks))) is str  # not np.str_
     days = np.array(["2026-01-01", "2026-01-02"], "M8[ns]")  # `tolist` makes integers of these
@@ -209,7 +209,7 @@ def test_labels_go_by_position_whatever_holds_them(cls):
     labels = ["ada", "bo", "cy"]
     G = cls.from_coo([0], [1], id_to_key=labels)
     labels[0] = "di"
-    assert G.vector_to_nodemap(v) == {"ada": 1.0}
+    assert G.vector_to_dict(v) == {"ada": 1.0}
 
 
 def test_an_undirected_graph_takes_each_edge_once_in_either_direction():

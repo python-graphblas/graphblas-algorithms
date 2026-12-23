@@ -1052,67 +1052,9 @@ def _check_size(self, v):
         raise ValueError(f"The Vector has size {v.size}, and the graph has {len(self)} nodes")
 
 
-def _node_dict(v, id_to_key, fill_value=None, values_are_keys=False):
-    """`v` as a dict of Python numbers by node; `fill_value` stands in for the entries it lacks."""
-    indices, values = v.to_coo(sort=False)
-    keys = [id_to_key[index] for index in indices.tolist()]
-    values = values.tolist()
-    if values_are_keys:
-        values = [id_to_key[value] for value in values]
-    if fill_value is None or len(keys) == v.size:
-        return dict(zip(keys, values, strict=True))
-    rv = dict.fromkeys(id_to_key, fill_value)
-    rv.update(zip(keys, values, strict=True))
-    return rv
-
-
-def vector_to_nodemap(self, v, *, mask=None, fill_value=None, values_are_keys=False):
-    """`v` as a dict by node, with `fill_value` at the nodes (of `mask`, if given) it lacks."""
-    from .nodemap import NodeMap
-
-    _check_size(self, v)
-    if mask is not None:
-        if fill_value is not None:
-            v = v.dup()  # not into the caller's
-            v(mask, binary.first) << fill_value
-        fill_value = None
-    id_to_key = self.id_to_key  # not `self` in the closure: the answer must not hold the graph
-    return NodeMap(v, lambda: _node_dict(v, id_to_key, fill_value, values_are_keys))
-
-
 def vector_to_set(self, v):
     _check_size(self, v)
     return set(self.list_to_keys(v.to_coo(values=False, sort=False)[0].tolist()))
-
-
-def matrix_to_nodenodemap(self, A, *, fill_value=None, values_are_keys=False):
-    """`A` as a dict of dicts by node, as `vector_to_nodemap` makes one of each row.
-
-    Without a `fill_value`, a node whose row is empty is left out.
-    """
-    from .nodemap import LazyDict, NodeNodeMap
-
-    n = len(self)
-    if A.shape != (n, n):
-        raise ValueError(
-            f"The Matrix is {A.nrows} x {A.ncols}, and the graph has {n} nodes. If each row "
-            "answers for a source or a seed, `G.vector_to_nodemap(A[i, :].new())` has row `i`"
-        )
-    id_to_key = self.id_to_key
-
-    def row(index):
-        return LazyDict(
-            lambda: _node_dict(A[index, :].new(), id_to_key, fill_value, values_are_keys)
-        )
-
-    def rows():
-        if fill_value is not None:
-            indices = range(A.nrows)
-        else:
-            indices = A.reduce_rowwise(monoid.any).to_coo(values=False)[0].tolist()
-        return {id_to_key[index]: row(index) for index in indices}
-
-    return NodeNodeMap(A, rows)
 
 
 def import_networkx(name):
