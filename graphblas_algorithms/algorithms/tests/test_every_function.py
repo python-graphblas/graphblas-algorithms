@@ -186,3 +186,27 @@ def test_no_edges(name, cls, dtype):
 @pytest.mark.parametrize("name", GRAPH_ONLY)
 def test_no_nodes(name, cls):
     outcome(name, cls(Matrix(float, 0, 0)), "Without nodes there is no largest core number")
+
+
+# Arguments with a value for each node or a set of nodes or edges. Groups may be lists of labels
+GRAPHBLAS_ONLY = [
+    (name, p.name)
+    for name in FUNCTIONS
+    if not name.startswith("group_")
+    for p in parameters(name)[1]
+    if p.name
+    in {"S", "dangling", "groups", "labels", "nstart", "personalization", "values", "within"}
+]
+
+
+@pytest.mark.parametrize("value", [[1, 1, 0, 0, 0, 1], dict.fromkeys(range(N), 1)], ids=type)
+@pytest.mark.parametrize(("name", "parameter"), GRAPHBLAS_ONLY)
+def test_neither_a_list_nor_a_dict(name, parameter, value):
+    G = Graph(matrix(ACYCLIC, both_ways=True))  # bipartite, for the function that looks
+    kwargs = {
+        p.name: SPECIAL.get(name, {}).get(p.name, ARGUMENTS.get(p.name))
+        for p in parameters(name)[1]
+        if is_required(p)
+    }
+    with pytest.raises(TypeError, match=r"Vector|Matrix"):
+        FUNCTIONS[name](G, **{**kwargs, parameter: value})

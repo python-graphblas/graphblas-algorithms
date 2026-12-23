@@ -54,7 +54,7 @@ def effective_resistance(G, pairs, *, weighted=False, conductance=False, tol=1e-
     If the weights differ by more than about six orders of magnitude, rounding can add more than
     `tol` to the error, or keep a pair from converging.
     """
-    G = as_undirected_graph(G, values=weighted)
+    G = as_undirected_graph(G)
     C = _conductances(G, weighted, conductance)
     L, inverse = _laplacian(C)
     pairs = list(pairs)
@@ -108,7 +108,7 @@ def all_pairs_effective_resistance(G, *, weighted=False, conductance=False):
     span six orders of magnitude, the relative error can be 1e-7 for tens of nodes and 1e-4 for
     thousands; if they span ten, 1e-2 and 0.3.
     """
-    G = as_undirected_graph(G, values=weighted)
+    G = as_undirected_graph(G)
     L, _ = _laplacian(_conductances(G, weighted, conductance))
     label = _labels.component_labels(G._A)
     together = label[:, None] == label

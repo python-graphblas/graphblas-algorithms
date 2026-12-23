@@ -2,7 +2,7 @@ from typing import NamedTuple
 
 from graphblas import Vector
 
-from .._helpers import as_graph, check_real, is_zero, normalize, step_change
+from .._helpers import as_graph, check_real, check_type, is_zero, normalize, step_change
 from ..exceptions import ConvergenceFailure, GraphBlasAlgorithmException
 
 __all__ = ["hits"]
@@ -58,6 +58,7 @@ def hits(G, max_iter=1000, tol=1e-6, nstart=None, normalized=True):
     if nstart is None:
         h << 1.0 / N
     else:
+        check_type(nstart, "nstart")
         h << nstart
         denom = h.reduce().get(0)
         if denom == 0:

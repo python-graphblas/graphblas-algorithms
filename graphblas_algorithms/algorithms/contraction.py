@@ -74,7 +74,7 @@ def contracted_nodes(G, u, v, *, self_loops=True):
     Graph or DiGraph
         Undirected if `G` is. Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     i, j = G.list_to_ids([u, v]).tolist()
     if i == j:
         raise ValueError(f"A node cannot be merged into itself: {u!r}")
