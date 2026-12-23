@@ -50,7 +50,7 @@ def test_the_definition(batch, monkeypatch):
             assert nodes.to_dense().min() >= 0
             resistance = ga.all_pairs_effective_resistance(G, conductance=True).to_dense(0)
             closeness = ga.current_flow_closeness_centrality(G, conductance=True)
-            assert closeness.to_dense() == pytest.approx(1 / resistance.sum(axis=0))
+            assert closeness.to_dense() == pytest.approx((n - 1) / resistance.sum(axis=0))
 
 
 @pytest.mark.parametrize("func", FUNCTIONS)
@@ -86,7 +86,7 @@ def test_a_tree_has_one_way():
     assert ga.edge_current_flow_betweenness_centrality(G).to_dense(0) == pytest.approx(
         edges.to_dense(0)
     )
-    assert 39 * ga.current_flow_closeness_centrality(G).to_dense() == pytest.approx(
+    assert ga.current_flow_closeness_centrality(G).to_dense() == pytest.approx(
         ga.closeness_centrality(G).to_dense()
     )
 
@@ -96,7 +96,7 @@ def test_more_nodes_than_a_block():
     G = ga.Graph.from_coo(np.arange(n), np.roll(np.arange(n), 1))
     # In a cycle, k steps one way and n - k the other are two resistors side by side
     k = np.arange(1, n)
-    expected = 1 / (k * (n - k) / n).sum()
+    expected = (n - 1) / (k * (n - k) / n).sum()
     assert ga.current_flow_closeness_centrality(G).to_dense() == pytest.approx(np.full(n, expected))
     assert np.ptp(ga.current_flow_betweenness_centrality(G).to_dense()) < 1e-6
 
@@ -104,24 +104,38 @@ def test_more_nodes_than_a_block():
 @pytest.mark.parametrize("func", FUNCTIONS)
 def test_few_nodes_and_pieces(func):
     assert func(ga.Graph(Matrix(float, 0, 0))).nvals == 0
-    alone = func(ga.Graph(Matrix(float, 1, 1))).to_dense(0).ravel().tolist()
-    assert alone == [np.inf if func is ga.current_flow_closeness_centrality else 0]
+    assert not func(ga.Graph(Matrix(float, 1, 1))).to_dense(0).any()
     G = ga.Graph.from_coo([0, 2], [1, 3])
     with pytest.raises(ga.exceptions.NoPath, match="is not connected"):
         func(G)
 
 
+@pytest.mark.parametrize("strength", [1e-300, 1e-13, 1.0, 1e13, 1e300])
+def test_the_scale_of_the_weights_is_no_matter(strength):
+    triangle = ga.Graph.from_coo([0, 0, 1], [1, 2, 2], [strength, strength / 2, strength / 3])
+    # Of the edges alone they are 1, 2 and 3 over the strength, and with the way round it is less.
+    # Of a pair's current, 1/6, 1/3 or 1/2 goes round.
+    closeness = ga.current_flow_closeness_centrality(triangle, conductance=True).to_dense()
+    expected = 2 / np.array([5 / 6 + 4 / 3, 5 / 6 + 3 / 2, 4 / 3 + 3 / 2])
+    assert closeness / strength == pytest.approx(expected)
+    nodes = ga.current_flow_betweenness_centrality(triangle, conductance=True)
+    assert nodes.to_dense() == pytest.approx([1, 2 / 3, 1 / 3])
+    edges = ga.edge_current_flow_betweenness_centrality(triangle, conductance=True)
+    expected = np.array([[0, 10, 8], [10, 0, 6], [8, 6, 0]]) / 3
+    assert edges.to_dense(0) == pytest.approx(expected)
+
+
 def test_weights_that_differ_much():
     G = ga.Graph.from_coo([1, 0, 0], [2, 1, 2], [1e12, 1e-8, 1e-8])
     closeness = ga.current_flow_closeness_centrality(G, conductance=True)
-    assert closeness.to_dense() == pytest.approx([1e-8, 2e-8, 2e-8])
+    assert closeness.to_dense() == pytest.approx([2e-8, 4e-8, 4e-8])
     # Two strong pairs with a weak link are worse
     for power in range(16):
         scale = 10.0**power
         G = ga.Graph.from_coo([0, 1, 2], [1, 2, 3], [1 / scale, scale, 1 / scale])
         if power < 7:
             closeness = ga.current_flow_closeness_centrality(G).to_dense()
-            assert 3 * closeness == pytest.approx(ga.closeness_centrality(G).to_dense(), rel=1e-3)
+            assert closeness == pytest.approx(ga.closeness_centrality(G).to_dense(), rel=1e-3)
         else:
             with pytest.raises(ValueError, match="orders of magnitude"):
                 ga.current_flow_closeness_centrality(G)

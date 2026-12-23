@@ -19,23 +19,24 @@ _BATCH = 2**22  # currents at once, so 32 MiB
 def current_flow_closeness_centrality(G, *, weighted=True, conductance=False):
     """How near each node is to all the others when every path counts, not only the shortest.
 
-    It is 1 over the sum of the `effective_resistance` to each other node, also known as
-    information centrality. `closeness_centrality` is as NetworkX has it, `n - 1` over a sum.
+    It is `n - 1` over the sum of the `effective_resistance` to each other node. In a tree it is the
+    same as `closeness_centrality`. It is also known as information centrality.
 
     Parameters
     ----------
     G : Graph
-        A connected graph. Self-loops are ignored. It inverts a dense matrix, in 8 bytes for each
-        pair of nodes: 10,000 nodes take 800 MB, and time grows with their cube.
+        A connected graph, of up to 10,000 nodes or so: it inverts a dense matrix, which then takes
+        800 MB, and time grows with the cube of the nodes. Self-loops are ignored.
     weighted : bool
         Whether an edge's resistance is its weight, which must be positive, or 1.
     conductance : bool
         Whether the weights are the inverse of resistances, larger for a stronger connection.
+        NetworkX's function of this name reads them so.
 
     Returns
     -------
     Vector
-        Floats, inf for a node that is alone.
+        Floats. Divide by `n - 1` for what NetworkX gives. A node that is alone has no entry.
 
     Raises
     ------
@@ -46,10 +47,12 @@ def current_flow_closeness_centrality(G, *, weighted=True, conductance=False):
         magnitude that rounding would leave fewer than three digits.
     """
     M = _potentials(_connected(G, weighted, conductance))
+    n = len(M)
+    if n < 2:
+        return Vector(float, n, name="current_flow_closeness_centrality")
     diagonal = M.diagonal()
-    resistances = len(M) * diagonal + diagonal.sum() - 2 * M.sum(axis=1)
-    with np.errstate(divide="ignore"):
-        return Vector.from_dense(1 / resistances, name="current_flow_closeness_centrality")
+    resistances = n * diagonal + diagonal.sum() - 2 * M.sum(axis=1)
+    return Vector.from_dense((n - 1) / resistances, name="current_flow_closeness_centrality")
 
 
 def current_flow_betweenness_centrality(G, *, weighted=True, conductance=False):
@@ -143,12 +146,13 @@ def _potentials(C):
         return M
     ground = degrees.argmax()
     M[ground] = M[:, ground] = 0
-    M[ground, ground] = 1
+    M[ground, ground] = degrees[ground]  # as large as the others, for the check below
     # In place, so that this is the only array of its size. LAPACK has the rows as columns, and
     # leaves one half of the symmetric result, above the diagonal here.
-    _, failed = lapack.dpotrf(M.T, lower=True, clean=False, overwrite_a=True)
+    MT, failed = lapack.dpotrf(M.T, lower=True, clean=False, overwrite_a=True)
     if not failed:
-        _, failed = lapack.dpotri(M.T, lower=True, overwrite_c=True)
+        MT, failed = lapack.dpotri(MT, lower=True, overwrite_c=True)
+    M = MT.T
     # A diagonal entry is at least 1 over the degree. Where it is `x` times that, `x` times the
     # rounding error of a float is about the relative error, or some ten times more.
     if failed or (M.diagonal() * degrees).max() * np.finfo(float).eps > 1e-3:
