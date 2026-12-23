@@ -57,8 +57,8 @@ def local_cluster(G, seeds, size, *, weighted=True):
     Notes
     -----
     Always look at the conductance, for a group is returned even where there is none. Near 0 it
-    stands out clearly. Above 0.5 more edges leave it than stay, and another seed in the same group
-    may give another answer.
+    stands out clearly. Above 0.5 more edges leave the smaller side than stay in it, and another
+    seed in the same group may give another answer.
 
     Groups may overlap, and need not cover the graph. For a community for every node use
     `label_propagation`.
