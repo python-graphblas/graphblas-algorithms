@@ -106,6 +106,22 @@ def test_method_and_seed():
 def test_gives_up(monkeypatch):
     from graphblas_algorithms.nxapi.linalg import algebraicconnectivity
 
-    monkeypatch.setattr(algebraicconnectivity, "_MAX_ITER", 100)
-    with pytest.raises(nx.ExceededMaxIterations, match="did not converge in 100 iterations"):
-        nx.algebraic_connectivity(nx.path_graph(2000), backend="graphblas")
+    monkeypatch.setattr(algebraicconnectivity, "_MAX_ITER", 20)
+    G = nx.barabasi_albert_graph(10_000, 3, seed=0)
+    with pytest.raises(nx.ExceededMaxIterations, match=r"in 20 iterations.* backend='networkx'"):
+        nx.algebraic_connectivity(G, backend="graphblas")
+
+
+def test_groups_with_few_edges_between_them():
+    G = nx.disjoint_union_all(nx.gnp_random_graph(40, 0.3, seed=i) for i in range(10))
+    G.add_edges_from(((40 * i, 40 * i + 41) for i in range(9)), weight=1e-4)
+    assert nx.is_connected(G)
+    for normalized in (False, True):
+        kwargs = {"normalized": normalized, "method": "tracemin_lu", "seed": 0}
+        expected = nx.algebraic_connectivity(G, **kwargs)
+        result = nx.algebraic_connectivity(G, **kwargs, backend="graphblas")
+        assert result == pytest.approx(expected, rel=1e-3)
+    parts = nx.spectral_bisection(G, backend="graphblas")
+    assert all(
+        len({node in parts[0] for node in range(40 * i, 40 * i + 40)}) == 1 for i in range(10)
+    )

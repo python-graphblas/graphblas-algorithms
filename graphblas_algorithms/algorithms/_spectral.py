@@ -3,13 +3,20 @@
 All of it works on a matrix `I - S` with no eigenvalue above 2. For the normalized Laplacian,
 `S = D**-0.5 @ A @ D**-0.5`, where `D` has the sums of the rows of `A`. The eigenvalues are from 0
 to 2, and for a connected graph only one is 0, whose vector is known.
+
+The steps needed grow as one over the square root of the value, relative to those above it. Where
+that is more than it takes to factorize the Laplacian, `S` is made from its inverse.
 """
 
-from math import acosh, ceil, inf, log
+from functools import cached_property
+from math import acosh, ceil, log
 
 import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, select, unary
 from graphblas.semiring import plus_times
+from scipy.sparse import csr_array, diags_array
+from scipy.sparse.csgraph import reverse_cuthill_mckee
+from scipy.sparse.linalg import splu
 
 from ._helpers import new_sparse, not_connected
 from .components import is_connected
@@ -19,10 +26,19 @@ from .exceptions import ConvergenceFailure, NoPath
 SMALL = 300
 # Vectors to work on beyond those asked for, which make the others converge faster.
 _EXTRA = 4
+# The most vectors, and the most numbers in them. The time for a step grows with the first, and
+# with its square between the steps.
+_MOST_VECTORS, _MOST_NUMBERS = 128, 2**25
 # The check overlooks a missed vector with this probability,
 _CHANCE = 1e-9
 # from this many random vectors. From one, it would take more than twice as many steps.
 _PROBES = 4
+# So few steps are not worth finding out what a factorization would take.
+_FEW = 200
+# The largest factorization: about half a GB and some seconds.
+_MOST_FILL, _MOST_WORK = 2e7, 1e10
+# It mostly takes 10 to 40 solutions of an equation, and hundreds if many values are very close.
+_MOST_SOLUTIONS = 1000
 
 
 def usable_weights(A):
@@ -46,13 +62,18 @@ def in_parts(G):
 
 
 def smallest(A, k, tol, max_iter, seed, *, normalized=True):
-    """The `k` smallest eigenvalues after the 0 of a connected graph's Laplacian, as `smoothest`.
+    """The `k` smallest eigenvalues after the 0 of a connected graph's Laplacian, and their vectors.
+
+    Also returns whether they are right: each vector solves its equation to within `tol` times its
+    value, and there is no other below 0.9 times the last value. The vectors are the columns of an
+    array and have length 1. There are at most `max_iter` products with the matrix.
 
     `A` is from `usable_weights`. If not `normalized`, `k` must be 1 and `A` have no diagonal.
     """
     n = A.nrows
     d = A.reduce_rowwise(monoid.plus).new().to_dense()
     zero = np.sqrt(d / d.sum()) if normalized else np.full(n, n**-0.5)
+    H = _Laplacian(A, d, normalized)
     small = n <= SMALL or 3 * k > n
     if normalized or not small:
         scale = Vector.from_dense(d**-0.5).diag()
@@ -62,39 +83,48 @@ def smallest(A, k, tol, max_iter, seed, *, normalized=True):
         # Making the eigenvalue 0 larger than all others takes it out of the way
         L += (3 if normalized else 3 * d.max()) * np.outer(zero, zero)
         values, X = np.linalg.eigh(L)
-        return np.maximum(values[:k], 0), X[:, :k], True
+        H.check_size(values[0], dense=True)
+        return values[:k], X[:, :k], True
     rng = np.random.default_rng(seed)
-    if normalized:
-        return smoothest(S, zero, k, tol, max_iter, rng)
-    value, x, done = second_smallest(A, S, d, tol, max_iter, rng)
-    return np.array([value]), x[:, None], done
+    search = _Search(n, max_iter, rng, H)
+
+    def by_products():
+        if normalized:
+            return smoothest(H, S, zero, k, tol, search)
+        return second_smallest(H, S, tol, search)
+
+    result = by_products()
+    if not result[2] and H.fits:
+        solved = _by_solving(H, zero, k, tol, _Search(n, _MOST_SOLUTIONS, rng))
+        if solved[2]:
+            return solved
+        # It cannot tell values apart that differ by too many orders of magnitude
+        search.other_way = None
+        result = by_products()
+    return result
 
 
-def not_in_time(max_iter, result, *, several=False):
-    hint = "Long paths bring the values near 0, and then it takes more: raise max_iter"
-    if several:
-        hint += ". If many values are the same, a larger k takes fewer"
+def not_in_time(max_iter, result):
+    hint = (
+        "Long paths, or many parts with few edges between them, bring the values near 0, and then "
+        "it takes more: raise max_iter"
+    )
     return ConvergenceFailure(max_iter, result=result, hint=hint)
 
 
-def smoothest(S, zero, k, tol, max_iter, rng):
-    """The `k` smallest eigenvalues after the 0 of the vector `zero`, and their vectors.
-
-    Also returns whether they are right: each vector solves its equation to within `tol` times its
-    value, and there is no other below 0.9 times the last value. The vectors are the columns of an
-    array and have length 1. A step is a product with `S`, and there are at most `max_iter`.
-    """
-    n = S.nrows
+def smoothest(H, S, zero, k, tol, search):
+    """`smallest` for the normalized Laplacian `H = I - S`, by products with `S`."""
     zero = zero[:, None]
-    search = _Search(n, max_iter, rng)
-    X = rng.standard_normal((n, min(k + _EXTRA, n - 1)))
+    X = search.random(k + _EXTRA)
+    S = _Products(S)
     while True:
         X = _orthonormal(X, zero)
-        values, X, errors = _rotate(X, search.product(S, X))
-        values = np.maximum(values, 0)
+        values, X, errors = _rotate(X, X - search.product(S, X))
+        H.check_size(values[0])
         excess = (errors[:k] / np.maximum(tol * values[:k], search.rounding)).max()
+        gap = 0.1 * values[k - 1]
         try:
-            missed = search.look(S, X, values, errors, k - 1, 0.1 * values[k - 1], excess, 0, zero)
+            missed = search.look(S, X, values, errors, k - 1, gap, excess, 0, zero)
         except _NotInTime:
             return values[:k], X[:, :k], False
         if missed is None:
@@ -102,10 +132,8 @@ def smoothest(S, zero, k, tol, max_iter, rng):
         X = missed
 
 
-def second_smallest(A, S, d, tol, max_iter, rng):
-    """The smallest eigenvalue after the 0 of the plain Laplacian `D - A`, and its vector.
-
-    Also returns whether they are right, in the sense of `smoothest`.
+def second_smallest(H, S, tol, search):
+    """`smallest` for the plain Laplacian `H = D - A` and `k = 1`, by products with `S`.
 
     `D - A` has an eigenvalue above the greatest degree, so with a hub it takes many steps to tell
     the small ones apart. But it has as many below a number `t` as `D**-0.5 @ (D - A - t * I) @
@@ -113,57 +141,76 @@ def second_smallest(A, S, d, tol, max_iter, rng):
     none above 2. If `t` is the value looked for, one is below 0 and the next is 0. So take the best
     value known for `t`, and find those two.
     """
-    n = len(d)
-    ones = np.sqrt(d / n)
-    dense = _densest(A, d)
-    search = _Search(n, max_iter, rng)
-    X = rng.standard_normal((n, 2 + _EXTRA))
+    d = H.d
+    ones = np.sqrt(d / len(d))
+    X = search.random(2 + _EXTRA)
+    products = _Products(S)
     while True:
         X = _orthonormal(np.column_stack([ones, X]))
-        SX = search.product(S, X)
-        t, y, error = _least_ratio(X, SX, d, ones)
+        Y = X - search.product(products, X)
+        t, y, error = _least_ratio(X, Y, d, ones)
         T = S.dup()
         T(binary.plus) << Vector.from_dense(t / d).diag()
-        values, X, errors = _rotate(X, SX + X * (t / d)[:, None])
+        values, X, errors = _rotate(X, Y - X * (t / d)[:, None])
         values, X, errors = values[:-1], X[:, :-1], errors[:-1]
-        # If two eigenvalues of `D - A` are below `0.9 * t`, so are two of `I - T` below `-gap`. For
-        # any `x` of length 1 in the space of their vectors, `x @ (D - A) @ x < 0.9 * t`. That makes
-        # `x @ D @ x` at most `most`: `_densest` counts each edge for an end `i`, and for the other
-        # `x[j]**2 <= (1 + c) * (x[i] - x[j])**2 + (1 + 1 / c) * x[i]**2`, for any `c > 0`.
-        most = min(dense + (t**0.5 + dense**0.5) ** 2, d.max())
-        gap = 0.1 * t / most
+        H.check_size(t)
+        # If two eigenvalues of `D - A` are below `0.9 * t`, so are two of `I - T` below `-gap`: for
+        # any `x` of length 1 in the space of their vectors, `x @ (D - A) @ x < 0.9 * t`
+        gap = 0.1 * t / H.greatest(t)
         excess = max(
             error / max(tol * t / (y @ y), search.rounding),
             # The second value is 0, unless there is a better `t`
             -values[1] / max(0.01 * gap, search.rounding),
         )
-        x = y / np.sqrt(d)
+        gap = max(gap + values[1], 0.01 * gap)  # as `look` counts it from that value
+        x = (y / np.sqrt(d))[:, None]
         try:
-            missed = search.look(T, X, values, errors, 1, gap, excess, values[0])
+            missed = search.look(_Products(T), X, values, errors, 1, gap, excess, values[0])
         except _NotInTime:
-            return t, x, False
+            return np.array([t]), x, False
         if missed is None:
-            return t, x, True
+            return np.array([t]), x, True
         X = missed
 
 
-def _densest(A, d):
-    """The most weight that any node has in edges to nodes whose degree is no lower than its own.
+def _by_solving(H, zero, k, tol, search):
+    """`smallest` by steps that solve an equation with the Laplacian `H`, in place of products.
 
-    A hub has few of those. This is at most the greatest degree, and often far less.
+    With `P` to take out `zero` and any `r`, `2 * r * P @ H**-1 @ P - I` serves as `S`: where `H`
+    has the eigenvalue `v`, `I - S` has `2 - 2 * r / v`, and 2 for `zero`. The order is the same,
+    and with the last value looked for as `r`, that one becomes 0, however small it was.
     """
-    rows, cols, weights = A.to_coo()
-    keep = d[rows] <= d[cols]
-    return np.bincount(rows[keep].astype(np.int64), weights[keep]).max()
+    zero = zero[H.order, None]
+    X = search.random(k + _EXTRA)
+    while True:
+        X = _orthonormal(X, zero)
+        values, X, errors = _rotate(X, H.reordered @ X, H.diagonal**-0.5)
+        found = values[:k], X[np.argsort(H.order), :k]
+        H.check_size(values[0])
+        sizes = H.diagonal @ X[:, :k] ** 2
+        errors = errors[:k] * np.sqrt(sizes)
+        excess = (errors / np.maximum(tol * values[:k], search.rounding * sizes)).max()
+        S = _Solutions(H, zero, values[k - 1])
+        values, X, errors = _rotate(X, X - search.product(S, X))
+        # Not above 0 if the last value is still so far off that the true one is below 0.9 times it
+        gap = max(values[k - 1] - S.value(0.9 * found[0][-1]), 1e-9)
+        excess = max(excess, 0.1 / gap)
+        try:
+            missed = search.look(S, X, values, errors, k - 1, gap, excess, values[0])
+        except _NotInTime:
+            return *found, False
+        if missed is None:
+            return *found, True
+        X = missed
 
 
-def _least_ratio(X, SX, d, ones):
+def _least_ratio(X, Y, d, ones):
     """The least `y @ (I - S) @ y / (y / d @ y)` in the span of `X`, for `y / d @ ones == 0`.
 
     With `y = D**0.5 @ x` it is `x @ (D - A) @ x / (x @ x)`, where `x` sums to 0. Also returns that
-    `y`, with `x` of length 1, and how far it is from solving its equation. `ones` is in the span.
+    `y`, with `x` of length 1, and how far it is from solving its equation. `ones` is in the span,
+    and `Y` is `(I - S) @ X`.
     """
-    Y = X - SX
     part = ones / d @ X
     size, basis = np.linalg.eigh(X.T @ (X / d[:, None]) - np.outer(part, part))
     basis = basis[:, 1:] / np.sqrt(size[1:])  # the first is `ones`, of which nothing is left
@@ -177,32 +224,191 @@ def _least_ratio(X, SX, d, ones):
     return t, y, np.linalg.norm(Y - t * y / d) / np.linalg.norm(y)
 
 
-def _rotate(X, SX):
-    """The eigenvalues of `I - S` in the span of `X`, their vectors, and how far off those are."""
-    values, turn = np.linalg.eigh(X.T @ (X - SX))
+def _rotate(X, HX, scale=1):
+    """The eigenvalues of `H` in the span of `X`, their vectors, and how far off those are.
+
+    That is the length of `H @ x - value * x`, after each row is multiplied by its `scale`.
+    """
+    values, turn = np.linalg.eigh(X.T @ HX)
     X = X @ turn
-    return values, X, np.linalg.norm(X - SX @ turn - X * values, axis=0)
+    return values, X, np.linalg.norm((HX @ turn - X * values).T * scale, axis=1)
+
+
+class _Products:
+    """A matrix `S` to take steps with."""
+
+    def __init__(self, S):
+        self.S = S
+
+    def times(self, X):
+        return plus_times(self.S @ Matrix.from_dense(X)).new().to_dense()
+
+    def recurrence(self, a, b):
+        """A function that takes `before, X` to `X, (a * S + b * I) @ X - before`, often."""
+        M = new_sparse(binary.times(a, self.S))
+        M(binary.plus) << Vector.from_scalar(b, M.nrows, float).diag()
+
+        def advance(before, X, steps):
+            before, X = Matrix.from_dense(before), Matrix.from_dense(X)
+            for _ in range(steps):
+                before << unary.ainv(before)
+                before(binary.plus) << plus_times(M @ X)  # faster than to make a new one
+                before, X = X, before
+            return before.to_dense(), X.to_dense()
+
+        return advance
+
+
+class _Solutions:
+    """The `S` of `_by_solving`, to take steps with."""
+
+    def __init__(self, H, zero, r):
+        self.H = H
+        self.zero = zero
+        self.r = r
+
+    def value(self, v):
+        """The eigenvalue of `I - S` where the Laplacian has `v`."""
+        return 2 - 2 * self.r / (v + self.H.shift)
+
+    def times(self, X):
+        Y = self.H.solve(_without(X.copy(), self.zero))
+        return 2 * self.r * _without(Y, self.zero) - X
+
+    def recurrence(self, a, b):
+        def advance(before, X, steps):
+            for _ in range(steps):
+                # One step can make a value that was missed grow by 1e12
+                before, X = _capped(X, a * self.times(X) + b * X - before)
+            return before, X
+
+        return advance
+
+
+class _Laplacian:
+    """The matrix whose eigenvalues are looked for, and its factors.
+
+    To factorize it, the nodes are put in an order that keeps neighbors near each other. Then row
+    `i` of a factor has no entry before the first of the matrix, which bounds the size of the
+    factors. It is small for long and thin graphs, where products take many steps.
+    """
+
+    def __init__(self, A, d, normalized):
+        self.A = A
+        self.d = d
+        self.normalized = normalized
+
+    @cached_property
+    def _densest(self):
+        """The most weight that any node has in edges to nodes whose degree is no lower.
+
+        A hub has few of those. This is at most the greatest degree, and often far less.
+        """
+        rows, cols, weights = self.A.to_coo()
+        keep = self.d[rows] <= self.d[cols]
+        return np.bincount(rows[keep].astype(np.int64), weights[keep]).max()
+
+    def greatest(self, t):
+        """The most that `x @ D @ x` can be if `x @ (D - A) @ x < t`, for `x` of length 1.
+
+        Or 1 for the normalized one. `_densest` counts each edge for an end `i`, and for the other
+        `x[j]**2 <= (1 + c) * (x[i] - x[j])**2 + (1 + 1 / c) * x[i]**2`, for any `c > 0`.
+        """
+        if self.normalized:
+            return 1
+        dense = self._densest
+        return min(dense + (t**0.5 + dense**0.5) ** 2, self.d.max())
+
+    def check_size(self, value, *, dense=False):
+        """Raise if rounding leaves less than three digits of this eigenvalue.
+
+        In a dense matrix, all of them get the rounding of the greatest.
+        """
+        greatest = self.d.max() if dense and not self.normalized else self.greatest(max(value, 0))
+        if value < 1000 * np.finfo(float).eps * greatest:
+            raise ValueError(
+                "Some edges are so weak beside the others, or some paths so long, that rounding "
+                "hides how the graph hangs together. Leave out the weakest edges, and take each "
+                "connected component by itself"
+            )
+
+    @cached_property
+    def _arrays(self):
+        n = self.A.nrows
+        rows, cols, weights = self.A.to_coo()
+        rows, cols = rows.astype(np.int32), cols.astype(np.int32)  # for SciPy
+        if self.normalized:
+            weights /= np.sqrt(self.d[rows] * self.d[cols])
+        S = csr_array((weights, (rows, cols)), (n, n))
+        order = reverse_cuthill_mckee(S, symmetric_mode=True)
+        S = S[order][:, order]
+        S.sort_indices()
+        width = np.maximum(np.arange(n) - S.indices[S.indptr[:-1]], 0).astype(float)
+        return order, S, width
+
+    @property
+    def order(self):
+        return self._arrays[0]
+
+    @cached_property
+    def diagonal(self):
+        """That of `D` in this order, or of `I` for the normalized one."""
+        return np.ones(len(self.d)) if self.normalized else self.d[self.order]
+
+    @cached_property
+    def reordered(self):
+        return (diags_array(self.diagonal) - self._arrays[1]).tocsc()
+
+    @cached_property
+    def fits(self):
+        """Whether the factors take a bounded time and memory."""
+        width = self._arrays[2]
+        return width.sum() <= _MOST_FILL and 2 * (width @ width) <= _MOST_WORK
+
+    @cached_property
+    def steps(self):
+        """How many products with `_PROBES` vectors take as long as to factorize and solve."""
+        width = self._arrays[2]
+        n = len(width)
+        call = 1e5  # in floating point operations, as all of this
+        solve = 50 * (4 * 6 * (width.sum() + n) + call)
+        return (2 * (width @ width) + solve) / (_PROBES * (2 * self.A.nvals + 10 * n) + call)
+
+    @cached_property
+    def shift(self):
+        """What to add to the diagonal, as the matrix has no inverse."""
+        return 1e-12 * self.diagonal.max()
+
+    @cached_property
+    def solve(self):
+        H = (self.reordered + self.shift * diags_array(np.ones(len(self.d)))).tocsc()
+        options = {"SymmetricMode": True}
+        return splu(H, permc_spec="NATURAL", diag_pivot_thresh=0, options=options).solve
 
 
 class _NotInTime(Exception):
-    """`max_iter` steps are not enough."""
+    """`max_iter` steps are not enough, or take longer than to factorize the matrix."""
 
 
 class _Search:
     """What to do next for the smallest eigenvalues of `I - S`, and how many steps that took."""
 
-    def __init__(self, n, max_iter, rng):
+    def __init__(self, n, max_iter, rng, other_way=None):
         self.n = n
         self.max_iter = max_iter
         self.rng = rng
+        self.other_way = other_way  # a `_Laplacian` to factorize, if that takes less time
         self.steps = 0
+        self.widest = min(_MOST_VECTORS, _MOST_NUMBERS // n, n // 3)
+        self.looked_wide = False
         self.rounding = 1e-14  # what may be left of an error of 0
-        self._excess = inf
-        self._past = False
+
+    def random(self, num):
+        return self.rng.standard_normal((self.n, min(num, self.n - 1)))
 
     def product(self, S, X):
         self.steps += 1
-        return _product(S, X)
+        return S.times(X)
 
     def look(self, S, X, values, errors, last, gap, excess, lowest, zero=None):
         """None if no eigenvalue below `values[last] - gap` was missed, or else a better `X`.
@@ -211,10 +417,8 @@ class _Search:
         that is. `zero` has vectors to keep out of `X`. No eigenvalue but theirs is below `lowest`.
         """
         n = self.n
-        gap = max(gap, 2 * self.rounding)
         error = np.sqrt(np.cumsum(errors**2))
         excess = max(excess, error[last] / (gap / 2))
-        self._check_time(_check_degree(n, min(values[-1], 1.9), lowest))
         if excess > 1:
             return self._improve(S, X, values, last, gap, excess, lowest, zero)
 
@@ -229,7 +433,7 @@ class _Search:
         degree = _check_degree(n, top, least)
         self._check_time(degree)
         found = X[:, :num] if zero is None else np.hstack([zero, X[:, :num]])
-        Y = _without(self.rng.standard_normal((n, _PROBES)), found)
+        Y = _without(self.random(_PROBES), found)
         Y = self._chebyshev(S, Y, top, degree, lowest, found)
         lengths = np.linalg.norm(Y, axis=0)
         if lengths.max() < _limit(n):
@@ -239,12 +443,22 @@ class _Search:
 
     def _improve(self, S, X, values, last, gap, excess, lowest, zero):
         """Shrink all that is above the largest value, against the rest."""
-        # With little gained, the value may be there more often than `X` has room for. Then get past
-        # it. Not twice in a row, as it is slow if there are others just above.
-        self._past = excess > self._excess / 2 and not self._past
-        self._excess = excess
-        top = max(values[-1], values[last] + gap) if self._past else values[-1]
-        top = min(top, 1.9)
+        # Fewer vectors take less for a step, and more take fewer steps
+        fewest = min(last + 1 + _EXTRA, len(values))
+        nums = np.arange(fewest, len(values) + 1)
+        num = nums[np.argmin([i / _growth(min(values[i - 1], 1.9), values[last]) for i in nums])]
+        # The last value may be there more often than `X` has room for, so get past it
+        top = min(max(values[num - 1], values[last] + gap), 1.9)
+        steps = _check_degree(self.n, top, lowest)
+        if not self.looked_wide and num * steps > 200 * self.widest and not self._can_solve():
+            # Many small values may come before a gap, as with many groups of nodes that have few
+            # edges between them. A few steps with many vectors show how many.
+            self.looked_wide = True
+            X = np.hstack([X, self.random(max(self.widest - len(values), 0))])
+            top = max(top, 0.05)
+        else:
+            self._check_time(steps)
+            X = X[:, :num]
         degree = min(
             # As many as should do
             log(10 * excess) / _growth(top, values[last]),
@@ -252,19 +466,17 @@ class _Search:
             14 / _growth(top, values[0]),
             30 / _growth(top, lowest),
         )
-        degree = min(ceil(degree), self.max_iter - self.steps)
+        degree = min(ceil(degree), max(self.max_iter - self.steps, 0))
         X = self._chebyshev(S, X, top, degree, lowest, zero)
-        if degree > 1000:
-            # So many steps leave more rounding than `tol` may allow, mostly at values far above
-            # `top`. A few steps take it off.
-            top = max(top, 0) ** 0.5
-            degree = ceil(7 / _growth(top, lowest))
-            X = self._chebyshev(S, X, top, degree, lowest, zero)
         self.rounding = 1e-14 + 2e-16 * degree
         return X
 
+    def _can_solve(self):
+        return self.other_way is not None and self.other_way.fits
+
     def _check_time(self, steps):
-        if self.steps + steps > self.max_iter:
+        too_many = self.steps + steps > self.max_iter
+        if too_many or (steps > _FEW and self._can_solve() and steps > self.other_way.steps):
             raise _NotInTime
 
     def _chebyshev(self, S, X, top, degree, lowest, found):
@@ -300,23 +512,30 @@ def _chebyshev(S, X, top, degree, lowest, found):
 
     From `top` to 2 it is within 1, and below `top` no polynomial that is grows faster.
     """
-    M = new_sparse(binary.times(4 / (2 - top), S))
-    M(binary.plus) << Vector.from_scalar(2 * top / (2 - top), S.nrows, float).diag()
-    # Rounding brings `found` back, which grows faster than all else. Take it out in time.
+    a, b = 4 / (2 - top), 2 * top / (2 - top)
+    advance = S.recurrence(a, b)
+    # Rounding brings `found` back, which grows faster than all else. Take it out in time. Between
+    # two such times this is not quite the polynomial without `found`. That never made the check
+    # weaker in 2,000 matrices made to defeat it, which is no proof.
     often = max(int(3 / _growth(top, lowest)), 1)
-    before, X = Matrix.from_dense(X), Matrix.from_dense(_product(M, X) / 2)
-    for step in range(1, degree + 1):
-        if found is not None and (step % often == 0 or step == degree):
-            before, X = (_without(Y.to_dense(), found) for Y in (before, X))
-            if (size := np.abs(X).max()) > 1e50:  # It is enough to see that it grew
-                before *= 1e50 / size
-                X *= 1e50 / size
-            before, X = Matrix.from_dense(before), Matrix.from_dense(X)
-        if step < degree:
-            before << unary.ainv(before)
-            before(binary.plus) << plus_times(M @ X)  # faster than to make a new one
-            before, X = X, before
-    return X.to_dense()
+    before, X = X, (a * S.times(X) + b * X) / 2
+    step = 1
+    while True:
+        if step % often == 0 or step >= degree:
+            if found is not None:
+                before, X = _without(before, found), _without(X, found)
+            before, X = _capped(before, X)
+        if step >= degree:
+            return X
+        steps = min(often - step % often, degree - step)
+        before, X = advance(before, X, steps)
+        step += steps
+
+
+def _capped(before, X):
+    """The same in proportion, but not too large for a float. It is enough to see that it grew."""
+    size = np.abs(X).max()
+    return (before * (1e50 / size), X * (1e50 / size)) if size > 1e50 else (before, X)
 
 
 def _without(X, found):
@@ -325,10 +544,16 @@ def _without(X, found):
 
 
 def _orthonormal(X, found=None):
-    for _ in range(2):
-        X = np.linalg.qr(X if found is None else _without(X, found))[0]
+    """Columns of length 1, at right angles, with the span of `X` without `found`.
+
+    By the products of the columns, as `np.linalg.qr` takes several times as long for many of them.
+    """
+    for _ in range(5):
+        if found is not None:
+            X = _without(X, found)
+        X = X / np.linalg.norm(X, axis=0)
+        sizes, turn = np.linalg.eigh(X.T @ X)
+        X = X @ (turn / np.sqrt(np.maximum(sizes, 1e-15)))
+        if sizes[0] > 0.1:  # Else the columns were nearly dependent, and rounding is too much
+            break
     return X
-
-
-def _product(S, X):
-    return plus_times(S @ Matrix.from_dense(X)).new().to_dense()

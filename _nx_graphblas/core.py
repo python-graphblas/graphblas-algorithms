@@ -85,7 +85,10 @@ _ONE_LABEL = "Among equally likely labels, the one a node gets may differ from N
 _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may differ from NetworkX's."
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
 _UNDIRECTED = "Directed graphs are not supported."
-_ONE_METHOD = "``method`` makes no difference, and ``tol`` is relative to the eigenvalue."
+_ONE_METHOD = (
+    "``method`` makes no difference, and ``tol`` is relative to the eigenvalue. If some weights "
+    "are so small beside the others that rounding hides the answer, this raises ``ValueError``."
+)
 _ADDED_EDGES = "If the graph has edge data, added edges get the attribute, set to 1."
 _BARE_EDGES = "If any graph has edge data, edges without the attribute get it, set to 1."
 

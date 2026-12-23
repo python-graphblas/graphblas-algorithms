@@ -184,6 +184,9 @@ def spectral_embedding(G, k, *, weighted=False, tol=1e-4, max_iter=10_000, seed=
     ------
     NoPath
         If the graph is not connected. Embed each part by itself.
+    ValueError
+        If the first value is below about 2e-13, of which rounding leaves less than three digits.
+        Then some edges are so weak beside the others that parts of the graph are all but separate.
     ConvergenceFailure
         If `max_iter` products do not give an answer that is known to be right. Its `result` has the
         values and the vectors so far, which can be far off.
@@ -197,16 +200,15 @@ def spectral_embedding(G, k, *, weighted=False, tol=1e-4, max_iter=10_000, seed=
 
     Solvers of such problems can miss a vector and not know it, above all one of two with the same
     value, as a square grid has. So the answer is checked: except with a probability of about 1e-9,
-    there is no other vector whose value is below 0.9 times the last. This does not hold for values
-    below about 1e-14, which are what rounding leaves and may be 0. They mean that parts of the
-    graph are all but separate.
+    there is no other vector whose value is below 0.9 times the last.
 
     The sign of a vector is arbitrary. If several have the same value, any mix of them is as good,
     and `seed` decides which are returned. If the values are only close, `tol` may leave some mix.
 
     The number of products grows as one over the square root of the values. It is some hundreds for
-    most networks in which a few steps lead anywhere, and more for long and thin graphs: about 2,000
-    for a path of 1,000 nodes, and 200,000 for a path of 100,000.
+    most networks in which a few steps lead anywhere, 3,000 for a grid of 300 by 300 nodes and 9,000
+    for one of 1,000 by 1,000. Small graphs, and long and thin ones, take few: if it is less work,
+    equations are solved instead, with factors of the matrix.
 
     Examples
     --------
@@ -239,5 +241,5 @@ def spectral_embedding(G, k, *, weighted=False, tol=1e-4, max_iter=10_000, seed=
         Matrix.from_dense(X / np.sqrt(degrees / degrees.sum())[:, None], name="spectral_embedding"),
     )
     if not done:
-        raise not_in_time(max_iter, result, several=True)
+        raise not_in_time(max_iter, result)
     return result

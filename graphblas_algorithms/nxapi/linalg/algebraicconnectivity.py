@@ -21,7 +21,7 @@ __all__ = [
     "spectral_ordering",
 ]
 
-# NetworkX has no limit. This is enough for a path of 30,000 nodes.
+# NetworkX has no limit. This takes minutes for a graph with a million edges.
 _MAX_ITER = 100_000
 _METHODS = {"tracemin", "tracemin_pcg", "tracemin_lu", "lanczos", "lobpcg"}
 
@@ -45,7 +45,10 @@ def _call(function, G, normalized, tol, method, seed):
     except NoPath as exc:
         raise NetworkXError("graph is not connected.") from exc
     except ConvergenceFailure as exc:
-        raise ExceededMaxIterations(str(exc)) from exc
+        raise ExceededMaxIterations(
+            f"did not converge in {exc.iterations} iterations. NetworkX may find the answer, with "
+            "method='tracemin_lu' and backend='networkx'"
+        ) from exc
 
 
 @not_implemented_for("directed")

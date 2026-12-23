@@ -396,7 +396,7 @@ _extra_parameters = {
 
 _additional_docs = {
     # BEGIN: additional_docs
-    "algebraic_connectivity": "``method`` makes no difference, and ``tol`` is relative to the eigenvalue.",
+    "algebraic_connectivity": "``method`` makes no difference, and ``tol`` is relative to the eigenvalue. If some weights are so small beside the others that rounding hides the answer, this raises ``ValueError``.",
     "all_pairs_all_shortest_paths": "Negative weights are supported only in directed graphs without negative cycles.\n\nEach path is given once. NetworkX may repeat one if edges have weight 0.\n\nResults may be in a different order from NetworkX's.",
     "all_pairs_bellman_ford_path": "Among several shortest paths, the one returned may differ from NetworkX's.",
     "all_pairs_dijkstra": "Negative weights are supported only in directed graphs without negative cycles.\n\nAmong several shortest paths, the one returned may differ from NetworkX's.",
@@ -467,7 +467,7 @@ _additional_docs = {
     "eulerian_circuit": "Among several Eulerian circuits, the one returned may differ from NetworkX's.",
     "eulerian_path": "Among several Eulerian paths, the one returned may differ from NetworkX's.",
     "fast_label_propagation_communities": "Negative weights are not supported.\n\nWith the same ``seed``, results may differ from NetworkX's.",
-    "fiedler_vector": "``method`` makes no difference, and ``tol`` is relative to the eigenvalue.\n\nThe sign may differ from NetworkX's. If several vectors have the same eigenvalue, the one returned may differ too.",
+    "fiedler_vector": "``method`` makes no difference, and ``tol`` is relative to the eigenvalue. If some weights are so small beside the others that rounding hides the answer, this raises ``ValueError``.\n\nThe sign may differ from NetworkX's. If several vectors have the same eigenvalue, the one returned may differ too.",
     "find_cycle": "Among several cycles, the one returned may differ from NetworkX's.",
     "floyd_warshall_predecessor_and_distance": "Among several shortest paths, the one the predecessors follow may differ from NetworkX's.",
     "from_biadjacency_matrix": "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge values must be numbers.",
@@ -540,8 +540,8 @@ _additional_docs = {
     "single_source_dijkstra_path_length": "Negative weights are supported only in directed graphs without negative cycles.",
     "single_source_shortest_path": "Among several shortest paths, the one returned may differ from NetworkX's.",
     "single_target_shortest_path": "Among several shortest paths, the one returned may differ from NetworkX's.",
-    "spectral_bisection": "``method`` makes no difference, and ``tol`` is relative to the eigenvalue.\n\nThe two sets may be the other way round, or another cut that is as good.",
-    "spectral_ordering": "``method`` makes no difference, and ``tol`` is relative to the eigenvalue.\n\nThe nodes of a component may be in the reverse order, or another as good.",
+    "spectral_bisection": "``method`` makes no difference, and ``tol`` is relative to the eigenvalue. If some weights are so small beside the others that rounding hides the answer, this raises ``ValueError``.\n\nThe two sets may be the other way round, or another cut that is as good.",
+    "spectral_ordering": "``method`` makes no difference, and ``tol`` is relative to the eigenvalue. If some weights are so small beside the others that rounding hides the answer, this raises ``ValueError``.\n\nThe nodes of a component may be in the reverse order, or another as good.",
     "strong_product": "Graphs with edge data are not supported.",
     "strongly_connected_components": "Results may be in a different order from NetworkX's.",
     "symmetric_difference": "Both graphs must be directed, or both undirected.",

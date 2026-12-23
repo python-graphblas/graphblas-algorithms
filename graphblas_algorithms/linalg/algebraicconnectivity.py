@@ -55,8 +55,9 @@ def fiedler_vector(G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10
         and by the plain one with about as many nodes. The plain one can put a few nodes at the end
         of a long path against all others.
     tol : float
-        How far off the vector may be: the error in its equation, relative to the eigenvalue, or
-        1e-14 if that is more.
+        How far off the vector may be: the error in its equation, relative to the eigenvalue. In
+        the plain equation, a node of high degree counts less. The error may be 1e-14 times the
+        degrees if that is more.
     max_iter : int
         The most products with the graph's matrix to take.
     seed : int, numpy.random.Generator or None
@@ -74,6 +75,9 @@ def fiedler_vector(G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10
         If the graph has fewer than two nodes.
     NoPath
         If the graph is not connected.
+    ValueError
+        If the eigenvalue is so far below the degrees, about 5e12 times, that rounding leaves less
+        than three digits of it. Then some edges are too weak beside the others.
     ConvergenceFailure
         If `max_iter` products do not give an answer that is known to be right. Its `result` is the
         vector so far.
@@ -81,11 +85,11 @@ def fiedler_vector(G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10
     Notes
     -----
     The answer is checked, as that of `spectral_embedding`: except with a probability of about 1e-9,
-    no eigenvalue but 0 is below 0.9 times the one of this vector. This does not hold for one below
-    about 1e-14 times the greatest degree, which is what rounding leaves.
+    no eigenvalue but 0 is below 0.9 times the one of this vector.
 
-    Nodes of very high degree do not make it slower, but long paths do: a path of 1,000 nodes takes
-    about 2,500 products, and one of 10,000 nodes ten times as many.
+    Nodes of very high degree do not make it slower. It takes many products if the eigenvalue is
+    near 0 and the graph is large and wide: 3,000 for a grid of 300 by 300 nodes, and 9,000 for one
+    of 1,000 by 1,000. See `spectral_embedding`.
     """
     G = as_undirected_graph(G, weighted=weighted)
     A, _ = _affinities(G)
