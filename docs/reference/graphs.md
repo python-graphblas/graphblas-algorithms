@@ -4,6 +4,7 @@
 `Matrix` and the names of the nodes.
 
 ```pycon
+>>> import graphblas as gb
 >>> import graphblas_algorithms as ga
 >>> G = ga.DiGraph.from_coo([0, 1], [1, 2], [0.5, 2.0], id_to_key=["a", "b", "c"])
 ```
@@ -112,13 +113,24 @@ A graph keeps what algorithms compute from its matrix, such as the degrees. If y
 the matrix, call `G.clear_cache()`, or you get answers about the old one. In a `ga.Graph` each edge has two
 entries, `[i, j]` and `[j, i]`: change both. Do not change its size.
 
-You cannot add or remove nodes and edges, but you can make a new graph. `G.without_self_loops()` makes
-the one that `ga.k_core` and some other functions need:
+You cannot add or remove nodes and edges, but you can make a new graph:
+
+| Expression               | The new graph                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| `G.with_matrix(A)`       | The same nodes and names, with the edges and weights of `A`.                          |
+| `G.without_self_loops()` | The same without self-loops, as `ga.k_core` and some other functions need.            |
+| `G.reverse()`            | Of a `ga.DiGraph`: each edge the other way round.                                     |
+| `G.to_undirected()`      | Of a `ga.DiGraph`: one edge for both directions. `dup_op` combines their two weights. |
+| `G.subgraph(nodes)`      | The nodes named, and the edges between them.                                          |
+
+`A` may be an expression, and has a row for each node of `G`:
 
 ```pycon
->>> loops = ga.Graph.from_coo([0, 0, 1], [0, 1, 2], id_to_key=["a", "b", "c"])
->>> loops.without_self_loops().number_of_edges()
-2
+>>> list(G.with_matrix(1 / G.matrix).edges(data="weight"))
+[('a', 'b', 2.0), ('b', 'c', 0.5)]
+>>> D = ga.DiGraph.from_coo([0, 1], [1, 0], [2, 3])
+>>> D.to_undirected(dup_op=gb.binary.plus).matrix.to_coo()
+(array([0, 1], dtype=uint64), array([1, 0], dtype=uint64), array([5, 5]))
 ```
 
 ## Between names and numbers
