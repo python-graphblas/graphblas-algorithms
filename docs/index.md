@@ -11,6 +11,9 @@ Graph algorithms for Python, for graphs with millions of edges: PageRank, connec
 shortest paths, clustering and many more. Bring your edges as a table or as arrays, or keep your NetworkX
 code and let this package run it.
 
+Install it with `pip install graphblas-algorithms` or `conda install -c conda-forge graphblas-algorithms`.
+[Which of the two?](install.md)
+
 <div class="grid" markdown>
 
 <div markdown>
@@ -85,7 +88,6 @@ library. You do not need to know either to use them.
 
 ## Next
 
-- [Install](install.md) with conda or pip.
 - [From a file to an answer](library.md#from-a-file-to-an-answer): PageRank on an edge list, start to
   finish.
 - [What do you want to know?](library.md#what-do-you-want-to-know) Who matters most, what belongs together, how to
