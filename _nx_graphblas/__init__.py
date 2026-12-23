@@ -2,7 +2,7 @@
 
 ``_functions``, ``_extra_parameters`` and ``_additional_docs`` are generated from the dispatcher,
 our signatures and ``_nx_graphblas/core.py``, which holds the code that writes them: run
-``python _nx_graphblas/__init__.py``, or ``make plugin-info``, after changing any of them.
+``python _nx_graphblas/__init__.py``, or ``make all``, after changing any of them.
 """
 
 

@@ -1,6 +1,6 @@
 """Keep the backend info in ``_nx_graphblas/__init__.py`` in step with the dispatcher.
 
-Run ``python _nx_graphblas/__init__.py``, or ``make plugin-info``, after adding or removing
+Run ``python _nx_graphblas/__init__.py``, or ``make all``, after adding or removing
 an algorithm. The generated blocks are delimited by ``BEGIN:``/``END:`` comments.
 """
 

@@ -222,7 +222,7 @@ def test_plugin_info_matches_dispatcher():
     assert functions, "no dispatched functions to check"
     advertised = get_info()["functions"]
     assert set(advertised) == set(functions), (
-        "Plugin info is out of sync (run `make plugin-info`). "
+        "Plugin info is out of sync (run `make all`). "
         f"Only in _nx_graphblas: {sorted(set(advertised) - set(functions))}; "
         f"only in Dispatcher: {sorted(set(functions) - set(advertised))}"
     )
@@ -234,7 +234,7 @@ def test_plugin_info_matches_dispatcher():
         expected[name]["extra_parameters"] = params
     for name, doc in docs.items():
         expected[name]["additional_docs"] = doc
-    assert advertised == expected, "Plugin info is out of sync (run `make plugin-info`)"
+    assert advertised == expected, "Plugin info is out of sync (run `make all`)"
 
 
 def test_notes_render_in_networkx():
