@@ -1,5 +1,7 @@
 """NetworkX's names for connectivity, minimum cuts and disjoint paths."""
 
+import math
+
 import networkx as nx
 import pytest
 from networkx.algorithms import connectivity, flow
@@ -102,7 +104,7 @@ def test_flow_func_and_cutoff():
         flow.preflow_push,
         flow.shortest_augmenting_path,
     ]:
-        for cutoff in [None, 1, 3, 6, 9]:
+        for cutoff in [None, 1, 2.5, 3, 6, 9, float("inf")]:
             kwargs = {"flow_func": flow_func, "cutoff": cutoff}
             assert nx.edge_connectivity(H, **kwargs) == nx.edge_connectivity(G, **kwargs)
             for func in [
@@ -112,7 +114,8 @@ def test_flow_func_and_cutoff():
             ]:
                 assert func(H, 0, 1, **kwargs) == func(G, 0, 1, **kwargs)
             for func in [nx.edge_disjoint_paths, nx.node_disjoint_paths]:
-                assert len(list(func(H, 0, 1, **kwargs))) == min(6, cutoff or 6)
+                assert len(list(func(H, 0, 1, **kwargs))) == min(6, math.ceil(min(cutoff or 6, 9)))
+    assert nx.edge_connectivity(H, 0, 1, cutoff=-1) == nx.edge_connectivity(G, 0, 1, cutoff=-1) == 0
     assert nx.is_k_edge_connected(G, 6, backend="networkx")
     for func in [nx.edge_disjoint_paths, nx.node_disjoint_paths]:
         with pytest.raises(nx.NetworkXNoPath):

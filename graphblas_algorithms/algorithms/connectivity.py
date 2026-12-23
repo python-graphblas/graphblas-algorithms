@@ -1,5 +1,4 @@
 from collections import defaultdict
-from itertools import combinations, permutations
 
 import numpy as np
 from graphblas import Vector
@@ -50,8 +49,9 @@ def node_connectivity(G, source=None, target=None):
 
     Notes
     -----
-    Without `source` and `target`, the time grows with the square of the smallest degree. It is also
-    long for a narrow ring, in which each node has edges to the nearest few.
+    Without `source` and `target` it can take minutes for 10,000 nodes. The time grows with the
+    square of the smallest degree, and is long for a narrow ring, in which each node has edges to
+    the nearest few.
     """
     G = as_graph(G)
     if _is_pair(source, target):
@@ -87,7 +87,7 @@ def minimum_node_cut(G, source=None, target=None):
     sets of as few nodes. There are `node_connectivity` of them.
 
     Raises ValueError if an edge goes from `source` to `target`, as no nodes are in between, and
-    PointlessConcept if the graph has no nodes.
+    PointlessConcept if the graph has no nodes. It takes as long as `node_connectivity`.
     """
     G = as_graph(G)
     is_forward = True
@@ -243,18 +243,22 @@ def _weakest_place(G, *, by_nodes):
         indptr, indices = ways[way][0]
         first += indices[indptr[node] : indptr[node + 1]][: best - 1].tolist()
         starts, heads, back_starts, tails = graphs[0]
-        for x, y in (permutations if G.is_directed() else combinations)(first, 2):
-            before_y = tails[back_starts[y] : back_starts[y + 1]]
-            if x in before_y:
-                continue
+        for i, y in enumerate(first):
+            before_y = set(tails[back_starts[y] : back_starts[y + 1]])
             is_end = bytearray(half + n)
-            for i in before_y:
-                is_end[half + i] = 1
-            count, reached = _disjoint_paths(starts, heads, half + x, is_end, best)
-            if count < best:
-                best = count
-                side = _is_reached(reached, half, n)
-                is_forward = True
+            for j in before_y:
+                is_end[half + j] = 1
+            for x in first if G.is_directed() else first[:i]:
+                if x == y or x in before_y:
+                    continue
+                after_x = heads[starts[half + x] : starts[half + x + 1]]
+                if len(before_y.intersection(after_x)) >= best:  # a path through each
+                    continue
+                count, reached = _disjoint_paths(starts, heads, half + x, is_end, best)
+                if count < best:
+                    best = count
+                    side = _is_reached(reached, half, n)
+                    is_forward = True
 
     for graph, order, (_, _, forward) in zip(graphs, orders, ways, strict=True):
         count, reached = _grow(graph, first, order, best, half)

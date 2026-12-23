@@ -1,3 +1,5 @@
+from math import ceil
+
 from ..exception import NetworkXError
 from ..flow.maxflow import _check_options, _only_the_algorithm
 
@@ -35,4 +37,6 @@ def up_to(cutoff, value, flow_func):
     """A flow stops at `cutoff`, except with the one function that cannot."""
     from networkx.algorithms.flow import preflow_push
 
-    return value if cutoff is None or flow_func is preflow_push else min(value, cutoff)
+    if cutoff is None or flow_func is preflow_push or not cutoff < value:
+        return value
+    return ceil(max(cutoff, 0))
