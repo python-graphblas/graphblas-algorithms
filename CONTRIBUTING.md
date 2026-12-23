@@ -16,7 +16,8 @@ Everyone taking part is asked to follow our [Code of Conduct](https://github.com
 
 ## Making a change
 
-You need Python 3.11 or newer and git. GraphBLAS itself is installed for you.
+You need Python 3.11 or newer and git. GraphBLAS itself is installed for you. If you prefer conda,
+[environment.yml](https://github.com/python-graphblas/graphblas-algorithms/blob/main/environment.yml) says how to use it.
 
 ```bash
 git clone https://github.com/<your-username>/graphblas-algorithms.git   # your fork
@@ -28,8 +29,6 @@ git switch -c my-change
 python -m pytest
 ```
 
-If you prefer conda, [environment.yml](https://github.com/python-graphblas/graphblas-algorithms/blob/main/environment.yml) says how to use it.
-
 [AGENTS.md](https://github.com/python-graphblas/graphblas-algorithms/blob/main/AGENTS.md) is written for coding agents, but it is also our shortest developer guide: the
 commands, how to add an algorithm step by step, and the GraphBLAS mistakes everyone makes once.
 
@@ -37,22 +36,23 @@ Small fixes can go straight to a pull request. For a new dependency, a function 
 to public names, or a large piece of work, please open an issue first, so that nobody spends a weekend
 on something we cannot merge.
 
-Looking for something to do? This lists the NetworkX functions we do not have yet:
+Looking for something to do? This lists the NetworkX functions we do not have yet. Pick one you
+understand or want to learn. The best ones look at many nodes or edges at once.
 
-```bash
-python -m pytest -s graphblas_algorithms/tests/test_match_nx.py -k not_implemented
+```python
+from networkx.utils.backends import _registered_algorithms
+
+for name, func in _registered_algorithms.items():
+    if func.graphs and "graphblas" not in func.backends:
+        print(func.orig_func.__module__, name)
 ```
-
-Pick one you understand or want to learn. The best ones look at many nodes or edges at once.
 
 ### What we look for in a pull request
 
 - It does one thing, and its description says what and why.
 - It has tests. For a NetworkX function, they compare our answer with NetworkX's.
 - `python -m pytest` and `pre-commit run --all-files` pass. If something fails and you are stuck, open
-  the pull request anyway, say so, and we will help.
-
-We merge by squashing, so there is no need to tidy your commits.
+  the pull request anyway, say so, and we will help. There is no need to tidy your commits.
 
 ## Using coding agents
 

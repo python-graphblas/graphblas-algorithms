@@ -16,6 +16,8 @@ extra_css = ["_static/custom.css"]
 exclude_docs = "/_static/img/graphblas-vs-*.png"
 watch = ["_nx_graphblas", "scripts/docs_macros.py"]
 
+# These names are for the menu. The `title` and `description` at the top of each page are for search
+# engines: in the words that people search for, and different on every page.
 nav = [
   { "Home" = "index.md" },
   { "Guide" = [
@@ -23,6 +25,8 @@ nav = [
     { "Use it with NetworkX" = "networkx.md" },
     { "Differences from NetworkX" = "differences.md" },
     { "Use it as a library" = "library.md" },
+    { "Two kinds of things" = "two-kinds.md" },
+    { "A table of correlations" = "correlations.md" },
     { "Performance" = "performance.md" },
     { "What is new" = "changes.md" },
   ] },

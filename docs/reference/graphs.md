@@ -1,9 +1,15 @@
+---
+title: "Make a graph: ga.Graph and ga.DiGraph"
+description: How to make a ga.Graph or ga.DiGraph from edges, names, a matrix or NetworkX, what you can read from it, and how to turn results into names.
+---
+
 # Graphs
 
 `ga.Graph` is an undirected graph and `ga.DiGraph` a directed one. Both hold an adjacency
 `Matrix` and the names of the nodes.
 
 ```pycon
+>>> import graphblas as gb
 >>> import graphblas_algorithms as ga
 >>> G = ga.DiGraph.from_coo([0, 1], [1, 2], [0.5, 2.0], id_to_key=["a", "b", "c"])
 ```
@@ -25,7 +31,8 @@ Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 ## From edges between names
 
 `ga.Graph.from_edges(source, target, values=None, *, nodes=None, dup_op=None)`, and the same for
-`ga.DiGraph`, where `source` and `target` are names, or ids that are not row numbers.
+`ga.DiGraph`, where `source` and `target` are names, or ids that are not row numbers. A label that is in both is one
+node; see [Two kinds of things in one table](../two-kinds.md) if that is not what you mean.
 
 - `nodes` lists every node, in the order of the rows. Without it, the nodes are those that have an edge,
   in the order they first appear.
@@ -37,10 +44,32 @@ Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 (4, 2)
 ```
 
+## From a table
+
+`ga.Graph.from_dense(table, *, id_to_key=None)`, and the same for `ga.DiGraph`, where `table` has a row and a
+column for each node: a pandas `DataFrame`, a NumPy array or a list of lists. `table[i, j]` is the weight of the
+edge from `i` to `j`.
+
+- 0, NaN and other missing values mean no edge. To keep edges of weight 0, use `from_coo`.
+- The columns of a `DataFrame` name the nodes, and its rows need the same names, in any order. `id_to_key` names
+  the nodes of an array.
+- What is on the diagonal is a self-loop, such as the 1 of each thing's correlation with itself.
+  `G.without_self_loops()` leaves them out.
+- For `ga.Graph` the table must be symmetric, up to rounding. If not, the error shows the greatest difference.
+- A table of bools only says which edges exist, and the graph is unweighted.
+
+```pycon
+>>> trade = ga.DiGraph.from_dense([[0, 5, 2], [1, 0, 0], [0, 3, 0]], id_to_key=["fr", "it", "es"])
+>>> source, target, values = trade.to_edges()
+>>> list(zip(source, target, values.tolist()))
+[('fr', 'it', 5), ('fr', 'es', 2), ('it', 'fr', 1), ('es', 'it', 3)]
+```
+
 ## From a matrix
 
 `ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=..., assume_symmetric=False)` wraps a square
-`Matrix`. `A[i, j]` is the edge from `i` to `j`, whatever its value: a stored 0 is an edge too.
+`Matrix`. `A[i, j]` is the edge from `i` to `j`, whatever its value: a stored 0 is an edge too, and so is
+NaN. [From a table of correlations to a network](../correlations.md) shows how to leave some out.
 
 - For `ga.Graph` the matrix must be symmetric, or it is an error. The weights of the two directions may
   differ by rounding. The check takes about as long as transposing the matrix; `assume_symmetric=True`
@@ -61,14 +90,15 @@ node attributes it keeps those that `node_attrs` names, or all with `node_attrs=
 
 ## Using one
 
-| Expression                       | Value                                               |
-| -------------------------------- | --------------------------------------------------- |
-| `G.matrix`                       | The adjacency matrix.                               |
-| `len(G)`, `list(G)`, `node in G` | The nodes, by name, in row order.                   |
-| `G.is_directed()`                | `False` for `ga.Graph` and `True` for `ga.DiGraph`. |
-| `G.edges`, `G.degree`, `G[u][v]` | As in NetworkX, but only to read.                   |
-| `G.to_networkx()`                | The same graph as an `nx.Graph` or `nx.DiGraph`.    |
-| `G.clear_cache()`                | Forgets what was computed; see below.               |
+| Expression                       | Value                                                               |
+| -------------------------------- | ------------------------------------------------------------------- |
+| `G.matrix`                       | The adjacency matrix.                                               |
+| `len(G)`, `list(G)`, `node in G` | The nodes, by name, in row order.                                   |
+| `G.is_directed()`                | `False` for `ga.Graph` and `True` for `ga.DiGraph`.                 |
+| `G.edges`, `G.degree`, `G[u][v]` | As in NetworkX, but only to read.                                   |
+| `G.to_edges()`                   | Three arrays, `source, target, values`, as `from_edges` takes them. |
+| `G.to_networkx()`                | The same graph as an `nx.Graph` or `nx.DiGraph`.                    |
+| `G.clear_cache()`                | Forgets what was computed; see below.                               |
 
 ```pycon
 >>> list(G)
@@ -77,6 +107,10 @@ node attributes it keeps those that `node_attrs` names, or all with `node_attrs=
 OutEdgeDataView([('a', 'b', {'weight': 0.5}), ('b', 'c', {'weight': 2.0})])
 ```
 
+`G.to_edges()` has each edge of a `ga.Graph` once, and leaves out the nodes without edges. So
+`ga.Graph.from_edges(*G.to_edges(), nodes=list(G))` makes the same graph again. If the graph has no weights,
+`values` is `None`.
+
 `G.nodes`, `G.edges`, `G.degree`, `G.neighbors(u)` and others like them need NetworkX installed.
 `list(G)`, `list(G[u])`, `G.has_edge(u, v)` and `G.matrix` do not.
 
@@ -84,13 +118,31 @@ A graph keeps what algorithms compute from its matrix, such as the degrees. If y
 the matrix, call `G.clear_cache()`, or you get answers about the old one. In a `ga.Graph` each edge has two
 entries, `[i, j]` and `[j, i]`: change both. Do not change its size.
 
-You cannot add or remove nodes and edges, but you can make a new graph. `G.without_self_loops()` makes
-the one that `ga.k_core` and some other functions need:
+## Changing one
+
+You cannot add or remove nodes and edges, but these make a new graph with the same names, order and data of
+nodes. [The guide](../library.md#changing-a-graph) says how to use them.
+
+| Expression                                               | The new graph                                                                   |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `G.with_edges(source, target, values=None, dup_op=None)` | Has these edges too, with new names as nodes. Values replace old ones.          |
+| `G.without_edges(source, target)`                        | Lacks these edges, if they were there.                                          |
+| `G.without_nodes(nodes)`                                 | Lacks these nodes and their edges.                                              |
+| `G.without_self_loops()`                                 | Lacks the edges from a node to itself, as `ga.k_core` and some others need.     |
+| `G.with_matrix(A)`                                       | Has the edges and weights of `A` in place of its own.                           |
+| `G.subgraph(nodes)`                                      | Has only these nodes, and the edges between them.                               |
+| `G.reverse()`                                            | Of a `ga.DiGraph`: has each edge the other way round.                           |
+| `G.to_undirected(dup_op=None)`                           | Of a `ga.DiGraph`: has one edge for both directions, `dup_op` of their weights. |
+
+`source`, `target` and `nodes` are lists or arrays of names. `A` may be an expression, and has a row for each
+node of `G`:
 
 ```pycon
->>> loops = ga.Graph.from_coo([0, 0, 1], [0, 1, 2], id_to_key=["a", "b", "c"])
->>> loops.without_self_loops().number_of_edges()
-2
+>>> list(G.with_matrix(1 / G.matrix).edges(data="weight"))
+[('a', 'b', 2.0), ('b', 'c', 0.5)]
+>>> D = ga.DiGraph.from_coo([0, 1], [1, 0], [2, 3])
+>>> D.to_undirected(dup_op=gb.binary.plus).matrix.to_coo()
+(array([0, 1], dtype=uint64), array([1, 0], dtype=uint64), array([5, 5]))
 ```
 
 ## Between names and numbers

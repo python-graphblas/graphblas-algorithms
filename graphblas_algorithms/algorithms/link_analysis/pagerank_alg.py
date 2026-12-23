@@ -11,8 +11,7 @@ from graphblas.semiring import (
     plus_times,
 )
 
-from .._helpers import as_graph, check_argument, check_real
-from ..exceptions import ConvergenceFailure
+from .._helpers import as_graph, check_argument, check_real, failure, is_answer
 
 __all__ = [
     "google_matrix",
@@ -136,11 +135,11 @@ def pagerank(
             xprev << binary.minus(xprev | x)
             xprev << unary.abs(xprev)
             change = xprev.reduce().get(0)
-            if change < tol:
-                return x
-    if tol is None:
+            if not change >= tol:  # or it is NaN
+                break
+    if is_answer(x, change, tol):
         return x
-    raise ConvergenceFailure(max_iter, change, x)
+    raise failure(G, max_iter, change, x, needs_positive=True)
 
 
 def _seed_columns(G, seeds):
@@ -174,8 +173,8 @@ def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
     """The PageRank around each of many seeds, computed together.
 
     Row `i` of the result is `pagerank` with every jump, a dangling node's too, going back to
-    `seeds[i]`: a measure of how near each node is to that seed. In a graph of more than about ten
-    million edges, `personalized_pagerank_push` finds the nodes nearest to each seed much sooner.
+    `seeds[i]`: a measure of how near each node is to that seed. If the nodes nearest to each seed
+    are enough, `personalized_pagerank_push` finds most of them sooner.
 
     Parameters
     ----------
@@ -228,13 +227,13 @@ def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
             Xprev << binary.minus(Xprev | X)
             Xprev << unary.abs(Xprev)
             change = Xprev.reduce_columnwise().new().reduce(monoid.max).get(0)
-            if change < tol:
+            if not change >= tol:  # or it is NaN
                 break
     del Xprev  # room for the transpose
     X = X.T.new(name="personalized_pagerank")
-    if tol is None or (change is not None and change < tol):
+    if is_answer(X, change, tol):
         return X
-    raise ConvergenceFailure(max_iter, change, X)
+    raise failure(G, max_iter, change, X, needs_positive=True)
 
 
 def _push_flow(G):
@@ -268,12 +267,15 @@ def _rows(A, which):
     return any_second[A.dtype](which.diag() @ A).new(name=A.name)
 
 
-def personalized_pagerank_push(G, seeds, epsilon=1e-5, *, alpha=0.85):
+def personalized_pagerank_push(G, seeds, epsilon=1e-6, *, alpha=0.85):
     """The nodes near each of many seeds in a large graph, ranked by an approximate PageRank.
 
     `personalized_pagerank` without the nodes that would get next to nothing. The time and memory
-    for a seed depend on `epsilon` and little on the size of the graph. In a graph of less than
-    about ten million edges, `personalized_pagerank` is likely to be as fast, and is more exact.
+    for a seed depend on `epsilon` and little on the size of the graph. In tests on
+    graphs of 0.3 to 69 million edges, it was 1 to 25 times faster, the most on the largest graph,
+    and found 88 to 100% of the ten nodes nearest to a seed, on average. Where it found the least,
+    `epsilon=1e-7` found 99%, in about twice the time. `epsilon=1e-5` was 5 to 85 times faster than
+    `personalized_pagerank`, and found 60 to 100%.
 
     Parameters
     ----------
@@ -293,12 +295,13 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-5, *, alpha=0.85):
     Matrix
         A row for each seed and a column for each node. No entry is above its exact value, and a
         missing one is a node that was not reached. About 40 bytes for each entry are in
-        use while it is computed, so pass many seeds in parts.
+        use while it is computed, so pass many seeds in parts: on a social network of 69 million
+        edges a seed had 70,000 entries, so a thousand need about 3 GB.
 
     Notes
     -----
-    What the sum of a row lacks of 1 is the total error of the row. On a social network that is
-    often a half, though most of the nodes nearest to the seed are found.
+    What the sum of a row lacks of 1 is the total error of the row. On a social network that can
+    be a third, though most of the nodes nearest to the seed are found.
 
     On an undirected graph where every seed has an edge, each entry is short by less than
     `epsilon` times the degree of its node. On a directed graph no such bound holds: a node that

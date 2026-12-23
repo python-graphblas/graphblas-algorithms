@@ -26,13 +26,16 @@ def efficiency(G, u, v):
     return eff
 
 
-def global_efficiency(G):
+def global_efficiency(G, *, weighted=True):
     """The mean of `1 / d` over the lengths `d` between ordered pairs of distinct nodes.
 
     A pair with no path adds 0; the integer 0 for a graph of fewer than two nodes. In a directed
     graph a path follows the edges, so the two orders of a pair can have different lengths.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     n = len(G)
     if n < 2:
         return 0
@@ -42,7 +45,8 @@ def global_efficiency(G):
 def local_efficiency(G):
     """The mean over the nodes of the global efficiency of the subgraph their neighbors induce.
 
-    A node with a self-loop is its own neighbor, so it is in that subgraph, as NetworkX has it.
+    A node with a self-loop is its own neighbor, so it is in that subgraph, as NetworkX has it. The
+    lengths count edges; weights are not used.
     """
     G = as_undirected_graph(G)
     n = len(G)

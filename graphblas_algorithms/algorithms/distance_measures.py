@@ -3,9 +3,9 @@ import math
 import numpy as np
 from graphblas import Vector, monoid, select
 
-from ._helpers import as_graph
+from ._helpers import as_graph, not_connected
 from .centrality.harmonic import harmonic_centrality
-from .exceptions import NoPath, PointlessConcept
+from .exceptions import PointlessConcept
 from .shortest_paths._distance_batches import _batch_size, distance_batches, reverse
 from .shortest_paths.distances import distance_from
 
@@ -20,13 +20,16 @@ __all__ = [
 ]
 
 
-def eccentricity(G, nodes=None):
+def eccentricity(G, nodes=None, *, weighted=True):
     """The greatest length from each node of `nodes` to any node, by node id.
 
     `nodes` is a list of distinct node keys, or None for every node. Raises NoPath when one of
     them does not reach every node, and Unbounded on a negative cycle.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     n = len(G)
     if n == 0:
         raise PointlessConcept("Cannot compute eccentricity of a null graph.")
@@ -34,7 +37,7 @@ def eccentricity(G, nodes=None):
     for ids, D in distance_batches(G, nodes):
         # A row holds `n` entries when its source reaches every node.
         if D.nvals != D.nrows * n:
-            raise NoPath("Found infinite path length")
+            raise not_connected(G)
         if result is None:
             result = Vector(D.dtype, n, name="eccentricity")
         result[ids] << D.reduce_rowwise(monoid.max)
@@ -79,7 +82,7 @@ def _bounded_eccentricity(G, *, greatest, ties):
         _, first = np.unique(picks, return_index=True)
         for ids, D in distance_batches(G, G.list_to_keys(picks[np.sort(first)][:size])):
             if D.nvals != D.nrows * n:
-                raise NoPath("Found infinite path length")
+                raise not_connected(G)
             dtype = D.dtype
             d = D.to_dense().astype(np.int64, copy=False)
             e = d.max(axis=1)
@@ -102,20 +105,27 @@ def _eccentricities(G, *, greatest, ties):
     return eccentricity(G)
 
 
-def diameter(G):
-    """The greatest eccentricity."""
-    G = as_graph(G)
+def diameter(G, *, weighted=True):
+    """The greatest eccentricity.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G, weighted=weighted)
     return _eccentricities(G, greatest=True, ties=False).reduce(monoid.max).get()
 
 
-def approximate_diameter(G, source=None):
+def approximate_diameter(G, source=None, *, weighted=True):
     """A lower bound of the `diameter`, which is at most twice as great.
 
     It is the greatest length from a node farthest from `source`, by default the first node. In a
     directed graph it is the greater of two: to a node farthest from `source`, and from one farthest
     to it. So it takes two searches, or four. Raises as `eccentricity` does.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     if len(G) == 0:
         raise PointlessConcept("Cannot compute the diameter of a null graph.")
     if source is None:
@@ -132,36 +142,51 @@ def approximate_diameter(G, source=None):
 def _lengths_to_all(G, node):
     lengths = distance_from(G, [node])
     if lengths.nvals != len(G):
-        raise NoPath("Found infinite path length")
+        raise not_connected(G)
     return lengths
 
 
-def radius(G):
-    """The least eccentricity."""
-    G = as_graph(G)
+def radius(G, *, weighted=True):
+    """The least eccentricity.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G, weighted=weighted)
     return _eccentricities(G, greatest=False, ties=False).reduce(monoid.min).get()
 
 
-def periphery(G):
-    """The eccentricity of each node whose eccentricity is the diameter, by node id."""
-    G = as_graph(G)
+def periphery(G, *, weighted=True):
+    """The eccentricity of each node whose eccentricity is the diameter, by node id.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G, weighted=weighted)
     ecc = _eccentricities(G, greatest=True, ties=True)
     return select.valueeq(ecc, ecc.reduce(monoid.max).get()).new(name="periphery")
 
 
-def center(G):
-    """The eccentricity of each node whose eccentricity is the radius, by node id."""
-    G = as_graph(G)
+def center(G, *, weighted=True):
+    """The eccentricity of each node whose eccentricity is the radius, by node id.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G, weighted=weighted)
     ecc = _eccentricities(G, greatest=False, ties=True)
     return select.valueeq(ecc, ecc.reduce(monoid.min).get()).new(name="center")
 
 
-def harmonic_diameter(G):
+def harmonic_diameter(G, *, weighted=True):
     """`n (n - 1)` over the sum of `1 / d` for the lengths `d` between nodes, except a `d` of 0.
 
     Infinite when there is no such length, NaN for a graph of fewer than two nodes.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     n = len(G)
     if (total := harmonic_centrality(G).reduce(monoid.plus).get(0)) != 0:
         return n * (n - 1) / total
