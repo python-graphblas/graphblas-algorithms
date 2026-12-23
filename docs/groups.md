@@ -128,7 +128,9 @@ pieces, and `pd.Series(G.vector_to_dict(ga.component_labels(G))).value_counts()`
 In the 2-core, everyone has at least two friends who are in it too:
 
 ```pycon
->>> G = ga.Graph.from_edges(["ann", "ann", "bob", "cat", "dan"], ["bob", "cat", "cat", "dan", "eve"])
+>>> one = ["ann", "ann", "bob", "cat", "dan"]
+>>> other = ["bob", "cat", "cat", "dan", "eve"]
+>>> G = ga.Graph.from_edges(one, other)
 >>> list(ga.k_core(G, 2))
 ['ann', 'bob', 'cat']
 >>> G.vector_to_dict(ga.core_number(G))
@@ -138,3 +140,5 @@ In the 2-core, everyone has at least two friends who are in it too:
 `ga.k_truss` asks for more: each link of its graph is part of `k - 2` triangles.
 
 [Performance](performance.md#what-a-call-costs) says how long these take in a large graph.
+
+Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)
