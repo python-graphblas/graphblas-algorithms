@@ -224,6 +224,16 @@ edges with `weighted=False`, as in all of these functions:
 
 `ga.all_shortest_paths` gives every path that is as short.
 
+If you can estimate how far a place is from the end, as on a map, pass that as `heuristic`. The search then
+goes toward the end first (A*), which saves time in a large graph. The path is still a shortest one if no
+estimate is more than the real length:
+
+```pycon
+>>> at_least = {"home": 6, "park": 5, "shop": 4, "lake": 0}
+>>> ga.shortest_path(roads, "home", "lake", heuristic=lambda place, end: at_least[place])
+['home', 'park', 'shop', 'lake']
+```
+
 **From one place to all.** Starts go in a list, also if there is only one. The result is indexed by row
 number, and `vector_to_nodemap` gives it names. A place without a value cannot be reached:
 
@@ -271,16 +281,6 @@ what the graph remembers of the old one:
 ['home', 'shop', 'lake']
 ```
 
-If you can estimate how far a node is from the end, as on a map, pass that as `heuristic`. The search then
-goes toward the end first (A*), which saves time in a large graph. The path is still a shortest one if no
-estimate is more than the real length:
-
-```pycon
->>> at_least = {"ann": 5, "bob": 0, "cat": 8, "dan": 9}
->>> ga.shortest_path(G, "dan", "bob", heuristic=lambda node, end: at_least[node])
-['dan', 'cat', 'ann', 'bob']
-```
-
 ## Weights: lengths or strengths
 
 Whatever is measured along paths reads the weights as lengths: shortest paths and distances,
@@ -306,7 +306,8 @@ two smallest sales, because they are the shortest:
 infinite length, so leave those out first, with `trade.matrix.select("!=", 0)`. For correlations,
 `1 - abs(G.matrix)` is another way to make lengths.
 
-**Both directions as one edge.** `to_undirected` keeps one of the two weights, as NetworkX does, and here loses 100. To add them, say so:
+**Both directions as one edge.** As in NetworkX, `to_undirected` keeps one of the two weights, here the greater
+by chance. To add them, say so:
 
 ```pycon
 >>> trade.to_undirected()["us"]["cn"]

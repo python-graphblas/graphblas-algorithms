@@ -32,6 +32,8 @@ __all__ = [
 # is not done after this many follows long paths, as on a road network, and SciPy's Dijkstra
 # finds those much sooner.
 _MOST_ROUNDS = 32
+# With fewer nodes and edges than this, Dijkstra is done before the rounds are, on any graph tried.
+_SMALL = 2**16
 # How many lengths Dijkstra finds at a time: 32 MiB, as it gives one for every node, reached or not
 _MOST_LENGTHS = 2**22
 # SciPy copies and searches the whole graph even if the target is near, so Python searches first.
@@ -271,10 +273,12 @@ def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
     mask = Vector(bool, n, name="mask")
     one = unary.one[bool]
     least = _least_negative(G)
+    # SciPy refuses a negative cutoff, with which the sources are the whole answer.
+    is_small = n + A.nvals < _SMALL and (cutoff is None or cutoff >= 0) and _suits_dijkstra(G)
     for i in range(n - 1):
         if least is not None:
             _check_two_way(G, least, cur)
-        if _is_long(i, cur, d) and _suits_dijkstra(G):
+        if is_small or (_is_long(i, cur, d) and _suits_dijkstra(G)):
             lengths = _dijkstra(_to_scipy(G), src_ids, cutoff, min_only=True)
             ids = np.flatnonzero(lengths < np.inf)
             return Vector.from_coo(ids, lengths[ids], dtype, size=n, name=name)
