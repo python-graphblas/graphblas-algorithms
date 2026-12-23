@@ -2,7 +2,7 @@ from math import isfinite
 
 
 class GraphBlasAlgorithmException(Exception):
-    pass
+    """The base of the exceptions here: `except` with it catches them all."""
 
 
 class ConvergenceFailure(GraphBlasAlgorithmException):
@@ -30,24 +30,28 @@ class ConvergenceFailure(GraphBlasAlgorithmException):
 
 
 class EmptyGraphError(GraphBlasAlgorithmException):
-    pass
+    """The graph has no edges, and without any there is no answer."""
 
 
 class PointlessConcept(GraphBlasAlgorithmException):
-    pass
+    """The question has no meaning for this graph, mostly as it has no nodes."""
 
 
 class NoPath(GraphBlasAlgorithmException):
-    pass
+    """No path leads from one node to another, or no walk takes every edge once."""
 
 
 class NotBipartite(GraphBlasAlgorithmException):
-    pass
+    """The nodes cannot be divided in two sets so that every edge goes from one to the other."""
+
+
+class NotDistanceRegular(GraphBlasAlgorithmException):
+    """The graph has no intersection array; see `intersection_array`."""
 
 
 class NotIndependent(GraphBlasAlgorithmException):
-    pass
+    """Two of the given nodes are neighbors, or one has a self-loop."""
 
 
 class Unbounded(GraphBlasAlgorithmException):
-    pass
+    """There is no end to it: a cycle can be taken again and again, or a flow has no limit."""

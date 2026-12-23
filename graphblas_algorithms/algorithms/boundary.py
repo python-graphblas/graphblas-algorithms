@@ -47,5 +47,4 @@ def node_boundary(G, S, *, mask=None):
         mask = ~S.S
     else:
         mask = mask & (~S.S)
-    bdy = any_pair(S @ G._A).new(mask=mask, name="boundary", **axb_options(mask))
-    return bdy
+    return any_pair(S @ G._A).new(mask=mask, name="boundary", **axb_options(mask))

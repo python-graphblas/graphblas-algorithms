@@ -262,7 +262,7 @@ def test_a_scalar_returning_name_is_not_declined_for_carrying_attributes():
     """The refusal is for a result that would carry the data; a count per node carries none."""
     mixed = nx.Graph([(0, 1, {"weight": 5}), (1, 2, {})])
     # A count per node, not merely something: `is not None` would hold for a Vector too.
-    assert dict(Dispatcher.triangles(convert(mixed))) == nx.triangles(mixed)
+    assert Dispatcher.triangles(convert(mixed)) == nx.triangles(mixed)
     assert convert(mixed)._weight is None
 
 

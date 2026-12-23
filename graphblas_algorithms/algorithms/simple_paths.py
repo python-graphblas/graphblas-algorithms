@@ -159,9 +159,8 @@ def _away(G, targets, path, cutoff):
     level = Vector(int, n)
     if path:
         level[path] = -1  # as if the walk had been there
-    if ends := sorted(targets.difference(path)):
-        level[ends] = 0
-        level, _ = walk(G, None, direction="in", max_level=cutoff, resume=(level, None))
+    level[sorted(targets.difference(path))] = 0  # some: no path goes on from the last
+    level, _ = walk(G, None, direction="in", max_level=cutoff, resume=(level, None))
     return _off(path, level.to_dense(fill_value=n))
 
 

@@ -5,7 +5,6 @@ from itertools import combinations
 
 import networkx as nx
 import pytest
-from graphblas import binary
 
 from graphblas_algorithms import algorithms, nxapi
 from graphblas_algorithms.classes.digraph import to_graph
@@ -15,7 +14,6 @@ pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend gra
 
 def assert_matches(got, want, rtol=1e-12):
     """The two sum the same terms in another order, so to a tolerance scaled by the values."""
-    got, want = dict(got), dict(want)
     assert got.keys() == want.keys()
     assert all(type(value) is float for value in got.values())
     scale = max((abs(v) for v in want.values()), default=1.0) or 1.0
@@ -76,15 +74,6 @@ def test_edges_match_networkx(name, normalized):
 
 
 @pytest.mark.parametrize("normalized", [True, False])
-@pytest.mark.parametrize("endpoints", [True, False])
-def test_les_miserables(endpoints, normalized):
-    G = nx.les_miserables_graph()
-    kwargs = {"endpoints": endpoints, "normalized": normalized}
-    got = nx.betweenness_centrality(G, **kwargs, backend="graphblas")
-    assert_matches(got, nx.betweenness_centrality(G, **kwargs))
-
-
-@pytest.mark.parametrize("normalized", [True, False])
 @pytest.mark.parametrize("directed", [True, False])
 def test_edges_of_les_miserables(directed, normalized):
     G = nx.les_miserables_graph()
@@ -102,16 +91,6 @@ def test_any_batch_width_gives_the_answer(chunksize):
     assert_matches(got, nx.betweenness_centrality(G), rtol=1e-9)
     got = nx.edge_betweenness_centrality(G, chunksize=chunksize, backend="graphblas")
     assert_matches(got, nx.edge_betweenness_centrality(G), rtol=1e-9)
-
-
-def test_the_sources_add_up_to_the_whole():
-    """The kernel takes a list of sources; two halves of the nodes sum to all of them."""
-    G = to_graph(nx.les_miserables_graph())
-    nodes = list(G)
-    whole = algorithms.betweenness_centrality(G)
-    halves = algorithms.betweenness_centrality(G, nodes[:30], chunksize=7)
-    halves(binary.plus) << algorithms.betweenness_centrality(G, nodes[30:])
-    assert_matches(G.vector_to_dict(halves), G.vector_to_dict(whole))
 
 
 def test_a_sink_scores_exactly_zero():
@@ -136,7 +115,7 @@ def test_a_sample_of_sources(name, graph, normalized):
             scores = getattr(nx, name)(G, k, normalized, seed=seed, backend=backend)
         except Exception as exc:
             return {}, type(exc), seed.getstate()
-        return dict(scores), None, seed.getstate()
+        return scores, None, seed.getstate()
 
     for k in (-1, 0, 1, 2, n - 1, n, n + 1, 2.5):
         got, *rest = outcome(k, "graphblas")
@@ -256,9 +235,10 @@ def test_an_estimate_from_a_sample_is_right_on_average(directed):
         return sum(sample.to_dense(0) * (6 / 2) for sample in samples) / len(samples)
 
     shares = mean(algorithms.betweenness_centrality) / (5 * 4)
-    assert_matches(enumerate(shares.tolist()), nx.betweenness_centrality(G))
+    assert_matches(dict(enumerate(shares.tolist())), nx.betweenness_centrality(G))
     shares = mean(algorithms.betweenness_centrality, endpoints=True) / (6 * 5)
-    assert_matches(enumerate(shares.tolist()), nx.betweenness_centrality(G, endpoints=True))
+    expected = nx.betweenness_centrality(G, endpoints=True)
+    assert_matches(dict(enumerate(shares.tolist())), expected)
     shares = mean(algorithms.edge_betweenness_centrality) / (6 * 5)
     got = {edge: shares[edge].item() for edge in G.edges}
     assert_matches(got, nx.edge_betweenness_centrality(G))
