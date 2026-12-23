@@ -83,6 +83,10 @@ _ONE_CUT = "Among several minimum cuts, the one returned may differ from Network
 _ONE_SET_OF_PATHS = "Among several sets of paths, the one returned may differ from NetworkX's."
 _LOOPS = "Unlike in NetworkX, no current goes through a self-loop."
 _UNDIRECTED = "Directed graphs are not supported."
+_ONE_METHOD = (
+    "``method`` makes no difference, and ``tol`` is relative to the eigenvalue. If some weights "
+    "are so small beside the others that rounding hides the answer, this raises ``ValueError``."
+)
 _REUSED = "``auxiliary`` and ``residual`` are not supported."
 _ADDED_EDGES = "If the graph has edge data, added edges get the attribute, set to 1."
 _BARE_EDGES = "If any graph has edge data, edges without the attribute get it, set to 1."
@@ -119,6 +123,7 @@ _CONTRACTED = _join(
 # results that visibly differ. They are reStructuredText, with a blank line between two points.
 # Leave out what NetworkX does too, and what an error message says when it happens.
 _ADDITIONAL_DOCS = {
+    "algebraic_connectivity": _ONE_METHOD,
     "all_pairs_bellman_ford_path": _ONE_PATH,
     "all_pairs_dijkstra": _join(_NEGATIVE, _ONE_PATH),
     "all_pairs_dijkstra_path": _join(_NEGATIVE, _ONE_PATH),
@@ -206,6 +211,11 @@ _ADDITIONAL_DOCS = {
     "current_flow_betweenness_centrality": _join(_ONLY_POSITIVE, _LOOPS),
     "current_flow_closeness_centrality": _ONLY_POSITIVE,
     "cycle_basis": "The cycles, and their order, may differ from NetworkX's.",
+    "fiedler_vector": _join(
+        _ONE_METHOD,
+        "The sign may differ from NetworkX's. If several vectors have the same eigenvalue, the one "
+        "returned may differ too.",
+    ),
     "find_cycle": "Among several cycles, the one returned may differ from NetworkX's.",
     "floyd_warshall": _every_pair("distances"),
     "floyd_warshall_predecessor_and_distance": _join(
@@ -314,6 +324,12 @@ _ADDITIONAL_DOCS = {
     "single_source_dijkstra_path_length": _NEGATIVE,
     "single_source_shortest_path": _ONE_PATH,
     "single_target_shortest_path": _ONE_PATH,
+    "spectral_bisection": _join(
+        _ONE_METHOD, "The two sets may be the other way round, or another cut that is as good."
+    ),
+    "spectral_ordering": _join(
+        _ONE_METHOD, "The nodes of a component may be in the reverse order, or another as good."
+    ),
     "steiner_tree": _join(
         _EDGE_DATA, "The tree may differ from NetworkX's, and weigh a little less or more."
     ),

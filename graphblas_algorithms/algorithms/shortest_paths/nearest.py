@@ -31,8 +31,8 @@ def nearest_source(G, sources, *, weighted=True):
         leaves a node out.
     weighted : bool
         The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
-        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. With negative
-        weights, another source can be the nearest to a source.
+        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations. With
+        negative weights, another source can be the nearest to a source.
 
     Returns
     -------
