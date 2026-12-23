@@ -1,16 +1,8 @@
 from .._helpers import as_graph
-from ..components._labels import count_roots, weak_component_labels
+from ..components._labels import count_roots, weak_labels
 from ..exceptions import PointlessConcept
 
 __all__ = ["is_arborescence", "is_branching", "is_forest", "is_tree"]
-
-# As in NetworkX, a directed graph is a tree or a forest when it is one with its directions
-# ignored; edges both ways between two nodes count as two, and so make a cycle. A self-loop is
-# an edge that joins nothing, so a graph with one is no forest.
-
-
-def _number_of_components(G):
-    return count_roots(weak_component_labels(G._A, directed=G.is_directed()))
 
 
 def _in_degrees_at_most_one(G):
@@ -28,7 +20,7 @@ def is_tree(G):
     n = len(G)
     if n == 0:
         raise PointlessConcept("G has no nodes.")
-    return G.number_of_edges() == n - 1 and _number_of_components(G) == 1
+    return G.number_of_edges() == n - 1 and count_roots(weak_labels(G)) == 1
 
 
 def is_forest(G):
@@ -43,7 +35,7 @@ def is_forest(G):
     # A component of k nodes has at least k - 1 edges, and exactly that many when it is a tree,
     # so the components are all trees when the edges number n less the components.
     edges = G.number_of_edges()
-    return edges < n and edges == n - _number_of_components(G)
+    return edges < n and edges == n - count_roots(weak_labels(G))
 
 
 def is_branching(G):
