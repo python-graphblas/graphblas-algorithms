@@ -136,36 +136,33 @@ def _parents(depth, tails, heads):
 
 
 def _close(parent, depth, tails, heads):
-    """The cycle that each edge `(tails[i], heads[i])` closes in a forest.
+    """The cycle that each edge `(tails[i], heads[i])` closes in a breadth-first forest.
 
     Returns their ids one cycle after the other, each going up from the tail and down to the head,
-    and where each starts and ends.
+    and where each starts and ends. The ends of an edge are at most one level apart.
     """
     # `up[k][node]` is the node `2**k` levels above `node`, or its root.
     up = [parent]
     for _ in range(1, int(depth.max(initial=0)).bit_length()):
         up.append(up[-1][up[-1]])
 
-    # The lowest node above both ends: climb from the deeper one to the level of the other, then
-    # from both for as long as they stay apart.
-    deeper = depth[tails] - depth[heads]
-    x, y = tails.copy(), heads.copy()
-    for k, above in enumerate(up):
-        x = np.where((deeper > 0) & (deeper >> k & 1 == 1), above[x], x)
-        y = np.where((deeper < 0) & (-deeper >> k & 1 == 1), above[y], y)
+    # Find the lowest node above both ends, the top of the cycle. From the same level, climb for as
+    # long as the two stay apart. They end up as the same node, or just below the top.
+    x = np.where(depth[tails] > depth[heads], parent[tails], tails)
+    y = np.where(depth[heads] > depth[tails], parent[heads], heads)
     for above in reversed(up):
         apart = above[x] != above[y]
         x, y = np.where(apart, above[x], x), np.where(apart, above[y], y)
-    top = depth[np.where(x == y, x, parent[x])]
+    top = depth[x] - (x != y)
 
-    from_tail = depth[tails] - top + 1  # with the top
-    lengths = from_tail + depth[heads] - top
+    # Climb to each node of a cycle from the end that is nearer to it
+    lengths = depth[tails] + depth[heads] - 2 * top + 1
     ends = np.concatenate(([0], np.cumsum(lengths)))
     cycle = np.repeat(np.arange(len(lengths)), lengths)
-    place = np.arange(ends[-1]) - ends[cycle]
-    first = place < from_tail[cycle]
-    nodes = np.where(first, tails[cycle], heads[cycle])
-    steps = np.where(first, place, lengths[cycle] - 1 - place)
+    steps = np.arange(ends[-1]) - ends[cycle]  # from the tail
+    nodes = np.where(2 * steps < lengths[cycle], tails[cycle], heads[cycle])
+    steps = np.minimum(steps, lengths[cycle] - 1 - steps)
+    del cycle
     for k, above in enumerate(up):
         climbs = steps >> k & 1 == 1
         nodes[climbs] = above[nodes[climbs]]
