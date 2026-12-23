@@ -83,7 +83,7 @@ def test_paths(weights):
                 for node, paths in all_paths.items():
                     check(G, paths, want[node])
             lengths, paths = getattr(nx, f"single_source_{family}")(H, source)
-            assert dict(lengths) == pytest.approx(want[source])
+            assert lengths == pytest.approx(want[source])
             check(G, paths, want[source])
             check(G, getattr(nx, f"single_source_{family}_path")(H, source), want[source])
             check(G, nx.shortest_path(H, source, **options), want[source])
@@ -91,15 +91,13 @@ def test_paths(weights):
             check(G, nx.shortest_path(H, target=target, **options), to_target, toward=target)
 
             all_lengths = dict(nx.shortest_path_length(H, **options))
-            assert {u: dict(d) for u, d in all_lengths.items()} == {
-                u: pytest.approx(d) for u, d in want.items()
-            }
+            assert all_lengths == {u: pytest.approx(d) for u, d in want.items()}
             for kwargs, some in (
                 ({"source": source}, want[source]),
                 ({"target": target}, to_target),
             ):
                 got = nx.shortest_path_length(H, **kwargs, **options)
-                assert dict(got) == pytest.approx(some)
+                assert got == pytest.approx(some)
 
             calls = [(f"single_source_{family}", {}), (f"{family}_path", {})]
             calls += [("shortest_path", options), ("shortest_path_length", options)]
@@ -125,7 +123,7 @@ def test_paths(weights):
                 assert length(G, found, start=source, end=target) == shortest
         lengths, paths = nx.multi_source_dijkstra(H, nodes[::2])
         want = nx.multi_source_dijkstra_path_length(G, nodes[::2])
-        assert dict(lengths) == pytest.approx(want)
+        assert lengths == pytest.approx(want)
         check(G, paths, want)
         assert all(path[0] in nodes[::2] for path in paths.values())
         assert set(nx.johnson(H)) == set(nodes)
@@ -139,7 +137,7 @@ def test_cutoff(cutoff):
             G, H = random_graphs(seed, WEIGHTS[weights])
             want = dict(nx.all_pairs_dijkstra_path_length(G, cutoff))
             for node, (lengths, paths) in nx.all_pairs_dijkstra(H, cutoff):
-                assert dict(lengths) == pytest.approx(want[node])
+                assert lengths == pytest.approx(want[node])
                 check(G, paths, want[node])
                 check(G, nx.single_source_dijkstra_path(H, node, cutoff), want[node])
             assert dict(nx.all_pairs_dijkstra_path(H, cutoff)).keys() == want.keys()
@@ -162,11 +160,11 @@ def test_negative_weights():
                 check(G, paths, want[node])
         for node, (lengths, paths) in nx.all_pairs_dijkstra(H, cutoff=1):
             near = {v: x for v, x in want[node].items() if x <= 1 or v == node}
-            assert dict(lengths) == near
+            assert lengths == near
             check(G, paths, near)
         nearest = {v: min(d[v] for d in want.values() if v in d) for v in G}
         lengths, paths = nx.multi_source_dijkstra(H, list(G))
-        assert dict(lengths) == nearest
+        assert lengths == nearest
         check(G, paths, nearest)
 
 
@@ -297,9 +295,9 @@ def test_lengths_without_weights():
     for seed in range(20):
         G, H = random_graphs(seed, [1.5, 2.5])
         want = dict(nx.all_pairs_shortest_path_length(G))
-        assert {u: dict(d) for u, d in nx.shortest_path_length(H)} == want
+        assert dict(nx.shortest_path_length(H)) == want
         for node, lengths in want.items():
-            assert dict(nx.shortest_path_length(H, node)) == lengths
+            assert nx.shortest_path_length(H, node) == lengths
             for end, steps in lengths.items():
                 assert nx.shortest_path_length(H, node, end) == steps
                 assert nx.shortest_path_length(H, target=end)[node] == steps

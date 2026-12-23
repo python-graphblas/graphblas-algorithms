@@ -47,7 +47,7 @@ def plain(result, typed=True):
     if isinstance(result, np.ndarray):
         return result.tolist()
     if hasattr(result, "items"):
-        return {k: plain(v, typed) for k, v in dict(result).items()}
+        return {k: plain(v, typed) for k, v in result.items()}
     if isinstance(result, list):
         return result
     return (result, type(result)) if typed else result
