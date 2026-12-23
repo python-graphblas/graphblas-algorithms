@@ -255,8 +255,18 @@ number, and `vector_to_nodemap` gives it names. A place without a value cannot b
 False
 ```
 
-`ga.distance_to(roads, ["home"])` is the way back, which differs in a `ga.DiGraph`. For several starts, each
-with a row of its own, use `ga.shortest_path_lengths(roads, ["home", "lake"])`.
+`ga.distance_to(roads, ["home"])` is the way back, which differs in a `ga.DiGraph`.
+
+**From several places to several others.** There is a row for each start and a column for each end, in the
+order you give them, so the result is small in a graph of any size. Leave out the second list to get a column
+for every place:
+
+```pycon
+>>> lengths = ga.shortest_path_lengths(roads, ["home", "lake"], ["shop", "park", "isle"])
+>>> lengths.to_dense(np.inf, float)  # inf where there is no way
+array([[ 3.,  1., inf],
+       [ 5.,  7., inf]])
+```
 
 **From the nearest of several places,** such as depots:
 

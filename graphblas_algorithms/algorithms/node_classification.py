@@ -1,7 +1,7 @@
 from graphblas import Matrix, Vector, agg, binary, monoid, select
 from graphblas.semiring import plus_times
 
-from ._helpers import as_undirected_graph, check_real
+from ._helpers import as_undirected_graph, check_real, check_size
 
 __all__ = ["classify_nodes"]
 
@@ -48,8 +48,7 @@ def classify_nodes(G, labels, *, alpha=None, max_iter=30):
             "Expected labels as a Vector of int, G.dict_to_vector({node: label}, dtype=int); "
             f"got {got}"
         )
-    if labels.size != len(G):
-        raise ValueError(f"labels must have a size of {len(G)}, like G; got {labels.size}")
+    check_size(G, labels, "labels")
     if alpha is not None and not 0 <= alpha <= 1:
         raise ValueError(f"alpha must be between 0 and 1; got {alpha}")
     check_real(G._A, "The edge weights")

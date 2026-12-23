@@ -3,7 +3,7 @@ from collections import defaultdict
 from collections.abc import ItemsView, Iterable, KeysView, Mapping, Set
 from contextlib import suppress
 from itertools import chain, count
-from numbers import Integral, Number
+from numbers import Integral
 
 import numpy as np
 from graphblas import Matrix, Scalar, Vector, binary, dtypes, monoid, select, unary
@@ -488,6 +488,12 @@ def _edges_to_matrix(source, target, values, n, dup_op):
         values = array
     if values.shape != source.shape:
         raise ValueError(f"There are {len(values)} values for {len(source)} edges")
+    if (
+        getattr(dup_op, "name", dup_op) in {"plus", "times"}
+        and values.dtype.kind in "biu"
+        and values.dtype != np.uint64
+    ):
+        values = values.astype(np.int64)  # as bools, True and True add up to True
     A = build(values, binary.any if dup_op is None else dup_op)
     if dup_op is not None or A.nvals == source.size:
         return A
@@ -523,7 +529,8 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
     dup_op : BinaryOp, optional
         Combines the values of an edge that is given more than once; in an undirected graph
         (u, v) and (v, u) are the same edge. By default it is an error if they differ. With
-        `values=1`, `graphblas.binary.plus` counts how often each edge is given.
+        `values=1`, `graphblas.binary.plus` counts how often each edge is given, and with bools
+        how often it is given as True.
     **kwargs
         As for the class: `key_to_id`, `weight` and graph attributes.
     """
@@ -639,6 +646,8 @@ def _rows_as_columns(table):
             "table must have a row and a column for each node; got "
             f"{len(table)} rows and {n} columns{hint}"
         )
+    if any(map(_is_missing, columns)):
+        raise ValueError("table has a column without a name")
     if index is None or (index := list(index)) == columns:
         return table
     key_to_id, _ = label_rows(n, None, columns)
@@ -667,9 +676,10 @@ def _table_numbers(table, labels):
             f"{type(table).__name__} of shape {getattr(table, 'shape', array.shape)}"
         )
     if array.dtype == object:
-        items = [0 if _is_missing(item) else item for item in array.ravel().tolist()]
+        # False counts as 0 beside numbers, and leaves a table of bools one of bools
+        items = [False if _is_missing(item) else item for item in array.ravel().tolist()]
         for k, item in enumerate(items):
-            if not isinstance(item, (Number, np.bool_)):
+            if not isinstance(item, (Integral, float, complex, np.inexact, np.bool_)):
                 place = _place(divmod(k, len(array)), labels)
                 raise TypeError(f"table must hold numbers, but {place} is {item!r}")
         array = _edge_numbers(items).reshape(array.shape)
@@ -685,37 +695,53 @@ def _place(at, labels):
     return f"table[{i}, {j}]" if labels is None else f"table.loc[{labels[i]!r}, {labels[j]!r}]"
 
 
-def _asymmetry(array, labels):
-    """What to say about a table that is not symmetric: where it is so the most, and the way out."""
-    dtype = complex if array.dtype.kind == "c" else float
-    most = None
+def _symmetric(array, labels):
+    """`array` if it is symmetric, or a copy that is, if the halves differ only by rounding."""
+    if np.array_equal(array, array.T):
+        return array
+    kind = array.dtype.kind
+    rtol = atol = 0
+    if kind in "fc":
+        # Where numbers were added up, rounding goes with their size, and not with that of the sum
+        size = np.abs(array)
+        atol = 50 * np.finfo(array.dtype).eps * size.max(where=np.isfinite(size), initial=0)
+        rtol = 1e-5 if size.dtype.itemsize == 4 else 1e-12  # as in `check_symmetric`
+    rv = array.copy()
+    worst = None
     one_way = True
-    for i, (there, back) in enumerate(zip(array, array.T, strict=True)):
-        apart = np.flatnonzero(there != back)
-        if apart.size:
-            size = np.abs(np.subtract(there[apart], back[apart], dtype=dtype))
-            k = size.argmax()
-            if most is None or size[k] > most[0]:
-                most = size[k], i, int(apart[k])
-        both = np.flatnonzero((there != 0) & (back != 0))
-        one_way = one_way and not (both != i).any()
-    _, i, j = most
+    for i in range(len(array)):
+        there, back = array[i, i + 1 :], array[i + 1 :, i]
+        rv[i + 1 :, i] = there
+        one_way = one_way and not ((there != 0) & (back != 0)).any()
+        apart = there != back
+        if kind in "fc":
+            apart &= ~np.isclose(there, back, rtol=rtol, atol=atol)
+        if (ks := np.flatnonzero(apart)).size:
+            sizes = np.abs(
+                np.subtract(there[ks], back[ks], dtype=complex if kind == "c" else float)
+            )
+            k = sizes.argmax()
+            if worst is None or sizes[k] > worst[0]:
+                worst = sizes[k], i, i + 1 + int(ks[k])
+    if worst is None:
+        return rv
+    _, i, j = worst
     there, back = array[i, j].item(), array[j, i].item()
     found = (
         f"The table of an undirected graph must be symmetric, but {_place((i, j), labels)} is "
         f"{there} and {_place((j, i), labels)} is {back}"
     )
     if one_way:
-        return (
+        raise ValueError(
             f"{found}. If it has each edge in one direction only, use "
-            "`ga.DiGraph.from_dense(table).to_undirected()`."
+            "`ga.DiGraph.from_dense(table).to_undirected()`"
         )
-    if array.dtype.kind == "b":
+    if kind == "b":
         rest = "or `table | table.T` for an edge where either is True"
     else:
         found += f". That is the greatest difference, {abs(there - back):.3g}"
         rest = "or `(table + table.T) / 2` for the mean of the two"
-    return f"{found}. Use `ga.DiGraph.from_dense` if the directions differ, {rest}."
+    raise ValueError(f"{found}. Use `ga.DiGraph.from_dense` if the directions differ, {rest}")
 
 
 def from_dense(cls, table, *, id_to_key=None, **kwargs):
@@ -728,7 +754,8 @@ def from_dense(cls, table, *, id_to_key=None, **kwargs):
     table : DataFrame or 2-dimensional array
         There is no edge where it holds 0, NaN or another missing value. What is on the diagonal is
         a self-loop; `G.without_self_loops()` is the graph without them. The table of an undirected
-        graph must be symmetric up to rounding. One of bools makes a graph without weights.
+        graph must be symmetric, up to rounding where it holds floats: its two halves may differ
+        by about 1e-14 of its greatest number. One of bools makes a graph without weights.
 
         The columns of a DataFrame name the nodes. Its rows must have the same names, and may be in
         another order.
@@ -747,12 +774,11 @@ def from_dense(cls, table, *, id_to_key=None, **kwargs):
         table = _rows_as_columns(table)
         id_to_key = labels = list(table.columns)
     array = _table_numbers(table, labels)
-    A = Matrix.from_dense(array, missing_value=0)
+    if kwargs.get("weight", AUTO) is None:
+        array = array != 0
     if not cls.is_directed(None):
-        try:
-            check_symmetric(A, values=kwargs.get("weight", AUTO) is not None)
-        except ValueError:
-            raise ValueError(_asymmetry(array, labels)) from None
+        array = _symmetric(array, labels)
+    A = Matrix.from_dense(array, missing_value=0)
     return cls(A, id_to_key=id_to_key, assume_symmetric=True, **kwargs)
 
 
