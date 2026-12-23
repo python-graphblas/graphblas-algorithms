@@ -40,7 +40,7 @@ NetworkX 3.7. Making the graph is in neither. A second call on the same graph sa
 long with hubs, and 1.1 times on the road map.
 
 Other libraries can be faster still. Next to the times here, igraph took less than a quarter for core numbers, and two
-fifths for clustering with hubs. On the road map, SciPy took a quarter for connected components, and a fifth for a
+fifths for clustering with hubs. On the road map, SciPy took a quarter for connected components, and a third for a
 breadth-first search, which is not in the table. If you have one such question about one graph, you may be better off
 there. This package is for you if you want NetworkX's functions and names, or have many questions about one graph.
 

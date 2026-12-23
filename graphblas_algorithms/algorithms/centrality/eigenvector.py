@@ -61,10 +61,12 @@ def eigenvector_centrality(G, *, max_iter=1000, tol=1e-6, nstart=None):
         x[:] = 0.0
         check_argument(G, nstart, "nstart")
         x(binary.plus) << nstart
-        denom = x.reduce().get(0)  # why not use L2 norm?
+        denom = x.reduce().get(0)
         if denom == 0:
-            raise GraphBlasAlgorithmException("initial vector cannot have all zero values")
-        x *= 1.0 / denom
+            raise GraphBlasAlgorithmException(
+                "initial vector cannot have all zero values, or values that sum to 0"
+            )
+        x *= 1.0 / denom  # so that values that are all negative become positive
 
     # Power iteration
     # `AT @ xprev` is many times faster than `xprev @ A`; see `pagerank`

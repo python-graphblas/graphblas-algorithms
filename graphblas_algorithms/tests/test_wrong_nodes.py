@@ -49,19 +49,12 @@ def test_a_node_that_is_not_there(cls, call):
             assert info.value.args == (node,)  # NetworkX's message is made of it
 
 
-@pytest.mark.parametrize(
-    ("call", "hint"),
-    [
-        (ga.google_matrix, ". For alpha, give alpha=1"),
-        (ga.bethe_hessian_matrix, ". For r, give r=1"),
-        (lambda G, x: G.list_to_ids(x), ""),
-    ],
-)
-def test_a_number_is_not_a_list_of_nodes(call, hint):
+@pytest.mark.parametrize("call", [ga.google_matrix, ga.bethe_hessian_matrix, Graph.list_to_ids])
+def test_a_number_is_not_a_list_of_nodes(call):
     with pytest.raises(TypeError) as info:
         call(ga.Graph.from_edges(["ada"], ["bo"]), 1)
-    assert str(info.value) == f"Expected a list of nodes; got 1{hint}"
-    with pytest.raises(TypeError, match=hint or r"For one node, give \[1\]"):
+    assert str(info.value) == "Expected a list of nodes; got 1"
+    with pytest.raises(TypeError, match=r"For one node, give \[1\]"):
         call(ga.Graph.from_coo([0], [1]), 1)
 
 
