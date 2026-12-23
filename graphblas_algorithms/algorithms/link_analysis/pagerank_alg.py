@@ -13,7 +13,7 @@ from .._helpers import (
     new_sparse,
     no_negative_weights,
 )
-from .._iteration import failure, is_answer
+from .._iteration import failure, for_products, is_answer
 from ._push import nonzero_out_weight_sums, push, push_flow, seed_columns
 
 __all__ = [
@@ -28,8 +28,9 @@ def _flow(G):
     """What moves rank along the edges: `(AT, share, semiring)`.
 
     A step sends node `i`'s rank to its out-neighbors in proportion to the weights of the edges:
-    `semiring(AT @ (share * x))`. `share` has no entry for a node that sends nothing. `AT`, the
-    transpose, is kept on `G`: SuiteSparse multiplies by it many times faster than by `A`.
+    `semiring(AT @ (share * x))`. `share` has no entry for a node that sends nothing. The transpose
+    `AT` is kept on `G`, as its weights are: SuiteSparse multiplies by it many times faster than by
+    `A`.
     """
     check_real(G._A, "The edge weights")
     AT = G.get_property("AT")
@@ -37,7 +38,7 @@ def _flow(G):
         # Equal weights cancel, so an edge carries 1 / out-degree and no value is read.
         return AT, (1.0 / G.get_property("row_degrees+")).new(name="share"), plus_second[float]
     sums = G._cacheit("out_weight_sums", nonzero_out_weight_sums, G._A)
-    return AT, (1.0 / sums).new(name="share"), plus_times[float]
+    return for_products(AT), (1.0 / sums).new(name="share"), plus_times[float]
 
 
 def _distribution(G, v, name, ids=None):

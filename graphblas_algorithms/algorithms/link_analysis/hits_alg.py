@@ -3,7 +3,7 @@ from typing import NamedTuple
 from graphblas import Vector
 
 from .._helpers import as_graph, check_argument, check_real
-from .._iteration import failure, is_answer, is_zero, normalize, step_change
+from .._iteration import failure, for_products, is_answer, is_zero, normalize, step_change
 from ..exceptions import GraphBlasAlgorithmException
 
 __all__ = ["hits"]
@@ -69,7 +69,8 @@ def hits(G, *, weighted=True, max_iter=1000, tol=1e-6, nstart=None, normalized=T
         h *= 1.0 / denom
 
     # `AT @ h` is many times faster than `h @ A`; see `pagerank`
-    A, AT = G.get_properties("A AT")
+    AT = for_products(G.get_property("AT"))
+    A = for_products(G.get_property("A")) if G.is_directed() else AT
 
     # Power iteration
     hprev = Vector(float, N, name="hubs")
