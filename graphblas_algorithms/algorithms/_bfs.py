@@ -1,5 +1,7 @@
 """Breadth-first search: the walks that every algorithm needing one shares."""
 
+from itertools import accumulate, repeat
+
 import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring
 from graphblas.semiring import any_pair
@@ -72,8 +74,29 @@ def _directions(G, direction):
     return [(AT, A)] if direction == "in" else [(A, AT), (AT, A)]
 
 
+@np.errstate(over="ignore")
+def lengths_of_walks(weight, most, dtype=None):
+    """How long walks of 0 to `most` edges of `weight` are, as an array.
+
+    The weight is added once for each edge, as searches add weights: 0.1 six times is 0.6, and
+    6 * 0.1 is more. So a length can be compared with a cutoff, or with that of another search.
+    """
+    lengths = np.full(most + 1, weight, dtype)
+    lengths[0] = 0
+    return np.cumsum(lengths)
+
+
 def walk(
-    G, sources, *, target=None, max_level=None, direction="out", with_parent=False, resume=None
+    G,
+    sources,
+    *,
+    target=None,
+    max_level=None,
+    direction="out",
+    with_parent=False,
+    resume=None,
+    weight=1,
+    dtype=int,
 ):
     """Walk breadth first from the ids `sources` and return `(level, parent)`.
 
@@ -84,6 +107,8 @@ def walk(
     another only while the last is below `max_level`, as NetworkX's walks do: 1.5 allows two.
     `resume` is what an earlier call returned, to go on from its last level; it is changed. A node
     with a level below 0 there is one to go around, as if the walk had been there.
+
+    If every edge has the same `weight`, `level` can hold the lengths of the paths, in `dtype`.
     """
     n = G._A.nrows
     if max_level is None:
@@ -91,7 +116,7 @@ def walk(
     directions = _directions(G, direction)
     if resume is None:
         depth = 0
-        level = _visited(Vector.from_coo(sources, 0, dtype=int, size=n, name="bfs_level"))
+        level = _visited(Vector.from_coo(sources, 0, dtype=dtype, size=n, name="bfs_level"))
         parent = None
         if with_parent:
             parent = Vector.from_coo(sources, sources, dtype=int, size=n, name="bfs_parent")
@@ -100,14 +125,16 @@ def walk(
         level, parent = resume
         depth = level.reduce(monoid.max).get()
         sources = select.valueeq(level, depth).new().to_coo(values=False)[0]
+    lengths = accumulate(repeat(weight), initial=depth)
+    next(lengths)  # that of the sources
     if with_parent:
         # "secondi" is the frontier node's own id
-        step, either, dtype = semiring.ss.min_secondi, binary.min, int
+        step, either, q_dtype = semiring.ss.min_secondi, binary.min, int
     else:
-        step, either, dtype = any_pair[bool], binary.any, bool
-    frontier = Vector.from_coo(sources, True, dtype=dtype, size=n, name="frontier")
+        step, either, q_dtype = any_pair[bool], binary.any, bool
+    frontier = Vector.from_coo(sources, True, dtype=q_dtype, size=n, name="frontier")
     # The second kind of edge, for "both", needs a frontier of its own.
-    other = Vector(dtype, n, name="other_frontier") if len(directions) == 2 else None
+    other = Vector(q_dtype, n, name="other_frontier") if len(directions) == 2 else None
     pull_from = max(_PULL_SHARE * n, _FEW_NODES)
     csrs = None
     saved_up = 0  # small levels taken in GraphBLAS since the last change to Python
@@ -126,7 +153,16 @@ def walk(
                     csrs = [tuple(map(memoryview, push.to_csr()[:2])) for push, _pull in directions]
                 was = depth
                 frontier, depth, in_python = _walk_in_python(
-                    csrs, frontier, level, parent, depth, max_level, target, in_python
+                    csrs,
+                    frontier,
+                    level,
+                    parent,
+                    depth,
+                    max_level,
+                    target,
+                    in_python,
+                    lengths,
+                    weight,
                 )
                 if depth > was:
                     continue
@@ -143,18 +179,21 @@ def walk(
             other(~level.S, replace) << found[1]
             frontier(~level.S, replace) << found[0]
             frontier << either(frontier | other)
-        level(frontier.S) << depth
+        level(frontier.S) << next(lengths)
         if with_parent:
             parent(frontier.S) << frontier
     return level, parent
 
 
-def _walk_in_python(csrs, frontier, level, parent, depth, max_level, target, n_found):
+def _walk_in_python(
+    csrs, frontier, level, parent, depth, max_level, target, n_found, lengths, weight
+):
     """Take `walk`'s levels while they have few edges; return the frontier and depth reached.
 
     `n_found` is how many nodes this loop has found before in the same walk, and is returned with
     the new ones. Once they are enough for the size of the graph, and the walk is a deep one, SciPy
     does it all.
+    `lengths` is an iterator, which has the length of a path to each next level.
     """
     n = level.size
     size = n + sum(len(indices) for _, indices in csrs)
@@ -171,7 +210,7 @@ def _walk_in_python(csrs, frontier, level, parent, depth, max_level, target, n_f
         if sum(indptr[i + 1] - indptr[i] for indptr, _ in csrs for i in nodes) > _FEW_EDGES:
             break
         if n_found > most and depth > _SCIPY_DEPTH:
-            _walk_in_scipy(csrs, level, parent, max_level, target)
+            _walk_in_scipy(csrs, level, parent, max_level, target, weight)
             return Vector(frontier.dtype, n), depth, n_found
         depth += 1
         found = []
@@ -184,12 +223,12 @@ def _walk_in_python(csrs, frontier, level, parent, depth, max_level, target, n_f
                         parents.append(i)
         ids += found
         n_found += len(found)
-        levels += [depth] * len(found)
+        levels += [next(lengths)] * len(found)
         nodes = sorted(found)
         if target is not None and seen[target]:
             break
     if ids:
-        new = Vector.from_coo(ids, levels, dtype=int, size=n)
+        new = Vector.from_coo(ids, levels, dtype=level.dtype, size=n)
         level(new.S) << new
         if parent is not None:
             parent(new.S) << Vector.from_coo(ids, parents, dtype=int, size=n)
@@ -197,7 +236,7 @@ def _walk_in_python(csrs, frontier, level, parent, depth, max_level, target, n_f
     return frontier, depth, n_found
 
 
-def _walk_in_scipy(csrs, level, parent, max_level, target):
+def _walk_in_scipy(csrs, level, parent, max_level, target, weight):
     """Fill `level` and `parent` with all of a walk, which SciPy has to start from the sources."""
     n = level.size
     sources = select.valueeq(level, 0).new().to_coo(values=False)[0]
@@ -212,7 +251,8 @@ def _walk_in_scipy(csrs, level, parent, max_level, target):
     if target is not None and hops[target] >= 0:
         max_level = min(max_level, hops[target])
     ids = np.flatnonzero((hops >= 0) & (hops < max_level + 1))
-    level << Vector.from_coo(ids, hops[ids], dtype=int, size=n)
+    lengths = lengths_of_walks(weight, hops.max())[hops[ids]]
+    level << Vector.from_coo(ids, lengths, dtype=level.dtype, size=n)
     if parent is not None:
         # SciPy's own predecessors are not the first in node order
         first = np.full(n, n)
@@ -257,7 +297,8 @@ def by_level(level, values=None):
     return Matrix.from_coo(levels, ids, values, nrows=n_levels, ncols=level.size).to_csr()
 
 
-def walk_each(G, sources, *, max_level=None, with_parent=False, dtype=int):
+@np.errstate(over="ignore")
+def walk_each(G, sources, *, max_level=None, with_parent=False, weight=1, dtype=int):
     """`walk` from each of `sources`, ids or None for every node, at once: a row for each."""
     A = G.get_property("A")
     n = A.nrows
@@ -276,14 +317,15 @@ def walk_each(G, sources, *, max_level=None, with_parent=False, dtype=int):
     else:
         step, q_dtype = any_pair[bool], bool
     frontier = Matrix.from_coo(rows, sources, True, dtype=q_dtype, **shape, name="frontier")
-    depth = 0
+    depth, length = 0, level.dtype.np_type.type(0)
     while depth < max_level:
         depth += 1
         frontier(~level.S, replace) << step(frontier @ A)
         if frontier.nvals == 0:
             break
         check_fits(np.array([depth]), level.dtype.np_type)
-        level(frontier.S) << depth
+        length += weight
+        level(frontier.S) << length
         if with_parent:
             parent(frontier.S) << frontier
     return level, parent

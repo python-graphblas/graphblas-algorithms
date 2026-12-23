@@ -1,5 +1,5 @@
 from heapq import heappop, heappush
-from itertools import pairwise, repeat
+from itertools import accumulate, pairwise, repeat
 
 import graphblas as gb
 import numpy as np
@@ -7,7 +7,7 @@ import scipy as sp
 from graphblas import Matrix, Vector, binary, dtypes, monoid, replace, select, unary
 from graphblas.semiring import min_plus
 
-from .._bfs import walk, walk_each
+from .._bfs import lengths_of_walks, walk, walk_each
 from .._helpers import as_graph, node_id
 from ..components._labels import component_numbers, strong_component_labels, weak_labels
 from ..exceptions import NoPath, Unbounded
@@ -43,15 +43,21 @@ _EDGES_FOR_AN_EDGE = 256
 _LEAST_NODES = 256  # that Dijkstra searches at a time: many components at once if they are small
 
 
-def _most_edges(cutoff, weight, n):
-    """The most edges of `weight` that a path no longer than `cutoff` has; None for no limit."""
+def _most_edges(cutoff, weight, n, dtype=None):
+    """The most edges of `weight` that a path no longer than `cutoff` has; None for no limit.
+
+    With a float weight, lengths are added in `dtype`, by default FP64, and compared in it.
+    """
     if cutoff is None:
         return None
-    if cutoff < weight:
-        return 0
-    # Added one by one, as a search adds them: 0.1 six times is 0.6, and 6 * 0.1 is more.
-    lengths = np.cumsum(np.full(int(min(cutoff // weight + 1, n)), weight))
-    return int(np.searchsorted(lengths, cutoff, side="right"))
+    if isinstance(weight, int):
+        return int(cutoff) // weight
+    # Rounding adds up, so more edges may fit than by division, but not twice as many
+    most = min(max(2 * (cutoff // weight) + 1, 0), n)
+    lengths = lengths_of_walks(weight, int(most), dtype)
+    with np.errstate(over="ignore"):
+        cutoff = lengths.dtype.type(cutoff)
+    return np.searchsorted(lengths, cutoff, side="right") - 1
 
 
 def _suits_dijkstra(G):
@@ -250,10 +256,9 @@ def _bellman_ford_path_length(G, src_ids, target=None, *, dtype=None, cutoff=Non
     A = G.get_property("offdiag")
     dtype = length_dtype(G, A, dtype)
     if (weight := equal_weight(G)) is not None:
-        d, _ = walk(G, src_ids, target=target, max_level=_most_edges(cutoff, weight, len(G)))
-        d = d.dup(dtype, name=name)
-        if weight != 1:
-            d *= weight
+        most = _most_edges(cutoff, weight, len(G))
+        d, _ = walk(G, src_ids, target=target, max_level=most, weight=weight, dtype=dtype)
+        d.name = name
         return d
     # A path may pass `cutoff` and come back under it by a negative edge: then drop at the end.
     is_negative = G.get_property("has_negative_edges-")
@@ -295,10 +300,8 @@ def bellman_ford_path_lengths(G, ids=None, *, dtype=None, cutoff=None):
     A = G.get_property("offdiag")
     dtype = length_dtype(G, A, dtype)
     if (weight := equal_weight(G)) is not None:
-        D, _ = walk_each(G, ids, max_level=_most_edges(cutoff, weight, len(G)), dtype=dtype)
-        if weight != 1:
-            D *= weight
-        return D
+        most = _most_edges(cutoff, weight, len(G), dtypes.lookup_dtype(dtype).np_type)
+        return walk_each(G, ids, max_level=most, weight=weight, dtype=dtype)[0]
     n = A.nrows
     if ids is None:
         ids = np.arange(n)
@@ -446,7 +449,8 @@ def predecessor_and_length(G, source, *, weighted=True, cutoff=None):
     if (weight := equal_weight(G)) is not None:
         most = _most_edges(_limit(cutoff), weight, len(G))
         preds, levels = predecessor(G, source, cutoff=most)
-        return preds, {node: level * weight for node, level in levels.items()}
+        lengths = list(accumulate(repeat(weight, max(levels.values())), initial=0 * weight))
+        return preds, {node: lengths[level] for node, level in levels.items()}
     src_id = node_id(G, source)
     lengths, parents = _search(G, np.array([src_id]), cutoff)
     reached = parents >= 0
@@ -466,16 +470,16 @@ def _search(G, src_ids, cutoff=None, *, target=None):
     """Each node's length from the nearest of `src_ids`, and its parent, as `find_parents` has it.
 
     With negative weights there are lengths over `cutoff`, as a path may come back under it. With
-    `target`, only the length and the parents on the path to that id are sure to be there. Unless
-    all weights are equal, a length is to the last bit the sum of weights in its own dtype.
+    `target`, only the length and the parents on the path to that id are sure to be there. A length
+    is to the last bit the sum of weights in its own dtype.
     """
     cutoff = _limit(cutoff)
     dtype = _numpy_dtype(G)
     if (weight := equal_weight(G)) is not None:
         most = _most_edges(cutoff, weight, len(G))
-        level, parent = walk(G, src_ids, target=target, max_level=most, with_parent=True)
-        lengths = level.to_dense(fill_value=0).astype(dtype) * dtype.type(weight)
-        return lengths, parent.to_dense(fill_value=-1)
+        options = {"max_level": most, "with_parent": True, "weight": weight, "dtype": dtype}
+        d, parent = walk(G, src_ids, target=target, **options)
+        return d.to_dense(fill_value=0), parent.to_dense(fill_value=-1)
     if _suits_dijkstra(G) and not (cutoff is not None and cutoff < 0):
         options = {"min_only": True, "return_predecessors": True}
         lengths, parents, _ = _dijkstra(_to_scipy(G), src_ids, cutoff, **options)
