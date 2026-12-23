@@ -78,7 +78,9 @@ def _forest(G):
 def bridges(G):
     """The edges of an undirected graph that lie on no cycle, as a boolean Matrix.
 
-    Removing a bridge disconnects its two ends.
+    Removing a bridge disconnects its two ends. One-way edges can cut nodes off without a bridge:
+    in a directed graph, two nodes have a way there and back only if they are in the same one of
+    its `strongly_connected_components`.
     """
     f = _forest(G)
     n = len(G)

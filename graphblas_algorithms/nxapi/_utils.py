@@ -364,6 +364,13 @@ def check_dense_nodelist(G, nodelist):
         raise NetworkXError("nodelist contains duplicates.")
 
 
+def in_graph(G, nodes):
+    """The ids of the `nodes` that `G` has, and their places among `nodes`."""
+    ids = np.array([G._key_to_id.get(node, -1) for node in nodes], np.int64)
+    [places] = np.nonzero(ids >= 0)
+    return ids[places], places
+
+
 def nbunch_keys(G, nbunch, *, unique=False):
     """The members of `nbunch` that `G` has, by NetworkX's `nbunch_iter` rules; None for None.
 

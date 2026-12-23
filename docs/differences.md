@@ -34,10 +34,10 @@ edge of that weight.
 
 ## Which functions read the weights
 
-The library's defaults are not NetworkX's. Most of its functions read a graph's weights by themselves. Those that count
-edges or triangles, and `ga.label_propagation`, do so only with `weighted=True`, and a few, such as
-`ga.local_efficiency` and `ga.load_centrality`, never do. So `ga.global_efficiency(G)` takes weights for lengths, and
-`nx.global_efficiency(G)` counts edges.
+The library's defaults are not NetworkX's. Of its functions that take `weighted=`, most read a graph's weights unless
+you say `False`: `ga.global_efficiency(G)` takes them for lengths, and `nx.global_efficiency(G)` counts edges. Others,
+such as `ga.clustering`, `ga.conductance` and `ga.label_propagation`, read them only if you say `True`. Many functions
+without that argument never do, among them `ga.degree_centrality`, `ga.load_centrality` and `ga.local_efficiency`.
 
 ## When a ranking is good enough
 
@@ -108,6 +108,10 @@ each negative edge is such a cycle, back and forth. So negative weights are supp
 without negative cycles, for shortest paths and all that is measured along them, such as closeness,
 eccentricity and the Wiener index. NetworkX's Dijkstra may be done before it meets the cycle, and then it
 answers.
+
+Where a weight is a share of a sum, as in PageRank and modularity, a negative one gives a number that means
+nothing. NetworkX returns it, and so does `nx.pagerank(G, backend="graphblas")`. The library's own functions,
+such as `ga.pagerank`, raise `ValueError`.
 
 ## NaN and infinite weights
 

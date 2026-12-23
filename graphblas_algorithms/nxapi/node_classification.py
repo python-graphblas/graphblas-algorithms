@@ -20,7 +20,7 @@ def _classify(G, label_name, **kwargs):
         raise NetworkXError(f"No node on the input graph is labeled by '{label_name}'.")
     number = {label: i for i, label in enumerate(dict.fromkeys(known.values()))}
     labels = Vector.from_coo(list(known), [number[label] for label in known.values()], size=len(G))
-    found = algorithms.classify_nodes(G, labels, **kwargs)
+    found = algorithms.classify_nodes(G, labels, weighted=True, **kwargs)
     return np.array(list(number))[found.to_dense(0)].tolist()
 
 

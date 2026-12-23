@@ -168,7 +168,7 @@ def to_pandas_edgelist(
         }
     else:
         # Lists, as in NetworkX: `dtype` does not make 1 of the label 1.5, and leaves tuples alone.
-        columns = {name: G.list_to_keys(ids.tolist()) for name, ids in ends}
+        columns = {name: G.list_to_keys(ids) for name, ids in ends}
     if has_data:
         columns[G._weight] = values
     return pd.DataFrame(columns, dtype=dtype)

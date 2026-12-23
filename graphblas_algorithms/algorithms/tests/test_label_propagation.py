@@ -121,7 +121,7 @@ def test_what_is_refused():
         ga.label_propagation(A, weighted=True)
     assert ga.label_propagation(A).nvals == 2
     A = Matrix.from_coo([0, 1], [1, 0], [-1.0, -1.0])
-    with pytest.raises(ValueError, match=r"negative weights\. Leave"):
+    with pytest.raises(ValueError, match="weights must not be negative"):
         ga.label_propagation(A, weighted=True)
     assert len(set(ga.label_propagation(A).to_dense().tolist())) == 1
     with pytest.raises(ValueError, match="got 'first'"):
@@ -131,7 +131,7 @@ def test_what_is_refused():
 def test_a_negative_self_loop_matters_only_if_it_counts():
     G = ga.Graph(Matrix.from_coo([0, 0, 1], [0, 1, 0], [-1.0, 2.0, 2.0]))
     assert ga.label_propagation(G, weighted=True).to_dense().tolist() == [0, 0]
-    with pytest.raises(ValueError, match="negative weights"):
+    with pytest.raises(ValueError, match="weights must not be negative"):
         ga.label_propagation(G, weighted=True, self_loops=True)
 
 

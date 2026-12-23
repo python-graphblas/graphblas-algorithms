@@ -37,7 +37,7 @@ def distance_from(G, sources, *, weighted=True, cutoff=None):
         whatever the value; only False leaves a node out.
     weighted : bool
         The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
-        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     cutoff : number, optional
         Leave out the nodes that are farther than this.
 
@@ -81,7 +81,7 @@ def distance_to(G, targets, *, weighted=True, cutoff=None):
     errors are the same.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     return _distances(reverse(as_graph(G)), targets, weighted, cutoff, "distance_to")
 
@@ -117,7 +117,7 @@ def distances(G, sources=None, targets=None, *, weighted=True, cutoff=None, dtyp
         large graph.
     weighted : bool
         The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
-        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     cutoff : number, optional
         Leave out the lengths greater than this. Without it, a connected graph fills the matrix:
         `n**2` lengths if neither `sources` nor `targets` is given.
@@ -181,7 +181,7 @@ def shortest_path_length(G, source, target, *, weighted=True):
     Without a path it raises NoPath. The other errors are as for `distance_from`.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G)
     if not weighted:
@@ -205,7 +205,7 @@ def shortest_path(G, source, target, *, weighted=True, heuristic=None):
     Without a path it raises NoPath. The other errors are as for `distance_from`.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
 
     `heuristic(node, target)`, if given, estimates how long the path from a node to `target` is, and
     nodes that seem nearer to it are searched first (A*). That can save time in a large graph if the

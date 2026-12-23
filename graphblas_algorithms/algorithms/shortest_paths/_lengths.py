@@ -20,8 +20,6 @@ def equal_weight(G):
     if not G.get_property("is_iso"):
         return None
     weight = G.get_property("iso_value").get()
-    if isinstance(weight, bool):
-        weight = int(weight)
     if isinstance(weight, complex) or not 0 < weight < np.inf:
         return None
     if A.nvals <= A.nrows and G.get_property("offdiag").nvals == 0:
