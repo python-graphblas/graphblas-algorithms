@@ -1,8 +1,7 @@
 from graphblas import Matrix, Vector, binary, monoid, select, unary
 from graphblas.semiring import plus_times
 
-from ._helpers import as_graph, check_real
-from .exceptions import ConvergenceFailure
+from ._helpers import as_graph, check_real, failure
 
 __all__ = ["simrank_similarity"]
 
@@ -40,4 +39,4 @@ def simrank_similarity(G, *, importance_factor=0.9, tol=1e-4, max_iter=1000):
         change(binary.minus) << 1e-5 * unary.abs(S).new()
         if select.valuele(change, tol).new().nvals == change.nvals:  # false for NaN
             return S
-    raise ConvergenceFailure(max_iter)
+    raise failure(G, max_iter, needs_positive=True)

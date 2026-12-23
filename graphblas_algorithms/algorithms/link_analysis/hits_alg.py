@@ -2,8 +2,17 @@ from typing import NamedTuple
 
 from graphblas import Vector
 
-from .._helpers import as_graph, check_argument, check_real, is_zero, normalize, step_change
-from ..exceptions import ConvergenceFailure, GraphBlasAlgorithmException
+from .._helpers import (
+    as_graph,
+    check_argument,
+    check_real,
+    failure,
+    is_answer,
+    is_zero,
+    normalize,
+    step_change,
+)
+from ..exceptions import GraphBlasAlgorithmException
 
 __all__ = ["hits"]
 
@@ -78,11 +87,11 @@ def hits(G, *, max_iter=1000, tol=1e-6, nstart=None, normalized=True):
         normalize(h, "Linf")
         if tol is not None:
             change = step_change(hprev, h, tol)
-            if change < tol:
+            if not change >= tol:  # or it is NaN
                 break
     how = "L1" if normalized else "Linf"
     result = Hits(normalize(h, how), normalize(a, how))
     cancelled = h.nvals > 0 and is_zero(h)  # without edges there are no entries
-    if (tol is None or change is not None and change < tol) and not cancelled:
+    if is_answer(h, change, tol) and not cancelled:
         return result
-    raise ConvergenceFailure(max_iter, change, result)
+    raise failure(G, max_iter, change, result)
