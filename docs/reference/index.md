@@ -46,6 +46,7 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.maximal_matching(G, weighted=True)`](structure.md#matchings)                                 | Pairs of nodes along the heaviest edges                          |
 | [`ga.classify_nodes`](clustering.md#labels-for-nodes)                                             | A label for each node, from the labels of a few                  |
 | [`ga.fast_random_projection`](links.md#vectors-for-nodes)                                         | A vector for each node, to compare, search or learn from         |
+| [`ga.spectral_embedding`](links.md#vectors-for-nodes)                                             | The smoothest numbers for the nodes, to draw a graph or cut it   |
 | [`ga.graphlet_counts`](structure.md#small-subgraphs)                                              | How many small subgraphs of each kind each node is in            |
 | [`ga.bfs`](components.md#searches)                                                                | The level and the parent of each node in a breadth-first search  |
 | [`ga.nearest_source`](paths.md#shortest-paths)                                                    | Which of several nodes each node is nearest to, and how far away |
