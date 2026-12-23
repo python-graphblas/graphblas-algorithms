@@ -4,7 +4,7 @@ from graphblas.semiring import any_pair
 
 from graphblas_algorithms.classes import DiGraph
 
-from ._helpers import as_graph
+from ._helpers import as_graph, axb_options
 from .components import _labels
 from .components.strongly_connected import condensation
 from .dag import topological_generations
@@ -56,7 +56,7 @@ def transitive_reduction(G):
     if topological_generations(G).nvals < len(G):
         raise Unbounded("The graph has a cycle.")
     if A.nrows**2 <= _PAIRS:
-        longer = any_pair[bool](A @ _reached_by_bits(A)).new(mask=A.S)
+        longer = any_pair[bool](A @ _reached_by_bits(A)).new(mask=A.S, **axb_options(A.S))
         return A.dup(mask=~longer.S)
     # Hold what is reached for a block of nodes at a time. A node's only edge always stays.
     nodes = np.flatnonzero(G.get_property("row_degrees+").to_dense(fill_value=0) > 1)
