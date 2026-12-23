@@ -174,7 +174,7 @@ def _in_all(graphs, name):
         ids = [G.list_to_ids(keys) for G in graphs]
         matrices = [A[i, i].new() for A, i in zip(matrices, ids, strict=True)]
     C, *others = matrices
-    for A in others:
+    for A in others or matrices:  # one by itself, as the result needs a matrix of its own
         C = binary.pair[int](C & A).new(name=name)
     # Bare edges, as in NetworkX, here and in the two differences
     return first._of(C, None, key_to_id)

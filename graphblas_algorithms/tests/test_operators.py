@@ -4,7 +4,7 @@ import itertools
 from functools import partial
 
 import pytest
-from graphblas import Matrix
+from graphblas import Matrix, unary
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.classes import Graph
@@ -401,10 +401,11 @@ def test_what_cannot_fit_in_memory_is_refused(cls):
         ga.full_join(G, cls.from_edges("a", "b"))
 
 
-def test_the_intersection_of_one_graph_is_its_bare_edges():
-    G = ga.Graph.from_edges("ab", "bc", [2.0, 3.0])
+@pytest.mark.parametrize("weights", [None, [2.0, 3.0]])
+def test_the_intersection_of_one_graph_is_its_bare_edges(weights):
+    G = ga.Graph.from_edges("ab", "bc", weights)
     H = ga.intersection_all([G])
+    assert H.matrix is not G.matrix  # or an edit of one would change the other
     assert list(H) == list(G)
+    assert H.matrix.isequal(unary.one[int](G.matrix).new(), check_dtype=True)
     assert H.to_edges()[2] is None
-    assert H.matrix.dtype == int
-    assert G.to_edges()[2].tolist() == [2, 3]
