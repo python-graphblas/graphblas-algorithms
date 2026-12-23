@@ -85,11 +85,11 @@ PATHS = {
     ),
     "all_pairs_bellman_ford_path_length": (
         lambda f, G, **kw: dict(f(G, **kw)),
-        ga.shortest_path_lengths,
+        ga.distances,
     ),
     "floyd_warshall": (
         lambda f, G, **kw: f(G, **kw),
-        ga.shortest_path_lengths,
+        ga.distances,
     ),
     "floyd_warshall_predecessor_and_distance": (
         lambda f, G, **kw: f(G, **kw)[1],

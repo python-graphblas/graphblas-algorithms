@@ -313,7 +313,7 @@ def test_what_looks_past_the_methods_of_an_unread_map_fails():
     """It would write the placeholder, as `ujson` does with any key that has a `str`."""
     pd = pytest.importorskip("pandas")
     G = to_graph(nx.path_graph(3))
-    m = G.matrix_to_nodenodemap(algorithms.shortest_path_lengths(G))
+    m = G.matrix_to_nodenodemap(algorithms.distances(G))
     assert len(m) == 3  # its rows are not read
     for table in [pd.Series(m), pd.Series([m[0]]), pd.DataFrame({"row": [m[1]]})]:
         with pytest.raises(UnicodeDecodeError):

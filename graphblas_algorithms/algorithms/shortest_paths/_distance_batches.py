@@ -40,7 +40,7 @@ def distance_batches(G, sources=None, *, cutoff=None, dtype=None):
 
 
 def lengths_between(G, sources, targets, *, cutoff=None, dtype=None):
-    """What `shortest_path_lengths` returns for `targets`, by the values of `G`."""
+    """What `distances` returns for `targets`, by the values of `G`."""
     G = without_nan(G)
     src = np.arange(len(G)) if sources is None else G.list_to_ids(sources)
     dst = G.list_to_ids(targets)
