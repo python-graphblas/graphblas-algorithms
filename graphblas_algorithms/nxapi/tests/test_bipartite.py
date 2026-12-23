@@ -5,7 +5,7 @@ from networkx.algorithms import bipartite
 
 import graphblas_algorithms as ga
 from graphblas_algorithms import nxapi
-from graphblas_algorithms.algorithms import neighborhood
+from graphblas_algorithms.algorithms import similarity
 from graphblas_algorithms.algorithms.bipartite import cluster
 
 
@@ -199,7 +199,7 @@ def _edges(G):
 def test_projections(name, kwargs, cls, monkeypatch):
     project = getattr(bipartite, name)
     for seed in range(12):
-        monkeypatch.setattr(neighborhood, "_PAIRS_PER_CHUNK", [5, 2**22][seed % 2])
+        monkeypatch.setattr(similarity, "_PAIRS_PER_CHUNK", [5, 2**22][seed % 2])
         rng = np.random.default_rng(seed)
         G = cls(name="g")
         G.add_nodes_from("abcdefghij", kind=3)

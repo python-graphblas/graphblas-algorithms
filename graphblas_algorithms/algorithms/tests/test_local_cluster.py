@@ -97,7 +97,7 @@ def test_a_hub_gets_past_its_neighbors():
     G = ga.Graph.from_networkx(H)
     hub = G.list_to_ids(["hub"])[0]
     P = Matrix.from_coo([0], [hub], 1.0, nrows=1, ncols=len(G))
-    assert local._push(G, P, 1.0, 0.85, Vector.from_dense([500.0])).nvals == 1
+    assert local.push(G, P, 1.0, 0.85, Vector.from_dense([500.0])).nvals == 1
     assert ga.local_cluster(G, ["hub"], 10).members.nvals > 1
 
 

@@ -1,9 +1,8 @@
 from graphblas_algorithms import linalg
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import can_run, check_nodelist, undeclared_weight
+from .._utils import can_run, check_nodelist, not_implemented_for, undeclared_weight
 
 __all__ = [
     "adjacency_spectrum",

@@ -9,7 +9,7 @@ import pytest
 from graphblas import Matrix
 
 import graphblas_algorithms as ga
-from graphblas_algorithms.algorithms.operators.product import _memory
+from graphblas_algorithms.algorithms._chunks import _memory
 from graphblas_algorithms.interface import Dispatcher
 
 nx = pytest.importorskip("networkx")

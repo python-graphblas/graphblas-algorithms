@@ -9,7 +9,7 @@ from ._bfs import walk, walk_each
 from ._helpers import as_directed_graph, as_graph, axb_options, rows_of_pairs
 from .dag import _peel
 from .exceptions import Unbounded
-from .shortest_paths._distance_batches import reverse
+from .shortest_paths._lengths import reverse
 from .traversal.depth_first_search import _walk_all
 
 __all__ = ["lowest_common_ancestor", "lowest_common_ancestors"]

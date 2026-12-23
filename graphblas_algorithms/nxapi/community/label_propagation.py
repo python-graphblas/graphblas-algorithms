@@ -2,9 +2,8 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.components._labels import node_sets
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import can_run, draw_seed
+from .._utils import can_run, draw_seed, not_implemented_for
 
 __all__ = [
     "asyn_lpa_communities",

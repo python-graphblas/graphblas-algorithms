@@ -9,11 +9,10 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, unary
 from graphblas.semiring import plus_first, plus_times
 
-from graphblas_algorithms.utils import normalize_chunksize
-
 from .._bfs import _adjacency
+from .._chunks import split_by_memory
 from .._helpers import as_graph, axb_options, check_argument, check_real
-from ..shortest_paths._hop_counts import equal_weight
+from ..shortest_paths._lengths import equal_weight
 from ._betweenness_weighted import weighted_betweenness
 
 __all__ = ["betweenness_centrality", "edge_betweenness_centrality"]
@@ -86,11 +85,11 @@ def betweenness_centrality(
     ids, starts, ends, turned = _searches(G, sources, targets, source_values, weighted=weighted)
     n = len(G)
     if weighted:
-        batches = _batches(ids, n, chunksize, _WEIGHTED_BYTES_PER_PAIR)
+        batches = split_by_memory(ids, n, chunksize, _WEIGHTED_BYTES_PER_PAIR)
         return weighted_betweenness(G, batches, starts, ends, endpoints=endpoints)
     A, AT = _adjacency(G, transpose=turned), _adjacency(G, transpose=not turned)
     result = Vector(float, n, name="betweenness_centrality")
-    for batch in _batches(ids, n, chunksize, _BYTES_PER_PAIR):
+    for batch in split_by_memory(ids, n, chunksize, _BYTES_PER_PAIR):
         sigma, levels = _forward(A, batch)
         counts = _counts(sigma, batch, starts, ends)
         Q, _ = _backward(sigma, levels, AT, counts)
@@ -125,12 +124,12 @@ def edge_betweenness_centrality(
     ids, starts, ends, turned = _searches(G, sources, targets, source_values, weighted=weighted)
     n = len(G)
     if weighted:
-        batches = _batches(ids, n, chunksize, _WEIGHTED_BYTES_PER_PAIR)
+        batches = split_by_memory(ids, n, chunksize, _WEIGHTED_BYTES_PER_PAIR)
         result = weighted_betweenness(G, batches, starts, ends, edges=True)
     else:
         A, AT = _adjacency(G, transpose=turned), _adjacency(G, transpose=not turned)
         result = Matrix(float, n, n, name="edge_betweenness_centrality")
-        for batch in _batches(ids, n, chunksize, _EDGE_BYTES_PER_PAIR):
+        for batch in split_by_memory(ids, n, chunksize, _EDGE_BYTES_PER_PAIR):
             sigma, levels = _forward(A, batch)
             counts = _counts(sigma, batch, starts, ends)
             _, W = _backward(sigma, levels, AT, counts, edges=True)
@@ -173,12 +172,6 @@ def _searches(G, sources, targets, source_values, *, weighted):
     if len(target_ids) < len(source_ids) and not weighted:
         return target_ids, None, at_source, True
     return source_ids, values, at_target, False
-
-
-def _batches(ids, n, chunksize, bytes_per_pair):
-    size = normalize_chunksize(chunksize, bytes_per_pair * n, n) or max(len(ids), 1)
-    for start in range(0, len(ids), size):
-        yield ids[start : start + size]
 
 
 def _forward(A, batch):

@@ -29,7 +29,9 @@ def transitive_closure(G, *, reflexive=False):
     G = as_graph(G)
     n = len(G)
     if not G.is_directed():
-        S = Matrix.from_coo(np.arange(n), _labels.component_labels(G._A), True, nrows=n, ncols=n)
+        S = Matrix.from_coo(
+            np.arange(n), _labels.weak_component_labels(G._A), True, nrows=n, ncols=n
+        )
         R = select.offdiag(any_pair[bool](S @ S.T)).new()
     else:
         # Nodes of one strongly connected component reach the same nodes.
