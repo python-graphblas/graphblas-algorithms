@@ -276,9 +276,10 @@ def approximate_personalized_pagerank(G, seeds, epsilon=1e-6, *, alpha=0.85, wei
     -------
     Matrix
         A row for each seed and a column for each node. No entry is above its exact value, and a
-        missing one is a node that was not reached. About 40 bytes for each entry are in
-        use while it is computed, so pass many seeds in parts: on a social network of 69 million
-        edges a seed had 70,000 entries, so a thousand need about 3 GB.
+        missing one is a node that was not reached. About 40 to 80 bytes for each entry are in use
+        while it is computed, so pass many seeds in parts: on a social network of 69 million edges
+        a seed had 70,000 entries, so a thousand need 3 to 6 GB. Where seeds reach most nodes, as
+        in a table of who bought what, `personalized_pagerank` needs less.
 
     Notes
     -----
