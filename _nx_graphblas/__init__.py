@@ -472,7 +472,7 @@ _additional_docs = {
     "full_join": "Edge data, if any, must be one numeric attribute, present on every edge.\n\nIf any graph has edge data, edges without the attribute get it, set to 1.",
     "generic_bfs_edges": "Without ``neighbors``, the tree and the order of its edges may differ from NetworkX's.",
     "generic_weighted_projected_graph": "``weight_function`` is not supported.",
-    "get_edge_attributes": "The attribute must be a number. An edge without it needs a ``default``.",
+    "get_edge_attributes": "The attribute must be a number. Edges without it need a ``default``.",
     "global_reaching_centrality": "``weight`` is not supported.",
     "greedy_color": '``strategy`` must be ``"largest_first"`` or ``"random_sequential"``, and ``interchange=True`` is not supported.\n\nIn a directed graph, nodes joined by an edge always get different colors. In NetworkX they may share one.',
     "harmonic_function": "Weighted NetworkX graphs are not supported.\n\nNegative weights are not supported.\n\nAmong equally likely labels, the one a node gets may differ from NetworkX's.",

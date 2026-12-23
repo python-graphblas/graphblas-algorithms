@@ -203,7 +203,7 @@ _ADDITIONAL_DOCS = {
         "Without ``neighbors``, the tree and the order of its edges may differ from NetworkX's."
     ),
     "generic_weighted_projected_graph": "``weight_function`` is not supported.",
-    "get_edge_attributes": "The attribute must be a number. An edge without it needs a ``default``.",
+    "get_edge_attributes": "The attribute must be a number. Edges without it need a ``default``.",
     "global_reaching_centrality": _UNWEIGHTED,
     "greedy_color": _join(
         '``strategy`` must be ``"largest_first"`` or ``"random_sequential"``, and '
