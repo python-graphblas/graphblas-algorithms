@@ -13,18 +13,15 @@ from graphblas.semiring import (
 
 from ..classes import Graph
 from ._helpers import as_graph, as_undirected_graph, check_real
-from ._spectral import smoothest
+from ._spectral import not_in_time, smallest, usable_weights
 from .components import is_connected
-from .exceptions import ConvergenceFailure, NoPath
+from .exceptions import NoPath
 from .link_analysis.pagerank_alg import nonzero_out_weight_sums
 
 __all__ = ["fast_random_projection", "spectral_embedding"]
 
 # A sum of 32-bit floats that is this much smaller than its terms is what rounding left of 0.
 _ROUNDING = 1e-5
-
-# Up to this many nodes, all eigenvalues of the dense matrix take milliseconds.
-_SMALL = 300
 
 
 def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=None):
@@ -213,32 +210,15 @@ def spectral_embedding(G, k, *, weighted=False, tol=1e-4, max_iter=10_000, seed=
     if not 1 <= k < n:
         raise ValueError(f"k must be at least 1 and less than the number of nodes, {n}; got {k}")
     check_real(G._A, "The edge weights")
-    A = G._A.dup(float)
-    if not unary.isfinite(A).reduce_scalar(monoid.land).get(True):
-        raise ValueError("The weights must be finite")
-    if G.get_property("has_negative_edges+"):
-        raise ValueError("The weights must not be negative")
-    A << select.valuegt(A, 0)
-    A << A / A.reduce_scalar(monoid.max).get(1)  # so that no sum is infinite
+    A, _ = usable_weights(G._A)
     if not is_connected(Graph(A)):
         raise NoPath("The graph is not connected. ga.connected_components gives its parts")
+    values, X, done = smallest(A, k, tol, max_iter, seed)
     degrees = A.reduce_rowwise(monoid.plus).new().to_dense()
-    total = degrees.sum()
-    scale = Vector.from_dense(degrees**-0.5).diag()
-    S = plus_times(plus_times(scale @ A).new() @ scale).new()
-    zero = np.sqrt(degrees / total)
-    if n <= _SMALL or 3 * k > n:
-        # Making the eigenvalue 0 a 3 takes it out of the way, as the others are at most 2
-        L = np.eye(n) - S.to_dense(0) + 3 * np.outer(zero, zero)
-        values, X = np.linalg.eigh(L)
-        values, X, done = np.maximum(values[:k], 0), X[:, :k], True
-    else:
-        values, X, done = smoothest(S, zero, k, tol, max_iter, np.random.default_rng(seed))
     result = (
         Vector.from_dense(values, name="values"),
-        Matrix.from_dense(X / zero[:, None], name="spectral_embedding"),
+        Matrix.from_dense(X / np.sqrt(degrees / degrees.sum())[:, None], name="spectral_embedding"),
     )
     if not done:
-        hint = "Long paths bring the values near 0, and then it takes more: raise max_iter"
-        raise ConvergenceFailure(max_iter, result=result, hint=hint)
+        raise not_in_time(max_iter, result)
     return result

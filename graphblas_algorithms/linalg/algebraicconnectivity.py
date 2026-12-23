@@ -1,0 +1,150 @@
+from itertools import pairwise
+
+import numpy as np
+from graphblas import Vector, binary, select
+
+from ..algorithms._helpers import as_graph, as_undirected_graph, check_real
+from ..algorithms._spectral import not_in_time, smallest, usable_weights
+from ..algorithms.components._labels import component_labels
+from ..algorithms.exceptions import NoPath, PointlessConcept
+
+__all__ = [
+    "algebraic_connectivity",
+    "fiedler_vector",
+    "spectral_bisection",
+    "spectral_ordering",
+]
+
+
+def algebraic_connectivity(
+    G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10_000, seed=None
+):
+    """How well connected a graph is: the second smallest eigenvalue of its Laplacian.
+
+    A float: 0 if the graph is not connected, and near 0 if few edges hold two large parts together.
+    The arguments and the exceptions are those of `fiedler_vector`, but for `NoPath`. The value is
+    far more exact than the vector.
+    """
+    A, scale = _affinities(as_undirected_graph(G, weighted=weighted))
+    if component_labels(A).any():
+        return 0.0
+    value, _, done = _second(A, normalized, tol, max_iter, seed)
+    if not normalized:
+        value *= scale
+    if not done:
+        raise not_in_time(max_iter, value)
+    return value
+
+
+def fiedler_vector(G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10_000, seed=None):
+    """A number for each node that changes little along the edges, to cut or order a graph by.
+
+    It is the eigenvector for the second smallest eigenvalue of the graph's Laplacian. For more
+    than one vector, and to draw a graph, see `spectral_embedding`.
+
+    Parameters
+    ----------
+    G : Graph
+        It must be connected and have at least two nodes. Self-loops are ignored.
+    weighted : bool
+        Whether an edge counts as much as its weight, larger for a stronger connection, or 1. The
+        weights must be finite and not negative. An edge of weight 0 counts as none.
+    normalized : bool
+        Whether to take the normalized Laplacian. A cut by it has parts with about as many edges,
+        and by the plain one with about as many nodes. The plain one can put a few nodes at the end
+        of a long path against all others.
+    tol : float
+        How far off the vector may be: the error in its equation, relative to the eigenvalue.
+    max_iter : int
+        The most products with the graph's matrix to take.
+    seed : int, numpy.random.Generator or None
+
+    Returns
+    -------
+    Vector
+        Floats, whose squares add up to 1. The first is not above 0: the sign of the whole is
+        arbitrary. Without `normalized` they add up to 0. If several vectors have the same
+        eigenvalue, as for a square grid, it is any mix of them.
+
+    Raises
+    ------
+    PointlessConcept
+        If the graph has fewer than two nodes.
+    NoPath
+        If the graph is not connected.
+    ConvergenceFailure
+        If `max_iter` products do not give an answer that is known to be right. Its `result` is the
+        vector so far.
+
+    Notes
+    -----
+    The answer is checked, as that of `spectral_embedding`: except with a probability of 1e-9, no
+    eigenvalue but 0 is below 0.9 times the one of this vector.
+
+    Nodes of very high degree do not make it slower, but long paths do: a path of 1,000 nodes takes
+    about 2,500 products, and one of 10,000 nodes ten times as many.
+    """
+    A, _ = _affinities(as_undirected_graph(G, weighted=weighted))
+    if component_labels(A).any():
+        raise NoPath("The graph is not connected. ga.connected_components gives its parts")
+    _, x, done = _second(A, normalized, tol, max_iter, seed)
+    result = Vector.from_dense(x, name="fiedler_vector")
+    if not done:
+        raise not_in_time(max_iter, result)
+    return result
+
+
+def spectral_bisection(
+    G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10_000, seed=None
+):
+    """Two parts of the graph with few edges between them.
+
+    A BOOL Vector: True for the nodes in one part, those for which `fiedler_vector` is not negative,
+    and False for the others. So `ga.cut_size(G, part)` is the number of edges between them. The
+    arguments and the exceptions are those of `fiedler_vector`.
+    """
+    x = fiedler_vector(
+        G, weighted=weighted, normalized=normalized, tol=tol, max_iter=max_iter, seed=seed
+    )
+    return (x >= 0).new(name="spectral_bisection")
+
+
+def spectral_ordering(G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10_000, seed=None):
+    """The nodes in an order in which most edges join nodes that are near each other.
+
+    An INT64 Vector of row numbers. The nodes of a component come one after the other, sorted by the
+    component's `fiedler_vector`. The arguments and exceptions are the same but for these: the graph
+    may have any number of nodes and components, and may be directed or a Matrix, in which case the
+    weights of the two directions are added.
+    """
+    G = as_graph(G, weighted=weighted)
+    A, _ = _affinities(G)
+    if G.is_directed():
+        A << binary.plus(A | A.T)
+    label = component_labels(A)
+    order = np.argsort(label, kind="stable")
+    starts = np.flatnonzero(np.diff(label[order], prepend=-1)).tolist()
+    A = A[order, order].new()
+    rng = np.random.default_rng(seed)
+    for start, stop in pairwise([*starts, len(order)]):
+        if stop - start > 2:
+            part = A[start:stop, start:stop].new()
+            _, x, done = _second(part, normalized, tol, max_iter, rng)
+            if not done:
+                raise not_in_time(max_iter, None)
+            order[start:stop] = order[start:stop][np.argsort(x, kind="stable")]
+    return Vector.from_dense(order, name="spectral_ordering")
+
+
+def _affinities(G):
+    check_real(G._A, "The edge weights")
+    return usable_weights(select.offdiag(G._A).new())
+
+
+def _second(A, normalized, tol, max_iter, seed):
+    """The second smallest eigenvalue, its vector, and whether that is known to be right."""
+    if A.nrows < 2:
+        raise PointlessConcept("It takes at least two nodes to cut a graph")
+    values, X, done = smallest(A, 1, tol, max_iter, seed, normalized=normalized)
+    x = X[:, 0] / np.linalg.norm(X[:, 0])
+    return float(values[0]), -x if x[0] > 0 else x, done

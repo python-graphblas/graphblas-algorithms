@@ -5,7 +5,7 @@ import pytest
 from graphblas import Matrix, binary
 
 import graphblas_algorithms as ga
-from graphblas_algorithms.algorithms import _spectral, embedding
+from graphblas_algorithms.algorithms import _spectral
 from graphblas_algorithms.algorithms.exceptions import ConvergenceFailure, NoPath
 
 
@@ -62,7 +62,7 @@ def _dense(G):
 @pytest.fixture
 def iterate(monkeypatch):
     """Do not take the shortcut for small graphs."""
-    monkeypatch.setattr(embedding, "_SMALL", 0)
+    monkeypatch.setattr(_spectral, "SMALL", 0)
 
 
 def _check(G, k, values, vectors):
@@ -114,8 +114,8 @@ def test_finds_what_it_missed(iterate, monkeypatch, name, check):
     def without(X):
         return X if checks else np.linalg.qr(X - hidden @ (hidden.T @ X))[0]
 
-    def see(S, X, top, degree, found):
-        X = chebyshev(S, X, top, degree, found)
+    def see(S, X, top, degree, lowest, found):
+        X = chebyshev(S, X, top, degree, lowest, found)
         if found.shape[1] == 1:
             return without(X)
         checks.append(degree)
