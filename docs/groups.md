@@ -84,7 +84,7 @@ the size you expect is a good `size`:
 0.05
 ```
 
-Always look at the conductance, the share of the group's edges that lead out of it. Near 0 the group stands out, and
+Always look at the conductance, which says how many edges lead out of the group. Near 0 the group stands out, and
 above 0.5 it hardly is one. A node without links has no conductance.
 
 ## The hub of each group

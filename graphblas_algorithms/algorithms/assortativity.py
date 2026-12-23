@@ -106,7 +106,8 @@ def average_degree_connectivity(G, source="in+out", target="in+out", *, weighted
         k, totals, counts = k[ids], totals[ids], counts[ids]
     totals = np.bincount(k, weights=totals)
     counts = np.bincount(k, weights=counts)
-    averages = totals / np.where(counts == 0, 1, counts)
+    with np.errstate(invalid="ignore"):  # weights of inf have no average
+        averages = totals / np.where(counts == 0, 1, counts)
     present = np.unique(k)
     return Vector.from_coo(
         present, averages[present], size=averages.size, name="average_degree_connectivity"
@@ -145,6 +146,8 @@ def _correlation(values, counts, rounding=0):
         # A float cannot tell 2**53 from 2**53 + 1; unsigned, no difference can overflow
         values = (values.astype(np.uint64) - values.min().astype(np.uint64)).astype(float)
     values = values.astype(float)
+    if not np.isfinite(values).all():
+        return math.nan
     deviations = []
     for ends in [values[rows], values[cols]]:
         if np.ptp(ends) <= rounding * np.abs(ends).max():
