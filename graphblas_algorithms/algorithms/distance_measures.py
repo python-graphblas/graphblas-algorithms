@@ -31,7 +31,7 @@ def eccentricity(G, nodes=None, *, weighted=True):
     This is for small graphs, or for few `nodes`, as it searches from each.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     n = len(G)
@@ -126,7 +126,7 @@ def diameter(G, *, weighted=True):
     graph, and is then for small graphs. `approximate_diameter` takes two searches, or four.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     return _eccentricities(G, greatest=True, ties=False).reduce(monoid.max).get()
@@ -140,7 +140,7 @@ def approximate_diameter(G, source=None, *, weighted=True):
     to it. So it takes two searches, or four. Raises as `eccentricity` does.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     if len(G) == 0:
@@ -169,7 +169,7 @@ def radius(G, *, weighted=True):
     This can take a search from every node, as `diameter` can, and is then for small graphs.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     return _eccentricities(G, greatest=False, ties=False).reduce(monoid.min).get()
@@ -182,7 +182,7 @@ def periphery(G, *, weighted=True):
     `diameter` can, and is then for small graphs.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     ecc = _eccentricities(G, greatest=True, ties=True)
@@ -196,7 +196,7 @@ def center(G, *, weighted=True):
     `diameter` can, and is then for small graphs.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     ecc = _eccentricities(G, greatest=False, ties=True)
@@ -211,7 +211,7 @@ def harmonic_diameter(G, *, weighted=True):
     This is for small graphs, as it searches from every node.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     n = len(G)

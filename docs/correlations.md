@@ -67,8 +67,9 @@ The strength needs no threshold: `r.sum()` counts every correlation. For a graph
 Other measures may add less than you expect. Within a module, `ga.pagerank(G)` puts the genes in nearly the same
 order as the strength, and each module gets a share by its number of genes. `ga.eigenvector_centrality(G)` finds
 the middle of the most strongly linked module, and genes of other modules get almost 0. It also takes correlations
-with their signs. `ga.pagerank`, `ga.modularity` and others that read a weight as a share of a sum raise a
-`ValueError` if one is negative.
+with their signs, and so does `ga.clustering(G, weighted=True)`, where a triangle with one negative link counts as
+negative. `ga.pagerank`, `ga.modularity` and others that read a weight as a share of a sum raise a `ValueError` if a
+weight is negative.
 
 ## Modules
 
@@ -122,7 +123,7 @@ same genes:
 For shortest paths, a strong link must be a short one. Take `1 - |r|`:
 
 ```pycon
->>> far = G.with_matrix(1 - G.matrix)
+>>> far = G.with_matrix(1 - abs(G.matrix))
 >>> ga.shortest_path(far, "RPL3", "CCNB1")
 ['RPL3', 'PLK1', 'CDK1', 'CCNB1']
 ```

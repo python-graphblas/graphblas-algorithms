@@ -9,4 +9,7 @@ render_macros: true
 The matrices are GraphBLAS ones, where the NetworkX functions of the same name return SciPy's or NumPy's. The
 spectra are NumPy arrays. All use the weights of the graph, if it has any, unless you say `weighted=False`.
 
+`ga.fiedler_vector` and the functions that go with it cut a graph in two or put its nodes in an order. They
+never make a dense matrix of a large graph.
+
 {{ reference("linalg") }}
