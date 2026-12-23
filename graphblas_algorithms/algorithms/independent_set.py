@@ -94,6 +94,8 @@ def _turns(order):
 def _first_independent_set(A, turn, name=None):
     """The set that the nodes of `turn` make by joining, in turn, unless a neighbor has joined.
 
+    The neighbors of a node are in its row of `A`, which need not be symmetric.
+
     A node can join as soon as every neighbor whose turn is earlier has been turned away, so in
     each round many do (Blelloch, Fineman and Shun, 2012).
     """
