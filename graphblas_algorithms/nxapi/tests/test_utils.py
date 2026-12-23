@@ -19,10 +19,11 @@ def test_normalize_chunksize():
     assert normalize_chunksize("1 MB", N=100) is None
     assert normalize_chunksize("1 chunk") is None
     assert normalize_chunksize("2 chunks", N=20) == 10
+    assert normalize_chunksize("3 chunks", N=20) == 7  # not 6, which makes four
     assert normalize_chunksize(10) == 10
     assert normalize_chunksize(10.0) == 10
     assert normalize_chunksize("10") == 10
-    assert normalize_chunksize("10.0") == 10
+    assert normalize_chunksize("10.") == normalize_chunksize("10.0") == 10
     assert normalize_chunksize("1_0 B") == 10
     assert normalize_chunksize("1e1") == 10
     assert normalize_chunksize("1e-2 kb") == 10
@@ -48,6 +49,8 @@ def test_a_graph_with_no_nodes_has_nothing_to_chunk():
     assert normalize_chunksize(10, itemsize=0, N=0) is None
     # A real item size still splits.
     assert normalize_chunksize("1 kb", itemsize=100, N=1000) == 10
+    # Less memory than one item takes: one at a time, not all of them.
+    assert normalize_chunksize("1 b", itemsize=100, N=1000) == 1
 
 
 CHUNKED = [

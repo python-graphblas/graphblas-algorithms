@@ -28,7 +28,7 @@ def normalize_chunksize(chunksize, itemsize=1, N=None):
     `chunksize` is that number, the memory for them ("256 MiB") if each takes `itemsize` bytes, or
     into how many chunks to split them ("10 chunks").
     """
-    if chunksize is None or not itemsize or N == 0:
+    if chunksize is None or not itemsize:
         # Nothing to split: callers pass `len(G) * itemsize`, zero for a graph with no nodes.
         return None
     if isinstance(chunksize, str):
