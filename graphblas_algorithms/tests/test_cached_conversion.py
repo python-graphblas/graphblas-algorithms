@@ -10,6 +10,7 @@ over a wrapper's arguments to read.
 
 import inspect
 import math
+import random
 import warnings
 
 import networkx as nx
@@ -108,6 +109,8 @@ def _answer(name, kind, args, kwargs, *, primed):
     if primed:
         for graph in G if isinstance(G, list) else [G]:
             nx.adjacency_matrix(graph, backend="graphblas")  # caches a weighted conversion
+    if "seed" in inspect.signature(_registered(name).orig_func).parameters:
+        kwargs = kwargs | {"seed": random.Random(0)}
     try:
         return _comparable(_registered(name)(G, *built, backend="graphblas", **kwargs))
     except Exception as exc:

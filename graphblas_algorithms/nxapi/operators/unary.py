@@ -1,3 +1,5 @@
+import networkx as nx
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
@@ -16,8 +18,6 @@ def complement(G):
 
 
 def _reverse_loses_no_data(bound):
-    import networkx as nx
-
     # NetworkX before 3.7 does not say that `reverse` keeps the data.
     return None if nx.reverse.preserve_edge_attrs else no_data_to_lose(bound)
 
