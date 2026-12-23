@@ -330,6 +330,7 @@ _functions = (
     "single_target_shortest_path",
     "single_target_shortest_path_length",
     "square_clustering",
+    "steiner_tree",
     "strong_product",
     "strongly_connected_components",
     "symmetric_difference",

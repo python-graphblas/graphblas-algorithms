@@ -47,6 +47,7 @@ ALONG_PATHS = {
     "shortest_path_length": (0, 5),
     "shortest_path_lengths": (),
     "single_source_all_shortest_paths": (0,),
+    "steiner_tree": ([0, 5],),
     "wiener_index": (),
 }
 # A resistance is a length too, but has its own argument for strengths, `conductance`.
@@ -92,6 +93,7 @@ def test_weights_are_read_unless_told_not_to(name, directed):
         "gutman_index",
         "hyper_wiener_index",
         "schultz_index",
+        "steiner_tree",
     }:
         G, edges = G.to_directed(), edges.to_directed()
     func = getattr(ga, name)
