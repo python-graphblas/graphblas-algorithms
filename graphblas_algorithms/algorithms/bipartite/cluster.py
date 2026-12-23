@@ -3,7 +3,7 @@ from graphblas import Vector, binary, monoid, select
 from graphblas.dtypes import FP64, INT64
 from graphblas.semiring import plus_first, plus_pair, plus_second
 
-from .._helpers import as_graph, axb_options
+from .._helpers import as_graph, as_undirected_graph, axb_options
 from ..cluster import _offdiag_transpose, total_triangles
 from ..exceptions import NotBipartite
 from .basic import is_bipartite
@@ -54,7 +54,7 @@ def butterflies(G):
 
     A self-loop is not part of any cycle.
     """
-    G = as_graph(G)
+    G = as_undirected_graph(G)
     result = np.zeros(len(G), np.int64)
     for u, order, B, L, W in _wedges(G):
         # k paths from u to w make k * (k - 1) / 2 cycles, and each middle node is in k - 1
