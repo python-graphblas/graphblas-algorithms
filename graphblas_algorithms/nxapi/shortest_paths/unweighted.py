@@ -5,7 +5,7 @@ import numpy as np
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import all_pairs_lengths, few_steps, not_one_pair, should_run
+from .._utils import all_pairs_lengths, few_nodes, few_steps, not_one_pair, should_run
 from ..exception import NetworkXNoPath, NodeNotFound
 
 __all__ = [
@@ -34,6 +34,7 @@ def single_source_shortest_path_length(G, source, cutoff=None):
     return G.vector_to_nodemap(v)
 
 
+@should_run(few_nodes)
 def single_target_shortest_path_length(G, target, cutoff=None):
     G = to_graph(G)
     if target not in G:
@@ -47,6 +48,7 @@ def all_pairs_shortest_path_length(G, cutoff=None, *, chunksize="10 MiB"):
     yield from all_pairs_lengths(to_graph(G), chunksize, **options)
 
 
+@should_run(few_nodes)
 def single_source_shortest_path(G, source, cutoff=None):
     G = to_graph(G)
     if source not in G:
@@ -54,6 +56,7 @@ def single_source_shortest_path(G, source, cutoff=None):
     return algorithms.single_source_shortest_path(G, source, cutoff=cutoff)
 
 
+@should_run(few_nodes)
 def single_target_shortest_path(G, target, cutoff=None):
     G = to_graph(G)
     if target not in G:
@@ -81,6 +84,7 @@ def bidirectional_shortest_path(G, source, target):
         raise NetworkXNoPath(*e.args) from e
 
 
+@should_run(few_nodes)
 def predecessor(G, source, target=None, cutoff=None, return_seen=None):
     G = to_graph(G)
     if source not in G:

@@ -8,7 +8,7 @@ from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import adds_bare_edges, should_run
+from ._utils import adds_bare_edges, few_nodes, should_run
 from .exception import NetworkXError, NetworkXPointlessConcept, NetworkXUnfeasible
 
 # NetworkX keeps `has_cycle` out of its top level.
@@ -27,6 +27,7 @@ __all__ = [
 ]
 
 
+@should_run(few_nodes)
 def descendants(G, source):
     G = to_graph(G)
     try:
@@ -37,6 +38,7 @@ def descendants(G, source):
         return G.vector_to_set(result)
 
 
+@should_run(few_nodes)
 def ancestors(G, source):
     G = to_graph(G)
     try:
@@ -47,6 +49,7 @@ def ancestors(G, source):
         return G.vector_to_set(result)
 
 
+@should_run(few_nodes)
 def is_directed_acyclic_graph(G):
     G = to_graph(G)
     return G.is_directed() and algorithms.is_acyclic(G)
@@ -57,6 +60,7 @@ def _refuse_undirected(G):
         raise NetworkXError("Topological sort not defined on undirected graphs.")
 
 
+@should_run(few_nodes)
 def has_cycle(G):
     G = to_graph(G)
     _refuse_undirected(G)
@@ -75,11 +79,13 @@ def _generations(G):
         raise NetworkXUnfeasible("Graph contains a cycle.")
 
 
+@should_run(few_nodes)
 def topological_generations(G):
     G = to_graph(G)
     yield from _generations(G)
 
 
+@should_run(few_nodes)
 def topological_sort(G):
     G = to_graph(G)
     for generation in _generations(G):
@@ -111,6 +117,7 @@ def dag_longest_path_length(G, weight="weight", default_weight=1):
     return lengths.reduce(monoid.max).get(0)
 
 
+@should_run(few_nodes)
 def is_aperiodic(G):
     G = to_graph(G)
     if not G.is_directed():

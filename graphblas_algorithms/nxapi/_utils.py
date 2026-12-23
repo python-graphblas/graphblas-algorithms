@@ -175,6 +175,22 @@ def one_search(bound):
     return "NetworkX searches a graph once faster than the graph is converted"
 
 
+_FEW_NODES = 1000
+
+
+def few_nodes(bound):
+    """The `should_run` rule of a function that searches the graph once and reads no weights.
+
+    With 1000 nodes of 3 edges each, NetworkX finishes most of these searches before the graph is
+    converted. Later calls gain little: breadth-first searches and components are faster in NetworkX
+    even then, and for the others it takes less than 1 ms. The most to lose is a depth-first search
+    of a very dense graph: some 30 ms with 125 edges a node.
+    """
+    if len(bound["G"]) < _FEW_NODES:
+        return f"NetworkX searches fewer than {_FEW_NODES} nodes faster than the graph is converted"
+    return None
+
+
 def not_one_pair(bound):
     """The `should_run` rule of a function that can be asked for the path between two nodes."""
     if bound.get("source") is not None and bound.get("target") is not None:
@@ -206,7 +222,7 @@ def few_steps(name):
         steps = bound.get(name)
         if steps is not None and steps <= 2:
             return "NetworkX finds what is so near faster than the graph is converted"
-        return None
+        return few_nodes(bound)
 
     return hook
 
