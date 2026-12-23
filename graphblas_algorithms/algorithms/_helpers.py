@@ -12,7 +12,7 @@ from scipy.sparse import csr_array
 from graphblas_algorithms import DiGraph, Graph
 from graphblas_algorithms.classes._labels import check_pairs, has_label
 from graphblas_algorithms.classes._properties import as_sparse, check_real, new_sparse  # noqa: F401
-from graphblas_algorithms.classes._values import drop_unrequested_values
+from graphblas_algorithms.classes._values import TWO_WEIGHTS, drop_unrequested_values
 
 _ADVICE = "which 64-bit integers cannot hold. Convert the weights to float."
 
@@ -35,10 +35,14 @@ def as_graph(G, *, weighted=True):
 def as_undirected_graph(G, *, weighted=True):
     """`as_graph` for an algorithm that has no meaning on directed graphs."""
     if output_type(G) in {Matrix, TransposedMatrix} or isinstance(G, DiGraph):
+        how = (
+            "`G.to_undirected()`"
+            if isinstance(G, DiGraph)
+            else "`Graph(A)` if the matrix A is symmetric, or else `DiGraph(A).to_undirected()`"
+        )
         raise TypeError(
-            "Expected an undirected graph. Pass Graph(A) if the matrix A is symmetric, or "
-            "DiGraph(A).to_undirected() to ignore the direction of the edges, with "
-            "`dup_op=graphblas.binary.plus` to add the weights of the two directions"
+            f"Expected an undirected graph. Pass {how}, in which a one-way edge goes both ways. "
+            f"If the two directions have different weights, also pass {TWO_WEIGHTS}"
         )
     return as_graph(G, weighted=weighted)
 

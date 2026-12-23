@@ -27,9 +27,9 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, weighted
     ----------
     G : Graph, DiGraph or Matrix
         The vector of a node is made from those of the nodes it points to, by the weights of its
-        edges, which must be finite and not negative. Pass `G.matrix.T` to go by the nodes that
-        point to it. With edges from diseases to genes, `G` compares diseases by their genes, and
-        `G.matrix.T` compares genes by their diseases.
+        edges, which must be finite and not negative. Pass `G.reverse()`, or `A.T` for a Matrix,
+        to go by the nodes that point to it. With edges from diseases to genes, `G` compares
+        diseases by their genes, and `G.reverse()` compares genes by their diseases.
     dim : int
         The length of a vector. The noise in the similarity of two nodes is about `1 / sqrt(dim)`.
     step_weights : sequence of float
