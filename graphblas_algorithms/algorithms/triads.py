@@ -4,7 +4,7 @@ import numpy as np
 from graphblas import binary, dtypes, monoid, unary
 from graphblas.semiring import plus_pair, plus_times
 
-from ._helpers import as_graph
+from ._helpers import as_graph, axb_options
 
 __all__ = ["is_triad", "triadic_census"]
 
@@ -24,7 +24,8 @@ def _census(A):
     # Triads in which every two nodes are joined
     def closed(X, Y, Z):
         """How many entries of X and Y make a path from the row to the column of an entry of Z."""
-        return plus_pair[dtypes.INT64](X @ Y).new(mask=Z.S).reduce_scalar(monoid.plus).get(0)
+        paths = plus_pair[dtypes.INT64](X @ Y).new(mask=Z.S, **axb_options(Z.S))
+        return paths.reduce_scalar(monoid.plus).get(0)
 
     t030T = closed(S, S, S)
     t030C = closed(S.T, S.T, S) // 3
