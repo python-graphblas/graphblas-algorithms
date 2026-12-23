@@ -61,6 +61,16 @@ def test_the_labels_of_a_graph_without_labels_are_read_as_a_dicts():
     assert not ids.keys().isdisjoint(ids.keys())
 
 
+def test_labels_of_other_sizes_are_unequal_without_a_look_at_each(monkeypatch):
+    ids = Graph(Matrix(float, 3, 3))._key_to_id
+    assert ids != {0: 0, 1: 1, 2: 1}
+    monkeypatch.setattr(type(ids), "items", None)
+    for other in [{}, {0: 0, 1: 1}, {0: 0, 1: 1, 2: 2, 3: 3}]:
+        assert ids != other
+        assert other != ids
+    assert ids != [0, 1, 2]
+
+
 @pytest.mark.parametrize("nodes", [[2, 0], [0, 0], [], [1.0, True], [np.int64(2)], [3, 1], [-1]])
 @pytest.mark.parametrize("kind", [list, np.array])
 def test_nodes_are_found_in_a_graph_without_labels_as_with_them(nodes, kind):

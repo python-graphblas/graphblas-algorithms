@@ -109,6 +109,8 @@ class IdLabels(Mapping):
     def __eq__(self, other):
         if isinstance(other, IdLabels):
             return self._n == other._n
+        if isinstance(other, Mapping) and len(other) != self._n:
+            return False  # before `Mapping` makes a dict of every node
         return super().__eq__(other)
 
 
