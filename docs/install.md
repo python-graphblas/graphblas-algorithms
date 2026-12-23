@@ -22,8 +22,9 @@ cannot run most of the examples. Until the next one, install from GitHub. The ex
     pip install git+https://github.com/python-graphblas/graphblas-algorithms
     ```
 
-Prefer conda if you want speed: SuiteSparse:GraphBLAS can compile kernels for your data types as
-it runs, and the wheels on PyPI are built without that. See [Performance](performance.md#the-jit).
+With the packages from conda, SuiteSparse:GraphBLAS can compile kernels for your data types as it runs, which makes a
+few functions faster, such as PageRank. The wheels on PyPI are built without that. See
+[Performance](performance.md#the-jit).
 
 Once the next release is out:
 
