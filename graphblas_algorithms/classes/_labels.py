@@ -114,13 +114,13 @@ class IdLabels(Mapping):
         return super().__eq__(other)
 
 
-def _check_not_masked(array, name):
+def check_not_masked(array, name):
     """NumPy would use what is under the mask."""
     if np.ma.is_masked(array):
         raise ValueError(f"{name} has masked entries. Drop those rows, or fill them in")
 
 
-def _label_array(labels, name):
+def label_array(labels, name):
     """The labels in an array of our own: of integers if they are, or else of Python objects."""
     if isinstance(labels, (Mapping, set, frozenset)):
         raise TypeError(f"{name} must be a sequence of labels; got {type(labels).__name__}")
@@ -132,7 +132,7 @@ def _label_array(labels, name):
             f"`list(map(tuple, {name}.tolist()))`"
         )
         raise ValueError(f"{name} must have 1 dimension; got {ndim}. {hint}")
-    _check_not_masked(labels, name)
+    check_not_masked(labels, name)
     if hasattr(labels, "__array__"):  # also a pandas Series, whose items are slow to iterate over
         array = np.asarray(labels)
         if array.dtype.kind not in "mM":  # for dates, the items as they are
@@ -170,7 +170,7 @@ def label_rows(n, key_to_id, id_to_key):
         return IdLabels(n), None
     if len(id_to_key) != n:
         raise ValueError(f"id_to_key has {len(id_to_key)} labels for {n} nodes")
-    id_to_key = _label_array(id_to_key, "id_to_key").tolist()
+    id_to_key = label_array(id_to_key, "id_to_key").tolist()
     key_to_id = Labels(zip(id_to_key, range(n), strict=True))
     if len(key_to_id) != n:
         twice = next(key for i, key in enumerate(id_to_key) if key_to_id[key] != i)
@@ -178,7 +178,7 @@ def label_rows(n, key_to_id, id_to_key):
     return key_to_id, id_to_key
 
 
-def _is_missing(label):
+def is_missing(label):
     try:
         if label != label:  # noqa: PLR0124 (NaN is not equal to itself)
             return True
@@ -187,7 +187,7 @@ def _is_missing(label):
     return label is None
 
 
-def _number_labels(labels):
+def number_labels(labels):
     """The number of each label, and the labels in order: numbered as they first appear."""
     if sys.modules.get("pandas") is not None:
         import pandas as pd  # which waits if another thread is still importing it
@@ -205,7 +205,7 @@ def _number_labels(labels):
     key_to_id = defaultdict(count().__next__)
     ids = np.fromiter(map(key_to_id.__getitem__, labels.tolist()), np.int64, len(labels))
     unique = list(key_to_id)
-    if labels.dtype == object and any(missing := [_is_missing(label) for label in unique]):
+    if labels.dtype == object and any(missing := [is_missing(label) for label in unique]):
         ids[np.isin(ids, np.flatnonzero(missing))] = -1
     return ids, unique
 

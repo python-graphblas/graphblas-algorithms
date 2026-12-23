@@ -5,12 +5,12 @@ from graphblas import Vector, monoid
 from graphblas.semiring import plus_second
 
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms._chunks import normalize_chunksize
 from graphblas_algorithms.algorithms.cluster import square_clustering_of
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import normalize_chunksize, not_implemented_for
 
-from ._utils import nbunch_keys
+from ._utils import nbunch_keys, not_implemented_for
 
 __all__ = [
     "average_clustering",

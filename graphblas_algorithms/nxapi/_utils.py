@@ -10,10 +10,10 @@ from graphblas import binary
 from graphblas import io as gb_io
 
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms._chunks import normalize_chunksize
 from graphblas_algorithms.algorithms.components._labels import largest_piece
 from graphblas_algorithms.classes.digraph import DiGraph
 from graphblas_algorithms.classes.graph import Graph
-from graphblas_algorithms.utils import normalize_chunksize
 
 from .exception import NetworkXError, NetworkXNoPath, NetworkXUnbounded
 
@@ -409,3 +409,10 @@ def make_graph(constructor, source, target, values, *, weight, **kwargs):
     except (TypeError, ValueError) as exc:
         # A label that is missing, or a value that is not a number: NetworkX may take them.
         raise NotImplementedError(str(exc)) from exc
+
+
+def not_implemented_for(*graph_types):
+    """NetworkX's decorator, imported when it is used: the library runs without NetworkX."""
+    from networkx.utils import not_implemented_for
+
+    return not_implemented_for(*graph_types)

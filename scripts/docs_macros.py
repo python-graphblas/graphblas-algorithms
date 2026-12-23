@@ -57,9 +57,8 @@ REFERENCE = {
         "walks": "Walks",
     },
     "links": {
-        "neighborhood": "Similar nodes",
+        "similarity": "Similar nodes",
         "embedding": "Vectors for nodes",
-        "similarity": "SimRank",
         "link_prediction": "Link prediction",
         "boundary": "Boundaries",
         "cuts": "Cuts",

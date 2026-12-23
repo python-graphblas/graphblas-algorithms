@@ -1,7 +1,7 @@
 from graphblas import Vector
 from graphblas.semiring import any_pair
 
-from graphblas_algorithms.algorithms.neighborhood import project_ids
+from graphblas_algorithms.algorithms.similarity import project_ids
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import can_run, convert_only, no_node_data, unsupported

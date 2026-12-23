@@ -50,7 +50,7 @@ def rewire(G, rounds=100, *, connected=False, seed=None):
     dense = not connected and rows.size > n * (n - 1) // 4
     if dense:
         rows, cols = _complement(rows, cols, n)
-    label = _labels.component_labels(G._A) if connected else None
+    label = _labels.weak_component_labels(G._A) if connected else None
     rows, cols = _swap_edges(rows, cols, rounds, np.random.default_rng(seed), label)
     if dense:
         rows, cols = _complement(rows, cols, n)

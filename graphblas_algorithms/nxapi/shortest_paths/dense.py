@@ -1,5 +1,5 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.shortest_paths.weighted import without_nan_and_inf
+from graphblas_algorithms.algorithms.shortest_paths._lengths import without_nan_and_inf
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import check_dense_nodelist, networkx_errors, writable
