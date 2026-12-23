@@ -26,6 +26,9 @@ dictionary in place (`G[0][1]["weight"] = 5`) does not, so call `G.__networkx_ca
 after you do. NetworkX warns about this the first time it reuses a copy;
 `nx.config.warnings_to_ignore.add("cache")` turns the warning off.
 
+A pickle of `G` has the copy in it, and then cannot be read where this package is not installed. Call
+`G.__networkx_cache__.clear()` first, or set `nx.config.cache_converted_graphs = False` to keep no copies.
+
 ## Every call
 
 Give NetworkX a list of backends to try before its own code. For a block:

@@ -53,13 +53,6 @@ def _cut_size(G, S, T, dtype):
     return rv
 
 
-def _number_of_edges(G):
-    if G.is_directed():
-        return G._A.nvals
-    # an undirected edge is stored twice and a self-loop once
-    return (G._A.nvals + G.get_property("diag").nvals) // 2
-
-
 def volume(G, S, *, weighted=False):
     """The sum of the degrees (out-degrees when directed) of the nodes in a set.
 
@@ -166,7 +159,7 @@ def mixing_expansion(G, S, T=None, *, weighted=False):
     """
     G = as_graph(G)
     num_cut_edges = _cut_size(G, S, T, float_type(G._A) if weighted else None)
-    return num_cut_edges / (2 * _number_of_edges(G))  # a count even when weighted, as in NetworkX
+    return num_cut_edges / (2 * G.number_of_edges())  # a count even when weighted, as in NetworkX
 
 
 def node_expansion(G, S, *, s_size=None):
