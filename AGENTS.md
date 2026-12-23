@@ -42,7 +42,7 @@ What goes wrong with them:
 
 - `graphblas_algorithms/algorithms/` holds the algorithms, which are the library and know nothing of
   NetworkX. They take a `Graph` or `DiGraph` of this package, and return GraphBLAS objects in row
-  order or Python scalars. An argument that names a node, such as `source`, is usually a label.
+  order or Python scalars. An argument that names a node, such as `source`, is a label.
 - `graphblas_algorithms/nxapi/` holds one wrapper per NetworkX function, with NetworkX's signature
   and in NetworkX's module path: `networkx/algorithms/regular.py` maps to `nxapi/regular.py`, and
   `networkx/classes/function.py` to `nxapi/classes/function.py`. A wrapper converts arguments,
@@ -113,7 +113,8 @@ in a new one that `algorithms/__init__.py` star-imports. `component_labels` is a
   `False` in a BOOL Vector means not in the set.
 - Values come back in row order, without labels: a Vector with a value per node, a Matrix with a value
   per edge or a row per question, a Python number, or a `NamedTuple` of these. A set of edges is a Matrix
-  with those entries. A new graph is a `Graph` or `DiGraph`, which keeps the labels.
+  with those entries. A new graph is a `Graph` or `DiGraph`, which keeps the labels. Only a path or
+  another list of nodes to read in order holds labels: `G.list_to_keys(ids)`.
 - Name it after the answer, not after the algorithm's author. `seed` goes to
   `np.random.default_rng`. In a power iteration, `tol` bounds the change of a step as a share of
   the sum of the values (`step_change` in `_helpers.py`), and `max_iter` the steps.
