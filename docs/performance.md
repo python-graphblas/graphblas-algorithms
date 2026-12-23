@@ -5,8 +5,44 @@ description: "What decides how fast a graph algorithm runs: the conversion from 
 
 # Performance
 
-Four things decide how fast a call is: whether a graph is converted first, how many threads run,
-whether SuiteSparse may compile kernels, and what the graph already remembers.
+How fast a call is depends most on whether a graph is converted first, and on how many threads run. For some
+functions it also matters what the graph already remembers, and whether SuiteSparse may compile kernels.
+
+## What will I gain?
+
+Seconds for a call of NetworkX's own code, and of the same function here. Two graphs of about a million edges each: one
+with hubs, which are nodes with very many edges, as among people and web pages (R-MAT, 131,072 nodes), and one like a
+road map (a grid of 490,000 places). The weights are whole numbers from 1 to 100.
+
+**"Here" starts from a `ga.Graph`,** which you can [make without NetworkX](networkx.md#without-a-networkx-graph), as from
+a table. If you have an `nx.Graph`, the first call converts it. That takes 0.1 to 0.25 seconds for these two graphs, and
+the copy is kept for later calls. With the conversion, a first PageRank or Dijkstra takes about half as long as in
+NetworkX. Of the functions in the table, only `nx.connected_components` is then no faster.
+
+**These are large graphs.** With a thousand edges, two of three functions are faster in NetworkX, counting the
+conversion. Those that search from every node, such as closeness, gain even there. With a hundred thousand edges, three
+of five are faster here, counting the conversion.
+
+| Function                                | Hubs: NetworkX | Hubs: here | Roads: NetworkX | Roads: here |
+| --------------------------------------- | -------------- | ---------- | --------------- | ----------- |
+| `nx.pagerank`                           | 0.48           | 0.0096     | 0.46            | 0.021       |
+| `nx.connected_components`               | 0.10           | 0.014      | 0.10            | 0.030       |
+| `nx.single_source_dijkstra_path_length` | 0.49           | 0.020      | 0.64            | 0.073       |
+| `nx.minimum_spanning_edges`             | 0.96           | 0.16       | 1.2             | 0.23        |
+| `nx.core_number`                        | 2.4            | 0.059      | 0.48            | 0.091       |
+| `nx.clustering`                         | 47             | 0.29       | 1.2             | 0.021       |
+| `nx.square_clustering`                  | Over 60        | 3.4        | 1.1             | 0.041       |
+| `nx.betweenness_centrality` with `k=16` | 4.2            | 0.077      | 11              | 0.54        |
+
+They are medians of up to five calls on a quiet machine, an Apple M5 Pro, in December 2026, with four threads and
+NetworkX 3.7. Making the graph is in neither. A second call on the same graph saved a sixth at most.
+[The JIT](#the-jit) was on, but you get nearly the same times without it. Only PageRank then took longer: 1.7 times as
+long with hubs, and 1.1 times on the road map.
+
+Other libraries can be faster still. Next to the times here, igraph took less than a quarter for core numbers, and two
+fifths for clustering with hubs. On the road map, SciPy took a quarter for connected components, and a fifth for a
+breadth-first search, which is not in the table. If you have one such question about one graph, you may be better off
+there. This package is for you if you want NetworkX's functions and names, or have many questions about one graph.
 
 ## Skip the conversion
 
@@ -90,9 +126,11 @@ GraphBLAS.
 
 ## The JIT
 
-SuiteSparse ships with fast kernels for common operations and data types. For the rest it can
-compile one with your C compiler, or run a generic kernel, which is slower. It does not compile unless
-you ask:
+SuiteSparse ships with fast kernels for common operations and data types. For the rest it can compile one with your C
+compiler, or run a generic kernel, which is slower. We timed twelve functions on the two graphs
+[above](#what-will-i-gain), and nine took as long without compiling, to within a few percent. Breadth-first search
+took up to 1.1 times as long, PageRank 1.7 and eigenvector centrality 1.8. SuiteSparse does not compile unless you
+ask:
 
 ```python
 import graphblas as gb
