@@ -1,8 +1,8 @@
 import numpy as np
 
 from ._helpers import as_graph, undirected_degrees
-from .components._labels import count_roots, weak_component_labels
-from .exceptions import NoPath, PointlessConcept
+from .components import is_weakly_connected
+from .exceptions import NoPath
 
 __all__ = [
     "eulerian_circuit",
@@ -21,16 +21,6 @@ def _imbalance(G):
     return undirected_degrees(G).to_dense(0) % 2
 
 
-def _is_connected(G):
-    """Whether `G` is connected, along edges in either direction.
-
-    When every node's in-degree is its out-degree, this makes `G` strongly connected too.
-    """
-    if len(G) == 0:
-        raise PointlessConcept("Connectivity is undefined for the null graph.")
-    return count_roots(weak_component_labels(G._A, directed=G.is_directed())) == 1
-
-
 def _path_ends(G, source):
     """The nodes where an Eulerian path from `source` starts and ends, by id, or None."""
     eulerian = is_eulerian(G)
@@ -40,7 +30,7 @@ def _path_ends(G, source):
         return start, start
     imbalance = _imbalance(G)
     unbalanced = np.flatnonzero(imbalance)
-    if unbalanced.size != 2 or not _is_connected(G):
+    if unbalanced.size != 2 or not is_weakly_connected(G):
         return None
     start, end = unbalanced.tolist()
     if G.is_directed():
@@ -56,9 +46,13 @@ def _path_ends(G, source):
 
 
 def is_eulerian(G):
-    """Whether a closed walk can take every edge once."""
+    """Whether a closed walk can take every edge once, and comes to every node.
+
+    Raises PointlessConcept if the graph has no nodes.
+    """
     G = as_graph(G)
-    return not _imbalance(G).any() and _is_connected(G)
+    # If as many edges lead into each node as out of it, a weakly connected graph is strongly so
+    return not _imbalance(G).any() and is_weakly_connected(G)
 
 
 def has_eulerian_path(G, source=None):

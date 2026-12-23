@@ -6,6 +6,13 @@ from .exceptions import PointlessConcept
 __all__ = ["is_k_regular", "is_regular"]
 
 
+def _all_equal(degrees):
+    # A node without edges has no entry
+    return degrees.nvals == degrees.size and (
+        (degrees == degrees.get(0)).reduce(monoid.land).get(True)
+    )
+
+
 def is_regular(G):
     """Whether all nodes have the same number of edges; if directed, of edges in and of edges out.
 
@@ -16,24 +23,9 @@ def is_regular(G):
         raise PointlessConcept("Graph has no nodes.")
     if G._A.nvals == 0:
         return True  # every node has degree 0
-    # The graph has edges, so it is not regular if any node has no entry (degree 0)
     if not G.is_directed():
-        degrees = undirected_degrees(G)
-        if degrees.nvals != degrees.size:
-            return False
-        d = degrees.get(0)
-        return (degrees == d).reduce(monoid.land).get(True)
-    row_degrees = G.get_property("row_degrees+")
-    if row_degrees.nvals != row_degrees.size:
-        return False
-    column_degrees = G.get_property("column_degrees+")
-    if column_degrees.nvals != column_degrees.size:
-        return False
-    d = row_degrees.get(0)
-    if not (row_degrees == d).reduce(monoid.land):
-        return False
-    d = column_degrees.get(0)
-    return (column_degrees == d).reduce(monoid.land).get(True)
+        return _all_equal(undirected_degrees(G))
+    return all(map(_all_equal, G.get_properties("row_degrees+ column_degrees+")))
 
 
 def is_k_regular(G, k):

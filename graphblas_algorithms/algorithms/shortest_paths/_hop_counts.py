@@ -9,8 +9,8 @@ from graphblas import Matrix, monoid
 from graphblas.semiring import bor_band
 
 from .._bfs import _adjacency, walk_each
-from .._helpers import as_sparse
-from ..components._labels import by_pieces, scipy_graph
+from .._helpers import as_sparse, scipy_graph
+from ..components._labels import by_pieces
 
 _ALL_BITS = np.uint64(2**64 - 1)
 _MOST_WORDS = 32
