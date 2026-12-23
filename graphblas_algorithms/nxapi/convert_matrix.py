@@ -1,3 +1,4 @@
+import networkx as nx
 import numpy as np
 
 from graphblas_algorithms.classes._values import PRESERVE, check_fits
@@ -146,7 +147,6 @@ def to_pandas_adjacency(
 def to_pandas_edgelist(
     G, source="source", target="target", nodelist=None, dtype=None, edge_key=None
 ):
-    import networkx as nx
     import pandas as pd
 
     G = to_graph(G, weight=PRESERVE)
@@ -168,7 +168,7 @@ def to_pandas_edgelist(
         }
     else:
         # Lists, as in NetworkX: `dtype` does not make 1 of the label 1.5, and leaves tuples alone.
-        columns = {name: G.list_to_keys(ids.tolist()) for name, ids in ends}
+        columns = {name: G.list_to_keys(ids) for name, ids in ends}
     if has_data:
         columns[G._weight] = values
     return pd.DataFrame(columns, dtype=dtype)

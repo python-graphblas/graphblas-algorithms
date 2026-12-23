@@ -459,8 +459,10 @@ def test_average_on_a_negative_cycle_raises_what_networkx_raises(shape, method):
     G = cls()
     G.add_weighted_edges_from(edges, weight="cost")
     kwargs = {"weight": "cost", "method": method}
-    expected = raised("average_shortest_path_length", G, **kwargs)
-    assert raised("average_shortest_path_length", G, backend="graphblas", **kwargs) == expected
+    error, text = raised("average_shortest_path_length", G, **kwargs)
+    got, ours = raised("average_shortest_path_length", G, backend="graphblas", **kwargs)
+    assert got is error
+    assert ours.startswith(text)  # and then says where the cycle is
 
 
 @pytest.mark.parametrize("shape", [*sorted(DISCONNECTED), "negative cycle and an isolated node"])
@@ -581,6 +583,18 @@ def test_resistance_distance_of_weights_far_apart():
         result = nx.resistance_distance(H, a, b, weight="weight")
         assert type(result) is float
         assert result == pytest.approx(sum(weights[min(a, b) : max(a, b)]), rel=1e-2)
+
+
+def test_resistance_distance_that_does_not_converge(monkeypatch):
+    """Weights far apart can do that. More nodes than this do not fit the dense way out."""
+
+    def fails(*args, max_iter, **kwargs):
+        raise ga.exceptions.ConvergenceFailure(max_iter)
+
+    monkeypatch.setattr(ga.algorithms, "effective_resistance", fails)
+    G = ga.Graph.from_edges(np.zeros(10_000, int), np.arange(1, 10_001))
+    with pytest.raises(nx.PowerIterationFailedConvergence):
+        nx.resistance_distance(G, 0, 1)
 
 
 def test_resistance_distance_errors():

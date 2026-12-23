@@ -51,5 +51,3 @@ def test_a_smaller_batch_gives_the_same_answer():
 def test_weight_is_declined():
     G = GRAPHS["undirected"]
     assert "weight" in Dispatcher.can_run("newman_betweenness_centrality", (G,), {"weight": "w"})
-    with pytest.raises(NotImplementedError, match="weight"):
-        ga.nxapi.load_centrality(G, weight="w")

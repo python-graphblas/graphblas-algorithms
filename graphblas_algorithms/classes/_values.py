@@ -49,6 +49,13 @@ def _holds_ones(A):
     return A.dtype == dtypes.INT64 and A.ss.is_iso and A.ss.iso_value == 1
 
 
+def as_stored(array):
+    """The numbers of `array` in a type that GraphBLAS has: float16 becomes float32."""
+    if array.dtype.type is np.float16:
+        array = array.astype(np.float32)
+    return array.astype(array.dtype.newbyteorder("="), copy=False)
+
+
 def check_fits(values, dtype):
     """Raise as NumPy does for a list if the integer type `dtype` cannot hold a number in `values`.
 
@@ -57,6 +64,13 @@ def check_fits(values, dtype):
     dtype = np.dtype(dtype)
     if dtype.kind in "iu" and values.size and not np.can_cast(values.dtype, dtype):
         np.array([values.min().item(), values.max().item()], dtype)
+
+
+# What to do about two weights for one edge, to follow "pass" in an error
+TWO_WEIGHTS = (
+    "`dup_op=graphblas.binary.min` to keep the smallest, as for lengths, or "
+    "`dup_op=graphblas.binary.plus` to add them up, as for amounts"
+)
 
 
 def check_symmetric(A, *, values):
@@ -90,8 +104,8 @@ def check_symmetric(A, *, values):
         found = f"A[{i}, {j}] is {ours[k]} and A[{j}, {i}] is {theirs[k]}"
     raise ValueError(
         f"The matrix of an undirected graph must be symmetric, but {found}. Use `DiGraph(A)` for a "
-        "directed graph, or `DiGraph(A).to_undirected()` to drop the directions. If it has weights "
-        "for both, `to_undirected(dup_op=graphblas.binary.plus)` adds them."
+        "directed graph, or `DiGraph(A).to_undirected()` to drop the directions. If the two "
+        f"directions have different weights, also pass {TWO_WEIGHTS}"
     )
 
 

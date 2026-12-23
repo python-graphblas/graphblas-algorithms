@@ -78,9 +78,6 @@ def test_which_algorithm(func, pipes):
         flow.shortest_augmenting_path,
     ):
         assert func(H, "s", "t", flow_func=flow_func) == expected
-        ours = getattr(ga.nxapi, func.name)
-        with pytest.raises(NotImplementedError, match="`cutoff` is not supported"):
-            ours(H, "s", "t", flow_func=flow_func, cutoff=1)
         with pytest.raises(NotImplementedError):
             func(H, "s", "t", flow_func=flow_func, cutoff=1)
     for kwargs in ({"flow_func": lambda *args, **kwargs: None}, {"capacity": lambda u, v, d: 1}):

@@ -1,11 +1,11 @@
 from itertools import chain
 
 from graphblas import Vector, monoid
+from networkx.algorithms.community.quality import NotAPartition
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes.digraph import to_graph
+from graphblas_algorithms.classes.digraph import to_graph, to_undirected_graph
 
-from .._utils import not_implemented_for
 from ..exception import NetworkXError, NetworkXException
 
 # is_cover and is_partition are found here too, as in NetworkX
@@ -43,21 +43,16 @@ def inter_community_non_edges(G, partition):
 
 def modularity(G, communities, weight="weight", resolution=1):
     G = to_graph(G, weight=weight)
-    if not isinstance(communities, list):
-        communities = list(communities)
+    communities = list(communities)
     S = _memberships(G, communities)
     if not _is_partition(G, communities, S):
-        from networkx.algorithms.community.quality import NotAPartition
-
         raise NotAPartition(G, communities)
-    return algorithms.modularity(G, S, resolution=resolution, weighted=weight is not None)
+    return algorithms.modularity.unchecked(G, S, resolution=resolution, weighted=weight is not None)
 
 
-@not_implemented_for("directed")
 def overlapping_modularity(G, communities, *, weight="weight", resolution=1):
-    G = to_graph(G, weight=weight)
-    if not isinstance(communities, list):
-        communities = list(communities)
+    G = to_undirected_graph(G, weight=weight)
+    communities = list(communities)
     S = _memberships(G, communities)
     if not algorithms.is_cover(G, S):
         raise NetworkXError("`communities` is not a valid cover of the nodes of G")
@@ -68,13 +63,14 @@ def overlapping_modularity(G, communities, *, weight="weight", resolution=1):
         # A cover may name nodes that G does not have, but NetworkX looks up their degrees unless
         # the degrees add up to 0
         raise KeyError(next(n for n in chain.from_iterable(communities) if n not in G))
-    return algorithms.overlapping_modularity(G, S, resolution=resolution, weighted=weighted)
+    return algorithms.overlapping_modularity.unchecked(
+        G, S, resolution=resolution, weighted=weighted
+    )
 
 
 def partition_quality(G, partition):
     G = to_graph(G)
-    if not isinstance(partition, list):
-        partition = list(partition)
+    partition = list(partition)
     S = _memberships(G, partition)
     if not _is_partition(G, partition, S):
         raise NetworkXError("`partition` is not a valid partition of the nodes of G")

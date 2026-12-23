@@ -8,9 +8,10 @@ from graphblas.core.matrix import TransposedMatrix
 from graphblas.core.utils import output_type
 from graphblas.semiring import any_pair, plus_pair, plus_second, plus_times
 
+from ..classes import DiGraph
 from ..classes._labels import IdLabels, ids_of
 from ._chunks import split_by_cost
-from ._helpers import as_graph, check_real, new_sparse
+from ._helpers import as_graph, check_real, new_sparse, no_negative_weights
 from ._iteration import failure
 
 __all__ = ["node_similarity", "project", "simrank_similarity"]
@@ -174,7 +175,7 @@ def project(G, nodes, method=None, *, top_k=None):
     entries of up to 16 bytes. With `top_k`, only the best are kept, and it takes little memory.
 
     A few popular nodes can share a neighbor with nearly every other and so join all communities
-    into one. If `label_propagation` finds a single one, try `top_k=10`.
+    into one. If `label_propagation` finds a single one, try `"jaccard"` with `top_k=10`.
 
     Examples
     --------
@@ -225,7 +226,7 @@ def project_ids(G, ids, method, others=(), *, top_k=None):
         P,
         ids_and_others.tolist(),
         weight=None if method is None else "weight",
-        cls=None if top_k is None else G.to_directed_class(),
+        cls=None if top_k is None else DiGraph,
     )
 
 
@@ -292,7 +293,8 @@ def largest_in_rows(C, k):
     return Matrix.from_coo(rows, columns, values, C.dtype, nrows=C.nrows, ncols=C.ncols)
 
 
-def simrank_similarity(G, *, importance_factor=0.9, tol=1e-4, max_iter=1000):
+@no_negative_weights
+def simrank_similarity(G, *, weighted=True, importance_factor=0.9, tol=1e-4, max_iter=1000):
     """How similar each pair of nodes is, by how similar the nodes with edges to them are.
 
     A node's similarity to itself is 1. That of two others is `importance_factor` times the mean
@@ -300,8 +302,11 @@ def simrank_similarity(G, *, importance_factor=0.9, tol=1e-4, max_iter=1000):
     The result is a symmetric Matrix, with no entry where the similarity is 0; on a connected graph
     it can be full, so this is for small graphs. Stops when no entry `x` changes by more than
     `tol + 1e-5 * abs(x)`, and raises ConvergenceFailure if that takes more than `max_iter` steps.
+    ValueError is raised if a weight is negative.
+
+    `weighted=False` leaves out the weights, so each edge counts as 1.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     check_real(G._A, "The edge weights")
     A = G._A
     n = A.nrows
@@ -325,4 +330,4 @@ def simrank_similarity(G, *, importance_factor=0.9, tol=1e-4, max_iter=1000):
         change(binary.minus) << 1e-5 * unary.abs(S).new()
         if select.valuele(change, tol).new().nvals == change.nvals:  # false for NaN
             return S
-    raise failure(G, max_iter, needs_positive=True)
+    raise failure(G, max_iter)

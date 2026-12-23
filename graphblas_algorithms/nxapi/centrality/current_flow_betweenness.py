@@ -1,7 +1,8 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes.graph import Graph, to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_undirected_graph
+from graphblas_algorithms.classes.graph import Graph
 
-from .._utils import can_run, needs_positive_weights, not_implemented_for, should_run
+from .._utils import can_run, needs_positive_weights, should_run
 from .betweenness import _edge_dict
 from .current_flow_closeness import _by_strength
 
@@ -17,7 +18,6 @@ def _self_loops(bound):
 
 @can_run(needs_positive_weights)
 @should_run(_self_loops)
-@not_implemented_for("directed")
 def current_flow_betweenness_centrality(
     G, normalized=True, weight=None, dtype=float, solver="full"
 ):
@@ -31,7 +31,6 @@ def current_flow_betweenness_centrality(
 
 @can_run(needs_positive_weights)
 @should_run(_self_loops)
-@not_implemented_for("directed")
 def edge_current_flow_betweenness_centrality(
     G, normalized=True, weight=None, dtype=float, solver="full"
 ):

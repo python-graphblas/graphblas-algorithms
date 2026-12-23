@@ -32,6 +32,13 @@ If all the weights of a graph are `np.float32`, NetworkX adds them in 32 bits an
 may tie in NetworkX and not here. Give a cutoff as `np.float32(0.3)` then: 0.3 is a little less, and leaves out an
 edge of that weight.
 
+## Which functions read the weights
+
+The library's defaults are not NetworkX's. Of its functions that take `weighted=`, most read a graph's weights unless
+you say `False`: `ga.global_efficiency(G)` takes them for lengths, and `nx.global_efficiency(G)` counts edges. Others,
+such as `ga.clustering`, `ga.conductance` and `ga.label_propagation`, read them only if you say `True`. Many functions
+without that argument never do, among them `ga.degree_centrality`, `ga.load_centrality` and `ga.local_efficiency`.
+
 ## When a ranking is good enough
 
 `tol` says when PageRank, eigenvector and Katz centrality stop. In NetworkX, and in its functions when they run here, it
@@ -54,6 +61,10 @@ equally good answers can choose another one:
 >>> list(nx.bfs_edges(D, 0, backend="graphblas"))
 [(0, 1), (0, 2), (1, 3)]
 ```
+
+A `seed` picks nodes by their place in `list(G)`. If a graph from a table has them in another order,
+`nx.betweenness_centrality(G, k=100, seed=7)` takes another sample. `ga.Graph.from_edges(..., nodes=names)` sets the
+order.
 
 ## The type of a result
 
@@ -98,6 +109,10 @@ without negative cycles, for shortest paths and all that is measured along them,
 eccentricity and the Wiener index. NetworkX's Dijkstra may be done before it meets the cycle, and then it
 answers.
 
+Where a weight is a share of a sum, as in PageRank and modularity, a negative one gives a number that means
+nothing. NetworkX returns it, and so does `nx.pagerank(G, backend="graphblas")`. The library's own functions,
+such as `ga.pagerank`, raise `ValueError`.
+
 ## NaN and infinite weights
 
 What a missing weight does depends on what a function does with weights:
@@ -109,6 +124,9 @@ What a missing weight does depends on what a function does with weights:
 | repeat a step until it changes little: PageRank, HITS, eigenvector and Katz centrality                                      | `PowerIterationFailedConvergence`, and for infinity too     | The same, but its PageRank passes over infinity |
 | add up weights, such as `nx.cut_size` and `nx.volume`                                                                       | NaN, and infinity for infinity, or NaN in a ratio of them   | The same                                        |
 | count trees: `nx.number_of_spanning_trees`                                                                                  | `ValueError`, and for infinity too                          | NaN, infinity or even 0                         |
+
+Where NetworkX's functions raise `PowerIterationFailedConvergence`, the library's, such as `ga.pagerank`, raise
+`ga.exceptions.ConvergenceFailure`, and one does not catch the other.
 
 For the first kind, two parts that only such an edge joins are not connected:
 

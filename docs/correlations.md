@@ -41,7 +41,9 @@ Graph with 7 nodes and 7 edges
 - `mask` takes out the diagonal. A gene's correlation with itself is a link to itself, the strongest it has, and
   many answers go wrong with it.
 - `where` makes NaN of the weak links, which `from_dense` leaves out. A missing correlation is NaN already, and is
-  no link either.
+  no link either. To keep the strongest tenth instead, say `r.where(r >= np.nanquantile(r, 0.9))`.
+- A gene without any correlation stays in the graph, and counts as 0 in averages such as `ga.average_clustering(G)`.
+  `G.without_nodes(r.columns[r.isna().all()])` leaves it out.
 - `abs` links genes that move in opposite ways as well. To link only those that move together, leave it out.
 - Without pandas, start from `r = np.abs(array)`. Then
   `ga.Graph.from_dense(np.where(r > 0.5, r, 0), id_to_key=names).without_self_loops()` is the same graph.
@@ -65,7 +67,9 @@ The strength needs no threshold: `r.sum()` counts every correlation. For a graph
 Other measures may add less than you expect. Within a module, `ga.pagerank(G)` puts the genes in nearly the same
 order as the strength, and each module gets a share by its number of genes. `ga.eigenvector_centrality(G)` finds
 the middle of the most strongly linked module, and genes of other modules get almost 0. It also takes correlations
-with their signs, and most others, such as `ga.pagerank`, do not.
+with their signs, and so does `ga.clustering(G, weighted=True)`, where a triangle with one negative link counts as
+negative. `ga.pagerank`, `ga.modularity` and others that read a weight as a share of a sum raise a `ValueError` if a
+weight is negative.
 
 ## Modules
 
@@ -119,15 +123,16 @@ same genes:
 For shortest paths, a strong link must be a short one. Take `1 - |r|`:
 
 ```pycon
->>> far = G.with_matrix(1 - G.matrix)
+>>> far = G.with_matrix(1 - abs(G.matrix))
 >>> ga.shortest_path(far, "RPL3", "CCNB1")
 ['RPL3', 'PLK1', 'CDK1', 'CCNB1']
 ```
 
 If no chain of links joins the two, as is usual between modules, this raises `ga.exceptions.NoPath`.
 
-`ga.closeness_centrality` and `ga.betweenness_centrality` read the weights as lengths too, so give them `far` and
-not `G`. [Lengths or strengths](routes.md#lengths-or-strengths) has more on this.
+`ga.closeness_centrality`, `ga.betweenness_centrality`, `ga.global_efficiency` and `ga.average_shortest_path_length`
+read the weights as lengths too, so give them `far` and not `G`. [Lengths or strengths](routes.md#lengths-or-strengths)
+has more on this.
 
 An `r` that rounding left a little above 1 would give a negative length, which is an error. pandas makes none;
 for another source, start with `df.clip(-1, 1)`.

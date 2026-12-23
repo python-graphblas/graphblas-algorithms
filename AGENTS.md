@@ -14,7 +14,7 @@ Run these from the repository root, on a branch, in a virtual environment. Pytho
 ```bash
 python -m pip install -e ".[test]" pre-commit
 
-python -m pytest -n 4                                            # our tests, under a minute
+python -m pytest -n 4                                            # our tests, a minute or two
 python -m pytest graphblas_algorithms/nxapi/tests/test_core.py   # one file
 ./run_nx_tests.sh -k test_core                                   # some of NetworkX's own tests
 ./run_nx_tests.sh -n 4                                           # all of them, several minutes
@@ -85,16 +85,17 @@ In a wrapper:
 
 - Start with `to_graph(G)`, `to_directed_graph(G)` or `to_undirected_graph(G)`. Pass `weight=weight`
   if the function reads weights; without it every value in the matrix is 1.
-- Refuse the wrong kind of graph yourself, as NetworkX does, usually with the same
-  `@not_implemented_for("directed")`, from `nxapi/_utils.py`. The converters raise a
-  `TypeError` at best: `to_undirected_graph` accepts one of our own `DiGraph`s without complaint.
+- `to_directed_graph` and `to_undirected_graph` refuse the other kind of graph. Where NetworkX does so
+  with `@not_implemented_for`, one of the two is all you need, as NetworkX checks before it calls you.
+  If its function has no such decorator but calls one that has, as `minimum_spanning_tree` does, put
+  the decorator on yours, so that a graph of ours gets the same error.
 - For a `nodes` argument, `nbunch_keys` in `nxapi/_utils.py` follows NetworkX's rules, and
   `G.list_to_mask(keys)` makes the mask.
-- Finish with `G.vector_to_dict(v, fill_value=0)`, plus `mask=` for a subset, or a sibling. Return
+- Finish with `G.vector_to_dict(v, fill_value=0)`, plus `nodes=keys` for a subset, or a sibling. Return
   Python numbers, never NumPy scalars or GraphBLAS objects.
-- An algorithm raises an exception from `algorithms/exceptions.py`, and the wrapper turns it into
-  NetworkX's, imported from `nxapi/exception.py`. Add what is missing; the second file lists each
-  name twice, once for when NetworkX is not installed.
+- An algorithm raises an exception from `algorithms/exceptions.py`. `@networkx_errors()` on the wrapper turns
+  it into NetworkX's; in a generator, write `with networkx_errors():` instead. Where NetworkX has another
+  error or another text, catch the library's in the wrapper and raise that.
 - If NetworkX's function is a generator, so is the wrapper: its errors come when it is first read.
 
 ## Adding to the library
@@ -109,13 +110,15 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   `distance_batches` yields the distances from many nodes, some rows at a time, and `hop_counts` how
   many of them are 1, 2 or more edges from each node.
 - Start with `G = as_graph(G)` from `algorithms/_helpers.py`, which also accepts a plain Matrix, as a
-  directed graph. If only undirected graphs have an answer, use `as_undirected_graph`. Where complex
-  weights have no meaning, call `check_real`. Give a Vector or Matrix argument to `check_argument`,
-  which says what is wrong with its type or size.
-- What is measured along paths reads the weights as lengths and takes `weighted=True`, for
-  `as_graph(G, weighted=weighted)`; its docstring has the sentence in `algorithms/tests/test_weighted.py`,
-  where it goes into the list. What counts edges or triangles takes `weighted=False`. Calls in the
-  package itself always say `weighted=`, so that a default can change.
+  directed graph. If a symmetric one gets another answer than `Graph(A)` does, the docstring says so, in
+  the words that `test_every_function.py` looks for. If only undirected graphs have an answer, use
+  `as_undirected_graph`. Where complex weights have no meaning, call `check_real`, and where a weight is
+  a share of a sum or a chance, refuse negative ones with `@no_negative_weights`. Give a Vector or
+  Matrix argument to `check_argument`, which says what is wrong with its type or size.
+- What is about weights takes `weighted=True`, for `as_graph(G, weighted=weighted)`. Along paths they are
+  lengths, and elsewhere mostly strengths; `algorithms/tests/test_weighted.py` has a sentence for the
+  docstring of each kind, and a list to add the function to. What counts edges or triangles takes
+  `weighted=False`. Calls in the package itself always say `weighted=`, so that a default can change.
 - Arguments that name nodes take labels, or a set of nodes as a Vector: `G.list_to_ids(nodes)` gives the
   rows for both, so read the argument in no other way. A value per node is a Vector. Pass an argument
   that must be a set, such as `S`, through `as_set(G, S)` from `_helpers.py`, so that `False` in a BOOL

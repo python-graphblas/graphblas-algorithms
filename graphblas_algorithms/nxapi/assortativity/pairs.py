@@ -24,13 +24,17 @@ def _attribute_by_id(G, attribute):
     return [column.get(node) for node in G]
 
 
-def node_degree_xy(G, x="out", y="in", weight=None, nodes=None):
-    G = to_graph(G, weight=weight)
+def _degree_mixing(G, x, y, weight, nodes):
     _check_xy(G, x, y)
     degrees, counts = algorithms.degree_mixing(
         G, x, y, weighted=weight is not None, nodes=_members(G, nodes)
     )
-    degrees = degrees.tolist()
+    return degrees.tolist(), counts
+
+
+def node_degree_xy(G, x="out", y="in", weight=None, nodes=None):
+    G = to_graph(G, weight=weight)
+    degrees, counts = _degree_mixing(G, x, y, weight, nodes)
     for i, j, count in zip(*(array.tolist() for array in counts.to_coo()), strict=True):
         for _ in range(count):
             yield degrees[i], degrees[j]

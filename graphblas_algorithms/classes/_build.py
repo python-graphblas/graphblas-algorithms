@@ -13,7 +13,7 @@ from ._labels import (
     label_rows,
     number_labels,
 )
-from ._values import AUTO
+from ._values import AUTO, TWO_WEIGHTS, as_stored
 
 
 def _name_of(column, parameter):
@@ -49,8 +49,8 @@ def _edge_numbers(values):
     if array.dtype == object:  # such as a column of Python numbers
         items = array.tolist()
         array = np.array(items)
-    # NumPy makes one type of them all: a float of an integer beside a float, and NaN of `pd.NA`. A
-    # column that has a type, and no NaN, lost nothing.
+    # NumPy gives them all one type. An integer beside a float becomes a float, and `pd.NA` a NaN. A
+    # column that had a type before, and has no NaN, lost nothing.
     kind = array.dtype.kind
     if (
         array.ndim
@@ -61,9 +61,7 @@ def _edge_numbers(values):
         _check_items(items, array, name)
     if kind not in "biufc":
         raise TypeError(f"{name} must be numbers; got {array.dtype}")
-    if array.dtype == np.float16:  # GraphBLAS starts at 32 bits
-        array = array.astype(np.float32)
-    return array.astype(array.dtype.newbyteorder("="), copy=False)
+    return as_stored(array)
 
 
 def _check_items(items, array, name):
@@ -100,13 +98,11 @@ def _edges_to_matrix(source, target, values, n, dup_op):
     def build(values, dup_op):
         return Matrix.from_coo(source, target, values, nrows=n, ncols=n, dup_op=dup_op)
 
-    array = _edge_numbers(values)
-    if array.ndim == 0:
+    values = _edge_numbers(values)
+    if values.ndim == 0:
         if dup_op is None:
-            return build(values, None)
+            return build(values[()], None)
         values = np.full(source.shape, values)  # to combine, such as to count equal edges
-    else:
-        values = array
     if values.shape != source.shape:
         raise ValueError(f"There are {len(values)} values for {len(source)} edges")
     if (
@@ -127,8 +123,7 @@ def _edges_to_matrix(source, target, values, n, dup_op):
     for vals in parts:
         if not build(vals, binary.min).isequal(build(vals, binary.max)):
             raise ValueError(
-                "An edge is given more than once with different values; pass `dup_op`, such as "
-                "`graphblas.binary.plus`, to combine them"
+                f"An edge is given more than once with different values. Pass {TWO_WEIGHTS}"
             )
     return A
 
@@ -149,9 +144,10 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
         The label of each node, in row order. By default a node's label is its row number.
     dup_op : BinaryOp, optional
         Combines the values of an edge that is given more than once; in an undirected graph
-        (u, v) and (v, u) are the same edge. By default it is an error if they differ. With
-        `values=1`, `graphblas.binary.plus` counts how often each edge is given, and with bools
-        how often it is given as True.
+        (u, v) and (v, u) are the same edge. By default it is an error if they differ.
+        `graphblas.binary.min` keeps the smallest, as for lengths, and `graphblas.binary.plus`
+        adds them up, as for amounts. With `values=1`, the latter counts how often each edge is
+        given, and with bools how often it is given as True.
     **kwargs
         As for the class: `key_to_id`, `weight` and graph attributes.
     """

@@ -17,7 +17,11 @@ WEIGHTS = {
     "negative": [-1, 2, 3, 4],
     "negative floats": [-0.5, 1.0, 2.0],
 }
-each_kind = pytest.mark.parametrize("weights", WEIGHTS.values(), ids=WEIGHTS)
+each_kind = pytest.mark.parametrize(
+    ("weights", "weighted"),
+    [*((weights, True) for weights in WEIGHTS.values()), ([-1.0, 0.0, 2.0, np.nan], False)],
+    ids=[*WEIGHTS, "steps"],
+)
 each_class = pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
 
 
@@ -55,7 +59,6 @@ def _as_dict(v):
 
 @each_kind
 @each_class
-@pytest.mark.parametrize("weighted", [True, False])
 @pytest.mark.parametrize("cutoff", [None, 1.5, 3, 0, -1, np.inf])
 def test_the_distances(cls, weights, weighted, cutoff):
     most = np.inf if cutoff is None else cutoff
@@ -96,7 +99,6 @@ def test_the_distances(cls, weights, weighted, cutoff):
 
 @each_kind
 @each_class
-@pytest.mark.parametrize("weighted", [True, False])
 @pytest.mark.parametrize("near", [True, False])
 def test_one_path(cls, weights, weighted, near, monkeypatch):
     if not near:  # go on at once as if the target were not found after some steps in Python
@@ -124,8 +126,10 @@ def test_one_path(cls, weights, weighted, near, monkeypatch):
 
 
 @each_class
-@pytest.mark.parametrize("weights", [[1, 2, 5], [0.25, 0.5, 4.0], [2.5]])
-@pytest.mark.parametrize("weighted", [True, False])
+@pytest.mark.parametrize(
+    ("weights", "weighted"),
+    [([1, 2, 5], True), ([0.25, 0.5, 4.0], True), ([2.5], True), ([1, 2, 5], False)],
+)
 @pytest.mark.parametrize("first_edges", [64, 3])
 def test_a_path_with_a_heuristic(cls, weights, weighted, first_edges, monkeypatch):
     monkeypatch.setattr(module, "_FIRST_EDGES", first_edges)

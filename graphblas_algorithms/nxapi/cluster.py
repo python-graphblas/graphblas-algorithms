@@ -7,10 +7,9 @@ from graphblas.semiring import plus_second
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms._chunks import normalize_chunksize
 from graphblas_algorithms.algorithms.cluster import square_clustering_of
-from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_graph, to_undirected_graph
 
-from ._utils import nbunch_keys, not_implemented_for
+from ._utils import nbunch_keys
 
 __all__ = [
     "average_clustering",
@@ -22,44 +21,33 @@ __all__ = [
 ]
 
 
-@not_implemented_for("directed")
 def triangles(G, nodes=None):
     G = to_undirected_graph(G)
     if nodes in G:
         return algorithms.single_triangle(G, nodes, weighted=False)
     keys = nbunch_keys(G, nodes)
-    if len(G) == 0:
-        return {}
-    mask = G.list_to_mask(keys)
-    result = algorithms.triangles(G, weighted=False, mask=mask)
-    return G.vector_to_dict(result, mask=mask, fill_value=0)
+    result = algorithms.triangles(G, weighted=False, mask=G.list_to_mask(keys))
+    return G.vector_to_dict(result, nodes=keys, fill_value=0)
 
 
 def transitivity(G):
-    G = to_graph(G)  # directed or undirected
-    if len(G) == 0:
-        return 0
+    G = to_graph(G)
     return G._cacheit("transitivity", algorithms.transitivity, G)
 
 
 def clustering(G, nodes=None, weight=None):
-    G = to_graph(G, weight=weight)  # to directed or undirected
+    G = to_graph(G, weight=weight)
     weighted = weight is not None
     if nodes in G:
         return algorithms.single_clustering(G, nodes, weighted=weighted)
     keys = nbunch_keys(G, nodes)
-    if len(G) == 0:
-        return {}
-    mask = G.list_to_mask(keys)
-    result = algorithms.clustering(G, weighted=weighted, mask=mask)
-    return G.vector_to_dict(result, mask=mask, fill_value=0.0)
+    result = algorithms.clustering(G, weighted=weighted, mask=G.list_to_mask(keys))
+    return G.vector_to_dict(result, nodes=keys, fill_value=0.0)
 
 
 def average_clustering(G, nodes=None, weight=None, count_zeros=True):
-    G = to_graph(G, weight=weight)  # to directed or undirected
+    G = to_graph(G, weight=weight)
     keys = nbunch_keys(G, nodes)
-    if len(G) == 0:
-        raise ZeroDivisionError("division by zero")
     weighted = weight is not None
     mask = G.list_to_mask(keys)
     if mask is None:
@@ -95,9 +83,6 @@ def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
     if nodes in G:
         return algorithms.single_square_clustering(G, nodes)
     keys = nbunch_keys(G, nodes, unique=True)  # no chunk computes a repeat
-    if len(G) == 0:
-        return {}
-
     # An entry of `A @ A` takes 12 bytes, and the kernel makes a second matrix like it. It was
     # measured at 24 bytes or more, whatever the type of the edges.
     chunksize = normalize_chunksize(chunksize, len(G) * 32, len(G))
@@ -106,22 +91,15 @@ def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
         result = square_clustering_of(G, ids)
     else:
         result = _square_clustering_split(G, ids, chunksize=chunksize)
-    if keys is None:
-        return G.vector_to_dict(result, fill_value=0)
-    # The kernel has no entry for a node without squares; NetworkX answers 0 for it.
-    requested = Vector.from_coo(ids, True, size=len(G), name="requested")
-    return G.vector_to_dict(result, mask=requested.S, fill_value=0)
+    return G.vector_to_dict(result, nodes=keys, fill_value=0)
 
 
-@not_implemented_for("directed")
 def generalized_degree(G, nodes=None):
     G = to_undirected_graph(G)
     if nodes in G:
         counts, nodes_with = algorithms.single_generalized_degree(G, nodes).to_coo()
         return Counter(dict(zip(counts.tolist(), nodes_with.tolist(), strict=True)))
     keys = nbunch_keys(G, nodes)
-    if len(G) == 0:
-        return {}
     result = algorithms.generalized_degree(G, mask=G.list_to_mask(keys))
     id_to_key = G.id_to_key
     rv = {key: Counter() for key in (id_to_key if keys is None else keys)}

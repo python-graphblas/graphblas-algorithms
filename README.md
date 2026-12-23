@@ -28,6 +28,8 @@ If you used 2023.10.0, read
 [what can break your code](https://python-graphblas.github.io/graphblas-algorithms/changes/#what-can-break-your-code)
 before you upgrade.
 
+The examples below also need pandas and NetworkX, `pip install pandas networkx`.
+
 ## From a table to a table
 
 ```python

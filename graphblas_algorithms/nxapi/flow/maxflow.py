@@ -2,6 +2,7 @@ from itertools import pairwise
 
 import numpy as np
 from graphblas import binary, monoid
+from networkx.algorithms import flow as nx_flow
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.exceptions import Unbounded
@@ -17,14 +18,12 @@ def _only_the_algorithm(bound):
     flow_func = bound.get("flow_func")
     if not callable(flow_func):
         return None  # the default, or an error
-    from networkx.algorithms import flow
-
     if flow_func not in {
-        flow.boykov_kolmogorov,
-        flow.dinitz,
-        flow.edmonds_karp,
-        flow.preflow_push,
-        flow.shortest_augmenting_path,
+        nx_flow.boykov_kolmogorov,
+        nx_flow.dinitz,
+        nx_flow.edmonds_karp,
+        nx_flow.preflow_push,
+        nx_flow.shortest_augmenting_path,
     }:
         return "`flow_func` must be a function of NetworkX's"
     if options := bound.get("kwargs"):
@@ -34,7 +33,7 @@ def _only_the_algorithm(bound):
 
 @can_run(_only_the_algorithm)
 def maximum_flow(flowG, _s, _t, capacity="capacity", flow_func=None, **kwargs):
-    _check_options(flow_func, kwargs)
+    _check_flow_func(flow_func, kwargs)
     G = convert_only("maximum_flow", flowG, {capacity: np.inf})
     value, flow = _solve(algorithms.maximum_flow, G, _s, _t, capacity)
     # 0 for each other edge. Integers, also if a capacity is inf and so all of them are floats
@@ -48,14 +47,14 @@ def maximum_flow(flowG, _s, _t, capacity="capacity", flow_func=None, **kwargs):
 
 @can_run(_only_the_algorithm)
 def maximum_flow_value(flowG, _s, _t, capacity="capacity", flow_func=None, **kwargs):
-    _check_options(flow_func, kwargs)
+    _check_flow_func(flow_func, kwargs)
     G = convert_only("maximum_flow_value", flowG, {capacity: np.inf})
     return _solve(algorithms.maximum_flow, G, _s, _t, capacity).value
 
 
 @can_run(_only_the_algorithm)
 def minimum_cut(flowG, _s, _t, capacity="capacity", flow_func=None, **kwargs):
-    _check_options(flow_func, kwargs)
+    _check_flow_func(flow_func, kwargs)
     G = convert_only("minimum_cut", flowG, {capacity: np.inf})
     value, source_side = _solve(algorithms.minimum_cut, G, _s, _t, capacity)
     source_side = G.vector_to_set(source_side)
@@ -64,29 +63,30 @@ def minimum_cut(flowG, _s, _t, capacity="capacity", flow_func=None, **kwargs):
 
 @can_run(_only_the_algorithm)
 def minimum_cut_value(flowG, _s, _t, capacity="capacity", flow_func=None, **kwargs):
-    _check_options(flow_func, kwargs)
+    _check_flow_func(flow_func, kwargs)
     G = convert_only("minimum_cut_value", flowG, {capacity: np.inf})
     return _solve(algorithms.maximum_flow, G, _s, _t, capacity).value
 
 
-def _check_options(flow_func, options):
+def _check_flow_func(flow_func, options=None):
     if flow_func is None and options:
         raise NetworkXError(
             "You have to explicitly set a flow_func if you need to pass parameters via kwargs."
         )
     if flow_func is not None and not callable(flow_func):
         raise NetworkXError("flow_func has to be callable.")
-    reason = _only_the_algorithm({"flow_func": flow_func, "kwargs": options})
-    if reason is not None:  # only for a call that did not go through NetworkX
-        raise NotImplementedError(reason)
 
 
-def _solve(func, G, source, target, capacity):
+def _check_two_nodes(G, source, target):
     for node in (source, target):
         if node not in G:
             raise NetworkXError(f"node {node} not in graph")
     if source == target:
         raise NetworkXError("source and sink are the same node")
+
+
+def _solve(func, G, source, target, capacity):
+    _check_two_nodes(G, source, target)
     has_capacity = capacity is not None and G._weight == capacity
     named = G._weight
     if not has_capacity:

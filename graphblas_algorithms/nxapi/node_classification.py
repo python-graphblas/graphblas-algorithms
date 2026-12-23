@@ -2,9 +2,9 @@ import numpy as np
 from graphblas import Vector
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_undirected_graph
 
-from ._utils import can_run, not_implemented_for, undeclared_weight
+from ._utils import can_run, undeclared_weight
 from .exception import NetworkXError
 
 __all__ = ["harmonic_function", "local_and_global_consistency"]
@@ -20,11 +20,10 @@ def _classify(G, label_name, **kwargs):
         raise NetworkXError(f"No node on the input graph is labeled by '{label_name}'.")
     number = {label: i for i, label in enumerate(dict.fromkeys(known.values()))}
     labels = Vector.from_coo(list(known), [number[label] for label in known.values()], size=len(G))
-    found = algorithms.classify_nodes(G, labels, **kwargs)
+    found = algorithms.classify_nodes(G, labels, weighted=True, **kwargs)
     return np.array(list(number))[found.to_dense(0)].tolist()
 
 
-@not_implemented_for("directed")
 @can_run(undeclared_weight)
 def harmonic_function(G, max_iter=30, label_name="label"):
     G = to_undirected_graph(G, weight="weight", node_attrs=[label_name])
@@ -37,7 +36,6 @@ def _alpha_and_weight(bound):
     return undeclared_weight(bound)
 
 
-@not_implemented_for("directed")
 @can_run(_alpha_and_weight)
 def local_and_global_consistency(G, alpha=0.99, max_iter=30, label_name="label"):
     G = to_undirected_graph(G, weight="weight", node_attrs=[label_name])

@@ -3,11 +3,10 @@ import math
 from graphblas import select
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_graph, to_undirected_graph
 
-from ._utils import can_run, nbunch_keys, needs_positive_weights, not_implemented_for
-from .exception import NetworkXError, NetworkXPointlessConcept
+from ._utils import can_run, nbunch_keys, needs_positive_weights, networkx_errors
+from .exception import NetworkXError
 
 __all__ = [
     "center",
@@ -32,15 +31,11 @@ def _disconnected(G):
 
 def _answer(G, kernel, *args, **kwargs):
     """`kernel(G, *args, **kwargs)`, raising NetworkX's errors."""
-    try:
-        return kernel(G, *args, **kwargs)
-    except algorithms.exceptions.PointlessConcept as e:
-        raise NetworkXPointlessConcept(*e.args) from e
-    except algorithms.exceptions.NoPath as e:
-        raise _disconnected(G) from e
-    except algorithms.exceptions.Unbounded as e:
-        # What NetworkX's Dijkstra raises on a negative cycle.
-        raise ValueError("Contradictory paths found:", "negative weights?") from e
+    with networkx_errors(dijkstra=True):
+        try:
+            return kernel(G, *args, **kwargs)
+        except algorithms.exceptions.NoPath as e:
+            raise _disconnected(G) from e
 
 
 def _lengths_from(sp, key):
@@ -62,7 +57,8 @@ def eccentricity(G, v=None, sp=None, weight=None):
     G = to_graph(G, weight=weight)
     keys = nbunch_keys(G, v, unique=True)
     if sp is None or len(G) == 0:
-        ecc = G.vector_to_dict(_answer(G, algorithms.eccentricity, keys, weighted=True))
+        result = _answer(G, algorithms.eccentricity, keys, weighted=True)
+        ecc = G.vector_to_dict(result, nodes=keys)
     else:
         ecc = {key: _greatest_length(G, sp, key) for key in (G if keys is None else keys)}
     return ecc[v] if v in G else ecc
@@ -112,7 +108,7 @@ def _resistances(bound):
 
 
 @can_run(_resistances)
-@not_implemented_for("directed")
+@networkx_errors()
 def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=True):
     G = to_undirected_graph(G, weight=weight)
     if len(G) == 0:

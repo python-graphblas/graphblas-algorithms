@@ -24,15 +24,15 @@ def nearest_source(G, sources, *, weighted=True):
     Parameters
     ----------
     G : Graph, DiGraph or Matrix
-        Distances run from a source to the node, along the direction of the edges. Pass `A.T` to
-        measure from the node to a source.
+        Distances run from a source to the node, along the direction of the edges. Pass
+        `G.reverse()`, or `A.T` for a Matrix, to measure from the node to a source.
     sources : list of labels or Vector
         A Vector stands for the nodes that have a value in it, whatever the value; only False
         leaves a node out.
     weighted : bool
         The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
-        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. With negative
-        weights, another source can be the nearest to a source.
+        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations. With
+        negative weights, another source can be the nearest to a source.
 
     Returns
     -------
@@ -57,7 +57,9 @@ def nearest_and_parents(G, ids, weighted):
     One of `ids` is its own parent, unless negative weights make another nearer.
     """
     if not weighted:
-        return walk(G, ids, with_parent=True)
+        distance, parent = walk(G, ids, with_parent=True)
+        distance.name = "distance"
+        return distance, parent
     check_real(G._A, "The edge weights")
     G = without_nan(G)
     if (weight := equal_weight(G)) is not None:
@@ -70,7 +72,7 @@ def nearest_and_parents(G, ids, weighted):
         distance = Vector.from_coo(reached, lengths[reached], size=len(G), name="distance")
         parent = Vector.from_coo(reached, parents[reached], size=len(G))
     else:
-        distance = _bellman_ford_path_length(G, G.list_to_keys(ids), name="distance")
+        distance = _bellman_ford_path_length(G, ids, name="distance")
         _, parent = walk(_last_edges(G, distance), ids, with_parent=True)
     return distance, parent
 

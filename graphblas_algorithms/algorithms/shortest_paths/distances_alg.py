@@ -4,7 +4,7 @@ from graphblas import dtypes
 from graphblas_algorithms.classes._values import check_fits, drop_unrequested_values
 
 from .._bfs import walk, walk_each
-from .._helpers import as_graph, check_real
+from .._helpers import as_graph, check_real, node_id
 from ..exceptions import NoPath
 from ._distance_batches import lengths_between
 from ._lengths import equal_weight, reverse, without_nan
@@ -37,7 +37,7 @@ def distance_from(G, sources, *, weighted=True, cutoff=None):
         whatever the value; only False leaves a node out.
     weighted : bool
         The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
-        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     cutoff : number, optional
         Leave out the nodes that are farther than this.
 
@@ -81,16 +81,17 @@ def distance_to(G, targets, *, weighted=True, cutoff=None):
     errors are the same.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     return _distances(reverse(as_graph(G)), targets, weighted, cutoff, "distance_to")
 
 
 def _distances(G, sources, weighted, cutoff, name):
+    ids = G.list_to_ids(sources)
     if weighted:
         check_real(G._A, "The edge weights")
-        return _bellman_ford_path_length(G, sources, cutoff=cutoff, name=name)
-    level, _ = walk(G, G.list_to_ids(sources), max_level=_whole(cutoff))
+        return _bellman_ford_path_length(G, ids, cutoff=cutoff, name=name)
+    level, _ = walk(G, ids, max_level=_whole(cutoff))
     level.name = name
     return level
 
@@ -116,7 +117,7 @@ def distances(G, sources=None, targets=None, *, weighted=True, cutoff=None, dtyp
         large graph.
     weighted : bool
         The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
-        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     cutoff : number, optional
         Leave out the lengths greater than this. Without it, a connected graph fills the matrix:
         `n**2` lengths if neither `sources` nor `targets` is given.
@@ -163,7 +164,7 @@ def distances(G, sources=None, targets=None, *, weighted=True, cutoff=None, dtyp
         G = G if weighted else drop_unrequested_values(G, None)
         rv = lengths_between(G, sources, targets, cutoff=cutoff, dtype=add_in)
     elif weighted:
-        rv = bellman_ford_path_lengths(G, sources, dtype=add_in, cutoff=cutoff)
+        rv = bellman_ford_path_lengths(G, G.list_to_ids(sources), dtype=add_in, cutoff=cutoff)
     else:
         dtype = dtypes.INT64 if dtype is None else dtype
         rv, _ = walk_each(G, G.list_to_ids(sources), max_level=_whole(cutoff), dtype=dtype)
@@ -180,19 +181,19 @@ def shortest_path_length(G, source, target, *, weighted=True):
     Without a path it raises NoPath. The other errors are as for `distance_from`.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G)
     if not weighted:
         return len(bidirectional_shortest_path(G, source, target)) - 1
     check_real(G._A, "The edge weights")
     G = without_nan(G)
+    src_id, dst_id = node_id(G, source), node_id(G, target, "target", "in")
     if equal_weight(G) is None:
-        found = _search_by_node(G, [G._key_to_id[source]], target)
+        found = _search_by_node(G, [src_id], target)
         if found is not None:
             return found[0]
-    lengths = _bellman_ford_path_length(G, [source], target, name="lengths")
-    length = lengths.get(G._key_to_id[target])
+    length = _bellman_ford_path_length(G, [src_id], dst_id, name="lengths").get(dst_id)
     if length is None:
         raise NoPath(f"Target {target} cannot be reached from given sources")
     return length
@@ -204,7 +205,7 @@ def shortest_path(G, source, target, *, weighted=True, heuristic=None):
     Without a path it raises NoPath. The other errors are as for `distance_from`.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
 
     `heuristic(node, target)`, if given, estimates how long the path from a node to `target` is, and
     nodes that seem nearer to it are searched first (A*). That can save time in a large graph if the
@@ -228,5 +229,6 @@ def shortest_path(G, source, target, *, weighted=True, heuristic=None):
     elif heuristic is not None:
         G = drop_unrequested_values(G, None)
     if heuristic is not None or (weighted and equal_weight(G) is None):
+        node_id(G, source)  # raises if it is not a node
         return length_and_path(G, [source], target, heuristic=heuristic)[1]
     return bidirectional_shortest_path(G, source, target)

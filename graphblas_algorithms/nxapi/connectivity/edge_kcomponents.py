@@ -1,14 +1,12 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.components._labels import node_sets, weak_component_labels
-from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_graph, to_undirected_graph
 
-from .._utils import can_run, not_implemented_for
+from .._utils import can_run
 
 __all__ = ["bridge_components", "k_edge_components", "k_edge_subgraphs"]
 
 
-@not_implemented_for("directed")
 def bridge_components(G):
     G = to_undirected_graph(G)
     bridges = algorithms.bridges(G)
@@ -26,8 +24,6 @@ def _small_k(bound):
 def k_edge_components(G, k):
     if k < 1:
         raise ValueError("k cannot be less than 1")
-    if (reason := _small_k({"G": G, "k": k})) is not None:
-        raise NotImplementedError(reason)
     G = to_graph(G)
     if G.is_directed():
         return algorithms.strongly_connected_components(G)

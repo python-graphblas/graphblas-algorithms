@@ -10,6 +10,7 @@ over a wrapper's arguments to read.
 
 import inspect
 import math
+import random
 import warnings
 
 import networkx as nx
@@ -108,6 +109,8 @@ def _answer(name, kind, args, kwargs, *, primed):
     if primed:
         for graph in G if isinstance(G, list) else [G]:
             nx.adjacency_matrix(graph, backend="graphblas")  # caches a weighted conversion
+    if "seed" in inspect.signature(_registered(name).orig_func).parameters:
+        kwargs = kwargs | {"seed": random.Random(0)}
     try:
         return _comparable(_registered(name)(G, *built, backend="graphblas", **kwargs))
     except Exception as exc:
@@ -137,7 +140,7 @@ def test_square_clustering_is_not_computed_from_the_weights():
     G.add_edge(2, 3, weight=1)
     expected = nx.square_clustering(G)
     nx.adjacency_matrix(G, backend="graphblas")
-    got = dict(nx.square_clustering(G, backend="graphblas"))
+    got = nx.square_clustering(G, backend="graphblas")
     assert all(0 <= value <= 1 for value in got.values()), got
     assert got == approx(expected)
 
@@ -240,7 +243,7 @@ def test_reverse_keeps_the_data_after_a_conversion_that_carried_none():
 
 
 def _helper_calls():
-    """Every `nxapi` function: the conversion helpers it calls, and which pass `PRESERVE`.
+    """Every `nxapi` function: the helpers it converts with, and which pass `PRESERVE`.
 
     Read from the source, since a runtime probe would have to guess each wrapper's arguments.
     A local bound to the sentinel counts as the sentinel.
@@ -251,6 +254,7 @@ def _helper_calls():
     import graphblas_algorithms.nxapi as nxapi_pkg
 
     helpers = {"convert_only", "to_graph", "to_undirected_graph", "to_directed_graph"}
+    helpers |= {func.__name__ for func in dispatcher_functions().values()}  # which convert, too
     calls, preserving = {}, set()
     for path in sorted(pathlib.Path(nxapi_pkg.__file__).parent.rglob("*.py")):
         if "tests" in path.parts:
@@ -370,7 +374,7 @@ def _valued_nx_graph():
 def test_a_matrix_holds_the_weight_attribute(weight):
     expected = nx.pagerank(_valued_nx_graph(), weight=weight)
     got = nxapi_pagerank(DiGraph(_valued_matrix()), weight=weight)
-    assert dict(got) == pytest.approx(expected)
+    assert got == pytest.approx(expected)
 
 
 @pytest.mark.parametrize("weight", [None, "weight", "cost"])
@@ -378,16 +382,16 @@ def test_a_matrix_may_hold_another_attribute_or_only_structure(weight):
     G = nx.DiGraph()
     G.add_weighted_edges_from(_VALUED_EDGES, weight="cost")
     got = nx.pagerank(DiGraph(_valued_matrix(), weight="cost"), weight=weight)
-    assert dict(got) == pytest.approx(nx.pagerank(G, weight=weight))
+    assert got == pytest.approx(nx.pagerank(G, weight=weight))
     got = nx.pagerank(DiGraph(_valued_matrix(), weight=None), weight=weight)
-    assert dict(got) == pytest.approx(nx.pagerank(G, weight=None))
+    assert got == pytest.approx(nx.pagerank(G, weight=None))
 
 
 def test_bool_weights_count_as_zero_and_one():
     G = nx.Graph([(0, 1, {"weight": True}), (1, 2, {"weight": True}), (0, 2, {"weight": False})])
     A = Matrix.from_coo([0, 1, 1, 2, 0, 2], [1, 0, 2, 1, 2, 0], [True] * 4 + [False] * 2)
     for H in (Graph.from_networkx(G, weight="weight"), Graph(A, weight="weight")):
-        assert dict(nx.pagerank(H)) == pytest.approx(nx.pagerank(G))
+        assert nx.pagerank(H) == pytest.approx(nx.pagerank(G))
         assert nx.volume(H, [0, 1], "weight") == nx.volume(G, [0, 1], "weight") == 3
         assert drop_unrequested_values(H, "weight")._A[0, 2].new() == 0
         laplacian = nx.laplacian_matrix(H).toarray()
@@ -397,7 +401,7 @@ def test_bool_weights_count_as_zero_and_one():
 def test_a_bool_matrix_is_unweighted_unless_weight_names_it():
     A = Matrix.from_coo([0, 1, 1, 2, 0, 2], [1, 0, 2, 1, 2, 0], [True] * 4 + [False] * 2)
     G = Graph(A)
-    assert dict(nx.pagerank(G)) == pytest.approx(nx.pagerank(nx.complete_graph(3)))
+    assert nx.pagerank(G) == pytest.approx(nx.pagerank(nx.complete_graph(3)))
     assert all(not data for _u, _v, data in G.to_networkx().edges(data=True))
     # so it goes together with an unweighted conversion
     other = Graph.from_networkx(nx.Graph([("a", "b")]))
@@ -465,7 +469,7 @@ def test_an_unweighted_graph_with_a_self_loop_takes_the_breadth_first_path(bfs_c
     G = nx.Graph([(0, 1), (1, 2), (2, 3), (1, 1)])
     expected = nx.single_source_bellman_ford_path_length(G, 0)
     got = nx.single_source_bellman_ford_path_length(G, 0, backend="graphblas")
-    assert dict(got) == expected
+    assert got == expected
     assert bfs_calls == [0]
 
 
@@ -476,14 +480,14 @@ def test_a_warm_unweighted_call_takes_the_same_path_as_a_cold_one(bfs_calls):
     nx.adjacency_matrix(G, backend="graphblas")  # caches a weighted conversion on G
     warm = nx.single_source_bellman_ford_path_length(G, 0, weight=None, backend="graphblas")
     assert bfs_calls == [0, 0]
-    assert dict(warm) == dict(cold) == nx.single_source_bellman_ford_path_length(G, 0, weight=None)
+    assert warm == cold == nx.single_source_bellman_ford_path_length(G, 0, weight=None)
 
 
 def test_distinct_weights_do_not_take_the_breadth_first_path(bfs_calls):
     """The control: the shortcut is only for equal weights."""
     G = nx.Graph([(0, 1, {"weight": 3.0}), (1, 2, {"weight": 1.0}), (0, 2, {"weight": 1.0})])
     got = nx.single_source_bellman_ford_path_length(G, 0, backend="graphblas")
-    assert dict(got) == nx.single_source_bellman_ford_path_length(G, 0)
+    assert got == nx.single_source_bellman_ford_path_length(G, 0)
     assert bfs_calls == []
 
 

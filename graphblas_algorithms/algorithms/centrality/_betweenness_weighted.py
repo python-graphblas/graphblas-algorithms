@@ -64,8 +64,9 @@ def weighted_betweenness(G, batches, starts, ends, *, endpoints=False, edges=Fal
             result += counts.sum(axis=1)
             np.add.at(result, batch, counts.sum(axis=0))
     if edges:
-        return Matrix.from_coo(tails, heads, result, nrows=n, ncols=n)
-    return Vector.from_dense(result)
+        name = "edge_betweenness_centrality"
+        return Matrix.from_coo(tails, heads, result, nrows=n, ncols=n, name=name)
+    return Vector.from_dense(result, name="betweenness_centrality")
 
 
 def _shortest_path_edges(G, batches, tails, heads, weights):
@@ -77,7 +78,7 @@ def _shortest_path_edges(G, batches, tails, heads, weights):
     same order.
     """
     for batch in batches:
-        D = bellman_ford_path_lengths(G, G.list_to_keys(batch.tolist()))
+        D = bellman_ford_path_lengths(G, batch)
         none = np.inf if D.dtype.np_type.kind == "f" else np.iinfo(np.int64).max
         lengths = np.ascontiguousarray(D.to_dense(fill_value=none).T)
         todo = [(batch, lengths)]

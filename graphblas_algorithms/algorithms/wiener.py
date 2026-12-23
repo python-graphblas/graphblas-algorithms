@@ -19,10 +19,12 @@ def wiener_index(G, *, weighted=True):
     Infinite unless every node reaches every node. A directed graph's integer lengths have an
     integer sum, and OverflowError is raised rather than let it wrap at 2**63.
 
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
+
     This is for small graphs, as it searches from every node.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     if not every_pair_has_a_length(G):
@@ -49,7 +51,7 @@ def hyper_wiener_index(G, *, weighted=True):
     This is for small graphs, as it searches from every node.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_undirected_graph(G, weighted=weighted)
     if not every_pair_has_a_length(G):
@@ -69,7 +71,7 @@ def schultz_index(G, *, weighted=True):
     This is for small graphs, as it searches from every node.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_undirected_graph(G, weighted=weighted)
     if not every_pair_has_a_length(G):
@@ -87,7 +89,7 @@ def gutman_index(G, *, weighted=True):
     This is for small graphs, as it searches from every node.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_undirected_graph(G, weighted=weighted)
     if not every_pair_has_a_length(G):

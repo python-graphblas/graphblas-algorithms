@@ -4,6 +4,7 @@ import graphblas_algorithms as ga
 
 from ._adjacency import Adjacency
 from ._networkx import convert_networkx, import_networkx
+from ._properties import check_real
 from ._values import drop_unrequested_values
 from .graph import Graph, _from_networkx, _set_by_a_view
 
@@ -20,21 +21,27 @@ def to_graph(G, weight=None, dtype=None, node_attrs=()):
         cls = DiGraph if G.is_directed() else Graph
         return convert_networkx(cls, G, weight, dtype, node_attrs)
     G = drop_unrequested_values(G, weight)
-    if (
-        dtype is not None
-        and G._A.dtype.np_type.kind == "c"
-        and dtypes.lookup_dtype(dtype).np_type.kind in "iuf"
-    ):
-        # GraphBLAS would drop the imaginary parts without a word
-        raise TypeError("The edge weights must be real numbers, not complex")
+    if dtype is not None and dtypes.lookup_dtype(dtype).np_type.kind in "iuf":
+        check_real(G._A, "The edge weights")
     return G
 
 
-def to_directed_graph(G, weight=None, dtype=None):
-    """`to_graph` for a directed graph."""
-    G = to_graph(G, weight, dtype)
+def to_directed_graph(G, weight=None):
+    """`to_graph` for a function that has no meaning on undirected graphs."""
+    G = to_graph(G, weight)
     if not G.is_directed():
-        raise TypeError("Expected a directed graph")
+        raise NotImplementedError("Expected a directed graph")
+    return G
+
+
+def to_undirected_graph(G, weight=None, node_attrs=()):
+    """`to_graph` for a function that has no meaning on directed graphs.
+
+    For a graph of its own, NetworkX gives the answer itself after a NotImplementedError.
+    """
+    G = to_graph(G, weight, node_attrs=node_attrs)
+    if G.is_directed():
+        raise NotImplementedError("Expected an undirected graph")
     return G
 
 
@@ -86,9 +93,10 @@ class DiGraph(Graph):
         """A new undirected graph of the same edges, or of those in both directions (`reciprocal`).
 
         `dup_op` combines the weights of two nodes with an edge in each direction, as in
-        `from_edges`: `graphblas.binary.plus` adds them, as for amounts sent both ways. By default,
-        as in NetworkX, the edge out of the later node wins, and the other weight is lost. A
-        self-loop is one edge and keeps its weight, and a graph without weights stays one.
+        `from_edges`: `graphblas.binary.min` keeps the smaller, as for lengths, and
+        `graphblas.binary.plus` adds them, as for amounts sent both ways. By default, as in
+        NetworkX, the edge out of the later node wins, and the other weight is lost. A self-loop is
+        one edge and keeps its weight, and a graph without weights stays one.
 
         NetworkX's view keeps both weights, so with `as_view=True` it is an error if they differ and
         there is no `dup_op`. Otherwise that gives a new graph too.
@@ -121,8 +129,7 @@ class DiGraph(Graph):
         return self._copied(binary.any(B | B.T).new(name=name), Graph)  # the other half too
 
     def reverse(self, copy=True):
-        # `__init__` refuses a TransposedMatrix, so `copy=False` gets a copy too; a backend
-        # graph has no way to mutate its edges, so a caller cannot tell the two apart.
+        # `copy=False` gives a new graph too, as `as_view=True` does for `to_directed`
         return self._copied(self._A.T.new(), type(self))
 
 

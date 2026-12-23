@@ -1,3 +1,4 @@
+import functools
 import math
 
 import networkx as nx
@@ -37,14 +38,21 @@ def can_count_bits(request, monkeypatch):
     monkeypatch.setattr(_hop_counts, "_CAN_COUNT_BITS", request.param)
 
 
+@functools.cache
+def _in_networkx(name):
+    return nx.closeness_vitality(GRAPHS[name], weight=_weight(name))
+
+
+def _weight(name):
+    return "weight" if "weights" in name else None
+
+
 @pytest.mark.parametrize("name", GRAPHS)
 def test_matches_networkx(name, can_count_bits):
-    G = GRAPHS[name]
-    weight = "weight" if "weights" in name else None
-    expected = nx.closeness_vitality(G, weight=weight)
+    G, weight, expected = GRAPHS[name], _weight(name), _in_networkx(name)
     got = nx.closeness_vitality(G, weight=weight, backend="graphblas")
     assert list(got) == list(expected)
-    assert dict(got) == pytest.approx(expected, rel=1e-9, nan_ok=True)
+    assert got == pytest.approx(expected, rel=1e-9, nan_ok=True)
     for v in [*list(G)[:3], "absent"]:
         kwargs = {"node": v, "weight": weight, "wiener_index": 100}
         one = nx.closeness_vitality(G, **kwargs, backend="graphblas")
@@ -77,6 +85,12 @@ def test_fewer_than_two_nodes(n, wiener_index):
     with pytest.raises(nx.NetworkXPointlessConcept) as ours:
         nx.closeness_vitality(G, wiener_index=wiener_index, backend="graphblas")
     assert str(ours.value) == str(theirs.value)
+
+
+@pytest.mark.parametrize("n", [0, 1, 3])
+def test_no_nodes_to_remove(n):
+    result = ga.closeness_vitality(ga.Graph.from_networkx(nx.path_graph(n)), [], wiener_index=3)
+    assert (result.size, result.nvals) == (n, 0)
 
 
 def test_a_cut_node_gets_minus_infinity():

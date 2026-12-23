@@ -47,7 +47,7 @@ def plain(result, typed=True):
     if isinstance(result, np.ndarray):
         return result.tolist()
     if hasattr(result, "items"):
-        return {k: plain(v, typed) for k, v in dict(result).items()}
+        return {k: plain(v, typed) for k, v in result.items()}
     if isinstance(result, list):
         return result
     return (result, type(result)) if typed else result
@@ -297,7 +297,7 @@ def test_sums_just_below_the_bound_are_networkx_s(name, graph):
 @pytest.mark.parametrize("graph", sorted(AT_SUMS))
 def test_sums_at_the_bound_raise(name, graph):
     """Every absolute value counts, so a negative weight cannot cancel a positive one."""
-    with pytest.raises(OverflowError, match="could make a sum of them reach 2\\*\\*63"):
+    with pytest.raises(OverflowError, match=r"reach 2\*\*63, .*Convert the weights to float\.$"):
         sum_of(name, AT_SUMS[graph](), backend="graphblas")
     with graphblas_first():  # left to NetworkX, as so few nodes are given
         assert sum_of(name, AT_SUMS[graph]()) == sum_of(name, AT_SUMS[graph](), backend="networkx")
@@ -461,3 +461,10 @@ def test_eccentricities_of_smaller_integer_types_are_added_in_64_bits(name, dtyp
     assert eccentricity_call(name, from_matrix(G, kind)) == eccentricity_call(
         name, G, backend="networkx"
     )
+
+
+def test_a_heavy_self_loop_counts_in_a_sum_and_not_in_a_length():
+    G = DiGraph.from_coo([0, 1, 0, 1], [0, 1, 1, 2], [2**62, 2**62, 1, 1])
+    assert ga.distance_from(G, [0]).to_dense().tolist() == [0, 1, 2]
+    with pytest.raises(OverflowError, match="a sum of them reach 2\\*\\*63"):
+        ga.contract(G, G.dict_to_vector(dict.fromkeys(G, 0)))

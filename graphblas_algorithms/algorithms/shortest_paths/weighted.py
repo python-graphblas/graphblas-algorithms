@@ -8,7 +8,7 @@ from graphblas import Matrix, Vector, binary, dtypes, monoid, replace, select, u
 from graphblas.semiring import min_plus
 
 from .._bfs import walk, walk_each
-from .._helpers import as_graph
+from .._helpers import as_graph, node_id
 from ..components._labels import component_numbers, strong_component_labels, weak_labels
 from ..exceptions import NoPath, Unbounded
 from ._lengths import equal_weight, length_dtype, without_nan, without_nan_and_inf
@@ -189,13 +189,23 @@ def _check_two_way(G, least, lengths):
         )
 
 
-def _check_loops(G, reached):
-    """Raise Unbounded if a node in the Vector `reached` has a negative edge to itself."""
+def _check_other_cycles(G, d):
+    """Raise Unbounded for the negative cycles that no round finds, if `d` has a length to one.
+
+    They are self-loops, which the rounds leave out, and cycles with an edge of -inf.
+    """
+    if not G.get_property("has_negative_edges+"):
+        return
+    if d.ndim == 2:
+        d = d.reduce_columnwise(monoid.min).new()
     loops = select.valuelt(G.get_property("diag"), 0).new()
-    ids, _ = binary.pair(reached & loops).new().to_coo(values=False)
+    ids, _ = binary.pair(d & loops).new().to_coo(values=False)
     if ids.size:
         [node] = G.list_to_keys(ids[:1])
         raise Unbounded(f"Negative cycle detected. {node!r} has a negative edge to itself")
+    ends = _tails_of_minus_inf(G)
+    if len(ends) and select.valuelt(d[ends].new(), np.inf).new().nvals:
+        raise Unbounded("Negative cycle detected.")
 
 
 def _endless(G, ids):
@@ -204,79 +214,64 @@ def _endless(G, ids):
     return Unbounded(f"Negative cycle detected. Each time round it, the way to {node!r} is shorter")
 
 
-def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
-    """Lengths from the nearest of `sources`; with `target`, only its own is sure to be least."""
-    G = without_nan(G)
-    if cutoff is not None and not cutoff < np.inf:
-        cutoff = None  # inf, or NaN, which no length is greater than
-    src_ids = np.unique(G.list_to_ids(sources))
-    dst_id = None if target is None else G._key_to_id[target]
+def _shorten(d, cur, A, cutoff=None):
+    """A round of Bellman-Ford: go one edge on from `cur`, the lengths that the last one changed.
 
+    Those that are new or less than in `d` go there and stay in `cur`. Returns whether there are
+    any. After as many rounds as nodes there are only if a cycle is negative.
+    """
+    cur << min_plus[d.dtype](cur @ A)
+    if cutoff is not None:
+        cur << select.valuele(cur, cutoff)
+    # True where `cur` is less than `d`, or `d` has nothing
+    mask = unary.one[bool](cur).new()
+    mask(binary.second) << binary.lt(cur & d)
+    cur(mask.V, replace) << cur
+    if cur.nvals == 0:
+        return False
+    d(cur.S) << cur
+    return True
+
+
+def _bellman_ford_path_length(G, src_ids, target=None, *, dtype=None, cutoff=None, name):
+    """Lengths from the nearest of `src_ids`; with the id `target`, only its own is surely least."""
+    G = without_nan(G)
+    cutoff = _limit(cutoff)
+    src_ids = np.unique(src_ids)
+    # Self-loops make no path shorter, and `_check_other_cycles` finds the negative ones
+    A = G.get_property("offdiag")
+    dtype = length_dtype(G, A, dtype)
     if (weight := equal_weight(G)) is not None:
-        dtype = length_dtype(G, G.get_property("offdiag"))
-        d, _ = walk(G, src_ids, target=dst_id, max_level=_most_edges(cutoff, weight, len(G)))
+        d, _ = walk(G, src_ids, target=target, max_level=_most_edges(cutoff, weight, len(G)))
         d = d.dup(dtype, name=name)
         if weight != 1:
             d *= weight
         return d
-    # Use `offdiag` instead of `A`, b/c self-loops don't contribute to the result,
-    # and negative self-loops are easy negative cycles to avoid.
-    # We check if we hit a self-loop negative cycle at the end.
-    A, is_negative, has_negative_diagonal = G.get_properties(
-        "offdiag has_negative_edges- has_negative_diagonal"
-    )
     # A path may pass `cutoff` and come back under it by a negative edge: then drop at the end.
+    is_negative = G.get_property("has_negative_edges-")
     final_cutoff, cutoff = (cutoff, None) if is_negative else (None, cutoff)
-    dtype = length_dtype(G, A)
     n = A.nrows
     d = Vector.from_coo(src_ids, 0, dtype, size=n, name=name)
     cur = d.dup(name="cur")
-    mask = Vector(bool, n, name="mask")
-    one = unary.one[bool]
     least = _least_negative(G)
     # SciPy refuses a negative cutoff, with which the sources are the whole answer.
     is_small = n + A.nvals < _SMALL and (cutoff is None or cutoff >= 0) and _suits_dijkstra(G)
-    for i in range(n - 1):
+    for i in range(n):
         if least is not None:
             _check_two_way(G, least, cur)
         if is_small or (_is_long(i, cur, d) and _suits_dijkstra(G)):
             lengths = _dijkstra(_to_scipy(G), src_ids, cutoff, min_only=True)
             ids = np.flatnonzero(lengths < np.inf)
             return Vector.from_coo(ids, lengths[ids], dtype, size=n, name=name)
-        # This is a slightly modified Bellman-Ford algorithm.
-        # `cur` is the current frontier of values that improved in the previous iteration.
-        # This means that in this iteration we drop values from `cur` that are not better.
-        cur << min_plus[dtype](cur @ A)
-        if cutoff is not None:
-            cur << select.valuele(cur, cutoff)
-
-        # Mask is True where cur not in d or cur < d
-        mask << one(cur)
-        mask(binary.second) << binary.lt(cur & d)
-
-        # Drop values from `cur` that didn't improve
-        cur(mask.V, replace) << cur
-        if cur.nvals == 0:
+        if not _shorten(d, cur, A, cutoff):
             break
-        # Update `d` with values that improved
-        d(cur.S) << cur
-        if dst_id is not None and not is_negative and not has_negative_diagonal:
+        if target is not None and not G.get_property("has_negative_edges+"):
             # Limit exploration if we have a target; with negative values, NetworkX raises for
             # any negative cycle the walk reaches, so the walk goes everywhere.
-            cutoff = cur.get(dst_id, cutoff)
+            cutoff = cur.get(target, cutoff)
     else:
-        # Check for negative cycle when for loop completes without breaking
-        cur << min_plus[dtype](cur @ A)
-        if cutoff is not None:
-            cur << select.valuele(cur, cutoff)
-        shorter = select.valueeq(binary.lt(cur & d), True).new()
-        if shorter.nvals:
-            raise _endless(G, shorter.to_coo(values=False)[0])
-    if has_negative_diagonal:
-        _check_loops(G, d)  # which are not in `A`
-    ends = _tails_of_minus_inf(G)
-    if len(ends) and select.valuelt(d[ends].new(), np.inf).new().nvals:
-        raise Unbounded("Negative cycle detected.")
+        raise _endless(G, cur.to_coo(values=False)[0])
+    _check_other_cycles(G, d)
     if final_cutoff is not None:
         within = select.valuele(d, final_cutoff).new(name=name)
         within(binary.first)[src_ids] << d[src_ids]  # a source is always within
@@ -284,86 +279,51 @@ def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
     return d
 
 
-def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
-    """What `distances` returns for a weighted graph."""
-    # Same algorithms as in `_bellman_ford_path_length`, but with
-    # `Cur` as a Matrix with each row corresponding to a source node.
+def bellman_ford_path_lengths(G, ids=None, *, dtype=None, cutoff=None):
+    """The lengths from each of `ids`, by default all nodes, as `distances` returns them."""
+    # As `_bellman_ford_path_length`, with a row for each source.
     G = without_nan(G)
-    if cutoff is not None and not cutoff < np.inf:
-        cutoff = None
+    cutoff = _limit(cutoff)
+    A = G.get_property("offdiag")
+    dtype = length_dtype(G, A, dtype)
     if (weight := equal_weight(G)) is not None:
-        ids = G.list_to_ids(nodes)
-        dtype = length_dtype(G, G.get_property("offdiag"), dtype)
         D, _ = walk_each(G, ids, max_level=_most_edges(cutoff, weight, len(G)), dtype=dtype)
         if weight != 1:
             D *= weight
         return D
-    A, has_negative_diagonal = G.get_properties("offdiag has_negative_diagonal")
-    dtype = length_dtype(G, A, dtype)
     n = A.nrows
-    if nodes is None:
+    if ids is None:
         ids = np.arange(n)
-        # TODO: `D = Vector.from_scalar(0, n, dtype).diag()`
-        D = Vector(dtype, n, name="zeros")
-        D << 0
-        D = D.diag(name="distances")
-    else:
-        ids = G.list_to_ids(nodes)
-        if len(ids) == 0:
-            # Some versions of SuiteSparse:GraphBLAS reduce a matrix without rows to a full vector
-            return Matrix(dtype, 0, n, name="distances")
-        D = Matrix.from_coo(
-            np.arange(len(ids), dtype=np.uint64),
-            ids,
-            0,
-            dtype,
-            nrows=len(ids),
-            ncols=n,
-            name="distances",
-        )
+    if len(ids) == 0:
+        # Some versions of SuiteSparse:GraphBLAS reduce a matrix without rows to a full vector
+        return Matrix(dtype, 0, n, name="distances")
+    rows = np.arange(len(ids))
+    D = Matrix.from_coo(rows, ids, 0, dtype, nrows=len(ids), ncols=n, name="distances")
     Cur = D.dup(name="Cur")
-    Mask = Matrix(bool, D.nrows, D.ncols, name="Mask")
-    one = unary.one[bool]
+    is_negative = G.get_property("has_negative_edges-")
+    final_cutoff, cutoff = (cutoff, None) if is_negative else (None, cutoff)
     # A walk back to its source that improves on 0 is a negative cycle. Looking there finds a
     # cycle through a source in as many steps as it has edges, instead of n.
-    Sources = one(D).new(name="Sources") if G.get_property("has_negative_edges-") else None
+    Sources = D.dup(name="Sources") if is_negative else None
     # Dijkstra adds the weights in FP64, so its sums are the same to the last bit except in FP32.
     is_exact = D.dtype != "FP32"
     least = _least_negative(G)
-    for i in range(n - 1):
+    for i in range(n):
         if least is not None:
             _check_two_way(G, least, Cur.reduce_columnwise(monoid.min).new())
         if _is_long(i, Cur, D) and is_exact and _suits_dijkstra(G):
-            D = _dijkstra_each(G, ids, cutoff, dtype, D.name)
-            break
-        Cur << min_plus[dtype](Cur @ A)
-        if cutoff is not None and Sources is None:
-            Cur << select.valuele(Cur, cutoff)
-        Mask << one(Cur)
-        Mask(binary.second) << binary.lt(Cur & D)
-        Cur(Mask.V, replace) << Cur
-        if Cur.nvals == 0:
+            return _dijkstra_each(G, ids, cutoff, dtype, D.name)
+        if not _shorten(D, Cur, A, cutoff):
             break
         if Sources is not None:
             shorter = binary.pair(Cur & Sources).new()
             if shorter.nvals:
                 raise _endless(G, shorter.to_coo(values=False)[1])
-        D(Cur.S) << Cur
     else:
-        Cur << min_plus[dtype](Cur @ A)
-        if cutoff is not None and Sources is None:
-            Cur << select.valuele(Cur, cutoff)
-        shorter = select.valueeq(binary.lt(Cur & D), True).new()
-        if shorter.nvals:
-            raise _endless(G, shorter.to_coo(values=False)[1])
-    if has_negative_diagonal:
-        _check_loops(G, D.reduce_columnwise(monoid.any).new())
-    ends = _tails_of_minus_inf(G)
-    if len(ends) and select.valuelt(D[:, ends].new(), np.inf).new().nvals:
-        raise Unbounded("Negative cycle detected.")
-    if cutoff is not None and Sources is not None:
-        # As in `_bellman_ford_path_length`, not before the end with a negative edge
-        Within = select.valuele(D, cutoff).new(name=D.name)
+        raise _endless(G, Cur.to_coo(values=False)[1])
+    _check_other_cycles(G, D)
+    if final_cutoff is not None:
+        Within = select.valuele(D, final_cutoff).new(name=D.name)
         Within(Sources.S, binary.first) << D
         D = Within
     return D
@@ -375,7 +335,7 @@ def lengths_and_paths(G, sources, *, weighted=True, cutoff=None):
     They are for each node that a path no longer than `cutoff` reaches, and for the sources.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     G = without_nan(G)
@@ -393,7 +353,7 @@ def all_pairs_lengths_and_paths(G, *, weighted=True, cutoff=None):
     This is for small graphs. For some nodes of a large one, call `lengths_and_paths` for each.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     G = without_nan(G)
@@ -417,7 +377,8 @@ def all_pairs_lengths_and_paths(G, *, weighted=True, cutoff=None):
             if heights is not None:
                 lengths += heights[nodes] - heights[nodes[i]]
             ids, paths = _paths_from(some_names, i, lengths, parents, cutoff)
-            yield keys[row], (Vector.from_coo(nodes[ids], lengths[ids], size=n), paths)
+            lengths = Vector.from_coo(nodes[ids], lengths[ids], size=n, name="lengths")
+            yield keys[row], (lengths, paths)
 
 
 def _without_negative_weights(G):
@@ -430,7 +391,7 @@ def _without_negative_weights(G):
     `H` is `G` if the sums could round off more than 1e-8 or so of some weight: with an edge of
     -1e12, one of 1e-3 is lost, also on the paths that do not take the first.
     """
-    heights = _bellman_ford_path_length(G, list(G), name="heights").to_dense()
+    heights = _bellman_ford_path_length(G, np.arange(len(G)), name="heights").to_dense()
     tails, heads, weights = G.get_property("offdiag").to_coo()
     if heights.dtype.kind == "f":
         least = np.abs(weights[weights != 0]).min()
@@ -449,7 +410,7 @@ def length_and_path(G, sources, target, *, cutoff=None, heuristic=None):
     G = as_graph(G)
     G = without_nan(G)
     src_ids = np.unique(G.list_to_ids(sources))
-    dst_id = G._key_to_id[target]
+    dst_id = node_id(G, target, "target", "in")
     # With equal weights `_search` walks breadth first and stops at the target, which is fast too
     if heuristic is not None or equal_weight(G) is None:
         found = _search_by_node(G, src_ids.tolist(), target, cutoff, heuristic)
@@ -470,7 +431,7 @@ def predecessor_and_length(G, source, *, weighted=True, cutoff=None):
     edges of weight 0 they can go round in a cycle. `cutoff` is the greatest length to give.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     G = without_nan(G)
@@ -478,7 +439,7 @@ def predecessor_and_length(G, source, *, weighted=True, cutoff=None):
         most = _most_edges(_limit(cutoff), weight, len(G))
         preds, levels = predecessor(G, source, cutoff=most)
         return preds, {node: level * weight for node, level in levels.items()}
-    src_id = G._key_to_id[source]
+    src_id = node_id(G, source)
     lengths, parents = _search(G, np.array([src_id]), cutoff)
     reached = parents >= 0
     if cutoff is not None:
@@ -513,7 +474,7 @@ def _search(G, src_ids, cutoff=None, *, target=None):
         return _from_dijkstra(lengths, parents, src_ids, dtype)
     if G.get_property("has_negative_edges-"):
         cutoff = None
-    d = _bellman_ford_path_length(G, G.list_to_keys(src_ids), cutoff=cutoff, name="lengths")
+    d = _bellman_ford_path_length(G, src_ids, cutoff=cutoff, name="lengths")
     ids, values = d.to_coo()
     lengths = np.zeros(len(G), dtype)
     lengths[ids] = values
@@ -623,23 +584,8 @@ def negative_edge_cycle(G):
             return True
         return negative_edge_cycle(G._of(select.valuegt(A, -np.inf).new(), G._weight))
     dtype = length_dtype(G, A)
-    n = A.nrows
     # Begin from every node that has edges
-    d = Vector(dtype, n, name="negative_edge_cycle")
+    d = Vector(dtype, len(G))
     d(degrees.S) << 0
-    cur = d.dup(name="cur")
-    mask = Vector(bool, n, name="mask")
-    one = unary.one[bool]
-    for _i in range(n - 1):
-        cur << min_plus[dtype](cur @ A)
-        mask << one(cur)
-        mask(binary.second) << binary.lt(cur & d)
-        cur(mask.V, replace) << cur
-        if cur.nvals == 0:
-            return False
-        d(cur.S) << cur
-    cur << min_plus[dtype](cur @ A)
-    mask << binary.lt(cur & d)
-    if mask.reduce(monoid.lor):
-        return True
-    return False
+    cur = d.dup()
+    return all(_shorten(d, cur, A) for _ in range(len(G)))

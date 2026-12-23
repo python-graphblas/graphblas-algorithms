@@ -15,6 +15,8 @@ def is_tree(G):
 
     The direction of edges is ignored, but edges both ways between two nodes make a cycle. A
     self-loop is one too. Raises PointlessConcept if the graph has no nodes.
+
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     n = len(G)
@@ -27,6 +29,8 @@ def is_forest(G):
     """Whether the graph has no cycle, so that each of its components is a tree.
 
     What counts as a cycle is as for `is_tree`. Raises PointlessConcept if the graph has no nodes.
+
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     n = len(G)

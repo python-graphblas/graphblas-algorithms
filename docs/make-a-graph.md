@@ -53,7 +53,7 @@ Without NetworkX, `from_edges` takes the columns, or lists or arrays of names:
 
 ```pycon
 >>> import graphblas_algorithms as ga
->>> M = ga.Graph.from_edges(trips["source"], trips["target"], trips["miles"])
+>>> M = ga.Graph.from_edges(trips["source"], trips["target"], trips["miles"], weight="miles")
 >>> ga.shortest_path(M, "ann", "cat")
 ['ann', 'bob', 'cat']
 ```
@@ -110,8 +110,8 @@ DiGraph with 4 nodes and 4 edges
 ```
 
 `ga.Graph(A)` refuses a matrix that is not symmetric. If yours lists each edge once, `ga.DiGraph(A).to_undirected()`
-makes an undirected graph of it. If it has edges in both directions, that keeps one of the two weights, and
-[`dup_op=gb.binary.plus`](change.md#both-directions-as-one-edge) adds them.
+makes an undirected graph of it. If it has edges in both directions,
+[say what to do with the two weights](change.md#both-directions-as-one-edge).
 
 ## From an `nx.Graph`
 
@@ -139,15 +139,18 @@ each edge counts 1. So it does if you say `weight=None`, as in `ga.DiGraph(A, we
 for `from_dense`, holds bools. Those only say which edges exist.
 
 To NetworkX they are the edge attribute `"weight"`, which many of its functions read by default. Pass `weight=None` to
-a function to ignore them. If your values are something else, name them, as `edge_attr="miles"` does above, or
-`ga.DiGraph(A, weight="miles")`. A function then uses them only when you ask for `weight="miles"`.
+a function to ignore them. If your values are something else, name them, with `edge_attr="miles"` or `weight="miles"` as
+above, or `ga.DiGraph(A, weight="miles")`. NetworkX's functions then use them only when you ask for `weight="miles"`. If you
+ask for a name that the graph does not have, they count edges, without an error.
 
 ## What to look for
 
 Real data makes a wrong graph in a few ways, most of them without an error:
 
 - **Repeated edges.** NetworkX's functions keep the last row. `from_edges` and `from_coo` raise an error if the values
-  differ, unless you say what to do with them, such as `dup_op=gb.binary.plus`.
+  differ, unless you say what to do. `dup_op=gb.binary.min` keeps the smallest, as for lengths and times, and
+  `gb.binary.plus` adds them up, as for amounts. With `values=1` as well, that counts the rows, such as payments. For
+  ratings, keep the last with `df.drop_duplicates(["source", "target"], keep="last")`, or the stars are added up.
 - **Missing weights.** An edge whose weight is NaN is still an edge. Paths
   [avoid it](differences.md#nan-and-infinite-weights), but PageRank fails and sums are NaN. If pandas shows it as
   `<NA>` or `None`, it is an error that names the row, and so is a missing name. With NetworkX's functions, the row is

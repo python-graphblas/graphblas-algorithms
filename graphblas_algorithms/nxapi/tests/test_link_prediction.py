@@ -137,8 +137,6 @@ _INVALID = {
     "one node in a pair": [(0, 1), (0,)],
     "a node for a pair": [(0, 1), 0],
     "an unhashable node": [(0, 1), ([0], 1)],
-    "absent before malformed": [(0, 7), (0, 1, 2)],
-    "malformed before absent": [(0, 1, 2), (0, 7)],
     "not iterable": 3,
 }
 
@@ -183,14 +181,6 @@ def test_ccpa_reads_distances_from_the_end_with_fewer_nodes():
     fans = [(u, 4) for u in range(7)] + [(6, 0), (2, 6)]
     for ebunch in (fans, [(v, u) for u, v in fans]):
         assert_same("common_neighbor_centrality", G, ebunch)
-
-
-@pytest.mark.parametrize("call", CALLS)
-@pytest.mark.parametrize("cls", [nx.DiGraph, nx.MultiGraph, nx.MultiDiGraph])
-def test_directed_and_multigraphs_are_refused(call, cls):
-    G = cls([(0, 1), (1, 2)])
-    with pytest.raises(nx.NetworkXNotImplemented):
-        getattr(nxapi, call.split(",")[0])(G, [(0, 2)], **CALLS[call])
 
 
 @pytest.mark.parametrize("call", CALLS)

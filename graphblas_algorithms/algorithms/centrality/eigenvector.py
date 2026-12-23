@@ -1,13 +1,13 @@
 from graphblas import Vector, binary
 
 from .._helpers import as_graph, check_argument, check_real
-from .._iteration import failure, is_answer, is_zero, length, normalize, step_change
+from .._iteration import failure, for_products, is_answer, is_zero, length, normalize, step_change
 from ..exceptions import GraphBlasAlgorithmException
 
 __all__ = ["eigenvector_centrality"]
 
 
-def eigenvector_centrality(G, *, max_iter=1000, tol=1e-6, nstart=None):
+def eigenvector_centrality(G, *, weighted=True, max_iter=1000, tol=1e-6, nstart=None):
     """How central each node is, if edges from central nodes are what makes a node central.
 
     Each value is proportional to the sum of the values at the start of the node's incoming edges,
@@ -19,6 +19,8 @@ def eigenvector_centrality(G, *, max_iter=1000, tol=1e-6, nstart=None):
     ----------
     G : Graph, DiGraph or Matrix
         A Matrix is read as a directed graph, `G[i, j]` the weight of the edge i -> j.
+    weighted : bool
+        `weighted=False` leaves out the weights, so each edge counts as 1.
     max_iter : int
     tol : float or None
         Stop when the absolute changes of all nodes in a step add up to less than this share of the
@@ -51,7 +53,7 @@ def eigenvector_centrality(G, *, max_iter=1000, tol=1e-6, nstart=None):
     >>> {name: round(value, 2) for name, value in centrality.items()}
     {'ann': 0.48, 'bob': 0.48, 'cat': 0.6, 'dan': 0.36, 'eve': 0.2, 'fay': 0.09}
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     check_real(G._A, "The edge weights")
     N = len(G)
     x = Vector(float, N, name="eigenvector_centrality")
@@ -72,7 +74,7 @@ def eigenvector_centrality(G, *, max_iter=1000, tol=1e-6, nstart=None):
 
     # Power iteration
     # `AT @ xprev` is many times faster than `xprev @ A`; see `pagerank`
-    AT = G.get_property("AT")
+    AT = for_products(G.get_property("AT"))
     xprev = Vector(float, N, name="x_prev")
     # A share of the values stays where it is, or they would never settle in a bipartite graph.
     # The product's length nears the greatest eigenvalue, and a share of that size cancels the

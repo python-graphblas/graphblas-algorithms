@@ -21,10 +21,9 @@ def efficiency(G, u, v):
     """
     G = as_graph(G)
     try:
-        eff = 1 / (len(bidirectional_shortest_path(G, u, v)) - 1)
+        return 1 / (len(bidirectional_shortest_path(G, u, v)) - 1)
     except NoPath:
-        eff = 0
-    return eff
+        return 0
 
 
 def global_efficiency(G, *, weighted=True):
@@ -36,7 +35,7 @@ def global_efficiency(G, *, weighted=True):
     This is for small graphs, as it searches from every node.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     n = len(G)
@@ -56,7 +55,7 @@ def local_efficiency(G):
     n = len(G)
     A = G.get_property("A")
     owners, starts, _ = A.to_coo(values=False)
-    sizes = unary.one[int](A).reduce_rowwise(monoid.plus).new().to_dense(fill_value=0)
+    sizes = G.get_property("degrees+").to_dense(fill_value=0)
     totals = np.zeros(n)
     # A walk from each neighbor of each node; its mask holds that node's neighbors.
     for lo, hi in split_by_cost(sizes[owners], _PAIRS_PER_CHUNK):

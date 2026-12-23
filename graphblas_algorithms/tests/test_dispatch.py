@@ -109,6 +109,11 @@ def test_a_non_graph_first_argument_is_declined_and_refused():
         Dispatcher.convert_from_nx(nodes)
 
 
+def test_a_call_that_reads_two_attributes_is_refused():
+    with pytest.raises(NotImplementedError, match="Multiple edge attributes"):
+        Dispatcher.convert_from_nx(nx.path_graph(3), edge_attrs={"cost": 1, "time": 1})
+
+
 def test_planar_embedding_converts_the_way_it_answers_is_directed():
     """Believe the graph, not the class it inherits from.
 
@@ -282,7 +287,7 @@ def test_networkx_answers_a_declined_weight_on_the_automatic_path(value, backend
     katz = _registered_algorithms["katz_centrality"]
     expected = katz(G, alpha=0.1, weight=value, backend="networkx")
     with backend_priority("algos"):
-        got = dict(katz(G, alpha=0.1, weight=value))
+        got = katz(G, alpha=0.1, weight=value)
     assert got == pytest.approx(expected)
 
 
@@ -310,14 +315,6 @@ def test_closeness_from_given_lengths_converts_only_a_directed_graph():
     assert isinstance(Dispatcher.should_run("closeness_centrality", (G,), {"sp": sp}), str)
     assert Dispatcher.should_run("closeness_centrality", (G,), {}) is True
     assert Dispatcher.should_run("closeness_centrality", (nx.DiGraph(G),), {"sp": sp}) is True
-
-
-def test_reciprocity_declines_nodes_of_an_undirected_graph():
-    G = nx.path_graph(3)
-    assert Dispatcher.can_run("reciprocity", (G,), {}) is True
-    assert isinstance(Dispatcher.can_run("reciprocity", (G, 0), {}), str)
-    directed = nx.path_graph(3, create_using=nx.DiGraph)
-    assert Dispatcher.can_run("reciprocity", (directed, 0), {}) is True
 
 
 def test_bethe_hessian_matrix_declines_a_weighted_graph():
@@ -417,7 +414,9 @@ KEEPS_NO_DATA = {
 }
 # These keep the data of the nodes only; test_bipartite.py has their tests
 PROJECTIONS = {name for name in GRAPH_RETURNING if name.endswith("projected_graph")}
-KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA - PROJECTIONS)
+# Not the same graph as NetworkX's, which searches forever in some of the graphs here
+RANDOM = {"random_reference"}
+KEEPS_ITS_DATA = sorted(set(GRAPH_RETURNING) - KEEPS_NO_DATA - PROJECTIONS - RANDOM)
 
 
 def _first_graph(args):

@@ -9,11 +9,12 @@ __all__ = ["edge_boundary", "node_boundary"]
 def edge_boundary(G, S, T=None, *, weighted=False):
     """The edges between two sets of nodes, each with its end in `S` as its row.
 
-    A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
-    set. Group `k` of a Vector `labels` is `(labels == k).new()`; `labels` itself is every node.
-    `T` is by default every node not in `S`. An undirected edge appears once, even with both
-    ends in both sets. Only the edges out of `S` appear for a directed graph; as in NetworkX, those
-    out of a node in both sets may end in either.
+    A Matrix with 1 at each such edge or, with `weighted`, its weight. A set is a Vector with an
+    entry for each of its nodes; in a BOOL Vector, False means not in the set. Group `k` of a Vector
+    `labels` is `(labels == k).new()`; `labels` itself is every node. `T` is by default every node
+    not in `S`. An undirected edge appears once, even with both ends in both sets. Only the edges
+    out of `S` appear for a directed graph; as in NetworkX, those out of a node in both sets may end
+    in either.
     """
     G = as_graph(G)
     S, T = as_set(G, S), as_set(G, T, "T")
@@ -39,7 +40,8 @@ def node_boundary(G, S, *, mask=None):
     """The nodes outside a set that an edge from the set leads to.
 
     A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
-    set. The result is one too. `mask`, such as `v.S`, says which nodes to look at; by default all.
+    set. The result is one too: only which nodes have an entry matters. `mask`, such as `v.S`, says
+    which nodes to answer for; by default all.
     """
     G = as_graph(G)
     S = as_set(G, S)
@@ -47,5 +49,4 @@ def node_boundary(G, S, *, mask=None):
         mask = ~S.S
     else:
         mask = mask & (~S.S)
-    bdy = any_pair(S @ G._A).new(mask=mask, name="boundary", **axb_options(mask))
-    return bdy
+    return any_pair(S @ G._A).new(mask=mask, name="boundary", **axb_options(mask))

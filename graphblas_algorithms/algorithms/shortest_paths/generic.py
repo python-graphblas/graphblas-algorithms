@@ -1,11 +1,11 @@
 from graphblas import monoid
 
-from .._helpers import as_graph
+from .._helpers import as_graph, node_id
 from ..exceptions import NoPath, PointlessConcept
 from ._distance_batches import distance_batches
 from ._hop_counts import total_hops
 from ._lengths import equal_weight, every_pair_has_a_length, not_connected
-from .unweighted import bidirectional_shortest_path, predecessor
+from .unweighted import bidirectional_shortest_path
 from .weighted import predecessor_and_length
 
 __all__ = [
@@ -33,7 +33,7 @@ def average_shortest_path_length(G, *, weighted=True):
     This is for small graphs, as it searches from every node.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     n = len(G)
@@ -53,12 +53,6 @@ def average_shortest_path_length(G, *, weighted=True):
     return total / (n * (n - 1))
 
 
-def _predecessors(G, source, weighted):
-    if weighted:
-        return predecessor_and_length(G, source, weighted=True)[0]
-    return predecessor(G, source)[0]
-
-
 def all_shortest_paths(G, source, target, *, weighted=True):
     """Yield each shortest path from `source` to `target`, as a list of nodes.
 
@@ -66,9 +60,11 @@ def all_shortest_paths(G, source, target, *, weighted=True):
     if there is no path.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
-    preds = _predecessors(G, source, weighted)
+    G = as_graph(G, weighted=weighted)
+    node_id(G, target, "target", "in")  # raises if it is not a node
+    preds, _ = predecessor_and_length(G, source, weighted=weighted)
     if target not in preds:
         raise NoPath(f"Target {target} cannot be reached from given sources")
     yield from paths_back(preds, source, target)
@@ -83,9 +79,9 @@ def single_source_all_shortest_paths(G, source, *, weighted=True):
     have 184,756 of them.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
-    preds = _predecessors(G, source, weighted)
+    preds, _ = predecessor_and_length(G, source, weighted=weighted)
     for node in preds:
         yield node, list(paths_back(preds, source, node))
 

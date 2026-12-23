@@ -1,6 +1,6 @@
 """Keep the backend info in ``_nx_graphblas/__init__.py`` in step with the dispatcher.
 
-Run ``python _nx_graphblas/__init__.py``, or ``make plugin-info``, after adding or removing
+Run ``python _nx_graphblas/__init__.py``, or ``make all``, after adding or removing
 an algorithm. The generated blocks are delimited by ``BEGIN:``/``END:`` comments.
 """
 
@@ -22,17 +22,7 @@ _NOT_EXTRA = {
     ("rich_club_coefficient", "n_samples"),
 }
 
-# Dispatched names newer than the oldest supported NetworkX, with the release that added each.
-# The generated files list them on every version, so they do not depend on which NetworkX ran
-# the generators; an older NetworkX never asks this backend for a name it does not have.
-_ADDED_IN = {
-    "butterflies": "3.7",
-    "is_cover": "3.7",
-    "overlapping_modularity": "3.7",
-}
-
-# Docs for parameters beyond NetworkX's signature, keyed by ("function", "parameter") or by
-# "parameter" alone; the specific key wins. The generator appends the live default.
+# Docs for our parameters that NetworkX does not have. The generator appends the default.
 _PARAM_DOCS = {
     "chunksize": (
         "chunksize : int or str, optional",
@@ -52,18 +42,23 @@ _POSITIVE_CYCLES = (
 _SMALL_K = "``k`` can be at most 2, or 1 in a directed graph."
 _NO_WEIGHTED_NX = "Weighted NetworkX graphs are not supported."
 _NO_NEGATIVE = "Negative weights are not supported."
-_ONLY_OURS = "Only graphs of this backend are supported."
+_ONLY_POSITIVE = "Negative and zero weights are not supported."
+_ONLY_OURS = (
+    "NetworkX graphs are not supported, only GraphBLAS graphs (``graphblas_algorithms.Graph``)."
+)
 _NO_NODE_DATA = "NetworkX graphs with node data are not supported."
 _NO_EDGE_DATA = "Graphs with edge data are not supported."
 _NO_NX_EDGE_DATA = "NetworkX graphs with edge data are not supported."
 _EDGE_DATA = "Edge data, if any, must be one numeric attribute, present on every edge."
-_WITH_DATA = "With ``data``, edge data must be one numeric attribute, present on every edge."
+_WITH_DATA = (
+    "With ``data``, edge data, if any, must be one numeric attribute, present on every edge."
+)
 
 # Different from NetworkX.
 _NEGATIVE = "Negative weights are supported only in directed graphs without negative cycles."
 _NEGATIVE_VALUES = "With negative weights, values may differ from NetworkX's."
 _OTHER_SEED = "With the same ``seed``, results may differ from NetworkX's."
-_NODES = "values may differ from NetworkX's, which can depend on whether ``nodes`` is given."
+_NODES = "values may differ from NetworkX's. NetworkX's can depend on whether ``nodes`` is given."
 _ORDER = "Results may be in a different order from NetworkX's."
 _EDGE_ORDER = "The order and direction of the edges may differ from NetworkX's."
 _SEARCH_TREE = (
@@ -88,6 +83,10 @@ _ONE_CUT = "Among several minimum cuts, the one returned may differ from Network
 _ONE_SET_OF_PATHS = "Among several sets of paths, the one returned may differ from NetworkX's."
 _LOOPS = "Unlike in NetworkX, no current goes through a self-loop."
 _UNDIRECTED = "Directed graphs are not supported."
+_ONE_METHOD = (
+    "``method`` makes no difference, and ``tol`` is relative to the eigenvalue. If some weights "
+    "are so small beside the others that rounding hides the answer, this raises ``ValueError``."
+)
 _REUSED = "``auxiliary`` and ``residual`` are not supported."
 _ADDED_EDGES = "If the graph has edge data, added edges get the attribute, set to 1."
 _BARE_EDGES = "If any graph has edge data, edges without the attribute get it, set to 1."
@@ -100,11 +99,12 @@ def _join(*notes):
 def _every_pair(library_function, size=110):
     return (
         f"The call needs up to {size} bytes for each pair of nodes, or {size // 10} GB for "
-        f"10,000 nodes. ``graphblas_algorithms.{library_function}`` returns a matrix instead."
+        f"10,000 nodes. ``graphblas_algorithms.{library_function}`` returns a matrix, "
+        "which takes less memory."
     )
 
 
-_CAPACITIES = "Capacities must be integers or inf."
+_CAPACITIES = "Capacities must be whole numbers or inf."
 _MAKES_A_GRAPH = (
     "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge "
     "values must be numbers."
@@ -123,6 +123,7 @@ _CONTRACTED = _join(
 # results that visibly differ. They are reStructuredText, with a blank line between two points.
 # Leave out what NetworkX does too, and what an error message says when it happens.
 _ADDITIONAL_DOCS = {
+    "algebraic_connectivity": _ONE_METHOD,
     "all_pairs_bellman_ford_path": _ONE_PATH,
     "all_pairs_dijkstra": _join(_NEGATIVE, _ONE_PATH),
     "all_pairs_dijkstra_path": _join(_NEGATIVE, _ONE_PATH),
@@ -140,7 +141,8 @@ _ADDITIONAL_DOCS = {
     "asyn_lpa_communities": _join(_UNDIRECTED, _NO_NEGATIVE, _OTHER_SEED),
     "attracting_components": _ORDER,
     "attribute_mixing_matrix": (
-        "Without ``mapping``, the values are in the order they first appear among the nodes."
+        "Without ``mapping``, the values are in the order they first appear among the nodes. "
+        "NetworkX's may differ."
     ),
     "average_shortest_path_length": _NEGATIVE,
     "bellman_ford_path": _ONE_PATH,
@@ -170,7 +172,9 @@ _ADDITIONAL_DOCS = {
     "contracted_nodes": _CONTRACTED,
     "convert_node_labels_to_integers": _EDGE_DATA,
     "dag_longest_path": "Among several longest paths, the one returned may differ from NetworkX's.",
-    "degree_mixing_matrix": "Without ``mapping``, the degrees are in increasing order.",
+    "degree_mixing_matrix": (
+        "Without ``mapping``, the degrees are in increasing order. NetworkX's may differ."
+    ),
     "dfs_edges": _DEPTH_FIRST_TREE,
     "dfs_labeled_edges": _DEPTH_FIRST_ORDER,
     "dfs_postorder_nodes": _DEPTH_FIRST_ORDER,
@@ -195,7 +199,7 @@ _ADDITIONAL_DOCS = {
     ),
     "edge_bfs": _EDGE_ORDER,
     "edge_boundary": _join(_WITH_DATA, _ORDER),
-    "edge_current_flow_betweenness_centrality": _join(_NO_NEGATIVE, _LOOPS),
+    "edge_current_flow_betweenness_centrality": _join(_ONLY_POSITIVE, _LOOPS),
     "edge_disjoint_paths": _join(_REUSED, _ONE_SET_OF_PATHS),
     "effective_size": f"If the graph is directed or weighted or has self-loops, {_NODES}",
     "ego_graph": _EDGE_DATA,
@@ -204,14 +208,21 @@ _ADDITIONAL_DOCS = {
     ),
     "eulerian_path": "Among several Eulerian paths, the one returned may differ from NetworkX's.",
     "fast_label_propagation_communities": _join(_NO_NEGATIVE, _OTHER_SEED),
-    "current_flow_betweenness_centrality": _join(_NO_NEGATIVE, _LOOPS),
-    "current_flow_closeness_centrality": _NO_NEGATIVE,
+    "current_flow_betweenness_centrality": _join(_ONLY_POSITIVE, _LOOPS),
+    "current_flow_closeness_centrality": _ONLY_POSITIVE,
     "cycle_basis": "The cycles, and their order, may differ from NetworkX's.",
+    "fiedler_vector": _join(
+        _ONE_METHOD,
+        "The sign may differ from NetworkX's. If several vectors have the same eigenvalue, the one "
+        "returned may differ too.",
+    ),
     "find_cycle": "Among several cycles, the one returned may differ from NetworkX's.",
     "floyd_warshall": _every_pair("distances"),
     "floyd_warshall_predecessor_and_distance": _join(
         "Among several shortest paths, the one the predecessors follow may differ from NetworkX's.",
-        _every_pair("floyd_warshall_predecessor_and_distance", 160).replace("a matrix", "matrices"),
+        _every_pair("floyd_warshall_predecessor_and_distance", 160).replace(
+            "a matrix, which takes", "matrices, which take"
+        ),
     ),
     "from_biadjacency_matrix": _MAKES_A_GRAPH,
     "from_numpy_array": _MAKES_A_GRAPH,
@@ -299,12 +310,14 @@ _ADDITIONAL_DOCS = {
         _EDGE_DATA,
         "When the mapping merges nodes, a merged edge may keep other data than in NetworkX.",
     ),
+    "random_reference": _join(_NO_NODE_DATA, "The edges of the result have no data.", _OTHER_SEED),
     "resistance_distance": _NO_NEGATIVE,
     "rich_club_coefficient": _OTHER_SEED,
     "robins_alexander_clustering": _UNDIRECTED,
     "set_node_attributes": _ONLY_OURS,
     "shortest_path": _join(_NEGATIVE, _ONE_PATH),
     "shortest_path_length": _NEGATIVE,
+    "sigma": _OTHER_SEED,
     "simrank_similarity": _join(_NO_WEIGHTED_NX, _every_pair("simrank_similarity")),
     "single_source_bellman_ford": _ONE_PATH,
     "single_source_bellman_ford_path": _ONE_PATH,
@@ -313,6 +326,12 @@ _ADDITIONAL_DOCS = {
     "single_source_dijkstra_path_length": _NEGATIVE,
     "single_source_shortest_path": _ONE_PATH,
     "single_target_shortest_path": _ONE_PATH,
+    "spectral_bisection": _join(
+        _ONE_METHOD, "The two sets may be the other way round, or another cut that is as good."
+    ),
+    "spectral_ordering": _join(
+        _ONE_METHOD, "The nodes of a component may be in the reverse order, or another as good."
+    ),
     "steiner_tree": _join(
         _EDGE_DATA, "The tree may differ from NetworkX's, and weigh a little less or more."
     ),
@@ -330,8 +349,8 @@ _ADDITIONAL_DOCS = {
     "transitive_closure_dag": _join(_EDGE_DATA, _ADDED_EDGES),
     "tree_all_pairs_lowest_common_ancestor": _join(
         "The order of the pairs, and of the two nodes in each, may differ from NetworkX's.",
-        "Raises ``NetworkXError`` if what ``root`` leads to is not a tree, which NetworkX does not "
-        "check.",
+        "Raises ``NetworkXError`` if the nodes that can be reached from ``root`` do not form a "
+        "tree, which NetworkX does not check.",
     ),
     "triadic_census": (
         "Self-loops are ignored. With ``nodelist``, they change some of NetworkX's counts."
@@ -370,22 +389,11 @@ def dq_repr(s):
     return rs
 
 
-def _format_default(value):
-    return f'"{value}"' if isinstance(value, str) else repr(value)
-
-
-def get_extra_parameters(functions=None):
-    """Parameters our signature accepts that the NetworkX signature does not.
-
-    Returns the table, the parameters with no entry in `_PARAM_DOCS`, and the names NetworkX
-    does not dispatch (left out of the table).
-    """
+def get_extra_parameters(functions):
+    """Our parameters that NetworkX does not have, and the functions that this NetworkX lacks."""
     from networkx.utils.backends import _registered_algorithms
 
-    if functions is None:
-        functions = get_functions()
     rv = {}
-    undocumented = []
     unregistered = []
     for name, func in functions.items():
         if name not in _registered_algorithms:
@@ -397,46 +405,28 @@ def get_extra_parameters(functions=None):
         for pname in sorted(set(our_sig.parameters) - nx_params):
             if (name, pname) in _NOT_EXTRA:
                 continue
-            param = our_sig.parameters[pname]
-            if param.kind in (param.VAR_KEYWORD, param.VAR_POSITIONAL):
-                continue
-            doc = _PARAM_DOCS.get((name, pname)) or _PARAM_DOCS.get(pname)
-            if doc is None:
-                header, prose = f"{pname} : optional", ""
-                undocumented.append(f"{name}({pname})")
-            else:
-                header, prose = doc
-            if param.default is inspect.Parameter.empty:
-                params[header] = prose
-            else:
-                default = _format_default(param.default)
-                params[header] = f"{prose} Default ``{default}``.".lstrip()
+            header, prose = _PARAM_DOCS[pname]
+            default = our_sig.parameters[pname].default
+            if isinstance(default, str):
+                default = f'"{default}"'
+            params[header] = f"{prose} Default ``{default}``."
         if params:
             rv[name] = params
-    return rv, undocumented, unregistered
+    return rv, unregistered
 
 
-def get_additional_docs(functions=None):
+def get_additional_docs(functions):
     """The `_ADDITIONAL_DOCS` entries for dispatched names, and the keys that are not one."""
-    if functions is None:
-        functions = get_functions()
     rv = {name: doc for name, doc in _ADDITIONAL_DOCS.items() if name in functions}
     return rv, sorted(_ADDITIONAL_DOCS.keys() - functions.keys())
 
 
-def update_text(text, lines_to_add, target, indent=" " * 4):
-    begin = f"# BEGIN: {target}\n"
-    end = f"# END: {target}\n"
-    for marker in (begin, end):
-        # `index` below raises on a missing marker; a duplicate would splice into the wrong block.
-        if text.count(marker) != 1:
-            raise ValueError(
-                f"expected {marker.strip()!r} exactly once, found {text.count(marker)}"
-            )
-    start = text.index(begin)
-    stop = text.index(end)
-    to_add = "\n".join(f"{indent}{line}" for line in lines_to_add)
-    return f"{text[:start]}{begin}{to_add}\n{indent}{text[stop:]}"
+def update_text(text, lines, target):
+    """`text` with `lines` between the two comments for `target`, each of which is there once."""
+    before, rest = text.split(f"    # BEGIN: {target}\n")
+    _old, after = rest.split(f"    # END: {target}\n")
+    block = [f"# BEGIN: {target}", *lines, f"# END: {target}"]
+    return before + "".join(f"    {line}\n" for line in block) + after
 
 
 def main(filepath=None):
@@ -446,7 +436,7 @@ def main(filepath=None):
     functions = get_functions()
     text = update_text(orig_text, [f'"{name}",' for name in sorted(functions)], "functions")
 
-    extra_params, undocumented, unregistered = get_extra_parameters(functions)
+    extra_params, unregistered = get_extra_parameters(functions)
     lines = []
     for name in sorted(extra_params):
         params = extra_params[name]
@@ -461,8 +451,6 @@ def main(filepath=None):
 
     if undispatched:
         print("In _ADDITIONAL_DOCS but not dispatched: " + ", ".join(undispatched))
-    if undocumented:
-        print("No description in _PARAM_DOCS for: " + ", ".join(sorted(undocumented)))
     if unregistered:
         print("Not dispatchable in this NetworkX, so not documented: " + ", ".join(unregistered))
     if text != orig_text:

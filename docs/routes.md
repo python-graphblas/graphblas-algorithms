@@ -9,6 +9,7 @@ How do I get from here to there, how far is it, and which of these places is nea
 minutes each takes. If some of yours go one way, see [One-way roads](#one-way-roads) first.
 
 ```pycon
+>>> import graphblas as gb
 >>> import graphblas_algorithms as ga
 >>> import numpy as np
 >>> import pandas as pd
@@ -18,21 +19,24 @@ minutes each takes. If some of yours go one way, see [One-way roads](#one-way-ro
 >>> roads = ga.Graph.from_edges(start, end, [4, 1, 2, 5, 9, 3], nodes=places)
 ```
 
-| What do you want to know?                                           | Call                                                                 |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| The quickest way from one place to another                          | `ga.shortest_path(roads, "home", "lake")`                            |
-| Only how long it takes                                              | `ga.shortest_path_length(roads, "home", "lake")`                     |
-| Every way that is as quick                                          | `ga.all_shortest_paths(roads, "home", "lake")`                       |
-| How far every place is from one                                     | `ga.distance_from(roads, ["home"])`                                  |
-| Everywhere within 10 minutes                                        | `ga.distance_from(roads, ["home"], cutoff=10)`                       |
-| The same for the way back, on roads that go one way                 | `ga.distance_to(roads, ["home"])`                                    |
-| A table of distances, from some places to others                    | `ga.distances(roads, sources, targets)`                              |
-| Which of several places is the nearest, for every place             | `ga.nearest_source(roads, ["home", "lake"])`                         |
-| The longest of all shortest ways, in a graph of one piece           | `ga.diameter`, or `ga.approximate_diameter`                          |
-| [What hurts most if it is closed](#what-hurts-most-if-it-is-closed) | `ga.distance_from` on `roads.without_edges(...)`                     |
-| Whether there is a way at all, or where one can get to              | `ga.has_path`, `ga.descendants`                                      |
-| Which roads cut others off if closed (bridges), and which places    | `roads.matrix_to_dicts(ga.bridges(roads))`, `ga.articulation_points` |
-| Every way that visits no place twice                                | `ga.all_simple_paths(roads, "home", ["lake"])`                       |
+| What do you want to know?                                           | Call                                                          |
+| ------------------------------------------------------------------- | ------------------------------------------------------------- |
+| The quickest way from one place to another                          | `ga.shortest_path(roads, "home", "lake")`                     |
+| Only how long it takes                                              | `ga.shortest_path_length(roads, "home", "lake")`              |
+| Every way that is as quick                                          | `ga.all_shortest_paths(roads, "home", "lake")`                |
+| [A second way that shares no road](#a-second-way)                   | `ga.shortest_path` on `roads.without_edges(...)`              |
+| How far every place is from one                                     | `ga.distance_from(roads, ["home"])`                           |
+| Everywhere within 10 minutes                                        | `ga.distance_from(roads, ["home"], cutoff=10)`                |
+| Everywhere within 3 steps                                           | `ga.distance_from(roads, ["home"], weighted=False, cutoff=3)` |
+| The same for the way back, on roads that go one way                 | `ga.distance_to(roads, ["home"])`                             |
+| A table of distances, from some places to others                    | `ga.distances(roads, sources, targets)`                       |
+| Which of several places is the nearest, for every place             | `ga.nearest_source(roads, ["home", "lake"])`                  |
+| The longest of all shortest ways, in a graph of one piece           | `ga.diameter`, or `ga.approximate_diameter`                   |
+| [What hurts most if it is closed](#what-hurts-most-if-it-is-closed) | `ga.distance_from` on `roads.without_edges(...)`              |
+| Which roads are the busiest, and which places                       | `ga.edge_betweenness_centrality`, `ga.betweenness_centrality` |
+| Whether there is a way at all, or where one can get to              | `ga.has_path`, `ga.descendants`                               |
+| Which roads cut others off if closed (bridges), and which places    | [`ga.bridges`](#on-a-large-map), `ga.articulation_points`     |
+| Every way that visits no place twice                                | `ga.all_simple_paths(roads, "home", ["lake"])`                |
 
 All but the last three rows take `weighted=False`, to count roads instead of minutes, as on an
 unweighted graph.
@@ -52,6 +56,30 @@ raises a `KeyError`.
 If you can estimate how far a place is from the end, as on a map, give that as a function,
 `heuristic=lambda place, end: ...`. The search then goes toward the end first. The path is still a shortest one if no
 estimate is more than the real length.
+
+## A second way
+
+If the first is closed or full, this is the quickest that shares no road with it:
+
+```pycon
+>>> way = ga.shortest_path(roads, "home", "shop")
+>>> way
+['home', 'park', 'shop']
+>>> ga.shortest_path(roads.without_edges(way[:-1], way[1:]), "home", "shop")
+['home', 'shop']
+```
+
+In a `ga.DiGraph`, leave out both directions, `without_edges(way[:-1] + way[1:], way[1:] + way[:-1])`. If this raises
+`NoPath`, there may still be two ways that share no road, neither of them the quickest. `ga.edge_disjoint_paths` finds
+them, but does not look at the minutes.
+
+How many kilometers is it? A graph has one number for each road, so make another of the same roads:
+
+```pycon
+>>> km = ga.Graph.from_edges(start, end, [3, 1, 1, 6, 5, 2], nodes=places)
+>>> sum(km[one][other]["weight"] for one, other in zip(way, way[1:]))
+2
+```
 
 ## From one place to all, or from several to several
 
@@ -109,15 +137,28 @@ lake-pier: 0 minutes more, 1 cut off
 In a `ga.DiGraph`, close both directions: `without_edges([one, other], [other, one])`. The loop then comes to each
 two-way road twice.
 
-On a large map, try only the roads that cut others off, `ga.bridges(roads)`, and the busiest.
-`ga.edge_betweenness_centrality(roads, sources=some)` says how many shortest paths go along each road, from a random
-sample such as `some = random.sample(list(roads), 100)`. Or say how many people live at each place, with
-`source_values=roads.dict_to_vector(people)`, to have each path count once for everyone who sets out on it.
+### On a large map
+
+Try only the roads that cut others off, called bridges, and the busiest. The bridges in a list:
+
+```pycon
+>>> one, other, _ = ga.bridges(roads).select("triu").new().to_coo()
+>>> list(zip(roads.list_to_keys(one), roads.list_to_keys(other)))
+[('lake', 'pier')]
+```
+
+For a `ga.DiGraph`, it is `ga.bridges(roads.to_undirected())`, where every road goes both ways. So look at
+`ga.strongly_connected_components(roads)` too: two places have a way there and back only if they are in the same one.
+
+`ga.edge_betweenness_centrality(roads, some)` says how many of the quickest ways go along each road, and
+`ga.betweenness_centrality(roads, some)` how many go through each place, from a random sample of starts such as
+`some = random.sample(list(roads), 300)`. In a made-up town of 3,500 places this found 16 of the 20 busiest places.
 
 ## One-way roads
 
 A `ga.DiGraph` has a road only in the direction you give. So give each two-way road twice, or you get detours
-without an error. Drop the rows without a time first, with `table.dropna()`, or they are roads of NaN minutes:
+without an error. Drop the rows without a time first, with `table.dropna()`, or they are roads of NaN minutes. If a road
+is in the table twice, `dup_op=gb.binary.min` keeps the quicker row:
 
 ```pycon
 >>> table = pd.DataFrame(
@@ -130,10 +171,13 @@ without an error. Drop the rows without a time first, with `table.dropna()`, or 
 ... )
 >>> back = table[table["oneway"] == "no"].rename(columns={"from": "to", "to": "from"})
 >>> both = pd.concat([table, back])
->>> town = ga.DiGraph.from_edges(both["from"], both["to"], both["minutes"])
+>>> town = ga.DiGraph.from_edges(both["from"], both["to"], both["minutes"], dup_op=gb.binary.min)
 >>> ga.shortest_path(town, "home", "shop"), ga.shortest_path(town, "shop", "home")
 (['home', 'shop'], ['shop', 'park', 'home'])
 ```
+
+If you want the kilometers too, keep the quicker row for both graphs:
+`both.sort_values("minutes").drop_duplicates(["from", "to"])`.
 
 ## Lengths or strengths
 
@@ -157,12 +201,32 @@ smallest sales, because they are the shortest:
 ```
 
 The strengths must be above 0, because 0 would become an edge of infinite length, and a negative one a negative
-length. `trade.matrix.select(">", 0)` has only those. For correlations, take
-[`1 - abs(G.matrix)`](correlations.md#a-tree-and-distances).
+length. `trade.matrix.select(">", 0)` has only those. For correlations, people use `1 / abs(r)`, where a weak link is very
+long, as well as [`1 - abs(r)`](correlations.md#a-tree-and-distances), where it is at most 1. The answers differ, so say
+which you took.
 
 Keep both graphs, and use `lengths` only for what goes along paths. `ga.pagerank`, `ga.label_propagation`,
 `ga.maximum_spanning_forest` and `ga.strongest_neighbors` want the strengths, and would read `lengths` backward.
 `ga.effective_resistance` takes `lengths`, or the strengths with `conductance=True`.
+
+## In a circle
+
+Who pays in a circle? This counts the circles of two and of three that each is in. Those who pay themselves would count
+too, so leave that out first:
+
+```pycon
+>>> payer = ["ann", "bob", "cat", "dan", "eve", "ann"]
+>>> payee = ["bob", "ann", "dan", "eve", "cat", "cat"]
+>>> pay = ga.DiGraph.from_edges(payer, payee).without_self_loops()
+>>> A, back = pay.matrix, pay.matrix.T.new()
+>>> pay.vector_to_dict(gb.binary.pair(A & back).new().reduce_rowwise())
+{'ann': 1, 'bob': 1}
+>>> pay.vector_to_dict(gb.semiring.plus_pair(A @ A).new(mask=back.S).reduce_rowwise())
+{'cat': 1, 'dan': 1, 'eve': 1}
+```
+
+`ga.find_cycle(pay)` gives one circle of any length. `ga.strongly_connected_components(pay)` puts all together who are
+linked by circles, which in a large table can be nearly everybody.
 
 ## In a large graph
 

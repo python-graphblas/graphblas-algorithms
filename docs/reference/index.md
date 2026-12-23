@@ -10,8 +10,11 @@ through NetworkX, you want
 [NetworkX's reference](https://networkx.org/documentation/stable/reference/index.html) instead, and the notes
 under [Algorithms](../algorithms.md).
 
-Every function takes a [`ga.Graph` or `ga.DiGraph`](graphs.md) first. Those that list `Matrix` for `G` also
-take a plain adjacency matrix, as a directed graph; one that needs an undirected graph asks for `ga.Graph(A)`.
+Every function takes a [`ga.Graph` or `ga.DiGraph`](graphs.md) first, or a plain adjacency matrix `A`. It reads
+a matrix as a directed graph, even a symmetric one, with each edge there and back. For an undirected graph pass
+`ga.Graph(A)`. Some functions ask for it. Others give another answer without it: `degree_centrality`,
+`core_number`, `wiener_index` and `cut_size` count everything twice.
+
 Values for nodes are a `Vector` indexed by node number, and values for pairs of nodes are a `Matrix`; an
 entry that is missing means there is no value for that node or pair. For pairs that you name, as in
 `ga.jaccard_coefficient(G, u, v)`, you get a number, or an array if `u` and `v` are lists.
@@ -43,6 +46,7 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.maximal_matching(G, weighted=True)`](structure.md#matchings)                                 | Pairs of nodes along the heaviest edges                          |
 | [`ga.classify_nodes`](clustering.md#labels-for-nodes)                                             | A label for each node, from the labels of a few                  |
 | [`ga.fast_random_projection`](links.md#vectors-for-nodes)                                         | A vector for each node, to compare, search or learn from         |
+| [`ga.spectral_embedding`](links.md#vectors-for-nodes)                                             | The smoothest numbers for the nodes, to draw a graph or cut it   |
 | [`ga.graphlet_counts`](structure.md#small-subgraphs)                                              | How many small subgraphs of each kind each node is in            |
 | [`ga.bfs`](components.md#searches)                                                                | The level and the parent of each node in a breadth-first search  |
 | [`ga.nearest_source`](paths.md#shortest-paths)                                                    | Which of several nodes each node is nearest to, and how far away |

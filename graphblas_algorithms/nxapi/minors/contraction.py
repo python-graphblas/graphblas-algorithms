@@ -1,3 +1,4 @@
+import networkx as nx
 import numpy as np
 from graphblas import Matrix, binary, select
 
@@ -7,20 +8,15 @@ from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import Graph
 
-from .._utils import can_run, should_run, unsupported
+from .._utils import can_run, changes_no_copy, should_run
 from ..exception import NetworkXError, NetworkXException
 
 __all__ = ["contracted_edge", "contracted_nodes", "identified_nodes", "quotient_graph"]
 
 
-_UNSUPPORTED = ("edge_relation", "edge_data", "create_using")
-
-
 def _in_one_attribute(bound):
     """The data of the result must fit, and so must that of the subgraphs in it."""
-    import networkx as nx
-
-    for name in _UNSUPPORTED:
+    for name in ("edge_relation", "edge_data", "create_using"):
         if bound[name] is not None:
             return f"`{name}` is not supported"
     G, weight = bound["G"], bound["weight"]
@@ -33,7 +29,6 @@ def _in_one_attribute(bound):
 
 
 @can_run(_in_one_attribute)
-@unsupported(*_UNSUPPORTED)
 def quotient_graph(
     G,
     partition,
@@ -47,9 +42,7 @@ def quotient_graph(
     whole = G
     G = to_graph(G, weight=weight)
     if callable(partition):
-        from networkx.algorithms.minors import equivalence_classes
-
-        partition = equivalence_classes(G, partition)
+        partition = nx.equivalence_classes(G, partition)
     elif isinstance(partition, dict):
         partition = partition.values()
     partition = [list(block) for block in partition]
@@ -75,11 +68,9 @@ def quotient_graph(
 
 
 def _subgraph_data(G, block):
-    from networkx import density
-
     S = G.subgraph(block)
     edges = S.number_of_edges()
-    return {"graph": S, "nnodes": len(S), "nedges": edges, "density": density(S)}
+    return {"graph": S, "nnodes": len(S), "nedges": edges, "density": nx.density(S)}
 
 
 def _new_graph_of_two_nodes(bound):
@@ -87,8 +78,8 @@ def _new_graph_of_two_nodes(bound):
     G = bound["G"]
     if isinstance(G, Graph):
         return None
-    if not bound["copy"]:
-        return "only a converted copy would be changed"
+    if (reason := changes_no_copy(bound)) is not None:
+        return reason
     u, v = bound["edge"][:2] if "edge" in bound else (bound["u"], bound["v"])
     if u == v or u not in G:
         return "`u` must be another node of the graph"

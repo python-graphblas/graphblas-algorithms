@@ -1,7 +1,7 @@
 import numpy as np
 import scipy as sp
 
-from ..algorithms._helpers import float_type
+from ..algorithms._helpers import float_type, no_negative_weights
 from .bethehessianmatrix import bethe_hessian_matrix
 from .graphmatrix import adjacency_matrix
 from .laplacianmatrix import _laplacian, normalized_laplacian_matrix, row_sums
@@ -42,27 +42,34 @@ def laplacian_spectrum(G, *, weighted=True):
     return _eigenvalues(sp.linalg.eigvalsh, _laplacian(row_sums(A), A, "laplacian"))
 
 
+@no_negative_weights
 def normalized_laplacian_spectrum(G, *, weighted=True):
     """The eigenvalues of `normalized_laplacian_matrix` in rising order, a NumPy array.
 
     Only the lower triangle is read, as in `laplacian_spectrum`. Like `adjacency_spectrum`, it is
     for small graphs.
     """
-    return _eigenvalues(sp.linalg.eigvalsh, normalized_laplacian_matrix(G, weighted=weighted))
+    return _eigenvalues(
+        sp.linalg.eigvalsh, normalized_laplacian_matrix.unchecked(G, weighted=weighted)
+    )
 
 
+@no_negative_weights
 def modularity_spectrum(G, *, weighted=True):
     """The eigenvalues of `modularity_matrix`, a NumPy array of complex numbers in no set order.
 
     SciPy raises ValueError where the matrix is not finite. Like `adjacency_spectrum`, it is for
     small graphs.
     """
-    return _eigenvalues(sp.linalg.eigvals, modularity_matrix(G, weighted=weighted))
+    return _eigenvalues(sp.linalg.eigvals, modularity_matrix.unchecked(G, weighted=weighted))
 
 
+@no_negative_weights
 def bethe_hessian_spectrum(G, *, r=None, weighted=True):
     """The eigenvalues of `bethe_hessian_matrix` in rising order, a NumPy array.
 
     Like `adjacency_spectrum`, it is for small graphs.
     """
-    return _eigenvalues(sp.linalg.eigvalsh, bethe_hessian_matrix(G, r=r, weighted=weighted))
+    return _eigenvalues(
+        sp.linalg.eigvalsh, bethe_hessian_matrix.unchecked(G, r=r, weighted=weighted)
+    )

@@ -25,20 +25,24 @@ def closeness_vitality(G, nodes=None, *, weighted=True, wiener_index=None):
     others need to reach each other gives `-inf`. If `G` itself is not connected the result is `inf`
     where removing the node connects it, and NaN elsewhere.
 
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
+
     Unequal weights are slow, tens of times slower than equal ones: they take a Wiener index for
     each node that can go without disconnecting the rest.
 
     This is for small graphs, even with few `nodes`, as it searches from every node.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     n = len(G)
     ids = np.arange(n) if nodes is None else np.asarray(G.list_to_ids(nodes), np.int64)
     if wiener_index is None:
         wiener_index = _wiener_index(G, weighted=True)
-    if n == 1 and len(ids) > 0:
+    if len(ids) == 0:
+        return Vector(float, n, name="closeness_vitality")
+    if n == 1:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
     P = _with_diagonal(G.get_property("offdiag"))
     connected = _all_reached_without(P, ids)

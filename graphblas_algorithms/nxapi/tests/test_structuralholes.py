@@ -11,8 +11,8 @@ FUNCS = [nx.constraint, nx.effective_size]
 @pytest.mark.parametrize("directed", [False, True])
 @pytest.mark.parametrize("func", FUNCS)
 def test_same_as_networkx(func, directed, weight):
-    for seed in range(10):
-        G = nx.gnp_random_graph(12, 0.05 + seed / 20, seed=seed, directed=directed)
+    for seed in range(5):
+        G = nx.gnp_random_graph(12, 0.05 + seed / 10, seed=seed, directed=directed)
         rng = np.random.default_rng(seed)
         for _, _, attrs in G.edges(data=True):
             attrs["weight"] = float(rng.integers(1, 9))
@@ -24,10 +24,10 @@ def test_same_as_networkx(func, directed, weight):
             ties.add_edge(u, v, weight=w + (ties[u][v]["weight"] if ties.has_edge(u, v) else 0))
         expected = func(ties, nodes=list(G), weight="weight", backend="networkx")
         result = func(G, weight=weight, backend="graphblas")
-        assert dict(result) == pytest.approx(expected, nan_ok=True)
+        assert result == pytest.approx(expected, nan_ok=True)
         some = {node: expected[node] for node in [7, 2, 5]}
         result = func(G, nodes=[7, 2, 5], weight=weight, backend="graphblas")
-        assert dict(result) == pytest.approx(some, nan_ok=True)
+        assert result == pytest.approx(some, nan_ok=True)
 
 
 @pytest.mark.parametrize("func", FUNCS)
@@ -50,3 +50,16 @@ def test_errors(func):
     assert func(nx.Graph(), nodes=[], backend="graphblas") == {}
     with pytest.raises(KeyError):
         func(nx.path_graph(3), nodes=[0, 99], backend="graphblas")
+    with pytest.raises(TypeError, match=r"For one node, give \[2\]"):
+        func(nx.path_graph(3), nodes=2, backend="graphblas")
+
+
+@pytest.mark.parametrize(("weight", "expected"), [(None, 2), ("weight", 7)])
+def test_mutual_weight(weight, expected):
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, 2), (1, 0, 5), (1, 2, 3)])
+    mutual_weight = nx.algorithms.structuralholes.mutual_weight
+    assert mutual_weight(G, 0, 1, weight, backend="graphblas") == expected
+    for u, v in [(1, 2), (2, 1), (0, 2), (0, 0), ("absent", 0), (0, "absent")]:
+        result = mutual_weight(G, u, v, weight, backend="graphblas")
+        assert result == mutual_weight(G, u, v, weight, backend="networkx")

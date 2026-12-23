@@ -25,7 +25,6 @@ NAMES = {
 
 def assert_matches(got, truth, rtol=1e-12):
     """The same keys, each value of NetworkX's type and close to its value."""
-    got, truth = dict(got), dict(truth)
     assert got.keys() == truth.keys()
     assert {k: type(v) for k, v in got.items()} == {k: type(v) for k, v in truth.items()}
     scale = max((abs(v) for v in truth.values()), default=1.0) or 1.0
@@ -347,10 +346,10 @@ def test_closeness_sums_the_lengths_it_is_given(cls):
 @DISTANCES
 def test_closeness_of_an_absent_node_raises_what_networkx_raises(distance):
     G = weighted(nx.path_graph(4))
-    with pytest.raises(nx.NodeNotFound):
-        nx.closeness_centrality(G, "absent", distance=distance)
-    with pytest.raises(nx.NodeNotFound):
-        nx.closeness_centrality(G, "absent", distance=distance, backend="graphblas")
+    theirs = outcome(nx.closeness_centrality, G, "absent", distance=distance)
+    assert theirs[0] is nx.NodeNotFound
+    ours = outcome(nx.closeness_centrality, G, "absent", distance=distance, backend="graphblas")
+    assert ours == theirs
 
 
 @pytest.mark.parametrize("u", [None, 0, 50], ids=["every node", "an end", "the middle"])

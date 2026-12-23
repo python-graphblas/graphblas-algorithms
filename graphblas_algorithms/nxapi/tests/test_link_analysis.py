@@ -22,8 +22,8 @@ def test_hits_answers_a_dispatched_call():
     G = hits_graph()
     got_h, got_a = nx.hits(G, backend="graphblas")
     want_h, want_a = nx.hits(G)
-    assert dict(got_h) == pytest.approx(want_h, abs=1e-7)
-    assert dict(got_a) == pytest.approx(want_a, abs=1e-7)
+    assert got_h == pytest.approx(want_h, abs=1e-7)
+    assert got_a == pytest.approx(want_a, abs=1e-7)
 
 
 def test_hits_stops_at_networkx_s_tolerance():
@@ -32,14 +32,30 @@ def test_hits_stops_at_networkx_s_tolerance():
     tol = 1e-4
     h, a = nx.hits(G, tol=tol, normalized=False, backend="graphblas")
     A = nx.adjacency_matrix(G, dtype=float)
-    after = A @ (np.array(list(h.values())) @ A)
-    assert np.abs(after / after.max() - list(h.values())).sum() < tol
+    h = np.array(list(h.values()))
+    after = A @ (h @ A)
+    assert np.abs(after / after.max() - h / h.max()).sum() < tol
 
 
 @pytest.mark.parametrize("max_iter", [0, 1])
 def test_hits_raises_power_iteration_failed_convergence(max_iter):
     with pytest.raises(nx.PowerIterationFailedConvergence):
         nx.hits(nx.path_graph(50), max_iter=max_iter, backend="graphblas")
+
+
+@pytest.mark.skipif(NX_HITS_TAKES_METHOD, reason="NetworkX from 3.7 on does as we do")
+@pytest.mark.parametrize("normalized", [True, False])
+@pytest.mark.parametrize("n", [5, 50], ids=["enough steps", "too few steps"])
+def test_hits_as_networkx_3_6(n, normalized):
+    """That computes singular vectors, and `max_iter=100` is enough for it."""
+    G = nx.path_graph(n)
+    G.add_edge(0, 2, weight=0.5)  # with only even cycles, there would be many answers
+    options = {"normalized": normalized}
+    ours = nx.hits(G, **options, backend="graphblas")
+    for got, want in zip(ours, nx.hits(G, **options), strict=True):
+        # Without `normalized`, NetworkX's sign is random
+        sign = 1 if normalized else np.sign(sum(got.values()) * sum(want.values()))
+        assert got == pytest.approx({node: sign * x for node, x in want.items()}, abs=1e-6)
 
 
 @pytest.mark.parametrize(
@@ -62,7 +78,17 @@ def test_hits_svd():
         nx.hits(G, method="svd", nstart=nstart),
         strict=True,
     ):
-        assert dict(got) == pytest.approx(want)
+        assert got == pytest.approx(want)
+    for got, want in zip(
+        nx.hits(G, method="svd", normalized=False, backend="graphblas"),
+        nx.hits(G, method="svd", normalized=False),
+        strict=True,
+    ):
+        assert {node: abs(value) for node, value in got.items()} == pytest.approx(
+            {node: abs(value) for node, value in want.items()}
+        )
+    with pytest.raises(nx.PowerIterationFailedConvergence):
+        nx.hits(G, method="svd", max_iter=0, backend="graphblas")
     with pytest.raises(ValueError, match="spam"):
         nx.hits(G, method="spam", backend="graphblas")
 
@@ -75,7 +101,7 @@ def test_hits_svd_with_bool_weights():
     for got, want in zip(
         nx.hits(G, method="svd", backend="graphblas"), nx.hits(G, method="svd"), strict=True
     ):
-        assert dict(got) == pytest.approx(want, abs=1e-9)
+        assert got == pytest.approx(want, abs=1e-9)
 
 
 @pytest.mark.parametrize(
@@ -90,8 +116,8 @@ def test_hits_answers_a_graph_without_edges(n, cls):
         with pytest.raises(nx.PowerIterationFailedConvergence), np.errstate(invalid="ignore"):
             nx.hits(G)
     h, a = nx.hits(G, backend="graphblas")
-    assert dict(h) == dict.fromkeys(G, 0.0)
-    assert dict(a) == dict.fromkeys(G, 0.0)
+    assert h == dict.fromkeys(G, 0.0)
+    assert a == dict.fromkeys(G, 0.0)
     assert all(type(v) is float for v in [*h.values(), *a.values()])
 
 
@@ -255,7 +281,7 @@ def test_pagerank_adds_integer_out_weights_in_floats(value):
     G = nx.DiGraph([(0, 1, {"weight": value}), (0, 2, {"weight": value}), (1, 0, {"weight": 1})])
     G.add_edge(2, 0, weight=1)
     got = nx.pagerank(G, backend="graphblas")
-    assert dict(got) == pytest.approx(nx.pagerank(G), rel=1e-6)
+    assert got == pytest.approx(nx.pagerank(G), rel=1e-6)
 
 
 def _weighted_directed():
@@ -328,4 +354,4 @@ def test_eigenvector_centrality_in_as_many_steps_as_networkx():
     for G in [star, cycle]:
         got = nx.eigenvector_centrality(ga.Graph.from_networkx(G, weight="weight"), weight="weight")
         want = nx.eigenvector_centrality(G, weight="weight", backend="networkx")
-        assert dict(got) == pytest.approx(want, abs=1e-4)
+        assert got == pytest.approx(want, abs=1e-4)

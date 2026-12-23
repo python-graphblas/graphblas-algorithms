@@ -3,7 +3,7 @@ from graphblas.core.utils import output_type
 from graphblas.semiring import plus_second, plus_times
 
 from .._helpers import as_graph, check_argument, check_real
-from .._iteration import failure, is_answer, length, normalize, step_change
+from .._iteration import failure, for_products, is_answer, length, normalize, step_change
 from ..exceptions import GraphBlasAlgorithmException
 
 __all__ = ["katz_centrality"]
@@ -14,6 +14,7 @@ def katz_centrality(
     alpha=0.1,
     beta=1.0,
     *,
+    weighted=True,
     max_iter=1000,
     tol=1e-6,
     nstart=None,
@@ -22,7 +23,8 @@ def katz_centrality(
     """How many walks end at each node, each further edge making a walk count for less.
 
     The values solve `x = alpha * A.T @ x + beta`: a walk of `k` edges counts `alpha**k` times the
-    product of its weights and the `beta` of the node it starts from.
+    product of its weights and the `beta` of the node it starts from. So with negative weights, a
+    walk can count against a node.
 
     Parameters
     ----------
@@ -33,6 +35,8 @@ def katz_centrality(
         the greatest eigenvalue of the graph's matrix.
     beta : float or Vector
         What a walk without edges counts. A Vector has a value for every node.
+    weighted : bool
+        `weighted=False` leaves out the weights, so each edge counts as 1.
     max_iter : int
     tol : float or None
         Stop when the absolute changes of all nodes in a step add up to less than this share of the
@@ -54,7 +58,7 @@ def katz_centrality(
         large there is no answer, and the message says about how small it must be. With a loose
         `tol`, or None, the steps can end before that shows, at values that mean nothing.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     check_real(G._A, "The edge weights")
     N = len(G)
     x = Vector(float, N, name="katz_centrality")
@@ -82,6 +86,8 @@ def katz_centrality(
 
     # `AT @ xprev` is many times faster than `xprev @ A`; see `pagerank`
     AT = G.get_property("AT")
+    if iso_value is None:
+        AT = for_products(AT)
 
     # Power iteration
     xprev = Vector(float, N, name="katz_centrality")
