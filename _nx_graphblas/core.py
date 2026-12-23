@@ -286,6 +286,7 @@ _ADDITIONAL_DOCS = {
     "node_disjoint_paths": _join(_REUSED, _ONE_SET_OF_PATHS),
     "number_of_walks": _every_pair("number_of_walks", 50),
     "overlap_weighted_projected_graph": _NO_NODE_DATA,
+    "percolation_centrality": _join(_POSITIVE_CYCLES, _NEGATIVE_VALUES),
     "predecessor": _PREDECESSORS,
     "projected_graph": "``multigraph=True`` is not supported.",
     "quotient_graph": _join(

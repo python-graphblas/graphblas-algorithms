@@ -133,7 +133,7 @@ def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=Tr
     if nodeA is not None and nodeB is not None:
         # In exact arithmetic it takes no more steps than nodes. Rounding can take many more, or
         # never get there, if weights differ by many orders of magnitude.
-        dense_fits = len(G) <= 10_000  # in about 4 GiB
+        dense_fits = len(G) <= 10_000  # in about 1 GiB
         options["max_iter"] = (2 if dense_fits else 10) * len(G) + 100
         try:
             r = algorithms.effective_resistance(

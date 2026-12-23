@@ -1,11 +1,10 @@
 import numpy as np
-from graphblas import Matrix, Vector, binary, monoid
+from graphblas import Matrix, Vector, binary
 from graphblas.semiring import plus_times
-from scipy.linalg import lapack
 
 from .._helpers import as_undirected_graph, not_connected
 from ..components import is_connected
-from ..resistance import _conductances
+from ..resistance import _conductances, _potentials
 
 __all__ = [
     "current_flow_betweenness_centrality",
@@ -22,11 +21,13 @@ def current_flow_closeness_centrality(G, *, weighted=True, conductance=False):
     It is `n - 1` over the sum of the `effective_resistance` to each other node. In a tree it is the
     same as `closeness_centrality`. It is also known as information centrality.
 
+    This is for small graphs, of up to 10,000 nodes or so.
+
     Parameters
     ----------
     G : Graph
-        A connected graph, of up to 10,000 nodes or so: it inverts a dense matrix, which then takes
-        800 MB, and time grows with the cube of the nodes. Self-loops are ignored.
+        A connected graph. It inverts a dense matrix, which takes 800 MB for 10,000 nodes, and time
+        grows with the cube of the nodes. Self-loops are ignored.
     weighted : bool
         Whether an edge's resistance is its weight, which must be positive, or 1.
     conductance : bool
@@ -63,10 +64,10 @@ def current_flow_betweenness_centrality(G, *, weighted=True, conductance=False):
     `betweenness_centrality`, a pair counts twice, once from either end, and in a tree the two are
     equal. Newman's betweenness by random walks is the same.
 
-    The parameters and errors are those of `current_flow_closeness_centrality`. Here time grows
-    with the number of edges times the number of nodes too. Rounding errors are those of a
-    difference, so where weights are far apart, a value much smaller than the largest has fewer
-    right digits.
+    The parameters and errors are those of `current_flow_closeness_centrality`, and like it this is
+    for small graphs. Here time grows with the number of edges times the number of nodes too.
+    Rounding errors are those of a difference, so where weights are far apart, a value much smaller
+    than the largest has fewer right digits.
 
     Returns
     -------
@@ -106,7 +107,7 @@ def edge_current_flow_betweenness_centrality(G, *, weighted=True, conductance=Fa
     it is the same as `edge_betweenness_centrality`.
 
     The parameters and errors are those of `current_flow_closeness_centrality`: a weight is a
-    resistance unless `conductance` is set, and the graph may have up to 10,000 nodes or so.
+    resistance unless `conductance` is set, and this is for small graphs.
 
     Returns
     -------
@@ -133,44 +134,6 @@ def _connected(G, weighted, conductance):
     if len(G) > 0 and not is_connected(G):
         raise not_connected(G)
     return C
-
-
-def _potentials(C):
-    """A dense array: at `[i, j]`, the potential of `i` if 1 enters at `j` and leaves at the ground.
-
-    The ground is one node, whose potential is 0. Without its row and column the Laplacian has an
-    inverse, and this is it.
-    """
-    n = C.nrows
-    degrees = C.reduce_rowwise(monoid.plus).new().to_dense(0.0)
-    rows, cols, values = C.to_coo()
-    M = np.zeros((n, n))
-    M[rows, cols] = -values
-    np.fill_diagonal(M, degrees)
-    if n < 2:
-        return M
-    ground = degrees.argmax()
-    M[ground] = M[:, ground] = 0
-    M[ground, ground] = degrees[ground]  # as large as the others, for the check below
-    # In place, so that this is the only array of its size. LAPACK has the rows as columns, and
-    # leaves one half of the symmetric result, above the diagonal here.
-    MT, failed = lapack.dpotrf(M.T, lower=True, clean=False, overwrite_a=True)
-    if not failed:
-        MT, failed = lapack.dpotri(MT, lower=True, overwrite_c=True)
-    M = MT.T
-    # A diagonal entry is at least 1 over the degree. Where it is `x` times that, `x` times the
-    # rounding error of a float is about the relative error, or some ten times more.
-    if failed or (M.diagonal() * degrees).max() * np.finfo(float).eps > 1e-3:
-        raise ValueError(
-            "The weights differ by so many orders of magnitude that rounding leaves no answer"
-        )
-    M[ground, ground] = 0
-    for start in range(0, n, 512):
-        stop = start + 512
-        M[stop:, start:stop] = M[start:stop, stop:].T
-        block = M[start:stop, start:stop]
-        block[:] = np.triu(block) + np.triu(block, 1).T
-    return M
 
 
 def _currents(C):
