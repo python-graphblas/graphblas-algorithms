@@ -17,25 +17,24 @@ _MOST_LEVELS = 64  # to take one at a time, before two triangular solves do the 
 _MOST_EDGES = 2**21  # on the shortest paths of a batch, at about 400 bytes each at the peak
 
 
-def weighted_betweenness(G, batches, *, targets=None, endpoints=False, edges=False):
+def weighted_betweenness(G, batches, starts, ends, *, endpoints=False, edges=False):
     """What the functions in `betweenness` return, by weight.
 
     A Vector, or with `edges` a Matrix that holds each edge in its own direction. `batches` are
-    arrays of the ids of the sources. `targets` is a full Vector of how often each node is a target,
-    None for every node once.
+    arrays of the ids of the sources. A path counts its value in `starts` where it starts times that
+    in `ends` where it ends: full Vectors, or None for 1 everywhere.
     """
     G = without_nan_and_inf(G)  # such an edge leads nowhere
     A = G.get_property("offdiag")
     n = A.nrows
     tails, heads, weights = A.to_coo()
-    if targets is not None:
-        targets = targets.to_dense()[:, None]
+    starts, ends = (np.ones(n) if x is None else x.to_dense() for x in (starts, ends))
     result = np.zeros(len(tails) if edges else n)
     for batch, lengths, edge, source in _shortest_path_edges(G, batches, tails, heads, weights):
         k = len(batch)
         tail, head = (ids[edge].astype(np.int64) * k + source for ids in (tails, heads))
-        starts = batch.astype(np.int64) * k + np.arange(k)
-        counted = _count_paths(starts, tail, head, lengths.ravel())
+        itself = batch.astype(np.int64) * k + np.arange(k)
+        counted = _count_paths(itself, tail, head, lengths.ravel())
         if counted is None and weights.min() > 0:
             raise NotImplementedError(
                 "shortest paths cannot be counted: a weight is so small beside the others that "
@@ -48,25 +47,21 @@ def weighted_betweenness(G, batches, *, targets=None, endpoints=False, edges=Fal
                 "`weighted=False` counts edges"
             )
         paths, pass_back = counted
-        reached = paths > 0
+        counts = np.where(paths > 0, np.outer(ends, starts[batch]).ravel(), 0)
+        counts[itself] = 0  # no path leads from a source to itself
         # Per path to a pair: the share that ends there, and in `passed` the share that goes on.
-        ends = np.zeros(n * k)
-        ends[reached] = 1 / paths[reached]
-        if targets is not None:
-            ends = (ends.reshape(n, k) * targets).ravel()
-        passed = pass_back(ends)
+        share = np.divide(counts, paths, out=np.zeros(n * k), where=paths > 0)
+        passed = pass_back(share)
         if edges:
-            credit = paths[tail] * (ends[head] + passed[head])
+            credit = paths[tail] * (share[head] + passed[head])
             result += np.bincount(edge, credit, minlength=len(tails))
             continue
-        passed[starts] = 0  # a source is an end of its paths, not between
+        passed[itself] = 0  # a source is an end of its paths, not between
         result += (paths * passed).reshape(n, k).sum(axis=1)
         if endpoints:
-            reached = reached.reshape(n, k) * (1 if targets is None else targets)
-            result += reached.sum(axis=1)
-            # A source is an end of the path to each other node, but there is none to itself.
-            itself = reached[batch, np.arange(k)]
-            np.add.at(result, batch, reached.sum(axis=0) - 2 * itself)
+            counts = counts.reshape(n, k)
+            result += counts.sum(axis=1)
+            np.add.at(result, batch, counts.sum(axis=0))
     if edges:
         return Matrix.from_coo(tails, heads, result, nrows=n, ncols=n)
     return Vector.from_dense(result)

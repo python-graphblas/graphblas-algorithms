@@ -5,8 +5,10 @@ from itertools import pairwise, product
 import networkx as nx
 import numpy as np
 import pytest
+from graphblas import Vector
 
 import graphblas_algorithms as ga
+from graphblas_algorithms.algorithms.centrality import betweenness
 
 LISTS = {
     "all": (None, None),
@@ -21,7 +23,10 @@ LISTS = {
 }
 
 
-def by_listing(G, sources, targets, *, weight, endpoints):
+VALUES = {0: 2.5, 1: 1, 2: 0, 4: 3, 5: 0.25, 8: 1, 11: 7}
+
+
+def by_listing(G, sources, targets, values, *, weight, endpoints):
     """`(nodes, edges)`: the share of the shortest paths through each node and along each edge."""
     n = len(G)
     nodes, edges = np.zeros(n), np.zeros((n, n))
@@ -29,35 +34,58 @@ def by_listing(G, sources, targets, *, weight, endpoints):
         if s == t or not nx.has_path(G, s, t):
             continue
         paths = list(nx.all_shortest_paths(G, s, t, weight=weight))
+        share = (1 if values is None else values.get(s, 0)) / len(paths)
         for path in paths:
             for v in path if endpoints else path[1:-1]:
-                nodes[v] += 1 / len(paths)
+                nodes[v] += share
             for u, v in pairwise(path):
-                edges[u, v] += 1 / len(paths)
+                edges[u, v] += share
                 if not G.is_directed():
-                    edges[v, u] += 1 / len(paths)
+                    edges[v, u] += share
     return nodes, edges
 
 
 @pytest.mark.parametrize("directed", [False, True])
 @pytest.mark.parametrize("weight", [None, "weight"])
+@pytest.mark.parametrize("values", [None, VALUES])
 @pytest.mark.parametrize("name", LISTS)
-def test_against_listed_paths(directed, weight, name):
+def test_against_listed_paths(directed, weight, values, name):
     sources, targets = LISTS[name]
     for seed in range(3):
         G = nx.gnm_random_graph(12, 24 if directed else 15, seed=seed, directed=directed)
         for u, v in G.edges:
             G[u][v]["weight"] = 1 + (u * v + seed) % 3
         H = (ga.DiGraph if directed else ga.Graph).from_networkx(G, weight=weight)
+        options = {"source_values": H.dict_to_vector(values)}
         for endpoints in (False, True):
-            nodes, edges = by_listing(G, sources, targets, weight=weight, endpoints=endpoints)
+            nodes, edges = by_listing(
+                G, sources, targets, values, weight=weight, endpoints=endpoints
+            )
             for chunksize in (2, None):
                 got = ga.betweenness_centrality(
-                    H, sources, targets, endpoints=endpoints, chunksize=chunksize
+                    H, sources, targets, endpoints=endpoints, chunksize=chunksize, **options
                 )
                 np.testing.assert_allclose(got.to_dense(0), nodes, atol=1e-12)
-        got = ga.edge_betweenness_centrality(H, sources, targets)
+        got = ga.edge_betweenness_centrality(H, sources, targets, **options)
         np.testing.assert_allclose(got.to_dense(0), edges, atol=1e-12)
+
+
+def test_no_search_from_a_source_that_counts_0(monkeypatch):
+    searched = []
+    forward = betweenness._forward
+    monkeypatch.setattr(
+        betweenness, "_forward", lambda A, ids: searched.extend(ids) or forward(A, ids)
+    )
+    G = ga.Graph.from_networkx(nx.path_graph(5))
+    ga.betweenness_centrality(G, source_values=Vector.from_coo([1, 3], [0, 2], size=5))
+    assert searched == [3]
+
+
+@pytest.mark.parametrize("func", [ga.betweenness_centrality, ga.edge_betweenness_centrality])
+def test_complex_source_values(func):
+    G = ga.Graph.from_networkx(nx.path_graph(4))
+    with pytest.raises(TypeError, match="`source_values` must be real"):
+        func(G, source_values=Vector(complex, 4))
 
 
 @pytest.mark.parametrize("func", [ga.betweenness_centrality, ga.edge_betweenness_centrality])
