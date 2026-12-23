@@ -12,6 +12,7 @@ from graphblas_algorithms.nxapi.exception import (
     NetworkXPointlessConcept,
     NodeNotFound,
 )
+from graphblas_algorithms.tests._graphs import DAGS, SMALL_DIGRAPHS
 
 
 def test_lowest_common_ancestor_null_graph():
@@ -145,3 +146,12 @@ def test_all_pairs_raises_at_once_and_the_tree_version_when_read():
         )
         with pytest.raises(nx.NetworkXError, match="The node 9 is not in the digraph"):
             next(pairs)
+
+
+@pytest.mark.parametrize("graph", DAGS)
+def test_lowest_common_ancestor(graph):
+    G = SMALL_DIGRAPHS[graph]()
+    for u in G:
+        for v in G:
+            got = nx.lowest_common_ancestor(G, u, v, backend="graphblas")
+            assert got == nx.lowest_common_ancestor(G, u, v), (u, v)
