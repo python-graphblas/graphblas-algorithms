@@ -140,6 +140,38 @@ Raise it if you have memory to spare, and lower it if you run out. NetworkX pass
 this backend; its own functions do not have it. [Algorithms](algorithms.md) shows which functions
 take it, and each default.
 
+## What a call costs
+
+Seconds with four threads on a busy machine, so read them as a rough guide. The road map is a grid of 250,000 places. The
+people are as many, with 2.5 million links, and a few of them have very many. Only the paths use weights:
+
+| Function                                                | Road map                    | People |
+| ------------------------------------------------------- | --------------------------- | ------ |
+| `ga.shortest_path`                                      | 0.04                        | 0.2    |
+| The same with `weighted=False`                          | 0.05                        | 0.002  |
+| `ga.distance_from` one place, to all                    | 0.04                        | 0.1    |
+| `ga.shortest_path_lengths` from 20 places               | 0.8                         | 1.6    |
+| `ga.pagerank`, `ga.component_labels`                    | 0.03                        | 0.03   |
+| `ga.core_number`, `ga.clustering`                       | 0.07                        | 0.4    |
+| `ga.approximate_harmonic_centrality`                    | 6                           | 0.5    |
+| `ga.k_truss(G, 4)`                                      | 0.01                        | 1.2    |
+| `ga.label_propagation`                                  | 0.3                         | 2      |
+| `ga.eigenvector_centrality`, `ga.hits`                  | No answer after 1,000 steps | 3      |
+| `ga.betweenness_centrality` with 100 nodes as `sources` | 3                           | 4      |
+
+- **From every node.** With 10,000 people and 100,000 links, `ga.closeness_centrality` and `ga.harmonic_centrality` took
+  half a second, and `ga.betweenness_centrality` 6. A graph ten times as large takes about a hundred times as long.
+- **Ends of a path.** `targets` in `ga.shortest_path_lengths` saves memory. It saves time only where they are near the
+  starts.
+- **Flows.** `ga.maximum_flow` between two nodes of a graph with a million edges took 0.2 seconds if the edges are
+  random, and 3 in a road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds.
+- **Every path.** `ga.all_simple_paths` can go on forever: 12 places that are all linked have 10 million paths between
+  any two. Give it a `cutoff`, the most edges a path may have.
+- **When to stop.** `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` stop when a step
+  changes the values by less than `tol` times their sum, so `tol` means the same for a graph of any size. NetworkX
+  multiplies `tol` by the number of nodes for all but `hits`, so on a large graph it stops sooner, with less accurate
+  values. `tol=None` takes exactly `max_iter` steps.
+
 ## Timing it yourself
 
 Run the call twice and time the second one. The first includes compiling kernels and filling in what

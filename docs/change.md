@@ -55,7 +55,7 @@ carry on.
 
 ## Both directions as one edge
 
-As in NetworkX, `to_undirected` keeps one of the two weights, here the greater by chance. To add them, say so:
+As in NetworkX, `to_undirected` keeps one of the two weights. Here it happens to be the greater one. To add them, say so:
 
 ```pycon
 >>> trade.to_undirected()["us"]["cn"]
@@ -116,7 +116,6 @@ that you trust. To keep a graph for years, or to read it in another program, sav
 - For a table, such as a parquet file, `trade.to_edges()` has the edges by name. Save the list of nodes too, and
   pass it to `from_edges` as `nodes`.
 
-**Several processes.** First try threads, which [may share a graph](performance.md#threads). If you need
-processes, load the graph once in each, such as in the `initializer` of a pool. Do not pass it with every task: that
-copies it each time, without [what it remembers](performance.md#what-a-graph-remembers), so each task works that out
-again. And [limit the threads](performance.md#threads) of each process.
+**Several processes.** First try threads, which [may share a graph](performance.md#threads). If you need processes,
+load the graph once in each, and do not pass it with every task: each task would have to work out again
+[what the graph remembers](performance.md#what-a-graph-remembers).

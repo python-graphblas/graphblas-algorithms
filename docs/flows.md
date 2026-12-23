@@ -6,7 +6,7 @@ description: "How much gets through a network of pipes, roads or cables, what ho
 # Flows and cuts
 
 How much water gets from the spring to the town, and what holds it back? Here are some pipes, with the liters per
-second each can carry. Water runs one way in a `ga.DiGraph`, and either way in a `ga.Graph`.
+second each can carry, its capacity. Water runs one way in a `ga.DiGraph`, and either way in a `ga.Graph`.
 
 ```pycon
 >>> import graphblas as gb
@@ -17,13 +17,13 @@ second each can carry. Water runs one way in a `ga.DiGraph`, and either way in a
 >>> pipes = ga.DiGraph.from_edges(start, end, [9, 4, 3, 5, 9])
 ```
 
-| What do you want to know?                                     | Call                                         |
-| ------------------------------------------------------------- | -------------------------------------------- |
-| How much gets from one node to another, and along which edges | `ga.maximum_flow(pipes, "spring", "town")`   |
-| Which edges hold it back, or cut the two apart at least cost  | `ga.minimum_cut(pipes, "spring", "town")`    |
-| How many edges must fail before two nodes are cut off         | `ga.maximum_flow` on a graph without weights |
-| Which single edges, or nodes, cut others off if they fail     | `ga.bridges`, `ga.articulation_points`       |
-| How much crosses a border that you know                       | `ga.cut_size(pipes, inside, weighted=True)`  |
+| What do you want to know?                                       | Call                                                                                 |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| How much gets from one node to another, and along which edges   | `ga.maximum_flow(pipes, "spring", "town")`                                           |
+| Which edges hold it back, or cut the two apart at least cost    | `ga.minimum_cut(pipes, "spring", "town")`                                            |
+| How many edges must fail before two nodes are cut off           | `ga.maximum_flow` on a graph without weights                                         |
+| Which single edges cut others off if they fail, and which nodes | `G.matrix_to_nodenodemap(ga.bridges(G))`, `ga.articulation_points`, for a `ga.Graph` |
+| How much crosses a border that you know                         | `ga.cut_size(pipes, inside, weighted=True)`                                          |
 
 Here `inside` is the set of nodes on one side, such as `pipes.list_to_vector(["spring", "mill"])`.
 
@@ -33,7 +33,7 @@ Here `inside` is the set of nodes on one side, such as `pipes.list_to_vector(["s
 >>> value, flow = ga.maximum_flow(pipes, "spring", "town")
 >>> value
 12
->>> for one, other, liters in zip(*pipes.with_matrix(flow).to_edges()):
+>>> for one, other, liters in zip(*ga.DiGraph(flow, id_to_key=list(pipes)).to_edges()):
 ...     print(one, other, liters)
 spring mill 8
 spring farm 4
@@ -41,6 +41,9 @@ mill farm 3
 mill town 5
 farm town 7
 ```
+
+For pipes side by side, which are two rows with the same ends, say `dup_op=gb.binary.plus` to `from_edges`. Otherwise
+two of 9 count as one of 9. A pipe whose capacity is NaN carries nothing.
 
 ## What holds it back
 
@@ -56,9 +59,9 @@ other side are full. For more water at least one of them must be wider, and clos
 {'spring': {'farm': 4}, 'mill': {'farm': 3, 'town': 5}}
 ```
 
-Several cuts can be as small, and then each of them needs a wider pipe. You get the one nearest to the town.
-`ga.minimum_cut(pipes.reverse(), "town", "spring")` gives the one nearest to the spring, as the nodes on the side
-of the town. If the two differ, start with a pipe that is in both.
+Several cuts can be as small, and then each of them needs a wider pipe. You get the one nearest to the town. For the
+one nearest to the spring, as the nodes on the side of the town, ask `ga.minimum_cut(pipes.reverse(), "town", "spring")`.
+A `ga.Graph` needs no `reverse()`. If the two cuts differ, start with a pipe that is in both.
 
 ## From several springs, or to several towns
 
@@ -96,8 +99,7 @@ divide the answer by as much:
 12.0
 ```
 
-## What it costs
+## In a large graph
 
-SciPy finds the flow. The time depends on how much flows how far, more than on the size of the graph. Between two
-nodes of a graph with a million edges it was 0.2 seconds if the edges are random, and 3 in a road-like grid. From one
-side of a grid to the other, 360,000 edges took 20 seconds.
+The time grows with the amount of flow and the length of its paths, more than with the size of the graph.
+[Performance](performance.md#what-a-call-costs) has times.

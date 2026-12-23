@@ -37,6 +37,8 @@ hal      2      0.11       0.35          0.0
 Dan has only two links and little PageRank. But every message from one circle to the other goes through Dan, and that
 is what the last column shows.
 
+Buyers and products in one table? Rank one kind at a time, as in [Two kinds of things](two-kinds.md#what-matters-most).
+
 | Who matters is who...                                     | Call                                                                   |
 | --------------------------------------------------------- | ---------------------------------------------------------------------- |
 | has many links                                            | `dict(G.degree())`, or `ga.degree_centrality(G)` as a share of all     |
@@ -49,9 +51,9 @@ is what the last column shows.
 | is near one person, or a few                              | `ga.personalized_pagerank(G, ["ann"])`                                 |
 | should be told first, so that news reaches the most       | `ga.voterank(G, 10)`                                                   |
 
-## The best ten
+## The best few
 
-Most of these give a vector with a value for each node, by row. `vector_to_dict` puts the names to it:
+Most of these give a vector, which has the nodes by number. `vector_to_dict` puts the names to it:
 
 ```pycon
 >>> ranks = pd.Series(G.vector_to_dict(ga.pagerank(G)))
@@ -74,8 +76,8 @@ If your graph has weights, look up which way a function reads them.
 - **More is farther** for `ga.closeness_centrality`, `ga.harmonic_centrality` and `ga.betweenness_centrality`. A
   weight is a length. If yours count mails or money, the answer is wrong, without an error. Give them
   [lengths](routes.md#lengths-or-strengths), as in `G.with_matrix(1 / G.matrix)`.
-- `weighted=False` leaves the weights out where a function has it. `ga.pagerank(ga.DiGraph(A, weight=None))` is the
-  same for the others.
+- `weighted=False` leaves the weights out, where a function has it. `ga.pagerank` has not: make the graph without
+  weights for it.
 
 ## How to read the numbers
 
@@ -86,27 +88,14 @@ If your graph has weights, look up which way a function reads them.
 - In a `ga.DiGraph`, PageRank and closeness are about the edges that lead **to** a node. Pass `G.reverse()` for
   those out of it.
 
-`ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` stop when a step changes the values by
-less than `tol` times their sum, so `tol` means the same for a graph of any size. NetworkX multiplies `tol` by the
-number of nodes for all but `hits`, so on a large graph it stops sooner, with less accurate values. `tol=None` takes
-exactly `max_iter` steps.
+## In a large graph
 
-## What it costs
-
-These took, with 250,000 people and 2.5 million links:
-
-| Function                                                | Seconds |
-| ------------------------------------------------------- | ------- |
-| `ga.pagerank`                                           | 0.03    |
-| `ga.core_number`, `ga.voterank(G, 100)`                 | 0.5     |
-| `ga.approximate_harmonic_centrality`                    | 0.5     |
-| `ga.eigenvector_centrality`, `ga.hits`                  | 3       |
-| `ga.betweenness_centrality` with 100 nodes as `sources` | 4       |
-
-Closeness, harmonic and betweenness centrality search from every node. With 10,000 people and 100,000 links that took
-half a second for the first two and 6 for betweenness, and a graph ten times as large takes about a hundred times
-as long. For a large graph, estimate:
+Closeness, harmonic and betweenness centrality search from every node, and take about a hundred times as long for a
+graph ten times as large. `ga.eigenvector_centrality` and `ga.hits` may find no answer where paths are long, as on a
+road map. The others are quick; [Performance](performance.md#what-a-call-costs) has times. Estimate
+those three:
 
 - `ga.approximate_harmonic_centrality(G).centrality` says who is close to all, from 256 searches. The order is about
   right where most nodes are a few steps apart, as among people, and less so on a road map.
-- `ga.betweenness_centrality(G, sources=random.sample(list(G), k))`, times `len(G) / k`, is right on average.
+- `ga.betweenness_centrality(G, sources=some)`, with a random sample such as `some = random.sample(list(G), 100)`, is
+  right on average if you multiply it by `len(G) / 100`.

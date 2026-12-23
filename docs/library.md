@@ -22,15 +22,14 @@ Say `edges.txt` has a line for each edge, with the names of its two ends. Who ha
 >>> ranks = ga.pagerank(G)
 ```
 
-`ranks` has a value for each node, in the order of `list(G)`. The best two:
+`ranks` has a value for each node, by number. With names, in pandas, the best two are:
 
 ```pycon
->>> names = list(G)
->>> ranks = ranks.to_dense()
->>> for i in np.argsort(-ranks)[:2]:
-...     print(names[i], round(ranks[i], 3))
-cat 0.412
-bob 0.338
+>>> import pandas as pd
+>>> pd.Series(G.vector_to_dict(ranks)).nlargest(2).round(3)
+cat    0.412
+bob    0.338
+dtype: float64
 ```
 
 The same rule holds everywhere. You name a node by its label. The Vectors, Matrices and arrays in a
@@ -46,7 +45,8 @@ If the nodes in your file are already numbered from 0, use `from_coo`, which is 
 
 `from_edges` also takes the columns of a pandas `DataFrame`:
 `ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])`. Its labels may be names, or ids that
-are not row numbers. If some nodes have no edge, list all of the nodes with `nodes=`. If you know
+are not row numbers. A row with a missing weight is still an edge, of weight NaN, so drop such rows first, with
+`df.dropna()`. If some nodes have no edge, list all of the nodes with `nodes=`. If you know
 `nx.from_pandas_edgelist`, it can make [the same graph](networkx.md#from-a-table).
 
 A label that is in both columns is one node. If the columns are ids of different things, such as buyers and
@@ -61,6 +61,7 @@ products, see [Two kinds of things in one table](two-kinds.md).
 | <span id="routes"></span>How do I get from here to there? How far is it, and which is the nearest?                 | [Routes and distances](routes.md)                                                                               |
 | <span id="weights-lengths-or-strengths"></span>My weights are not lengths: more means closer. What now?            | [Lengths or strengths](routes.md#lengths-or-strengths)                                                          |
 | <span id="flows-and-cuts"></span>How much gets through? What holds it back? What must fail before two are cut off? | [Flows and cuts](flows.md)                                                                                      |
+| What hurts most if it is closed, or fails?                                                                         | [Close one at a time](routes.md#what-hurts-most-if-it-is-closed)                                                |
 | What is most like this one? What should I recommend?                                                               | [Two kinds of things in one table](two-kinds.md)                                                                |
 | What goes together, in a table of correlations?                                                                    | [From a table of correlations to a network](correlations.md)                                                    |
 | What is the cheapest way to connect everything?                                                                    | [`ga.minimum_spanning_forest`](reference/structure.md#trees)                                                    |
