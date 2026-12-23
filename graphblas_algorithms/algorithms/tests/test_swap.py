@@ -66,10 +66,10 @@ def test_rewire_keeps_the_components(G):
 
 def test_rewire_keeps_the_components_of_a_dense_graph():
     G = nx.disjoint_union(nx.gnp_random_graph(12, 0.9, seed=1), nx.path_graph(2))
-    for seed in range(5):
-        R = ga.rewire(ga.Graph.from_networkx(G), connected=True, seed=seed)
-        assert R.has_edge(12, 13)
-        assert edges_of(R) != edges_of(ga.Graph.from_networkx(G))
+    H = ga.Graph.from_networkx(G)
+    results = [ga.rewire(H, connected=True, seed=seed) for seed in range(5)]
+    assert all(R.has_edge(12, 13) for R in results)
+    assert len(set(map(edges_of, results))) > 1  # one may be the graph itself: there are only 75
 
 
 @pytest.mark.parametrize("connected", [False, True])
@@ -132,6 +132,19 @@ def test_rewire_makes_each_connected_graph_equally_often(edges, number):
     seen = Counter(map(frozenset, seen))
     assert len(seen) == number
     chi2 = sum((count - 50) ** 2 / 50 for count in seen.values())
+    assert chi2 < number - 1 + 4 * (2 * (number - 1)) ** 0.5
+
+
+@pytest.mark.parametrize(("n", "number"), [(4, 2), (5, 6)])
+def test_rewire_makes_each_path_equally_often(n, number):
+    """Two neighbors in a path swap places only if the edge between them is the root."""
+    G = ga.Graph.from_networkx(nx.path_graph(n))
+    # One at a time: among many components, their edges come in another order
+    seen = Counter(
+        edges_of(ga.rewire(G, 30, connected=True, seed=seed)) for seed in range(30 * number)
+    )
+    assert len(seen) == number
+    chi2 = sum((count - 30) ** 2 / 30 for count in seen.values())
     assert chi2 < number - 1 + 4 * (2 * (number - 1)) ** 0.5
 
 

@@ -29,11 +29,10 @@ def rewire(G, rounds=100, *, connected=False, seed=None):
         Undirected. Self-loops are ignored.
     rounds : int
     connected : bool
-        Keep each component of `G` in one piece, and apart from the others. No graph that can come
-        out is more likely than another, and with up to 7 nodes, every such graph can. This is for
-        measures of paths, such as `average_shortest_path_length`. A round takes a few times as
-        long, as it takes a search of the graph. If the graph has nearly all possible edges, few of
-        them can swap, and more rounds are needed.
+        Keep each component of `G` in one piece, and apart from the others. Every such graph is
+        equally likely. This is for measures of paths, such as `average_shortest_path_length`. A
+        round takes a few times as long, as it takes a search of the graph. If the graph has nearly
+        all possible edges, few of them can swap, and more rounds are needed.
     seed : int or numpy.random.Generator, optional
         As for `numpy.random.default_rng`.
 
@@ -130,11 +129,14 @@ def _pair_by_level(edges, label, rng):
     Take the levels of a breadth-first search from a random node of each component, or from both
     ends of a random edge. An edge leads to the next level, or to a node on the same level. Two
     edges are paired if their upper ends are on the same level. When they swap, each lower end gets
-    another neighbor on the level above, so all levels stay as they are, and all nodes are reached.
-    The new graph has the same levels from the same nodes, so the way back is as likely as the way
-    there. From a node alone, two neighbors in a path could never swap places. With both kinds of
-    root, every connected graph with the same degrees is reached. That was checked for all graphs of
-    4 to 7 nodes, and is not proven for more.
+    another neighbor on the level above, so all levels stay as they are. An edge between two roots
+    never swaps, so all nodes are still reached.
+
+    A round is as likely as the way back: the new graph has the same levels from the same roots, and
+    the same pairs with new edges for old. Every connected graph with the same degrees can come out.
+    Single swaps link them all (Taylor, "Constrained switchings in graphs", 1981, theorem 3.3). Each
+    such swap, or two by way of the third graph on the same four ends, can happen from the middle of
+    a shortest path between two of the ends.
 
     Returns the edges in another order, first and second edges of the pairs before the others, the
     number of pairs, and the level of each node.
@@ -152,6 +154,9 @@ def _pair_by_level(edges, label, rng):
     level = walk(Graph._of(A, None, None), roots.astype(np.uint64))[0].to_dense(0, dtype=np.int64)
     # The edges of a component with an upper end on one level have a number of their own
     kind = label[rows] * (level.max(initial=0) + 1) + np.minimum(level[rows], level[cols])
+    # The edge between two roots shares an end with all others of its number. In a pair, it would
+    # keep the other edge from a swap
+    kind = np.where(level[rows] + level[cols] > 0, kind, -1 - label[rows])
     order = np.argsort(kind)
     kind = kind[order]
     new = np.append(True, kind[1:] != kind[:-1])[: kind.size]
