@@ -144,6 +144,14 @@ def outcome(name, G, *messages):
         return "ZeroDivisionError"
 
 
+def test_options_are_spelled_one_way():
+    for name in FUNCTIONS:
+        rest = {p.name: p.kind for p in parameters(name)[1]}
+        assert not rest.keys() & {"is_weighted", "node_ids", "name"}, name
+        for option in rest.keys() & {"weighted", "max_iter", "tol", "nstart", "seed"}:
+            assert rest[option] is inspect.Parameter.KEYWORD_ONLY, (name, option)
+
+
 CIRCUITS = ([0, 1, 2, 2, 3, 4, 5], [1, 2, 0, 3, 4, 5, 2])
 ACYCLIC = ([0, 0, 1, 2, 3, 3], [1, 2, 3, 3, 4, 5])
 
