@@ -409,6 +409,7 @@ KEEPS_NO_DATA = {
     "difference",
     "intersection",
     "intersection_all",
+    "line_graph",
     "power",
     "quotient_graph",
     "symmetric_difference",

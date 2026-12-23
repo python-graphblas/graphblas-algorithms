@@ -13,12 +13,12 @@ __all__ = ["number_of_spanning_trees"]
 def number_of_spanning_trees(G, *, root=None, weighted=False):
     """How many spanning trees an undirected graph has, as a float.
 
-    For a directed graph, how many spanning arborescences grow from the node labeled `root`.
-    With `weighted`, each tree counts as the product of its edges' weights. It is a
-    determinant (Kirchhoff's theorem) of a dense matrix, so large counts are rounded and the
-    memory is that of the square of the number of nodes. It loses digits where the weights are of
-    very different sizes, and all of them if one is about 1e16 times another. A graph that is not
-    connected (weakly, if directed) has 0. Raises PointlessConcept if it has no nodes.
+    For a directed graph, how many spanning arborescences grow from the node labeled `root`. With
+    `weighted`, each tree counts as the product of its edges' weights. It is a determinant
+    (Kirchhoff's theorem) of a dense matrix, with `n**2` entries for `n` nodes, so this is for small
+    graphs, and large counts are rounded. It loses digits where the weights are of very different
+    sizes, and all of them if one is about 1e16 times another. A graph that is not connected
+    (weakly, if directed) has 0. Raises PointlessConcept if it has no nodes.
     """
     G = as_graph(G)
     if len(G) == 0:

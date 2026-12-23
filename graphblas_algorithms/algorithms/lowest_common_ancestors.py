@@ -51,6 +51,8 @@ def lowest_common_ancestors(G, u=None, v=None):
     A node is an ancestor of itself. If several common ancestors of a pair have no path to another,
     the answer is any of them.
 
+    Every pair is for small graphs. For a large one, give `u` and `v`.
+
     Parameters
     ----------
     G : DiGraph or Matrix
