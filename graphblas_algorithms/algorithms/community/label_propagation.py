@@ -1,11 +1,11 @@
 from itertools import count
 
 import numpy as np
-from graphblas import Matrix, Vector, binary, monoid, select, unary
+from graphblas import Matrix, Vector, binary, monoid, select
 
 from graphblas_algorithms.classes import Graph
 
-from .._helpers import as_graph, check_real, float_type
+from .._helpers import as_graph, check_real
 from ..independent_set import greedy_color
 
 __all__ = ["label_propagation"]
@@ -28,8 +28,9 @@ def label_propagation(
         In a directed graph both ends of an edge are neighbors, twice if there is an edge each
         way.
     weighted : bool
-        Whether a neighbor counts as much as the weight of the edge to it, or 1. With negative
-        weights the labels might never settle, so ValueError is raised.
+        Whether a neighbor counts as much as the weight of the edge to it, or 1. An infinite weight
+        is more than all others together. With negative weights the labels might never settle, so
+        ValueError is raised.
     self_loops : bool
         Whether a node with a self-loop is a neighbor of its own. One that outweighs the node's
         other edges, as on the diagonal of a correlation matrix, leaves the node by itself.
@@ -69,7 +70,7 @@ def label_propagation(
     n = votes.nrows
     rng = np.random.default_rng(seed)
     # Neighbors have different colors, so the nodes of one color can move at once
-    color = greedy_color(Graph._of(votes, None)).to_dense()
+    color = greedy_color(Graph._of(votes, "weight")).to_dense()
     turns = np.split(np.argsort(color, kind="stable"), np.cumsum(np.bincount(color))[:-1])
     label = np.arange(n)
     waiting = np.ones(n, bool)
@@ -97,18 +98,23 @@ def label_propagation(
 
 def _votes(G, weighted, self_loops):
     """What each neighbor's label counts for, as a symmetric Matrix."""
-    G = as_graph(G)
-    A = G._A if self_loops else G.get_property("offdiag")
+    G = as_graph(G, weighted=weighted)
+    votes = G._A if self_loops else G.get_property("offdiag")
     if weighted:
-        check_real(A, "The edge weights")
-        if A.reduce_scalar(monoid.min).get(0) < 0:
+        check_real(votes, "The edge weights")
+        if G.get_property("has_negative_edges+" if self_loops else "has_negative_edges-"):
             raise ValueError(
                 "Labels might never settle with negative weights. Leave those edges out, or use "
                 "the absolute values of the weights"
             )
-        votes = select.valuegt(A.dup(float_type(A)), 0).new()  # nor NaN, or labels never settle
-    else:
-        votes = unary.one[int](A).new()
+        votes = select.valuegt(votes.dup(float), 0).new()  # nor NaN, or labels never settle
+        if votes.reduce_scalar().get(0) == np.inf:
+            # Infinite sums, also of weights too large to add up, are all equal, and to take any of
+            # them never settles either. So make each weight small enough that no sum is infinite,
+            # and what was infinite still more than all others. Powers of 2 lose no digits.
+            scale = 2.0 ** -(votes.nvals.bit_length() + 1)
+            votes *= scale**2
+            votes << binary.min(votes, np.finfo(float).max * scale)
     if G.is_directed():
         votes = monoid.plus(votes | votes.T).new()
     return votes
