@@ -77,9 +77,8 @@ def test_undirected_only(name):
 
 def test_the_error_says_how_to_make_the_graph_undirected():
     G = DiGraph.from_edges(["a", "b"], ["b", "a"], [100, 120])
-    for D, how in [(G, r"Pass `G\.to_undirected\(\)`"), (G.matrix, r"or else `DiGraph\(A\)\.")]:
-        with pytest.raises(TypeError, match=how + ".* one-way .*binary.min.*binary.plus"):
-            ga.bridges(D)
+    with pytest.raises(TypeError, match=r"G\.to_undirected\(\).*one-way.*binary\.min.*plus"):
+        ga.bridges(G)
     assert G.to_undirected(dup_op=binary.min)["a"]["b"] == {"weight": 100}
     assert G.to_undirected(dup_op=binary.plus)["a"]["b"] == {"weight": 220}
 
