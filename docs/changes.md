@@ -95,7 +95,7 @@ These are gone or have another name:
 | `ga.single_target_shortest_path_length(G, a)`                                                                  | `ga.distance_to(G, [a], weighted=False)`                                 |
 | `ga.bellman_ford_path_lengths(G)`, `ga.floyd_warshall(G, is_weighted=True)`                                    | `ga.shortest_path_lengths(G)`                                            |
 | `ga.all_pairs_shortest_path_length(G)`, `ga.floyd_warshall(G)`                                                 | `ga.shortest_path_lengths(G, weighted=False)`                            |
-| `expand_output=` in `ga.bellman_ford_path_lengths` and `ga.all_pairs_shortest_path_length`                     | Gone. Row `i` is for `nodes[i]`                                          |
+| `expand_output=` in `ga.bellman_ford_path_lengths` and `ga.all_pairs_shortest_path_length`                     | Gone. Row `i` is for `sources[i]`                                        |
 | `ga.bellman_ford_path_length`, `ga.bellman_ford_path`                                                          | `ga.shortest_path_length`, `ga.shortest_path`. No path raises `NoPath`   |
 | `is_weighted=` in `ga.floyd_warshall_predecessor_and_distance`                                                 | `weighted=`, which is `True` unless you say otherwise                    |
 | `compute_predecessors=` and `permutation=` in `ga.floyd_warshall_predecessor_and_distance`                     | Gone. `ga.shortest_path_lengths` gives only the distances                |

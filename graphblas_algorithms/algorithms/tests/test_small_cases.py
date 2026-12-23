@@ -29,9 +29,9 @@ def test_eulerian_path_of_a_directed_graph_starts_where_more_edges_leave():
 
 def test_negative_edge_counts_only_for_the_sources_that_reach_it():
     G = ga.Graph.from_coo([0], [1], -1, n=3)
-    assert ga.shortest_path_lengths(G, nodes=[2]).nvals == 1
+    assert ga.shortest_path_lengths(G, [2]).nvals == 1
     with pytest.raises(Unbounded):
-        ga.shortest_path_lengths(G, nodes=[0])
+        ga.shortest_path_lengths(G, [0])
 
 
 @pytest.mark.parametrize(("nodes", "expected"), [([], False), ([2], True), ([9], False)])
