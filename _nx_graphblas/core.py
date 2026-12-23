@@ -188,6 +188,7 @@ _ADDITIONAL_DOCS = {
     ),
     "eulerian_path": "Among several Eulerian paths, the one returned may differ from NetworkX's.",
     "fast_label_propagation_communities": _join(_NO_NEGATIVE, _OTHER_SEED),
+    "cycle_basis": "The cycles, and their order, may differ from NetworkX's.",
     "find_cycle": "Among several cycles, the one returned may differ from NetworkX's.",
     "floyd_warshall_predecessor_and_distance": (
         "Among several shortest paths, the one the predecessors follow may differ from NetworkX's."

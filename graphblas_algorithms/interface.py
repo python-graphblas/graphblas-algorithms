@@ -241,6 +241,9 @@ class Dispatcher:
                 "test_correlation.py:TestDegreeMixingCorrelation."
                 "test_degree_pearson_assortativity_selfloop_only_graph"
             ): "returns nan, but without the warning that SciPy gives for a constant input",
+            key("test_cycles.py:TestCycles.test_cycle_basis"): (
+                "a basis, but of other cycles: some go round two of the test's three"
+            ),
             key(
                 "test_strongly_connected.py:"
                 "TestStronglyConnected.test_condensation_mapping_and_members"
