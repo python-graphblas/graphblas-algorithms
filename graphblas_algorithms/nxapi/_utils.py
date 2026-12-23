@@ -3,7 +3,9 @@ import inspect
 from itertools import pairwise
 from math import ceil
 
+import numpy as np
 from graphblas import binary
+from graphblas import io as gb_io
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.components._labels import largest_piece
@@ -148,6 +150,11 @@ def no_other_edges(bound):
     return "NetworkX reads no edges but those between the nodes it is given"
 
 
+def one_pass(bound):
+    """The `should_run` rule of a function that reads each edge about once."""
+    return "NetworkX reads each edge about once, faster than the graph is converted"
+
+
 def one_search(bound):
     """The `should_run` rule of a function that searches the graph once."""
     return "NetworkX searches a graph once faster than the graph is converted"
@@ -197,6 +204,18 @@ def undeclared_weight(bound):
     if not isinstance(G, Graph) and any(w != 1 for *_, w in G.edges(data="weight", default=1)):
         return "NetworkX does not pass the weights of this graph to a backend"
     return None
+
+
+def writable(values):
+    """The array `values`, or a copy if it is read-only, as GraphBLAS gives equal values."""
+    return np.require(values, requirements="W")
+
+
+def to_scipy(A):
+    """The Matrix `A` as a SciPy CSR array that the caller can write to."""
+    rv = gb_io.to_scipy_sparse(A)
+    rv.data = writable(rv.data)
+    return rv
 
 
 def check_nodelist(G, nodelist):

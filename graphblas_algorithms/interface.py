@@ -130,7 +130,7 @@ class Dispatcher:
         # Ask the graph, not its class: `PlanarEmbedding` subclasses `DiGraph` but is undirected.
         cls = DiGraph if graph.is_directed() else Graph
         try:
-            G = cls.from_networkx(
+            return cls.from_networkx(
                 graph, weight=weight, node_attrs=bool(preserve_node_attrs) or node_attrs or ()
             )
         except (TypeError, ValueError) as exc:
@@ -138,8 +138,6 @@ class Dispatcher:
             raise NotImplementedError(
                 f"The edges have values a GraphBLAS matrix cannot hold: {exc}"
             ) from exc
-        G.graph.update(graph.graph)
-        return G
 
     @staticmethod
     def convert_to_nx(obj, *, name=None):
@@ -241,6 +239,10 @@ class Dispatcher:
             ),
             key("test_gml.py:TestGraph.test_special_float_label"): (
                 "`relabel_nodes` keeps NaN weights, but this mode compares graphs with `==`"
+            ),
+            key("test_dominating_set.py:TestMinWeightDominatingSet.test_min_edge_dominating_set"): (
+                "looks for only the first node of each edge in the matching, and with another "
+                "maximal matching it can be the second that is there"
             ),
             key("test_dag.py:TestDAG.test_topological_sort6"): (
                 "the sort is found at once, so a change to the graph while reading is not noticed"

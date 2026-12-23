@@ -33,6 +33,7 @@ REFERENCE = {
     "clustering": {
         "cluster": "Clustering",
         "community": "Communities",
+        "node_classification": "Labels for nodes",
         "core": "Cores and trusses",
     },
     "components": {
@@ -84,6 +85,7 @@ REFERENCE = {
         "richclub": "Rich club",
         "independent_set": "Independent sets and colorings",
         "dominating": "Dominating sets",
+        "matching": "Matchings",
         "cycles": "Cycles",
         "hierarchy": "Hierarchy",
         "isomorphism": "Isomorphism",
