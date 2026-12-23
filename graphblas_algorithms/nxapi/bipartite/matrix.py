@@ -4,7 +4,7 @@ from scipy.sparse import coo_array
 from graphblas_algorithms.classes._values import check_fits
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import class_to_make, make_graph
+from .._utils import class_to_make, in_graph, make_graph
 from ..exception import NetworkXError
 
 __all__ = ["biadjacency_matrix", "from_biadjacency_matrix"]
@@ -49,8 +49,8 @@ def biadjacency_matrix(G, row_order, column_order=None, dtype=None, weight="weig
         column_order = [node for node in G if node not in row_set]
     if len(set(column_order)) < len(column_order):
         raise NetworkXError("Ambiguous ordering: `column_order` contained duplicates.")
-    row_ids, row_places = _in_graph(G, row_order)
-    col_ids, col_places = _in_graph(G, column_order)
+    row_ids, row_places = in_graph(G, row_order)
+    col_ids, col_places = in_graph(G, column_order)
     rows, cols, values = G._A[row_ids, col_ids].new().to_coo()
     rows, col_ids, cols = row_places[rows], col_ids[cols], col_places[cols]
     if not G.is_directed():
@@ -67,10 +67,3 @@ def biadjacency_matrix(G, row_order, column_order=None, dtype=None, weight="weig
         return A.asformat(format)
     except ValueError as err:
         raise NetworkXError(f"Unknown sparse array format: {format}") from err
-
-
-def _in_graph(G, nodes):
-    """The ids of the `nodes` that `G` has, and their places among `nodes`."""
-    ids = np.array([G._key_to_id.get(node, -1) for node in nodes], np.int64)
-    [places] = np.nonzero(ids >= 0)
-    return ids[places], places

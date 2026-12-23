@@ -60,7 +60,7 @@ def group_closeness_centrality(G, S, *, weighted=True):
     labels, or a Vector with an entry for each member.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G)
     members = list(set(_keys(G, S)))

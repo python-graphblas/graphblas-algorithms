@@ -55,7 +55,7 @@ def betweenness_centrality(
     them gives an estimate, as below.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
 
     By weight, no cycle may have weight 0, and an edge of weight inf or NaN is not used. Paths are
     equally long only if their sums, added in FP64 from the source on, are equal to the last bit.
@@ -117,7 +117,7 @@ def edge_betweenness_centrality(
     This is for small graphs, or for few `sources`, as it searches from each.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. What
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations. What
     `betweenness_centrality` says of weights holds here too.
     """
     G = as_graph(G)

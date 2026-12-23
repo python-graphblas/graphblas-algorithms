@@ -26,7 +26,7 @@ python3 -m venv .venv && source .venv/bin/activate   # on Windows: .venv\Scripts
 python -m pip install -e ".[test]" pre-commit
 pre-commit install
 git switch -c my-change
-python -m pytest
+python -m pytest -n 4
 ```
 
 [AGENTS.md](https://github.com/python-graphblas/graphblas-algorithms/blob/main/AGENTS.md) is written for coding agents, but it is also our shortest developer guide: the
