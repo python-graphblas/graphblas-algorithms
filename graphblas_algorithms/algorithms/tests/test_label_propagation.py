@@ -73,7 +73,7 @@ def test_max_iter():
     assert settled.isequal(many)
 
 
-@pytest.mark.parametrize("ties", ["random", "stay", "largest"])
+@pytest.mark.parametrize("ties", TIES)
 def test_a_nan_weight_is_no_vote(ties):
     """With one, the labels of this graph never settled."""
     A = np.zeros((4, 4))
