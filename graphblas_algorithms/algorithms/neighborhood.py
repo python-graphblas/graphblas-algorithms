@@ -31,8 +31,9 @@ def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
     Parameters
     ----------
     G : Graph, DiGraph or Matrix
-        Compares the rows of the matrix: the out-neighbors of the nodes. A Matrix need not be
-        square. Its rows may be users and its columns the items they chose.
+        Compares the rows of the matrix: the out-neighbors of the nodes. If users have edges to
+        items, use a Graph to compare the items too. A Matrix need not be square. Its rows may be
+        users and its columns the items they chose.
     method : str
         With `a` and `b` the neighbors of two nodes:
 
@@ -67,8 +68,7 @@ def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
     """
     if method not in _METHODS:
         raise ValueError(f"method must be one of {', '.join(_METHODS)}; got {method!r}")
-    if top_k is not None and index(top_k) < 1:
-        raise ValueError(f"top_k must be at least 1; got {top_k}")
+    _check_top_k(top_k)
     if isinstance(G, TransposedMatrix):
         G = G.new()
     if output_type(G) is Matrix:
@@ -94,20 +94,44 @@ def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
     if nodes is not None:
         ids = ids_of(key_to_id, nodes).astype(int)
         B = B[ids, :].new()
+        if B.nvals == 0 and _is_one_way(G) and BT[ids, :].new().nvals > 0:
+            raise ValueError(f"No edge leads from any of `nodes`, only to them. {_USE}")
     return _compare(B, BT, ids, sizes, method, top_k, name="node_similarity")
 
 
-def project(G, nodes, method=None):
+def _check_top_k(top_k):
+    if top_k is not None and index(top_k) < 1:
+        raise ValueError(f"top_k must be at least 1; got {top_k}")
+
+
+_USE = "To compare nodes by a neighbor they share, use a ga.Graph, such as `D.to_undirected()`"
+
+
+def _is_one_way(G):
+    """If `G` is directed, and has edges, but no node that has both an edge in and an edge out."""
+    if output_type(G) is Matrix or not G.is_directed() or G._A.nvals == 0:
+        return False
+    out, into = G.get_properties("row_degrees+ column_degrees+")
+    return binary.pair(out & into).new().nvals == 0
+
+
+def project(G, nodes, method=None, *, top_k=None):
     """The graph between some of the nodes, with an edge where two share a neighbor.
 
     Parameters
     ----------
     G : Graph, DiGraph or Matrix
-        Usually bipartite, such as users and the items they chose, though it need not be.
+        Usually bipartite, such as users and the items they chose, though it need not be. Use a
+        Graph for those: in a DiGraph with edges from users to items, no two share a neighbor in
+        the sense below, which raises ValueError.
     nodes : iterable of nodes
         The nodes to keep, usually one side of `G`.
     method : {"shared", "jaccard", "overlap", "collaboration"}, optional
         What the weight of an edge is, as in `node_similarity`. By default the edges have none.
+    top_k : int, optional
+        Keep only the edges from each node to the `top_k` most similar, by `method`; of equals, to
+        those that come first in `nodes`. The result is then a DiGraph, as the node most similar
+        to u may have others that are more similar to it than u.
 
     Returns
     -------
@@ -122,19 +146,26 @@ def project(G, nodes, method=None):
     Notes
     -----
     A node with `d` neighbors among `nodes` joins them all to each other, which is `d * (d - 1)`
-    entries of up to 16 bytes. Where that is too many, `node_similarity` can keep the `top_k`
-    best of each node.
+    entries of up to 16 bytes. With `top_k`, only the best are kept, and it takes little memory.
+
+    A few popular nodes can share a neighbor with nearly every other and so join all communities
+    into one. If `label_propagation` finds a single one, try `top_k=10`.
     """
     if method not in {None, "shared", "jaccard", "overlap", "collaboration"}:
         raise ValueError(
             f"method must be shared, jaccard, overlap, collaboration or None; got {method!r}"
         )
+    _check_top_k(top_k)
+    if top_k is not None and method is None:
+        raise ValueError("top_k needs a method to compare the nodes by, such as 'jaccard'")
     G = as_graph(G)
     ids, first = np.unique(G.list_to_ids(nodes), return_index=True)
-    return project_ids(G, ids[np.argsort(first)], method)
+    if len(ids) > 0 and _is_one_way(G):
+        raise ValueError(f"No node of the graph has both an edge in and an edge out. {_USE}")
+    return project_ids(G, ids[np.argsort(first)], method, top_k=top_k)
 
 
-def project_ids(G, ids, method, others=()):
+def project_ids(G, ids, method, others=(), *, top_k=None):
     """`project` to the nodes `ids` and `others`, but with no edge from one of `others` to another.
 
     In a directed graph there is no edge from one of `others` at all.
@@ -144,12 +175,18 @@ def project_ids(G, ids, method, others=()):
     if method in _SHARE:
         BT = _shares(BT, method, _count_rows(G._A))
     sizes = _count_rows(BT.T)
-    P = _compare(G._A[ids, :].new(), BT, np.arange(len(ids)), sizes, method, name="projection")
+    here = np.arange(len(ids))
+    P = _compare(G._A[ids, :].new(), BT, here, sizes, method, top_k, name="projection")
     if len(others) > 0:
         P.resize(P.ncols, P.ncols)
         if not G.is_directed():
             P << binary.first(P | select.colgt(P, len(ids) - 1).new().T)
-    return G.subgraph_of(P, ids_and_others.tolist(), weight=None if method is None else "weight")
+    return G.subgraph_of(
+        P,
+        ids_and_others.tolist(),
+        weight=None if method is None else "weight",
+        cls=None if top_k is None else G.to_directed_class(),
+    )
 
 
 def _shares(BT, method, degrees):

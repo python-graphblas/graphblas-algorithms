@@ -140,3 +140,18 @@ def test_a_start_of_zeros_is_refused(solve):
     for start in [Vector.from_dense(np.zeros(12)), Vector(float, 12)]:
         with pytest.raises(ga.exceptions.GraphBlasAlgorithmException, match=r"zero|sum to 0"):
             solve(M, nstart=start)
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf])
+@pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
+def test_the_error_says_that_the_result_is_nan(cls, bad):
+    G = cls.from_edges("abcac", "bcadd", [1.0, 2.0, bad, 1.0, 1.0])
+    calls = [*SOLVERS, ga.simrank_similarity, lambda G: ga.personalized_pagerank(G, ["a"])]
+    for solve in calls:
+        with pytest.raises(ConvergenceFailure, match="iterations; the result is NaN, as a weight"):
+            solve(G)
+    fine = cls.from_edges("abcac", "bcadd", [1.0, 2.0, 3.0, 1.0, 1.0])
+    for solve in (ga.pagerank, ga.simrank_similarity):
+        with pytest.raises(ConvergenceFailure) as info:
+            solve(fine, max_iter=1)
+        assert "NaN" not in str(info.value)
