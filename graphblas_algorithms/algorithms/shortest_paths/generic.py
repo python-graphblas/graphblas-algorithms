@@ -1,5 +1,6 @@
 from graphblas import monoid
 
+from .._helpers import as_graph
 from ..exceptions import NoPath, PointlessConcept
 from ._distance_batches import distance_batches, every_pair_has_a_length
 from ._hop_counts import equal_weight, total_hops
@@ -28,6 +29,7 @@ def average_shortest_path_length(G):
 
     Raises NoPath, before any length is found, unless every node reaches every node.
     """
+    G = as_graph(G)
     n = len(G)
     if n == 0:
         raise PointlessConcept(
@@ -45,11 +47,11 @@ def average_shortest_path_length(G):
     return total / (n * (n - 1))
 
 
-def all_shortest_paths(G, source, target, *, weighted=False):
+def all_shortest_paths(G, source, target, *, weighted=True):
     """Yield each shortest path from `source` to `target`, as a list of nodes.
 
-    No path has a node twice, which matters only where edges of weight 0 make a cycle. Raises
-    NoPath if there is no path.
+    `weighted` is as for `distance_from`. No path has a node twice, which matters only where edges
+    of weight 0 make a cycle. Raises NoPath if there is no path.
     """
     preds, _ = (predecessor_and_length if weighted else predecessor)(G, source)
     if target not in preds:
@@ -57,10 +59,10 @@ def all_shortest_paths(G, source, target, *, weighted=False):
     yield from paths_back(preds, source, target)
 
 
-def single_source_all_shortest_paths(G, source, *, weighted=False):
+def single_source_all_shortest_paths(G, source, *, weighted=True):
     """Yield `(node, paths)` for each node that `source` reaches, the nearest first.
 
-    `paths` is the list of what `all_shortest_paths` yields.
+    `paths` is the list of what `all_shortest_paths` yields, and `weighted` is as there.
     """
     preds, _ = (predecessor_and_length if weighted else predecessor)(G, source)
     for node in preds:

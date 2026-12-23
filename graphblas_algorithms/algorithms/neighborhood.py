@@ -7,7 +7,7 @@ from graphblas.core.matrix import TransposedMatrix
 from graphblas.core.utils import output_type
 from graphblas.semiring import any_pair, plus_pair, plus_second, plus_times
 
-from ..classes._utils import IdLabels
+from ..classes._utils import IdLabels, ids_of
 from ._helpers import as_graph, check_real
 
 __all__ = ["node_similarity", "project"]
@@ -92,7 +92,7 @@ def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
     sizes = _count_rows(B)
     ids = np.arange(B.nrows)
     if nodes is not None:
-        ids = np.array([key_to_id[node] for node in nodes], int)
+        ids = ids_of(key_to_id, nodes).astype(int)
         B = B[ids, :].new()
     return _compare(B, BT, ids, sizes, method, top_k, name="node_similarity")
 
@@ -130,7 +130,8 @@ def project(G, nodes, method=None):
             f"method must be shared, jaccard, overlap, collaboration or None; got {method!r}"
         )
     G = as_graph(G, values=False)
-    return project_ids(G, G.list_to_ids(dict.fromkeys(nodes)), method)
+    ids, first = np.unique(G.list_to_ids(nodes), return_index=True)
+    return project_ids(G, ids[np.argsort(first)], method)
 
 
 def project_ids(G, ids, method, others=()):

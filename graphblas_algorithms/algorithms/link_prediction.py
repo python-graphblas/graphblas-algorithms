@@ -5,7 +5,7 @@ from graphblas import Matrix, Vector, binary
 from graphblas.semiring import any_first, any_second, plus_first, plus_pair
 
 from ._bfs import walk
-from ._helpers import as_undirected_graph
+from ._helpers import as_graph, as_undirected_graph, axb_options
 from .shortest_paths._distance_batches import distance_batches
 
 __all__ = [
@@ -85,11 +85,11 @@ def _pair_sums(G, u, v, weights=None, *, A=None):
     P = Matrix.from_coo(rows, cols, True, nrows=n, ncols=n, name="pairs")
     if weights is None:
         C = Matrix(np.int64, n, n)
-        C(P.S) << plus_pair(A @ A.T)
+        C(P.S, **axb_options(P.S)) << plus_pair(A @ A.T)
     else:
         L = any_second(A @ weights.diag()).new()  # each neighbor's weight in its column
         C = Matrix(np.float64, n, n)
-        C(P.S) << plus_first(L @ A.T)
+        C(P.S, **axb_options(P.S)) << plus_first(L @ A.T)
     rows, cols, values = C.to_coo()
     rv = np.zeros(len(distinct), values.dtype)
     rv[np.searchsorted(distinct, rows * size + cols)] = values
@@ -136,6 +136,7 @@ def jaccard_coefficient(G, u, v):
 
     In a directed graph the neighbors are the successors.
     """
+    G = as_graph(G)
     shared = _pair_sums(G, u, v)
     if G.get_property("has_self_edges"):
         # A self-loop makes a node its own neighbor, which the union counts.
@@ -186,6 +187,7 @@ def edges_within(G, groups):
 
     `groups` is a Vector with a number for each node, which says what group it is in.
     """
+    G = as_graph(G)
     A = G.get_property("offdiag")
     D = groups.diag()
     same = binary.eq(any_first(D @ A) & any_second(A @ D)).new()
@@ -200,6 +202,7 @@ def cn_soundarajan_hopcroft(G, u, v, within):
 
     In a directed graph the neighbors are the successors.
     """
+    G = as_graph(G)
     return _pair_sums(G, u, v) + _pair_sums(G, u, v, A=within)
 
 
@@ -214,5 +217,6 @@ def within_inter_cluster(G, u, v, within, delta=0.001):
 
     In a directed graph the neighbors are the successors.
     """
+    G = as_graph(G)
     inside = _pair_sums(G, u, v, A=within)
     return inside / (_pair_sums(G, u, v) - inside + delta)

@@ -3,7 +3,7 @@ from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring,
 
 from graphblas_algorithms import Graph
 
-from ._helpers import as_undirected_graph
+from ._helpers import as_graph, as_undirected_graph, axb_options
 from .cluster import edge_triangles
 
 __all__ = [
@@ -55,6 +55,7 @@ def _peel(G):
 
 def core_number(G):
     """The largest k for which each node is in the k-core."""
+    G = as_graph(G)
     core, _layer = _peel(G)
     return Vector.from_dense(core, name="core_number")
 
@@ -64,6 +65,7 @@ def onion_layers(G):
 
     As for `core_number`, a node's degree in a directed graph counts its edges both in and out.
     """
+    G = as_graph(G)
     _core, layer = _peel(G)
     return Vector.from_dense(layer, name="onion_layers")
 
@@ -91,6 +93,7 @@ def k_core(G, k=None, core=None):
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_graph(G)
     ids, numbers = _numbers(G, core)
     if k is None:
         k = _largest(numbers)
@@ -102,6 +105,7 @@ def k_shell(G, k=None, core=None):
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_graph(G)
     ids, numbers = _numbers(G, core)
     if k is None:
         k = _largest(numbers)
@@ -113,6 +117,7 @@ def k_crust(G, k=None, core=None):
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_graph(G)
     ids, numbers = _numbers(G, core)
     if k is None:
         k = _largest(numbers) - 1
@@ -125,6 +130,7 @@ def k_corona(G, k, core=None):
     In a directed graph a node's neighbors are its successors. Row `i` of the subgraph's matrix is
     node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_graph(G)
     ids, numbers = _numbers(G, core)
     inside = Vector.from_coo(ids[numbers >= k], True, size=len(G))
     neighbors = semiring.plus_pair(G._A @ inside).new().to_dense(fill_value=0)
@@ -154,7 +160,7 @@ def k_truss(G: Graph, k) -> Graph:
         plus_pair = semiring.plus_pair["int32"]
         C = Matrix("int32", S.nrows, S.ncols)
         while True:
-            C(S.S, replace) << plus_pair(S @ S.T)
+            C(S.S, replace, **axb_options(S.S, "dot")) << plus_pair(S @ S.T)
             C << select.value(k - 2 <= C)
             if C.nvals == nvals_last:
                 break
@@ -202,8 +208,8 @@ def truss_number(G):
         left = select.valuegt(triangles, k - 2).new()
         # A triangle is lost with one weak edge or two, so count on each edge left the triangles
         # whose second edge is weak, and those whose third edge is weak but not the second.
-        second = plus_pair(weak @ triangles).new(mask=left.S)
-        third = plus_pair(weak @ left).new(mask=left.S)
+        second = plus_pair(weak @ triangles).new(mask=left.S, **axb_options(left.S))
+        third = plus_pair(weak @ left).new(mask=left.S, **axb_options(left.S))
         left(binary.minus) << binary.plus(second | third.T)
         triangles = left
     if not numbers:

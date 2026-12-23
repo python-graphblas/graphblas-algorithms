@@ -128,11 +128,13 @@ def topological_generations(G):
     Every edge goes from a lower generation to a higher one, so sorting the nodes by generation
     is a topological sort. A node on a cycle, or after one, has no entry.
     """
+    G = as_graph(G)
     return G._cacheit("topological_generations", _by_generation, G).dup()
 
 
 def is_acyclic(G):
     """Whether this directed graph has no cycle; a self-loop is a cycle."""
+    G = as_graph(G)
     return G._cacheit("topological_generations", _by_generation, G).nvals == len(G)
 
 
@@ -142,6 +144,7 @@ def dag_longest_path_lengths(G):
     A path may start anywhere, and a node alone is a path of weight 0. Raises Unbounded if the
     graph has a cycle.
     """
+    G = as_graph(G)
     generation, length = _peel(G, checked_sum_type(G, "path"))
     if (generation < 0).any():
         raise Unbounded("The graph has a cycle.")
@@ -154,6 +157,7 @@ def dag_longest_path(G, ends=None):
     The path ends at one of `ends`, a list of labels, or by default at any node. If several of
     them end such a path, the first one is taken. Raises Unbounded if the graph has a cycle.
     """
+    G = as_graph(G)
     length = dag_longest_path_lengths(G).to_dense()
     if len(length) == 0:
         return []

@@ -1,3 +1,4 @@
+import graphblas as gb
 import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
 from graphblas.core.matrix import TransposedMatrix
@@ -5,6 +6,7 @@ from graphblas.core.utils import output_type
 from scipy.sparse import csr_array
 
 from graphblas_algorithms import DiGraph, Graph
+from graphblas_algorithms.classes._properties import check_real  # noqa: F401
 from graphblas_algorithms.classes._utils import drop_unrequested_values
 
 _ADVICE = (
@@ -48,12 +50,6 @@ def as_directed_graph(G):
     if not G.is_directed():
         raise TypeError("Expected a directed graph: a DiGraph or a graphblas Matrix")
     return G
-
-
-def check_real(x, name):
-    """GraphBLAS makes complex values real by dropping the imaginary parts, without a word."""
-    if x.dtype.np_type.kind == "c":
-        raise TypeError(f"{name} must be real numbers, not complex")
 
 
 def normalize(x, how):
@@ -178,6 +174,24 @@ def float_type(x):
     keep their imaginary parts in FC64.
     """
     return dtypes.FC64 if x.dtype.np_type.kind == "c" else dtypes.FP64
+
+
+def axb_options(mask, method="gustavson"):
+    """Options for every product under a mask: `(B @ A).new(mask=mask, **axb_options(mask))`.
+
+    SuiteSparse can loop forever if the mask is stored as a bitmap and is not complemented, and a
+    row of `B` or `A` has more than 256 entries (seen in 9.3 to 10.5, also for vectors, transposed
+    matrices and `C(mask) << B @ A`). It is the hash method that does, so take another one.
+
+    Pass "dot" for `A @ x`, and where `A` or `B` is about as full as the mask, or is the mask. There
+    Gustavson's method is slower than SuiteSparse's own choice, and "dot" is slower where both are
+    much sparser than the mask. The mask must not have pending changes, as they can turn it into a
+    bitmap.
+    """
+    if mask.complement or gb.backend != "suitesparse":
+        return {}
+    is_sparse = mask.parent.ss.format.startswith(("sparse", "csr", "csc", "hyper"))
+    return {} if is_sparse else {"axb_method": method}
 
 
 def as_set(S):

@@ -102,8 +102,7 @@ In a wrapper:
 
 It goes in `algorithms/` alone, and users call it as `ga.<name>`. Put it in the module for its subject, or
 in a new one that `algorithms/__init__.py` star-imports. `component_labels` is a small example to copy:
-`algorithms/components/labels.py` and `algorithms/tests/test_component_labels.py`. Do not copy the
-function beside yours instead: one that serves NetworkX may take only our graphs, not a Matrix.
+`algorithms/components/labels.py` and `algorithms/tests/test_component_labels.py`.
 
 - Start with `G = as_graph(G)` from `algorithms/_helpers.py`, which also accepts a plain Matrix, as a
   directed graph. If only undirected graphs have an answer, use `as_undirected_graph`. Pass
@@ -119,6 +118,8 @@ function beside yours instead: one that serves NetworkX may take only our graphs
   the sum of the values (`step_change` in `_helpers.py`), and `max_iter` the steps.
 - List it in its module's `__all__`, and test it in `algorithms/tests/` against the definition, written
   out in NumPy or Python.
+- `algorithms/tests/test_every_function.py` calls it by itself, with a Matrix, complex weights, and no
+  edges or nodes. If a required parameter has a new name, add a value for it to `ARGUMENTS` there.
 - Add a row to the table in `docs/library.md` and, for a new module, its heading to `REFERENCE` in
   `scripts/docs_macros.py`, then run `make docs docs-test`. `make all` and `run_nx_tests.sh` are for
   NetworkX's functions, and change nothing here.
@@ -199,6 +200,8 @@ own matrix. Use `.dup()`.
   only in `w` keeps its sign; `v - w` negates it.
 - `w(mask) << expr` keeps what `w` had outside the mask; `w(mask, replace=True) << expr` drops it. A
   BFS frontier needs `replace`.
+- Give every product with a mask that is not complemented `**axb_options(mask)`, from
+  `algorithms/_helpers.py`. Without it SuiteSparse can loop forever on a graph with a hub.
 - Integers wrap silently, small types sooner. Do sums and products of weights or counts in floats, or
   use `checked_sum_type` and `float_type` from `algorithms/_helpers.py`.
 - A Python loop over nodes is slow, since each GraphBLAS call has a fixed cost. Work on whole vectors,

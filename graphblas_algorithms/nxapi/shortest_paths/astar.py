@@ -1,4 +1,5 @@
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms.shortest_paths.weighted import length_and_path
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import not_one_pair, should_run
@@ -28,7 +29,7 @@ def astar_path_length(G, source, target, heuristic=None, weight="weight", *, cut
 def _length_and_path(G, source, target, heuristic, cutoff):
     cutoff = cutoff or None  # NetworkX takes 0 for no limit
     try:
-        return algorithms.length_and_path(G, [source], target, cutoff=cutoff, heuristic=heuristic)
+        return length_and_path(G, [source], target, cutoff=cutoff, heuristic=heuristic)
     except algorithms.exceptions.NoPath as e:
         raise NetworkXNoPath(f"Node {target} not reachable from {source}") from e
     except algorithms.exceptions.Unbounded as e:

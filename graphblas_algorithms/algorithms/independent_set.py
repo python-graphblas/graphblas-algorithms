@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import Vector, binary, replace, unary
 from graphblas.semiring import any_pair, min_second
 
-from ._helpers import as_undirected_graph
+from ._helpers import as_undirected_graph, axb_options
 from .exceptions import NotIndependent
 
 __all__ = ["greedy_color", "maximal_independent_set"]
@@ -111,7 +111,7 @@ def _first_independent_set(A, turn, name=None):
     chosen = Vector(bool, turn.size, name=name)
     waiting = turn.dup()
     while waiting.nvals:
-        earliest = min_second[int](A @ waiting).new(mask=waiting.S)
+        earliest = min_second[int](A @ waiting).new(mask=waiting.S, **axb_options(waiting.S, "dot"))
         behind = binary.lt(earliest & waiting).new()
         joining = unary.one[bool](waiting).new(mask=~behind.V)
         chosen(joining.S) << True

@@ -12,6 +12,7 @@ from graphblas.semiring import plus_first, plus_times
 from graphblas_algorithms.utils import normalize_chunksize
 
 from .._bfs import _adjacency
+from .._helpers import as_graph, axb_options
 from ..shortest_paths._hop_counts import equal_weight
 from ._betweenness_weighted import weighted_betweenness
 
@@ -46,6 +47,7 @@ def betweenness_centrality(
     of graph, for the share of all pairs that NetworkX gives by default, or by `n * (n - 1)` with
     `endpoints`.
     """
+    G = as_graph(G)
     if weighted and equal_weight(G) is None:
         batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
         return weighted_betweenness(G, batches, endpoints=endpoints)
@@ -76,6 +78,7 @@ def edge_betweenness_centrality(G, sources=None, *, weighted=False, chunksize="2
     for `betweenness_centrality`, and so is an estimate from a sample; the share of all pairs is
     the result divided by `n * (n - 1)`.
     """
+    G = as_graph(G)
     if weighted and equal_weight(G) is None:
         batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
         result = weighted_betweenness(G, batches, edges=True)
@@ -143,7 +146,8 @@ def _backward(sigma, levels, AT, *, targets=None, edges=False):
         if edges:
             W.append(Wd)
         if d > 0:
-            Q(binary.plus) << plus_first[float](Wd @ AT).new(mask=levels[d - 1].S)
+            above = levels[d - 1].S
+            Q(binary.plus) << plus_first[float](Wd @ AT).new(mask=above, **axb_options(above))
     W.reverse()
     return Q, W
 
