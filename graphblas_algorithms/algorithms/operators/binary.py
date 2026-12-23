@@ -213,7 +213,7 @@ def compose(G, H):
     # An edge in both graphs takes H's value, as in NetworkX, unless H's edge is bare.
     accum = binary.first if weight is not None and H._weight is None else binary.second
     key_to_id = G._key_to_id
-    if len(G) == len(H) and key_to_id == H._key_to_id:
+    if key_to_id == H._key_to_id:
         C(accum) << B
     elif len(H):  # an empty id list has no dtype, and there is nothing to write
         # G's nodes keep their ids, and H's other nodes follow

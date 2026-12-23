@@ -1,6 +1,6 @@
 import numpy as np
 
-from graphblas_algorithms.classes._utils import PRESERVE, check_fits
+from graphblas_algorithms.classes._values import PRESERVE, check_fits
 from graphblas_algorithms.classes.digraph import to_graph
 
 from ._utils import can_run, check_dense_nodelist, class_to_make, make_graph
