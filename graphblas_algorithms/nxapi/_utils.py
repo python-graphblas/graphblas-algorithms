@@ -98,9 +98,9 @@ def should_run(hook):
 
     `hook(bound)` gets the arguments as `can_run`'s hook does. It returns why a conversion would
     cost more than it saves, which leaves the call to NetworkX, or None to serve it. Serving can
-    lose a conversion, which is then kept, and more on graphs where NetworkX's search is the faster
-    one. What declining can lose should be no more than a few conversions, so a search that can go on
-    for long is served. So is a call for which NetworkX's version raises and ours does not.
+    lose a conversion, which is then kept, and more on graphs where NetworkX's search is faster.
+    What declining can lose should be no more than a few conversions, so a search that can go on for
+    long is served. So is a call for which NetworkX's version raises and ours does not.
     """
 
     def decorator(func):
