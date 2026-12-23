@@ -38,7 +38,9 @@ def closeness_vitality(G, nodes=None, *, weighted=True, wiener_index=None):
     ids = np.arange(n) if nodes is None else np.asarray(G.list_to_ids(nodes), np.int64)
     if wiener_index is None:
         wiener_index = _wiener_index(G, weighted=True)
-    if n == 1 and len(ids) > 0:
+    if len(ids) == 0:
+        return Vector(float, n, name="closeness_vitality")
+    if n == 1:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
     P = _with_diagonal(G.get_property("offdiag"))
     connected = _all_reached_without(P, ids)
