@@ -3,6 +3,7 @@ import inspect
 from itertools import pairwise
 from math import ceil
 
+import numpy as np
 from graphblas import binary
 from graphblas import io as gb_io
 
@@ -199,11 +200,15 @@ def undeclared_weight(bound):
     return None
 
 
+def writable(values):
+    """The array `values`, or a copy if it is read-only, as GraphBLAS gives equal values."""
+    return np.require(values, requirements="W")
+
+
 def to_scipy(A):
-    """A SciPy CSR array of the Matrix `A` whose arrays can be written to, as NetworkX's can."""
+    """The Matrix `A` as a SciPy CSR array that the caller can write to."""
     rv = gb_io.to_scipy_sparse(A)
-    if not rv.data.flags.writeable:  # equal values come as one, read-only, broadcast to all
-        rv.data = rv.data.copy()
+    rv.data = writable(rv.data)
     return rv
 
 

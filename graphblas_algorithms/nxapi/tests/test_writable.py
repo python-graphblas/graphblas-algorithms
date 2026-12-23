@@ -1,4 +1,6 @@
-"""A SciPy, NumPy or pandas result can be written to, as NetworkX's can, and is the caller's own."""
+"""A SciPy, NumPy or pandas result is the caller's to write to, as NetworkX's is."""
+
+from functools import partial
 
 import networkx as nx
 import numpy as np
@@ -7,26 +9,31 @@ import pytest
 import graphblas_algorithms as ga
 
 EDGES = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (2, 2)]
-DIRECTED = {"directed_modularity_matrix", "tournament_matrix"}
-UNDIRECTED = {"modularity_matrix", "bethe_hessian_matrix"}
-CALLS = {
-    "adjacency_matrix": {},
-    "to_scipy_sparse_array": {},
-    "laplacian_matrix": {},
-    "normalized_laplacian_matrix": {},
-    "bethe_hessian_matrix": {},
-    "incidence_matrix": {},
-    "modularity_matrix": {},
-    "directed_modularity_matrix": {},
-    "tournament_matrix": {},
-    "google_matrix": {},
-    "floyd_warshall_numpy": {},
-    "to_numpy_array": {},
-    "to_pandas_adjacency": {},
-    "to_pandas_edgelist": {},
-    "biadjacency_matrix": {"row_order": [0, 1]},
+# GraphBLAS keeps equal values as one, in the graph or in the result.
+GRAPHS = {
+    "no weights": (EDGES,),
+    "equal weights": (EDGES, 7.5),
+    "other weights": (EDGES, range(1, 7)),
+    "equal results": ([(0, 0)],),
 }
-FORMATS = ["csr", "csc", "coo", "bsr", "dia"]
+CALLS = {
+    ga.Graph: [nx.bethe_hessian_matrix, nx.modularity_matrix],
+    ga.DiGraph: [
+        nx.adjacency_matrix,
+        nx.directed_modularity_matrix,
+        nx.floyd_warshall_numpy,
+        nx.google_matrix,
+        nx.incidence_matrix,
+        nx.laplacian_matrix,
+        nx.normalized_laplacian_matrix,
+        nx.to_numpy_array,
+        nx.to_pandas_adjacency,
+        nx.to_pandas_edgelist,
+        nx.tournament.tournament_matrix,
+        partial(nx.bipartite.biadjacency_matrix, row_order=[0]),
+        *(partial(nx.to_scipy_sparse_array, format=x) for x in ["csr", "csc", "coo", "bsr", "dia"]),
+    ],
+}
 
 
 def arrays(result):
@@ -36,36 +43,18 @@ def arrays(result):
     return [getattr(result, name) for name in names if hasattr(result, name)]
 
 
-def find(name):
-    for module in [nx, nx.bipartite, nx.tournament]:
-        if hasattr(module, name):
-            return getattr(module, name)
-    raise AttributeError(name)
-
-
-def make(cls, weights):
-    tails, heads = zip(*EDGES, strict=True)
-    if weights == "none":
-        return cls.from_networkx(nx.DiGraph(EDGES) if cls is ga.DiGraph else nx.Graph(EDGES))
-    return cls.from_coo(tails, heads, 7.5 if weights == "equal" else range(1, len(EDGES) + 1))
-
-
-# Equal values are kept by GraphBLAS as one value for all
-@pytest.mark.parametrize("weights", ["none", "equal", "varied"])
-@pytest.mark.parametrize("name", CALLS)
-def test_result_can_be_written_to(name, weights):
-    func = find(name)
-    G = make(ga.Graph if name in UNDIRECTED else ga.DiGraph, weights)
+@pytest.mark.parametrize("graph", GRAPHS)
+@pytest.mark.parametrize(("cls", "func"), [(cls, f) for cls, funcs in CALLS.items() for f in funcs])
+def test_result_can_be_written_to(cls, func, graph):
+    edges, *values = GRAPHS[graph]
+    G = cls.from_coo(*zip(*edges, strict=True), *values)
     before = G._A.dup()
-    kwargs = CALLS[name]
-    takes_format = name in {"adjacency_matrix", "to_scipy_sparse_array", "biadjacency_matrix"}
-    for form in FORMATS if takes_format and name != "adjacency_matrix" else [None]:
-        result = func(G, **kwargs, **({} if form is None else {"format": form}))
-        if name.startswith("to_pandas"):
-            result.iloc[:, -1] = 0
-        else:
-            found = arrays(result)
-            assert found
-            for array in found:
-                array[...] = 0
+    result = func(G)
+    if hasattr(result, "iloc"):
+        result.iloc[:, -1] = 0
+    else:
+        found = arrays(result)
+        assert found
+        for array in found:
+            array[...] = 0
     assert before.isequal(G._A, check_dtype=True)

@@ -121,6 +121,6 @@ def test_library_vectors_are_the_callers_to_change():
 def test_longest_path_topo_order_settles_ties():
     G = nx.DiGraph([(0, 1), (0, 2)])
     H = ga.DiGraph.from_networkx(G)
-    for order in [[0, 1, 2], [0, 2, 1]]:
-        assert nx.dag_longest_path(H, topo_order=order) == nx.dag_longest_path(G, topo_order=order)
-        assert nx.dag_longest_path(H, topo_order=iter(order)) == [0, order[1]]
+    for order, path in [([0, 1, 2], [0, 1]), ([0, 2, 1], [0, 2]), ([0], [0])]:
+        assert nx.dag_longest_path(G, topo_order=order) == path
+        assert nx.dag_longest_path(H, topo_order=iter(order)) == path

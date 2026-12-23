@@ -1,4 +1,3 @@
-from functools import partial
 from itertools import pairwise
 
 import numpy as np
@@ -87,23 +86,22 @@ def topological_sort(G):
         yield from generation
 
 
-def _longest(kernel, G, weight, default_weight):
+def _longest(kernel, G, weight, default_weight, **kwargs):
     if default_weight != 1 and (weight is None or G._weight != weight):
         # `G` has no values for `weight`, so every edge takes the default.
         A = G._A.apply(binary.second, right=default_weight).new()
         G = G._of(A, "weight", G._key_to_id)
     try:
-        return kernel(G)
+        return kernel(G, **kwargs)
     except algorithms.exceptions.Unbounded as e:
         raise NetworkXUnfeasible(*e.args) from e
 
 
 @not_implemented_for("undirected")
 def dag_longest_path(G, weight="weight", default_weight=1, topo_order=None):
-    # The walk here is its own, so `topo_order` only settles which of equal paths is taken
+    # `topo_order` saves NetworkX a sort, and the first of its nodes with a longest path wins.
     G = to_directed_graph(G, weight=weight)
-    kernel = partial(algorithms.dag_longest_path, topo_order=topo_order)
-    return _longest(kernel, G, weight, default_weight)
+    return _longest(algorithms.dag_longest_path, G, weight, default_weight, ends=topo_order)
 
 
 @not_implemented_for("undirected")
