@@ -27,4 +27,4 @@ def _reverse_loses_no_data(bound):
 @networkx_error()
 def reverse(G, copy=True):
     G = to_graph(G, weight=PRESERVE)
-    return algorithms.reverse(G, copy=copy)
+    return algorithms.reverse(G)  # a new graph whatever `copy` is

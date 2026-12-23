@@ -8,7 +8,7 @@ from graphblas.dtypes import INT64
 from graphblas.semiring import min_second
 from scipy.sparse.csgraph import connected_components
 
-from .._helpers import scipy_graph
+from .._helpers import as_sparse, scipy_graph
 
 # SECOND never reads `A`'s values. Typed INT64, since a float `A` would otherwise give
 # min_second[FP64], which SuiteSparse runs on INT64 labels in its slow generic kernel.
@@ -22,6 +22,7 @@ def component_labels(A, *, directed=False):
     until the grandparents stop changing. `A` must be symmetric unless `directed`, which reads
     each edge both ways and so gives the weak components. Values and self-loops are ignored.
     """
+    A = as_sparse(A)
     n = A.nrows
     parent = Vector.from_dense(np.arange(n, dtype=np.int64))
     # Each node starts at the smallest id among itself and its neighbors.
@@ -109,7 +110,7 @@ def count_roots(labels):
 
 
 def node_sets(G, labels):
-    """Yield the components `labels` name as sets of node keys, by smallest node id."""
+    """Yield the components `labels` name as sets of labels, by smallest row number."""
     if len(labels) == 0:
         return
     order = np.argsort(labels, kind="stable")

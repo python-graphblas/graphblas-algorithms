@@ -15,8 +15,7 @@ def moral_graph(G):
     go both ways between two nodes, the weight is that of the edge from the later one.
     """
     G = as_directed_graph(G)
-    A = G._A
-    AT = G.get_property("AT")
+    A, AT = G.get_properties("A AT")
     # The lower triangle, where each entry of `A` is an edge from the later of its nodes.
     lower = binary.first(select.tril(A) | select.tril(AT)).new()
     parents = select.tril(any_pair[bool](A @ AT), -1).new()

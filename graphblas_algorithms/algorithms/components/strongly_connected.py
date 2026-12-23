@@ -48,7 +48,18 @@ def number_strongly_connected_components(G):
 
 
 def strongly_connected_components(G):
-    """Yield the node sets of `G`'s strongly connected components, by smallest node id."""
+    """Yield `G`'s strongly connected components as sets of labels, by smallest row number.
+
+    Examples
+    --------
+    With one-way streets, the places from which you can get to each other and back:
+
+    >>> import graphblas_algorithms as ga
+    >>> start, end = ["home", "shop", "park", "park"], ["shop", "park", "home", "lake"]
+    >>> streets = ga.DiGraph.from_edges(start, end)
+    >>> [sorted(places) for places in ga.strongly_connected_components(streets)]
+    [['home', 'park', 'shop'], ['lake']]
+    """
     G = as_graph(G)
     yield from _labels.node_sets(G, _labels.strong_component_labels(G._A))
 

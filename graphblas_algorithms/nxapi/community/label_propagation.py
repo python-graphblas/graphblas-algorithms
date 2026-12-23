@@ -35,8 +35,6 @@ def _undirected(bound):
 
 @can_run(_undirected)
 def asyn_lpa_communities(G, weight=None, seed=None):
-    if (reason := _undirected({"G": G})) is not None:
-        raise NotImplementedError(reason)
     G = to_undirected_graph(G, weight=weight)
     return _communities(G, weight, "stay", draw_seed(seed))
 

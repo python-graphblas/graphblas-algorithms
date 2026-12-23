@@ -3,10 +3,10 @@ from ._helpers import as_graph
 __all__ = ["is_isolate", "isolates", "number_of_isolates"]
 
 
-def is_isolate(G, n):
-    """Whether the node labeled `n` has no edges, in or out. A self-loop is an edge."""
+def is_isolate(G, node):
+    """Whether the node labeled `node` has no edges, in or out. A self-loop is an edge."""
     G = as_graph(G)
-    index = G._key_to_id[n]
+    index = G._key_to_id[node]
     if G.is_directed():
         degrees = G.get_property("total_degrees+")
     else:

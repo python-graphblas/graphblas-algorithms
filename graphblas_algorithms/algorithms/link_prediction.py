@@ -1,3 +1,4 @@
+from functools import wraps
 from math import inf
 
 import numpy as np
@@ -5,7 +6,7 @@ from graphblas import Matrix, Vector, binary
 from graphblas.semiring import any_first, any_second, plus_first, plus_pair
 
 from ._bfs import walk
-from ._helpers import as_graph, as_undirected_graph, axb_options, check_argument
+from ._helpers import as_graph, as_undirected_graph, axb_options, check_argument, rows_of_pairs
 from .shortest_paths._distance_batches import distance_batches
 
 __all__ = [
@@ -20,9 +21,23 @@ __all__ = [
     "within_inter_cluster",
 ]
 
-# Each function scores node pairs given by id: `u` and `v` are arrays of one length, or `u` is
-# a single id scored against every id in `v`. The graph is read for its structure only. A score
-# with a degree or a distance in it is defined for undirected graphs.
+# The graph is read for its structure only. A score with a degree or a distance in it is defined for
+# undirected graphs.
+
+
+def _of_pairs(score):
+    """`score` for labels. `score` itself, which takes row numbers, is the attribute `by_row`.
+
+    Those are two arrays of one length, or `u` is a single number to score with every one in `v`.
+    """
+
+    @wraps(score)
+    def by_label(G, u, v, *args, **kwargs):
+        G = as_graph(G)
+        return score(G, *rows_of_pairs(G, u, v), *args, **kwargs)
+
+    by_label.by_row = score
+    return by_label
 
 
 def _row_sizes(G):
@@ -131,10 +146,35 @@ def _pair_distances(G, u, v):
     return rv
 
 
+@_of_pairs
 def jaccard_coefficient(G, u, v):
     """Shared neighbors over all neighbors of the two nodes; 0 where neither has any.
 
     In a directed graph the neighbors are the successors.
+
+    Parameters
+    ----------
+    G : Graph, DiGraph or Matrix
+    u, v : label, or list or array of labels
+        The two nodes of each pair. One label is scored with each node of a list, or of a Vector in
+        row order. For nodes known by row number, such as those of a Matrix, pass
+        `G.list_to_keys(rows)`.
+
+    Returns
+    -------
+    number or array
+        The score of each pair.
+
+    Examples
+    --------
+    Who has the same friends as Ann? Bob does, so the two may know each other:
+
+    >>> import graphblas_algorithms as ga
+    >>> one, other = ["ann", "ann", "bob", "bob", "cat"], ["cat", "dan", "cat", "dan", "eve"]
+    >>> friends = ga.Graph.from_edges(one, other)
+    >>> others = ["bob", "eve"]
+    >>> dict(zip(others, ga.jaccard_coefficient(friends, "ann", others).tolist()))
+    {'bob': 1.0, 'eve': 0.5}
     """
     G = as_graph(G)
     shared = _pair_sums(G, u, v)
@@ -144,34 +184,46 @@ def jaccard_coefficient(G, u, v):
     else:
         overlap = shared
     sizes = _row_sizes(G)
-    union = sizes[u] + sizes[v] - overlap
-    return np.divide(shared, union, out=np.zeros(len(shared)), where=union != 0)
+    return shared / np.maximum(sizes[u] + sizes[v] - overlap, 1)
 
 
+@_of_pairs
 def resource_allocation_index(G, u, v):
-    """The sum of 1 / degree over the common neighbors."""
+    """The sum of 1 / degree over the common neighbors.
+
+    `u` and `v` are as for `jaccard_coefficient`.
+    """
     G = as_undirected_graph(G)
     return _pair_sums(G, u, v, _inverse(G, "inverse_degrees", np.asarray))
 
 
+@_of_pairs
 def adamic_adar_index(G, u, v):
-    """The sum of 1 / log(degree) over the common neighbors; inf where one has degree 1."""
+    """The sum of 1 / log(degree) over the common neighbors; inf where one has degree 1.
+
+    `u` and `v` are as for `jaccard_coefficient`.
+    """
     G = as_undirected_graph(G)
     return _pair_sums(G, u, v, _inverse(G, "inverse_log_degrees", np.log))
 
 
+@_of_pairs
 def preferential_attachment(G, u, v):
-    """The product of the two degrees."""
+    """The product of the two degrees.
+
+    `u` and `v` are as for `jaccard_coefficient`.
+    """
     G = as_undirected_graph(G)
     degrees = _degrees(G)
     return degrees[u] * degrees[v]
 
 
+@_of_pairs
 def common_neighbor_centrality(G, u, v, alpha=0.8):
     """`alpha` times the number of common neighbors plus `1 - alpha` times n over the distance.
 
     The number of common neighbors alone, as integers, when `alpha` is 1. A pair of one node
-    has no meaningful score.
+    has no meaningful score. `u` and `v` are as for `jaccard_coefficient`.
     """
     G = as_undirected_graph(G)
     shared = _pair_sums(G, u, v)
@@ -202,27 +254,35 @@ def _check_within(G, within):
         raise ValueError(f"`within` has nrows {within.nrows}, but the graph has {len(G)} nodes")
 
 
+@_of_pairs
 def cn_soundarajan_hopcroft(G, u, v, within):
     """The number of common neighbors, where one in the same community as both counts twice.
 
-    In a directed graph the neighbors are the successors.
+    In a directed graph the neighbors are the successors. `u` and `v` are as for
+    `jaccard_coefficient`, and `within` is `edges_within` of the communities.
     """
     G = as_graph(G)
     _check_within(G, within)
     return _pair_sums(G, u, v) + _pair_sums(G, u, v, A=within)
 
 
+@_of_pairs
 def ra_index_soundarajan_hopcroft(G, u, v, within):
-    """The sum of 1 / degree over the common neighbors in the same community as both."""
+    """The sum of 1 / degree over the common neighbors in the same community as both.
+
+    `u` and `v` are as for `jaccard_coefficient`, and `within` is `edges_within` of the communities.
+    """
     G = as_undirected_graph(G)
     _check_within(G, within)
     return _pair_sums(G, u, v, _inverse(G, "inverse_degrees", np.asarray), A=within)
 
 
+@_of_pairs
 def within_inter_cluster(G, u, v, within, delta=0.001):
     """The common neighbors in the same community as both, over the others plus `delta`.
 
-    In a directed graph the neighbors are the successors.
+    In a directed graph the neighbors are the successors. `u` and `v` are as for
+    `jaccard_coefficient`, and `within` is `edges_within` of the communities.
     """
     G = as_graph(G)
     _check_within(G, within)

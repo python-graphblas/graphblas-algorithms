@@ -12,7 +12,7 @@ from graphblas.semiring import (
 )
 
 from ..classes import Graph
-from ._helpers import as_graph, as_undirected_graph, check_real
+from ._helpers import as_graph, as_undirected_graph, check_real, new_sparse
 from ._spectral import smoothest
 from .components import is_connected
 from .exceptions import ConvergenceFailure, NoPath
@@ -103,10 +103,10 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=Non
     step_weights /= np.abs(step_weights).max()
 
     if equal_weights:
-        flow, semiring, share = G._A, plus_second["FP32"], (1 / sums).new("FP32")
+        flow, semiring, share = G.get_property("A"), plus_second["FP32"], (1 / sums).new("FP32")
     else:
         # Divided in 64 bits: a weight may be too large or too small for 32, a share is not
-        flow = any_rtruediv[float](sums.diag() @ G._A).new("FP32", name="flow")
+        flow = new_sparse(any_rtruediv[float](sums.diag() @ G._A), "FP32", name="flow")
         semiring, share = plus_times["FP32"], unary.one(sums).new("FP32")
     part = (sums / total).new(float)
 

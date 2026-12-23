@@ -1,6 +1,6 @@
 import sys
 from collections import defaultdict
-from collections.abc import ItemsView, Iterable, KeysView, Mapping, Set
+from collections.abc import ItemsView, Iterable, KeysView, Mapping, MutableSet, Set
 from contextlib import suppress
 from itertools import chain, count
 from numbers import Integral
@@ -15,10 +15,8 @@ from ._properties import ALIASES, compute_property
 class NodeKeyError(KeyError):
     """The KeyError of a node that a graph does not have, which is `args[0]`."""
 
-    hint = ""
-
     def __str__(self):
-        return f"{self.args[0]!r} is not a node of the graph{self.hint}"
+        return f"{self.args[0]!r} is not a node of the graph"
 
 
 class Labels(dict):
@@ -349,10 +347,29 @@ def _adjacency(G, key_to_id, weight, dtype):
         # NumPy refuses NaN and inf where `dtype` is an integer type; `from_csr` would cast them
         np_type = None if dtype is None else dtypes.lookup_dtype(dtype).np_type
         values = np.array([data.get(weight, 1) for row in rows for data in row.values()], np_type)
+        if values.dtype.kind not in "biufc" or values.ndim > 1:
+            _raise_for_an_edge(G, weight)
     A = Matrix.from_csr(indptr, cols, values, dtype, ncols=len(rows))
     if A.dtype._is_udt:
         raise TypeError(f"GraphBLAS has no type for numbers like {values.flat[0]!r}")
     return A
+
+
+def _raise_for_an_edge(G, weight):
+    """Name the first edge of the NetworkX graph `G` whose weight is not a number."""
+    for u, v, value in G.edges(data=weight, default=1):
+        array = np.asarray(value)
+        if array.dtype.kind not in "biufc" or array.ndim:
+            try:
+                float(value)  # so not for None, of which NumPy makes a NaN
+                fix = "give `dtype=float` to convert it"
+            except (TypeError, ValueError, OverflowError):
+                fix = "give the edge a number"
+            raise TypeError(
+                f"The {weight!r} of the edge ({u!r}, {v!r}) is {value!r}, which is not a number "
+                f"that GraphBLAS has a type for. For `from_networkx`, {fix}, or `weight=None` to "
+                "leave the weights out"
+            )
 
 
 def _read_node_attrs(G, names):
@@ -367,13 +384,29 @@ def _read_node_attrs(G, names):
     return node_attrs
 
 
-def from_networkx(cls, G, weight=None, dtype=None, node_attrs=()):
+def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True):
     """Convert a NetworkX graph.
 
-    `weight` names the edge attribute to read as the values, of type `dtype` if it is given.
-    Without it every edge counts 1. The graph has no other edge attribute.
-    `node_attrs` names the node attributes to keep, and True keeps them all. The attributes of the
-    graph itself, such as its name, are always kept.
+    `weight` names the edge attribute to read as the weights, of type `dtype` if it is given. As in
+    NetworkX, an edge without it weighs 1. With `weight=None`, or if no edge has a "weight", the
+    graph has no weights. Other edge attributes are left out without a word, so name yours if it is
+    called something else. It is an error if no edge has the one you name.
+
+    `node_attrs` names the node attributes to keep: all of them by default, and `()` for none. The
+    attributes of the graph itself, such as its name, are always kept.
+    """
+    rv = convert_networkx(cls, G, weight, dtype, node_attrs)
+    if weight not in {None, "weight"} and rv._weight is None and rv._A.nvals:
+        attrs = set().union(*(data for _, _, data in G.edges(data=True)))
+        found = f"They have {', '.join(sorted(map(repr, attrs)))}" if attrs else "They have none"
+        raise ValueError(f"No edge has the attribute {weight!r}. {found}")
+    return rv
+
+
+def convert_networkx(cls, G, weight, dtype=None, node_attrs=()):
+    """`from_networkx` as NetworkX's functions read a graph: every edge is 1 if none has `weight`.
+
+    `weight` may be `PRESERVE`.
     """
     if G.is_multigraph():
         raise NotImplementedError("A GraphBLAS matrix holds one edge from a node to another")
@@ -536,6 +569,7 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
     **kwargs
         As for the class: `key_to_id`, `weight` and graph attributes.
     """
+    check_pairs(source=source, target=target)
     source = _row_numbers(source, "source")
     target = _row_numbers(target, "target")
     if source.shape != target.shape:
@@ -609,6 +643,7 @@ def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **k
     """
     if not kwargs.keys().isdisjoint(["id_to_key", "key_to_id"]):
         raise TypeError("from_edges takes the labels of all nodes as `nodes`")
+    check_pairs(source=source, target=target)
     names = _name_of(source, "source"), _name_of(target, "target")
     source, target = _label_array(source, names[0]), _label_array(target, names[1])
     if len(source) != len(target):
@@ -819,52 +854,73 @@ def get_properties(self, names, *, mask=None):
     return [self.get_property(name, mask=mask) for name in names]
 
 
-def dict_to_vector(self, d, *, size=None, dtype=None, name=None):
+def dict_to_vector(self, d, *, dtype=None, name=None):
     if d is None:
         return None
-    if size is None:
-        size = len(self)
     key_to_id = self._key_to_id
     # NetworkX looks up each node, and so does not notice other keys
     items = {key_to_id[key]: val for key, val in d.items() if key in key_to_id}
-    return Vector.from_dict(items, dtype, size=size, name=name)
+    return Vector.from_dict(items, dtype, size=len(self), name=name)
 
 
-def list_to_vector(self, nodes, dtype=None, *, values=True, size=None, name=None):
+def list_to_vector(self, nodes, *, values=True):
     if nodes is None:
         return None
-    if size is None:
-        size = len(self)
-    return Vector.from_coo(self.list_to_ids(nodes), values, size=size, dtype=dtype, name=name)
+    if isinstance(values, Iterable):
+        check_pairs(nodes=nodes, values=values)
+    return Vector.from_coo(self.list_to_ids(nodes), values, size=len(self))
 
 
-def list_to_mask(self, nodes, *, size=None, name="mask"):
-    if nodes is None:
-        return None
-    return self.list_to_vector(nodes, size=size, name=name).S
+def list_to_mask(self, nodes):
+    return None if nodes is None else self.list_to_vector(nodes).S
 
 
 def list_to_ids(self, nodes):
-    """The row number of each of `nodes`, which are labels."""
+    """The row number of each of `nodes`: a list of labels, or a Vector.
+
+    A Vector stands for the nodes that it has an entry for, but False means not in the set. This is
+    how algorithms return sets.
+    """
     return None if nodes is None else ids_of(self._key_to_id, nodes)
 
 
 def ids_of(key_to_id, nodes):
-    """The id of each of `nodes`, or an error that says what to do if `nodes` is a node itself."""
-    if not isinstance(nodes, Iterable):
-        hint = f". For one node, give [{nodes!r}]" if has_label(key_to_id, nodes) else ""
-        raise TypeError(f"Expected a list of nodes; got {nodes!r}{hint}")
+    """The id of each of `nodes`. Raises TypeError if `nodes` is a node itself."""
+    if output_type(nodes) is Vector:
+        if nodes.size != (n := len(key_to_id)):
+            raise ValueError(f"The Vector has size {nodes.size}, but the graph has {n} nodes")
+        if nodes.dtype == dtypes.BOOL:
+            nodes = select.valuene(nodes, False).new()
+        return nodes.to_coo(values=False)[0]
+    check_many(key_to_id, nodes)
+    if isinstance(nodes, np.ndarray) and nodes.ndim == 1 and nodes.dtype.kind in "iuU":
+        are_ids = isinstance(key_to_id, IdLabels) and nodes.dtype.kind != "U"
+        if are_ids and (nodes.size == 0 or (nodes.min() >= 0 and nodes.max() < len(key_to_id))):
+            return nodes.astype(np.uint64)
+        nodes = nodes.tolist()  # a dict finds Python's numbers and strings faster than NumPy's
     if isinstance(key_to_id, IdLabels):
         nodes = list(nodes)
         ids = key_to_id.ids_of(nodes)
         if ids is not None and len(ids) == len(nodes):
             return ids
-    try:
-        return np.fromiter(map(key_to_id.__getitem__, nodes), np.uint64)
-    except NodeKeyError as e:
-        if has_label(key_to_id, nodes):  # a tuple or a string, which has items too
-            e.hint = f", but {nodes!r} is. For one node, give [{nodes!r}]"
-        raise
+    return np.fromiter(map(key_to_id.__getitem__, nodes), np.uint64)
+
+
+def check_many(key_to_id, nodes):
+    """Refuse one node in place of a list: the items of a string or a tuple may be nodes too."""
+    is_one = has_label(key_to_id, nodes) and not (isinstance(nodes, str) and len(nodes) == 1)
+    if is_one or not isinstance(nodes, Iterable):
+        hint = f". For one node, give [{nodes!r}]" if is_one else ""
+        raise TypeError(f"Expected a list of nodes; got {nodes!r}{hint}")
+
+
+def check_pairs(**lists):
+    """Refuse a set where lists are read together, entry by entry. A view of a dict has an order."""
+    for nodes in lists.values():
+        if isinstance(nodes, MutableSet | frozenset) or output_type(nodes) is Vector:
+            names = " and ".join(lists)
+            kind = type(nodes).__name__
+            raise TypeError(f"{names} are read as pairs, in order: give lists, not {kind}")
 
 
 def has_label(key_to_id, label):
@@ -906,13 +962,11 @@ def list_to_keys(self, indices):
     return [id_to_key[idx] for idx in indices]
 
 
-def set_to_vector(self, nodes, dtype=bool, *, ignore_extra=False, size=None, name=None):
+def set_to_vector(self, nodes, *, ignore_extra=False):
     if nodes is None:
         return None
-    if size is None:
-        size = len(self)
     ids = None
-    if ignore_extra:
+    if ignore_extra and output_type(nodes) is not Vector:
         if not isinstance(nodes, set):
             nodes = set(nodes)
         if isinstance(self._key_to_id, IdLabels):
@@ -921,22 +975,16 @@ def set_to_vector(self, nodes, dtype=bool, *, ignore_extra=False, size=None, nam
             nodes = nodes & self._key_to_id.keys()
     if ids is None:
         ids = self.list_to_ids(nodes)
-    return Vector.from_coo(ids, True, size=size, dtype=dtype, name=name)
+    return Vector.from_coo(ids, True, size=len(self))
 
 
-def vector_to_dict(self, v, *, mask=None, fill_value=None):
-    return self.vector_to_nodemap(v, mask=mask, fill_value=fill_value).data
+def vector_to_dict(self, v, *, fill_value=None):
+    return self.vector_to_nodemap(v, fill_value=fill_value)._build()
 
 
-def vector_to_list(self, v, *, values_are_keys=False):
+def vector_to_list(self, v):
     _check_size(self, v)
-    id_to_key = self.id_to_key
-    return [
-        id_to_key[idx]
-        for idx in v.to_coo(indices=not values_are_keys, values=values_are_keys, sort=True)[
-            bool(values_are_keys)
-        ].tolist()
-    ]
+    return self.list_to_keys(v.to_coo(values=False, sort=True)[0].tolist())
 
 
 def _node_dict(v, id_to_key, fill_value=None, values_are_keys=False):
@@ -1093,22 +1141,15 @@ def _cacheit(self, key, func, *args, **kwargs):
     return cache.setdefault(key, rv)  # the first thread's, if two computed it
 
 
-def renumber_key_to_id(self, indices):
-    """Create `key_to_id` for e.g. a subgraph with node ids from `indices`"""
-    id_to_key = self.id_to_key
-    return {id_to_key[index]: i for i, index in enumerate(indices)}
-    # Alternative (about the same performance)
-    # keys = self.list_to_keys(indices)
-    # return dict(zip(keys, range(len(indices)), strict=True))
-
-
 def subgraph_of(self, A, indices=None, *, weight=AUTO, cls=None):
     """The graph of `A`, whose nodes are this graph's (at `indices`), with this graph's data.
 
     `weight` is what the values of `A` are, by default what this graph's are. The result is a
     `cls`, by default what this graph is.
     """
-    key_to_id = self._key_to_id if indices is None else self.renumber_key_to_id(indices)
+    key_to_id = self._key_to_id
+    if indices is not None:
+        key_to_id = {key: i for i, key in enumerate(self.list_to_keys(indices))}
     rv = (cls or self)._of(A, self._weight if weight is AUTO else weight, key_to_id)
     rv.graph.update(self.graph)
     rv._node_attrs = {

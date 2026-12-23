@@ -51,16 +51,17 @@ def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
         Keep the `top_k` most similar nodes of each node, or all if there are fewer; of equals,
         those of smallest row number. By default every similar pair is kept, which can be nearly
         every pair where some node is a neighbor of most.
-    nodes : list of nodes, optional
+    nodes : list of labels or Vector, optional
         Compare only these with every node, which is much faster if they are few. By default all.
 
     Returns
     -------
     Matrix
         A row and a column for each node of `G`; with `nodes`, only the rows, row `i` for
-        `nodes[i]`. An entry for each two nodes that share a neighbor; a missing entry is 0, and
-        that of a node and itself is left out. The values are integers for "shared" and floats
-        otherwise. For row `i` by name, use `G.vector_to_nodemap(S[i, :].new())`.
+        `nodes[i]`, or for the `i`-th entry of a Vector. An entry for each two nodes that share a
+        neighbor; a missing entry is 0, and that of a node and itself is left out. The values are
+        integers for "shared" and floats otherwise. For row `i` by name, use
+        `G.vector_to_nodemap(S[i, :].new())`.
 
     Notes
     -----
@@ -68,6 +69,20 @@ def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
     squares of the numbers of nodes that have each neighbor. A few neighbors that a large share of
     the nodes has can take most of it, and say little about which nodes are alike. If it takes too
     long, leave them out first.
+
+    Examples
+    --------
+    For each customer, the one who bought the most similar things. The edges go from customers to
+    products, so only customers are compared, and `top_k` keeps the result small. If both have
+    numbers, tell them apart, as in `("customer", 1)`, or customer 1 and product 1 are one node:
+
+    >>> import graphblas_algorithms as ga
+    >>> customer = ["ann", "ann", "bob", "bob", "bob", "cat", "cat"]
+    >>> product = ["tea", "jam", "tea", "jam", "rye", "rye", "oil"]
+    >>> bought = ga.DiGraph.from_edges(customer, product)
+    >>> similar = ga.node_similarity(bought, top_k=1)
+    >>> bought.matrix_to_nodenodemap(similar)
+    {'ann': {'bob': 0.6666666666666666}, 'bob': {'ann': 0.6666666666666666}, 'cat': {'bob': 0.25}}
     """
     if method not in _METHODS:
         raise ValueError(f"method must be one of {', '.join(_METHODS)}; got {method!r}")
@@ -132,7 +147,7 @@ def project(G, nodes, method=None, *, top_k=None):
         Usually bipartite, such as users and the items they chose, though it need not be. Use a
         Graph for those: in a DiGraph with edges from users to items, no two share a neighbor in
         the sense below. The result then has no edges, and there is a warning.
-    nodes : iterable of nodes
+    nodes : list of labels or Vector
         The nodes to keep, usually one side of `G`.
     method : {"shared", "jaccard", "overlap", "collaboration"}, optional
         What the weight of an edge is, as in `node_similarity`. By default the edges have none.
@@ -158,6 +173,21 @@ def project(G, nodes, method=None, *, top_k=None):
 
     A few popular nodes can share a neighbor with nearly every other and so join all communities
     into one. If `label_propagation` finds a single one, try `top_k=10`.
+
+    Examples
+    --------
+    How many things did two customers both buy? In a `ga.DiGraph` no edge would lead back from a
+    product to a customer. If both have numbers, tell them apart, as in `("customer", 1)`:
+
+    >>> import graphblas_algorithms as ga
+    >>> customer, product = ["ann", "ann", "bob", "bob", "cat"], ["tea", "jam", "tea", "jam", "jam"]
+    >>> bought = ga.Graph.from_edges(customer, product)
+    >>> customers = ga.project(bought, ["ann", "bob", "cat"], "shared")
+    >>> for a, b, number in zip(*customers.to_edges()):
+    ...     print(a, b, number)
+    ann bob 2
+    ann cat 1
+    bob cat 1
     """
     if method not in {None, "shared", "jaccard", "overlap", "collaboration"}:
         raise ValueError(

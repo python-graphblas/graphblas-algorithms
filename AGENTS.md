@@ -34,8 +34,8 @@ What goes wrong with them:
 - `pre-commit run --all-files` skips files git does not track, so add new files first. Most hooks
   fix what they find and then report failure: run it again.
 - Several checkouts or git worktrees can share one install, of any of them.
-  `PYTHONPATH=<checkout> python script.py` uses that checkout. `python -c` and `python -m` use the one you
-  are in, whatever `PYTHONPATH` says. Print `graphblas_algorithms.__file__` to be sure.
+  `PYTHONPATH=<checkout> python script.py` uses that checkout. In the top folder of a checkout, `python -c`
+  and `python -m` use that one, whatever `PYTHONPATH` says. Print `graphblas_algorithms.__file__` to be sure.
 
 ## Layout
 
@@ -114,17 +114,23 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
 - What is measured along paths reads the weights as lengths and takes `weighted=True`, for
   `as_graph(G, weighted=weighted)`; its docstring has the sentence in `algorithms/tests/test_weighted.py`,
   where it goes into the list. What counts edges or triangles takes `weighted=False`.
-- Arguments that name nodes take labels: `G.list_to_ids(nodes)` gives their rows. A value per node is a
-  Vector. A set of nodes is a Vector too: pass it through `as_set(G, S)` from `_helpers.py`, so that
-  `False` in a BOOL Vector means not in the set.
+- Arguments that name nodes take labels, or a set of nodes as a Vector: `G.list_to_ids(nodes)` gives the
+  rows for both, so read the argument in no other way. A value per node is a Vector. Pass an argument
+  that must be a set, such as `S`, through `as_set(G, S)` from `_helpers.py`, so that `False` in a BOOL
+  Vector means not in the set.
+- `source` and `target` are labels, except where NetworkX has them as kinds of degree, as in
+  `average_neighbor_degree`. Pairs of nodes are `u` and `v`: `rows_of_pairs(G, u, v)` reads them, and the
+  answer is a number for two labels and an array for lists. Which edges of a directed graph to follow is
+  `direction`: "out", "in" or "both".
 - Values come back in row order, without labels: a Vector with a value per node, a Matrix with a value
   per edge or a row per question, a Python number, or a `NamedTuple` of these. A set of edges is a Matrix
-  with those entries. A path or a cycle is a list of labels, and a new graph keeps the labels.
+  with those entries. Nodes in an order, as in a path or a ranking,
+  are a list of labels, and a new graph keeps the labels.
 - Name it after the answer, not after the algorithm's author. `seed` goes to
   `np.random.default_rng`. In a power iteration, `tol` bounds the change of a step as a share of
   the sum of the values (`step_change` in `_helpers.py`), and `max_iter` the steps.
 - List it in its module's `__all__`. If NetworkX lacks it, test it in `algorithms/tests/` against the
-  definition, written out in NumPy or Python, and add a row to the table in `docs/library.md`.
+  definition, written out in NumPy or Python, and add a row to the table in `docs/reference/index.md`.
 - `algorithms/tests/test_every_function.py` calls it by itself, with a Matrix, complex weights, and no
   edges or nodes. If a required parameter has a new name, add a value for it to `ARGUMENTS` there. If
   an optional one takes a Vector or a Matrix, add its name to `OPTIONAL`.
@@ -141,7 +147,9 @@ The API reference is built from the docstrings in `algorithms/`. Two or three li
 - Say what an argument is where its name does not: labels, or a Vector in row order. Use `Parameters`,
   `Returns` and `Raises` sections, in NumPy's style, once there are three or more to explain.
 - Then what may surprise: direction, weights, self-loops, an empty graph, exceptions, slow or large cases.
-- Names go in single backticks. Add an example only where the shape of the answer needs one.
+- Names go in single backticks.
+- An example is copied as it is. Give it its imports and data, with names for the nodes, and one or two calls.
+  Show results by name, and what a reader may get wrong. The tests run it.
 
 ## What a correct answer is
 
@@ -160,13 +168,13 @@ The API reference is built from the docstrings in `algorithms/`. Two or three li
 ## Backend graphs come first
 
 The user to design for already holds one of our graphs and passes it to NetworkX. Test that call
-too, with the class and the weight spelled out, because leaving out the weight raises no error:
+too:
 
 ```python
 import graphblas_algorithms as ga
 
 cls = ga.DiGraph if G.is_directed() else ga.Graph
-nx.pagerank(cls.from_networkx(G, weight="weight"))
+nx.pagerank(cls.from_networkx(G))
 ```
 
 - By default NetworkX does not convert such a graph back, so a call we decline raises
@@ -209,6 +217,11 @@ own matrix. Use `.dup()`.
   BFS frontier needs `replace`.
 - Give every product with a mask that is not complemented `**axb_options(mask)`, from
   `algorithms/_helpers.py`. Without it SuiteSparse can loop forever on a graph with a hub.
+- In a loop, or for many rows, multiply by `G.get_property("A")`, "offdiag" or "AT", not by `G._A`. The
+  matrix of a dense graph, or of a small one, is a bitmap, and a product by a bitmap can take 50 times as
+  long; the properties are sparse. For a dense matrix of your own there are `new_sparse` and `as_sparse`
+  in `algorithms/_helpers.py`. Use `G._A` where no value is read, as in `any_pair` with a mask, for one
+  product and for sums of rows: the sparse copy takes longer to make than these.
 - Integers wrap silently, small types sooner. Do sums and products of weights or counts in floats, or
   use `checked_sum_type` and `float_type` from `algorithms/_helpers.py`.
 - A Python loop over nodes is slow, since each GraphBLAS call has a fixed cost. Work on whole vectors,

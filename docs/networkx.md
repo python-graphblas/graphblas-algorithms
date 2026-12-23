@@ -147,10 +147,11 @@ You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` 
 | a table with a row and a column for each node | `ga.DiGraph.from_dense(df)`, or `nx.from_pandas_adjacency(df, backend="graphblas")`                     |
 | a SciPy sparse array                          | `nx.from_scipy_sparse_array(S, create_using=nx.DiGraph, backend="graphblas")`                           |
 | a Matrix Market file                          | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                                                 |
-| an `nx.Graph`                                 | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph`                       |
+| an `nx.Graph`                                 | `ga.Graph.from_networkx(G)`, or `ga.DiGraph` for an `nx.DiGraph`                                        |
 
-`from_networkx` keeps the attributes of the graph itself, one edge attribute, the one you name, and no node
-attributes unless you add `node_attrs=True`. Functions that need more, such as flows with both a capacity and a cost, need the `nx.Graph`.
+`from_networkx` keeps the attributes of the graph and of its nodes, but only one edge attribute: `"weight"`,
+or the one you name, as in `from_networkx(G, weight="distance")`. Functions that need more, such as flows with
+both a capacity and a cost, need the `nx.Graph`.
 
 All of them make the same kind of graph, for NetworkX's functions and the library's. `ga.Graph` and `ga.DiGraph`
 have the same methods, for undirected and directed graphs.
@@ -159,8 +160,9 @@ Edges in a text file? See [From a file to an answer](library.md#from-a-file-to-a
 
 ## What you get back
 
-A result with a value for each node is a mapping over a GraphBLAS vector. It prints, compares and
-iterates like the dictionary NetworkX returns. Ask for the vector, or for a real dictionary:
+A result with a value for each node is a `dict`, as in NetworkX. It also has the GraphBLAS vector the
+values come from, and is not filled in until you read it, so code that only wants the vector never pays
+for a dictionary:
 
 ```pycon
 >>> centrality = nx.degree_centrality(U)
@@ -168,13 +170,24 @@ iterates like the dictionary NetworkX returns. Ask for the vector, or for a real
 0.5
 >>> type(centrality.vector)
 <class 'graphblas.core.vector.Vector'>
->>> type(dict(centrality))
-<class 'dict'>
+>>> isinstance(centrality, dict)
+True
 ```
 
-pandas takes the result as it is: `pd.Series(centrality)`, or `df["name"].map(centrality)` for a new
-column. For several results in one table, make each a `Series`: `pd.DataFrame({"degree": pd.Series(centrality)})`.
-`json.dumps` wants `dict(centrality)`.
+Several of them make a table, with a row for each node:
+
+```pycon
+>>> import pandas as pd
+>>> table = pd.DataFrame({"degree": centrality, "harmonic": nx.harmonic_centrality(U)})
+>>> table.loc["bob"].tolist()
+[0.5, 2.0]
+```
+
+Some libraries written in C read a dictionary without its methods, so they do not fill it in: ujson, orjson,
+msgspec, pyarrow and polars, and `to_json` of pandas for a dictionary inside a table. Give them
+`dict(centrality)`, and for a result of dictionaries, such as that of `nx.floyd_warshall`,
+`{u: dict(row) for u, row in lengths.items()}`. Most of them raise an error if you forget, but
+`msgspec.convert`, and pyarrow with a struct type, return a wrong result.
 
 A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX graph:
 

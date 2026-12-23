@@ -19,8 +19,8 @@ def label_propagation(
     Each node starts with a label of its own, and they take turns to follow their neighbors until
     every label is one of the most common around its node. Labels settle within groups that have
     many more edges inside than out; where groups stand out less, one label can take over most of
-    the graph. `modularity(G, label_propagation(G))` measures how good the answer is, and is 0 for a
-    single community.
+    the graph. `modularity` measures how good the answer is, and is 0 for a single community. Give
+    it the same `weighted`, as its default is True.
 
     Parameters
     ----------
@@ -49,6 +49,19 @@ def label_propagation(
     Vector
         An integer for every node: the smallest row number in its community. A node without
         neighbors is one of its own.
+
+    Examples
+    --------
+    Two groups of three friends, with one friendship between them. Each group is named after one of
+    its nodes:
+
+    >>> import graphblas_algorithms as ga
+    >>> one = ["ann", "ann", "bob", "cat", "dan", "dan", "eve"]
+    >>> other = ["bob", "cat", "cat", "dan", "eve", "fay", "fay"]
+    >>> friends = ga.Graph.from_edges(one, other)
+    >>> labels = ga.label_propagation(friends, ties="largest")
+    >>> friends.vector_to_nodemap(labels, values_are_keys=True)
+    {'ann': 'ann', 'bob': 'ann', 'cat': 'ann', 'dan': 'dan', 'eve': 'dan', 'fay': 'dan'}
     """
     if ties not in {"random", "stay", "largest"}:
         raise ValueError(f'ties must be "random", "stay" or "largest"; got {ties!r}')
