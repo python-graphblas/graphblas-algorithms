@@ -556,6 +556,16 @@ def test_values_that_are_no_numbers_are_refused(cls):
 
 
 @each_class
+@pytest.mark.parametrize(("dtype", "stored"), [("<f2", "FP32"), (">f2", "FP32"), (">f8", "FP64")])
+@pytest.mark.parametrize("dup_op", [None, binary.plus])
+def test_values_of_a_type_that_graphblas_lacks(cls, dtype, stored, dup_op):
+    expected = cls.from_coo([0, 1], [1, 2], [2.5, 2.5]).matrix.dup(stored)
+    for values in [np.array(2.5, dtype), np.array([2.5, 2.5], dtype)]:
+        G = cls.from_coo([0, 1], [1, 2], values, dup_op=dup_op)
+        assert G.matrix.isequal(expected, check_dtype=True)
+
+
+@each_class
 def test_a_graph_says_that_it_cannot_be_changed(cls):
     G = cls.from_edges("ab", "bc")
     for name in ["add_node", "add_edges_from", "remove_node", "clear", "update"]:

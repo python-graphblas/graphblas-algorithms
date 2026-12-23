@@ -38,6 +38,7 @@ nav = [
   { "Background" = [
     { "Differences from NetworkX" = "differences.md" },
     { "Performance" = "performance.md" },
+    { "How long does it take?" = "how-long.md" },
     { "What is new" = "changes.md" },
     { "Algorithms" = "algorithms.md" },
     { "Contributing" = "contributing.md" },
