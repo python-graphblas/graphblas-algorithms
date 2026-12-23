@@ -77,19 +77,6 @@ If nothing is alike, there is no `"product"` in the result, and this raises `Key
 
 Buyers are alike in the same way: ask for `nodes=[("buyer", 1)]`.
 
-If that takes long in a large table, leave out the products that a large share of the buyers bought, such as more
-than 5%. They take most of the time and say little about who is alike:
-
-```pycon
->>> how_many = df.groupby("product")["buyer"].transform("nunique")
->>> some = df[how_many <= 0.05 * df["buyer"].nunique()]
-```
-
-Make a second graph from these rows, and keep `G`, or the best sellers are never recommended. A lower limit is
-faster, and finds fewer of those who are alike. In a table of 93,000 users and the machines they log in to,
-comparing 4,000 of the users took 93 seconds, and 1 without the machines that more than 1 in 1,000 users had. For
-products that are alike, the same goes for a buyer who bought nearly everything.
-
 For several nodes, row `i` of the result is for `nodes[i]`, and its columns are the nodes of `G`. This makes a
 table of it:
 
@@ -109,6 +96,19 @@ table of it:
 2        6     4   0.67
 3        6     5   0.33
 ```
+
+If this takes long in a large table, leave out the products that a large share of the buyers bought, such as more
+than 5%. They take most of the time and say little about who is alike:
+
+```pycon
+>>> how_many = df.groupby("product")["buyer"].transform("nunique")
+>>> some = df[how_many <= 0.05 * df["buyer"].nunique()]
+```
+
+Make a second graph from these rows, and keep `G`, or the best sellers are never recommended. A lower limit is
+faster, and finds fewer of those who are alike. In a table of 93,000 users and the machines they log in to,
+comparing 4,000 of the users took 93 seconds, and 1 without the machines that more than 1 in 1,000 users had. For
+products that are alike, the same goes for a buyer who bought nearly everything.
 
 ## What goes together
 
