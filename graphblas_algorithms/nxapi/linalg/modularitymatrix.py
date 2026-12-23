@@ -5,14 +5,14 @@ from graphblas_algorithms.classes.digraph import to_directed_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import check_nodelist
+from .._utils import check_nodelist, writable
 
 __all__ = ["directed_modularity_matrix", "modularity_matrix"]
 
 
 def _to_dense(B):
     # NetworkX divides by the number of edges, even by 0
-    return B.to_dense(fill_value=0 if B.nvals else np.nan)
+    return writable(B.to_dense(fill_value=0 if B.nvals else np.nan))
 
 
 @not_implemented_for("directed")

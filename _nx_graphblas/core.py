@@ -114,8 +114,12 @@ _ADDITIONAL_DOCS = {
     "all_pairs_dijkstra_path": _join(_ONE_PATH, _NEGATIVE),
     "all_pairs_dijkstra_path_length": _NEGATIVE,
     "all_pairs_shortest_path": _ONE_PATH,
+    "all_simple_edge_paths": _ORDER,
+    "all_simple_paths": _ORDER,
     "approximate_diameter": "With the same ``seed``, the result may differ from NetworkX's.",
     "articulation_points": _ORDER,
+    "astar_path": _join(_ONE_PATH, _NEGATIVE),
+    "astar_path_length": _NEGATIVE,
     "asyn_lpa_communities": _join(
         "Directed graphs and negative weights are not supported.", _OTHER_SEED
     ),
