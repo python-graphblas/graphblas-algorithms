@@ -6,7 +6,7 @@ import sys
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Matrix, Vector, binary, monoid
+from graphblas import Matrix, Vector, binary, monoid, select
 from graphblas.io import to_scipy_sparse
 
 from graphblas_algorithms import (
@@ -485,7 +485,7 @@ def test_what_is_no_matrix_gets_the_way_in_for_it(cls):
         (nx.path_graph(2), rf"use `ga.{cls.__name__}.from_networkx`"),
         (pd.DataFrame({"a": ["x"], "b": ["y"]}), r"use `ga.\w+.from_edges` for the columns"),
         (to_scipy_sparse(A), "use `graphblas.io.from_scipy_sparse`"),
-        (np.eye(2), r"use `graphblas.Matrix.from_dense\(a, missing_value=0\)`"),
+        (np.eye(2), r"use `ga.\w+.from_dense` for an array"),
         (A.T, r"use `.new\(\)` to make one of a TransposedMatrix"),
         (cls(A), "a graph already, whose Matrix is `G.matrix`"),
         ([(0, 1)], "got list. Use `from_edges` .* `from_coo`"),
@@ -612,3 +612,89 @@ def test_errors_name_the_column():
         Graph.from_edges(df["to"], df["to"], df["w"])
     with pytest.raises(TypeError, match=r"values \(the column 'to'\) must be numbers; got 'b'"):
         Graph.from_edges(df["to"], df["to"], df["to"])
+
+
+@pytest.mark.parametrize("reciprocal", [False, True])
+@pytest.mark.parametrize("op", ["plus", "max", "first", "minus"])
+def test_to_undirected_combines_the_two_directions(op, reciprocal):
+    combine = {
+        "plus": lambda x, y: x + y,
+        "max": max,
+        "first": lambda x, y: x,
+        "minus": lambda x, y: x - y,
+    }[op]
+    rng = np.random.default_rng(3)
+    for dtype in [np.int8, np.int64, np.float32]:
+        dense = rng.integers(60, 100, (8, 8)).astype(dtype)
+        dense[rng.random((8, 8)) < 0.4] = 0
+        G = DiGraph(Matrix.from_dense(dense, missing_value=0), id_to_key=list("abcdefgh"))
+        expected = {}
+        for i in range(8):
+            for j in range(i, 8):  # the edge out of the earlier node comes first
+                x, y = dense[i, j].item(), dense[j, i].item()
+                if i == j and x:
+                    expected[i, i] = x  # one edge, not two
+                elif x and y:
+                    expected[i, j] = combine(x, y)
+                elif (x or y) and not reciprocal:
+                    expected[i, j] = x or y
+        for dup_op in [getattr(binary, op), op]:
+            U = G.to_undirected(reciprocal, dup_op=dup_op)
+            assert type(U) is Graph
+            assert list(U) == list(G)
+            Graph(U.matrix)  # it is symmetric
+            edges = (array.tolist() for array in select.triu(U.matrix).new().to_coo())
+            got = {(i, j): value for i, j, value in zip(*edges, strict=True)}
+            assert got == expected
+
+
+def test_to_undirected_with_dup_op():
+    big = DiGraph.from_coo([0, 1], [1, 0], [2**62, 2**62])
+    with pytest.raises(OverflowError, match=r"add up to, 2\*\*63"):
+        big.to_undirected(dup_op=binary.plus)
+    assert big.to_undirected(dup_op=binary.max)[0][1] == {"weight": 2**62}
+    G = DiGraph.from_coo([0, 1], [1, 0], [1, 2])
+    with pytest.raises(NotImplementedError, match="`dup_op` to combine them"):
+        G.to_undirected(as_view=True)
+    assert G.to_undirected(as_view=True, dup_op=binary.plus)[0][1] == {"weight": 3}
+    # One of the two fits their type, but a sum may not
+    G = DiGraph.from_coo([0, 1], [1, 0], np.array([100, 90], np.int8))
+    assert G.to_undirected(dup_op=binary.max).matrix.dtype == np.int8
+    assert G.to_undirected(dup_op=monoid.plus)[0][1] == {"weight": 190}
+    # Each edge of a graph without weights counts 1
+    U = DiGraph.from_coo([0, 1], [1, 0]).to_undirected(dup_op=binary.plus)
+    assert U.matrix.to_coo()[2].tolist() == [1, 1]
+
+
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+def test_with_matrix(cls):
+    G = cls.from_edges(["a", "b"], ["b", "c"], [2, 4], weight="miles", place="here")
+    G._node_attrs = {"color": {"a": "red"}}
+    H = G.with_matrix(1 / G.matrix)  # an expression
+    assert type(H) is cls
+    assert list(H) == ["a", "b", "c"]
+    assert H["a"]["b"] == {"miles": 0.5}
+    assert H["b"]["c"] == {"miles": 0.25}
+    assert H.graph == {"place": "here"}
+    assert H.nodes["a"] == {"color": "red"}
+    assert G["a"]["b"] == {"miles": 2}
+    # Other edges, and no weights
+    fewer = G.with_matrix(G.matrix.select(">", 2))
+    assert list(fewer) == ["a", "b", "c"]
+    assert list(fewer.edges) == [("b", "c")]
+    assert G.with_matrix(G.matrix.dup(bool))["a"]["b"] == {}
+    unweighted = cls.from_edges(["a"], ["b"])
+    assert unweighted.with_matrix(2.5 * unweighted.matrix)["a"]["b"] == {"weight": 2.5}
+    if cls is DiGraph:
+        assert G.with_matrix(G.matrix.T)["b"]["a"] == {"miles": 2}
+
+
+def test_with_matrix_refuses_another_size():
+    G = Graph.from_coo([0, 1], [1, 2], [2, 4])
+    with pytest.raises(ValueError, match="The graph has 3 nodes, and the matrix is 2 x 2"):
+        G.with_matrix(Matrix(float, 2, 2))
+    with pytest.raises(ValueError, match="must be symmetric"):
+        G.with_matrix(select.triu(G.matrix))
+    for A in [np.ones((3, 3)), Vector(float, 3)]:
+        with pytest.raises(TypeError, match="wraps a graphblas"):
+            G.with_matrix(A)
