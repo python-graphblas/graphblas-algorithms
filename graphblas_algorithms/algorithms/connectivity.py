@@ -108,7 +108,8 @@ def edge_disjoint_paths(G, source, target):
     """As many paths from `source` to `target` as can be without a common edge.
 
     The result is a list of paths, each a list of labels, and is empty if there is no path. Others
-    may be as many. Their number is `edge_connectivity(G, source, target)`.
+    may be as many. Their number is `edge_connectivity(G, source, target)`. Weights are not read,
+    so the paths need not be short.
     """
     G = as_graph(G)
     value, _, flow, start = _flow_of_ones(G, source, target, by_nodes=False)
@@ -120,7 +121,8 @@ def node_disjoint_paths(G, source, target):
     """As many paths from `source` to `target` as can be without another common node.
 
     The result is a list of paths, each a list of labels, and is empty if there is no path. Others
-    may be as many. Their number is `node_connectivity(G, source, target)`.
+    may be as many. Their number is `node_connectivity(G, source, target)`. Weights are not read,
+    so the paths need not be short.
     """
     G = as_graph(G)
     value, _, flow, start = _flow_of_ones(G, source, target, by_nodes=True)

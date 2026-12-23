@@ -12,6 +12,7 @@ import graphblas_algorithms as ga
 LABELS = Vector.from_dense([0, 0, 0, 1, 1, 1])
 GROUP = (LABELS == 0).new()
 REFUSE = {
+    "algebraic_connectivity": {},
     "approximate_personalized_pagerank": {"seeds": [0]},
     "average_degree_connectivity": {},
     "average_neighbor_degree": {},
@@ -37,8 +38,10 @@ REFUSE = {
     "pagerank": {},
     "personalized_pagerank": {"seeds": [0]},
     "simrank_similarity": {},
+    "spectral_ordering": {},
 }
 ONLY_UNDIRECTED = {
+    "algebraic_connectivity",
     "bethe_hessian_matrix",
     "bethe_hessian_spectrum",
     "classify_nodes",

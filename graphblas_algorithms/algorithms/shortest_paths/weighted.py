@@ -8,7 +8,7 @@ from graphblas import Matrix, Vector, binary, dtypes, monoid, replace, select, u
 from graphblas.semiring import min_plus
 
 from .._bfs import walk, walk_each
-from .._helpers import as_graph
+from .._helpers import as_graph, source_id
 from ..components._labels import component_numbers, strong_component_labels, weak_labels
 from ..exceptions import NoPath, Unbounded
 from ._lengths import equal_weight, length_dtype, without_nan, without_nan_and_inf
@@ -438,7 +438,7 @@ def predecessor_and_length(G, source, *, weighted=True, cutoff=None):
         most = _most_edges(_limit(cutoff), weight, len(G))
         preds, levels = predecessor(G, source, cutoff=most)
         return preds, {node: level * weight for node, level in levels.items()}
-    src_id = G._key_to_id[source]
+    src_id = source_id(G, source)
     lengths, parents = _search(G, np.array([src_id]), cutoff)
     reached = parents >= 0
     if cutoff is not None:

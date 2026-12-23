@@ -79,6 +79,7 @@ STRENGTHS = {
     "pagerank",
     "personalized_pagerank",
     "simrank_similarity",
+    "spectral_embedding",
 }
 OTHERS = {"modularity", "overlapping_modularity", *vars(ga.linalg)}
 

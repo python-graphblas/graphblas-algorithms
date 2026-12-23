@@ -24,8 +24,8 @@ def nearest_source(G, sources, *, weighted=True):
     Parameters
     ----------
     G : Graph, DiGraph or Matrix
-        Distances run from a source to the node, along the direction of the edges. Pass `A.T` to
-        measure from the node to a source.
+        Distances run from a source to the node, along the direction of the edges. Pass
+        `G.reverse()`, or `A.T` for a Matrix, to measure from the node to a source.
     sources : list of labels or Vector
         A Vector stands for the nodes that have a value in it, whatever the value; only False
         leaves a node out.

@@ -31,6 +31,8 @@ def cut_size(G, S, T=None, *, weighted=False):
     set. Group `k` of a Vector `labels` is `(labels == k).new()`; `labels` itself is every node. T
     is by default every node not in S. Raises OverflowError if a sum of integer weights could reach
     2**63.
+
+    A Matrix is read as a directed graph. For a symmetric one pass `Graph(A)`, or the sum doubles.
     """
     G = as_graph(G)
     return _cut_size(G, S, T, checked_sum_type(G, "sum") if weighted else None)
