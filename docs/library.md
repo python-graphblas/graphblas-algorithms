@@ -33,6 +33,9 @@ cat 0.412
 bob 0.338
 ```
 
+The same rule holds everywhere. You name a node by its label. The Vectors, Matrices and arrays in a
+result number the nodes by row, in the order of `list(G)`, and a path or a ranking is a list of labels.
+
 If the nodes in your file are already numbered from 0, use `from_coo`, which is faster:
 
 ```pycon
@@ -92,9 +95,9 @@ says how alike each two nodes are, see [From a table of correlations to a networ
 
 The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank`, the
 matrices in `ga.linalg` and [everything along paths](#weights-lengths-or-strengths). Others count edges
-unless you ask, with `weighted=True` or `is_weighted=True`: `ga.clustering(U, weighted=True)`. If your
-values mean something else, say `ga.DiGraph(A, weight=None)`: then each edge counts 1. A bool matrix only
-says which edges exist, so its graph has no weights either.
+unless you ask, with `weighted=True`: `ga.clustering(U, weighted=True)`. If your values mean something
+else, say `ga.DiGraph(A, weight=None)`: then each edge counts 1. A bool matrix only says which edges
+exist, so its graph has no weights either.
 
 The graph holds your matrix, not a copy, as `G.matrix`. Without weights it holds a matrix of ones
 instead. It also remembers what it learns about the matrix, such as degrees and triangular halves, so
@@ -192,6 +195,20 @@ The graph translates it, and translates names into a vector for an algorithm tha
 {'ann': 0, 'bob': 1, 'cat': 1}
 >>> G.dict_to_vector({"ann": 1.0, "dan": 3.0}).to_dict()
 {0: 1.0, 3: 3.0}
+```
+
+Wherever a list of nodes goes, so does a set of them in a `Vector`, as `ga.descendants`, `ga.isolates`
+and others return it. It has an entry for each node in the set; in a `bool` vector, `False` is for a node
+that is not. Where the order of your list is that of the result, as in `ga.shortest_path_lengths`, the
+nodes of a vector are in row order. Where two lists are read as pairs, as in `ga.jaccard_coefficient`, a
+vector or a set is an error, as it has no order to pair by.
+
+```pycon
+>>> reached = ga.descendants(G, "ann")
+>>> reached.to_dict()
+{1: True, 2: True}
+>>> list(G.subgraph(reached))
+['bob', 'cat']
 ```
 
 `G.list_to_ids` gives the rows of some names, to look them up in `G.matrix` or in a result that is a
@@ -358,6 +375,37 @@ each country:
 [('us', 'cn', 100), ('cn', 'us', 400), ('de', 'cn', 50)]
 ```
 
+## Flows and cuts
+
+How much water gets from the spring to the town? Here are some pipes, with the liters per second each can
+carry. Water runs one way in a `ga.DiGraph`, and either way in a `ga.Graph`.
+
+```pycon
+>>> start = ["spring", "spring", "mill", "mill", "farm"]
+>>> end = ["mill", "farm", "farm", "town", "town"]
+>>> pipes = ga.DiGraph.from_edges(start, end, [9, 4, 3, 5, 7])
+>>> value, flow = ga.maximum_flow(pipes, "spring", "town")
+>>> value
+12
+>>> pipes.matrix_to_nodenodemap(flow)["mill"]
+{'farm': 3, 'town': 5}
+```
+
+What holds it back? The pipes from the nodes on the side of the spring to the others. For more water, at least
+one of them must be wider, and closing them all cuts the town off.
+
+```pycon
+>>> value, side = ga.minimum_cut(pipes, "spring", "town")
+>>> cut = ga.edge_boundary(pipes, pipes.list_to_vector(side))
+>>> pipes.matrix_to_nodenodemap(cut)
+{'mill': {'town': 1}, 'farm': {'town': 1}}
+```
+
+Those are the pipes from the mill to the town and from the farm to the town. The 1 only marks a pipe.
+
+A capacity must be an integer, or `np.inf` for no limit. For liters like 2.5, multiply all of them first, as in
+`pipes.with_matrix(gb.unary.round(1000 * pipes.matrix))`, and divide the answer by as much.
+
 ## Only in the library
 
 NetworkX has no function like these, or one that takes or returns something else.
@@ -367,11 +415,13 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.personalized_pagerank`, `ga.personalized_pagerank_push`](reference/centrality.md#link-analysis)     | The PageRank around each of many seeds; `_push` is approximate   |
 | [`ga.node_similarity`](reference/links.md#similar-nodes)                                                 | The nodes most like each node, by the neighbors they share       |
 | [`ga.project`](reference/links.md#similar-nodes)                                                         | Which nodes on one side share a neighbor, as a graph             |
-| [`ga.harmonic_centrality_approx`](reference/centrality.md#centrality)                                    | How close each node is to the others, estimated from a sample    |
+| [`ga.approximate_harmonic_centrality`](reference/centrality.md#centrality)                               | How close each node is to the others, estimated from a sample    |
 | [`ga.component_labels`](reference/components.md#components)                                              | The component of each node                                       |
 | [`ga.label_propagation`](reference/clustering.md#communities)                                            | Communities, quickly                                             |
+| [`ga.maximal_matching(G, weighted=True)`](reference/structure.md#matchings)                              | Pairs of nodes along the heaviest edges                          |
 | [`ga.classify_nodes`](reference/clustering.md#labels-for-nodes)                                          | A label for each node, from the labels of a few                  |
 | [`ga.fast_random_projection`](reference/links.md#vectors-for-nodes)                                      | A vector for each node, to compare, search or learn from         |
+| [`ga.graphlet_counts`](reference/structure.md#small-subgraphs)                                           | How many small subgraphs of each kind each node is in            |
 | [`ga.bfs`](reference/components.md#searches)                                                             | The level and the parent of each node in a breadth-first search  |
 | [`ga.nearest_source`](reference/paths.md#shortest-paths)                                                 | Which of several nodes each node is nearest to, and how far away |
 | [`ga.effective_resistance`](reference/paths.md#effective-resistance)                                     | How far apart two nodes are when every path between them counts  |

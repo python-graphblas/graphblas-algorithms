@@ -21,11 +21,11 @@ def katz_centrality(
     G,
     alpha=0.1,
     beta=1.0,
+    *,
     max_iter=1000,
     tol=1e-6,
     nstart=None,
     normalized=True,
-    name="katz_centrality",
 ):
     """How many walks end at each node, each further edge making a walk count for less.
 
@@ -65,7 +65,7 @@ def katz_centrality(
     G = as_graph(G)
     check_real(G._A, "The edge weights")
     N = len(G)
-    x = Vector(float, N, name=name)
+    x = Vector(float, N, name="katz_centrality")
     if N == 0:
         return x
     if nstart is None:
@@ -92,7 +92,7 @@ def katz_centrality(
     AT = G.get_property("AT")
 
     # Power iteration
-    xprev = Vector(float, N, name=name)
+    xprev = Vector(float, N, name="katz_centrality")
     change = None
     for _ in range(max_iter):
         xprev, x = x, xprev

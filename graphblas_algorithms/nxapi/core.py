@@ -36,7 +36,7 @@ def onion_layers(G):
 
 
 def _core_vector(G, core_number):
-    """Core numbers by node id: the caller's if given, for the nodes `G` has, or `G`'s own."""
+    """Core numbers by row number: the caller's if given, for the nodes `G` has, or `G`'s own."""
     if core_number is None:
         _refuse_self_loops(G)
         return algorithms.core_number(G)

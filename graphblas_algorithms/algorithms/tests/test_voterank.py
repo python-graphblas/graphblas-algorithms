@@ -34,12 +34,16 @@ def _voterank(G):
 @pytest.mark.parametrize("G", GRAPHS.values(), ids=GRAPHS)
 def test_every_node_chosen_has_the_most_votes(G):
     expected = _voterank(G)
-    assert ga.voterank(G).to_dense().tolist() == expected
-    assert ga.voterank(G, 3).to_dense().tolist() == expected[:3]
+    assert ga.voterank(G) == expected
+    assert ga.voterank(G, 3) == expected[:3]
 
 
 def test_the_number_of_nodes():
-    assert ga.voterank(PATH).to_dense().tolist() == [1, 3]
-    assert ga.voterank(PATH, 1).to_dense().tolist() == [1]
-    assert ga.voterank(PATH, 99).to_dense().tolist() == [1, 3]
-    assert ga.voterank(PATH, 0).size == 0
+    assert ga.voterank(PATH) == [1, 3]
+    assert ga.voterank(PATH, 1) == [1]
+    assert ga.voterank(PATH, 99) == [1, 3]
+    assert ga.voterank(PATH, 0) == []
+
+
+def test_the_nodes_are_given_by_label():
+    assert ga.voterank(ga.Graph(PATH.matrix, id_to_key=[4, 3, 2, 1, 0])) == [3, 1]

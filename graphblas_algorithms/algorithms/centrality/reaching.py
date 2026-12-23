@@ -27,15 +27,15 @@ def global_reaching_centrality(G):
     return float((local.max() - local).sum()) / (len(G) - 1) / (len(G) - 1)
 
 
-def local_reaching_centrality(G, v):
-    """The share of the other nodes that `v` reaches, in a directed graph.
+def local_reaching_centrality(G, node):
+    """The share of the other nodes that `node` reaches, in a directed graph.
 
-    In an undirected graph, the sum of `1 / d` over the lengths `d` from `v` to the nodes it
+    In an undirected graph, the sum of `1 / d` over the lengths `d` from `node` to the nodes it
     reaches, over the number of other nodes. The lengths count edges; weights are not used. Raises
     PointlessConcept if there are no other nodes.
     """
     G = as_graph(G)
-    source = np.array([G._key_to_id[v]], np.uint64)
+    source = np.array([G._key_to_id[node]], np.uint64)
     _check_size(G)
     reached = (
         (counts / (1 if G.is_directed() else d)).sum() for d, _, counts in hop_counts(G, source)

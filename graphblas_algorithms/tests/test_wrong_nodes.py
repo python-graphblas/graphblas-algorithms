@@ -50,16 +50,19 @@ def test_a_node_that_is_not_there(cls, call):
 
 
 @pytest.mark.parametrize(
-    "call",
+    ("call", "hint"),
     [
-        lambda G: ga.google_matrix(G, 0.9),
-        lambda G: ga.bethe_hessian_matrix(G, 0.9),
-        lambda G: G.list_to_ids(0.9),
+        (ga.google_matrix, ". For alpha, give alpha=1"),
+        (ga.bethe_hessian_matrix, ". For r, give r=1"),
+        (lambda G, x: G.list_to_ids(x), ""),
     ],
 )
-def test_a_number_is_not_a_list_of_nodes(call):
-    with pytest.raises(TypeError, match=r"^Expected a list of nodes; got 0\.9$"):
-        call(ga.Graph.from_edges(["ada"], ["bo"]))
+def test_a_number_is_not_a_list_of_nodes(call, hint):
+    with pytest.raises(TypeError) as info:
+        call(ga.Graph.from_edges(["ada"], ["bo"]), 1)
+    assert str(info.value) == f"Expected a list of nodes; got 1{hint}"
+    with pytest.raises(TypeError, match=hint or r"For one node, give \[1\]"):
+        call(ga.Graph.from_coo([0], [1]), 1)
 
 
 @pytest.mark.parametrize(
@@ -77,11 +80,10 @@ def test_a_number_is_not_a_list_of_nodes(call):
 )
 def test_a_node_where_a_list_goes(call):
     pairs = ga.Graph.from_edges([(0, 0), (0, 1)], [(0, 1), (1, 1)])
-    text = r"^0 is not a node of the graph, but \(0, 0\) is. For one node, give \[\(0, 0\)\]$"
-    with pytest.raises(KeyError, match=text) as info:
+    text = r"^Expected a list of nodes; got \(0, 0\). For one node, give \[\(0, 0\)\]$"
+    with pytest.raises(TypeError, match=text):
         call(pairs, (0, 0))
-    assert info.value.args == (0,)
-    with pytest.raises(KeyError, match=r"but 'ada' is. For one node, give \['ada'\]$"):
+    with pytest.raises(TypeError, match=r"got 'ada'. For one node, give \['ada'\]$"):
         call(ga.Graph.from_edges(["ada"], ["bo"]), "ada")
     with pytest.raises(TypeError, match=r"^Expected a list .* got 1. For one node, give \[1\]$"):
         call(ga.Graph.from_coo([0], [1]), 1)

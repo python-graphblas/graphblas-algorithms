@@ -65,8 +65,8 @@ def _merged(graphs, places, key_to_id, *, name):
     return _merge_attrs(graphs[0]._of(C, weight, key_to_id), graphs)
 
 
-def union_all(graphs, rename=(), *, name="union_all"):
-    graphs = _listed(graphs, name)
+def union_all(graphs, rename=()):
+    graphs = _listed(graphs, "union_all")
     # `rename` may be endless, as `itertools.count()` is
     graphs = [
         _renamed(G, prefix) for G, prefix in zip(graphs, chain(rename, repeat(None)), strict=False)
@@ -83,10 +83,10 @@ def union_all(graphs, rename=(), *, name="union_all"):
                 "disjoint_union(G1, G2, ..., GN)."
             )
         places.append(np.arange(offset, offset + len(G), dtype=np.uint64))
-    return _merged(graphs, places, key_to_id, name=name)
+    return _merged(graphs, places, key_to_id, name="union_all")
 
 
-def disjoint_union_all(graphs, *, name="disjoint_union_all"):
+def disjoint_union_all(graphs):
     numbered = []
     places = []
     n = 0
@@ -94,21 +94,21 @@ def disjoint_union_all(graphs, *, name="disjoint_union_all"):
         numbered.append(_numbered(G, n))
         places.append(np.arange(n, n + len(G), dtype=np.uint64))
         n += len(G)
-    return _merged(_listed(numbered, name), places, None, name=name)
+    return _merged(_listed(numbered, "disjoint_union_all"), places, None, name="disjoint_union_all")
 
 
-def compose_all(graphs, *, name="compose_all"):
-    graphs = _listed(graphs, name)
+def compose_all(graphs):
+    graphs = _listed(graphs, "compose_all")
     key_to_id = {}
     for G in graphs:
         for key in G:
             key_to_id.setdefault(key, len(key_to_id))
     places = [np.fromiter(map(key_to_id.__getitem__, G), np.uint64, len(G)) for G in graphs]
-    return _merged(graphs, places, key_to_id, name=name)
+    return _merged(graphs, places, key_to_id, name="compose_all")
 
 
-def intersection_all(graphs, *, name="intersection_all"):
-    first, *rest = _listed(graphs, name)
+def intersection_all(graphs):
+    first, *rest = _listed(graphs, "intersection_all")
     keys = [key for key in first if all(key in G for G in rest)]
     key_to_id = {key: i for i, key in enumerate(keys)}
     C = None
@@ -117,6 +117,6 @@ def intersection_all(graphs, *, name="intersection_all"):
         if G._key_to_id != key_to_id:
             ids = G.list_to_ids(keys)
             A = A[ids, ids].new()
-        C = binary.pair[int](A & (A if C is None else C)).new(name=name)
+        C = binary.pair[int](A & (A if C is None else C)).new(name="intersection_all")
     # Bare edges, as in NetworkX
     return first._of(C, None, key_to_id)

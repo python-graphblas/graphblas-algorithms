@@ -296,5 +296,5 @@ def test_pairs_as_names():
     assert G.vector_to_dict(S[0, :]) == {("product", 1): pytest.approx(1 / 3)}
     near = G.vector_to_dict(ga.personalized_pagerank(G, [("buyer", 2)])[0, :])
     assert near["product", 1] > near["product", 2] > 0
-    with pytest.raises(KeyError, match="is not a node of the graph"):
+    with pytest.raises(TypeError, match=r"For one node, give \[\('product', 2\)\]"):
         ga.node_similarity(G, nodes=("product", 2))
