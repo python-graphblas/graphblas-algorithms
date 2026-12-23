@@ -10,7 +10,8 @@ def edge_boundary(G, S, T=None, *, weighted=False):
     """The edges between two sets of nodes, each with its end in `S` as its row.
 
     A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
-    set. `T` is by default every node not in `S`. An undirected edge appears once, even with both
+    set. Group `k` of a Vector `labels` is `(labels == k).new()`; `labels` itself is every node.
+    `T` is by default every node not in `S`. An undirected edge appears once, even with both
     ends in both sets. Only the edges out of `S` appear for a directed graph; as in NetworkX, those
     out of a node in both sets may end in either.
     """

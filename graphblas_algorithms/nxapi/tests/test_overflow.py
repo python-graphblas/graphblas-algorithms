@@ -380,6 +380,11 @@ def test_an_integer_laplacian_holds_its_sums_or_raises():
     ):
         with pytest.raises(OverflowError, match="Convert the weights to float"):
             ga.laplacian_matrix(G)
+    # A row holds the edge as often as `nodes` has its other end
+    G = ga.Graph.from_coo([0], [1], [2**61])
+    assert ga.laplacian_matrix(G, [0, 1, 1, 1])[0, 0].get() == 3 * 2**61
+    with pytest.raises(OverflowError, match="in one row"):
+        ga.laplacian_matrix(G, [0, 1, 1, 1, 1])
 
 
 @pytest.mark.parametrize(

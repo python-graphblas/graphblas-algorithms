@@ -1,6 +1,6 @@
 from typing import NamedTuple
 
-from graphblas import Vector, binary, monoid, unary
+from graphblas import Vector, binary, dtypes, monoid, unary
 from graphblas.core.utils import output_type
 from graphblas.semiring import any_first, plus_pair, plus_second, plus_times
 
@@ -50,6 +50,12 @@ def inter_community_edges(G, S):
     community, such as `label_propagation` or `component_labels` returns.
     """
     G = as_graph(G)
+    is_bool = output_type(S) is Vector and S.dtype == dtypes.BOOL
+    if is_bool and S.nvals < S.size and S.reduce(monoid.land).get(True):
+        raise ValueError(
+            "`S` is a set of nodes, not a label for each node. The number of edges between it and "
+            "the other nodes is `cut_size(G, S)`"
+        )
     S = as_memberships(G, S)
     covered = S.reduce_rowwise(monoid.any).new()
     A = G.get_property("A")
