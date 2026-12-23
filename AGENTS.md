@@ -26,23 +26,20 @@ git add <new files> && pre-commit run --all-files # lint and format
 
 What goes wrong with them:
 
-- `-k` matches the names of NetworkX's test files, classes and functions, not the function you
-  changed. `-k average_neighbor_degree` selects nothing; its tests are under `-k neighbor_degree`.
-  Read the number passed.
+- `-k` matches the names of NetworkX's tests, not the function you changed: `average_neighbor_degree`
+  is tested under `-k neighbor_degree`. Read the number passed.
 - A pass under `./run_nx_tests.sh` does not show that your code ran, because NetworkX answers the
   calls this backend declines. To see whether the backend serves a call, pass `backend="graphblas"`:
   it raises `NotImplementedError` if not.
 - `pre-commit run --all-files` skips files git does not track, so add new files first. Most hooks
-  fix what they find and then report failure: run it again. On `main`, "don't commit to
-  branch" fails, as it should.
+  fix what they find and then report failure: run it again.
 - With several checkouts or git worktrees, check which one you are testing:
   `python -c "import graphblas_algorithms as ga; print(ga.__file__)"`.
 
 ## Layout
 
 - `graphblas_algorithms/algorithms/` holds the algorithms, which are the library and know nothing of
-  NetworkX. They take a `Graph` or `DiGraph` of this package, and return GraphBLAS objects in row
-  order or Python scalars. An argument that names a node, such as `source`, is usually a label.
+  NetworkX. They take a `Graph` or `DiGraph` of this package.
 - `graphblas_algorithms/nxapi/` holds one wrapper per NetworkX function, with NetworkX's signature
   and in NetworkX's module path: `networkx/algorithms/regular.py` maps to `nxapi/regular.py`, and
   `networkx/classes/function.py` to `nxapi/classes/function.py`. A wrapper converts arguments,
@@ -66,16 +63,16 @@ cached properties: compare with a fresh graph.
 1. Read NetworkX's source for the function, not only its docstring: argument order, defaults,
    errors, and what it does with self-loops, directed graphs, isolated nodes and an empty graph.
    Multigraphs are declined for every function before your code is called.
-2. Write the algorithm in `algorithms/` and the wrapper in `nxapi/`. List both in their module's
-   `__all__` and star-import both modules in the packages' `__init__.py`. A new directory needs an
-   `__init__.py`. Every public function in an `nxapi` module is offered to NetworkX by its name, so
-   start a helper's name with `_`. If NetworkX registers the function under another name, set
-   `_dispatch_name` on it, as `nxapi/bipartite/cluster.py` does.
-3. Add a call to `CALLS` in `graphblas_algorithms/tests/_dispatched.py`. The tests that walk every
-   function use it.
+2. Write the algorithm in `algorithms/`, where it is public as `ga.<name>` and follows the rules in
+   "Adding to the library" below, and the wrapper in `nxapi/`. List both in their module's `__all__` and
+   star-import both modules in the packages' `__init__.py`. A new directory needs an `__init__.py`.
+   Every public function in an `nxapi` module is offered to NetworkX by its name, so start a helper's
+   name with `_`. If NetworkX registers the function under another name, set `_dispatch_name` on it, as
+   `nxapi/bipartite/cluster.py` does.
+3. Add a call to `CALLS` in `graphblas_algorithms/tests/_dispatched.py`, for the tests that walk every
+   function: the kind of graph, as `make_graph` there names it, and the arguments after the graph.
 4. Run `make all` and commit what it changes in `_nx_graphblas/__init__.py` with your code. Never edit
-   generated blocks by hand. The documentation site lists functions by itself; `REFERENCE` in
-   `scripts/docs_macros.py` has the heading of each module.
+   generated blocks by hand.
 5. Add tests in `nxapi/tests/` that compare with NetworkX, on the inputs from step 1, on weighted
    graphs, and on node labels that are not `0..n-1`.
 6. NetworkX shows its users two texts from `_nx_graphblas/core.py`: `_PARAM_DOCS`, for a parameter
@@ -98,12 +95,17 @@ In a wrapper:
   name twice, once for when NetworkX is not installed.
 - If NetworkX's function is a generator, so is the wrapper: its errors come when it is first read.
 
-## Adding a function NetworkX lacks
+## Adding to the library
 
-It goes in `algorithms/` alone, and users call it as `ga.<name>`. Put it in the module for its subject, or
-in a new one that `algorithms/__init__.py` star-imports. `component_labels` is a small example to copy:
-`algorithms/components/labels.py` and `algorithms/tests/test_component_labels.py`.
+Users call what is in `algorithms/` as `ga.<name>`, whether NetworkX has it or not. Put a function in the
+module for its subject, or in a new one that `algorithms/__init__.py` star-imports. `component_labels` is a
+small example to copy: `algorithms/components/labels.py` and `algorithms/tests/test_component_labels.py`.
 
+- Build on what is there. `_bfs.py` has breadth-first search: `walk` starts from some nodes together,
+  `walk_each` from each by itself. `components/_labels.py` has `weak_labels` and
+  `strong_component_labels`: for each node, a number for its component. In `shortest_paths/`,
+  `distance_batches` yields the distances from many nodes, some rows at a time, and `hop_counts` how
+  many of them are 1, 2 or more edges from each node.
 - Start with `G = as_graph(G)` from `algorithms/_helpers.py`, which also accepts a plain Matrix, as a
   directed graph. If only undirected graphs have an answer, use `as_undirected_graph`. Where complex
   weights have no meaning, call `check_real`. Give a Vector or Matrix argument to `check_argument`,
@@ -113,18 +115,17 @@ in a new one that `algorithms/__init__.py` star-imports. `component_labels` is a
   `False` in a BOOL Vector means not in the set.
 - Values come back in row order, without labels: a Vector with a value per node, a Matrix with a value
   per edge or a row per question, a Python number, or a `NamedTuple` of these. A set of edges is a Matrix
-  with those entries. A new graph is a `Graph` or `DiGraph`, which keeps the labels.
+  with those entries. A path or a cycle is a list of labels, and a new graph keeps the labels.
 - Name it after the answer, not after the algorithm's author. `seed` goes to
   `np.random.default_rng`. In a power iteration, `tol` bounds the change of a step as a share of
   the sum of the values (`step_change` in `_helpers.py`), and `max_iter` the steps.
-- List it in its module's `__all__`, and test it in `algorithms/tests/` against the definition, written
-  out in NumPy or Python.
+- List it in its module's `__all__`. If NetworkX lacks it, test it in `algorithms/tests/` against the
+  definition, written out in NumPy or Python, and add a row to the table in `docs/library.md`.
 - `algorithms/tests/test_every_function.py` calls it by itself, with a Matrix, complex weights, and no
   edges or nodes. If a required parameter has a new name, add a value for it to `ARGUMENTS` there. If
   an optional one takes a Vector or a Matrix, add its name to `OPTIONAL`.
-- Add a row to the table in `docs/library.md` and, for a new module, its heading to `REFERENCE` in
-  `scripts/docs_macros.py`, then run `make docs docs-test`. `make all` and `run_nx_tests.sh` are for
-  NetworkX's functions, and change nothing here.
+- The documentation lists it by itself. A new module needs a heading in `REFERENCE` in
+  `scripts/docs_macros.py`. Run `make docs docs-test`.
 
 ## Docstrings of the library
 
@@ -143,8 +144,8 @@ The API reference is built from the docstrings in `algorithms/`. Two or three li
 
 - Integers, booleans, sets, partitions and the validity of paths match NetworkX exactly. If
   NetworkX's answer is wrong or overflows, return the true one and say so in the pull request.
-- Raise the exception type NetworkX raises, wherever a caller could meet it. Do not imitate errors it
-  raises by accident.
+- Raise the exception type NetworkX raises on purpose. Where it fails on a bad argument, or takes it,
+  only by accident, raise what fits, such as a `KeyError` for a node that is not in the graph.
 - Floats match within a tolerance: compare with `pytest.approx`. Do not slow the code down to
   reproduce NetworkX's rounding.
 - Where several answers are valid (order, tie-breaks, which BFS tree), return any valid one, and
@@ -169,10 +170,11 @@ nx.pagerank(cls.from_networkx(G, weight="weight"))
   `NotImplementedError`. Decline only what the backend cannot compute, with the `@can_run(...)` hook
   from `nxapi/_utils.py` (`nxapi/cluster.py` has examples).
 - A correct function that is slower than NetworkX on some graphs is still welcome. Say which graphs.
-  Speed is never a reason for `can_run` to decline. If NetworkX never takes much longer than it takes
-  to convert the graph, say so with `@should_run(...)`, which backend graphs skip.
-- Leave conversion from NetworkX out of benchmarks. Results may be lazy, so time reading them too,
-  for example with `dict(result)`.
+  Speed is never a reason for `can_run` to decline.
+- `@should_run(...)`, which backend graphs skip, leaves a call to NetworkX where that never takes much
+  longer than converting the graph, as when it reads only the edges of a few given nodes. The rules are in
+  `nxapi/_utils.py`. If it depends on the graph, serve the call: that wastes one conversion at worst.
+- Leave conversion from NetworkX out of benchmarks. Read lazy results too, as with `dict(result)`.
 
 ## Graph properties
 
@@ -225,5 +227,4 @@ own matrix. Use `.dup()`.
   [our template](.github/PULL_REQUEST_TEMPLATE.md). Name the commands you ran, and do not claim a test
   or a speedup you did not run. For a speedup, give the graph, its size and the timings.
 - Ask before adding a dependency, changing a public name, or reformatting code you did not change.
-- Do not copy code from GPL or LGPL projects such as igraph and graph-tool. NetworkX and LAGraph have
-  BSD licenses: port from them with credit.
+- Copy no code from GPL or LGPL projects such as igraph. Port from NetworkX and LAGraph with credit.
