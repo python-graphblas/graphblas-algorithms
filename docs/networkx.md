@@ -150,8 +150,9 @@ You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` 
 | an `nx.Graph`                                 | `ga.Graph.from_networkx(G)`, or `ga.DiGraph` for an `nx.DiGraph`                                        |
 
 `from_networkx` keeps the attributes of the graph and of its nodes, but only one edge attribute: `"weight"`,
-or the one you name, as in `from_networkx(G, weight="distance")`. Functions that need more, such as flows with
-both a capacity and a cost, need the `nx.Graph`.
+or the one you name, as in `from_networkx(G, weight="distance")`. An edge without it gets a 1. For a capacity, where
+NetworkX takes a missing one for no limit, give those edges `float("inf")` first. Functions that need more, such as
+flows with both a capacity and a cost, need the `nx.Graph`.
 
 All of them make the same kind of graph, for NetworkX's functions and the library's. `ga.Graph` and `ga.DiGraph`
 have the same methods, for undirected and directed graphs.

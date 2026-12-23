@@ -48,14 +48,14 @@ capacity is NaN carries nothing.
 
 ## What holds it back
 
-`ga.minimum_cut` splits the nodes in two, and names those on the side of the spring. The pipes from there to the
+`ga.minimum_cut` splits the nodes in two, and gives those on the side of the spring. The pipes from there to the
 other side are full. For more water at least one of them must be wider, and closing them all cuts the town off:
 
 ```pycon
 >>> value, side = ga.minimum_cut(pipes, "spring", "town")
->>> sorted(side)
+>>> sorted(pipes.vector_to_set(side))
 ['mill', 'spring']
->>> cut = ga.edge_boundary(pipes, pipes.list_to_vector(side), weighted=True)
+>>> cut = ga.edge_boundary(pipes, side, weighted=True)
 >>> pipes.matrix_to_nodenodemap(cut)
 {'spring': {'farm': 4}, 'mill': {'farm': 3, 'town': 5}}
 ```

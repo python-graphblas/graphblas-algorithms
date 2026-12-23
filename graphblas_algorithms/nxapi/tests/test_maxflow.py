@@ -129,3 +129,18 @@ def test_edges_on_which_nothing_flows():
     H = ga.DiGraph.from_networkx(G, weight="capacity")
     assert nx.maximum_flow(H, 0, 2) == (2, {0: {0: 0, 1: 2}, 1: {2: 2}, 2: {0: 0}})
     assert nx.maximum_flow(G, 0, 2) == nx.maximum_flow(H, 0, 2)
+
+
+def test_types_beside_an_edge_without_a_limit():
+    """The capacities are all floats then. NetworkX has integers, as the capacities it read."""
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([("s", "a", 3), ("a", "t", float("inf")), ("t", "s", 2)], "capacity")
+    H = ga.DiGraph.from_networkx(G, weight="capacity")
+    for graph in [G, H]:
+        value, flow = nx.maximum_flow(graph, "s", "t")
+        assert (value, flow) == (3, {"s": {"a": 3}, "a": {"t": 3}, "t": {"s": 0}})
+        assert {type(x) for x in [value, *(y for row in flow.values() for y in row.values())]} == {
+            int
+        }
+        source_side, target_side = nx.minimum_cut(graph, "s", "t")[1]
+        assert (type(source_side), type(target_side)) == (set, set)
