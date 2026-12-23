@@ -76,4 +76,4 @@ def classify_nodes(G, labels, *, weighted=True, alpha=None, max_iter=30):
         scores = plus_times(step @ scores).new()
         scores(binary.plus) << given
     scores = select.valuegt(scores, 0).new()
-    return scores.reduce_rowwise(agg.argmax).new(int, name="classify_nodes")
+    return scores.reduce_rowwise(agg.ss.argmax).new(int, name="classify_nodes")
