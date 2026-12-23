@@ -134,7 +134,7 @@ def _not_finite(bound):
     try:
         if all(abs(w) < math.inf for *_, w in bound["G"].edges(data=weight, default=1)):
             return None
-    except TypeError:  # not a number, which either refuses
+    except (TypeError, ArithmeticError):  # not a number, or a NaN of Decimal: either refuses
         return None
     return "NetworkX has a number for weights that are NaN or infinite"
 

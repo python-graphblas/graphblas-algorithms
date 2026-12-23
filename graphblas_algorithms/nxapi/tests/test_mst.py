@@ -1,4 +1,5 @@
 import math
+from decimal import Decimal
 from functools import partial
 
 import networkx as nx
@@ -297,3 +298,10 @@ def test_no_count_of_spanning_trees_for_a_weight_that_is_not_finite(cls, bad):
     H = type(H).from_networkx(G)
     assert ga.number_of_spanning_trees(H, weighted=True, **root) == 0
     assert Dispatcher.should_run("number_of_spanning_trees", (G,), options) is True
+
+
+def test_a_nan_of_decimal_goes_to_networkx():
+    """It raises where it is compared, and must not do so while we look at the weights."""
+    G = nx.Graph()
+    G.add_edge(0, 1, weight=Decimal("NaN"))
+    Dispatcher.should_run("number_of_spanning_trees", (G,), {"weight": "weight"})
