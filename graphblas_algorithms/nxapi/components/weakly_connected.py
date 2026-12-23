@@ -1,9 +1,7 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.exceptions import PointlessConcept
 from graphblas_algorithms.classes.digraph import to_directed_graph
 
-from .._utils import few_nodes, not_implemented_for, should_run
-from ..exception import NetworkXPointlessConcept
+from .._utils import few_nodes, networkx_errors, not_implemented_for, should_run
 
 __all__ = [
     "is_weakly_connected",
@@ -14,12 +12,10 @@ __all__ = [
 
 @should_run(few_nodes)
 @not_implemented_for("undirected")
+@networkx_errors()
 def is_weakly_connected(G):
     G = to_directed_graph(G)
-    try:
-        return algorithms.is_weakly_connected(G)
-    except PointlessConcept as e:
-        raise NetworkXPointlessConcept(*e.args) from e
+    return algorithms.is_weakly_connected(G)
 
 
 @should_run(few_nodes)

@@ -3,12 +3,10 @@ from graphblas_algorithms.algorithms.shortest_paths._lengths import reverse
 from graphblas_algorithms.algorithms.shortest_paths.generic import paths_back
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import few_nodes, not_one_pair, should_run
+from .._utils import few_nodes, networkx_errors, not_one_pair, should_run
 from ..exception import (
     NetworkXError,
     NetworkXNoPath,
-    NetworkXPointlessConcept,
-    NetworkXUnbounded,
 )
 from . import unweighted, weighted
 
@@ -41,17 +39,12 @@ def average_shortest_path_length(G, weight=None, method=None):
     elif method not in _METHODS:
         raise ValueError(f"method not supported: {method}")
     G = to_graph(G, weight=None if method == "unweighted" else weight)
-    try:
-        return algorithms.average_shortest_path_length(G, weighted=True)
-    except algorithms.exceptions.PointlessConcept as e:
-        raise NetworkXPointlessConcept(*e.args) from e
-    except algorithms.exceptions.NoPath as e:
-        strongly = "strongly " if G.is_directed() else ""
-        raise NetworkXError(f"Graph is not {strongly}connected.") from e
-    except algorithms.exceptions.Unbounded as e:
-        if method == "dijkstra":
-            raise ValueError("Contradictory paths found:", "negative weights?") from e
-        raise NetworkXUnbounded("Negative cycle detected.") from e
+    with networkx_errors(dijkstra=method == "dijkstra"):
+        try:
+            return algorithms.average_shortest_path_length(G, weighted=True)
+        except algorithms.exceptions.NoPath as e:
+            strongly = "strongly " if G.is_directed() else ""
+            raise NetworkXError(f"Graph is not {strongly}connected.") from e
 
 
 def _find(G, source, target, weight, method, suffix):

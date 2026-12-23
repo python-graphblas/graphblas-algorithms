@@ -3,8 +3,7 @@ from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import Graph
 
-from .._errors import networkx_error
-from .._utils import can_run, not_implemented_for, should_run
+from .._utils import can_run, networkx_errors, not_implemented_for, should_run
 
 __all__ = [
     "cartesian_product",
@@ -60,7 +59,7 @@ def _few_nodes(bound):
 
 @should_run(_small)
 @can_run(_without_nx_data)
-@networkx_error()
+@networkx_errors()
 def cartesian_product(G, H):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
@@ -69,7 +68,7 @@ def cartesian_product(G, H):
 
 @should_run(_small_lexicographic)
 @can_run(_without_nx_data)
-@networkx_error()
+@networkx_errors()
 def lexicographic_product(G, H):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
@@ -78,7 +77,7 @@ def lexicographic_product(G, H):
 
 @should_run(_small)
 @can_run(_unweighted)
-@networkx_error()
+@networkx_errors()
 def tensor_product(G, H):
     G = to_graph(G)
     H = to_graph(H)
@@ -87,7 +86,7 @@ def tensor_product(G, H):
 
 @should_run(_small)
 @can_run(_unweighted)
-@networkx_error()
+@networkx_errors()
 def strong_product(G, H):
     G = to_graph(G)
     H = to_graph(H)

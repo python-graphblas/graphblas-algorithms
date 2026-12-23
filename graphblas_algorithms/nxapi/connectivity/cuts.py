@@ -1,9 +1,8 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.exceptions import PointlessConcept
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import can_run
-from ..exception import NetworkXError, NetworkXPointlessConcept
+from .._utils import can_run, networkx_errors
+from ..exception import NetworkXError
 from ._utils import check_options, from_scratch, is_pair
 
 __all__ = ["minimum_edge_cut", "minimum_node_cut", "minimum_st_edge_cut", "minimum_st_node_cut"]
@@ -44,13 +43,11 @@ def minimum_st_node_cut(G, s, t, flow_func=None, auxiliary=None, residual=None):
     return _node_cut(G, s, t)
 
 
+@networkx_errors()
 def _check_connected(G):
     is_connected = algorithms.is_weakly_connected if G.is_directed() else algorithms.is_connected
-    try:
-        if not is_connected(G):
-            raise NetworkXError("Input graph is not connected")
-    except PointlessConcept as e:
-        raise NetworkXPointlessConcept(*e.args) from e
+    if not is_connected(G):
+        raise NetworkXError("Input graph is not connected")
 
 
 def _edges(G, cut):
