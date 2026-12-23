@@ -13,8 +13,10 @@ from ._properties import ALIASES, compute_property
 class NodeKeyError(KeyError):
     """The KeyError of a node that a graph does not have, which is `args[0]`."""
 
+    hint = ""
+
     def __str__(self):
-        return f"{self.args[0]!r} is not a node of the graph"
+        return f"{self.args[0]!r} is not a node of the graph{self.hint}"
 
 
 class Labels(dict):
@@ -129,9 +131,13 @@ def _label_array(labels, name):
     if isinstance(labels, (Mapping, set, frozenset)):
         raise TypeError(f"{name} must be a sequence of labels; got {type(labels).__name__}")
     if (ndim := getattr(labels, "ndim", 1)) != 1:
-        raise ValueError(
-            f"{name} must have 1 dimension; got {ndim}. One column of a DataFrame is `df['name']`"
+        hint = (
+            "One column of a DataFrame is `df['name']`"
+            if hasattr(labels, "columns")
+            else "If each row is a name, give a list of tuples: "
+            f"`list(map(tuple, {name}.tolist()))`"
         )
+        raise ValueError(f"{name} must have 1 dimension; got {ndim}. {hint}")
     _check_not_masked(labels, name)
     if hasattr(labels, "__array__"):  # also a pandas Series, whose items are slow to iterate over
         array = np.asarray(labels)
@@ -681,16 +687,32 @@ def list_to_mask(self, nodes, *, size=None, name="mask"):
 
 def list_to_ids(self, nodes):
     """The row number of each of `nodes`, which are labels."""
-    if nodes is None:
-        return None
+    return None if nodes is None else ids_of(self._key_to_id, nodes)
+
+
+def ids_of(key_to_id, nodes):
+    """The id of each of `nodes`, or an error that says what to do if `nodes` is a node itself."""
     if not isinstance(nodes, Iterable):
-        raise TypeError(f"Expected a list of nodes; got {nodes!r}")
-    if isinstance(self._key_to_id, IdLabels):
+        hint = f". For one node, give [{nodes!r}]" if _has_label(key_to_id, nodes) else ""
+        raise TypeError(f"Expected a list of nodes; got {nodes!r}{hint}")
+    if isinstance(key_to_id, IdLabels):
         nodes = list(nodes)
-        ids = self._key_to_id.ids_of(nodes)
+        ids = key_to_id.ids_of(nodes)
         if ids is not None and len(ids) == len(nodes):
             return ids
-    return np.fromiter(map(self._key_to_id.__getitem__, nodes), np.uint64)
+    try:
+        return np.fromiter(map(key_to_id.__getitem__, nodes), np.uint64)
+    except NodeKeyError as e:
+        if _has_label(key_to_id, nodes):  # a tuple or a string, which has items too
+            e.hint = f", but {nodes!r} is. For one node, give [{nodes!r}]"
+        raise
+
+
+def _has_label(key_to_id, label):
+    try:
+        return label in key_to_id
+    except TypeError:  # unhashable
+        return False
 
 
 def keys_by_id(self):
