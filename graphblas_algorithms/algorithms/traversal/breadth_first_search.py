@@ -7,7 +7,7 @@ from graphblas import Matrix, Vector, monoid, select
 from graphblas_algorithms.classes.digraph import DiGraph
 
 from .._bfs import _directions, by_level, walk
-from .._helpers import as_graph, as_labels
+from .._helpers import as_graph, as_labels, source_id
 
 __all__ = [
     "bfs",
@@ -62,6 +62,7 @@ def bfs(G, source, *, depth_limit=None):
     G : Graph, DiGraph or Matrix
         Edges are followed in their direction. Weights are not read.
     source : label
+        One node. From several, `bfs_layers` starts at once, and `distances` from each.
     depth_limit : int, optional
         Go no further than this many edges.
 
@@ -73,7 +74,7 @@ def bfs(G, source, *, depth_limit=None):
         several would do, it is the smallest. `source` is its own parent.
     """
     G = as_graph(G)
-    return BFS(*walk(G, [G._key_to_id[source]], max_level=depth_limit, with_parent=True))
+    return BFS(*walk(G, [source_id(G, source)], max_level=depth_limit, with_parent=True))
 
 
 def _tree(G, source, depth_limit, sort_neighbors=None, *, direction="out"):
@@ -81,7 +82,7 @@ def _tree(G, source, depth_limit, sort_neighbors=None, *, direction="out"):
 
     The source comes first, as its own parent.
     """
-    index = G._key_to_id[source]
+    index = source_id(G, source)
     if sort_neighbors is not None:
         return _sorted_tree(G, index, depth_limit, sort_neighbors, direction)
     level, parent = walk(G, [index], max_level=depth_limit, direction=direction, with_parent=True)
@@ -148,7 +149,7 @@ def bfs_edges(G, source, *, direction="out", depth_limit=None, sort_neighbors=No
     if sort_neighbors is None:
         stages = _in_stages(
             G,
-            [G._key_to_id[source]],
+            [source_id(G, source)],
             depth_limit,
             direction=direction,
             with_parent=True,
@@ -239,6 +240,6 @@ def bfs_layers(G, sources):
 def descendants_at_distance(G, source, distance):
     """The nodes whose shortest path from `source` has `distance` edges, as a bool Vector."""
     G = as_graph(G)
-    level, _ = walk(G, [G._key_to_id[source]], max_level=distance)
+    level, _ = walk(G, [source_id(G, source)], max_level=distance)
     ids, levels = level.to_coo()
     return Vector.from_coo(ids[levels == distance], True, dtype=bool, size=level.size)
