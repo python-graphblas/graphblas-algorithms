@@ -228,6 +228,15 @@ def test_a_vector_or_matrix_for_another_graph(name, parameter, n):
         FUNCTIONS[name](BIPARTITE, **kwargs)
 
 
+@pytest.mark.parametrize("name", [name for name, parameter in SIZED if parameter == "within"])
+def test_within_needs_a_row_for_each_node(name):
+    kwargs = required(name)
+    kwargs["within"] = within = kwargs["within"].dup()
+    within.resize(N + 1, N)
+    with pytest.raises(ValueError, match=f"^`within` has nrows {N + 1}, but the graph has {N} "):
+        FUNCTIONS[name](BIPARTITE, **kwargs)
+
+
 @pytest.mark.parametrize("weighted", [False, True])
 def test_a_kind_of_degree_that_there_is_not(weighted):
     G = DiGraph(matrix(CIRCUITS))

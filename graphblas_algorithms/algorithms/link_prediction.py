@@ -195,7 +195,11 @@ def edges_within(G, groups):
     return same.select("==", True).new(name="edges_within")
 
 
-# In the next three, `within` is `edges_within` of the communities of the nodes.
+def _check_within(G, within):
+    """Raises unless `within`, `edges_within` of the communities of the nodes, is one for `G`."""
+    check_argument(G, within, "within", Matrix)
+    if within.nrows != len(G):
+        raise ValueError(f"`within` has nrows {within.nrows}, but the graph has {len(G)} nodes")
 
 
 def cn_soundarajan_hopcroft(G, u, v, within):
@@ -204,14 +208,14 @@ def cn_soundarajan_hopcroft(G, u, v, within):
     In a directed graph the neighbors are the successors.
     """
     G = as_graph(G)
-    check_argument(G, within, "within", Matrix)
+    _check_within(G, within)
     return _pair_sums(G, u, v) + _pair_sums(G, u, v, A=within)
 
 
 def ra_index_soundarajan_hopcroft(G, u, v, within):
     """The sum of 1 / degree over the common neighbors in the same community as both."""
     G = as_undirected_graph(G)
-    check_argument(G, within, "within", Matrix)
+    _check_within(G, within)
     return _pair_sums(G, u, v, _inverse(G, "inverse_degrees", np.asarray), A=within)
 
 
@@ -221,6 +225,6 @@ def within_inter_cluster(G, u, v, within, delta=0.001):
     In a directed graph the neighbors are the successors.
     """
     G = as_graph(G)
-    check_argument(G, within, "within", Matrix)
+    _check_within(G, within)
     inside = _pair_sums(G, u, v, A=within)
     return inside / (_pair_sums(G, u, v) - inside + delta)
