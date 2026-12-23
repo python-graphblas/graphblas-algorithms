@@ -207,6 +207,7 @@ CALLS = {
     "effective_size": ("undirected", ()),
     "efficiency": ("undirected", (0, 2)),
     "ego_graph": ("undirected", (0,)),
+    "line_graph": ("undirected", ()),
     "eigenvector_centrality": ("undirected", ()),
     "eulerian_circuit": ("cycle", ()),
     "eulerian_path": ("cycle", ()),

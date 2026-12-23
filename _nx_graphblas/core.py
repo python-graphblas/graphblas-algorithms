@@ -237,6 +237,7 @@ _ADDITIONAL_DOCS = {
         "``alpha`` must be between 0 and 1.",
         _ONE_LABEL,
     ),
+    "line_graph": "``create_using`` must be directed if ``G`` is, and undirected if not.",
     "local_bridges": _ORDER,
     "local_reaching_centrality": _UNWEIGHTED,
     "maximal_independent_set": _OTHER_SEED,
