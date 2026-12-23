@@ -29,7 +29,7 @@ def voterank(G, k=None):
         The row numbers of the nodes in the order of choice. Of several with the most votes, the
         one with the smallest row number comes first.
     """
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     n = len(G)
     A = unary.one[int](G._A).new()
     if G.is_directed():

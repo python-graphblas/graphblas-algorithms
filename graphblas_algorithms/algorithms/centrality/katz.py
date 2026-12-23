@@ -2,7 +2,16 @@ from graphblas import Scalar, Vector, binary
 from graphblas.core.utils import output_type
 from graphblas.semiring import plus_second, plus_times
 
-from .._helpers import as_graph, check_real, failure, is_answer, length, normalize, step_change
+from .._helpers import (
+    as_graph,
+    check_real,
+    check_type,
+    failure,
+    is_answer,
+    length,
+    normalize,
+    step_change,
+)
 from ..exceptions import GraphBlasAlgorithmException
 
 __all__ = ["katz_centrality"]
@@ -50,8 +59,8 @@ def katz_centrality(
     ------
     ConvergenceFailure
         If `max_iter` steps were not enough. Its `result` has the values so far. If `alpha` is too
-        large there is no answer, and the message says about how small it must be. A loose `tol`
-        can stop the steps before that shows, at values that mean nothing.
+        large there is no answer, and the message says about how small it must be. With a loose
+        `tol`, or None, the steps can end before that shows, at values that mean nothing.
     """
     G = as_graph(G)
     check_real(G._A, "The edge weights")
@@ -62,6 +71,7 @@ def katz_centrality(
     if nstart is None:
         x << 0.0
     else:
+        check_type(nstart, "nstart")
         x << nstart
     if output_type(beta) is not Vector:
         b = Scalar.from_value(beta, dtype=float, name="beta")

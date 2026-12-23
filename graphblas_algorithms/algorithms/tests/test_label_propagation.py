@@ -121,7 +121,7 @@ def test_what_is_refused():
         ga.label_propagation(A, weighted=True)
     assert ga.label_propagation(A).nvals == 2
     A = Matrix.from_coo([0, 1], [1, 0], [-1.0, -1.0])
-    with pytest.raises(ValueError, match="negative weights. Leave"):
+    with pytest.raises(ValueError, match=r"negative weights\. Leave"):
         ga.label_propagation(A, weighted=True)
     assert len(set(ga.label_propagation(A).to_dense().tolist())) == 1
     with pytest.raises(ValueError, match="got 'first'"):

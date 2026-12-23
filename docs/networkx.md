@@ -40,9 +40,9 @@ NETWORKX_BACKEND_PRIORITY=graphblas python my_script.py
 
 A call that this backend does not support runs in NetworkX as before. Two things to know:
 
-- For a small graph, NetworkX is often faster. Time your own. A few functions that take less time than
-  a conversion, such as `nx.degree_centrality`, always run in NetworkX for an `nx.Graph`, unless you
-  say `backend="graphblas"`.
+- For a small graph, NetworkX is often faster. Time your own. Calls that take less time than a
+  conversion run in NetworkX for an `nx.Graph`, unless you say `backend="graphblas"`. Examples are
+  `nx.degree_centrality(G)`, and `nx.volume(G, S)` if `S` has at most 100 nodes.
 - The list covers functions that compute something _about_ a graph. A function that returns a new
   graph, such as `nx.complement`, still gives you an `nx.Graph`. For a GraphBLAS graph, add
   `backend="graphblas"` to that call. Do not use the setting for all of them,

@@ -3,6 +3,7 @@ from graphblas import Vector, binary
 from .._helpers import (
     as_graph,
     check_real,
+    check_type,
     failure,
     is_answer,
     is_zero,
@@ -55,6 +56,7 @@ def eigenvector_centrality(G, max_iter=1000, tol=1e-6, nstart=None, name="eigenv
         x << 1.0 / N
     else:
         x[:] = 0.0
+        check_type(nstart, "nstart")
         x(binary.plus) << nstart
         denom = x.reduce().get(0)  # why not use L2 norm?
         if denom == 0:
