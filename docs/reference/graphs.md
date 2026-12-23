@@ -54,8 +54,9 @@ each edge, usually in a matrix of its own, so do not count on a later change to 
 
 ## From NetworkX
 
-`ga.Graph.from_networkx(G, weight=None, dtype=None)` converts a NetworkX graph,
-reading its edge values from the attribute `weight`, or none.
+`ga.Graph.from_networkx(G, weight=None, dtype=None, node_attrs=())` converts a NetworkX graph,
+reading its edge values from the attribute `weight`, or none. It leaves out all other edge attributes. Of the
+node attributes it keeps those that `node_attrs` names, or all with `node_attrs=True`.
 
 ## Using one
 

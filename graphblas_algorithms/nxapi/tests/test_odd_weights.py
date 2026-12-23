@@ -7,17 +7,11 @@ import numpy as np
 import pytest
 
 import graphblas_algorithms as ga
+from graphblas_algorithms.tests._approx import outcome
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
 NAN, INF = float("nan"), float("inf")
-
-
-def outcome(func, *args, **kwargs):
-    try:
-        return func(*args, **kwargs)
-    except nx.NetworkXException as e:
-        return type(e), str(e)
 
 
 @pytest.mark.parametrize(
