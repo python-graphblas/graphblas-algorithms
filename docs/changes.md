@@ -139,7 +139,8 @@ These are gone or have another name:
 These have the same name and do something else:
 
 - `ga.Graph.from_networkx(G)` reads the edge attribute `"weight"`. It left the weights out unless you named
-  them, and then `ga.pagerank` ignored them. To leave them out, give `weight=None`.
+  them, and then `ga.pagerank` ignored them. To leave them out, give `weight=None`. It warns you if the edges
+  have no `"weight"` but other numbers.
 - `ga.triangles`, `ga.single_triangle`, `ga.k_truss`, `ga.is_connected`, `ga.bethe_hessian_matrix` and others
   that are about undirected graphs raise `TypeError` for a `DiGraph`. They gave a wrong answer, or a `KeyError`.
 - `ga.modularity_matrix` takes a `DiGraph` too, as `ga.directed_modularity_matrix` does. It gave a wrong answer.
