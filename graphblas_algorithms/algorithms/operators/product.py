@@ -119,7 +119,8 @@ def _factors(G, H, name, *, values=True):
 def _memory():
     """The bytes of memory in this machine, or 1 TiB if it does not say."""
     with suppress(AttributeError, ValueError, OSError):  # Windows has no `sysconf`
-        return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+        if (pages := os.sysconf("SC_PHYS_PAGES")) > 0:  # -1 if unknown
+            return pages * os.sysconf("SC_PAGE_SIZE")
     kib = ctypes.c_ulonglong(0)
     with suppress(AttributeError, OSError):
         ctypes.windll.kernel32.GetPhysicallyInstalledSystemMemory(ctypes.byref(kib))

@@ -145,3 +145,9 @@ def test_windows_is_asked_for_its_memory(monkeypatch, answers):
     monkeypatch.setattr(ctypes, "windll", SimpleNamespace(kernel32=kernel32), raising=False)
     monkeypatch.delattr(os, "sysconf", raising=False)
     assert _memory() == (2**34 if answers else 2**40)
+
+
+def test_a_system_that_does_not_know_its_memory_refuses_little(monkeypatch):
+    monkeypatch.setattr(os, "sysconf", lambda name: -1, raising=False)
+    monkeypatch.delattr(ctypes, "windll", raising=False)
+    assert _memory() == 2**40
