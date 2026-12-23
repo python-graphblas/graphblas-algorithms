@@ -1,7 +1,7 @@
 from graphblas import binary, dtypes, monoid, select, unary
 from graphblas.semiring import any_times, plus_times
 
-from ._helpers import as_graph, axb_options, check_real
+from ._helpers import as_graph, axb_options, check_real, new_sparse
 
 __all__ = ["constraint", "effective_size", "mutual_weight"]
 
@@ -35,10 +35,10 @@ def _ties(G, mask):
         ties = A.dup(dtype=dtypes.FP64)  # Doubling each would change no share
     ties << select.valuene(ties, 0)
     totals = ties.reduce_rowwise(monoid.plus).new()
-    shares = any_times(unary.minv(totals).new().diag() @ ties).new()
+    shares = new_sparse(any_times(unary.minv(totals).new().diag() @ ties))
     # The mask is not for the reduction, where SuiteSparse can loop forever; see `axb_options`
     tied = select.offdiag(ties).new().reduce_rowwise(monoid.any).new().dup(mask=mask)
-    rows = any_times(unary.one(tied).new().diag() @ shares).new()
+    rows = new_sparse(any_times(unary.one(tied).new().diag() @ shares))
     return ties, shares, rows
 
 
@@ -65,6 +65,7 @@ def effective_size(G, *, mask=None):
     G = as_graph(G)
     ties, _, rows = _ties(G, mask)
     strongest = ties.reduce_rowwise(monoid.max).new()
+    # Not as sparse: the product below is a dot product, which is faster by a bitmap on one side
     relative = any_times(unary.minv(strongest).new().diag() @ ties).new()
     redundancy = plus_times(rows @ relative.T).new(mask=rows.S, **axb_options(rows.S, "dot"))
     sizes = unary.one(rows).new().reduce_rowwise(monoid.plus).new(name="effective_size")
