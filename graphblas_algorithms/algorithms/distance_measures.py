@@ -7,7 +7,7 @@ from ._helpers import as_graph, not_connected
 from .centrality.harmonic import harmonic_centrality
 from .exceptions import PointlessConcept
 from .shortest_paths._distance_batches import _batch_size, distance_batches, reverse
-from .shortest_paths.distances import distance_from
+from .shortest_paths.distances_alg import distance_from
 
 __all__ = [
     "approximate_diameter",

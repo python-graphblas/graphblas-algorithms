@@ -324,7 +324,7 @@ def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
 
 
 def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
-    """What `shortest_path_lengths` returns for a weighted graph."""
+    """What `distances` returns for a weighted graph."""
     # Same algorithms as in `_bellman_ford_path_length`, but with
     # `Cur` as a Matrix with each row corresponding to a source node.
     G = without_nan(G)
@@ -345,12 +345,12 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
         # TODO: `D = Vector.from_scalar(0, n, dtype).diag()`
         D = Vector(dtype, n, name="zeros")
         D << 0
-        D = D.diag(name="shortest_path_lengths")
+        D = D.diag(name="distances")
     else:
         ids = G.list_to_ids(nodes)
         if len(ids) == 0:
             # Some versions of SuiteSparse:GraphBLAS reduce a matrix without rows to a full vector
-            return Matrix(dtype, 0, n, name="shortest_path_lengths")
+            return Matrix(dtype, 0, n, name="distances")
         D = Matrix.from_coo(
             np.arange(len(ids), dtype=np.uint64),
             ids,
@@ -358,7 +358,7 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
             dtype,
             nrows=len(ids),
             ncols=n,
-            name="shortest_path_lengths",
+            name="distances",
         )
     Cur = D.dup(name="Cur")
     Mask = Matrix(bool, D.nrows, D.ncols, name="Mask")

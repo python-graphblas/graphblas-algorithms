@@ -9,7 +9,11 @@ from .._helpers import as_set, as_undirected_graph, axb_options, check_argument,
 from ..community.community_utils import as_memberships
 from ..components._labels import smallest_ids
 
-__all__ = ["maximum_spanning_forest", "minimum_spanning_forest", "minimum_spanning_forests"]
+__all__ = [
+    "maximum_spanning_forest",
+    "minimum_spanning_forest",
+    "minimum_spanning_forest_per_group",
+]
 
 
 def minimum_spanning_forest(G, *, ignore_nan=False):
@@ -44,7 +48,7 @@ def maximum_spanning_forest(G, *, ignore_nan=False):
     return _spanning_forest(G, *_ranked_edges(G, ignore_nan, maximum=True))
 
 
-def minimum_spanning_forests(G, groups, *, ignore_nan=False):
+def minimum_spanning_forest_per_group(G, groups, *, ignore_nan=False):
     """A minimum spanning forest of each of many groups of an undirected graph's nodes.
 
     Parameters
@@ -109,7 +113,7 @@ def minimum_spanning_forests(G, groups, *, ignore_nan=False):
     us, vs = np.hstack(found) if found else np.empty((2, 0), np.int64)
     parent = node[_parents(us, vs, len(node))]
     return Matrix.from_coo(
-        group, node, parent, nrows=groups.nrows, ncols=n, name="minimum_spanning_forests"
+        group, node, parent, nrows=groups.nrows, ncols=n, name="minimum_spanning_forest_per_group"
     )
 
 

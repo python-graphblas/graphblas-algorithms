@@ -195,7 +195,7 @@ def test_a_search_that_is_all_but_done_goes_on(monkeypatch, leaves, tail, rounds
     if sources is None:
         got = {0: dict(nx.single_source_dijkstra_path_length(H, 0))}
     else:
-        D = ga.shortest_path_lengths(H, sources)
+        D = ga.distances(H, sources)
         got = {u: dict(H.vector_to_nodemap(D[i, :].new())) for i, u in enumerate(sources)}
     assert got == {u: nx.single_source_dijkstra_path_length(G, u) for u in got}
     assert changed_over == ([] if rounds is None else [rounds])
@@ -258,13 +258,13 @@ def test_a_memory_size_counts_the_nodes_a_search_can_reach(monkeypatch, chunksiz
     G = nx.disjoint_union_all([nx.path_graph(5)] * 12)
     for i, (_, _, data) in enumerate(G.edges(data=True)):
         data["weight"] = 1.0 + i % 3
-    found, seen = ga.algorithms.shortest_path_lengths, []
+    found, seen = ga.algorithms.distances, []
 
     def spy(G, nodes=None, **kwargs):
         seen.append(len(nodes))
         return found(G, nodes, **kwargs)
 
-    monkeypatch.setattr(ga.algorithms, "shortest_path_lengths", spy)
+    monkeypatch.setattr(ga.algorithms, "distances", spy)
     for name, weight in [
         ("all_pairs_dijkstra_path_length", "weight"),
         ("all_pairs_bellman_ford_path_length", "weight"),

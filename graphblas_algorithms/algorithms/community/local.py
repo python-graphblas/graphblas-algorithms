@@ -69,9 +69,9 @@ def local_cluster(G, seeds, size):
         ids, _ = members[0, :].new().to_coo(values=False)
         G.list_to_keys(ids)
 
-    This takes the nodes in the order of their rank in `personalized_pagerank_push` over their
-    degree. Of the groups that are the first nodes in that order, it returns the one with the least
-    conductance.
+    This takes the nodes in the order of their rank in `approximate_personalized_pagerank`, over
+    their degree. Of the groups that are the first nodes in that order, it returns the one with the
+    least conductance.
 
     References
     ----------

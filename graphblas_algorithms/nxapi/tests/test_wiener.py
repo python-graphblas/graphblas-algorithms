@@ -128,3 +128,16 @@ def test_a_node_named_weight(name):
     G = nx.Graph([("weight", 1), (1, 2)])
     want = getattr(nx, name)(nx.path_graph(3))
     assert_same(getattr(nx, name)(G, backend="graphblas"), want)
+
+
+@pytest.mark.parametrize("name", WEIGHTED)
+def test_an_edge_of_nan_is_as_if_it_were_not_there(name):
+    G = nx.cycle_graph(4)
+    nx.set_edge_attributes(G, 1.5, "weight")
+    G.add_edge(0, 2, weight=math.nan)
+    G.add_edge(3, 3, weight=math.nan)
+    without = G.copy()
+    without.remove_edges_from([(0, 2), (3, 3)])
+    func = getattr(nx, name)
+    want = func(without, weight="weight")
+    assert func(G, weight="weight", backend="graphblas") == pytest.approx(want)

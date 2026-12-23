@@ -4,10 +4,10 @@ from graphblas import select
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.classes.graph import Graph, to_undirected_graph
+from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import can_run, nbunch_keys
+from ._utils import can_run, nbunch_keys, needs_positive_weights
 from .exception import NetworkXError, NetworkXPointlessConcept
 
 __all__ = [
@@ -107,28 +107,12 @@ def harmonic_diameter(G, sp=None, *, weight=None):
     return math.inf if n > 1 else math.nan
 
 
-def _needs_positive_weights(bound):
-    """NetworkX also answers for negative resistances, which have no meaning here."""
-    G, weight = bound["G"], bound["weight"]
-    if weight is None or isinstance(G, Graph) and G._weight != weight:
-        return None
-    if isinstance(G, Graph):
-        weights = G._A.to_coo(rows=False, columns=False)[2].tolist()
-    else:
-        weights = [data.get(weight, 1) for *_, data in G.edges(data=True)]
-    # Of a resistance of 0, NetworkX's error is raised below. A conductance of 0 is as no edge, but
-    # NetworkX has numbers for its own graphs even if they are not connected without that edge.
-    zero = bound["invert_weight"] or isinstance(G, Graph)
-    try:
-        usable = all(0 < w < math.inf or zero and w == 0 for w in weights)
-    except TypeError:  # complex numbers have no order
-        usable = False
-    if usable:
-        return None
-    return "resistance_distance needs weights that are positive and finite"
+def _resistances(bound):
+    # NetworkX's error for a resistance of 0 is raised below.
+    return needs_positive_weights(bound, zero=bound["invert_weight"])
 
 
-@can_run(_needs_positive_weights)
+@can_run(_resistances)
 @not_implemented_for("directed")
 def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=True):
     G = to_undirected_graph(G, weight=weight)

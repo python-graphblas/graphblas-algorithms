@@ -35,17 +35,13 @@ def as_graph(G, *, weighted=True):
     return G if weighted else drop_unrequested_values(G, None)
 
 
-def as_undirected_graph(G, *, weighted=True, directed=None):
-    """`as_graph` for an algorithm that has no meaning on directed graphs.
-
-    `directed` names the function for those, if there is one.
-    """
+def as_undirected_graph(G, *, weighted=True):
+    """`as_graph` for an algorithm that has no meaning on directed graphs."""
     if output_type(G) in {Matrix, TransposedMatrix} or isinstance(G, DiGraph):
         raise TypeError(
             "Expected an undirected graph. Pass Graph(A) if the matrix A is symmetric, or "
             "DiGraph(A).to_undirected() to ignore the direction of the edges, with "
             "`dup_op=graphblas.binary.plus` to add the weights of the two directions"
-            + (f". For a directed graph there is {directed}" if directed else "")
         )
     return as_graph(G, weighted=weighted)
 
@@ -154,14 +150,15 @@ def checked_sum_type(G, kind, *, count=1):
       times the heaviest absolute value off the diagonal must stay below 2**62;
     - "sum": the absolute values, each counted up to `count` times, must sum to less than 2**63;
     - "pair": only two values are added or subtracted, so each must be below 2**62 in size.
-    Other values never raise. They are added in their own type, except that a path adds FP32 ones
-    in FP64: in FP32 0.1 + 0.2 is equal to 0.3, so paths would tie that do not.
+    Other values never raise. They are added in FP64, or FC64 if complex, and a "pair" in its own
+    type: in FP32, 0.1 + 0.2 is equal to 0.3, so paths would tie that do not, and a sum of ones
+    stops at 2**24.
     """
     A = G._A
     if kind == "path":
         check_real(A, "The edge weights")
     if A.dtype.np_type.kind not in "biu":
-        return dtypes.FP64 if kind == "path" and A.dtype == dtypes.FP32 else A.dtype
+        return A.dtype if kind == "pair" else float_type(A)
     if kind == "path":
         least, greatest = G.get_properties("min_element- max_element-")
         heaviest = max(-least.get(0), greatest.get(0))

@@ -46,6 +46,7 @@ Buyers and products in one table? Rank one kind at a time, as in [Two kinds of t
 | points to the good ones, or is pointed to by those who do | `ga.hits(G)`, for a `ga.DiGraph`                                       |
 | is few steps from everyone                                | `ga.closeness_centrality(G)`, `ga.harmonic_centrality(G)`              |
 | is on the way between many others                         | `ga.betweenness_centrality(G)`                                         |
+| is on many ways between others, not only the shortest     | `ga.current_flow_betweenness_centrality(G)`, up to 10,000 nodes or so  |
 | would cut others off by leaving                           | `ga.articulation_points(G)`                                            |
 | is in the thick of it, among others with many links       | `ga.core_number(G)`                                                    |
 | is near one person, or a few                              | `ga.personalized_pagerank(G, ["ann"])`                                 |
@@ -96,7 +97,11 @@ graph ten times as large. Estimate them:
 - `ga.approximate_harmonic_centrality(G).centrality` says who is close to all, from 256 searches. The order is about
   right where most nodes are a few steps apart, as among people, and less so on a road map.
 - `ga.betweenness_centrality(G, sources=some)`, with a random sample such as `some = random.sample(list(G), 100)`, is
-  right on average if you multiply it by `len(G) / 100`.
+  right on average if you multiply it by `len(G) / 100`. With `targets` too it is no estimate, but the exact answer to
+  who is on the way from these nodes to those. That takes a search for each source, or for each target if those are
+  fewer and the edges have no weights.
 
 The others are quick; [Performance](performance.md#what-a-call-costs) has times. But `ga.eigenvector_centrality` and
 `ga.hits` may find no answer where paths are long, as on a road map.
+
+Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)

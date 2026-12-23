@@ -2,7 +2,7 @@ from graphblas import binary
 
 from ..algorithms._bfs import check_direction, walk
 from ..algorithms._helpers import as_graph, check_real
-from ..algorithms.shortest_paths.distances import distance_from, distance_to
+from ..algorithms.shortest_paths.distances_alg import distance_from, distance_to
 
 __all__ = ["ego_graph"]
 
