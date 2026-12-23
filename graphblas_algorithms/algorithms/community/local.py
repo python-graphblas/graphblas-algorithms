@@ -7,7 +7,7 @@ from graphblas import Matrix, Vector, monoid, select
 from .._helpers import as_undirected_graph
 from ..link_analysis.pagerank_alg import _check_push_weights, _push, _seed_columns
 
-__all__ = ["LocalClusters", "local_cluster"]
+__all__ = ["local_cluster"]
 
 _ALPHA = 0.85
 # How far a search goes, in times the edges of a group of `size` nodes. With 10 it finds groups that
@@ -120,8 +120,10 @@ def local_cluster(G, seeds, size):
             groups.append(order[:count])
     rows = np.repeat(np.arange(k), [len(group) for group in groups])
     members << Matrix.from_coo(rows, np.concatenate(groups), True, nrows=k, ncols=n)
-    conductance = Vector.from_dense(conductance, missing_value=np.nan, name="conductance")
-    return LocalClusters(members, conductance)
+    known = np.flatnonzero(~np.isnan(conductance))
+    return LocalClusters(
+        members, Vector.from_coo(known, conductance[known], size=k, name="conductance")
+    )
 
 
 def _links_and_volumes(G):

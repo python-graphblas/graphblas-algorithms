@@ -34,7 +34,7 @@ def test_groups_are_as_promised(seed, weighted):
         result = ga.local_cluster(G, range(n), size)
         assert result.members.dtype == "BOOL"
         assert result.members.shape == (n, n)
-        conductance = result.conductance.to_dense()
+        conductance = result.conductance.to_dense(np.nan)
         for i, group in enumerate(groups(result)):
             assert i in group
             assert len(group) <= size
@@ -43,7 +43,7 @@ def test_groups_are_as_promised(seed, weighted):
                 assert np.isnan(conductance[i])
             else:
                 S = result.members[i, :].new()
-                expected = ga.conductance(G, S, is_weighted=True)
+                expected = ga.conductance(G, S, weighted=True)
                 assert conductance[i] == pytest.approx(expected, abs=1e-12)
 
 
@@ -54,7 +54,7 @@ def test_the_least_conductance_of_the_first_nodes_in_an_order():
     A = G.get_property("offdiag")
     order = np.random.default_rng(0).permutation(np.flatnonzero(volumes))
     every = [
-        ga.conductance(G, G.list_to_vector(order[:size].tolist()), is_weighted=True)
+        ga.conductance(G, G.list_to_vector(order[:size].tolist()), weighted=True)
         for size in range(1, len(order))
     ]
     for size in range(1, len(order)):
@@ -115,7 +115,8 @@ def test_many_seeds_are_done_in_parts(monkeypatch):
     monkeypatch.setattr(local, "_ENTRIES_PER_CHUNK", 1000)
     result = ga.local_cluster(G, range(40), 8)
     assert result.members.isequal(expected.members)
-    np.testing.assert_allclose(result.conductance.to_dense(), expected.conductance.to_dense())
+    assert result.conductance.isclose(expected.conductance)
+    assert result.conductance.nvals == 37  # three nodes have no edges
 
 
 def test_names_and_the_same_seed_twice():
@@ -131,12 +132,12 @@ def test_small_and_empty():
     G = ga.Graph.from_coo([0], [1], n=3)
     members, conductance = ga.local_cluster(G, [0, 2], 5)
     assert members.to_dense(False).tolist() == [[True, False, False], [False, False, True]]
-    np.testing.assert_array_equal(conductance.to_dense(), [1, np.nan])
+    assert conductance.isequal(Vector.from_coo([0], [1.0], size=2))
     members, conductance = ga.local_cluster(G, [], 5)
     assert members.shape == (0, 3)
     assert conductance.size == 0
     loop = ga.Graph.from_coo([0], [0], n=1)
-    assert np.isnan(ga.local_cluster(loop, [0], 5).conductance.to_dense()).all()
+    assert ga.local_cluster(loop, [0], 5).conductance.nvals == 0
     nothing = ga.Graph(Matrix(int, 0, 0))
     assert ga.local_cluster(nothing, [], 5).members.shape == (0, 0)
 
@@ -149,6 +150,16 @@ def test_bad_arguments():
         ga.local_cluster(G, [9], 2)
     with pytest.raises(TypeError, match="seeds must be a list"):
         ga.local_cluster(G, Vector.from_coo([0], [1], size=3), 2)
-    for weight in [-1.0, np.nan, np.inf]:
+    for size in [2.0, None]:
+        with pytest.raises(TypeError):
+            ga.local_cluster(G, [0], size)
+    for weights in [[1, -1], [1, np.nan], [1, np.inf], [np.inf, np.inf], [1e308, 1e308]]:
         with pytest.raises(ValueError, match="weights"):
-            ga.local_cluster(ga.Graph.from_coo([0, 1], [1, 2], [1.0, weight]), [0], 2)
+            ga.local_cluster(ga.Graph.from_coo([0, 1], [1, 2], weights), [0], 2)
+
+
+def test_an_edge_of_weight_0_leads_nowhere():
+    G = ga.Graph.from_coo([0, 1, 1], [1, 2, 3], [0.0, 1.0, 1.0])
+    members, conductance = ga.local_cluster(G, [0, 2], 4)
+    assert members[0, :].new().to_coo()[0].tolist() == [0]
+    assert conductance.to_coo()[0].tolist() == [1]
