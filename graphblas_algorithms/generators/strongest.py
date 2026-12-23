@@ -33,6 +33,19 @@ def strongest_neighbors(G, k):
     -----
     Self-loops and edges whose weight is NaN are left out. A weight below 0 is less than any other,
     so where only the size counts, pass `G.with_matrix(abs(G.matrix))`.
+
+    Examples
+    --------
+    The best friend of each, by the number of mails:
+
+    >>> import graphblas_algorithms as ga
+    >>> one, other = ["ann", "ann", "bob", "cat"], ["bob", "cat", "cat", "dan"]
+    >>> mails = ga.Graph.from_edges(one, other, [9, 1, 2, 5])
+    >>> best = ga.strongest_neighbors(mails, 1)
+    >>> for a, b, number in zip(*best.to_edges()):
+    ...     print(a, b, number)
+    ann bob 9
+    cat dan 5
     """
     if index(k) < 1:
         raise ValueError(f"k must be at least 1; got {k}")

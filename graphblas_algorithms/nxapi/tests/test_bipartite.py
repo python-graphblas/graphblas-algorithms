@@ -239,6 +239,7 @@ def test_projections_errors():
     for module in [bipartite, nxapi.bipartite]:
         with pytest.raises(NotImplementedError):
             module.projected_graph(native(G), [0, 2], multigraph=True)
+        assert set(module.projected_graph(native(G), [0, 2], multigraph=0)) == {0, 2}
         with pytest.raises(NotImplementedError):
             module.generic_weighted_projected_graph(native(G), [0, 2], weight_function=max)
 

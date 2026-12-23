@@ -127,6 +127,17 @@ def topological_generations(G):
 
     Every edge goes from a lower generation to a higher one, so sorting the nodes by generation
     is a topological sort. A node on a cycle, or after one, has no entry.
+
+    Examples
+    --------
+    An edge goes from a task to one that has to wait for it. Tasks of the same generation can be
+    done at the same time. If fewer tasks come out than went in, some wait for each other:
+
+    >>> import graphblas_algorithms as ga
+    >>> first, then = ["plan", "plan", "walls", "pipes"], ["walls", "pipes", "paint", "paint"]
+    >>> tasks = ga.DiGraph.from_edges(first, then)
+    >>> tasks.vector_to_dict(ga.topological_generations(tasks))
+    {'plan': 0, 'walls': 1, 'pipes': 1, 'paint': 2}
     """
     G = as_graph(G)
     return G._cacheit("topological_generations", _by_generation, G).dup()

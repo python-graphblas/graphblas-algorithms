@@ -18,6 +18,20 @@ def closeness_centrality(G, nodes=None, *, weighted=True, wf_improved=True):
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+
+    Examples
+    --------
+    Who is closest to the others, by the number of mails? More mails mean closer, so a length is 1
+    over their number. Read as lengths, the numbers would put Dan first, who has the fewest mails.
+    Leave out pairs with 0 mails, as their length would be infinite:
+
+    >>> import graphblas_algorithms as ga
+    >>> one, other = ["ann", "bob", "ann", "bob", "cat"], ["bob", "cat", "dan", "dan", "dan"]
+    >>> mails = ga.Graph.from_edges(one, other, [10, 5, 1, 1, 1])
+    >>> lengths = mails.with_matrix(1 / mails.matrix)
+    >>> closeness = mails.vector_to_dict(ga.closeness_centrality(lengths))
+    >>> sorted(closeness, key=closeness.get, reverse=True)
+    ['bob', 'ann', 'cat', 'dan']
     """
     G = as_graph(G, weighted=weighted)
     n = len(G)
