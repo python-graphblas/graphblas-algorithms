@@ -94,6 +94,30 @@ def test_group_closeness_adds_weights(weights, total):
     assert ga.group_closeness_centrality(G, ["b", "e"]) == 3 / total
 
 
+@pytest.mark.parametrize("weight", [None, 2])
+def test_closeness_of_a_group_that_not_all_reach(weight):
+    """3 -> 0 -> 1 -> 2, and the lengths of one edge differ if there are weights."""
+    weights = None if weight is None else [weight, weight, 5]
+    G = ga.DiGraph.from_coo([3, 0, 1], [0, 1, 2], weights)
+    closeness = ga.group_closeness_centrality
+    near = 1 / (weight or 1)  # one node reaches 0, of the three outside
+    assert closeness(G, [0], wf_improved=False) == near
+    assert closeness(G, [0]) == pytest.approx(near / 3)
+    assert closeness(G, [0, 1]) == pytest.approx(near / 2)
+    for group in ([], [3], [0, 1, 2, 3]):
+        assert closeness(G, group) == closeness(G, group, wf_improved=False) == 0.0
+    with pytest.raises(KeyError):
+        closeness(G, [0, 1, 2, "absent"])
+
+
+def test_closeness_does_not_count_the_way_between_members():
+    G = ga.DiGraph.from_coo([0, 1], [1, 2], [-1, 3])
+    assert ga.group_closeness_centrality(G, [2, 1, 0]) == 0
+    assert ga.group_closeness_centrality(G, [2, 0]) == 1 / 3
+    G = ga.DiGraph.from_coo([0, 1], [1, 2], [5, -2])
+    assert ga.group_closeness_centrality(G, [1, 2]) == 1 / 3  # from 0 to 2, and not 0 or -2 more
+
+
 def test_a_group_is_a_vector_or_labels():
     S = Vector.from_coo([1], True, size=3)
     for name in ["group_degree_centrality", "group_closeness_centrality"]:

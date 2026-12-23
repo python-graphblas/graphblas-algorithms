@@ -18,6 +18,7 @@ _NOT_EXTRA = {
     ("closeness_centrality", "sp"),
     ("from_numpy_array", "nonedge"),
     ("from_pandas_adjacency", "nonedge"),
+    ("group_closeness_centrality", "wf_improved"),
     ("hits", "method"),
     ("rich_club_coefficient", "n_samples"),
 }

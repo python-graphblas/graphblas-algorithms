@@ -52,8 +52,8 @@ def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
         Matrix is a neighbor, whatever its value, even 0.
     top_k : int, optional
         Keep the `top_k` most similar nodes of each node, or all if there are fewer; of equals,
-        those of smallest row number. By default every similar pair is kept, which can be nearly
-        every pair where some node is a neighbor of most.
+        those of smallest row number, unless rounding makes them differ. By default every similar
+        pair is kept, which can be nearly every pair where some node is a neighbor of most.
     nodes : list of labels or Vector, optional
         Compare only these with every node, which is much faster if they are few. By default all.
 
@@ -156,8 +156,8 @@ def project(G, nodes, method=None, *, top_k=None):
         What the weight of an edge is, as in `node_similarity`. By default the edges have none.
     top_k : int, optional
         Keep only the edges from each node to the `top_k` most similar, by `method`; of equals, to
-        those that come first in `nodes`. The result is then a DiGraph, as the node most similar
-        to u may have others that are more similar to it than u.
+        those that come first in `nodes`, unless rounding makes them differ. The result is then a
+        DiGraph, as the node most similar to u may have others that are more similar to it than u.
 
     Returns
     -------

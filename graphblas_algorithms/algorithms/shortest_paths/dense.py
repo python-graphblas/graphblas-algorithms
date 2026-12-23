@@ -4,7 +4,7 @@ import numpy as np
 from graphblas import Matrix
 
 from .._helpers import as_graph
-from ._lengths import equal_weight
+from ._lengths import equal_weight, without_nan
 from ._parents import find_parents
 from .distances_alg import distances
 
@@ -32,8 +32,9 @@ def floyd_warshall_predecessor_and_distance(G, *, weighted=True):
     G = as_graph(G)
     D = distances(G, weighted=weighted)
     n = D.nrows
-    rows, cols, weights = G.get_property("offdiag").to_coo()
-    is_counted = not weighted or equal_weight(G) is not None
+    H = without_nan(as_graph(G, weighted=weighted))
+    rows, cols, weights = H.get_property("offdiag").to_coo()
+    is_counted = equal_weight(H) is not None
     if not is_counted:
         weights = weights.astype(D.dtype.np_type)
 
