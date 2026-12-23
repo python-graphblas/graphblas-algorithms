@@ -9,6 +9,7 @@ from networkx.algorithms.community import community_utils, quality
 import graphblas_algorithms as ga
 from graphblas_algorithms import algorithms, nxapi
 from graphblas_algorithms.tests._approx import outcome
+from graphblas_algorithms.tests._graphs import native, weighted
 
 SHAPES = {
     "path": lambda: nx.path_graph(4),
@@ -65,21 +66,11 @@ def test_inter_community_edges_follows_networkx(make, partition):
     assert outcome(func, make(triangle), partition(), backend="graphblas") == expected
 
 
-def backend(G, **kwargs):
-    return (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G, **kwargs)
-
-
-def _weighted(cls, edges):
-    G = cls()
-    G.add_weighted_edges_from(edges)
-    return G
-
-
 def _partitioned():
     """Graphs and a partition of their nodes, each with degrees that add up to more than 0."""
     loops = nx.Graph([(0, 0), (0, 1), (1, 2), (2, 3), (3, 3)])
     loops.add_node(9)
-    signs = _weighted(nx.Graph, [(0, 1, 2.5), (1, 2, -1.0), (2, 0, 0.0), (2, 2, 4), (1, 3, 3)])
+    signs = weighted([(0, 1, 2.5), (1, 2, -1.0), (2, 0, 0.0), (2, 2, 4), (1, 3, 3)])
     signs.add_weighted_edges_from([(3, 4, 0.5)])
     # NetworkX reads a missing weight as 1
     some_bare = nx.Graph([(0, 1), (1, 2), (2, 3), (3, 0), (0, 2)])
@@ -91,7 +82,7 @@ def _partitioned():
         {v for v, club in karate.nodes(data="club") if club == name}
         for name in ("Mr. Hi", "Officer")
     ]
-    directed = _weighted(nx.DiGraph, [(0, 1, 2.0), (1, 0, 0.5), (1, 2, 1.0), (2, 2, 3.0)])
+    directed = weighted([(0, 1, 2.0), (1, 0, 0.5), (1, 2, 1.0), (2, 2, 3.0)], nx.DiGraph)
     directed.add_weighted_edges_from([(3, 2, -1.0), (3, 4, 1.5), (4, 3, 1.5)])
     rng = np.random.default_rng(14)
     gnp = nx.gnp_random_graph(200, 0.05, seed=1, directed=True)
@@ -125,7 +116,7 @@ def _partitioned():
         "directed, a self-loop": (nx.DiGraph([(2, 1), (2, 3), (3, 4), (4, 4)]), [{1, 2}, {3, 4}]),
         "integer weights past 2**31": (large, halves),
         "complex weights": (
-            _weighted(nx.Graph, [(0, 1, 1 + 2j), (1, 2, 3), (2, 3, 1j)]),
+            weighted([(0, 1, 1 + 2j), (1, 2, 3), (2, 3, 1j)]),
             [{0, 1}, {2, 3}],
         ),
         "directed, integer weights past 2**31": (one_way, halves),
@@ -147,7 +138,7 @@ PARTITIONED = list(_partitioned())
 def test_modularity_follows_networkx(name, weight, resolution):
     G, partition = _partitioned()[name]
     expected = quality.modularity(G, partition, weight=weight, resolution=resolution)
-    for H in (G, backend(G, weight="weight")):
+    for H in (G, native(G, weight="weight")):
         rv = quality.modularity(H, partition, weight, resolution, backend="graphblas")
         assert rv == pytest.approx(expected, rel=1e-12, abs=1e-15)
 
@@ -156,7 +147,7 @@ def test_modularity_follows_networkx(name, weight, resolution):
 def test_partition_quality_follows_networkx(name):
     G, partition = _partitioned()[name]
     expected = quality.partition_quality(G, partition)
-    for H in (G, backend(G, weight="weight")):
+    for H in (G, native(G, weight="weight")):
         rv = quality.partition_quality(H, partition, backend="graphblas")
         assert rv == pytest.approx(expected, rel=1e-12)
         assert type(rv) is tuple  # its repr is NetworkX's too
@@ -195,10 +186,10 @@ def test_random_partitions_follow_networkx(seed, directed):
 def test_modularity_without_a_weight_counts_each_edge_once(name):
     """Even on a backend graph that holds values it does not attribute to a weight."""
     G, partition = _partitioned()[name]
-    weighted = backend(G, weight="weight")
-    A = weighted._A
+    ours = native(G, weight="weight")
+    A = ours._A
     assert A.reduce_scalar().get(0) != A.nvals
-    H = type(weighted)(A, key_to_id=weighted._key_to_id)
+    H = type(ours)(A, key_to_id=ours._key_to_id)
     expected = quality.modularity(G, partition, weight=None)
     assert quality.modularity(H, partition, weight=None) == pytest.approx(expected)
     if not G.is_directed():  # the partition read as a cover
@@ -208,10 +199,10 @@ def test_modularity_without_a_weight_counts_each_edge_once(name):
 
 def test_modularity_adds_boolean_values_as_numbers():
     G, partition = _partitioned()["boolean weights"]
-    weighted = backend(G, weight="weight")
-    A = weighted._A.dup(dtype=bool)
+    ours = native(G, weight="weight")
+    A = ours._A.dup(dtype=bool)
     assert A.nvals > A.reduce_scalar(monoid.plus[int]).get(0)  # a False entry
-    H = ga.Graph(A, key_to_id=weighted._key_to_id, weight="weight")
+    H = ga.Graph(A, key_to_id=ours._key_to_id, weight="weight")
     assert quality.modularity(H, partition) == pytest.approx(quality.modularity(G, partition))
 
 
@@ -235,8 +226,8 @@ def test_a_cached_conversion_is_read_with_the_weight_each_call_asks_for():
     [
         nx.Graph(),
         nx.empty_graph(3),
-        _weighted(nx.Graph, [(0, 1, 1.0), (1, 2, -1.0)]),
-        _weighted(nx.DiGraph, [(0, 1, 2.0), (1, 2, -2.0)]),
+        weighted([(0, 1, 1.0), (1, 2, -1.0)]),
+        weighted([(0, 1, 2.0), (1, 2, -2.0)], nx.DiGraph),
     ],
     ids=["no nodes", "no edges", "weights that cancel", "directed, weights that cancel"],
 )
@@ -274,7 +265,7 @@ def test_is_partition_follows_networkx(name, make):
     func = community_utils.is_partition
     expected = outcome(func, make(TRIANGLE), COMMUNITIES[name]())
     assert outcome(func, make(TRIANGLE), COMMUNITIES[name](), backend="graphblas") == expected
-    assert outcome(func, backend(make(TRIANGLE)), COMMUNITIES[name]()) == expected
+    assert outcome(func, native(make(TRIANGLE)), COMMUNITIES[name]()) == expected
 
 
 @pytest.mark.parametrize("make", [nx.Graph, nx.DiGraph])
@@ -322,14 +313,14 @@ def _covered():
             blocks[i].add(v)
     loops = nx.Graph([(0, 0), (0, 1), (1, 2), (2, 3), (3, 3)])
     loops.add_node(9)
-    signs = _weighted(nx.Graph, [(0, 1, 2.5), (1, 2, -1.0), (2, 0, 0.0), (2, 2, 4), (1, 3, 3)])
+    signs = weighted([(0, 1, 2.5), (1, 2, -1.0), (2, 0, 0.0), (2, 2, 4), (1, 3, 3)])
     signs.add_weighted_edges_from([(3, 4, 0.5)])
     strings = nx.Graph([("a", "b"), ("b", "c"), ("c", "d"), ("c", "e")])
     return {
         "a triangle, two blocks sharing a node": (nx.cycle_graph(3), [{0, 1}, {1, 2}]),
         "a triangle, every pair": (nx.cycle_graph(3), [{0, 1}, {1, 2}, {0, 2}]),
         "a weighted triangle": (
-            _weighted(nx.Graph, [(0, 1, 2), (1, 2, 3), (0, 2, 1)]),
+            weighted([(0, 1, 2), (1, 2, 3), (0, 2, 1)]),
             [{0, 1}, {1, 2}],
         ),
         "barbell, sharing the bridge": (nx.barbell_graph(3, 0), [{0, 1, 2, 3}, {2, 3, 4, 5}]),
@@ -356,7 +347,7 @@ def test_overlapping_modularity_follows_networkx(name, weight, resolution):
     G, cover = _covered()[name]
     kwargs = {"weight": weight, "resolution": resolution}
     expected = quality.overlapping_modularity(G, cover, **kwargs)
-    for H in (G, backend(G, weight="weight")):
+    for H in (G, native(G, weight="weight")):
         rv = quality.overlapping_modularity(H, cover, backend="graphblas", **kwargs)
         assert rv == pytest.approx(expected, rel=1e-12, abs=1e-15)
 
@@ -422,7 +413,7 @@ def test_overlapping_modularity_refuses_a_member_that_is_not_a_node():
 
 @pytest.mark.parametrize(
     "G",
-    [nx.Graph(), nx.empty_graph(3), _weighted(nx.Graph, [(0, 1, 1.0), (1, 2, -1.0)])],
+    [nx.Graph(), nx.empty_graph(3), weighted([(0, 1, 1.0), (1, 2, -1.0)])],
     ids=["no nodes", "no edges", "weights that cancel"],
 )
 def test_overlapping_modularity_is_0_when_the_degrees_add_up_to_0(G):
@@ -473,7 +464,7 @@ def test_is_cover_follows_networkx(name, make):
     func = community_utils.is_cover
     expected = outcome(func, make(TRIANGLE), COVERS[name]())
     assert outcome(func, make(TRIANGLE), COVERS[name](), backend="graphblas") == expected
-    assert outcome(func, backend(make(TRIANGLE)), COVERS[name]()) == expected
+    assert outcome(func, native(make(TRIANGLE)), COVERS[name]()) == expected
 
 
 @pytest.mark.parametrize("name", COVERS)

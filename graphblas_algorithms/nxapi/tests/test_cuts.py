@@ -2,6 +2,7 @@ import networkx as nx
 import pytest
 
 import graphblas_algorithms as ga
+from graphblas_algorithms.tests._graphs import weighted
 
 SHAPES = {
     "a self-loop": lambda: nx.Graph([(0, 0), (0, 1), (1, 2), (2, 3)]),
@@ -31,21 +32,13 @@ def _outcome(func, *args, **kwargs):
         return type(exc), str(exc)
 
 
-def _weighted(edges, create_using=nx.Graph):
-    G = create_using()
-    G.add_weighted_edges_from(edges)
-    return G
-
-
 WEIGHTED = {
-    "weighted": lambda: _weighted([(0, 1, 2.0), (1, 2, 5.0), (2, 3, 1.0)]),
-    "weighted, a self-loop": lambda: _weighted(
-        [(0, 0, 3.0), (0, 1, 2.0), (1, 2, 5.0), (2, 3, 1.0)]
-    ),
-    "weighted directed": lambda: _weighted(
+    "weighted": lambda: weighted([(0, 1, 2.0), (1, 2, 5.0), (2, 3, 1.0)]),
+    "weighted, a self-loop": lambda: weighted([(0, 0, 3.0), (0, 1, 2.0), (1, 2, 5.0), (2, 3, 1.0)]),
+    "weighted directed": lambda: weighted(
         [(0, 1, 2.0), (1, 2, 5.0), (2, 1, 4.0), (1, 3, 3.0)], nx.DiGraph
     ),
-    "weighted directed, a self-loop": lambda: _weighted(
+    "weighted directed, a self-loop": lambda: weighted(
         [(1, 1, 7.0), (0, 1, 2.0), (1, 2, 5.0), (1, 3, 3.0)], nx.DiGraph
     ),
 }
@@ -65,11 +58,11 @@ def test_weighted_cut_measures_follow_networkx(make, name):
 
 
 HEAVY = {
-    "star": lambda: _weighted([(0, 1, 2**62), (0, 2, 2**62), (0, 3, 2**62)]),
-    "star and a leaf edge": lambda: _weighted(
+    "star": lambda: weighted([(0, 1, 2**62), (0, 2, 2**62), (0, 3, 2**62)]),
+    "star and a leaf edge": lambda: weighted(
         [(0, 1, 2**62), (0, 2, 2**62), (0, 3, 2**62), (1, 2, 2**62)]
     ),
-    "directed star": lambda: _weighted(
+    "directed star": lambda: weighted(
         [(0, 1, 2**62), (0, 2, 2**62), (1, 2, 1), (2, 1, 1)], nx.DiGraph
     ),
 }
@@ -195,7 +188,7 @@ DIRECTED = {
     "cycle": lambda: nx.cycle_graph(3, create_using=nx.DiGraph),
     "a self-loop": lambda: nx.DiGraph([(0, 0), (0, 1), (1, 2), (2, 0)]),
     "one node": lambda: nx.empty_graph(1, create_using=nx.DiGraph),
-    "weighted": lambda: _weighted([(0, 1, 1.0), (1, 2, 2.0), (2, 0, 3.0)], nx.DiGraph),
+    "weighted": lambda: weighted([(0, 1, 1.0), (1, 2, 2.0), (2, 0, 3.0)], nx.DiGraph),
     "undirected": lambda: nx.path_graph(4),
 }
 

@@ -4,6 +4,7 @@ import pytest
 
 from graphblas_algorithms import Graph
 from graphblas_algorithms.interface import Dispatcher
+from graphblas_algorithms.tests._graphs import weighted
 
 FUNCTIONS = [
     nx.current_flow_closeness_centrality,
@@ -13,12 +14,6 @@ FUNCTIONS = [
 SCALES = [{"normalized": True}, {"normalized": False}]
 BETWEENNESS = [(func, scale) for func in FUNCTIONS[1:] for scale in SCALES]
 CALLS = [(FUNCTIONS[0], {}), *BETWEENNESS]
-
-
-def weighted(*edges):
-    G = nx.Graph()
-    G.add_weighted_edges_from(edges)
-    return G
 
 
 def by_ends(result):
@@ -63,12 +58,12 @@ def test_few_nodes_and_pieces(func, scale, G):
 @pytest.mark.parametrize("func", FUNCTIONS)
 def test_weights_that_are_no_strengths(func):
     for bad in [-1, 0, float("inf"), float("nan"), 1j]:
-        G = weighted((0, 1, 1), (1, 2, bad), (0, 2, 3), (2, 3, 1))
+        G = weighted([(0, 1, 1), (1, 2, bad), (0, 2, 3), (2, 3, 1)])
         reason = Dispatcher.can_run(func.__name__, (G,), {"weight": "weight"})
         assert reason == "the weights must be positive and finite"
         assert Dispatcher.can_run(func.__name__, (G,), {}) is True
     # As no edge
-    G = weighted((0, 1, 1), (1, 2, 0), (0, 2, 3))
+    G = weighted([(0, 1, 1), (1, 2, 0), (0, 2, 3)])
     got = by_ends(func(Graph.from_networkx(G), weight="weight"))
     assert got.pop(frozenset([1, 2]), 0) == 0
     G.remove_edge(1, 2)
