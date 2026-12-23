@@ -6,8 +6,9 @@ from graphblas import Vector, binary, monoid, select, unary
 from graphblas.semiring import plus_first
 
 from .._helpers import as_graph, as_labels, check_real
-from ..shortest_paths._distance_batches import distance_batches, reverse
-from ..shortest_paths._hop_counts import equal_weight, hop_counts
+from ..shortest_paths._distance_batches import distance_batches
+from ..shortest_paths._hop_counts import hop_counts
+from ..shortest_paths._lengths import equal_weight, reverse
 
 __all__ = ["approximate_harmonic_centrality", "harmonic_centrality"]
 

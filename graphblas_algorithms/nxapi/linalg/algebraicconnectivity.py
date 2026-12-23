@@ -9,9 +9,8 @@ from graphblas_algorithms.algorithms.exceptions import (
 )
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import draw_seed
+from .._utils import draw_seed, not_implemented_for
 from ..exception import ExceededMaxIterations, NetworkXError
 
 __all__ = [
@@ -44,7 +43,6 @@ def _call(function, G, method, seed, **options):
         ) from exc
 
 
-@not_implemented_for("directed")
 def algebraic_connectivity(
     G, weight="weight", normalized=False, tol=1e-08, method="tracemin_pcg", seed=None
 ):
@@ -60,7 +58,6 @@ def algebraic_connectivity(
     )
 
 
-@not_implemented_for("directed")
 def fiedler_vector(
     G, weight="weight", normalized=False, tol=1e-08, method="tracemin_pcg", seed=None
 ):

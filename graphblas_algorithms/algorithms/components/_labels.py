@@ -3,7 +3,7 @@
 from itertools import pairwise
 
 import numpy as np
-from graphblas import Matrix, Vector, binary
+from graphblas import Vector, binary
 from graphblas.dtypes import INT64
 from graphblas.semiring import min_second
 from scipy.sparse.csgraph import connected_components
@@ -15,7 +15,7 @@ from .._helpers import as_sparse, scipy_graph
 _min_second = min_second[INT64]
 
 
-def component_labels(A, *, directed=False):
+def weak_component_labels(A, *, directed=False):
     """Each node's smallest node id in its component, as an int64 array.
 
     FastSV (Zhang, Azad and Hu, 2020) as LAGraph runs it: hook trees together and shortcut
@@ -29,30 +29,30 @@ def component_labels(A, *, directed=False):
     parent(binary.min) << _min_second(A @ parent)
     if directed:
         parent(binary.min) << _min_second(A.T @ parent)
-    px = parent.to_dense()
-    gp = parent.dup()
     mngp = parent.dup()
-    colptr = np.arange(n + 1, dtype=np.uint64)
+    gp = parent
+    parent = grandparent = parent.to_dense()
     while True:
         # mngp(i): the smallest grandparent among i's neighbors, kept from round to round.
         mngp(binary.min) << _min_second(A @ gp)
         if directed:
             mngp(binary.min) << _min_second(A.T @ gp)
-        # Hook each tree's root: a parent takes the smallest mngp among its children, gathered
-        # by C, which holds one entry per column j, at row px[j].
-        C = Matrix.from_csc(colptr, px, True, nrows=n)
-        parent(binary.min) << _min_second(C @ mngp)
-        parent(binary.min) << binary.min(mngp | gp)
-        px = parent.to_dense()
-        gp_next = Vector.from_dense(px[px])
-        if gp_next.isequal(gp):
-            return px
-        gp = gp_next
+        smallest = mngp.to_dense()
+        hooked = np.minimum(smallest, grandparent)
+        # Hook each tree's root: a parent takes the smallest mngp among its children.
+        np.minimum.at(hooked, parent, smallest)
+        parent, before = hooked, grandparent
+        grandparent = parent[parent]
+        if np.array_equal(grandparent, before):
+            return parent
+        gp = Vector.from_dense(grandparent)
 
 
 def weak_labels(G):
-    """`component_labels` of the graph `G`, which keeps them."""
-    return G._cacheit("component_labels", lambda: component_labels(G._A, directed=G.is_directed()))
+    """`weak_component_labels` of the graph `G`, which keeps them."""
+    return G._cacheit(
+        "weak_component_labels", lambda: weak_component_labels(G._A, directed=G.is_directed())
+    )
 
 
 def largest_piece(G):

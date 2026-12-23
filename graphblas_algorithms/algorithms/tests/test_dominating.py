@@ -47,15 +47,15 @@ def test_a_node_that_is_not_in_the_graph():
 
 def test_a_long_chain_of_degrees_takes_few_rounds(monkeypatch):
     # Node i of a path has i leaves: by exact degree, each would wait for the next
-    from graphblas_algorithms.algorithms import independent_set
+    from graphblas_algorithms.algorithms import _turns
 
     path = np.arange(200)
     leaves = 200 + np.arange(path.sum())
     G = ga.Graph.from_coo([*path[1:], *np.repeat(path, path)], [*path[:-1], *leaves])
     rounds = []
-    min_second = independent_set.min_second
+    min_second = _turns.min_second
     monkeypatch.setattr(
-        independent_set, "min_second", {int: lambda x: rounds.append(1) or min_second[int](x)}
+        _turns, "min_second", {int: lambda x: rounds.append(1) or min_second[int](x)}
     )
     ga.dominating_set(G, seed=0)
     assert 0 < len(rounds) < 40

@@ -18,9 +18,10 @@ from scipy.sparse import csr_array, diags_array
 from scipy.sparse.csgraph import reverse_cuthill_mckee
 from scipy.sparse.linalg import splu
 
-from ._helpers import new_sparse, not_connected
+from ._helpers import new_sparse
 from .components import is_connected
 from .exceptions import NoPath
+from .shortest_paths._lengths import not_connected
 
 # Up to this many nodes, all eigenvalues of the dense matrix take milliseconds.
 SMALL = 300

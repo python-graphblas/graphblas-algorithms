@@ -86,7 +86,7 @@ In a wrapper:
 - Start with `to_graph(G)`, `to_directed_graph(G)` or `to_undirected_graph(G)`. Pass `weight=weight`
   if the function reads weights; without it every value in the matrix is 1.
 - Refuse the wrong kind of graph yourself, as NetworkX does, usually with the same
-  `@not_implemented_for("directed")`, from `graphblas_algorithms.utils`. The converters raise a
+  `@not_implemented_for("directed")`, from `nxapi/_utils.py`. The converters raise a
   `TypeError` at best: `to_undirected_graph` accepts one of our own `DiGraph`s without complaint.
 - For a `nodes` argument, `nbunch_keys` in `nxapi/_utils.py` follows NetworkX's rules, and
   `G.list_to_mask(keys)` makes the mask.
@@ -133,7 +133,7 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   every set, label and matching to each of them, and finds those by the names of their parameters.
 - Name it after the answer, not after the algorithm's author. `seed` goes to
   `np.random.default_rng`. In a power iteration, `tol` bounds the change of a step as a share of
-  the sum of the values (`step_change` in `_helpers.py`), and `max_iter` the steps.
+  the sum of the values (`step_change` in `_iteration.py`), and `max_iter` the steps.
 - List it in its module's `__all__`. If NetworkX lacks it, test it in `algorithms/tests/` against the
   definition, written out in NumPy or Python, and add a row to the table in `docs/reference/index.md`.
 - `algorithms/tests/test_every_function.py` calls it by itself, with a Matrix, complex weights, and no
@@ -188,8 +188,9 @@ nx.pagerank(cls.from_networkx(G))
 - A correct function that is slower than NetworkX on some graphs is still welcome. Say which graphs.
   Speed is never a reason for `can_run` to decline.
 - If NetworkX never takes much longer than converting the graph, as when it reads only the edges of a few
-  given nodes, leave the call to it with `@should_run(...)`, which backend graphs skip. The rules are in
-  `nxapi/_utils.py`. If it depends on the graph, serve the call.
+  given nodes or searches a small graph once, leave the call to it with `@should_run(...)`, which backend
+  graphs skip. The rules are in `nxapi/_utils.py`. If it depends on more than the number of nodes, serve
+  the call.
 - Leave conversion from NetworkX out of benchmarks. For the time of the algorithm alone, call the library's
   function: NetworkX's also fills a dict.
 
@@ -231,7 +232,7 @@ own matrix. Use `.dup()`.
 - Integers wrap silently, small types sooner. Do sums and products of weights or counts in floats, or
   use `checked_sum_type` and `float_type` from `algorithms/_helpers.py`.
 - A Python loop over nodes is slow, since each GraphBLAS call has a fixed cost. Work on whole vectors,
-  or on a matrix with one row per source, split with `normalize_chunksize` from `utils/chunks.py`.
+  or on a matrix with one row per source, split with `normalize_chunksize` from `algorithms/_chunks.py`.
 - In a loop, update with an accumulator, `x(binary.minus) << delta`, whose cost follows `delta`. A
   masked `x(mask) << x - delta` costs the size of `x` every time. Where `x` has no entry, the
   accumulator stores `delta` as it is.

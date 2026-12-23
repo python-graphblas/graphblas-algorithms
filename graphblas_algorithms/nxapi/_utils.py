@@ -10,10 +10,10 @@ from graphblas import binary
 from graphblas import io as gb_io
 
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms._chunks import normalize_chunksize
 from graphblas_algorithms.algorithms.components._labels import largest_piece
 from graphblas_algorithms.classes.digraph import DiGraph
 from graphblas_algorithms.classes.graph import Graph
-from graphblas_algorithms.utils import normalize_chunksize
 
 from .exception import NetworkXError, NetworkXNoPath, NetworkXUnbounded
 
@@ -201,6 +201,22 @@ def one_search(bound):
     return "NetworkX searches a graph once faster than the graph is converted"
 
 
+_FEW_NODES = 1000
+
+
+def few_nodes(bound):
+    """The `should_run` rule of a function that searches the graph once and reads no weights.
+
+    With 1000 nodes of 3 edges each, NetworkX finishes most of these searches before the graph is
+    converted. Later calls gain little: breadth-first searches and components are faster in NetworkX
+    even then, and for the others it takes less than 1 ms. The most to lose is a depth-first search
+    of a very dense graph: some 30 ms with 125 edges a node.
+    """
+    if len(bound["G"]) < _FEW_NODES:
+        return f"NetworkX searches fewer than {_FEW_NODES} nodes faster than the graph is converted"
+    return None
+
+
 def not_one_pair(bound):
     """The `should_run` rule of a function that can be asked for the path between two nodes."""
     if bound.get("source") is not None and bound.get("target") is not None:
@@ -232,7 +248,7 @@ def few_steps(name):
         steps = bound.get(name)
         if steps is not None and steps <= 2:
             return "NetworkX finds what is so near faster than the graph is converted"
-        return None
+        return few_nodes(bound)
 
     return hook
 
@@ -382,3 +398,10 @@ def make_graph(constructor, source, target, values, *, weight, **kwargs):
     except (TypeError, ValueError) as exc:
         # A label that is missing, or a value that is not a number: NetworkX may take them.
         raise NotImplementedError(str(exc)) from exc
+
+
+def not_implemented_for(*graph_types):
+    """NetworkX's decorator, imported when it is used: the library runs without NetworkX."""
+    from networkx.utils import not_implemented_for
+
+    return not_implemented_for(*graph_types)

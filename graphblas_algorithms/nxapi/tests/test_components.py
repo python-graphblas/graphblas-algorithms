@@ -3,7 +3,6 @@
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Matrix
 
 import graphblas_algorithms as ga
 from graphblas_algorithms import nxapi
@@ -133,21 +132,20 @@ def test_random_graphs_with_shuffled_ids(seed, directed):
 @pytest.mark.parametrize("directed", [False, True])
 def test_few_rounds_on_a_long_path_with_shuffled_ids(monkeypatch, directed):
     """Hooking whole trees takes about log2(n) rounds; moving nodes one hop at a time, about n/4."""
-    rounds = 0
+    products = 0
+    min_second = _labels._min_second
 
-    class Counting:
-        @staticmethod
-        def from_csc(*args, **kwargs):
-            nonlocal rounds
-            rounds += 1
-            return Matrix.from_csc(*args, **kwargs)
+    def counting(product):
+        nonlocal products
+        products += 1
+        return min_second(product)
 
-    monkeypatch.setattr(_labels, "Matrix", Counting)
+    monkeypatch.setattr(_labels, "_min_second", counting)
     path = nx.path_graph(2000, create_using=nx.DiGraph if directed else nx.Graph)
     G = backend(shuffled(path, 3))
-    labels = _labels.component_labels(G._A, directed=directed)
+    labels = _labels.weak_component_labels(G._A, directed=directed)
     assert (labels == 0).all()
-    assert rounds <= 2 * np.log2(2000)
+    assert products <= 2 * np.log2(2000) * (2 if directed else 1)
 
 
 @pytest.mark.parametrize("name", UNDIRECTED + DIRECTED)

@@ -2,9 +2,8 @@ from graphblas import select
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import can_run, needs_positive_weights
+from .._utils import can_run, needs_positive_weights, not_implemented_for
 from ..exception import NetworkXError, NetworkXPointlessConcept
 
 __all__ = ["current_flow_closeness_centrality", "information_centrality"]

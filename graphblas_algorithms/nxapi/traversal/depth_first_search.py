@@ -1,7 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import one_search, should_run
+from .._utils import few_nodes, one_search, should_run
 from .breadth_first_search import _check_source
 
 __all__ = [
@@ -23,7 +23,7 @@ def _check_start(G, source):
 def _by_step(bound):
     """The `should_run` rule: with either argument the walk is in Python, as NetworkX's is."""
     if bound.get("depth_limit") is None and bound.get("sort_neighbors") is None:
-        return None
+        return few_nodes(bound)
     return one_search(bound)
 
 

@@ -121,6 +121,15 @@ PageRank, HITS, and eigenvector and Katz centrality do not converge if a weight 
 raise `PowerIterationFailedConvergence`. NetworkX's PageRank passes over an infinite weight. Sums such as
 `nx.cut_size` and `nx.volume` come out as NaN or infinite in both.
 
+`nx.number_of_spanning_trees` raises `ValueError` for a weight that is NaN or infinite, where NetworkX's
+answer can be NaN, infinite or even 0. A plain call on a NetworkX graph still gives NetworkX's answer.
+
+## Graphs that are not trees
+
+`nx.tree_all_pairs_lowest_common_ancestor(D, root)` raises `NetworkXError` if the part of `D` that `root` leads to
+is not a tree. NetworkX does not check that, and its answer can be wrong. `nx.all_pairs_lowest_common_ancestor`
+takes any directed graph without cycles.
+
 ## Graphs that keep their data
 
 A matrix holds one number for each edge. So a function that returns your graph, or part of it, is not

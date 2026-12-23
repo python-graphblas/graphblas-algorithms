@@ -50,7 +50,8 @@ A call that this backend does not support runs in NetworkX as before. Two things
 
 - For a small graph, NetworkX is often faster. Time your own. Calls that take less time than a
   conversion run in NetworkX for an `nx.Graph`, unless you say `backend="graphblas"`. Examples are
-  `nx.degree_centrality(G)`, and `nx.volume(G, S)` if `S` has at most 100 nodes.
+  `nx.degree_centrality(G)`, `nx.volume(G, S)` if `S` has at most 100 nodes, and one search of a graph
+  with fewer than 1000 nodes, such as `nx.is_connected(G)`.
 - The list covers functions that compute something _about_ a graph. A function that returns a new
   graph, such as `nx.complement`, still gives you an `nx.Graph`. For a GraphBLAS graph, add
   `backend="graphblas"` to that call. Do not use the setting for all of them,
@@ -198,7 +199,7 @@ Several of them make a table, with a row for each node:
 ```
 
 A result with a value for each pair of nodes, such as that of `nx.floyd_warshall`, is a dictionary of
-dictionaries. That takes about 70 bytes for each pair, or 7 GB for 10,000 nodes. `ga.distances(U)` gives a
+dictionaries. That needs up to 110 bytes for each pair, or 11 GB for 10,000 nodes. `ga.distances(U)` gives a
 matrix.
 
 A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX graph:

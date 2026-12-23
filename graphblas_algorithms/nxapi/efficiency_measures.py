@@ -1,8 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import one_search, should_run
+from ._utils import not_implemented_for, one_search, should_run
 from .exception import NodeNotFound
 
 

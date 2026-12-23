@@ -1,9 +1,9 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.shortest_paths._distance_batches import reverse
+from graphblas_algorithms.algorithms.shortest_paths._lengths import reverse
 from graphblas_algorithms.algorithms.shortest_paths.generic import paths_back
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import not_one_pair, should_run
+from .._utils import few_nodes, not_one_pair, should_run
 from ..exception import (
     NetworkXError,
     NetworkXNoPath,
@@ -74,10 +74,17 @@ def _check_method(method):
         raise ValueError(f"method not supported: {method}")
 
 
+def _by_hops(bound):
+    """The `should_run` rule of what is one search if an end of the paths is given, else many."""
+    if bound["weight"] is None and (bound["source"] is not None or bound.get("target") is not None):
+        return few_nodes(bound)
+    return None
+
+
 def _not_one_path(bound):
     if bound["method"] == "bellman-ford" and bound["weight"] is not None:
         return None  # NetworkX's Bellman-Ford does not stop when it reaches the target
-    return not_one_pair(bound)
+    return not_one_pair(bound) or _by_hops(bound)
 
 
 @should_run(_not_one_path)
@@ -98,7 +105,7 @@ def shortest_path(G, source=None, target=None, weight=None, method="dijkstra"):
 
 def _not_one_unweighted_length(bound):
     # By weight NetworkX's search goes on until it takes the target up, half the graph on average
-    return not_one_pair(bound) if bound["weight"] is None else None
+    return not_one_pair(bound) or _by_hops(bound) if bound["weight"] is None else None
 
 
 @should_run(_not_one_unweighted_length)
@@ -124,6 +131,7 @@ def _predecessors(G, source, weight, method):
     raise ValueError(f"method not supported: {method}")
 
 
+@should_run(_by_hops)
 def all_shortest_paths(G, source, target, weight=None, method="dijkstra"):
     G = to_graph(G, weight=weight)
     # Not a generator, so that these errors are raised at once, as in NetworkX
@@ -136,6 +144,7 @@ def _to_target(preds, source, target):
     yield from paths_back(preds, source, target)
 
 
+@should_run(_by_hops)
 def single_source_all_shortest_paths(G, source, weight=None, method="dijkstra"):
     G = to_graph(G, weight=weight)
     preds = _predecessors(G, source, weight, method)

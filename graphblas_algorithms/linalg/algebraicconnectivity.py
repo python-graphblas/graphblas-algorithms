@@ -5,7 +5,7 @@ from graphblas import Vector, binary, select
 
 from ..algorithms._helpers import as_graph, as_undirected_graph, check_real
 from ..algorithms._spectral import in_parts, smallest, usable_weights
-from ..algorithms.components._labels import component_labels
+from ..algorithms.components._labels import weak_component_labels
 from ..algorithms.exceptions import ConvergenceFailure, PointlessConcept
 
 __all__ = [
@@ -27,7 +27,7 @@ def algebraic_connectivity(
     far more exact than the vector.
     """
     A, scale = _affinities(as_undirected_graph(G, weighted=weighted))
-    if component_labels(A).any():
+    if weak_component_labels(A).any():
         return 0.0
     value, _, trouble = _second(A, normalized, tol, max_iter, seed)
     if not normalized:
@@ -100,7 +100,7 @@ def fiedler_vector(G, *, weighted=True, normalized=False, tol=1e-4, max_iter=10_
     """
     G = as_undirected_graph(G, weighted=weighted)
     A, _ = _affinities(G)
-    if component_labels(A).any():
+    if weak_component_labels(A).any():
         raise in_parts(G)
     _, x, trouble = _second(A, normalized, tol, max_iter, seed)
     result = Vector.from_dense(x, name="fiedler_vector")
@@ -134,7 +134,7 @@ def spectral_ordering(G, *, weighted=True, normalized=False, tol=1e-4, max_iter=
     A, _ = _affinities(G)
     if G.is_directed():
         A << binary.plus(A | A.T)
-    label = component_labels(A)
+    label = weak_component_labels(A)
     order = np.argsort(label, kind="stable")
     starts = np.flatnonzero(np.diff(label[order], prepend=-1)).tolist()
     A = A[order, order].new()

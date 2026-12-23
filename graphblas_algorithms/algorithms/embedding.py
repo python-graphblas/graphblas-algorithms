@@ -16,7 +16,7 @@ from ._helpers import as_graph, as_undirected_graph, check_real, new_sparse
 from ._spectral import in_parts, smallest, usable_weights
 from .components import is_connected
 from .exceptions import ConvergenceFailure
-from .link_analysis.pagerank_alg import nonzero_out_weight_sums
+from .link_analysis._push import nonzero_out_weight_sums
 
 __all__ = ["fast_random_projection", "spectral_embedding"]
 
