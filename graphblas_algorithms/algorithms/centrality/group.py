@@ -6,8 +6,8 @@ from graphblas.semiring import any_pair
 
 from .._bfs import walk
 from .._helpers import as_graph, as_labels, as_set
-from ..shortest_paths._distance_batches import distance_batches, reverse
-from ..shortest_paths._hop_counts import equal_weight
+from ..shortest_paths._distance_batches import distance_batches
+from ..shortest_paths._lengths import equal_weight, reverse
 
 __all__ = [
     "group_closeness_centrality",

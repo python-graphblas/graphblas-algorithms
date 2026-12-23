@@ -137,6 +137,7 @@ These are gone or have another name:
 | `use_row_index=` and `use_column_index=` in `G.matrix_to_dicts`                                                    | Gone. For row numbers, use `A.to_dicts()`                                |
 | `G.vector_to_nodeset`                                                                                              | `G.vector_to_set`                                                        |
 | `ga.PointlessConcept`                                                                                              | `PointlessConcept` in `graphblas_algorithms.algorithms.exceptions`       |
+| `graphblas_algorithms.utils`, which had `not_implemented_for`                                                      | Gone. NetworkX has one in `networkx.utils`                               |
 
 These have the same name and do something else:
 

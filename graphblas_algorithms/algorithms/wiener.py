@@ -6,9 +6,9 @@ from graphblas import binary, monoid
 from graphblas.semiring import plus_times
 
 from ._helpers import _ADVICE, as_graph, as_undirected_graph, undirected_degrees
-from .shortest_paths._distance_batches import distance_batches, every_pair_has_a_length
-from .shortest_paths._hop_counts import equal_weight, hop_counts, total_hops
-from .shortest_paths.weighted import without_nan
+from .shortest_paths._distance_batches import distance_batches
+from .shortest_paths._hop_counts import hop_counts, total_hops
+from .shortest_paths._lengths import equal_weight, every_pair_has_a_length, without_nan
 
 __all__ = ["gutman_index", "hyper_wiener_index", "schultz_index", "wiener_index"]
 

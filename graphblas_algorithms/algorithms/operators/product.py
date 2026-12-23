@@ -1,4 +1,3 @@
-import os
 from itertools import product
 from math import isnan
 
@@ -6,6 +5,7 @@ import numpy as np
 from graphblas import Matrix, binary, monoid, select, unary
 
 from .._bfs import walk_each
+from .._chunks import check_memory
 from .._helpers import as_graph
 from ..exceptions import GraphBlasAlgorithmException
 from .binary import _shared_weight, _weighed
@@ -35,7 +35,7 @@ def cartesian_product(G, H):
     """
     G, H, weight = _factors(G, H, "cartesian_product")
     n, m = len(G), len(H)
-    _check_size("cartesian_product", n * m, G._A.nvals * m + n * H._A.nvals)
+    check_memory("cartesian_product", n * m, G._A.nvals * m + n * H._A.nvals)
     A, B = _weighed(G, (G, H), weight), _weighed(H, (G, H), weight)
     parts = [_along_g(A, m), _along_h(n, B)]
     if H._weight is None and G._weight is not None:
@@ -52,7 +52,7 @@ def lexicographic_product(G, H):
     """
     G, H, weight = _factors(G, H, "lexicographic_product")
     n, m = len(G), len(H)
-    _check_size("lexicographic_product", n * m, G._A.nvals * m * m + n * H._A.nvals)
+    check_memory("lexicographic_product", n * m, G._A.nvals * m * m + n * H._A.nvals)
     A, B = _weighed(G, (G, H), weight), _weighed(H, (G, H), weight)
     full = Matrix.from_scalar(True, m, m)
     parts = [A.kronecker(full, binary.first).new(), _along_h(n, B)]
@@ -68,7 +68,7 @@ def tensor_product(G, H):
     """
     G, H, _ = _factors(G, H, "tensor_product", values=False)
     n, m = len(G), len(H)
-    _check_size("tensor_product", n * m, G._A.nvals * H._A.nvals)
+    check_memory("tensor_product", n * m, G._A.nvals * H._A.nvals)
     return _result(G, H, G._A.kronecker(H._A, binary.pair[bool]).new(), None)
 
 
@@ -81,7 +81,7 @@ def strong_product(G, H):
     G, H, _ = _factors(G, H, "strong_product", values=False)
     n, m = len(G), len(H)
     nvals = G._A.nvals * m + n * H._A.nvals + G._A.nvals * H._A.nvals
-    _check_size("strong_product", n * m, nvals)
+    check_memory("strong_product", n * m, nvals)
     A, B = unary.one[bool](G._A).new(), unary.one[bool](H._A).new()
     # A self-loop at each node of both is for staying. Of those in the product, the ones that come
     # from a self-loop of G or H are edges.
@@ -112,20 +112,6 @@ def _factors(G, H, name, *, values=True):
     if G.is_directed() != H.is_directed():
         raise GraphBlasAlgorithmException("G and H must be both directed or both undirected")
     return G, H, _shared_weight((G, H), name) if values else None
-
-
-def _check_size(name, nnodes, nvals):
-    """Refuse a product that cannot be built, before anything is allocated for it."""
-    # A node costs its pair of labels and an entry in the dict of ids; an edge an index and a value
-    try:
-        have = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
-    except (AttributeError, ValueError, OSError):  # Windows
-        have = 2**60
-    if (need := 200 * nnodes + 16 * nvals) > have:
-        raise MemoryError(
-            f"{name} would have {nnodes} nodes and up to {nvals} entries, which needs about "
-            f"{need / 2**30:.0f} GiB"
-        )
 
 
 def _identity(n):

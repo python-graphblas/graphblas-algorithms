@@ -4,9 +4,8 @@ from math import isqrt
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import direction_of, nbunch_keys, should_run
+from ._utils import direction_of, nbunch_keys, not_implemented_for, should_run
 from .exception import NetworkXNoCycle
 
 __all__ = ["cycle_basis", "find_cycle", "girth"]

@@ -1,8 +1,6 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.shortest_paths.weighted import (
-    length_and_path,
-    without_nan_and_inf,
-)
+from graphblas_algorithms.algorithms.shortest_paths._lengths import without_nan_and_inf
+from graphblas_algorithms.algorithms.shortest_paths.weighted import length_and_path
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import all_pairs_lengths, networkx_errors, not_one_pair, should_run

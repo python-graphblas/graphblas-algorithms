@@ -3,9 +3,8 @@ import numpy as np
 from graphblas_algorithms import linalg
 from graphblas_algorithms.classes.digraph import to_directed_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import check_nodelist, writable
+from .._utils import check_nodelist, not_implemented_for, writable
 
 __all__ = ["directed_modularity_matrix", "modularity_matrix"]
 
