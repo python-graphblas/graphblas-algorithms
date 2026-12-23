@@ -22,7 +22,7 @@ def algebraic_connectivity(
     """How well connected a graph is: the second smallest eigenvalue of its Laplacian.
 
     A float: 0 if the graph is not connected, and near 0 if few edges hold two large parts together.
-    `ga.laplacian_spectrum(G, weighted=False)` has all eigenvalues, for a small graph.
+    `ga.laplacian_spectrum(G, weighted=False)` has all eigenvalues, from a dense matrix.
     The arguments and the exceptions are those of `fiedler_vector`, but for `NoPath`. The value is
     far more exact than the vector.
     """
