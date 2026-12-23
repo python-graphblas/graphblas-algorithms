@@ -208,5 +208,6 @@ def test_neither_a_list_nor_a_dict(name, parameter, value):
         for p in parameters(name)[1]
         if is_required(p)
     }
-    with pytest.raises(TypeError, match=r"Vector|Matrix"):
+    message = rf"^(`{parameter}` must be|Expected) .*(Vector|Matrix)"
+    with pytest.raises(TypeError, match=message):
         FUNCTIONS[name](G, **{**kwargs, parameter: value})

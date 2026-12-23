@@ -11,6 +11,7 @@ import graphblas_algorithms as ga
 
 G = ga.DiGraph.from_coo([0, 1], [1, 2])
 assert ga.pagerank(G).nvals == 3
+assert (list(G), list(G[0]), G.matrix.nvals) == ([0, 1, 2], [1], 2)
 try:
     {}
 except ModuleNotFoundError as exc:
@@ -18,7 +19,9 @@ except ModuleNotFoundError as exc:
 """
 
 
-@pytest.mark.parametrize("call", ["G.edges", "G.in_degree", "G.successors(0)", "G.size('weight')"])
+@pytest.mark.parametrize(
+    "call", ["G.edges", "G.in_degree", "G.successors(0)", "G.size('weight')", "G.to_networkx()"]
+)
 def test_a_view_says_that_it_needs_networkx(call):
     name = call.removeprefix("G.").partition("(")[0]
     done = subprocess.run(  # noqa: S603

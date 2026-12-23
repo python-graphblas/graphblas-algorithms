@@ -2,7 +2,8 @@ from graphblas import binary, dtypes, monoid, select
 
 from . import _utils
 from ._adjacency import Adjacency
-from .graph import Graph, _from_networkx, _set_by_a_view, import_networkx
+from ._utils import import_networkx
+from .graph import Graph, _from_networkx, _set_by_a_view
 
 
 def to_graph(G, weight=None, dtype=None, node_attrs=()):
