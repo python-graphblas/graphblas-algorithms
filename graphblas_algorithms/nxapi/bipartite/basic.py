@@ -10,7 +10,7 @@ from .._utils import (
     should_run,
 )
 from ..components import connected_components  # noqa: F401  (NetworkX's module has it too)
-from ..exception import AmbiguousSolution, NetworkXPointlessConcept
+from ..exception import AmbiguousSolution
 
 __all__ = ["color", "density", "is_bipartite", "is_bipartite_node_set", "sets"]
 
@@ -41,18 +41,13 @@ def is_bipartite_node_set(G, nodes):
     return algorithms.bipartite.is_bipartite_node_set(G, v)
 
 
+@networkx_errors()
 def sets(G, top_nodes=None):
     G = to_graph(G)
     if top_nodes is not None:
         X = set(top_nodes)
         return X, set(G) - X
-    if len(G) == 0:
-        raise NetworkXPointlessConcept("Connectivity is undefined for the null graph.")
-    if G.is_directed():
-        n_components = algorithms.number_weakly_connected_components(G)
-    else:
-        n_components = algorithms.number_connected_components(G)
-    if n_components > 1:
+    if not algorithms.is_weakly_connected(G):
         raise AmbiguousSolution("Disconnected graph: Ambiguous solution for bipartite sets.")
     X = {node for node, is_top in color(G).items() if is_top}
     return X, set(G) - X

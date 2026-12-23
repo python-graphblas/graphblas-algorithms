@@ -63,6 +63,16 @@ def test_hits_svd():
         strict=True,
     ):
         assert got == pytest.approx(want)
+    for got, want in zip(
+        nx.hits(G, method="svd", normalized=False, backend="graphblas"),
+        nx.hits(G, method="svd", normalized=False),
+        strict=True,
+    ):
+        assert {node: abs(value) for node, value in got.items()} == pytest.approx(
+            {node: abs(value) for node, value in want.items()}
+        )
+    with pytest.raises(nx.PowerIterationFailedConvergence):
+        nx.hits(G, method="svd", max_iter=0, backend="graphblas")
     with pytest.raises(ValueError, match="spam"):
         nx.hits(G, method="spam", backend="graphblas")
 

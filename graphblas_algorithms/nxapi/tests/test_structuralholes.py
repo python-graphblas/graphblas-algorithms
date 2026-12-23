@@ -50,3 +50,5 @@ def test_errors(func):
     assert func(nx.Graph(), nodes=[], backend="graphblas") == {}
     with pytest.raises(KeyError):
         func(nx.path_graph(3), nodes=[0, 99], backend="graphblas")
+    with pytest.raises(TypeError, match=r"For one node, give \[2\]"):
+        func(nx.path_graph(3), nodes=2, backend="graphblas")

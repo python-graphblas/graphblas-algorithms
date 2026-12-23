@@ -32,19 +32,13 @@ def _predict(G, ebunch, score):
     if ebunch is None:
         return _non_edges(G, score)
     pairs = list(ebunch)
-    key_to_id = G._key_to_id
+    us = [u for u, _ in pairs]
+    vs = [v for _, v in pairs]
     try:
-        us = [u for u, _ in pairs]
-        vs = [v for _, v in pairs]
-        uids = np.fromiter(map(key_to_id.__getitem__, us), np.int64, len(us))
-        vids = np.fromiter(map(key_to_id.__getitem__, vs), np.int64, len(vs))
-    except (KeyError, TypeError, ValueError):
-        # Raise for the first bad pair, as NetworkX does.
-        for u, v in pairs:
-            for node in (u, v):
-                if node not in G:
-                    raise NodeNotFound(f"Node {node} not in G.") from None
-        raise
+        uids, vids = G.list_to_ids(us), G.list_to_ids(vs)
+    except (KeyError, TypeError):
+        missing = next(node for pair in pairs for node in pair if node not in G)
+        raise NodeNotFound(f"Node {missing} not in G.") from None
     return _pairs(G, us, vs, uids, vids, score)
 
 

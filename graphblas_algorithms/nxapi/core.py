@@ -65,7 +65,6 @@ def k_corona(G, k, core_number=None):
 
 
 def k_truss(G, k):
-    # A subgraph keeps its values; a boolean dtype would make a direct call's all True.
     G = to_undirected_graph(G, weight=PRESERVE)
     _refuse_self_loops(G)
     return algorithms.k_truss(G, k)

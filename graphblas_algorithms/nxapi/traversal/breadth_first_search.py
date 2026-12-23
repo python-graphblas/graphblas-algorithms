@@ -17,7 +17,6 @@ __all__ = [
 
 @should_run(few_nodes)
 def bfs_edges(G, source, reverse=False, depth_limit=None, sort_neighbors=None):
-    """A breadth-first tree that may differ from NetworkX's (see the backend's notes)."""
     G = to_graph(G)
     check_node(G, source)
     yield from algorithms.bfs_edges(
@@ -42,7 +41,6 @@ def generic_bfs_edges(G, source, neighbors=None, depth_limit=None):
 
 @should_run(few_nodes)
 def bfs_successors(G, source, depth_limit=None, sort_neighbors=None):
-    """The children in `bfs_edges`'s tree, which may differ from NetworkX's."""
     G = to_graph(G)
     check_node(G, source)
     yield from algorithms.bfs_successors(
@@ -88,8 +86,6 @@ def bfs_layers(G, sources):
 @should_run(few_steps("distance"))
 def descendants_at_distance(G, source, distance):
     G = to_graph(G)
-    try:
-        v = algorithms.descendants_at_distance(G, source, distance)
-    except KeyError as e:
-        raise NetworkXError(f"The node {e.args[0]} is not in the graph.") from e
-    return G.vector_to_set(v)
+    if source not in G:
+        raise NetworkXError(f"The node {source} is not in the graph.")
+    return G.vector_to_set(algorithms.descendants_at_distance(G, source, distance))
