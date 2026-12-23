@@ -7,6 +7,7 @@ import numpy as np
 from graphblas import binary
 from graphblas import io as gb_io
 
+from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.components._labels import largest_piece
 from graphblas_algorithms.classes.digraph import DiGraph
 from graphblas_algorithms.classes.graph import Graph
@@ -15,8 +16,8 @@ from graphblas_algorithms.utils import normalize_chunksize
 from .exception import NetworkXError
 
 
-def all_pairs_lengths(G, chunksize, from_one, from_many):
-    """Yield `(node, lengths)` for each node, by `from_many`, or `from_one` if one by one.
+def all_pairs_lengths(G, chunksize, **options):
+    """Yield `(node, lengths)` for each node, by `shortest_path_lengths` with `options`.
 
     `chunksize` is how many nodes to start from at a time, or the memory for the lengths they find.
     """
@@ -25,11 +26,11 @@ def all_pairs_lengths(G, chunksize, from_one, from_many):
     chunksize = normalize_chunksize(chunksize, row, n) or n
     if chunksize == 1:
         for node in G:
-            yield node, G.vector_to_nodemap(from_one(G, node))
+            yield node, G.vector_to_nodemap(algorithms.distance_from(G, [node], **options))
         return
     names = G.keys_by_id()
     for nodes in partition(chunksize, list(G)):
-        ends, ids, lengths = from_many(G, nodes=nodes).to_csr()
+        ends, ids, lengths = algorithms.shortest_path_lengths(G, nodes, **options).to_csr()
         # Not `D[i, :]`: a call for each row takes longer than finding a short one
         for node, (start, stop) in zip(nodes, pairwise(ends.tolist()), strict=True):
             found = names[ids[start:stop]].tolist()

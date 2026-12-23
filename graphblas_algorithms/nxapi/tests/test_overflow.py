@@ -73,27 +73,27 @@ def graphblas_first():
 PATHS = {
     "single_source_bellman_ford_path_length": (
         lambda f, G, **kw: f(G, 0, **kw),
-        lambda G: ga.single_source_bellman_ford_path_length(G, 0),
+        lambda G: ga.distance_from(G, [0]),
     ),
     "bellman_ford_path_length": (
         lambda f, G, **kw: f(G, 0, 3, **kw),
-        lambda G: ga.bellman_ford_path_length(G, 0, 3),
+        lambda G: ga.shortest_path_length(G, 0, 3),
     ),
     "bellman_ford_path": (
         lambda f, G, **kw: f(G, 0, 3, **kw),
-        lambda G: ga.bellman_ford_path(G, 0, 3),
+        lambda G: ga.shortest_path(G, 0, 3),
     ),
     "all_pairs_bellman_ford_path_length": (
         lambda f, G, **kw: dict(f(G, **kw)),
-        ga.bellman_ford_path_lengths,
+        ga.shortest_path_lengths,
     ),
     "floyd_warshall": (
         lambda f, G, **kw: f(G, **kw),
-        lambda G: ga.floyd_warshall(G, is_weighted=True),
+        ga.shortest_path_lengths,
     ),
     "floyd_warshall_predecessor_and_distance": (
         lambda f, G, **kw: f(G, **kw)[1],
-        lambda G: ga.floyd_warshall_predecessor_and_distance(G, is_weighted=True),
+        ga.floyd_warshall_predecessor_and_distance,
     ),
 }
 

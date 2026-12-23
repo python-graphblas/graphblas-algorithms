@@ -222,8 +222,9 @@ def _offdiag_transpose(G):
     return select.offdiag(AT).new(name="offdiag_T") if has_self_edges else AT
 
 
-def single_square_clustering(G, idx):
-    """`square_clustering` of one node, as a number."""
+def single_square_clustering(G, node):
+    """`square_clustering` of the node labeled `node`, as a number."""
+    idx = G._key_to_id[node]
     A, degrees = G.get_properties("offdiag degrees-")  # a square has four distinct nodes
     deg = degrees.get(idx, 0)
     if deg <= 1:

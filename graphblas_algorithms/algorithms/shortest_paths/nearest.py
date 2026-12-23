@@ -8,12 +8,7 @@ from graphblas_algorithms.classes.digraph import DiGraph
 from .._bfs import walk
 from .._helpers import as_graph, check_real
 from ._hop_counts import equal_weight
-from .weighted import (
-    _length_dtype,
-    _search,
-    multi_source_bellman_ford_path_length,
-    without_nan,
-)
+from .weighted import _bellman_ford_path_length, _length_dtype, _search, without_nan
 
 __all__ = ["nearest_source"]
 
@@ -66,7 +61,7 @@ def nearest_source(G, sources, *, weighted=True):
         distance = Vector.from_coo(reached, lengths[reached], size=len(G), name="distance")
         parent = Vector.from_coo(reached, parents[reached], size=len(G))
     else:
-        distance = multi_source_bellman_ford_path_length(G, sources)
+        distance = _bellman_ford_path_length(G, sources, name="distance")
         _, parent = walk(_last_edges(G, distance), ids, with_parent=True)
     return NearestSource(distance, _roots(parent))
 

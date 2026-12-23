@@ -115,11 +115,12 @@ def is_aperiodic(G):
     G = to_graph(G)
     if not G.is_directed():
         raise NetworkXError("is_aperiodic not defined for undirected graphs")
-    if len(G) == 0:
-        raise NetworkXPointlessConcept("Graph has no nodes.")
-    if not algorithms.is_strongly_connected(G):
-        raise NetworkXError("Graph is not strongly connected.")
-    return algorithms.is_aperiodic(G)
+    try:
+        return algorithms.is_aperiodic(G)
+    except algorithms.exceptions.PointlessConcept as e:
+        raise NetworkXPointlessConcept(*e.args) from e
+    except algorithms.exceptions.GraphBlasAlgorithmException as e:
+        raise NetworkXError(*e.args) from e
 
 
 def _with_closure(G, R):
