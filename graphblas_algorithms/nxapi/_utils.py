@@ -1,5 +1,6 @@
 import functools
 import inspect
+import math
 from collections.abc import Sized
 from contextlib import contextmanager
 from itertools import pairwise
@@ -146,6 +147,27 @@ def unsupported(*parameters):
         return can_run(hook)(inner)
 
     return decorator
+
+
+def needs_positive_weights(bound, *, zero=False):
+    """Decline a call whose weights are no resistances: NetworkX also has numbers for negative ones.
+
+    `zero` is whether a 0 may be there. It may in a graph of this backend. An edge of strength 0 is
+    as no edge, but NetworkX has numbers for its own graphs even if that disconnects them.
+    """
+    G, weight = bound["G"], bound["weight"]
+    if weight is None or isinstance(G, Graph) and G._weight != weight:
+        return None
+    if isinstance(G, Graph):
+        weights = G._A.to_coo(rows=False, columns=False)[2].tolist()
+        zero = True
+    else:
+        weights = [data.get(weight, 1) for *_, data in G.edges(data=True)]
+    try:
+        usable = all(0 < w < math.inf or zero and w == 0 for w in weights)
+    except TypeError:  # complex numbers have no order
+        usable = False
+    return None if usable else "the weights must be positive and finite"
 
 
 def draw_seed(seed):

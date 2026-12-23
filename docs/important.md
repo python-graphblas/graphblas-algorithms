@@ -46,6 +46,7 @@ Buyers and products in one table? Rank one kind at a time, as in [Two kinds of t
 | points to the good ones, or is pointed to by those who do | `ga.hits(G)`, for a `ga.DiGraph`                                       |
 | is few steps from everyone                                | `ga.closeness_centrality(G)`, `ga.harmonic_centrality(G)`              |
 | is on the way between many others                         | `ga.betweenness_centrality(G)`                                         |
+| is on many ways between others, not only the shortest     | `ga.current_flow_betweenness_centrality(G)`, up to 10,000 nodes or so  |
 | would cut others off by leaving                           | `ga.articulation_points(G)`                                            |
 | is in the thick of it, among others with many links       | `ga.core_number(G)`                                                    |
 | is near one person, or a few                              | `ga.personalized_pagerank(G, ["ann"])`                                 |
