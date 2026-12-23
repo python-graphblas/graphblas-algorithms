@@ -51,6 +51,9 @@ equally good answers can choose another one:
 
 ## The type of a result
 
+A value for each node comes back in a `dict` that is filled in when you first read it. A few libraries written
+in C need [`dict(result)`](networkx.md#what-you-get-back).
+
 Functions that return a graph give you a `ga.Graph` or `ga.DiGraph`; see
 [What you get back](networkx.md#what-you-get-back). NetworkX's spring, Kamada-Kawai, spectral and planar
 layouts do not see the edges of one, so [draw `G.to_networkx()`](networkx.md#drawing).

@@ -9,16 +9,30 @@ _LOCK = RLock()  # one for all results: whoever builds one holds the GIL most of
 
 
 class _NotRead:
-    """The one key of a dict that is not built yet, for C code that looks past its methods.
+    """The one value of a dict that is not built yet, for C code that looks past its methods.
 
-    It must not see an empty dict, or `json` would write `{}`.
+    It must not see an empty dict, or `json` would write `{}`. Nearly all that writes or converts a
+    dict raises an error for this value or its key, which names what to do.
     """
 
+    __slots__ = ()
+    __hash__ = object.__hash__
+
+    def __eq__(self, other):
+        return self is other
+
     def __repr__(self):
-        return "<not read yet>"
+        return "<not read yet: pass dict(result) instead>"
 
 
-_NOT_READ = _NotRead()
+class _NotReadKey(_NotRead, bytes):
+    """Its key: ujson and pandas write the `str` of any other kind of key. These bytes have none."""
+
+    __slots__ = ()
+
+
+_NOT_READ = _NotReadKey(b"\xff")
+_PLACEHOLDER = {_NOT_READ: _NotRead()}
 
 
 class _Unread:
@@ -26,13 +40,15 @@ class _Unread:
 
     __slots__ = ()
 
-    def _build_now(self):
-        with _LOCK:
-            if isinstance(self, _Unread):  # or another thread has just built it
-                dict.update(self, self._build())
-                dict.pop(self, _NOT_READ, None)  # now, so that it is never empty in between
-                self.__class__ = self._read  # last, as other threads do not wait after this
-                self._build = None  # which holds the graph
+
+def _build_now(d):
+    """Build `d`, unless another thread has just done so. It may do that at any moment."""
+    with _LOCK:
+        if isinstance(d, _Unread):
+            dict.update(d, d._build())
+            dict.pop(d, _NOT_READ, None)  # now, so that it is never empty in between
+            d.__class__ = d._read  # last, as other threads do not wait after this
+            d._build = None  # which holds the graph
 
 
 class _BuildFirst:
@@ -44,7 +60,7 @@ class _BuildFirst:
     def __get__(self, obj, cls=None):
         if obj is None:
             return getattr(dict, self.name)
-        obj._build_now()
+        _build_now(obj)
         return getattr(obj, self.name)
 
 
@@ -73,12 +89,12 @@ class LazyDict(dict):
         return dict.__new__(cls._unread)
 
     def __init__(self, build):
-        dict.__setitem__(self, _NOT_READ, None)
+        dict.update(self, _PLACEHOLDER)
         self._build = build
 
     def __eq__(self, other):
         if isinstance(other, _Unread):  # `dict.__eq__` looks past the methods
-            other._build_now()
+            _build_now(other)
         return dict.__eq__(self, other)
 
     __ne__ = object.__ne__  # the opposite of `__eq__`

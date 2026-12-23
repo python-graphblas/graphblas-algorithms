@@ -5,6 +5,7 @@ import collections
 import copy
 import json
 import pickle
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -13,8 +14,10 @@ import numpy as np
 import pytest
 from graphblas import Matrix, Vector
 
+from graphblas_algorithms import Graph, algorithms
+from graphblas_algorithms.classes import nodemap
 from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.classes.nodemap import LazyDict
+from graphblas_algorithms.classes.nodemap import LazyDict, NodeMap
 
 NODES = ["a", "b", "c"]
 
@@ -240,6 +243,58 @@ def test_a_map_is_built_once_when_it_is_read():
     assert v.isequal(vector())
 
 
+# What a thread does with a map that is not read yet; `read` is an equal one that is.
+RACES = {
+    "a method": lambda m, read: list(m.items()),
+    "len": lambda m, read: len(m),
+    "dict": lambda m, read: dict(m),
+    "json": lambda m, read: json.dumps(m),
+    "repr": lambda m, read: repr(m),
+    "left of ==": lambda m, read: m == read,
+    "right of ==": lambda m, read: read == m,
+    "right of !=": lambda m, read: read != m,
+}
+
+
+@pytest.mark.parametrize("call", RACES.values(), ids=RACES)
+def test_another_thread_reads_a_map_at_any_moment(call):
+    """Just before the k-th line of our code that this thread runs, for each k."""
+
+    def trace(frame, event, arg):
+        nonlocal lines_left
+        if frame.f_code.co_filename != nodemap.__file__:
+            return None
+        if event == "line":
+            lines_left -= 1
+            if lines_left == 0:
+                other.start()
+                other.join(0.05)  # it goes on later if this thread has the lock
+        return trace
+
+    expected = {"a": 1}
+    read = NodeMap(vector(), expected.copy)
+    assert len(read) == 1
+    k = lines_left = 0
+    while lines_left <= 0:  # there was a k-th line
+        k += 1
+        lines_left = k
+        m = LazyDict(expected.copy)
+        seen = []
+        other = threading.Thread(target=lambda m=m, seen=seen: seen.append(dict(m)))
+        old = sys.gettrace()
+        sys.settrace(trace)
+        try:
+            got = call(m, read)
+        finally:
+            sys.settrace(old)
+        assert got == call(expected, expected)
+        assert type(m) is LazyDict
+        if lines_left <= 0:
+            other.join()
+            assert seen == [expected]
+    assert k > 5
+
+
 def test_a_map_never_looks_empty_while_it_is_built():
     """`json` in another thread would write `{}`: it looks at the size before it calls a method."""
     sizes = []
@@ -252,6 +307,31 @@ def test_a_map_never_looks_empty_while_it_is_built():
     m = LazyDict(build)
     assert m == {"a": 1}
     assert min(sizes) > 0
+
+
+def test_what_looks_past_the_methods_of_an_unread_map_fails():
+    """It would write the placeholder, as `ujson` does with any key that has a `str`."""
+    pd = pytest.importorskip("pandas")
+    G = to_graph(nx.path_graph(3))
+    m = G.matrix_to_nodenodemap(algorithms.shortest_path_lengths(G))
+    assert len(m) == 3  # its rows are not read
+    for table in [pd.Series(m), pd.Series([m[0]]), pd.DataFrame({"row": [m[1]]})]:
+        with pytest.raises(UnicodeDecodeError):
+            table.to_json()
+    assert pd.Series([dict(m[0])]).to_json() == '{"0":{"0":0,"1":1,"2":2}}'
+    marshal = pytest.importorskip("marshal")
+    with pytest.raises(ValueError, match="unmarshallable"):
+        marshal.dumps(m[2])
+
+
+def test_a_node_like_the_placeholder():
+    G = Graph(Matrix.from_coo([0, 1], [1, 0], 1), id_to_key=[b"\xff", b"\x00"])
+    m = G.vector_to_nodemap(Vector.from_coo([0, 1], [5, 6]))
+    assert b"\xff" in m
+    assert dict(m) == {b"\xff": 5, b"\x00": 6}
+    [(key, value)] = nodemap._PLACEHOLDER.items()
+    assert (key == b"\xff") is (hash(key) == hash(b"\xff")) is False
+    assert repr(key) == repr(value) == "<not read yet: pass dict(result) instead>"
 
 
 def test_a_map_that_could_not_be_built_can_be_read_again():

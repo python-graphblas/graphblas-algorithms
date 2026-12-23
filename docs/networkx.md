@@ -182,6 +182,12 @@ Several of them make a table, with a row for each node:
 [0.5, 2.0]
 ```
 
+Some libraries written in C read a dictionary without its methods, so they do not fill it in: ujson, orjson,
+msgspec, pyarrow and polars, and `to_json` of pandas for a dictionary inside a table. Give them
+`dict(centrality)`, and for a result of dictionaries, such as that of `nx.floyd_warshall`,
+`{u: dict(row) for u, row in lengths.items()}`. Most of them raise an error if you forget, but
+`msgspec.convert`, and pyarrow with a struct type, return a wrong result.
+
 A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX graph:
 
 ```pycon
