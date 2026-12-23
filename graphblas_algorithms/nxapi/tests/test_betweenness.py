@@ -255,9 +255,10 @@ def test_an_estimate_from_a_sample_is_right_on_average(directed):
         return sum(sample.to_dense(0) * (6 / 2) for sample in samples) / len(samples)
 
     shares = mean(algorithms.betweenness_centrality) / (5 * 4)
-    assert_matches(enumerate(shares.tolist()), nx.betweenness_centrality(G))
+    assert_matches(dict(enumerate(shares.tolist())), nx.betweenness_centrality(G))
     shares = mean(algorithms.betweenness_centrality, endpoints=True) / (6 * 5)
-    assert_matches(enumerate(shares.tolist()), nx.betweenness_centrality(G, endpoints=True))
+    expected = nx.betweenness_centrality(G, endpoints=True)
+    assert_matches(dict(enumerate(shares.tolist())), expected)
     shares = mean(algorithms.edge_betweenness_centrality) / (6 * 5)
     got = {edge: shares[edge].item() for edge in G.edges}
     assert_matches(got, nx.edge_betweenness_centrality(G))
