@@ -299,7 +299,8 @@ def test_a_matrix_is_a_directed_graph(name, edges):
 def test_complex_weights(name, cls, edges):
     """A function that uses the weights refuses complex ones or keeps their imaginary parts."""
     A = matrix(edges, both_ways=cls is Graph)
-    G = cls(A.apply(lambda x: x + x**2 * 1j).new())
+    rows, cols, values = A.to_coo()
+    G = cls(Matrix.from_coo(rows, cols, values + values**2 * 1j, nrows=N, ncols=N))
     answer = repr(outcome(name, G, "must be real numbers, not complex"))
     # Three spectra are real, as they read one triangle of what is taken to be a Hermitian matrix
     hermitian = {"laplacian_spectrum", "normalized_laplacian_spectrum", "bethe_hessian_spectrum"}
