@@ -93,7 +93,9 @@ def test_edges_without_the_attribute_that_a_call_reads():
     boundary = [{"s", "a"}, {"a", "t"}, "w", False, 7]
     ours = nx.edge_boundary(G, *boundary, backend="graphblas")
     assert sorted(ours) == sorted(nx.edge_boundary(G, *boundary))
-    with pytest.raises(NotImplementedError, match=r"edge \('a', 't'\) has no 'w', and None in place"):
+    with pytest.raises(
+        NotImplementedError, match=r"edge \('a', 't'\) has no 'w', and None in place"
+    ):
         Dispatcher.convert_from_nx(G, edge_attrs={"w": None})
     for func, args in [(nx.get_edge_attributes, ["w"]), (nx.edge_boundary, boundary[:3])]:
         with pytest.raises(NotImplementedError):  # it was 1

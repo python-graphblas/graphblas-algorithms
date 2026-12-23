@@ -196,8 +196,8 @@ class Dispatcher:
         if any(graph.is_multigraph() for graph in graphs):
             return "graphblas-algorithms does not support multigraphs"
         if name in _READ_LESS:
-            # Another call may have failed to convert the graph with every attribute, or another one.
-            # NetworkX remembers that, as a string, and would not try again.
+            # The graph may have failed to convert for a call that reads more of it. NetworkX
+            # remembers that, as a string, and would not try again.
             for graph in graphs:
                 conversions = _conversions(graph).get("graphblas", {})
                 for key, value in list(conversions.items()):
