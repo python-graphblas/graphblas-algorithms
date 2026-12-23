@@ -110,7 +110,7 @@ def reverse(G):
 
     def compute():
         rv = G._of(G.get_property("AT"), G._weight, G._key_to_id)
-        rv._cache["AT"] = G._A
+        rv._cache["AT"] = G.get_property("A")
         return rv
 
     return G._cacheit("reverse", compute)

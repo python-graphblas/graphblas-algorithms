@@ -55,7 +55,7 @@ def _peel(G, dtype=None):
     -1 for a node on a cycle or after one. The second, None unless `dtype` is given, holds the
     greatest sum of weights, in `dtype`, of a path that ends at each node, and 0 if all are less.
     """
-    A = G._A
+    A = G.get_property("A")
     n = A.nrows
     generation = np.full(n, -1, np.int64)
     length = None if dtype is None else np.zeros(n, dtype.np_type)

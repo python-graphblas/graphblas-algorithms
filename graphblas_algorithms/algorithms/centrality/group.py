@@ -45,7 +45,7 @@ def _keys(G, S):
 def _group_degree(G, S, *, inward):
     G = as_graph(G)
     S = _keys(G, S)
-    A = G.get_property("A")
+    A = G._A
     members = G.set_to_vector(S)
     product = A @ members if inward else members @ A
     neighbors = any_pair[bool](product).new(mask=~members.S)

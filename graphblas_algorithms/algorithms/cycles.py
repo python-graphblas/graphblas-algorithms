@@ -57,7 +57,7 @@ def girth(G):
     G = as_undirected_graph(G)
     if G.get_property("has_self_edges"):
         return 1
-    A = G._A
+    A = G.get_property("A")
     n = A.nrows
     if A.nvals // 2 == n - _labels.count_roots(_labels.component_labels(A)):
         return math.inf  # a forest

@@ -5,9 +5,10 @@ import pickle
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Matrix
+from graphblas import Matrix, binary, unary
 
 from graphblas_algorithms.classes import DiGraph, Graph
+from graphblas_algorithms.classes._properties import new_sparse
 
 
 def dense(directed, loops):
@@ -50,7 +51,29 @@ def test_properties(cls, loops):
     assert G.get_property("min_diagonal").value == (-1 if loops else None)
     assert G.get_property("is_iso") is False
     if not loops:
-        assert G.get_property("offdiag") is G._A
+        assert G.get_property("offdiag") is G.get_property("A")
+
+
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+@pytest.mark.parametrize("loops", [False, True])
+@pytest.mark.parametrize("share", [0.05, 0.6, 1.0])
+def test_matrices_for_products_are_sparse(cls, loops, share):
+    n = 100
+    M = np.random.default_rng(1).random((n, n)) < share
+    M |= M.T
+    np.fill_diagonal(M, loops)
+    A = Matrix.from_dense(M.astype(float), missing_value=0.0)
+    stored = A.ss.format
+    is_sparse = stored.startswith(("csr", "hyper"))
+    assert is_sparse == (share == 0.05)  # else this tests nothing
+    G = cls(A)
+    assert (G.get_property("A") is A) == is_sparse
+    for name, expected in [("A", M), ("AT", M), ("offdiag", M & ~np.eye(n, dtype=bool))]:
+        B = G.get_property(name)
+        assert B.ss.format.startswith(("csr", "hyper")), name
+        assert (B.to_dense(0.0) == expected).all(), name
+    assert G.matrix is A
+    assert A.ss.format == stored
 
 
 def test_unknown_property():
@@ -91,3 +114,15 @@ def test_a_pickle_with_labels_out_of_row_order():
     G.__setstate__(G.__getstate__() | {"_key_to_id": {"c": 2, "a": 0, "b": 1}})
     assert list(G) == ["a", "b", "c"]
     assert set(G.edges) == {("a", "b"), ("a", "c")}
+
+
+@pytest.mark.parametrize("complement", [False, True])
+def test_new_sparse(complement):
+    A = Matrix.from_dense(np.random.default_rng(1).random((100, 100)))
+    M = Matrix.from_dense(np.random.default_rng(2).random((100, 100)) < 0.6, missing_value=False)
+    mask = ~M.S if complement else M.S
+    for expr, kwargs in [(A.T, {}), (binary.plus(A & A.T), {"mask": mask}), (unary.sqrt(A), {})]:
+        C = new_sparse(expr, "FP32", **kwargs, name="C")
+        assert C.isequal(expr.new("FP32", **kwargs), check_dtype=True)
+        assert C.ss.format == "csr"
+        assert C.name == "C"

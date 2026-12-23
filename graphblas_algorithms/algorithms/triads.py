@@ -4,7 +4,7 @@ import numpy as np
 from graphblas import binary, dtypes, monoid, unary
 from graphblas.semiring import plus_pair, plus_times
 
-from ._helpers import as_graph, axb_options
+from ._helpers import as_graph, axb_options, new_sparse
 
 __all__ = ["is_triad", "triadic_census"]
 
@@ -18,8 +18,9 @@ def is_triad(G):
 def _census(A):
     """The triadic census of the digraph with the edges in `A`, which has no self-loops."""
     n = A.nrows
-    M = binary.pair[dtypes.INT64](A & A.T).new()  # The mutual pairs, each in both directions
-    S = unary.one[dtypes.INT64](A).new(mask=~M.S)  # The edges that go one way only
+    # The mutual pairs, each in both directions, and the edges that go one way only
+    M = new_sparse(binary.pair[dtypes.INT64](A & A.T))
+    S = new_sparse(unary.one[dtypes.INT64](A), mask=~M.S)
 
     # Triads in which every two nodes are joined
     def closed(X, Y, Z):
