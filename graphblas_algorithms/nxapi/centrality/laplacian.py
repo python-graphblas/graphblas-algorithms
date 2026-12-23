@@ -1,7 +1,7 @@
 from graphblas import monoid
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes.digraph import to_graph
+from graphblas_algorithms.classes.graph import to_undirected_graph
 
 from .._utils import can_run, nbunch_keys
 from ..exception import NetworkXError, NetworkXPointlessConcept
@@ -17,9 +17,7 @@ def _undirected(bound):
 def laplacian_centrality(
     G, normalized=True, nodelist=None, weight="weight", walk_type=None, alpha=0.95
 ):
-    if (reason := _undirected({"G": G})) is not None:
-        raise NotImplementedError(reason)
-    G = to_graph(G, weight=weight)
+    G = to_undirected_graph(G, weight=weight)
     if len(G) == 0:
         raise NetworkXPointlessConcept("null graph has no centrality defined")
     # Twice the size of `G`: `A` has a self-loop once and any other edge twice.

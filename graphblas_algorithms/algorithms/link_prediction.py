@@ -164,6 +164,17 @@ def jaccard_coefficient(G, u, v):
     -------
     number or array
         The score of each pair.
+
+    Examples
+    --------
+    Who has the same friends as Ann? Bob does, so the two may know each other:
+
+    >>> import graphblas_algorithms as ga
+    >>> one, other = ["ann", "ann", "bob", "bob", "cat"], ["cat", "dan", "cat", "dan", "eve"]
+    >>> friends = ga.Graph.from_edges(one, other)
+    >>> others = ["bob", "eve"]
+    >>> dict(zip(others, ga.jaccard_coefficient(friends, "ann", others).tolist()))
+    {'bob': 1.0, 'eve': 0.5}
     """
     G = as_graph(G)
     shared = _pair_sums(G, u, v)

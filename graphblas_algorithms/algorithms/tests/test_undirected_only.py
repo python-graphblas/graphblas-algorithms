@@ -35,6 +35,7 @@ CALLS = {
     "is_strongly_regular": (),
     "k_truss": (3,),
     "laplacian_centrality": (),
+    "local_cluster": ([0], 2),
     "local_efficiency": (),
     "local_bridges": (),
     "maximal_independent_set": (),

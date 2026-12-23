@@ -36,7 +36,20 @@ def node_connected_component(G, node):
 
 
 def connected_components(G):
-    """Yield `G`'s components as sets of labels, by smallest row number."""
+    """Yield `G`'s components as sets of labels, by smallest row number.
+
+    Examples
+    --------
+    The largest component, as names and as a graph:
+
+    >>> import graphblas_algorithms as ga
+    >>> G = ga.Graph.from_edges(["ann", "cat", "dan"], ["bob", "dan", "eve"])
+    >>> largest = max(ga.connected_components(G), key=len)
+    >>> sorted(largest)
+    ['cat', 'dan', 'eve']
+    >>> print(G.subgraph(largest))
+    Graph with 3 nodes and 2 edges
+    """
     G = as_undirected_graph(G)
     yield from _labels.node_sets(G, _labels.component_labels(G._A))
 

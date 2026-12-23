@@ -419,6 +419,7 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.component_labels`](reference/components.md#components)                                              | The component of each node                                       |
 | [`ga.label_propagation`](reference/clustering.md#communities)                                            | Communities, quickly                                             |
 | [`ga.maximal_matching(G, weighted=True)`](reference/structure.md#matchings)                              | Pairs of nodes along the heaviest edges                          |
+| [`ga.local_cluster`](reference/clustering.md#communities)                                                | The group around each of some nodes, and how well it stands out  |
 | [`ga.classify_nodes`](reference/clustering.md#labels-for-nodes)                                          | A label for each node, from the labels of a few                  |
 | [`ga.fast_random_projection`](reference/links.md#vectors-for-nodes)                                      | A vector for each node, to compare, search or learn from         |
 | [`ga.graphlet_counts`](reference/structure.md#small-subgraphs)                                           | How many small subgraphs of each kind each node is in            |
@@ -436,13 +437,14 @@ They take a plain `Matrix` too, and read it as a directed graph; one that needs 
 for `ga.Graph(A)`. To estimate `ga.betweenness_centrality` on a large graph, give it a sample of the nodes
 as `sources`.
 
-They fit together. Find communities, see how good they are, and how they connect:
+They fit together. Find communities, see how good they are, and how they connect. If the graph has
+weights, say `weighted=True` in the first call, as the others count them anyway:
 
 ```pycon
 >>> source = [0, 0, 1, 2, 3, 3, 4]
 >>> target = [1, 2, 2, 3, 4, 5, 5]
 >>> G = ga.Graph.from_coo(source, target)
->>> labels = ga.label_propagation(G, seed=0)
+>>> labels = ga.label_propagation(G, ties="largest")
 >>> labels.to_dense()
 array([0, 0, 0, 3, 3, 3])
 >>> round(ga.modularity(G, labels), 3)
