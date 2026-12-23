@@ -28,9 +28,10 @@ def label_propagation(
         In a directed graph both ends of an edge are neighbors, twice if there is an edge each
         way.
     weighted : bool
-        Whether a neighbor counts as much as the weight of the edge to it, or 1. An infinite weight
-        is more than all others together. With negative weights the labels might never settle, so
-        ValueError is raised.
+        Whether a neighbor counts as much as the weight of the edge to it, or 1. If the weights
+        differ a lot, as amounts of money do, each node follows its heaviest edge and the groups
+        fall apart. An infinite weight is more than all others together. With negative weights the
+        labels might never settle, so ValueError is raised.
     self_loops : bool
         Whether a node with a self-loop is a neighbor of its own. One that outweighs the node's
         other edges, as on the diagonal of a correlation matrix, leaves the node by itself.
