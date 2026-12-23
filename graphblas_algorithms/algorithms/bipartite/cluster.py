@@ -59,7 +59,7 @@ def butterflies(G):
         # k paths from u to w make k * (k - 1) / 2 cycles, and each middle node is in k - 1
         less_one = binary.minus(W, 1).new()
         cycles = binary.times(W & less_one).new()
-        cycles << binary.floordiv(cycles, 2)
+        cycles << binary.cdiv(cycles, 2)  # `floordiv` is compiled on first use
         middle = plus_first[INT64](less_one @ B).new(mask=L.S, **axb_options(L.S))
         result[u] += cycles.reduce_rowwise().new().to_dense(0)
         result[order] += cycles.reduce_columnwise().new().to_dense(0)

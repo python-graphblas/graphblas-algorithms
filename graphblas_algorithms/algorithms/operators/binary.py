@@ -221,4 +221,5 @@ def full_join(G, H, rename=(), *, name="full_join"):
     nrows, ncols = G._A.shape
     rv._A[:nrows, ncols:] = True
     rv._A[nrows:, :ncols] = True
+    rv.clear_cache()
     return rv

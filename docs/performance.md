@@ -34,6 +34,13 @@ SuiteSparse uses all the threads OpenMP gives it, and fewer for small work. To l
 >>> gb.ss.config["nthreads"] = threads
 ```
 
+Threads may share a graph and call algorithms on it at the same time, and may read the same
+result of a NetworkX function. A Matrix or Vector, whether your own or the result of a function in `ga`,
+is not safe that way until you have called its `wait()`, since SuiteSparse finishes some work when it is
+first read. Do not change a graph's Matrix while
+another thread uses the graph. `with nx.config(...)` changes the settings of every thread, so set
+them once at the start, or pass `backend=`.
+
 If you run several processes at once, limit each one. Otherwise they compete for the same cores.
 
 ## The JIT
@@ -59,7 +66,8 @@ Then:
 - You need a build that can do it. The conda packages can, once a C compiler is there
   (`conda install c-compiler`). The PyPI wheels cannot. Read the setting back to see what you got:
   where the JIT cannot work it says `"run"`, not `"on"`.
-- Do not let several processes compile into the same cache at once; that can give wrong results.
+- Do not let several processes compile into the same cache at once; that can give wrong results,
+  raise `JitError` or hang.
   With multiprocessing, dask or pytest-xdist, leave the JIT off or give each process its own
   `GRAPHBLAS_CACHE_PATH`.
 
