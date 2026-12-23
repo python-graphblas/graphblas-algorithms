@@ -140,7 +140,6 @@ class Graph:
     """
 
     __networkx_backend__ = "graphblas"
-    graph_attr_dict_factory = dict
 
     def __init__(
         self,
@@ -195,10 +194,7 @@ class Graph:
         self.graph.update(attr)
 
     def _set(self, A, weight, key_to_id, id_to_key):
-        self.graph_attr_dict_factory = self.graph_attr_dict_factory
-        self.graph = self.graph_attr_dict_factory()  # dictionary for graph attributes
-
-        # Graphblas-specific properties
+        self.graph = {}  # the attributes of the graph, as in NetworkX
         A.wait()  # see `_finish`
         self._A = A
         self._weight = weight
@@ -438,12 +434,6 @@ class Graph:
         return rv
 
     # NetworkX methods
-    def to_directed_class(self):
-        return ga.DiGraph
-
-    def to_undirected_class(self):
-        return Graph
-
     @property
     def name(self):
         return self.graph.get("name", "")
