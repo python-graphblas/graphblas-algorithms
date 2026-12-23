@@ -607,6 +607,10 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
+        
+      
     
     
     
@@ -828,6 +832,60 @@ NetworkX for the examples:<br />
     
   
   Change and keep a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A graph in a service
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../own-algorithm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your own algorithm
 
     
   </span>
@@ -1683,8 +1741,8 @@ stored 0 is an edge, and so is NaN. <code>A.select("&lt;=", np.inf)</code> leave
 </span><span id="__span-5-4"><span class="go">DiGraph with 4 nodes and 4 edges</span>
 </span></code></pre></div>
 <p><code>ga.Graph(A)</code> refuses a matrix that is not symmetric. If yours lists each edge once, <code>ga.DiGraph(A).to_undirected()</code>
-makes an undirected graph of it. If it has edges in both directions, that keeps one of the two weights, and
-<a href="../change/#both-directions-as-one-edge"><code>dup_op=gb.binary.plus</code></a> adds them.</p>
+makes an undirected graph of it. If it has edges in both directions,
+<a href="../change/#both-directions-as-one-edge">say what to do with the two weights</a>.</p>
 <h2 id="from-an-nxgraph">From an <code>nx.Graph</code><a class="headerlink" href="#from-an-nxgraph" title="Permanent link">&para;</a></h2>
 <p><code>from_networkx</code> keeps the attributes of the graph and of its nodes, but only one edge attribute: <code>"weight"</code>, or the one
 you name, as in <code>from_networkx(G, weight="distance")</code>. If your edges have no <code>"weight"</code> but other numbers, and you name
@@ -1711,8 +1769,9 @@ ask for a name that the graph does not have, they count edges, without an error.
 <p>Real data makes a wrong graph in a few ways, most of them without an error:</p>
 <ul>
 <li><strong>Repeated edges.</strong> NetworkX's functions keep the last row. <code>from_edges</code> and <code>from_coo</code> raise an error if the values
-  differ, unless you say what to do with them, such as <code>dup_op=gb.binary.plus</code>. With <code>values=1</code> as well, the weight is
-  how many rows there were, such as how many payments.</li>
+  differ, unless you say what to do. <code>dup_op=gb.binary.min</code> keeps the smallest, as for lengths and times, and
+  <code>gb.binary.plus</code> adds them up, as for amounts. With <code>values=1</code> as well, that counts the rows, such as payments. For
+  ratings, keep the last with <code>df.drop_duplicates(["source", "target"], keep="last")</code>, or the stars are added up.</li>
 <li><strong>Missing weights.</strong> An edge whose weight is NaN is still an edge. Paths
   <a href="../differences/#nan-and-infinite-weights">avoid it</a>, but PageRank fails and sums are NaN. If pandas shows it as
   <code>&lt;NA&gt;</code> or <code>None</code>, it is an error that names the row, and so is a missing name. With NetworkX's functions, the row is

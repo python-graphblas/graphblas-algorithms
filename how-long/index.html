@@ -481,6 +481,10 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
+        
+      
     
     
     
@@ -702,6 +706,60 @@ NetworkX for the examples:<br />
     
   
   Change and keep a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A graph in a service
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../own-algorithm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your own algorithm
 
     
   </span>
@@ -1544,6 +1602,8 @@ In a large graph, ask for less, or for an estimate. Here <code>some</code> is a 
 <li><strong><code>ga.average_shortest_path_length</code>, <code>ga.wiener_index</code>.</strong> If every node can reach every other, an estimate of the
   first is <code>ga.distances(G, some).reduce_scalar("mean").value</code>. The second is that times
   <code>len(G) * (len(G) - 1) / 2</code>, without the <code>/ 2</code> if the graph is directed.</li>
+<li><strong><code>ga.sigma</code>.</strong> It searches from every node of 11 graphs. With <code>samples=1</code> there are only two, but in a sparse graph
+  the value can then be twice what it should be, or infinite.</li>
 <li><strong><code>ga.global_efficiency</code>, <code>ga.harmonic_diameter</code>.</strong> An estimate of the first is
   <code>ga.approximate_harmonic_centrality(G).centrality.reduce("mean").value / (len(G) - 1)</code>. The second is 1 divided by it.</li>
 <li><strong><code>ga.distances</code>, <code>ga.all_pairs_shortest_path</code>, <code>ga.all_pairs_lengths_and_paths</code>,

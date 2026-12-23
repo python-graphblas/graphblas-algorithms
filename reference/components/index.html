@@ -481,6 +481,10 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
+        
+      
     
     
     
@@ -702,6 +706,60 @@ NetworkX for the examples:<br />
     
   
   Change and keep a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A graph in a service
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../own-algorithm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your own algorithm
 
     
   </span>
@@ -2835,7 +2893,7 @@ NetworkX for the examples:<br />
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/biconnected.py#L114">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.articulation_points.html#networkx.algorithms.components.articulation_points"><code>nx.articulation_points</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/biconnected.py#L116">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.articulation_points.html#networkx.algorithms.components.articulation_points"><code>nx.articulation_points</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2880,7 +2938,7 @@ that node itself, it has no entry.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/biconnected.py#L144">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.biconnected_component_edges.html#networkx.algorithms.components.biconnected_component_edges"><code>nx.biconnected_component_edges</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/biconnected.py#L147">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.biconnected_component_edges.html#networkx.algorithms.components.biconnected_component_edges"><code>nx.biconnected_component_edges</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2904,7 +2962,7 @@ without an edge to another is in none.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/biconnected.py#L126">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.biconnected_components.html#networkx.algorithms.components.biconnected_components"><code>nx.biconnected_components</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/biconnected.py#L128">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.biconnected_components.html#networkx.algorithms.components.biconnected_components"><code>nx.biconnected_components</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2921,7 +2979,9 @@ without an edge to another is in none.</p>
     <div class="doc doc-contents first">
 
         <p>The edges of an undirected graph that lie on no cycle, as a boolean Matrix.</p>
-<p>Removing a bridge disconnects its two ends.</p>
+<p>Each edge is there in both directions. Removing a bridge disconnects its two ends. One-way edges
+can cut nodes off without a bridge: in a directed graph, two nodes have a way there and back
+only if they are in the same one of its <code>strongly_connected_components</code>.</p>
 
 
     </div>
@@ -3114,7 +3174,7 @@ from one component to the other. It has no cycle.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/biconnected.py#L162">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_biconnected.html#networkx.algorithms.components.is_biconnected"><code>nx.is_biconnected</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/biconnected.py#L166">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_biconnected.html#networkx.algorithms.components.is_biconnected"><code>nx.is_biconnected</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3401,7 +3461,7 @@ by itself.</p>
               (<code>label</code>)
           –
           <div class="doc-md-description">
-            
+            <p>One node. From several, <code>bfs_layers</code> starts at once, and <code>distances</code> from each.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -3450,7 +3510,8 @@ several would do, it is the smallest. <code>source</code> is its own parent.</p>
     <div class="doc doc-contents first">
 
         <p>Yield the edges of a breadth-first tree from <code>source</code>, level by level, as (parent, child).</p>
-<p><code>direction</code> is how a directed graph's edges are followed: "out", "in" or "both" ways.</p>
+<p><code>direction</code> is how a directed graph's edges are followed: "out", "in" or "both" ways. The
+tree goes no further than <code>depth_limit</code> edges from <code>source</code>.</p>
 <p>A node's parent is its neighbor on the level above that is first in node order; a level's
 edges come by child in node order. With <code>sort_neighbors</code>, a function that takes a node's
 neighbors and returns them in the order to visit them, the tree and the order are the ones
@@ -3459,7 +3520,7 @@ that gives.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L136">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_edges.html#networkx.algorithms.traversal.breadth_first_search.bfs_edges"><code>nx.bfs_edges</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L137">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_edges.html#networkx.algorithms.traversal.breadth_first_search.bfs_edges"><code>nx.bfs_edges</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3485,7 +3546,7 @@ graph's edges are given once, so none is "reverse".</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L193">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_labeled_edges.html#networkx.algorithms.traversal.breadth_first_search.bfs_labeled_edges"><code>nx.bfs_labeled_edges</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L195">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_labeled_edges.html#networkx.algorithms.traversal.breadth_first_search.bfs_labeled_edges"><code>nx.bfs_labeled_edges</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3507,7 +3568,7 @@ graph's edges are given once, so none is "reverse".</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L219">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_layers.html#networkx.algorithms.traversal.breadth_first_search.bfs_layers"><code>nx.bfs_layers</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L221">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_layers.html#networkx.algorithms.traversal.breadth_first_search.bfs_layers"><code>nx.bfs_layers</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3529,7 +3590,7 @@ graph's edges are given once, so none is "reverse".</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L163">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_successors.html#networkx.algorithms.traversal.breadth_first_search.bfs_successors"><code>nx.bfs_successors</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L165">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_successors.html#networkx.algorithms.traversal.breadth_first_search.bfs_successors"><code>nx.bfs_successors</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3552,7 +3613,7 @@ graph's edges are given once, so none is "reverse".</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L183">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_tree.html#networkx.algorithms.traversal.breadth_first_search.bfs_tree"><code>nx.bfs_tree</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L185">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_tree.html#networkx.algorithms.traversal.breadth_first_search.bfs_tree"><code>nx.bfs_tree</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3573,7 +3634,7 @@ graph's edges are given once, so none is "reverse".</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L239">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.descendants_at_distance.html#networkx.algorithms.traversal.breadth_first_search.descendants_at_distance"><code>nx.descendants_at_distance</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L241">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.descendants_at_distance.html#networkx.algorithms.traversal.breadth_first_search.descendants_at_distance"><code>nx.descendants_at_distance</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3809,7 +3870,7 @@ cycle.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L167">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.dag_longest_path.html#networkx.algorithms.dag.dag_longest_path"><code>nx.dag_longest_path</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L169">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.dag_longest_path.html#networkx.algorithms.dag.dag_longest_path"><code>nx.dag_longest_path</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3833,7 +3894,7 @@ is not used. Raises Unbounded if the graph has a cycle.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L152">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L154">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3877,7 +3938,7 @@ have cycles. <code>distance_from</code> says how far away they are.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L146">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L148">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3900,7 +3961,7 @@ not strongly connected.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L198">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.is_aperiodic.html#networkx.algorithms.dag.is_aperiodic"><code>nx.is_aperiodic</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L200">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.is_aperiodic.html#networkx.algorithms.dag.is_aperiodic"><code>nx.is_aperiodic</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4136,11 +4197,12 @@ few seconds, but minutes if the graph is as deep as a version history and no tre
 
         <p>A closed walk that takes every edge once, as a list of the labels of its nodes.</p>
 <p>It starts and ends at <code>source</code>, or at any node if None. Raises NoPath if there is none.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L78">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.eulerian_circuit.html#networkx.algorithms.euler.eulerian_circuit"><code>nx.eulerian_circuit</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L86">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.eulerian_circuit.html#networkx.algorithms.euler.eulerian_circuit"><code>nx.eulerian_circuit</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4158,11 +4220,12 @@ few seconds, but minutes if the graph is as deep as a version history and no tre
 
         <p>A walk that takes every edge once, as a list of the labels of its nodes.</p>
 <p>It starts at <code>source</code> if given. Raises NoPath if there is none.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L90">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.eulerian_path.html#networkx.algorithms.euler.eulerian_path"><code>nx.eulerian_path</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L100">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.eulerian_path.html#networkx.algorithms.euler.eulerian_path"><code>nx.eulerian_path</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4179,11 +4242,12 @@ few seconds, but minutes if the graph is as deep as a version history and no tre
     <div class="doc doc-contents first">
 
         <p>Whether a walk, closed or not, can take every edge once, starting at <code>source</code> if given.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L65">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.has_eulerian_path.html#networkx.algorithms.euler.has_eulerian_path"><code>nx.has_eulerian_path</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L67">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.has_eulerian_path.html#networkx.algorithms.euler.has_eulerian_path"><code>nx.has_eulerian_path</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4201,6 +4265,7 @@ few seconds, but minutes if the graph is as deep as a version history and no tre
 
         <p>Whether a closed walk can take every edge once, and comes to every node.</p>
 <p>Raises PointlessConcept if the graph has no nodes.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 
 
     </div>
@@ -4222,11 +4287,12 @@ few seconds, but minutes if the graph is as deep as a version history and no tre
     <div class="doc doc-contents first">
 
         <p>Whether a walk can take every edge once, but no closed walk can.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L71">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.is_semieulerian.html#networkx.algorithms.euler.is_semieulerian"><code>nx.is_semieulerian</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L76">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.is_semieulerian.html#networkx.algorithms.euler.is_semieulerian"><code>nx.is_semieulerian</code></a></p>
 
 
 

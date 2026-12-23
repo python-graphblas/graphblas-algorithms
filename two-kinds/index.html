@@ -483,6 +483,10 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
+        
+      
     
     
     
@@ -817,6 +821,60 @@ NetworkX for the examples:<br />
     
   
   Change and keep a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A graph in a service
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../own-algorithm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your own algorithm
 
     
   </span>
@@ -1564,7 +1622,8 @@ node of them, without an error. A pair is a good name:</p>
 </span></code></pre></div>
 <ul>
 <li><code>dup_op</code> adds up the amounts if someone bought a product twice. If a row may be in the table twice by mistake, call
-  <code>df.drop_duplicates()</code> first.</li>
+  <code>df.drop_duplicates()</code> first. If the numbers are ratings, keep the last of each instead, or the stars are added up:
+  <code>df.drop_duplicates(["buyer", "product"], keep="last")</code>.</li>
 <li>Drop the rows with a missing id or amount first, <code>df.dropna()</code>. Inside a pair, nothing notices a missing id.</li>
 <li>If some rows are returns, with an amount below 0, add up first and leave out what comes to 0 or less:
   <code>df.groupby(["buyer", "product"], as_index=False)["amount"].sum().query("amount &gt; 0")</code>. Otherwise PageRank can fail
@@ -1586,7 +1645,8 @@ node of them, without an error. A pair is a good name:</p>
 <code>df.groupby("product")["amount"].sum()</code> answers it.</p>
 <h2 id="what-is-alike">What is alike<a class="headerlink" href="#what-is-alike" title="Permanent link">&para;</a></h2>
 <p>Two products are alike if the same people buy them. By default the number is the share of their buyers that
-they have in common; <code>"cosine"</code> compares the amounts as well:</p>
+they have in common; <code>"cosine"</code> compares the amounts as well. The other methods, such as <code>"shared"</code> and
+<code>"adamic_adar"</code>, mostly name the best sellers, whatever the product:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">alike</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">node_similarity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[(</span><span class="s2">"product"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)])</span>
 </span><span id="__span-3-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">alike</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span><span class="o">.</span><span class="n">new</span><span class="p">()))[</span><span class="s2">"product"</span><span class="p">]</span>
 </span><span id="__span-3-3"><span class="go">2    0.50</span>
@@ -1618,9 +1678,9 @@ than 5%. They take most of the time and say little about who is alike:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">how_many</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"product"</span><span class="p">)[</span><span class="s2">"buyer"</span><span class="p">]</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="s2">"nunique"</span><span class="p">)</span>
 </span><span id="__span-5-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">some</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">how_many</span> <span class="o">&lt;=</span> <span class="mf">0.05</span> <span class="o">*</span> <span class="n">df</span><span class="p">[</span><span class="s2">"buyer"</span><span class="p">]</span><span class="o">.</span><span class="n">nunique</span><span class="p">()]</span>
 </span></code></pre></div>
-<p>Make a second graph from these rows, and keep <code>G</code>, or the best sellers are never recommended. A lower limit is
-faster, and finds fewer of those who are alike. In a table of 93,000 users and the machines they log in to,
-comparing 4,000 of the users took 93 seconds, and 1 without the machines that more than 1 in 1,000 users had. For
+<p>Make a second graph from these rows, and keep <code>G</code>: the second raises <code>KeyError</code> if you ask it for what you left out. A
+lower limit is faster, and finds fewer of those who are alike. In a table of 93,000 users and the machines they log in
+to, comparing 4,000 of the users took 93 seconds, and 1 without the machines that more than 1 in 1,000 users had. For
 products that are alike, the same goes for a buyer who bought nearly everything.</p>
 <p>If both columns are of one kind, such as who pays whom, make a <code>ga.DiGraph</code> of the plain names. <code>ga.node_similarity</code>
 then compares whom they pay, and with <code>G.reverse()</code> who pays them.</p>
@@ -1635,24 +1695,65 @@ If it does, keep only each product's most similar ones: ten or so, or two in thi
 </span><span id="__span-6-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">near</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">groups</span><span class="p">))[</span><span class="s2">"product"</span><span class="p">]</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
 </span><span id="__span-6-5"><span class="go">{1: 0, 2: 0, 3: 0, 4: 3, 5: 3, 6: 3}</span>
 </span></code></pre></div>
-<p>Products with the same number are in one group. If nearly all of them are, the table has no clear groups.</p>
+<p>Products with the same number are in one group. If nearly all of them are, the table may have no clear groups. With
+ratings, try a graph of only the good ones, which brought out groups that all ratings together hid. For groups of
+buyers, take the <code>nodes</code> of that kind.</p>
 <h2 id="what-to-recommend">What to recommend<a class="headerlink" href="#what-to-recommend" title="Permanent link">&para;</a></h2>
-<p><code>ga.personalized_pagerank</code> measures how near everything is to one buyer. Leave out what they have, and take the
-nearest products:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-7-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">nearness</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">personalized_pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="p">[(</span><span class="s2">"buyer"</span><span class="p">,</span> <span class="mi">2</span><span class="p">)])</span>
-</span><span id="__span-7-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">scores</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">nearness</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span><span class="o">.</span><span class="n">new</span><span class="p">()))</span>
-</span><span id="__span-7-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">has</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">G</span><span class="p">[</span><span class="s2">"buyer"</span><span class="p">,</span> <span class="mi">2</span><span class="p">]]</span>
-</span><span id="__span-7-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">best</span> <span class="o">=</span> <span class="n">scores</span><span class="p">[</span><span class="s2">"product"</span><span class="p">]</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">has</span><span class="p">)</span><span class="o">.</span><span class="n">nlargest</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
-</span><span id="__span-7-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">best</span><span class="p">[</span><span class="n">best</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
-</span><span id="__span-7-6"><span class="go">4    0.059</span>
-</span><span id="__span-7-7"><span class="go">3    0.036</span>
-</span><span id="__span-7-8"><span class="go">dtype: float64</span>
+<p>What is most like the things that a buyer has? This gives the best <code>k</code> for many buyers at once, without what they have:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-7-1"><span class="gp">&gt;&gt;&gt; </span><span class="k">def</span><span class="w"> </span><span class="nf">recommend</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">alike</span><span class="p">,</span> <span class="n">buyers</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
+</span><span id="__span-7-2"><span class="gp">... </span>    <span class="n">has</span> <span class="o">=</span> <span class="n">G</span><span class="o">.</span><span class="n">matrix</span><span class="p">[</span><span class="n">G</span><span class="o">.</span><span class="n">list_to_ids</span><span class="p">(</span><span class="n">buyers</span><span class="p">),</span> <span class="p">:]</span><span class="o">.</span><span class="n">new</span><span class="p">()</span>
+</span><span id="__span-7-3"><span class="gp">... </span>    <span class="n">amounts</span> <span class="o">=</span> <span class="n">has</span><span class="p">[:,</span> <span class="n">G</span><span class="o">.</span><span class="n">list_to_ids</span><span class="p">(</span><span class="n">nodes</span><span class="p">)]</span><span class="o">.</span><span class="n">new</span><span class="p">()</span>
+</span><span id="__span-7-4"><span class="gp">... </span>    <span class="n">scores</span> <span class="o">=</span> <span class="n">gb</span><span class="o">.</span><span class="n">semiring</span><span class="o">.</span><span class="n">plus_times</span><span class="p">(</span><span class="n">amounts</span> <span class="o">@</span> <span class="n">alike</span><span class="p">)</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="n">mask</span><span class="o">=~</span><span class="n">has</span><span class="o">.</span><span class="n">S</span><span class="p">)</span>
+</span><span id="__span-7-5"><span class="gp">... </span>    <span class="n">row</span><span class="p">,</span> <span class="n">col</span><span class="p">,</span> <span class="n">score</span> <span class="o">=</span> <span class="n">scores</span><span class="o">.</span><span class="n">to_coo</span><span class="p">()</span>
+</span><span id="__span-7-6"><span class="gp">... </span>    <span class="n">best</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"row"</span><span class="p">:</span> <span class="n">row</span><span class="p">,</span> <span class="s2">"col"</span><span class="p">:</span> <span class="n">col</span><span class="p">,</span> <span class="s2">"score"</span><span class="p">:</span> <span class="n">score</span><span class="p">})</span>
+</span><span id="__span-7-7"><span class="gp">... </span>    <span class="n">best</span> <span class="o">=</span> <span class="n">best</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="s2">"score"</span><span class="p">,</span> <span class="n">ascending</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"row"</span><span class="p">)</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="n">k</span><span class="p">)</span>
+</span><span id="__span-7-8"><span class="gp">... </span>    <span class="n">best</span> <span class="o">=</span> <span class="n">best</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="s2">"row"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)</span>
+</span><span id="__span-7-9"><span class="gp">... </span>    <span class="n">best</span><span class="p">[</span><span class="s2">"buyer"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">buyers</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">best</span><span class="p">[</span><span class="s2">"row"</span><span class="p">]]</span>
+</span><span id="__span-7-10"><span class="gp">... </span>    <span class="n">best</span><span class="p">[</span><span class="s2">"product"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">G</span><span class="o">.</span><span class="n">list_to_keys</span><span class="p">(</span><span class="n">best</span><span class="p">[</span><span class="s2">"col"</span><span class="p">])]</span>
+</span><span id="__span-7-11"><span class="gp">... </span>    <span class="k">return</span> <span class="n">best</span><span class="p">[[</span><span class="s2">"buyer"</span><span class="p">,</span> <span class="s2">"product"</span><span class="p">,</span> <span class="s2">"score"</span><span class="p">]]</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-7-12"><span class="gp">&gt;&gt;&gt; </span><span class="n">alike</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">node_similarity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="s2">"cosine"</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="n">nodes</span><span class="p">)</span>
+</span><span id="__span-7-13"><span class="gp">&gt;&gt;&gt; </span><span class="n">recommend</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">alike</span><span class="p">,</span> <span class="p">[(</span><span class="s2">"buyer"</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="p">(</span><span class="s2">"buyer"</span><span class="p">,</span> <span class="mi">3</span><span class="p">)],</span> <span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span id="__span-7-14"><span class="go">   buyer  product  score</span>
+</span><span id="__span-7-15"><span class="go">0      2        3   4.49</span>
+</span><span id="__span-7-16"><span class="go">1      2        5   2.04</span>
+</span><span id="__span-7-17"><span class="go">2      3        1   2.82</span>
 </span></code></pre></div>
-<p>A score of 0 is for a product that nothing connects to the buyer, so the last line leaves it out.</p>
-<p>The result has a row for each buyer that you ask for, with a number for every node, so ask for a thousand or so at
-a time. <code>ga.approximate_personalized_pagerank(G, some_buyers)</code> takes less time and memory, and finds most of the same
-products. A smaller <code>epsilon</code> finds more: with <code>epsilon=1e-7</code> it was still three times as fast, and found 99% of the
-ten best.</p>
+<p>Buyer 3 gets only one, as nothing else is like what they have. <code>alike</code> has a row for each product, and is made once. For
+everybody, go in blocks. With 300,000 buyers and 3 million rows this took half a minute:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-8-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">everybody</span> <span class="o">=</span> <span class="p">[</span><span class="n">node</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">G</span> <span class="k">if</span> <span class="n">node</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"buyer"</span><span class="p">]</span>
+</span><span id="__span-8-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">blocks</span> <span class="o">=</span> <span class="p">[</span><span class="n">everybody</span><span class="p">[</span><span class="n">i</span> <span class="p">:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1000</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">everybody</span><span class="p">),</span> <span class="mi">1000</span><span class="p">)]</span>
+</span><span id="__span-8-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span><span class="n">recommend</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">alike</span><span class="p">,</span> <span class="n">some</span><span class="p">,</span> <span class="mi">20</span><span class="p">)</span> <span class="k">for</span> <span class="n">some</span> <span class="ow">in</span> <span class="n">blocks</span><span class="p">)</span>
+</span></code></pre></div>
+<p><strong>Does it find what your buyers want?</strong> Hide one row of each buyer, and count how often its product is among those
+recommended. In a real table, ask for 20 instead of 2, and first make one row of each buyer and product. With ratings,
+hide only good ones:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-9-1"><span class="gp">&gt;&gt;&gt; </span><span class="k">def</span><span class="w"> </span><span class="nf">graph</span><span class="p">(</span><span class="n">rows</span><span class="p">):</span>
+</span><span id="__span-9-2"><span class="gp">... </span>    <span class="n">ends</span> <span class="o">=</span> <span class="p">[[(</span><span class="n">kind</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">[</span><span class="n">kind</span><span class="p">]]</span> <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"buyer"</span><span class="p">,</span> <span class="s2">"product"</span><span class="p">]]</span>
+</span><span id="__span-9-3"><span class="gp">... </span>    <span class="k">return</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="o">*</span><span class="n">ends</span><span class="p">,</span> <span class="n">rows</span><span class="p">[</span><span class="s2">"amount"</span><span class="p">],</span> <span class="n">dup_op</span><span class="o">=</span><span class="n">gb</span><span class="o">.</span><span class="n">binary</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">G</span><span class="p">))</span>
+</span><span id="__span-9-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">hidden</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"buyer"</span><span class="p">)</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-9-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">rest</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">hidden</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+</span><span id="__span-9-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">H</span> <span class="o">=</span> <span class="n">graph</span><span class="p">(</span><span class="n">rest</span><span class="p">)</span>
+</span><span id="__span-9-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">alike</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">node_similarity</span><span class="p">(</span><span class="n">H</span><span class="p">,</span> <span class="s2">"cosine"</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="n">nodes</span><span class="p">)</span>
+</span><span id="__span-9-8"><span class="gp">&gt;&gt;&gt; </span><span class="n">table</span> <span class="o">=</span> <span class="n">recommend</span><span class="p">(</span><span class="n">H</span><span class="p">,</span> <span class="n">alike</span><span class="p">,</span> <span class="p">[(</span><span class="s2">"buyer"</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">hidden</span><span class="p">[</span><span class="s2">"buyer"</span><span class="p">]],</span> <span class="mi">2</span><span class="p">)</span>
+</span><span id="__span-9-9"><span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">hidden</span><span class="p">,</span> <span class="n">on</span><span class="o">=</span><span class="p">[</span><span class="s2">"buyer"</span><span class="p">,</span> <span class="s2">"product"</span><span class="p">]))</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">hidden</span><span class="p">)</span>
+</span><span id="__span-9-10"><span class="go">0.5</span>
+</span></code></pre></div>
+<p>So you can also see which way is best for your table. In made-up ones it was not always the same. Make all that you
+compare from <code>rest</code>: a way that has seen the hidden rows looks better than it is.</p>
+<ul>
+<li><strong>Likeness from good ratings alone.</strong> A bad rating is an edge like any other. Make <code>alike</code> from a graph of only those
+  that mean liking, such as <code>graph(rest[rest["stars"] &gt;= 4])</code>, and pass <code>H</code> as before.</li>
+<li><strong>PageRank around each buyer.</strong> It also reaches products that share no buyer with theirs, and it follows what is
+  popular. <code>less</code> makes up for some of that, and has only the products. For this, the line in <code>recommend</code> is
+  <code>scores = around(G, buyers).new(mask=~has.S)</code>:</li>
+</ul>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-10-1"><span class="gp">&gt;&gt;&gt; </span><span class="k">def</span><span class="w"> </span><span class="nf">around</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">buyers</span><span class="p">):</span>
+</span><span id="__span-10-2"><span class="gp">... </span>    <span class="n">count</span> <span class="o">=</span> <span class="n">G</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">reduce_rowwise</span><span class="p">(</span><span class="s2">"count"</span><span class="p">)</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="n">mask</span><span class="o">=</span><span class="n">G</span><span class="o">.</span><span class="n">list_to_vector</span><span class="p">(</span><span class="n">nodes</span><span class="p">)</span><span class="o">.</span><span class="n">S</span><span class="p">)</span>
+</span><span id="__span-10-3"><span class="gp">... </span>    <span class="n">less</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">gb</span><span class="o">.</span><span class="n">unary</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">count</span><span class="p">))</span><span class="o">.</span><span class="n">new</span><span class="p">()</span><span class="o">.</span><span class="n">diag</span><span class="p">()</span>
+</span><span id="__span-10-4"><span class="gp">... </span>    <span class="k">return</span> <span class="n">gb</span><span class="o">.</span><span class="n">semiring</span><span class="o">.</span><span class="n">plus_times</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">personalized_pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">buyers</span><span class="p">)</span> <span class="o">@</span> <span class="n">less</span><span class="p">)</span>
+</span></code></pre></div>
+<p>PageRank took 30 to 130 times as long as likeness. It has a number for each buyer and every node, so 1,000 buyers in a
+graph of 100,000 nodes are 0.8 GB, and it needs about twice that while it runs.</p>
 <h2 id="more">More<a class="headerlink" href="#more" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../reference/links/#similar-nodes">Similar nodes</a> has the other ways to compare.</li>

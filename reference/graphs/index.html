@@ -481,6 +481,10 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
+        
+      
     
     
     
@@ -702,6 +706,60 @@ NetworkX for the examples:<br />
     
   
   Change and keep a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A graph in a service
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../own-algorithm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your own algorithm
 
     
   </span>
@@ -1600,9 +1658,9 @@ for <code>ga.DiGraph</code>, where <code>source</code> and <code>target</code> a
 <li><code>values</code> are the weights of the edges. Without them the graph is unweighted.</li>
 <li><code>n</code> is the number of nodes. Give it, or <code>id_to_key</code>, if the last nodes may have no edges.</li>
 <li><code>id_to_key</code> lists the nodes' names in row order. Without it, a node's name is its row number.</li>
-<li><code>dup_op</code>, such as <code>gb.binary.plus</code>, combines the values of an edge that you give more than once.
-  Without it, such an edge is an error, unless its values are the same. With bools, <code>gb.binary.plus</code>
-  counts how often an edge is given as True.</li>
+<li><code>dup_op</code> combines the values of an edge that you give more than once: <code>gb.binary.min</code> keeps the smallest, as for
+  lengths, and <code>gb.binary.plus</code> adds them up, as for amounts. Without it, such an edge is an error, unless its values
+  are the same. With bools, <code>gb.binary.plus</code> counts how often an edge is given as True.</li>
 </ul>
 <p>Give <code>ga.Graph</code> each edge in one direction, whichever it is; it adds the other.</p>
 <h2 id="from-edges-between-names">From edges between names<a class="headerlink" href="#from-edges-between-names" title="Permanent link">&para;</a></h2>

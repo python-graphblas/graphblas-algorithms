@@ -481,6 +481,10 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
+        
+      
     
     
     
@@ -702,6 +706,60 @@ NetworkX for the examples:<br />
     
   
   Change and keep a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A graph in a service
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../own-algorithm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your own algorithm
 
     
   </span>
@@ -1378,9 +1436,11 @@ NetworkX for the examples:<br />
 through NetworkX, you want
 <a href="https://networkx.org/documentation/stable/reference/index.html">NetworkX's reference</a> instead, and the notes
 under <a href="../algorithms/">Algorithms</a>.</p>
-<p>Every function takes a <a href="graphs/"><code>ga.Graph</code> or <code>ga.DiGraph</code></a> first. Those that list <code>Matrix</code> for <code>G</code> also
-take a plain adjacency matrix, as a directed graph; one that needs an undirected graph asks for <code>ga.Graph(A)</code>.
-Values for nodes are a <code>Vector</code> indexed by node number, and values for pairs of nodes are a <code>Matrix</code>; an
+<p>Every function takes a <a href="graphs/"><code>ga.Graph</code> or <code>ga.DiGraph</code></a> first, or a plain adjacency matrix <code>A</code>. It reads
+a matrix as a directed graph, even a symmetric one, with each edge there and back. For an undirected graph pass
+<code>ga.Graph(A)</code>. Some functions ask for it. Others give another answer without it: <code>degree_centrality</code>,
+<code>core_number</code>, <code>wiener_index</code> and <code>cut_size</code> count everything twice.</p>
+<p>Values for nodes are a <code>Vector</code> indexed by node number, and values for pairs of nodes are a <code>Matrix</code>; an
 entry that is missing means there is no value for that node or pair. For pairs that you name, as in
 <code>ga.jaccard_coefficient(G, u, v)</code>, you get a number, or an array if <code>u</code> and <code>v</code> are lists.
 <a href="../library/">Use it as a library</a> explains both with examples.</p>

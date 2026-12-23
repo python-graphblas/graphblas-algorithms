@@ -46,6 +46,9 @@
         <loc>https://python-graphblas.github.io/graphblas-algorithms/networkx/</loc>
       </url>
       <url>
+        <loc>https://python-graphblas.github.io/graphblas-algorithms/own-algorithm/</loc>
+      </url>
+      <url>
         <loc>https://python-graphblas.github.io/graphblas-algorithms/performance/</loc>
       </url>
       <url>
@@ -80,6 +83,9 @@
       </url>
       <url>
         <loc>https://python-graphblas.github.io/graphblas-algorithms/routes/</loc>
+      </url>
+      <url>
+        <loc>https://python-graphblas.github.io/graphblas-algorithms/service/</loc>
       </url>
       <url>
         <loc>https://python-graphblas.github.io/graphblas-algorithms/two-kinds/</loc>

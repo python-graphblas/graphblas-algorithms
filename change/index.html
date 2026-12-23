@@ -20,7 +20,7 @@
         <link rel="prev" href="../correlations/">
       
       
-        <link rel="next" href="../differences/">
+        <link rel="next" href="../service/">
       
       
         
@@ -483,6 +483,10 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
+        
+      
     
     
     
@@ -824,6 +828,60 @@ NetworkX for the examples:<br />
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A graph in a service
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../own-algorithm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your own algorithm
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1615,9 +1673,7 @@ give <code>ga.compose(G, H)</code> a graph <code>H</code> of them, from <code>fr
 <p>In a graph of two million edges, adding or leaving out a few edges takes some milliseconds. Leaving out nodes takes
 up to a quarter of a second with 300,000 names, as the other nodes get new rows. The new graph has to find degrees
 and the like again, so its first answers take longer.</p>
-<p>The old graph stays as it was. So a program that answers questions while its graph changes can make the new one and
-then let its variable refer to that, as in <code>graph = graph.with_edges(...)</code>. Threads that still read the old graph
-carry on.</p>
+<p>The old graph stays as it was, and threads that still read it carry on. See <a href="../service/">A graph in a service</a>.</p>
 <h2 id="in-a-loop">In a loop<a class="headerlink" href="#in-a-loop" title="Permanent link">&para;</a></h2>
 <p>An <code>nx.Graph</code> that changes is converted again at every call. So start such a loop from a graph of ours, or from
 <code>ga.Graph.from_networkx(G)</code>. How large is the largest part after each country leaves?</p>
@@ -1630,7 +1686,8 @@ carry on.</p>
 </span></code></pre></div>
 <p>In NetworkX's words, the line that removes one is <code>left = nx.induced_subgraph(left, set(left) - {country})</code>.</p>
 <h2 id="both-directions-as-one-edge">Both directions as one edge<a class="headerlink" href="#both-directions-as-one-edge" title="Permanent link">&para;</a></h2>
-<p>As in NetworkX, <code>to_undirected</code> keeps one of the two weights. Here it happens to be the greater one. To add them, say so:</p>
+<p>As in NetworkX, <code>to_undirected</code> keeps one of the two weights. Here it happens to be the greater one. For lengths, keep
+the smaller with <code>dup_op=gb.binary.min</code>. Amounts are added up:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">trade</span><span class="o">.</span><span class="n">to_undirected</span><span class="p">()[</span><span class="s2">"us"</span><span class="p">][</span><span class="s2">"cn"</span><span class="p">]</span>
 </span><span id="__span-3-2"><span class="go">{'weight': 400}</span>
 </span><span id="__span-3-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">trade</span><span class="o">.</span><span class="n">to_undirected</span><span class="p">(</span><span class="n">dup_op</span><span class="o">=</span><span class="n">gb</span><span class="o">.</span><span class="n">binary</span><span class="o">.</span><span class="n">plus</span><span class="p">)[</span><span class="s2">"us"</span><span class="p">][</span><span class="s2">"cn"</span><span class="p">]</span>
@@ -1677,9 +1734,6 @@ that you trust. To keep a graph for years, or to read it in another program, sav
 <li>For a table, such as a parquet file, <code>trade.to_edges()</code> has the edges by name. Save the list of nodes too, and
   pass it to <code>from_edges</code> as <code>nodes</code>.</li>
 </ul>
-<p><strong>Several processes.</strong> First try threads, which <a href="../performance/#threads">may share a graph</a>. If you need processes,
-load the graph once in each, and do not pass it with every task: each task would have to work out again
-<a href="../performance/#what-a-graph-remembers">what the graph remembers</a>.</p>
 <p>Another question? See <a href="../library/#what-do-you-want-to-know">What do you want to know?</a></p>
 
 
@@ -1738,13 +1792,13 @@ load the graph once in each, and do not pass it with every task: each task would
         
         
           
-          <a href="../differences/" class="md-footer__link md-footer__link--next" aria-label="Next: Differences from NetworkX">
+          <a href="../service/" class="md-footer__link md-footer__link--next" aria-label="Next: A graph in a service">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Differences from NetworkX
+                A graph in a service
               </div>
             </div>
             <div class="md-footer__button md-icon">

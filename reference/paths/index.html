@@ -481,6 +481,10 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
+        
+      
     
     
     
@@ -702,6 +706,60 @@ NetworkX for the examples:<br />
     
   
   Change and keep a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A graph in a service
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../own-algorithm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your own algorithm
 
     
   </span>
@@ -2778,7 +2836,7 @@ each.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/unweighted.py#L65">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path.html#networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path"><code>nx.all_pairs_shortest_path</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/unweighted.py#L64">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path.html#networkx.algorithms.shortest_paths.unweighted.all_pairs_shortest_path"><code>nx.all_pairs_shortest_path</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3192,8 +3250,8 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
               (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.digraph.DiGraph">DiGraph</span> or Matrix)</code>)
           –
           <div class="doc-md-description">
-            <p>Distances run from a source to the node, along the direction of the edges. Pass <code>A.T</code> to
-measure from the node to a source.</p>
+            <p>Distances run from a source to the node, along the direction of the edges. Pass
+<code>G.reverse()</code>, or <code>A.T</code> for a Matrix, to measure from the node to a source.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -3272,7 +3330,7 @@ NaN or inf are not used.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L564">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.negative_edge_cycle.html#networkx.algorithms.shortest_paths.weighted.negative_edge_cycle"><code>nx.negative_edge_cycle</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L565">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.negative_edge_cycle.html#networkx.algorithms.shortest_paths.weighted.negative_edge_cycle"><code>nx.negative_edge_cycle</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3290,12 +3348,13 @@ NaN or inf are not used.</p>
 
         <p><code>(predecessors, level)</code>, dicts by node in order of distance from <code>source</code>.</p>
 <p>The predecessors of a node are all the nodes before it on a path of the fewest edges from
-<code>source</code>, and its level is the number of edges on one. <code>predecessor_and_length</code> goes by weight.</p>
+<code>source</code>, and its level is the number of edges on one. <code>cutoff</code> is the most edges a path may
+have. <code>predecessor_and_length</code> goes by weight.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/unweighted.py#L136">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.predecessor.html#networkx.algorithms.shortest_paths.unweighted.predecessor"><code>nx.predecessor</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/unweighted.py#L135">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.predecessor.html#networkx.algorithms.shortest_paths.unweighted.predecessor"><code>nx.predecessor</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3320,7 +3379,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L426">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L427">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3409,7 +3468,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/generic.py#L71">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.single_source_all_shortest_paths.html#networkx.algorithms.shortest_paths.generic.single_source_all_shortest_paths"><code>nx.single_source_all_shortest_paths</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/generic.py#L73">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.generic.single_source_all_shortest_paths.html#networkx.algorithms.shortest_paths.generic.single_source_all_shortest_paths"><code>nx.single_source_all_shortest_paths</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3432,7 +3491,7 @@ used; <code>lengths_and_paths</code> goes by them.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/unweighted.py#L45">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.single_source_shortest_path.html#networkx.algorithms.shortest_paths.unweighted.single_source_shortest_path"><code>nx.single_source_shortest_path</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/unweighted.py#L44">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.single_source_shortest_path.html#networkx.algorithms.shortest_paths.unweighted.single_source_shortest_path"><code>nx.single_source_shortest_path</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3449,13 +3508,13 @@ used; <code>lengths_and_paths</code> goes by them.</p>
     <div class="doc doc-contents first">
 
         <p>A path of the fewest edges to <code>target</code> from each node that reaches it, as a dict of lists.</p>
-<p>Weights are not used. By them, <code>lengths_and_paths(G.reverse(), [target])</code> has each path
-backward.</p>
+<p><code>cutoff</code> is the most edges a path may have. Weights are not used. By them,
+<code>lengths_and_paths(G.reverse(), [target])</code> has each path backward.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/unweighted.py#L55">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.single_target_shortest_path.html#networkx.algorithms.shortest_paths.unweighted.single_target_shortest_path"><code>nx.single_target_shortest_path</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/unweighted.py#L54">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.unweighted.single_target_shortest_path.html#networkx.algorithms.shortest_paths.unweighted.single_target_shortest_path"><code>nx.single_target_shortest_path</code></a></p>
 <h2 id="distance-measures">Distance measures<a class="headerlink" href="#distance-measures" title="Permanent link">&para;</a></h2>
 
 
@@ -3482,7 +3541,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L135">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.approximation.distance_measures.diameter.html#networkx.algorithms.approximation.distance_measures.diameter"><code>networkx.algorithms.approximation.distance_measures.diameter</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L137">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.approximation.distance_measures.diameter.html#networkx.algorithms.approximation.distance_measures.diameter"><code>networkx.algorithms.approximation.distance_measures.diameter</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3499,15 +3558,15 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
     <div class="doc doc-contents first">
 
         <p>The eccentricity of each node whose eccentricity is the radius, by row number.</p>
-<p><code>G.vector_to_dict</code> gives the result by label. This can take a search from every node, as
-<code>diameter</code> can, and is then for small graphs.</p>
+<p><code>G.vector_to_dict</code> gives the result by label. Raises NoPath unless every node reaches every
+node. This can take a search from every node, as <code>diameter</code> can, and is then for small graphs.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
 pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L192">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.center.html#networkx.algorithms.distance_measures.center"><code>nx.center</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L195">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.center.html#networkx.algorithms.distance_measures.center"><code>nx.center</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3524,6 +3583,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
     <div class="doc doc-contents first">
 
         <p>The greatest eccentricity.</p>
+<p>Raises NoPath unless every node reaches every node.</p>
 <p>In an undirected graph a few hundred searches are often enough, as on a road map. It takes a
 search from every node if the graph is directed, or if its nodes are much alike, as in a random
 graph, and is then for small graphs. <code>approximate_diameter</code> takes two searches, or four.</p>
@@ -3585,7 +3645,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L206">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.harmonic_diameter.html#networkx.algorithms.distance_measures.harmonic_diameter"><code>nx.harmonic_diameter</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L209">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.harmonic_diameter.html#networkx.algorithms.distance_measures.harmonic_diameter"><code>nx.harmonic_diameter</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3602,15 +3662,15 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
     <div class="doc doc-contents first">
 
         <p>The eccentricity of each node whose eccentricity is the diameter, by row number.</p>
-<p><code>G.vector_to_dict</code> gives the result by label. This can take a search from every node, as
-<code>diameter</code> can, and is then for small graphs.</p>
+<p><code>G.vector_to_dict</code> gives the result by label. Raises NoPath unless every node reaches every
+node. This can take a search from every node, as <code>diameter</code> can, and is then for small graphs.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
 pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L178">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.periphery.html#networkx.algorithms.distance_measures.periphery"><code>nx.periphery</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L181">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.periphery.html#networkx.algorithms.distance_measures.periphery"><code>nx.periphery</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3627,14 +3687,15 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
     <div class="doc doc-contents first">
 
         <p>The least eccentricity.</p>
-<p>This can take a search from every node, as <code>diameter</code> can, and is then for small graphs.</p>
+<p>Raises NoPath unless every node reaches every node. This can take a search from every
+node, as <code>diameter</code> can, and is then for small graphs.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
 pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L166">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.radius.html#networkx.algorithms.distance_measures.radius"><code>nx.radius</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L168">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.radius.html#networkx.algorithms.distance_measures.radius"><code>nx.radius</code></a></p>
 <h2 id="flows-and-cuts">Flows and cuts<a class="headerlink" href="#flows-and-cuts" title="Permanent link">&para;</a></h2>
 
 
@@ -3841,7 +3902,8 @@ is so already, and for a single node. Weights and self-loops do not count.</p>
 
         <p>As many paths from <code>source</code> to <code>target</code> as can be without a common edge.</p>
 <p>The result is a list of paths, each a list of labels, and is empty if there is no path. Others
-may be as many. Their number is <code>edge_connectivity(G, source, target)</code>.</p>
+may be as many. Their number is <code>edge_connectivity(G, source, target)</code>. Weights are not read,
+so the paths need not be short.</p>
 
 
     </div>
@@ -3949,12 +4011,13 @@ the nearest few.</p>
 
         <p>As many paths from <code>source</code> to <code>target</code> as can be without another common node.</p>
 <p>The result is a list of paths, each a list of labels, and is empty if there is no path. Others
-may be as many. Their number is <code>node_connectivity(G, source, target)</code>.</p>
+may be as many. Their number is <code>node_connectivity(G, source, target)</code>. Weights are not read,
+so the paths need not be short.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/connectivity.py#L119">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.disjoint_paths.node_disjoint_paths.html#networkx.algorithms.connectivity.disjoint_paths.node_disjoint_paths"><code>nx.node_disjoint_paths</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/connectivity.py#L120">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.disjoint_paths.node_disjoint_paths.html#networkx.algorithms.connectivity.disjoint_paths.node_disjoint_paths"><code>nx.node_disjoint_paths</code></a></p>
 <h2 id="effective-resistance">Effective resistance<a class="headerlink" href="#effective-resistance" title="Permanent link">&para;</a></h2>
 
 
@@ -4263,7 +4326,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L82">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.gutman_index.html#networkx.algorithms.wiener.gutman_index"><code>nx.gutman_index</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L84">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.gutman_index.html#networkx.algorithms.wiener.gutman_index"><code>nx.gutman_index</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4288,7 +4351,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L44">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.hyper_wiener_index.html#networkx.algorithms.wiener.hyper_wiener_index"><code>nx.hyper_wiener_index</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L46">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.hyper_wiener_index.html#networkx.algorithms.wiener.hyper_wiener_index"><code>nx.hyper_wiener_index</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4314,7 +4377,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L63">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.schultz_index.html#networkx.algorithms.wiener.schultz_index"><code>nx.schultz_index</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/wiener.py#L65">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.wiener.schultz_index.html#networkx.algorithms.wiener.schultz_index"><code>nx.schultz_index</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4333,6 +4396,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
         <p>The sum of the lengths over ordered pairs of nodes, halved on an undirected graph.</p>
 <p>Infinite unless every node reaches every node. A directed graph's integer lengths have an
 integer sum, and OverflowError is raised rather than let it wrap at 2**63.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 <p>This is for small graphs, as it searches from every node.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
 pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>

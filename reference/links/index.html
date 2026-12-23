@@ -481,6 +481,10 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
+        
+      
     
     
     
@@ -702,6 +706,60 @@ NetworkX for the examples:<br />
     
   
   Change and keep a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A graph in a service
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../own-algorithm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your own algorithm
 
     
   </span>
@@ -2653,7 +2711,7 @@ compares the nodes that u has an edge to with those that have an edge to v, and
   <p>A node with <code>d</code> neighbors among <code>nodes</code> joins them all to each other, which is <code>d * (d - 1)</code>
 entries of up to 16 bytes. With <code>top_k</code>, only the best are kept, and it takes little memory.</p>
 <p>A few popular nodes can share a neighbor with nearly every other and so join all communities
-into one. If <code>label_propagation</code> finds a single one, try <code>top_k=10</code>.</p>
+into one. If <code>label_propagation</code> finds a single one, try <code>"jaccard"</code> with <code>top_k=10</code>.</p>
 </details>
 
 <p><span class="doc-section-title">Examples:</span></p>
@@ -2729,9 +2787,9 @@ ValueError is raised if a weight is negative.</p>
           –
           <div class="doc-md-description">
             <p>The vector of a node is made from those of the nodes it points to, by the weights of its
-edges, which must be finite and not negative. Pass <code>G.matrix.T</code> to go by the nodes that
-point to it. With edges from diseases to genes, <code>G</code> compares diseases by their genes, and
-<code>G.matrix.T</code> compares genes by their diseases.</p>
+edges, which must be finite and not negative. Pass <code>G.reverse()</code>, or <code>A.T</code> for a Matrix,
+to go by the nodes that point to it. With edges from diseases to genes, <code>G</code> compares
+diseases by their genes, and <code>G.reverse()</code> compares genes by their diseases.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -2803,6 +2861,8 @@ and the mean over all edges is taken off, which is what every node would drift t
 removes most of what popular nodes share, so to guess the next edge of a network, where
 popularity counts, combine this with the degrees. A step counts only for the nodes from which
 some walk is that long.</p>
+<p>In a graph of two kinds of nodes, such as users and movies, compare nodes of one kind. The
+vectors of a user and of a movie say little about whether the user likes the movie.</p>
 <p>A truncated SVD of the adjacency matrix with as many columns finds similar nodes somewhat
 better, and groups with many edges to the outside much better, but takes about ten times as
 long. More steps or a larger <code>dim</code> make up for some of that.</p>
@@ -2995,7 +3055,7 @@ order of the nodes. Which side is below 0 is arbitrary, so compare with a node:<
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/embedding.py#L150">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/embedding.py#L153">Source</a></p>
 <h2 id="link-prediction">Link prediction<a class="headerlink" href="#link-prediction" title="Permanent link">&para;</a></h2>
 
 
@@ -3018,7 +3078,7 @@ order of the nodes. Which side is below 0 is arbitrary, so compare with a node:<
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L194">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.adamic_adar_index.html#networkx.algorithms.link_prediction.adamic_adar_index"><code>nx.adamic_adar_index</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L190">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.adamic_adar_index.html#networkx.algorithms.link_prediction.adamic_adar_index"><code>nx.adamic_adar_index</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3041,7 +3101,7 @@ order of the nodes. Which side is below 0 is arbitrary, so compare with a node:<
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L253">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.cn_soundarajan_hopcroft.html#networkx.algorithms.link_prediction.cn_soundarajan_hopcroft"><code>nx.cn_soundarajan_hopcroft</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L249">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.cn_soundarajan_hopcroft.html#networkx.algorithms.link_prediction.cn_soundarajan_hopcroft"><code>nx.cn_soundarajan_hopcroft</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3059,14 +3119,14 @@ order of the nodes. Which side is below 0 is arbitrary, so compare with a node:<
 
         <p><code>alpha</code> times the number of common neighbors plus <code>1 - alpha</code> times n over the distance.</p>
 <p>The number of common neighbors alone, as integers, when <code>alpha</code> is 1. The distance is a number
-of edges. A pair of one node has no meaningful score. <code>u</code> and <code>v</code> are as for
-<code>jaccard_coefficient</code>.</p>
+of edges, and a pair without a path gets nothing for it. A pair of one node has no meaningful
+score. <code>u</code> and <code>v</code> are as for <code>jaccard_coefficient</code>.</p>
 <p>Unless <code>alpha</code> is 1, it searches from each distinct node of <code>u</code>, or of <code>v</code> if those are fewer.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L215">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.common_neighbor_centrality.html#networkx.algorithms.link_prediction.common_neighbor_centrality"><code>nx.common_neighbor_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L211">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.common_neighbor_centrality.html#networkx.algorithms.link_prediction.common_neighbor_centrality"><code>nx.common_neighbor_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3088,7 +3148,7 @@ of edges. A pair of one node has no meaningful score. <code>u</code> and <code>v
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L234">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L230">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3166,7 +3226,7 @@ row order. For nodes known by row number, such as those of a Matrix, pass
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L144">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.jaccard_coefficient.html#networkx.algorithms.link_prediction.jaccard_coefficient"><code>nx.jaccard_coefficient</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L140">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.jaccard_coefficient.html#networkx.algorithms.link_prediction.jaccard_coefficient"><code>nx.jaccard_coefficient</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3188,7 +3248,7 @@ row order. For nodes known by row number, such as those of a Matrix, pass
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L204">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.preferential_attachment.html#networkx.algorithms.link_prediction.preferential_attachment"><code>nx.preferential_attachment</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L200">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.preferential_attachment.html#networkx.algorithms.link_prediction.preferential_attachment"><code>nx.preferential_attachment</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3210,7 +3270,7 @@ row order. For nodes known by row number, such as those of a Matrix, pass
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L264">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.ra_index_soundarajan_hopcroft.html#networkx.algorithms.link_prediction.ra_index_soundarajan_hopcroft"><code>nx.ra_index_soundarajan_hopcroft</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L260">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.ra_index_soundarajan_hopcroft.html#networkx.algorithms.link_prediction.ra_index_soundarajan_hopcroft"><code>nx.ra_index_soundarajan_hopcroft</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3232,7 +3292,7 @@ row order. For nodes known by row number, such as those of a Matrix, pass
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L184">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.resource_allocation_index.html#networkx.algorithms.link_prediction.resource_allocation_index"><code>nx.resource_allocation_index</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L180">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.resource_allocation_index.html#networkx.algorithms.link_prediction.resource_allocation_index"><code>nx.resource_allocation_index</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3255,7 +3315,7 @@ row order. For nodes known by row number, such as those of a Matrix, pass
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L275">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.within_inter_cluster.html#networkx.algorithms.link_prediction.within_inter_cluster"><code>nx.within_inter_cluster</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_prediction.py#L271">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_prediction.within_inter_cluster.html#networkx.algorithms.link_prediction.within_inter_cluster"><code>nx.within_inter_cluster</code></a></p>
 <h2 id="boundaries">Boundaries<a class="headerlink" href="#boundaries" title="Permanent link">&para;</a></h2>
 
 
@@ -3273,11 +3333,12 @@ row order. For nodes known by row number, such as those of a Matrix, pass
     <div class="doc doc-contents first">
 
         <p>The edges between two sets of nodes, each with its end in <code>S</code> as its row.</p>
-<p>A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
-set. Group <code>k</code> of a Vector <code>labels</code> is <code>(labels == k).new()</code>; <code>labels</code> itself is every node.
-<code>T</code> is by default every node not in <code>S</code>. An undirected edge appears once, even with both
-ends in both sets. Only the edges out of <code>S</code> appear for a directed graph; as in NetworkX, those
-out of a node in both sets may end in either.</p>
+<p>A Matrix with 1 at each such edge or, with <code>weighted</code>, its weight. A set is a Vector with an
+entry for each of its nodes; in a BOOL Vector, False means not in the set. Group <code>k</code> of a Vector
+<code>labels</code> is <code>(labels == k).new()</code>; <code>labels</code> itself is every node. <code>T</code> is by default every node
+not in <code>S</code>. An undirected edge appears once, even with both ends in both sets. Only the edges
+out of <code>S</code> appear for a directed graph; as in NetworkX, those out of a node in both sets may end
+in either.</p>
 
 
     </div>
@@ -3300,12 +3361,13 @@ out of a node in both sets may end in either.</p>
 
         <p>The nodes outside a set that an edge from the set leads to.</p>
 <p>A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
-set. The result is one too. <code>mask</code>, such as <code>v.S</code>, says which nodes to look at; by default all.</p>
+set. The result is one too: only which nodes have an entry matters. <code>mask</code>, such as <code>v.S</code>, says
+which nodes to answer for; by default all.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/boundary.py#L38">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.boundary.node_boundary.html#networkx.algorithms.boundary.node_boundary"><code>nx.node_boundary</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/boundary.py#L39">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.boundary.node_boundary.html#networkx.algorithms.boundary.node_boundary"><code>nx.node_boundary</code></a></p>
 <h2 id="cuts">Cuts<a class="headerlink" href="#cuts" title="Permanent link">&para;</a></h2>
 
 
@@ -3329,7 +3391,7 @@ set. See <code>edge_expansion</code> on <code>s_size</code>.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L213">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.boundary_expansion.html#networkx.algorithms.cuts.boundary_expansion"><code>nx.boundary_expansion</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L222">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.boundary_expansion.html#networkx.algorithms.cuts.boundary_expansion"><code>nx.boundary_expansion</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3351,11 +3413,12 @@ set. See <code>edge_expansion</code> on <code>s_size</code>.</p>
 Vector, False means not in the set. <code>T</code> is by default every node not in <code>S</code>. With <code>weighted</code>,
 the cut and the volumes add weights instead of counting edges, and ValueError is raised if a
 weight is negative. Raises ZeroDivisionError if a volume is 0.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L147">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.conductance.html#networkx.algorithms.cuts.conductance"><code>nx.conductance</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L151">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.conductance.html#networkx.algorithms.cuts.conductance"><code>nx.conductance</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3376,6 +3439,7 @@ weight is negative. Raises ZeroDivisionError if a volume is 0.</p>
 set. Group <code>k</code> of a Vector <code>labels</code> is <code>(labels == k).new()</code>; <code>labels</code> itself is every node. T
 is by default every node not in S. Raises OverflowError if a sum of integer weights could reach
 2**63.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 
 
     </div>
@@ -3397,15 +3461,17 @@ is by default every node not in S. Raises OverflowError if a sum of integer weig
     <div class="doc doc-contents first">
 
         <p>The size of a cut relative to the number of nodes on its smaller side.</p>
-<p>That is the <code>cut_size</code> of <code>S</code> and <code>T</code> over the size of the smaller. A set is a Vector with an
-entry for each of its nodes; in a BOOL Vector, False means not in the set. <code>T</code> is by default
-every node not in <code>S</code>. <code>s_size</code> and <code>t_size</code> default to the sizes of the sets; a caller's set
-may name nodes the graph does not have or name one twice, and NetworkX counts those.</p>
+<p>That is the <code>cut_size</code> of <code>S</code> and <code>T</code>, with weights if <code>weighted</code>, over the size of the smaller.
+A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
+set. <code>T</code> is by default every node not in <code>S</code>. <code>s_size</code> and <code>t_size</code> default to the sizes of the
+sets; a caller's set may name nodes the graph does not have or name one twice, and NetworkX
+counts those.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L168">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.edge_expansion.html#networkx.algorithms.cuts.edge_expansion"><code>nx.edge_expansion</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L174">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.edge_expansion.html#networkx.algorithms.cuts.edge_expansion"><code>nx.edge_expansion</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3430,7 +3496,7 @@ the graph has no edges.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L188">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.mixing_expansion.html#networkx.algorithms.cuts.mixing_expansion"><code>nx.mixing_expansion</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L197">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.mixing_expansion.html#networkx.algorithms.cuts.mixing_expansion"><code>nx.mixing_expansion</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3453,7 +3519,7 @@ set. See <code>edge_expansion</code> on <code>s_size</code>.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L201">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.node_expansion.html#networkx.algorithms.cuts.node_expansion"><code>nx.node_expansion</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L210">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.node_expansion.html#networkx.algorithms.cuts.node_expansion"><code>nx.node_expansion</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3474,11 +3540,12 @@ set. See <code>edge_expansion</code> on <code>s_size</code>.</p>
 in a BOOL Vector, False means not in the set. <code>T</code> is by default every node not in <code>S</code>. With
 <code>weighted</code>, the cut and the volumes add weights instead of counting edges, and ValueError is
 raised if a weight is negative. Raises ZeroDivisionError if a volume is 0.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L129">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.normalized_cut_size.html#networkx.algorithms.cuts.normalized_cut_size"><code>nx.normalized_cut_size</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L131">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.normalized_cut_size.html#networkx.algorithms.cuts.normalized_cut_size"><code>nx.normalized_cut_size</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3502,7 +3569,7 @@ Raises OverflowError if a sum of integer weights could reach 2**63.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L65">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.volume.html#networkx.algorithms.cuts.volume"><code>nx.volume</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cuts.py#L67">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cuts.volume.html#networkx.algorithms.cuts.volume"><code>nx.volume</code></a></p>
 <h2 id="structural-holes">Structural holes<a class="headerlink" href="#structural-holes" title="Permanent link">&para;</a></h2>
 
 
@@ -3522,7 +3589,7 @@ Raises OverflowError if a sum of integer weights could reach 2**63.</p>
         <p>How much each node's ties are concentrated in a few nodes that are tied to each other.</p>
 <p>This is Burt's constraint. A weight is the strength of a tie, and ValueError is raised if one is
 negative. The direction of an edge does not matter. An entry is missing for a node with no ties
-to others.</p>
+to others. <code>mask</code>, such as <code>v.S</code>, says which nodes to answer for; by default all.</p>
 <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
 
 
@@ -3548,7 +3615,7 @@ to others.</p>
 <p>This is Burt's effective size: the number of neighbors if no two of them are tied, and 1 if they
 all are, without weights. A weight is the strength of a tie, and ValueError is raised if one is
 negative. The direction of an edge does not matter. An entry is missing for a node with no ties
-to others.</p>
+to others. <code>mask</code>, such as <code>v.S</code>, says which nodes to answer for; by default all.</p>
 <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
 
 
@@ -3594,7 +3661,8 @@ to others.</p>
     <div class="doc doc-contents first">
 
         <p>The edges of an undirected graph whose ends share no neighbor, as a boolean Matrix.</p>
-<p>A node with a self-loop is its own neighbor, so none of its edges is a local bridge.</p>
+<p>Each edge is there in both directions. A node with a self-loop is its own neighbor, so none of
+its edges is a local bridge.</p>
 
 
     </div>
@@ -3623,7 +3691,7 @@ there is one group. The arguments are as in <code>attribute_mixing</code>.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L201">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.attribute_assortativity_coefficient.html#networkx.algorithms.assortativity.attribute_assortativity_coefficient"><code>nx.attribute_assortativity_coefficient</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L203">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.attribute_assortativity_coefficient.html#networkx.algorithms.assortativity.attribute_assortativity_coefficient"><code>nx.attribute_assortativity_coefficient</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3649,7 +3717,7 @@ of a node with no group is not counted.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L182">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L184">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3672,6 +3740,7 @@ the node and which of its neighbors' is meant. The neighbors are the predecessor
 "in", and otherwise the successors. With <code>weighted</code>, a neighbor counts in proportion to the
 weight of the edge to it, which must not be negative, but <code>k</code> and its own degree are still
 numbers of edges.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 
 
     </div>
@@ -3696,7 +3765,7 @@ numbers of edges.</p>
 <p>In a directed graph, <code>source</code> says which neighbors ("in", "out" or "in+out") and <code>target</code> says
 which of their degrees. With <code>weighted</code>, a neighbor counts in proportion to the weight of the
 edge to it, which must not be negative; its own degree is still a number of edges. A missing
-entry is 0.</p>
+entry is 0. <code>mask</code>, such as <code>v.S</code>, says which nodes to answer for; by default all.</p>
 
 
     </div>
@@ -3724,7 +3793,7 @@ start, or all end, at nodes of one degree. The arguments are as in <code>degree_
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L171">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.degree_assortativity_coefficient.html#networkx.algorithms.assortativity.degree_assortativity_coefficient"><code>nx.degree_assortativity_coefficient</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L173">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.degree_assortativity_coefficient.html#networkx.algorithms.assortativity.degree_assortativity_coefficient"><code>nx.degree_assortativity_coefficient</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3750,7 +3819,7 @@ between them.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L155">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L157">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3775,7 +3844,7 @@ them. An edge of a node with no value is not counted.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L214">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.numeric_assortativity_coefficient.html#networkx.algorithms.assortativity.numeric_assortativity_coefficient"><code>nx.numeric_assortativity_coefficient</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/assortativity.py#L216">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.assortativity.numeric_assortativity_coefficient.html#networkx.algorithms.assortativity.numeric_assortativity_coefficient"><code>nx.numeric_assortativity_coefficient</code></a></p>
 
 
 

@@ -479,6 +479,10 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
+        
+      
     
     
     
@@ -700,6 +704,60 @@ NetworkX for the examples:<br />
     
   
   Change and keep a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A graph in a service
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../own-algorithm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your own algorithm
 
     
   </span>
@@ -1643,6 +1701,34 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         rewire
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#small-worlds" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Small worlds
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Small worlds">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.smallworld.sigma" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        sigma
       </span>
     </span>
   </a>
@@ -2823,6 +2909,34 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#small-worlds" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Small worlds
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Small worlds">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.smallworld.sigma" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        sigma
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#isolates" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3812,9 +3926,9 @@ is directed. If only <code>G</code> is, an edge of <code>H</code> stands for one
     <div class="doc doc-contents first">
 
         <p>The <code>union</code> of two graphs, with an edge between each node of <code>G</code> and each node of <code>H</code>.</p>
-<p>That adds <code>len(G) * len(H)</code> edges, or twice that if directed, one in each direction. If a
-graph has weights, the new edges get 1. If the result cannot fit in memory, this raises
-MemoryError before it begins.</p>
+<p><code>rename</code> is as for <code>union</code>. That adds <code>len(G) * len(H)</code> edges, or twice that if directed, one in
+each direction. If a graph has weights, the new edges get 1. If the result cannot fit in memory,
+this raises MemoryError before it begins.</p>
 
 
     </div>
@@ -4452,7 +4566,7 @@ False. To merge many nodes, and add up the weights, use <code>contract</code>.</
 
 
 <a href="#graphblas_algorithms.algorithms.swap.rewire" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">rewire</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">rounds</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">rewire</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">rounds</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">connected</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -4489,6 +4603,19 @@ choice, as with a core that is tied to nearly every node, did it take 1000.
           </div>
         </li>
         <li class="doc-section-item field-body">
+            <b><code>connected</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>False</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Keep each component of <code>G</code> in one piece, and apart from the others. Every such graph is
+equally likely. This is for measures of paths, such as <code>average_shortest_path_length</code>. A
+round takes a few times as long, as it takes a search of the graph. If the graph has nearly
+all possible edges, few of them can swap, and more rounds are needed.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
             <b><code>seed</code></b>
               (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a> or Generator</code>, default:
                   <code>None</code>
@@ -4515,7 +4642,120 @@ choice, as with a core that is tied to nearly every node, did it take 1000.
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/swap.py#L11">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/swap.py#L13">Source</a></p>
+<h2 id="small-worlds">Small worlds<a class="headerlink" href="#small-worlds" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.smallworld.sigma" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">sigma</span>
+
+
+<a href="#graphblas_algorithms.algorithms.smallworld.sigma" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">sigma</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">rounds</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">samples</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How much a graph is a small world: well above 1 if it is one, and about 1 if it is random.</p>
+<p>In a small world the paths are about as short as in a random graph, but there are many more
+triangles, as among people. This is <code>(C / Cr) / (L / Lr)</code>, with <code>transitivity</code> for <code>C</code> and
+<code>average_shortest_path_length</code>, counting edges, for <code>L</code>. <code>Cr</code> and <code>Lr</code> are their means over
+<code>samples</code> random graphs from <code>rewire(G, rounds, connected=True)</code>.</p>
+<p>A graph with long paths can have a high value too: a ring of 1,000 nodes, each linked to the
+nearest four, has about 10, though its paths are 22 times as long as at random. So compare the
+paths as well, with those of <code>rewire(G, connected=True)</code>.</p>
+<p>The value grows with the number of nodes, so it does not compare graphs of different sizes. In a
+sparse graph it is rough, as a random one has only a few triangles, however large it is: with
+four neighbors for each of 1,000 nodes, it was from 80 to 159 for 30 seeds. More <code>samples</code> help.</p>
+<p>This is for small graphs, as it searches from every node of <code>G</code> and of each random graph.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code><span title="graphblas_algorithms.classes.Graph">Graph</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>A connected graph. Weights and self-loops are ignored.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>rounds</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>, default:
+                  <code>100</code>
+)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>samples</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>, default:
+                  <code>100</code>
+)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>seed</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a> or Generator</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>As for <code>numpy.random.default_rng</code>.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>
+          –
+          <div class="doc-md-description">
+            <p>It is inf if the random graphs have no triangle, and nan if <code>G</code> has none either.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code>NoPath</code>
+            –
+          <div class="doc-md-description">
+            <p>If the graph is not connected.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>A ring in which each knows the four nearest, and a few know somebody far away:</p>
+    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">person</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">500</span><span class="p">)</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">one</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">person</span><span class="p">,</span> <span class="n">person</span><span class="p">,</span> <span class="n">person</span><span class="p">[::</span><span class="mi">20</span><span class="p">]])</span>
+</span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">other</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">person</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">person</span> <span class="o">+</span> <span class="mi">2</span><span class="p">,</span> <span class="n">person</span><span class="p">[::</span><span class="mi">20</span><span class="p">]</span> <span class="o">*</span> <span class="mi">7</span> <span class="o">+</span> <span class="mi">100</span><span class="p">])</span> <span class="o">%</span> <span class="mi">500</span>
+</span><span id="__span-0-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">(</span><span class="n">one</span><span class="p">,</span> <span class="n">other</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">500</span><span class="p">)</span>
+</span><span id="__span-0-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">sigma</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">5</span>
+</span><span id="__span-0-8"><span class="go">True</span>
+</span></code></pre></div>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/smallworld.py#L11">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.smallworld.sigma.html#networkx.algorithms.smallworld.sigma"><code>nx.sigma</code></a></p>
 <h2 id="isolates">Isolates<a class="headerlink" href="#isolates" title="Permanent link">&para;</a></h2>
 
 
@@ -4785,6 +5025,7 @@ nodes. This walks from every node.</p>
 <p>It is high if the nodes with many edges are joined to each other. It is the plain sum, not
 divided by the greatest one that these degrees allow. A degree counts edges in and out if the
 graph is directed, and a self-loop twice.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 
 
     </div>
@@ -5298,7 +5539,8 @@ is a cycle of one node. If there are several cycles this is any of them, not the
               (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or <a class="autorefs autorefs-external" title="graphblas.Matrix" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Matrix">Matrix</a>)</code>)
           –
           <div class="doc-md-description">
-            <p>Weights are not read.</p>
+            <p>Weights are not read. A Matrix is read as directed, even if symmetric. For an undirected
+graph pass <code>Graph(A)</code>.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -5368,7 +5610,8 @@ is a cycle of one node. If there are several cycles this is any of them, not the
 
         <p>The share of the edges' total weight on edges that lie on no cycle, from 0 to 1.</p>
 <p>An edge lies on a cycle when its ends are in the same strongly connected component. Raises
-ZeroDivisionError if the weights sum to 0, and ValueError if one is negative.</p>
+EmptyGraphError if there are no edges, ZeroDivisionError if the weights sum to 0, and ValueError
+if one is negative.</p>
 <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
 
 
@@ -5487,7 +5730,7 @@ ZeroDivisionError if the weights sum to 0, and ValueError if one is negative.</p
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/recognition.py#L51">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.recognition.is_arborescence.html#networkx.algorithms.tree.recognition.is_arborescence"><code>nx.is_arborescence</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/recognition.py#L55">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.recognition.is_arborescence.html#networkx.algorithms.tree.recognition.is_arborescence"><code>nx.is_arborescence</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -5510,7 +5753,7 @@ graph has no nodes.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/recognition.py#L41">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.recognition.is_branching.html#networkx.algorithms.tree.recognition.is_branching"><code>nx.is_branching</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/recognition.py#L45">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.recognition.is_branching.html#networkx.algorithms.tree.recognition.is_branching"><code>nx.is_branching</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -5528,11 +5771,12 @@ graph has no nodes.</p>
 
         <p>Whether the graph has no cycle, so that each of its components is a tree.</p>
 <p>What counts as a cycle is as for <code>is_tree</code>. Raises PointlessConcept if the graph has no nodes.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/recognition.py#L26">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.recognition.is_forest.html#networkx.algorithms.tree.recognition.is_forest"><code>nx.is_forest</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/recognition.py#L28">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tree.recognition.is_forest.html#networkx.algorithms.tree.recognition.is_forest"><code>nx.is_forest</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -5551,6 +5795,7 @@ graph has no nodes.</p>
         <p>Whether the graph is connected and has no cycle.</p>
 <p>The direction of edges is ignored, but edges both ways between two nodes make a cycle. A
 self-loop is one too. Raises PointlessConcept if the graph has no nodes.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 
 
     </div>
@@ -5994,8 +6239,8 @@ same for all. This finds the ten nodes with the most similar roles to each:</p>
 ga.node_similarity(logs, "cosine", top_k=10)
 </code></pre></div>
 <p>That compares every two nodes. In a large graph, pass the rows of a few as <code>nodes</code>.</p>
-<p>A graph of millions of edges takes seconds, but a dense one is slow: 150 s for a complete graph
-of 2,000 nodes.</p>
+<p>A graph of millions of edges takes seconds, but a dense one is slow: a minute or two for a
+complete graph of 2,000 nodes.</p>
 <p>Columns 1 to 15 are the graphlet degrees of a node, in the order of the reference. This gives
 them as the orbits 0 to 14, in the order of ORCA and most of the literature:</p>
 <div class="language-text highlight"><pre><span></span><code>counts[:, [*range(1, 9), 12, 9, 10, 11, 13, 14, 15]].new()

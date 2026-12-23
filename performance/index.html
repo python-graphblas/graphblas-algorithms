@@ -481,6 +481,10 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
+        
+      
     
     
     
@@ -702,6 +706,60 @@ NetworkX for the examples:<br />
     
   
   Change and keep a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A graph in a service
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../own-algorithm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your own algorithm
 
     
   </span>
@@ -1641,8 +1699,8 @@ road map (a grid of 490,000 places). The weights are whole numbers from 1 to 100
 </tbody>
 </table>
 <p><strong>The conversion is not in these times.</strong> You can <a href="../make-a-graph/">make a <code>ga.Graph</code> without NetworkX</a>, as from a
-table. If you have an <code>nx.Graph</code>, the first call converts it. That takes 0.1 to 0.25 seconds for these two graphs, and the
-copy is kept for later calls. With the conversion, a first PageRank or Dijkstra takes about half as long as in
+table. If you have an <code>nx.Graph</code>, the first call converts it. That takes 0.1 to 0.25 seconds for these two graphs, and
+the copy is kept for later calls. With the conversion, a first PageRank or Dijkstra takes about half as long as in
 NetworkX. Of the functions in the table, only <code>nx.connected_components</code> is then no faster.</p>
 <p><strong>These are large graphs.</strong> With a thousand edges, two of three functions are faster in NetworkX, counting the
 conversion. Those that search from every node, such as closeness, gain even there. With a hundred thousand edges, three
@@ -1672,23 +1730,13 @@ there. This package is for you if you want NetworkX's functions and names, or ha
 </span><span id="__span-1-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">gb</span><span class="o">.</span><span class="n">ss</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s2">"nthreads"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">4</span>
 </span><span id="__span-1-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">gb</span><span class="o">.</span><span class="n">ss</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s2">"nthreads"</span><span class="p">]</span> <span class="o">=</span> <span class="n">threads</span>
 </span></code></pre></div>
-<p>Threads may share a graph and call algorithms on it at the same time. A Matrix or Vector, whether your own or
-the result of a function in <code>ga</code>, is not safe that way until you have called its <code>wait()</code>, since SuiteSparse
-finishes some work when it is first read. Do not change a graph's Matrix while another thread uses the graph.
-Nor change a NetworkX graph while another thread converts it: that raises RuntimeError in most cases, not in all.
-<code>with nx.config(...)</code> changes the settings of every thread, so set them once at the start, or pass <code>backend=</code>.</p>
-<p>If you run several processes at once, limit each one. Otherwise they compete for the same cores.</p>
-<p>On macOS, conda-forge's OpenBLAS 0.3.31 to 0.3.33 gives wrong numbers, without an error, when several Python
-threads call <code>np.linalg.inv</code> or <code>np.linalg.solve</code> at once. What runs beside them can go wrong too, such as
-<code>ga.all_pairs_effective_resistance</code>. <code>conda list openblas</code> shows your version, and 0.3.34 is right. If you cannot
-upgrade, set <code>OMP_NUM_THREADS=1</code> before Python starts (<code>OPENBLAS_NUM_THREADS=1</code> does not help), then raise
-<code>gb.ss.config["nthreads"]</code> for GraphBLAS.</p>
+<p>Threads of Python may share a graph and call algorithms on it at the same time. <a href="../service/#threads">A graph in a
+service</a> says what else is safe, what it gains, and what to do with several processes.</p>
 <h2 id="the-jit">The JIT<a class="headerlink" href="#the-jit" title="Permanent link">&para;</a></h2>
 <p>SuiteSparse ships with fast kernels for common operations and data types. For the rest it can compile one with your C
 compiler, or run a generic kernel, which is slower. We timed twelve functions on the two graphs
-<a href="#what-will-i-gain">above</a>, and nine took as long without compiling, to within a few percent. Breadth-first search
-took up to 1.1 times as long, PageRank 1.7 and eigenvector centrality 1.8. SuiteSparse does not compile unless you
-ask:</p>
+<a href="#what-will-i-gain">above</a>, and ten took as long without compiling, to within a few percent. Breadth-first search
+took up to 1.1 times as long, and PageRank 1.2. SuiteSparse does not compile unless you ask:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gb</span>
 </span><span id="__span-2-2">
 </span><span id="__span-2-3"><span class="n">gb</span><span class="o">.</span><span class="n">ss</span><span class="o">.</span><span class="n">fix_jit_config</span><span class="p">()</span>

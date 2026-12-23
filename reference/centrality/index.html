@@ -481,6 +481,10 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
+        
+      
     
     
     
@@ -702,6 +706,60 @@ NetworkX for the examples:<br />
     
   
   Change and keep a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A graph in a service
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../own-algorithm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Your own algorithm
 
     
   </span>
@@ -2260,10 +2318,10 @@ errors of one answer are not independent, as they come from the same starting no
     <div class="doc doc-contents first">
 
         <p>Unnormalized betweenness over the ordered pairs of sources and targets.</p>
-<p>For each node <code>v</code>, the sum over sources <code>s</code> and targets <code>t</code> of the fraction of shortest <code>s</code>-<code>t</code>
-paths that pass through <code>v</code>, or with <code>endpoints</code> also start or end there. <code>sources</code> and
-<code>targets</code> are each a list of labels or a Vector, by default all nodes. A node listed twice
-counts twice.</p>
+<p>A Vector with, for each node <code>v</code>, the sum over sources <code>s</code> and targets <code>t</code> of the fraction of
+shortest <code>s</code>-<code>t</code> paths that pass through <code>v</code>, or with <code>endpoints</code> also start or end there. It is
+0.0 for a node on no such path. <code>sources</code> and <code>targets</code> are each a list of labels or a Vector,
+by default all nodes. A node listed twice counts twice.</p>
 <p><code>source_values</code>, a Vector, is how much each path counts by its source, such as the number of
 people who set out from there, or the state of a node in percolation centrality. A source
 without a value counts 0, and costs no search.</p>
@@ -2318,9 +2376,9 @@ once from either end:</p>
         <p>How near each node is to the others: 1 over the mean length of the paths that lead to it.</p>
 <p>The mean is over the nodes that reach it. With <code>wf_improved</code>, the value is multiplied by their
 share of all other nodes, or a node in a small piece of the graph would seem near to everyone
-(Wasserman and Faust). A node has no entry if nothing reaches it, or if the lengths do not add
-up to more than 0. <code>nodes</code>, a list of distinct labels or a Vector, says which nodes to score,
-by default all.</p>
+(Wasserman and Faust). The result is a float Vector, in which a node has no entry if nothing
+reaches it, or if the lengths do not add up to more than 0. <code>nodes</code>, a list of distinct labels
+or a Vector, says which nodes to score, by default all.</p>
 <p>This is for small graphs, or for few <code>nodes</code>, as it searches from each.
 <code>approximate_harmonic_centrality</code> scores every node of a large graph.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
@@ -2509,6 +2567,7 @@ magnitude that rounding would leave fewer than three digits.</p>
         <p>Each node's degree as a share of <code>n - 1</code>, the number of other nodes.</p>
 <p>A float Vector in which a missing entry is 0. A self-loop counts twice, and a directed graph's
 edges count at both ends, so a value can pass 1. In a graph of one node the value is 1.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 
 
     </div>
@@ -2536,6 +2595,7 @@ shortest path, has no entry or 0.0. An undirected graph's matrix is symmetric, e
 summing the paths that take the edge either way. <code>sources</code>, <code>targets</code>, <code>source_values</code> and
 <code>chunksize</code> are as for <code>betweenness_centrality</code>, and so is an estimate from a sample; the share
 of all pairs is the result divided by <code>n * (n - 1)</code>.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 <p>This is for small graphs, or for few <code>sources</code>, as it searches from each.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
 pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations. What
@@ -2720,6 +2780,7 @@ step changes little: give a smaller <code>tol</code> and more steps there.</p>
         <p>The mean, over the nodes but one, of how far each local value falls short of the greatest.</p>
 <p>The local values are those of <code>local_reaching_centrality</code>. Raises PointlessConcept if there are
 fewer than two nodes.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 <p>This is for small graphs, as it searches from every node.</p>
 
 
@@ -2835,8 +2896,8 @@ denominator, as NetworkX counts it.</p>
 
         <p>The sum of <code>1 / d(v, u)</code> over the sources <code>v</code>, for each node <code>u</code> of <code>nodes</code>.</p>
 <p><code>nodes</code> and <code>sources</code> are each a list of distinct labels or a Vector, by default all nodes. A
-length of 0 adds nothing. A node that no source reaches has no entry, and one that is not in
-<code>nodes</code> may have one.</p>
+length of 0 adds nothing. The result is a float Vector, in which a node that no source reaches
+has no entry, and one that is not in <code>nodes</code> may have one.</p>
 <p>This is for small graphs, or for few <code>nodes</code> or <code>sources</code>, as it searches from each.
 <code>approximate_harmonic_centrality</code> scores every node of a large graph.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
@@ -2867,7 +2928,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/degree_alg.py#L33">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.in_degree_centrality.html#networkx.algorithms.centrality.in_degree_centrality"><code>nx.in_degree_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/degree_alg.py#L35">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.in_degree_centrality.html#networkx.algorithms.centrality.in_degree_centrality"><code>nx.in_degree_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3019,9 +3080,10 @@ large there is no answer, and the message says about how small it must be. With 
     <div class="doc doc-contents first">
 
         <p>How much the Laplacian energy of an undirected graph drops when each node is removed.</p>
-<p>The energy is the sum of the squared eigenvalues of the Laplacian <code>D - A</code>, where <code>A</code> has the
-weights, or 1 for each edge of a graph without them. With <code>normalized</code>, each drop is a fraction
-of the energy, NaN where the energy is 0. Self-loops do not count.</p>
+<p>A float Vector with an entry for every node. The energy is the sum of the squared eigenvalues of
+the Laplacian <code>D - A</code>, where <code>A</code> has the weights, or 1 for each edge of a graph without them.
+With <code>normalized</code>, each drop is a fraction of the energy, NaN where the energy is 0. Self-loops
+do not count.</p>
 <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
 
 
@@ -3044,10 +3106,10 @@ of the energy, NaN where the energy is 0. Self-loops do not count.</p>
     <div class="doc doc-contents first">
 
         <p>The load that passes through each node when every node sends a unit to every other.</p>
-<p>A unit moves along shortest paths. Where several neighbors are one step nearer to its goal,
-it splits equally among them, where betweenness splits it by how many paths each is on.
-Edge values are not used. No unit is sent further than <code>cutoff</code> steps, None for no limit.
-<code>chunksize</code> is as for <code>betweenness_centrality</code>.</p>
+<p>A float Vector in which a missing entry is 0. A unit moves along shortest paths. Where several
+neighbors are one step nearer to its goal, it splits equally among them, where betweenness
+splits it by how many paths each is on. Edge values are not used. No unit is sent further than
+<code>cutoff</code> steps, None for no limit. <code>chunksize</code> is as for <code>betweenness_centrality</code>.</p>
 <p>This is for small graphs, as it searches from every node. With a <code>cutoff</code> of 2 it took minutes
 on a graph with 5 million edges.</p>
 
@@ -3074,11 +3136,12 @@ on a graph with 5 million edges.</p>
 <p>In an undirected graph, the sum of <code>1 / d</code> over the lengths <code>d</code> from <code>node</code> to the nodes it
 reaches, over the number of other nodes. The lengths count edges; weights are not used. Raises
 PointlessConcept if there are no other nodes.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/reaching.py#L32">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.local_reaching_centrality.html#networkx.algorithms.centrality.local_reaching_centrality"><code>nx.local_reaching_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/reaching.py#L34">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.local_reaching_centrality.html#networkx.algorithms.centrality.local_reaching_centrality"><code>nx.local_reaching_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3100,7 +3163,7 @@ PointlessConcept if there are no other nodes.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/degree_alg.py#L43">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.out_degree_centrality.html#networkx.algorithms.centrality.out_degree_centrality"><code>nx.out_degree_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/degree_alg.py#L45">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.out_degree_centrality.html#networkx.algorithms.centrality.out_degree_centrality"><code>nx.out_degree_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3302,9 +3365,10 @@ long: the time grows as <code>1 / (epsilon * (1 - alpha))</code>, even on a grap
           –
           <div class="doc-md-description">
             <p>A row for each seed and a column for each node. No entry is above its exact value, and a
-missing one is a node that was not reached. About 40 bytes for each entry are in
-use while it is computed, so pass many seeds in parts: on a social network of 69 million
-edges a seed had 70,000 entries, so a thousand need about 3 GB.</p>
+missing one is a node that was not reached. About 40 to 80 bytes for each entry are in use
+while it is computed, so pass many seeds in parts: on a social network of 69 million edges
+a seed had 70,000 entries, so a thousand need 3 to 6 GB. Where seeds reach most nodes, as
+in a table of who bought what, <code>personalized_pagerank</code> needs less.</p>
           </div>
         </li>
     </ul>
@@ -3330,7 +3394,7 @@ does, sum to at most <code>1 / (epsilon * (1 - alpha))</code>. That bounds the w
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L250">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L251">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3440,7 +3504,7 @@ in the same order. By default this is as for starting again.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L319">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.google_matrix.html#networkx.algorithms.link_analysis.pagerank_alg.google_matrix"><code>nx.google_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L321">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.google_matrix.html#networkx.algorithms.link_analysis.pagerank_alg.google_matrix"><code>nx.google_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3723,7 +3787,7 @@ every node alike.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L55">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.pagerank.html#networkx.algorithms.link_analysis.pagerank_alg.pagerank"><code>nx.pagerank</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L56">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.pagerank.html#networkx.algorithms.link_analysis.pagerank_alg.pagerank"><code>nx.pagerank</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3861,7 +3925,7 @@ this size are in use at once, 24 bytes for every seed and node, so pass many see
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L165">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L166">Source</a></p>
 <h2 id="vitality">Vitality<a class="headerlink" href="#vitality" title="Permanent link">&para;</a></h2>
 
 
@@ -3883,6 +3947,7 @@ this size are in use at once, 24 bytes for every seed and node, so pass many see
 with an entry for each. <code>wiener_index</code> is that of <code>G</code>, found if None. Removing a node that
 others need to reach each other gives <code>-inf</code>. If <code>G</code> itself is not connected the result is <code>inf</code>
 where removing the node connects it, and NaN elsewhere.</p>
+<p>A Matrix is read as directed, even if symmetric. For an undirected graph pass <code>Graph(A)</code>.</p>
 <p>Unequal weights are slow, tens of times slower than equal ones: they take a Wiener index for
 each node that can go without disconnecting the rest.</p>
 <p>This is for small graphs, even with few <code>nodes</code>, as it searches from every node.</p>
