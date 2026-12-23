@@ -11,6 +11,7 @@ from ._helpers import (
     as_undirected_graph,
     axb_options,
     check_argument,
+    check_size,
     rows_of_pairs,
     undirected_degrees,
 )
@@ -131,7 +132,7 @@ def _pair_distances(G, u, v):
         u, v = v, u
     sources, source_index = np.unique(u, return_inverse=True)
     start = 0
-    for _ids, D in distance_batches(G, G.list_to_keys(sources)):
+    for _ids, D in distance_batches(G, sources):
         stop = start + D.nrows
         selected = np.flatnonzero((source_index >= start) & (source_index < stop))
         rows = source_index[selected] - start
@@ -246,8 +247,7 @@ def edges_within(G, groups):
 def _check_within(G, within):
     """Raises unless `within`, `edges_within` of the communities of the nodes, is one for `G`."""
     check_argument(G, within, "within", Matrix)
-    if within.nrows != len(G):
-        raise ValueError(f"`within` has nrows {within.nrows}, but the graph has {len(G)} nodes")
+    check_size(G, within, "within", "nrows")
 
 
 @_of_pairs

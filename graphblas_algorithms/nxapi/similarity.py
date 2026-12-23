@@ -18,8 +18,12 @@ def simrank_similarity(
         raise NodeNotFound(f"Target node {target} not in G")
     try:
         # NetworkX raises when it takes the last step it may, even if that one converged.
-        S = algorithms.simrank_similarity(
-            G, importance_factor=importance_factor, tol=tolerance, max_iter=max_iterations - 1
+        S = algorithms.simrank_similarity.unchecked(
+            G,
+            weighted=True,
+            importance_factor=importance_factor,
+            tol=tolerance,
+            max_iter=max_iterations - 1,
         )
     except algorithms.exceptions.ConvergenceFailure as e:
         raise ExceededMaxIterations(

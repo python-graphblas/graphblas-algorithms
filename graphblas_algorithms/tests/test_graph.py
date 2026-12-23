@@ -207,7 +207,7 @@ def test_the_nodes_are_in_row_order(cls):
     assert list(G) == list(G.nodes) == list(G.to_networkx()) == ["ada", "bo", "cy"]
     assert G.list_to_keys([2, 0]) == ["cy", "ada"]
     assert G.list_to_keys(np.array([2, 0])) == ["cy", "ada"]
-    with pytest.raises(TypeError, match="np.flatnonzero"):
+    with pytest.raises(TypeError, match=r"np\.flatnonzero"):
         G.list_to_keys(np.array([True, False, True]))
     assert set(G.edges) == ({("ada", "bo"), ("bo", "ada")} if G.is_directed() else {("ada", "bo")})
     assert list(given) == ["cy", "ada", "bo"]  # the caller's own dict is as it was

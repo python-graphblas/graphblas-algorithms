@@ -6,8 +6,7 @@ from math import inf
 import numpy as np
 from scipy.sparse.csgraph import depth_first_order
 
-from .._helpers import as_graph
-from ..components._labels import scipy_graph
+from .._helpers import as_graph, scipy_graph
 from .breadth_first_search import _tree_graph
 
 __all__ = [

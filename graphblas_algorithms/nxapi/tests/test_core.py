@@ -1,5 +1,3 @@
-from collections.abc import Mapping
-
 import networkx as nx
 import numpy as np
 import pytest
@@ -17,8 +15,8 @@ def _outcome(func, *args, **kwargs):
         rv = func(*args, **kwargs)
     except Exception as exc:
         return type(exc)
-    if isinstance(rv, Mapping):
-        return dict(rv)
+    if isinstance(rv, dict):
+        return rv
     rv = Dispatcher.convert_to_nx(rv)
     # Each value with its type: 1 and 1.0 are equal.
     edges = [
@@ -155,7 +153,7 @@ def test_weights_do_not_change_core_numbers():
 
 @pytest.mark.parametrize("name", ["k_core", "k_shell", "k_crust", "k_corona"])
 @pytest.mark.parametrize("shape", ["nested cores", "power law", "directed, reciprocal edges"])
-@pytest.mark.parametrize("k", [None, 1, 2])
+@pytest.mark.parametrize("k", [None, 1, 1.5, 2])
 def test_precomputed_core_numbers_are_read(name, shape, k):
     if name == "k_corona" and k is None:
         k = 3
@@ -165,10 +163,19 @@ def test_precomputed_core_numbers_are_read(name, shape, k):
     expected = _outcome(func, G, k)
     assert _outcome(func, G, k, core_number=nx.core_number(G), backend="graphblas") == expected
     assert _outcome(func, H, k, core_number=nx.core_number(H)) == expected
-    # The caller's numbers are used as given, and a node without one is left out.
-    other = {node: 2 - i % 2 for i, node in enumerate(list(G)[1:])}
-    if name != "k_corona":  # where NetworkX looks up every neighbor
-        assert _outcome(func, H, k, core_number=other) == _outcome(func, G, k, core_number=other)
+    # The caller's numbers are used as given, and a node without one is left out. But in `k_corona`
+    # NetworkX looks up every neighbor.
+    nodes = list(G)[name != "k_corona" :]
+    other = {node: 1 + i % 4 / 2 for i, node in enumerate(nodes)}
+    assert _outcome(func, H, k, core_number=other) == _outcome(func, G, k, core_number=other)
+
+
+@pytest.mark.parametrize("number", ["1", None, 1j])
+def test_core_numbers_that_are_not_real(number):
+    G = nx.path_graph(2)
+    for backend in ["networkx", "graphblas"]:
+        with pytest.raises(TypeError):
+            nx.k_core(G, 1, {0: 1, 1: number}, backend=backend)
 
 
 def test_the_backend_graph_answers():

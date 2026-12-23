@@ -103,12 +103,16 @@ def _longest(kernel, G, weight, default_weight, **kwargs):
 def dag_longest_path(G, weight="weight", default_weight=1, topo_order=None):
     # `topo_order` saves NetworkX a sort, and the first of its nodes with a longest path wins.
     G = to_directed_graph(G, weight=weight)
-    return _longest(algorithms.dag_longest_path, G, weight, default_weight, ends=topo_order)
+    return _longest(
+        algorithms.dag_longest_path, G, weight, default_weight, ends=topo_order, weighted=True
+    )
 
 
 def dag_longest_path_length(G, weight="weight", default_weight=1):
     G = to_directed_graph(G, weight=weight)
-    lengths = _longest(algorithms.dag_longest_path_lengths, G, weight, default_weight)
+    lengths = _longest(
+        algorithms.dag_longest_path_lengths, G, weight, default_weight, weighted=True
+    )
     return lengths.reduce(monoid.max).get(0)
 
 

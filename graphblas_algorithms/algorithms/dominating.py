@@ -49,7 +49,7 @@ def is_dominating_set(G, S):
     G = as_graph(G)
     S = as_set(G, S)
     nbrs = any_pair[bool](S @ G._A).new(mask=~S.S)
-    return nbrs.size - S.nvals - nbrs.nvals == 0
+    return S.nvals + nbrs.nvals == len(G)
 
 
 def is_connected_dominating_set(G, S):

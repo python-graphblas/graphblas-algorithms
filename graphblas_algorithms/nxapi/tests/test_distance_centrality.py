@@ -25,7 +25,6 @@ NAMES = {
 
 def assert_matches(got, truth, rtol=1e-12):
     """The same keys, each value of NetworkX's type and close to its value."""
-    got, truth = dict(got), dict(truth)
     assert got.keys() == truth.keys()
     assert {k: type(v) for k, v in got.items()} == {k: type(v) for k, v in truth.items()}
     scale = max((abs(v) for v in truth.values()), default=1.0) or 1.0

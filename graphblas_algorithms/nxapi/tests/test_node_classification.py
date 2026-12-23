@@ -58,7 +58,7 @@ def test_errors(func):
         func(ga.DiGraph.from_coo([0], [1]))
     H = ga.Graph.from_coo([0], [1], [-1])
     nx.set_node_attributes(H, {0: "x"}, "label")
-    with pytest.raises(ValueError, match="Negative weights are not supported"):
+    with pytest.raises(ValueError, match="weights must not be negative"):
         func(H)
 
 

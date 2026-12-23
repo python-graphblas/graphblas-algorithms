@@ -29,7 +29,6 @@ def closeness_centrality(G, u=None, distance=None, wf_improved=True, *, sp=None)
         )
     if u is not None:
         return result.get(G._key_to_id[u], 0.0)
-    # A dict, which NetworkX's `incremental_closeness_centrality` edits as its `prev_cc`.
     return G.vector_to_dict(result, fill_value=0.0)
 
 

@@ -130,7 +130,7 @@ def test_weights_that_add_up_to_zero(func):
     A = G.matrix.to_dense(0)
     with np.errstate(all="ignore"):
         expected = _expected(func, A)
-    np.testing.assert_array_equal(func(G).to_dense(0), expected)
+    np.testing.assert_array_equal(func.unchecked(G).to_dense(0), expected)
 
 
 def test_the_default_r_is_of_the_whole_graph_and_counts_edges():
