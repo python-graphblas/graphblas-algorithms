@@ -91,6 +91,9 @@ def test_errors():
             nx.NetworkXError,
             "flow_func has to be callable.",
         )
+    for func in PAIR:  # NetworkX's functions for nodes raise a KeyError
+        for s, t in [(None, None), (None, 1)]:
+            assert outcome(func, H, s, t) == (nx.NetworkXError, "node None not in graph")
 
 
 def test_flow_func_and_cutoff():

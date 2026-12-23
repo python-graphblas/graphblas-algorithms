@@ -2,7 +2,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import can_run, networkx_errors
-from ..flow.maxflow import _check_flow_func
+from ..flow.maxflow import _check_flow_func, _check_two_nodes
 from ._utils import from_scratch, is_pair, up_to
 
 __all__ = [
@@ -38,7 +38,7 @@ def node_connectivity(G, s=None, t=None, flow_func=None):
 def local_edge_connectivity(G, s, t, flow_func=None, auxiliary=None, residual=None, cutoff=None):
     _check_flow_func(flow_func)
     G = to_graph(G)
-    is_pair(G, s, t)
+    _check_two_nodes(G, s, t)
     return up_to(cutoff, algorithms.edge_connectivity(G, s, t), flow_func)
 
 
@@ -46,5 +46,5 @@ def local_edge_connectivity(G, s, t, flow_func=None, auxiliary=None, residual=No
 def local_node_connectivity(G, s, t, flow_func=None, auxiliary=None, residual=None, cutoff=None):
     _check_flow_func(flow_func)
     G = to_graph(G)
-    is_pair(G, s, t)
+    _check_two_nodes(G, s, t)
     return up_to(cutoff, algorithms.node_connectivity(G, s, t), flow_func)
