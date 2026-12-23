@@ -423,3 +423,17 @@ def test_says_when_it_did_not_get_there(normalized):
     assert info.value.result.size == n
     with pytest.raises(ConvergenceFailure, match="raise max_iter"):
         ga.spectral_ordering(G, **kwargs)
+
+
+@pytest.mark.parametrize("normalized", [False, True])
+def test_says_when_more_iterations_do_not_help(monkeypatch, normalized):
+    monkeypatch.setattr(_spectral, "SMALL", 0)
+    monkeypatch.setattr(_spectral, "_AFFORDABLE", 0)
+    monkeypatch.setattr(_spectral._Laplacian, "fits", False)
+    monkeypatch.setattr(_spectral._Laplacian, "rounding", -1)  # so that it must meet `tol`
+    G = _graph(_with_hubs(0))
+    kwargs = {"normalized": normalized, "tol": 1e-300, "max_iter": 10**6, "seed": 0}
+    with pytest.raises(ConvergenceFailure, match="Take a larger `tol`") as info:
+        ga.algebraic_connectivity(G, **kwargs)
+    spectrum = ga.normalized_laplacian_spectrum if normalized else ga.laplacian_spectrum
+    assert info.value.result == pytest.approx(spectrum(G)[1])

@@ -4,9 +4,9 @@ import numpy as np
 from graphblas import Vector, binary, select
 
 from ..algorithms._helpers import as_graph, as_undirected_graph, check_real
-from ..algorithms._spectral import in_parts, not_in_time, smallest, usable_weights
+from ..algorithms._spectral import in_parts, smallest, usable_weights
 from ..algorithms.components._labels import component_labels
-from ..algorithms.exceptions import PointlessConcept
+from ..algorithms.exceptions import ConvergenceFailure, PointlessConcept
 
 __all__ = [
     "algebraic_connectivity",
@@ -29,11 +29,11 @@ def algebraic_connectivity(
     A, scale = _affinities(as_undirected_graph(G, weighted=weighted))
     if component_labels(A).any():
         return 0.0
-    value, _, done = _second(A, normalized, tol, max_iter, seed)
+    value, _, trouble = _second(A, normalized, tol, max_iter, seed)
     if not normalized:
         value *= scale
-    if not done:
-        raise not_in_time(max_iter, value)
+    if trouble:
+        raise ConvergenceFailure(max_iter, result=value, hint=trouble)
     return value
 
 
@@ -78,10 +78,12 @@ def fiedler_vector(G, *, weighted=True, normalized=False, tol=1e-4, max_iter=10_
         If the graph is not connected.
     ValueError
         If the eigenvalue is so far below the degrees, about 5e12 times, that rounding leaves less
-        than three digits of it. Then some edges are too weak beside the others.
+        than three digits of it. Then some edges are too weak beside the others. With 30,000 edges
+        at a node, 1e10 times is too much.
     ConvergenceFailure
-        If `max_iter` products do not give an answer that is known to be right, and the graph has
-        more than 2,000 nodes. Up to there, a dense matrix does. Its `result` is the vector so far.
+        If no answer is known to be right after `max_iter` products, or more would not help, and the
+        graph has more than 2,000 nodes. Up to there, a dense matrix does. Its `result` is the
+        vector so far, and its `hint` says what to do.
 
     Notes
     -----
@@ -96,10 +98,10 @@ def fiedler_vector(G, *, weighted=True, normalized=False, tol=1e-4, max_iter=10_
     A, _ = _affinities(G)
     if component_labels(A).any():
         raise in_parts(G)
-    _, x, done = _second(A, normalized, tol, max_iter, seed)
+    _, x, trouble = _second(A, normalized, tol, max_iter, seed)
     result = Vector.from_dense(x, name="fiedler_vector")
-    if not done:
-        raise not_in_time(max_iter, result)
+    if trouble:
+        raise ConvergenceFailure(max_iter, result=result, hint=trouble)
     return result
 
 
@@ -136,9 +138,9 @@ def spectral_ordering(G, *, weighted=True, normalized=False, tol=1e-4, max_iter=
     for start, stop in pairwise([*starts, len(order)]):
         if stop - start > 2:
             part = A[start:stop, start:stop].new()
-            _, x, done = _second(part, normalized, tol, max_iter, rng)
-            if not done:
-                raise not_in_time(max_iter, None)
+            _, x, trouble = _second(part, normalized, tol, max_iter, rng)
+            if trouble:
+                raise ConvergenceFailure(max_iter, hint=trouble)
             order[start:stop] = order[start:stop][np.argsort(x, kind="stable")]
     return G.list_to_keys(order)
 
@@ -149,9 +151,9 @@ def _affinities(G):
 
 
 def _second(A, normalized, tol, max_iter, seed):
-    """The second smallest eigenvalue, its vector, and whether that is known to be right."""
+    """The second smallest eigenvalue, its vector, and what to do if they may be wrong, or None."""
     if A.nrows < 2:
         raise PointlessConcept("It takes at least two nodes to cut a graph")
-    values, X, done = smallest(A, 1, tol, max_iter, seed, normalized=normalized)
+    values, X, trouble = smallest(A, 1, tol, max_iter, seed, normalized=normalized)
     x = X[:, 0] / np.linalg.norm(X[:, 0])
-    return float(values[0]), -x if x[0] > 0 else x, done
+    return float(values[0]), -x if x[0] > 0 else x, trouble

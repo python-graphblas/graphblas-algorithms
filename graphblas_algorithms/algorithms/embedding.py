@@ -13,8 +13,9 @@ from graphblas.semiring import (
 
 from ..classes import Graph
 from ._helpers import as_graph, as_undirected_graph, check_real, new_sparse
-from ._spectral import in_parts, not_in_time, smallest, usable_weights
+from ._spectral import in_parts, smallest, usable_weights
 from .components import is_connected
+from .exceptions import ConvergenceFailure
 from .link_analysis.pagerank_alg import nonzero_out_weight_sums
 
 __all__ = ["fast_random_projection", "spectral_embedding"]
@@ -188,10 +189,11 @@ def spectral_embedding(G, k, *, weighted=True, tol=1e-4, max_iter=10_000, seed=N
     ValueError
         If the first value is below about 2e-13, of which rounding leaves less than three digits.
         Then some edges are so weak beside the others that parts of the graph are all but separate.
+        With 30,000 edges at a node, the limit is about 1e-10.
     ConvergenceFailure
-        If `max_iter` products do not give an answer that is known to be right, and the graph has
-        more than 2,000 nodes. Up to there, a dense matrix does. Its `result` has the values and
-        the vectors so far, which can be far off.
+        If no answer is known to be right after `max_iter` products, or more would not help, and the
+        graph has more than 2,000 nodes. Up to there, a dense matrix does. Its `result` has the
+        values and the vectors so far, which can be far off, and its `hint` says what to do.
 
     Notes
     -----
@@ -236,12 +238,12 @@ def spectral_embedding(G, k, *, weighted=True, tol=1e-4, max_iter=10_000, seed=N
     A, _ = usable_weights(G._A)
     if not is_connected(Graph(A)):
         raise in_parts(G)
-    values, X, done = smallest(A, k, tol, max_iter, seed)
+    values, X, trouble = smallest(A, k, tol, max_iter, seed)
     degrees = A.reduce_rowwise(monoid.plus).new().to_dense()
     result = (
         Vector.from_dense(values, name="values"),
         Matrix.from_dense(X / np.sqrt(degrees / degrees.sum())[:, None], name="spectral_embedding"),
     )
-    if not done:
-        raise not_in_time(max_iter, result)
+    if trouble:
+        raise ConvergenceFailure(max_iter, result=result, hint=trouble)
     return result

@@ -20,7 +20,7 @@ from scipy.sparse.linalg import splu
 
 from ._helpers import new_sparse, not_connected
 from .components import is_connected
-from .exceptions import ConvergenceFailure, NoPath
+from .exceptions import NoPath
 
 # Up to this many nodes, all eigenvalues of the dense matrix take milliseconds.
 SMALL = 300
@@ -66,9 +66,10 @@ def in_parts(G):
 def smallest(A, k, tol, max_iter, seed, *, normalized=True):
     """The `k` smallest eigenvalues after the 0 of a connected graph's Laplacian, and their vectors.
 
-    Also returns whether they are right: each vector solves its equation to within `tol` times its
-    value, and there is no other below 0.9 times the last value. The vectors are the columns of an
-    array and have length 1. There are at most `max_iter` products with the matrix.
+    Also returns None if they are right: each vector solves its equation to within `tol` times its
+    value, and there is no other below 0.9 times the last value. If not, it returns what to do. The
+    vectors are the columns of an array and have length 1. There are at most `max_iter` products
+    with the matrix.
 
     `A` is from `usable_weights`. If not `normalized`, `k` must be 1 and `A` have no diagonal.
     """
@@ -88,28 +89,20 @@ def smallest(A, k, tol, max_iter, seed, *, normalized=True):
             return second_smallest(H, S, tol, search)
 
         result = by_products()
-        if not result[2] and H.fits:
+        if result[2] and H.fits:
             result = _by_solving(H, zero, k, tol, _Search(n, _MOST_SOLUTIONS, rng))
-            if not result[2] and n > _AFFORDABLE:
+            if result[2] and n > _AFFORDABLE:
                 # It cannot tell values apart that differ by too many orders of magnitude
                 search = _Search(n, max_iter - search.steps, rng)
                 result = by_products()
-        if result[2] or n > _AFFORDABLE:
+        if not result[2] or n > _AFFORDABLE:
             return result
     L = np.eye(n) - S.to_dense(0) if normalized else np.diag(d) - A.to_dense(0)
     # Making the eigenvalue 0 larger than all others takes it out of the way
     L += (3 if normalized else 3 * d.max()) * np.outer(zero, zero)
     values, X = np.linalg.eigh(L)
     H.check_size(values[0], dense=True)
-    return values[:k], X[:, :k], True
-
-
-def not_in_time(max_iter, result):
-    hint = (
-        "Long paths, or many parts with few edges between them, bring the values near 0, and then "
-        "it takes more: raise max_iter"
-    )
-    return ConvergenceFailure(max_iter, result=result, hint=hint)
+    return values[:k], X[:, :k], None
 
 
 def smoothest(H, S, zero, k, tol, search):
@@ -125,10 +118,10 @@ def smoothest(H, S, zero, k, tol, search):
         gap = 0.1 * values[k - 1]
         try:
             missed = search.look(S, X, values, errors, k - 1, gap, excess, 0, zero)
-        except _NotInTime:
-            return values[:k], X[:, :k], False
+        except _GaveUp as exc:
+            return values[:k], X[:, :k], str(exc)
         if missed is None:
-            return values[:k], X[:, :k], True
+            return values[:k], X[:, :k], None
         X = missed
 
 
@@ -166,10 +159,10 @@ def second_smallest(H, S, tol, search):
         x = (y / np.sqrt(d))[:, None]
         try:
             missed = search.look(_Products(T), X, values, errors, 1, gap, excess, values[0])
-        except _NotInTime:
-            return np.array([t]), x, False
+        except _GaveUp as exc:
+            return np.array([t]), x, str(exc)
         if missed is None:
-            return np.array([t]), x, True
+            return np.array([t]), x, None
         X = missed
 
 
@@ -200,13 +193,15 @@ def _by_solving(H, zero, k, tol, search):
         # Not above 0 if the last value is still so far off that the true one is below 0.9 times it
         gap = max(values[k - 1] - S.value(0.9 * r), 1e-9)
         excess = max(excess, (S.value(r) - S.value(0.9 * r)) / 2 / gap)
-        x = x[np.argsort(H.order)]
+        # By `S`, two that are nearly the same may come the other way round
+        order = np.argsort(found)
+        x, found = x[np.argsort(H.order)][:, order], found[order]
         try:
             missed = search.look(S, X, values, errors, k - 1, gap, excess, values[0])
-        except _NotInTime:
-            return found, x, False
+        except _GaveUp as exc:
+            return found, x, str(exc)
         if missed is None:
-            return found, x, True
+            return found, x, None
         X = missed
 
 
@@ -230,14 +225,11 @@ def _least_ratio(X, Y, d, ones):
     return t, y, np.linalg.norm(Y - t * y / d) / np.linalg.norm(y)
 
 
-def _rotate(X, HX, scale=1):
-    """The eigenvalues of `H` in the span of `X`, their vectors, and how far off those are.
-
-    That is the length of `H @ x - value * x`, after each row is multiplied by its `scale`.
-    """
+def _rotate(X, HX):
+    """The eigenvalues of `H` in the span of `X`, their vectors, and how far off those are."""
     values, turn = np.linalg.eigh(X.T @ HX)
     X = X @ turn
-    return values, X, np.linalg.norm((HX @ turn - X * values).T * scale, axis=1)
+    return values, X, np.linalg.norm(HX @ turn - X * values, axis=0)
 
 
 class _Products:
@@ -404,6 +396,8 @@ class _Laplacian:
 
         On average a node has at most `_densest` in edges that are counted there, and each edge is
         in two degrees. So this is below `1e-12 * greatest`, which the greatest degree may not be.
+        Without it the last pivot would be 0. With it, that is at least 5 times what rounding makes
+        of it, for the 70,000 edges at a hub that `fits` allows at most.
         """
         return 1e-12 * self.diagonal.mean()
 
@@ -414,8 +408,8 @@ class _Laplacian:
         return splu(H, permc_spec="NATURAL", diag_pivot_thresh=0, options=options).solve
 
 
-class _NotInTime(Exception):
-    """`max_iter` steps are not enough, or it takes less time in another way."""
+class _GaveUp(Exception):
+    """What to do where the search ends without an answer."""
 
 
 class _Search:
@@ -455,8 +449,11 @@ class _Search:
         if excess < self._best / 2:
             self._best = excess
             self._rounds = 0
-        elif self._rounds > 100:  # Rounding is in the way
-            raise _NotInTime
+        elif self._rounds > 100:
+            raise _GaveUp(
+                "The error no longer gets smaller, maybe because of rounding, and more iterations "
+                "do not help. Take a larger `tol`, or leave out the weakest edges"
+            )
         if excess > 1:
             return self._improve(S, X, values, last, gap, excess, lowest, zero)
 
@@ -519,7 +516,10 @@ class _Search:
     def _check_time(self, steps):
         too_many = self.steps + steps > self.max_iter
         if too_many or (steps > _FEW and self._can_solve() and steps > self.other_way.steps):
-            raise _NotInTime
+            raise _GaveUp(
+                "Long paths, or many parts with few edges between them, bring the values near 0, "
+                "and then it takes more: raise max_iter"
+            )
 
     def _chebyshev(self, S, X, top, degree, lowest, found):
         self.steps += degree

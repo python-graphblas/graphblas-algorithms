@@ -10,7 +10,7 @@ def iterate(request, monkeypatch):
 
     def solve(*args):
         result = by_solving(*args)
-        assert result[2], "else products would hide it"
+        assert result[2] is None, "else products would hide it"
         return result
 
     monkeypatch.setattr(_spectral, "SMALL", 0)
