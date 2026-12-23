@@ -109,6 +109,7 @@ def _resistances(bound):
 
 
 @can_run(_resistances)
+@networkx_errors()
 def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=True):
     G = to_undirected_graph(G, weight=weight)
     if len(G) == 0:

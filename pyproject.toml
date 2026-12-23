@@ -105,10 +105,7 @@ dirty_template = "{tag}+{ccount}.g{sha}.dirty"
 
 [tool.black]
 line-length = 100
-# No "py315" yet, as in python-graphblas: a black that does not know a listed version refuses
-# to run on this project, and conda-forge's black for Python 3.15 is still 26.1 (black 26.5, the
-# first to know py315, needs a pytokens with no 3.15 build there as of 2026-11).
-target-version = ["py311", "py312", "py313", "py314"]
+# black and ruff read the versions of Python from `requires-python`.
 
 [tool.isort]
 sections = ["FUTURE", "STDLIB", "THIRDPARTY", "FIRSTPARTY", "LOCALFOLDER"]
@@ -151,16 +148,12 @@ exclude_lines = ["pragma: no cover", "raise AssertionError", "raise NotImplement
 [tool.ruff]
 # https://docs.astral.sh/ruff/
 line-length = 100
-target-version = "py311"
 
 [tool.ruff.lint]
 unfixable = [
   "F841", # unused-variable (Note: can leave useless expression)
 ]
 select = ["ALL"]
-external = [
-  # noqa codes that ruff doesn't know about: https://docs.astral.sh/ruff/settings/#lint_external
-]
 ignore = [
   # Would be nice to fix these
   "D100", # Missing docstring in public module
@@ -169,27 +162,15 @@ ignore = [
   "D103", # Missing docstring in public function
   "D104", # Missing docstring in public package
   "D105", # Missing docstring in magic method
-  # "D107",  # Missing docstring in `__init__`
   "D401", # First line of docstring should be in imperative mood:
-  # "D417",  # Missing argument description in the docstring:
-  "PLE0605", # Invalid format for `__all__`, must be `tuple` or `list` (Note: broken in v0.0.237)
-
-  # Maybe consider
-  # "SIM300",  # Yoda conditions are discouraged, use ... instead (Note: we're not this picky)
-  # "SIM401",  # Use dict.get ... instead of if-else-block (Note: if-else better for coverage and sometimes clearer)
-  # "TRY004",  # Prefer `TypeError` exception for invalid type (Note: good advice, but not worth the nuisance)
-  # "B904",  # Use `raise from` to specify exception cause (Note: sometimes okay to raise original exception)
 
   # Intentionally ignored
   "COM812",  # Trailing comma missing
-  "D203",    # 1 blank line required before class docstring (Note: conflicts with D211, which is preferred)
   "D400",    # First line should end with a period (Note: prefer D415, which also allows "?" and "!")
-  "E721",    # Use `is` for type comparisons (Note: we compare dtypes, where `==` is the intended check)
   "F403",    # `from .classes import *` used; unable to detect undefined names (Note: used to match networkx)
   "N802",    # Function name ... should be lowercase
   "N803",    # Argument name ... should be lowercase (Maybe okay, except in tests)
   "N806",    # Variable ... in function should be lowercase
-  "N807",    # Function name should not start and end with `__`
   "N818",    # Exception name ... should be named with an Error suffix (Note: good advice)
   "PLC0415", # `import` should be at top-level (Note: deferred imports avoid import cycles)
   "PLR0911", # Too many return statements
@@ -198,20 +179,12 @@ ignore = [
   "PLR0917", # Too many positional arguments
   "PLR0915", # Too many statements
   "PLR2004", # Magic number used in comparison, consider replacing magic with a constant variable
-  "PLW1641", # Object does not implement `__hash__` (Note: our mapping and set classes are mutable)
   "PLW2901", # Outer for loop variable ... overwritten by inner assignment target (Note: good advice, but too strict)
   "RET502",  # Do not implicitly `return None` in function able to return non-`None` value
-  "RET503",  # Missing explicit `return` at the end of function able to return non-`None` value
   "RET504",  # Unnecessary variable assignment before `return` statement
-  "RUF012",  # Mutable class attributes should be annotated with `typing.ClassVar` (Note: no annotations yet)
   "RUF021",  # parenthesize-chained-operators (Note: its fix pushes lines past flake8's length limit)
   "RUF046",  # Value being cast is already the right type (Note: `int(round(x))` says what it means)
   "RUF059",  # Unpacked variable is never used (Note: we unpack shapes and index pairs and use one half)
-  "S110",    # `try`-`except`-`pass` detected, consider logging the exception (Note: good advice, but we don't log)
-  "S112",    # `try`-`except`-`continue` detected, consider logging the exception (Note: good advice, but we don't log)
-  "SIM102",  # Use a single `if` statement instead of nested `if` statements (Note: often necessary)
-  "SIM103",  # Return the condition directly (Note: the explicit branches read better here)
-  "SIM105",  # Use contextlib.suppress(...) instead of try-except-pass (Note: try-except-pass is much faster)
   "SIM108",  # Use ternary operator ... instead of if-else-block (Note: if-else better for coverage and sometimes clearer)
   "TRY003",  # Avoid specifying long messages outside the exception class (Note: why?)
 
@@ -222,18 +195,14 @@ ignore = [
   "ANN", # flake8-annotations (We don't use annotations yet)
   "BLE", # flake8-blind-except (Maybe consider)
   "FBT", # flake8-boolean-trap (Why?)
-  "DJ",  # flake8-django (We don't use django)
   "EM",  # flake8-errmsg (Perhaps nicer, but too much work)
-  "ICN", # flake8-import-conventions (Doesn't allow "_" prefix such as `_np`)
   "PYI", # flake8-pyi (We don't have stub files yet)
   "SLF", # flake8-self (We can use our own private variables, sheesh!)
   "TID", # flake8-tidy-imports (Rely on isort and our own judgement)
-  "TC",  # flake8-type-checking (Note: figure out type checking later)
   "ARG", # flake8-unused-arguments (Sometimes helpful, but too strict)
   "TD",  # flake8-todos (Maybe okay to add some of these)
   "FIX", # flake8-fixme (like flake8-todos)
   "ERA", # eradicate (We like code in comments!)
-  "PD",  # pandas-vet (Intended for scripts that use pandas, not libraries)
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -247,7 +216,6 @@ ignore = [
   "D100",
   "S311",
 ] # Allow assert, print, no docstring, and `random` for seeds
-"graphblas_algorithms/interface.py" = ["PIE794"] # Allow us to use `mod = nxapi.<module>` repeatedly
 "graphblas_algorithms/nxapi/exception.py" = ["F401"] # Allow unused imports (w/o defining `__all__`)
 # A002: `format` shadows the builtin, but it is the name NetworkX gives the argument.
 "graphblas_algorithms/nxapi/convert_matrix.py" = ["A002"]
@@ -261,13 +229,6 @@ ignore = [
   "T201",   # Allow print
   "FURB",   # refurb (Note: too opinionated for one-off scripts)
 ]
-
-[tool.ruff.lint.flake8-builtins]
-builtins-ignorelist = ["copyright"]
-
-[tool.ruff.lint.flake8-pytest-style]
-fixture-parentheses = false
-mark-parentheses = false
 
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"
