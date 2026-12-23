@@ -157,3 +157,24 @@ def test_modularity_takes_the_labels(cls, weighted):
 def test_modularity_of_one_community_is_zero():
     G = ga.Graph.from_networkx(nx.karate_club_graph())
     assert ga.modularity(G, Vector.from_dense(np.zeros(len(G), int))) == pytest.approx(0)
+
+
+@pytest.mark.parametrize("weights", [[np.inf], [1, np.inf], [1e308, 1.5e308]])
+@pytest.mark.parametrize("ties", TIES)
+def test_labels_settle_where_sums_are_infinite(weights, ties):
+    """Such sums are all equal, and with "random" the labels went on changing."""
+    rng = np.random.default_rng(0)
+    source, target = rng.integers(0, 200, (2, 2000))
+    G = ga.Graph.from_coo(source, target, rng.choice(weights, 2000), n=200, dup_op=binary.first)
+    some, more = (
+        ga.label_propagation(G, weighted=True, ties=ties, max_iter=max_iter, seed=0)
+        for max_iter in [100, 200]
+    )
+    assert some.isequal(more)
+
+
+def test_an_infinite_weight_counts_more_than_all_others():
+    G = ga.Graph.from_coo([0, 0, 0, 1, 1, 2], [1, 2, 3, 2, 3, 3], [np.inf, 9, 9, 9, 9, np.inf])
+    for seed in range(5):
+        labels = ga.label_propagation(G, weighted=True, seed=seed)
+        assert labels.to_dense().tolist() == [0, 0, 2, 2]

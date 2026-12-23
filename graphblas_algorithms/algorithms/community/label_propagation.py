@@ -28,8 +28,9 @@ def label_propagation(
         In a directed graph both ends of an edge are neighbors, twice if there is an edge each
         way.
     weighted : bool
-        Whether a neighbor counts as much as the weight of the edge to it, or 1. With negative
-        weights the labels might never settle, so ValueError is raised.
+        Whether a neighbor counts as much as the weight of the edge to it, or 1. An infinite weight
+        is more than all others together. With negative weights the labels might never settle, so
+        ValueError is raised.
     self_loops : bool
         Whether a node with a self-loop is a neighbor of its own. One that outweighs the node's
         other edges, as on the diagonal of a correlation matrix, leaves the node by itself.
@@ -107,6 +108,12 @@ def _votes(G, weighted, self_loops):
                 "the absolute values of the weights"
             )
         votes = select.valuegt(votes.dup(float), 0).new()  # nor NaN, or labels never settle
+        if votes.reduce_scalar().get(0) == np.inf:
+            # Infinite sums, also of weights too large to add up, are all equal, and to take any of
+            # them never settles either
+            finite = select.valuelt(votes, np.inf).new()
+            votes(~finite.S) << binary.second(votes, 2.0 * votes.nvals)
+            votes(finite.S) << finite / finite.reduce_scalar(monoid.max).get(1)
     if G.is_directed():
         votes = monoid.plus(votes | votes.T).new()
     return votes
