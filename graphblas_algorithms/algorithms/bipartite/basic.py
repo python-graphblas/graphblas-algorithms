@@ -12,7 +12,6 @@ from graphblas import Matrix, Vector, binary, unary
 
 from .._helpers import as_graph, as_set
 from ..components._labels import component_labels
-from ..cuts import _number_of_edges
 from ..exceptions import NotBipartite
 
 __all__ = ["color", "density", "is_bipartite", "is_bipartite_node_set"]
@@ -72,7 +71,7 @@ def is_bipartite_node_set(G, S):
 def density(G, size):
     """The number of edges over the most there could be when one side has `size` nodes."""
     G = as_graph(G)
-    m = _number_of_edges(G)
+    m = G.number_of_edges()
     if m == 0:
         return 0.0
     pairs = size * (len(G) - size)
