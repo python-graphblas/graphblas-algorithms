@@ -1,3 +1,8 @@
+---
+title: Graph algorithms from arrays, without NetworkX
+description: Make a graph from an edge list, arrays or an adjacency matrix, run an algorithm on it, and get the results by name. With examples in NumPy and pandas.
+---
+
 # Use it as a library
 
 You do not need NetworkX. Make a graph from arrays of edges or an adjacency matrix, call an
@@ -93,9 +98,8 @@ says which edges exist, so its graph has no weights either.
 
 The graph holds your matrix, not a copy, as `G.matrix`. Without weights it holds a matrix of ones
 instead. It also remembers what it learns about the matrix, such as degrees and triangular halves, so
-that the next algorithm need not find it again. If you change an entry of `G.matrix`, call
-`G.clear_cache()`. A `ga.Graph` holds each edge twice, so change both entries, as
-[to close a road](#routes).
+that the next algorithm need not find it again. To add or remove edges, [make a new graph](#changing-a-graph)
+of it.
 
 ## Results
 
@@ -297,15 +301,11 @@ a name that is not in the graph:
 no route
 ```
 
-**Close a road.** Delete its entry from the matrix, in both directions if it is a `ga.Graph`, and then clear
-what the graph remembers of the old one:
+**Close a road,** or [change the graph](#changing-a-graph) in other ways:
 
 ```pycon
->>> park, shop = roads.list_to_ids(["park", "shop"])
->>> del roads.matrix[park, shop]
->>> del roads.matrix[shop, park]
->>> roads.clear_cache()
->>> ga.shortest_path(roads, "home", "lake")
+>>> closed = roads.without_edges(["park"], ["shop"])
+>>> ga.shortest_path(closed, "home", "lake")
 ['home', 'shop', 'lake']
 ```
 
@@ -424,6 +424,38 @@ Which nodes are most like node 0, going by the neighbors they share? `top_k=2` k
 the values by less than `tol` times their sum, so `tol` means the same for a graph of any size. NetworkX
 multiplies `tol` by the number of nodes for all but `hits`, so on a large graph it stops sooner, with
 less accurate values. `tol=None` takes exactly `max_iter` steps.
+
+## Changing a graph
+
+Make a new graph of the old one. Names, their order and the data of nodes stay. In a graph of two million
+edges, adding or leaving out a few edges takes some milliseconds. Leaving out nodes takes longer, up to a
+quarter of a second with 300,000 names, as the other nodes get new rows:
+
+```pycon
+>>> friends = ga.Graph.from_edges(["ann", "bob"], ["bob", "cat"], [1.0, 2.0])
+>>> more = friends.with_edges(["cat", "ann"], ["dan", "bob"], [3.0, 5.0])
+>>> list(more), more.has_edge("cat", "dan"), more["ann"]["bob"]["weight"]
+(['ann', 'bob', 'cat', 'dan'], True, 5.0)
+>>> more.without_edges(["bob"], ["cat"]).number_of_edges()
+2
+>>> list(more.without_nodes(["bob"]))
+['ann', 'cat', 'dan']
+```
+
+A new name becomes a node after the others, and an edge that is there gets the new value. For nodes
+without edges, give `ga.compose(G, H)` a graph `H` of them, from `from_edges([], [], nodes=names)`.
+`compose` also adds all of one graph to another.
+
+The old graph stays as it was. So a program that answers questions while its graph changes can make the
+new one and then let its variable refer to that, as in `graph = graph.with_edges(...)`. Threads that still
+read the old graph carry on. The new graph has to find degrees and the like again, so its first answers take
+longer.
+
+You can also change the values of `G.matrix` itself, such as all weights at once. Then call
+`G.clear_cache()`, or you get answers about the old values. Do this only while nothing else uses the graph:
+not another thread, and not a generator such as `ga.all_simple_paths` that you have yet to finish, which would
+go on with wrong paths and no error. A `ga.Graph` holds each edge twice, so change both entries. Never
+resize the matrix: the graph would have no names for the new rows.
 
 ## Keeping a graph
 
