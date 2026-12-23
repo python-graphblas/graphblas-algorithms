@@ -8,15 +8,14 @@ from .graph import Graph, _from_networkx, _set_by_a_view
 def to_graph(G, weight=None, dtype=None, node_attrs=()):
     """`G` as the functions of `nxapi` read it: with its values only if `weight` names them.
 
-    `G` is a graph of this package or of NetworkX, or the Matrix of a directed graph.
+    `G` is a graph of this package or of NetworkX.
     """
     if not isinstance(G, Graph):
-        import networkx as nx
-
-        if isinstance(G, nx.Graph):
-            cls = DiGraph if G.is_directed() else Graph
-            return cls.from_networkx(G, weight=weight, dtype=dtype, node_attrs=node_attrs)
-        G = DiGraph(G)
+        if not hasattr(G, "is_directed"):  # NetworkX does not look at the graphs in a list
+            text = "Expected a graph; got {}. Pass a Matrix as ga.Graph or ga.DiGraph"
+            raise TypeError(text.format(type(G).__name__))
+        cls = DiGraph if G.is_directed() else Graph
+        return cls.from_networkx(G, weight=weight, dtype=dtype, node_attrs=node_attrs)
     G = _utils.drop_unrequested_values(G, weight)
     if (
         dtype is not None

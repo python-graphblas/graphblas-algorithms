@@ -47,13 +47,16 @@ def test_ancestors(graph):
         assert set(nx.ancestors(G, t, backend="graphblas")) == nx.ancestors(G, t)
 
 
-@pytest.mark.parametrize("cutoff", [0, 1, 3, None])
+@pytest.mark.parametrize("cutoff", [0, 1, 1.5, 3, None])
 @pytest.mark.parametrize("graph", sorted(GRAPHS))
-def test_lengths_to_a_target_with_cutoff(graph, cutoff):
+def test_lengths_with_cutoff(graph, cutoff):
     G = GRAPHS[graph]()
     for t in G:
-        got = nx.single_target_shortest_path_length(G, t, cutoff=cutoff, backend="graphblas")
-        assert dict(got) == dict(nx.single_target_shortest_path_length(G, t, cutoff=cutoff))
+        for func in [nx.single_target_shortest_path_length, nx.single_source_shortest_path_length]:
+            got = func(G, t, cutoff=cutoff, backend="graphblas")
+            assert dict(got) == dict(func(G, t, cutoff=cutoff))
+    got = nx.all_pairs_shortest_path_length(G, cutoff, backend="graphblas")
+    assert dict(got) == dict(nx.all_pairs_shortest_path_length(G, cutoff))
 
 
 def depths(G, source, edges):
