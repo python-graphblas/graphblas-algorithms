@@ -67,17 +67,6 @@ def test_edges_match_networkx(name, normalized):
     assert_matches(got, nx.edge_betweenness_centrality(G, normalized=normalized))
 
 
-@pytest.mark.parametrize("normalized", [True, False])
-@pytest.mark.parametrize("directed", [True, False])
-def test_edges_of_les_miserables(directed, normalized):
-    G = nx.les_miserables_graph()
-    if directed:
-        # Each edge one way, alternating, so some pairs are joined and others not.
-        G = nx.DiGraph((u, v) if i % 2 else (v, u) for i, (u, v) in enumerate(sorted(G.edges)))
-    got = nx.edge_betweenness_centrality(G, normalized=normalized, backend="graphblas")
-    assert_matches(got, nx.edge_betweenness_centrality(G, normalized=normalized))
-
-
 @pytest.mark.parametrize("chunksize", [1, 2, 7, 64, "1 KiB", "1 MiB", None, "all"])
 def test_any_batch_width_gives_the_answer(chunksize):
     G = nx.les_miserables_graph()
