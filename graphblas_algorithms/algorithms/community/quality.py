@@ -4,8 +4,7 @@ from graphblas import Vector, binary, dtypes, monoid, unary
 from graphblas.core.utils import output_type
 from graphblas.semiring import any_first, plus_pair, plus_second, plus_times
 
-from .._helpers import as_graph, as_undirected_graph, axb_options, float_type
-from .community_utils import as_memberships
+from .._helpers import as_graph, as_memberships, as_undirected_graph, axb_options, float_type
 
 __all__ = [
     "inter_community_edges",
