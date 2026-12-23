@@ -100,31 +100,33 @@ ValueError: The matrix of an undirected graph must be symmetric, but ...
 
 These are gone or have another name:
 
-| In 2023.10.0                                                                                                   | Now                                                                      |
-| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `ga.clustering_directed`, `average_clustering_directed`, `single_clustering_directed`, `transitivity_directed` | The names without `_directed`, which take both kinds of graph            |
-| `ga.MultiGraph`, `ga.MultiDiGraph`                                                                             | Gone. They kept one edge between two nodes, so they were not multigraphs |
-| `nbunch`, `nbunch1`, `nbunch2` and `partition`, given by name                                                  | `S` and `T`                                                              |
-| `n=` in `ga.ego_graph`, `ga.is_isolate` and `ga.node_connected_component`                                      | `node=`                                                                  |
-| `is_weighted=`, in any function                                                                                | `weighted=`                                                              |
-| `nodelist=` in the functions that make a matrix, such as `ga.laplacian_matrix`                                 | `nodes=`                                                                 |
-| `node_ids=` in `ga.square_clustering`                                                                          | `nodes=`                                                                 |
-| `ga.bethe_hessian_matrix(G, r)`, `ga.google_matrix(G, alpha)`                                                  | `r=` and `alpha=`, by name. The second argument is `nodes`               |
-| A list of Vectors in `ga.inter_community_edges` and `ga.intra_community_edges`                                 | A Matrix with a row for each node and a column for each community        |
-| `name=` in any function, `row_degrees=` in `ga.pagerank`, `with_authority=` in `ga.hits`                       | Gone. To name a result, set its `name`                                   |
-| `copy=` in `ga.reverse`                                                                                        | Gone. The result is always a new graph                                   |
-| Options given by position, such as `ga.volume(G, S, True)` or `ga.hits(G, 50)`                                 | By name: `weighted=True`, `max_iter=50`                                  |
-| `ga.single_source_bellman_ford_path_length(G, a)`                                                              | `ga.distance_from(G, [a])`                                               |
-| `ga.single_source_shortest_path_length(G, a)`                                                                  | `ga.distance_from(G, [a], weighted=False)`                               |
-| `ga.single_target_shortest_path_length(G, a)`                                                                  | `ga.distance_to(G, [a], weighted=False)`                                 |
-| `ga.bellman_ford_path_lengths(G)`, `ga.floyd_warshall(G, is_weighted=True)`                                    | `ga.shortest_path_lengths(G)`                                            |
-| `ga.all_pairs_shortest_path_length(G)`, `ga.floyd_warshall(G)`                                                 | `ga.shortest_path_lengths(G, weighted=False)`                            |
-| `expand_output=` in `ga.bellman_ford_path_lengths` and `ga.all_pairs_shortest_path_length`                     | Gone. Row `i` is for `sources[i]`                                        |
-| `ga.bellman_ford_path_length`, `ga.bellman_ford_path`                                                          | `ga.shortest_path_length`, `ga.shortest_path`. No path raises `NoPath`   |
-| `is_weighted=` in `ga.floyd_warshall_predecessor_and_distance`                                                 | `weighted=`, which is `True` unless you say otherwise                    |
-| `compute_predecessors=` and `permutation=` in `ga.floyd_warshall_predecessor_and_distance`                     | Gone. `ga.shortest_path_lengths` gives only the distances                |
-| `G.matrix_to_dicts`, `G.matrix_to_vectornodemap`                                                               | `G.matrix_to_nodenodemap`                                                |
-| `ga.PointlessConcept`                                                                                          | `PointlessConcept` in `graphblas_algorithms.algorithms.exceptions`       |
+| In 2023.10.0                                                                                                       | Now                                                                      |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `ga.clustering_directed`, `average_clustering_directed`, `single_clustering_directed`, `transitivity_directed`     | The names without `_directed`, which take both kinds of graph            |
+| `ga.MultiGraph`, `ga.MultiDiGraph`                                                                                 | Gone. They kept one edge between two nodes, so they were not multigraphs |
+| `nbunch`, `nbunch1`, `nbunch2` and `partition`, given by name                                                      | `S` and `T`                                                              |
+| `n=` in `ga.ego_graph`, `ga.is_isolate` and `ga.node_connected_component`, `idx=` in `ga.single_square_clustering` | `node=`                                                                  |
+| `undirected=True` in `ga.ego_graph`                                                                                | `direction="both"`                                                       |
+| `is_weighted=`, in any function                                                                                    | `weighted=`                                                              |
+| `nodelist=` in the functions that make a matrix, such as `ga.laplacian_matrix`                                     | `nodes=`                                                                 |
+| `node_ids=` in `ga.square_clustering`                                                                              | `nodes=`                                                                 |
+| `ga.bethe_hessian_matrix(G, r)`, `ga.google_matrix(G, alpha)`                                                      | `r=` and `alpha=`, by name. The second argument is `nodes`               |
+| A list of Vectors in `ga.inter_community_edges` and `ga.intra_community_edges`                                     | A Matrix with a row for each node and a column for each community        |
+| `name=` in any function, `row_degrees=` in `ga.pagerank`, `with_authority=` in `ga.hits`                           | Gone. To name a result, set its `name`                                   |
+| `copy=` in `ga.reverse`                                                                                            | Gone. The result is always a new graph                                   |
+| Options given by position, such as `ga.hits(G, 50)` or `ga.eigenvector_centrality(G, 50)`                          | By name: `max_iter=50`                                                   |
+| `ga.single_source_bellman_ford_path_length(G, a)`                                                                  | `ga.distance_from(G, [a])`                                               |
+| `ga.single_source_shortest_path_length(G, a)`                                                                      | `ga.distance_from(G, [a], weighted=False)`                               |
+| `ga.single_target_shortest_path_length(G, a)`                                                                      | `ga.distance_to(G, [a], weighted=False)`                                 |
+| `ga.bellman_ford_path_lengths(G)`, `ga.floyd_warshall(G, is_weighted=True)`                                        | `ga.shortest_path_lengths(G)`                                            |
+| `ga.all_pairs_shortest_path_length(G)`, `ga.floyd_warshall(G)`                                                     | `ga.shortest_path_lengths(G, weighted=False)`                            |
+| `nodes=` in `ga.bellman_ford_path_lengths` and `ga.all_pairs_shortest_path_length`                                 | `sources=` in `ga.shortest_path_lengths`                                 |
+| `expand_output=` in the same two                                                                                   | Gone. Row `i` is for `sources[i]`                                        |
+| `ga.bellman_ford_path_length`, `ga.bellman_ford_path`                                                              | `ga.shortest_path_length`, `ga.shortest_path`. No path raises `NoPath`   |
+| `is_weighted=` in `ga.floyd_warshall_predecessor_and_distance`                                                     | `weighted=`, which is `True` unless you say otherwise                    |
+| `compute_predecessors=` and `permutation=` in `ga.floyd_warshall_predecessor_and_distance`                         | Gone. `ga.shortest_path_lengths` gives only the distances                |
+| `G.matrix_to_dicts`, `G.matrix_to_vectornodemap`                                                                   | `G.matrix_to_nodenodemap`                                                |
+| `ga.PointlessConcept`                                                                                              | `PointlessConcept` in `graphblas_algorithms.algorithms.exceptions`       |
 
 These have the same name and do something else:
 
@@ -139,8 +141,11 @@ These have the same name and do something else:
 - `ga.bfs_layers` gives lists of nodes, not Vectors.
 - `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` take more steps on a large
   graph and are more accurate, because `tol` no longer grows with the number of nodes. They stop when a step
-  changes the values by less than `tol` times their sum.
+  changes the values by less than `tol` times their sum. `ga.hits` and `ga.eigenvector_centrality` may take 1,000
+  steps before they give up, not 100, and `tol` of `ga.hits` is 1e-6, not 1e-8.
 - Lengths of paths and Laplacian matrices are FP64 if the weights are FP32. They were FP32 too.
+- `ga.complement`, `ga.intersection` and `ga.difference` give graphs whose matrix holds the integer 1. It was FP64.
+- `G.to_networkx()` gives edges without a `"weight"` if the graph has no weights. It was `True` or 1.
 - `ga.k_truss` keeps the weights of the graph. The values were numbers of triangles.
 - A set of nodes given as a Vector of bools leaves out those that are `False`. They counted as in the set.
 - `G.matrix` holds the integer 1 for each edge if yours held bools. It was your own Matrix, so a change to that
@@ -179,7 +184,7 @@ If you have kept results, these may differ now:
   the predecessors of `floyd_warshall_predecessor_and_distance`;
 - **after `to_undirected()` of a `ga.DiGraph`:** results that read weights, if the two directions of an edge had
   different ones. The matrix of the new graph was not symmetric;
-- **on directed graphs:** `s_metric`, `square_clustering`, `volume` with weights, `edge_boundary` with one set,
+- **on directed graphs:** `ga.transitivity` and `ga.single_clustering`, which were 0; `s_metric`, `square_clustering`, `volume` with weights, `edge_boundary` with one set,
   and `mixing_expansion`, which was twice too large;
 - **with weights:** `conductance`, `normalized_cut_size`, `edge_expansion`, `mixing_expansion` and
   `tournament_matrix`, which ignored them, and `square_clustering`, which used them;
