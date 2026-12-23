@@ -19,7 +19,7 @@ without self-loops the two are one object.
 import functools
 
 import graphblas as gb
-from graphblas import Matrix, binary, dtypes, monoid, op, select
+from graphblas import Matrix, binary, monoid, op, select
 
 ALIASES = {
     "degrees+": "count_rowwise+",
@@ -31,7 +31,6 @@ ALIASES = {
 }
 # Finding an operator by name can take a millisecond, more than reducing a small graph with it.
 _operator = functools.cache(op.from_string)
-_NONNEGATIVE_DTYPES = {dtypes.BOOL, dtypes.UINT8, dtypes.UINT16, dtypes.UINT32, dtypes.UINT64}
 
 
 def compute_property(G, name):
@@ -126,8 +125,7 @@ def _iso_value(G):
 
 def _is_negative(G, least):
     """Whether the property `least`, a minimum, is below 0."""
-    dtype = G._A.dtype
-    if dtype in _NONNEGATIVE_DTYPES or dtype._is_udt:
+    if G._A.dtype.np_type.kind in "uV":  # unsigned, or a type that the user defined
         return False
     return G.get_property(least).get(0) < 0
 

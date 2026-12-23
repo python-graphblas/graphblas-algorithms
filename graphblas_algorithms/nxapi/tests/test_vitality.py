@@ -79,5 +79,11 @@ def test_fewer_than_two_nodes(n, wiener_index):
     assert str(ours.value) == str(theirs.value)
 
 
+@pytest.mark.parametrize("n", [0, 1, 3])
+def test_no_nodes_to_remove(n):
+    result = ga.closeness_vitality(ga.Graph.from_networkx(nx.path_graph(n)), [], wiener_index=3)
+    assert (result.size, result.nvals) == (n, 0)
+
+
 def test_a_cut_node_gets_minus_infinity():
     assert nx.closeness_vitality(nx.path_graph(3), node=1, backend="graphblas") == -math.inf
