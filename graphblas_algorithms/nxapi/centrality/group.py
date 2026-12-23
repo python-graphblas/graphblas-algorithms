@@ -2,6 +2,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 from graphblas_algorithms.utils import not_implemented_for
 
+from .._utils import few_given, should_run
 from ..exception import NetworkXError, NodeNotFound
 
 __all__ = [
@@ -28,12 +29,14 @@ def group_closeness_centrality(G, S, weight=None):
         raise ValueError("Contradictory paths found:", "negative weights?") from e
 
 
+@should_run(few_given("S"))
 def group_degree_centrality(G, S):
     G = to_graph(G)
     _check_members(G, S)
     return algorithms.group_degree_centrality(G, S)
 
 
+@should_run(few_given("S"))
 @not_implemented_for("undirected")
 def group_in_degree_centrality(G, S):
     G = to_directed_graph(G)
@@ -41,6 +44,7 @@ def group_in_degree_centrality(G, S):
     return algorithms.group_in_degree_centrality(G, S)
 
 
+@should_run(few_given("S"))
 @not_implemented_for("undirected")
 def group_out_degree_centrality(G, S):
     G = to_directed_graph(G)

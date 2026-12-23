@@ -1,5 +1,6 @@
 import functools
 import inspect
+from collections.abc import Sized
 from itertools import pairwise
 from math import ceil
 
@@ -167,6 +168,34 @@ def not_one_pair(bound):
     if bound.get("source") is not None and bound.get("target") is not None:
         return "NetworkX finds one path faster than the graph is converted"
     return None
+
+
+def few_given(name):
+    """The `should_run` rule of a function that reads only the edges of the nodes it is given.
+
+    `name` is the parameter for the nodes, or pairs of nodes. With 100 of them NetworkX took less
+    time than a conversion, even where they had the most edges.
+    """
+
+    def hook(bound):
+        given = bound.get(name)
+        if isinstance(given, Sized) and len(given) <= 100:
+            return "NetworkX reads only the edges of the few nodes it is given"
+        return None
+
+    return hook
+
+
+def few_steps(name):
+    """The `should_run` rule of a search that ends after as many steps as `name` says."""
+
+    def hook(bound):
+        steps = bound.get(name)
+        if steps is not None and steps <= 2:
+            return "NetworkX finds what is so near faster than the graph is converted"
+        return None
+
+    return hook
 
 
 def often_stops_early(bound):
