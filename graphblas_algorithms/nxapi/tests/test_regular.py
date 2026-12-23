@@ -20,6 +20,7 @@ DIRECTED = {
     "isolated nodes, directed": lambda: nx.empty_graph(2, nx.DiGraph),
     "directed cycle": lambda: nx.DiGraph([(0, 1), (1, 2), (2, 0)]),
     "directed path": lambda: nx.DiGraph([(0, 1), (1, 2)]),
+    "regular without the directions": lambda: nx.DiGraph([(0, 1), (0, 2), (1, 2)]),
     "only the out-degrees differ": lambda: nx.DiGraph(UNEVEN),
     "only the in-degrees differ": lambda: nx.DiGraph(UNEVEN).reverse(),
     "directed cycle and a self-loop": lambda: nx.DiGraph([(0, 1), (1, 0), (0, 0)]),
