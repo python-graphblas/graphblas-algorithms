@@ -140,6 +140,7 @@ def test_cutoff(cutoff):
                 assert lengths == pytest.approx(want[node])
                 check(G, paths, want[node])
                 check(G, nx.single_source_dijkstra_path(H, node, cutoff), want[node])
+                check(G, nx.multi_source_dijkstra_path(H, [node], cutoff), want[node])
             assert dict(nx.all_pairs_dijkstra_path(H, cutoff)).keys() == want.keys()
             source, target = next(iter(G)), [*G][-1]
             if target in want[source]:
