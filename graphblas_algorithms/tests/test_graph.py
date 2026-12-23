@@ -6,7 +6,7 @@ import sys
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Matrix, Vector, binary
+from graphblas import Matrix, Vector, binary, monoid
 from graphblas.io import to_scipy_sparse
 
 from graphblas_algorithms import (
@@ -194,6 +194,23 @@ def test_an_edge_given_twice_needs_one_value_or_a_dup_op(cls, source, target):
     assert np.isnan(cls.from_coo(source, target, [nan, nan]).matrix[0, 1].new().value)
     # The two directions of an edge are one edge only where there are no directions.
     assert DiGraph.from_coo([0, 1], [1, 0], [2, 3]).matrix.nvals == 2
+
+
+@pytest.mark.parametrize("dtype", [bool, np.int8, np.uint8, np.int64, np.uint64])
+@pytest.mark.parametrize("plus", [binary.plus, monoid.plus])
+def test_small_types_add_up_too(dtype, plus):
+    """Three times True gave 1, and 300 in 8 bits gave 44."""
+    values = np.ones(301, dtype)
+    values[0] = 0
+    G = DiGraph.from_edges(["a"] * 301, ["b"] * 301, values, dup_op=plus)
+    assert G["a"]["b"]["weight"] == 300
+    G = DiGraph.from_edges(["a"] * 301, ["b"] * 301, dtype(1), dup_op=plus)
+    assert G["a"]["b"]["weight"] == 301
+    for op, want in [(binary.lor, 1), (binary.land, 0), (binary.first, 0), (binary.second, 1)]:
+        G = DiGraph.from_edges(["a"] * 301, ["b"] * 301, values, dup_op=op)
+        assert G["a"]["b"]["weight"] == want
+    if dtype is not bool:
+        assert G.matrix.dtype == dtype  # of the last one, `second`, which makes no new value
 
 
 def test_a_complex_value_given_twice():
