@@ -1,35 +1,28 @@
 import networkx as nx
 import pytest
 
-
-def _graph(edges=(), nodes=(), create_using=nx.Graph):
-    G = create_using(edges)
-    G.add_nodes_from(nodes)
-    return G
-
+from graphblas_algorithms.tests._graphs import plus_nodes
 
 UNEVEN = [(0, 1), (0, 2), (0, 3), (1, 0), (1, 2), (1, 3), (2, 0), (3, 1)]
 UNDIRECTED = {
-    "one node": lambda: _graph(nodes=[0]),
-    "isolated nodes": lambda: _graph(nodes=[0, 1, 2]),
-    "an edge and an isolated node": lambda: _graph([(0, 1)], [2]),
-    "triangle": lambda: _graph([(0, 1), (1, 2), (2, 0)]),
-    "path": lambda: _graph([(0, 1), (1, 2)]),
-    "a self-loop beside a triangle": lambda: _graph([(0, 0), (1, 2), (1, 3), (2, 3)]),
-    "two self-loops": lambda: _graph([(0, 0), (1, 1)]),
-    "a self-loop and an edge": lambda: _graph([(0, 0), (0, 1)]),
-    "a self-loop in a triangle": lambda: _graph([(0, 0), (0, 1), (1, 2), (2, 0)]),
+    "one node": lambda: nx.empty_graph(1),
+    "isolated nodes": lambda: nx.empty_graph(3),
+    "an edge and an isolated node": lambda: plus_nodes(nx.Graph([(0, 1)]), 2),
+    "triangle": lambda: nx.Graph([(0, 1), (1, 2), (2, 0)]),
+    "path": lambda: nx.Graph([(0, 1), (1, 2)]),
+    "a self-loop beside a triangle": lambda: nx.Graph([(0, 0), (1, 2), (1, 3), (2, 3)]),
+    "two self-loops": lambda: nx.Graph([(0, 0), (1, 1)]),
+    "a self-loop and an edge": lambda: nx.Graph([(0, 0), (0, 1)]),
+    "a self-loop in a triangle": lambda: nx.Graph([(0, 0), (0, 1), (1, 2), (2, 0)]),
 }
 DIRECTED = {
-    "one node, directed": lambda: _graph(nodes=[0], create_using=nx.DiGraph),
-    "isolated nodes, directed": lambda: _graph(nodes=[0, 1], create_using=nx.DiGraph),
-    "directed cycle": lambda: _graph([(0, 1), (1, 2), (2, 0)], create_using=nx.DiGraph),
-    "directed path": lambda: _graph([(0, 1), (1, 2)], create_using=nx.DiGraph),
-    "only the out-degrees differ": lambda: _graph(UNEVEN, create_using=nx.DiGraph),
-    "only the in-degrees differ": lambda: _graph(UNEVEN, create_using=nx.DiGraph).reverse(),
-    "directed cycle and a self-loop": lambda: _graph(
-        [(0, 1), (1, 0), (0, 0)], create_using=nx.DiGraph
-    ),
+    "one node, directed": lambda: nx.empty_graph(1, nx.DiGraph),
+    "isolated nodes, directed": lambda: nx.empty_graph(2, nx.DiGraph),
+    "directed cycle": lambda: nx.DiGraph([(0, 1), (1, 2), (2, 0)]),
+    "directed path": lambda: nx.DiGraph([(0, 1), (1, 2)]),
+    "only the out-degrees differ": lambda: nx.DiGraph(UNEVEN),
+    "only the in-degrees differ": lambda: nx.DiGraph(UNEVEN).reverse(),
+    "directed cycle and a self-loop": lambda: nx.DiGraph([(0, 1), (1, 0), (0, 0)]),
 }
 
 

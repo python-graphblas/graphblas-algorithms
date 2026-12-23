@@ -12,8 +12,7 @@ import pytest
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
-
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+from graphblas_algorithms.tests._graphs import native
 
 
 def random_graph(seed):
@@ -31,7 +30,7 @@ def random_graph(seed):
 def graphs(request):
     """A NetworkX graph and the same graph of this backend."""
     G = random_graph(request.param)
-    return G, (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G)
+    return G, native(G)
 
 
 CUTOFFS = [None, 0, 1, 1.5, 2, -1, float("nan"), float("inf")]
@@ -193,7 +192,7 @@ def test_edge_bfs(graphs, orientation):
 def test_edge_bfs_refuses_an_orientation_of_a_directed_graph_only():
     for cls in (nx.Graph, nx.DiGraph):
         G = cls([(0, 1)])
-        H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G)
+        H = native(G)
         outcomes = []
         for graph in (G, H):
             try:

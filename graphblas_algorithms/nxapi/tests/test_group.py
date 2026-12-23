@@ -5,8 +5,6 @@ import pytest
 
 from .test_betweenness import GRAPHS
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 NAMES = ["group_closeness_centrality", "group_degree_centrality"]
 DIRECTED_NAMES = ["group_in_degree_centrality", "group_out_degree_centrality"]
 

@@ -3,18 +3,12 @@
 import networkx as nx
 import pytest
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
-
-def plus_node(G, node):
-    G.add_node(node)
-    return G
-
+from graphblas_algorithms.tests._graphs import plus_nodes
 
 GRAPHS = {
     "in-star": lambda: nx.DiGraph([(1, 0), (2, 0), (3, 0)]),
     "out-star": lambda: nx.DiGraph([(0, 1), (0, 2), (0, 3)]),
-    "path and an isolated node": lambda: plus_node(nx.path_graph(4, create_using=nx.DiGraph), 9),
+    "path and an isolated node": lambda: plus_nodes(nx.path_graph(4, create_using=nx.DiGraph), 9),
     "diamond": lambda: nx.DiGraph([("a", "b"), ("a", "c"), ("b", "d"), ("c", "d")]),
     "in-tree": lambda: nx.balanced_tree(2, 3, create_using=nx.DiGraph).reverse(),
     "cycle with a tail in": lambda: nx.DiGraph([(0, 1), (1, 2), (2, 0), (5, 4), (4, 0)]),

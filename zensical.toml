@@ -32,6 +32,8 @@ nav = [
     { "Two kinds of things" = "two-kinds.md" },
     { "A table of correlations" = "correlations.md" },
     { "Change and keep a graph" = "change.md" },
+    { "A graph in a service" = "service.md" },
+    { "Your own algorithm" = "own-algorithm.md" },
   ] },
   { "Background" = [
     { "Differences from NetworkX" = "differences.md" },

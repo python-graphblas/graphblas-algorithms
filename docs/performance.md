@@ -27,8 +27,8 @@ road map (a grid of 490,000 places). The weights are whole numbers from 1 to 100
 | `nx.betweenness_centrality` with `k=16` | 4.2            | 0.077      | 11              | 0.54        |
 
 **The conversion is not in these times.** You can [make a `ga.Graph` without NetworkX](make-a-graph.md), as from a
-table. If you have an `nx.Graph`, the first call converts it. That takes 0.1 to 0.25 seconds for these two graphs, and the
-copy is kept for later calls. With the conversion, a first PageRank or Dijkstra takes about half as long as in
+table. If you have an `nx.Graph`, the first call converts it. That takes 0.1 to 0.25 seconds for these two graphs, and
+the copy is kept for later calls. With the conversion, a first PageRank or Dijkstra takes about half as long as in
 NetworkX. Of the functions in the table, only `nx.connected_components` is then no faster.
 
 **These are large graphs.** With a thousand edges, two of three functions are faster in NetworkX, counting the
@@ -70,19 +70,8 @@ SuiteSparse uses all the threads OpenMP gives it, and fewer for small work. To l
 >>> gb.ss.config["nthreads"] = threads
 ```
 
-Threads may share a graph and call algorithms on it at the same time. A Matrix or Vector, whether your own or
-the result of a function in `ga`, is not safe that way until you have called its `wait()`, since SuiteSparse
-finishes some work when it is first read. Do not change a graph's Matrix while another thread uses the graph.
-Nor change a NetworkX graph while another thread converts it: that raises RuntimeError in most cases, not in all.
-`with nx.config(...)` changes the settings of every thread, so set them once at the start, or pass `backend=`.
-
-If you run several processes at once, limit each one. Otherwise they compete for the same cores.
-
-On macOS, conda-forge's OpenBLAS 0.3.31 to 0.3.33 gives wrong numbers, without an error, when several Python
-threads call `np.linalg.inv` or `np.linalg.solve` at once. What runs beside them can go wrong too, such as
-`ga.all_pairs_effective_resistance`. `conda list openblas` shows your version, and 0.3.34 is right. If you cannot
-upgrade, set `OMP_NUM_THREADS=1` before Python starts (`OPENBLAS_NUM_THREADS=1` does not help), then raise
-`gb.ss.config["nthreads"]` for GraphBLAS.
+Threads of Python may share a graph and call algorithms on it at the same time. [A graph in a
+service](service.md#threads) says what else is safe, what it gains, and what to do with several processes.
 
 ## The JIT
 

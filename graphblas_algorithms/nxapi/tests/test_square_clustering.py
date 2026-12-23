@@ -5,12 +5,9 @@ from collections.abc import Mapping
 import networkx as nx
 import pytest
 
-from graphblas_algorithms import DiGraph, Graph, nxapi
+from graphblas_algorithms import Graph, nxapi
 from graphblas_algorithms.tests._approx import approx
-
-
-def native(G):
-    return (DiGraph if G.is_directed() else Graph).from_networkx(G)
+from graphblas_algorithms.tests._graphs import native
 
 
 def _plus_isolated(G, node):

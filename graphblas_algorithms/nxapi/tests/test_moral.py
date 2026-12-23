@@ -4,8 +4,6 @@ import pytest
 
 import graphblas_algorithms as ga
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 
 def random_graph(seed, *, directed):
     rng = np.random.default_rng(seed)

@@ -9,6 +9,7 @@ from graphblas import Matrix
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms import cycles
 from graphblas_algorithms.interface import Dispatcher
+from graphblas_algorithms.tests._graphs import native
 
 
 @pytest.mark.parametrize(
@@ -76,7 +77,7 @@ def test_find_cycle(seed, orientation):
         G.add_edge(3, 3)
     names = rng.permutation(8).tolist()
     G = nx.relabel_nodes(G, {i: f"n{name}" for i, name in enumerate(names)})
-    H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G)
+    H = native(G)
     for source in [None, "n0", ["n1", "n2", "n1"], ["n3", "missing"], []]:
         try:
             nx.find_cycle(G, source, orientation, backend="networkx")

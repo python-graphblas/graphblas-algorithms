@@ -3,8 +3,9 @@ import math
 import networkx as nx
 import pytest
 
-from graphblas_algorithms import DiGraph, Graph
+from graphblas_algorithms import Graph
 from graphblas_algorithms.interface import Dispatcher
+from graphblas_algorithms.tests._graphs import native
 
 FUNCTIONS = [nx.random_reference, nx.sigma]
 ONE_EDGE = nx.empty_graph(4)
@@ -71,7 +72,7 @@ def test_a_star_ends():
     ],
 )
 def test_the_same_errors(func, G):
-    ours = (DiGraph if G.is_directed() else Graph).from_networkx(G)
+    ours = native(G)
     errors = []
     for H, backend in [(G, "networkx"), (G, "graphblas"), (ours, "graphblas")]:
         with pytest.raises(nx.NetworkXException) as info:

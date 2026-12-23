@@ -3,7 +3,7 @@ from operator import index
 from graphblas import binary, select
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_undirected_graph
 
 from ._utils import can_run, draw_seed, no_node_data
 from .exception import NetworkXError

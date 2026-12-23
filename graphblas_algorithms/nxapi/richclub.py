@@ -3,7 +3,7 @@ from math import ceil
 import numpy as np
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_undirected_graph
 
 from ._utils import draw_seed
 from .exception import NetworkXError

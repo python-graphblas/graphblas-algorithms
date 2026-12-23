@@ -9,6 +9,7 @@ import scipy.sparse as sp
 from networkx.algorithms import bipartite
 
 import graphblas_algorithms as ga
+from graphblas_algorithms.tests._graphs import native
 
 pd = pytest.importorskip("pandas")
 
@@ -265,7 +266,7 @@ def test_biadjacency_matrix(cls, weight):
     G.add_weighted_edges_from(
         [("a", "d", 2.5), ("b", "a", 3), ("a", "c", 4), ("e", "a", 0), ("c", "c", 6), ("b", "f", 1)]
     )
-    H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G, weight="weight")
+    H = native(G, weight="weight")
     for rows, columns in [("ab", "fdec"), ("abc", "cab"), ("cxa", "dyac"), ("abcdef", "abcdef")]:
         rows, columns = list(rows), list(columns)
         expected = bipartite.biadjacency_matrix(G, rows, columns, weight=weight)
