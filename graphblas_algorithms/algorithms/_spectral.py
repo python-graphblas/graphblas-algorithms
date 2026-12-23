@@ -75,10 +75,12 @@ def smoothest(S, zero, k, tol, max_iter, rng):
                 X = _chebyshev(S, X, top, degree, zero)
                 steps += degree
         else:
-            # Take out the vectors found, and see whether anything below `least` is left. By
-            # interlacing, if not, no more eigenvalues than vectors taken out are below it. That
-            # holds for whatever vectors: how far they are off counts only in `least`. Taking out
-            # more than `k` leaves a wider gap from `least` to `top`, so fewer steps.
+            # Take out the vectors found, and see whether anything below `least` is left. If not,
+            # `I - S` differs by at most `error` from a matrix that has just the values found and
+            # others above `least`, and no eigenvalue differs by more than that (Weyl). Of the
+            # values found at most `k` are below `least`, so no others are below 0.9 times the
+            # last. Taking out more than `k` leaves a wider gap from `least` to `top`, so fewer
+            # steps.
             num = min(int((error <= small).sum()), len(values) - 1)
             least = 0.9 * values[k - 1] + error[num - 1]
             top = min(max(0.99 * values[num], 1.05 * least), 1.9)
