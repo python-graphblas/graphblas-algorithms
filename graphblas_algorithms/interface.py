@@ -301,8 +301,8 @@ class Dispatcher:
             for name in ["test_K5", "test_random_seed"]:
                 xfail[f"test_mis.py:{name}"] = "returns a set, as NetworkX 3.7 does"
         for item in items:
-            path, *names = item.nodeid.split("::")
-            test = f"{path.rpartition('/')[2]}:{'.'.join(names)}"
+            names = item.nodeid.split("::")[1:]  # whose path is empty if pytest gets one module
+            test = f"{item.path.name}:{'.'.join(names)}"
             # `test_foo[bar]` is marked by an entry naming it, or one naming `test_foo`.
             if reason := xfail.get(test) or xfail.get(test.partition("[")[0]):
                 item.add_marker(pytest.mark.xfail(reason=reason))
