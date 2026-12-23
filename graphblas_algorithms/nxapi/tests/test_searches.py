@@ -153,8 +153,8 @@ def test_astar_of_absent_nodes_and_functions():
 
 
 @pytest.mark.parametrize("name", ["all_simple_paths", "all_simple_edge_paths"])
-def test_short_paths_of_a_networkx_graph_are_left_to_networkx(name):
-    for cutoff, converts in [(None, True), (4, True), (3, False), (0, False)]:
+def test_which_simple_paths_of_a_networkx_graph_are_left_to_networkx(name):
+    for cutoff, converts in [(None, False), (4, True), (3, False), (0, False)]:
         G = nx.path_graph(3)
         with nx.config(backend_priority=["graphblas"]):
             list(getattr(nx, name)(G, 0, 2, cutoff))
