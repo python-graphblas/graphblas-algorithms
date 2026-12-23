@@ -223,6 +223,16 @@ edges with `weighted=False`, as in all of these functions:
 
 `ga.all_shortest_paths` gives every path that is as short.
 
+If you can estimate how far a node is from the end, as on a map, pass that as `heuristic`. The search then
+goes toward the end first (A*), which saves time in a large graph. The path is still a shortest one if no
+estimate is more than the real length:
+
+```pycon
+>>> at_least = {"home": 6, "park": 5, "shop": 5, "lake": 0, "isle": 0}
+>>> ga.shortest_path(roads, "home", "lake", heuristic=lambda place, end: at_least[place])
+['home', 'park', 'shop', 'lake']
+```
+
 **From one place to all.** Starts go in a list, also if there is only one. The result is indexed by row
 number, and `vector_to_nodemap` gives it names. A place without a value cannot be reached:
 
@@ -234,8 +244,18 @@ number, and `vector_to_nodemap` gives it names. A place without a value cannot b
 False
 ```
 
-`ga.distance_to(roads, ["home"])` is the way back, which differs in a `ga.DiGraph`. For several starts, each
-with a row of its own, use `ga.shortest_path_lengths(roads, ["home", "lake"])`.
+`ga.distance_to(roads, ["home"])` is the way back, which differs in a `ga.DiGraph`.
+
+**From several places to several others.** There is a row for each start and a column for each end, in the
+order you give them, so the result is small in a graph of any size. Leave out the second list to get a column
+for every place:
+
+```pycon
+>>> lengths = ga.shortest_path_lengths(roads, ["home", "lake"], ["shop", "park", "isle"])
+>>> lengths.to_dense(fill_value=-1)
+array([[ 3,  1, -1],
+       [ 5,  7, -1]])
+```
 
 **From the nearest of several places,** such as depots:
 
@@ -268,16 +288,6 @@ what the graph remembers of the old one:
 >>> roads.clear_cache()
 >>> ga.shortest_path(roads, "home", "lake")
 ['home', 'shop', 'lake']
-```
-
-If you can estimate how far a node is from the end, as on a map, pass that as `heuristic`. The search then
-goes toward the end first (A*), which saves time in a large graph. The path is still a shortest one if no
-estimate is more than the real length:
-
-```pycon
->>> at_least = {"ann": 5, "bob": 0, "cat": 8, "dan": 9}
->>> ga.shortest_path(G, "dan", "bob", heuristic=lambda node, end: at_least[node])
-['dan', 'cat', 'ann', 'bob']
 ```
 
 ## Only in the library
