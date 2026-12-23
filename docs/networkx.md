@@ -105,8 +105,8 @@ From a table of a million rows with names to a table of PageRank and triangles t
 more than 7 with an `nx.Graph` in between.
 
 `nx.from_pandas_adjacency`, `nx.from_numpy_array`, `nx.from_scipy_sparse_array` and
-`nx.bipartite.from_biadjacency_matrix` can do this too. They return a graph, so `nx.config.backend_priority = ["graphblas"]` does not cover them: each call
-needs its `backend="graphblas"`.
+`nx.bipartite.from_biadjacency_matrix` can do this too. They return a graph, so
+`nx.config.backend_priority = ["graphblas"]` does not cover them: each call needs its `backend="graphblas"`.
 
 ### From arrays
 

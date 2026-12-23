@@ -43,3 +43,6 @@ def test_small_graphs_are_left_to_networkx():
         (nx.path_graph(200), True),
     ]:
         assert (Dispatcher.should_run("line_graph", (G,), {}) is True) == serve
+    for G, ours in [(nx.path_graph(4), Graph), (nx.path_graph(4, nx.DiGraph), DiGraph)]:
+        with nx.config.backend_priority(generators=["graphblas"]):
+            assert type(nx.line_graph(G, create_using=ours)) is ours

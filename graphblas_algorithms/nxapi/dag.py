@@ -4,7 +4,7 @@ import numpy as np
 from graphblas import binary, monoid, select, unary
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes._utils import PRESERVE
+from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 from graphblas_algorithms.utils import not_implemented_for
 

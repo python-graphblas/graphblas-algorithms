@@ -1,7 +1,7 @@
 from graphblas import dtypes, unary
 
 from ..algorithms._helpers import as_graph, check_real
-from ..classes._utils import check_fits
+from ..classes._values import check_fits
 
 __all__ = ["adjacency_matrix"]
 

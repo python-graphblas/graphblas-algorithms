@@ -1,5 +1,5 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes._utils import check_many
+from graphblas_algorithms.classes._labels import check_many
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .betweenness import _answer, _edge_dict, _rescale

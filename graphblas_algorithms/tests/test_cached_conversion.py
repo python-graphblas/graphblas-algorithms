@@ -18,7 +18,7 @@ import pytest
 from graphblas import Matrix, dtypes
 
 from graphblas_algorithms.classes import DiGraph, Graph
-from graphblas_algorithms.classes._utils import drop_unrequested_values
+from graphblas_algorithms.classes._values import drop_unrequested_values
 from graphblas_algorithms.interface import _READ_LESS, Dispatcher
 from graphblas_algorithms.nxapi.cluster import average_clustering as nxapi_average_clustering
 from graphblas_algorithms.nxapi.link_analysis import pagerank as nxapi_pagerank

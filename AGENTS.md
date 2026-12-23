@@ -45,7 +45,8 @@ What goes wrong with them:
   and in NetworkX's module path: `networkx/algorithms/regular.py` maps to `nxapi/regular.py`, and
   `networkx/classes/function.py` to `nxapi/classes/function.py`. A wrapper converts arguments,
   results and exceptions.
-- `graphblas_algorithms/classes/` holds `Graph` and `DiGraph`, and the properties they cache.
+- `graphblas_algorithms/classes/` holds `Graph` and `DiGraph`, and the properties they cache. Labels,
+  values, and making a graph of arrays, tables or a NetworkX graph have a file each.
 
 `import graphblas_algorithms` must not import `networkx`. Import it inside the function that needs it.
 
