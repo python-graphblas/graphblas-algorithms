@@ -1,3 +1,8 @@
+---
+title: Install with conda or pip
+description: How to install graphblas-algorithms with conda or pip, what it needs, and how to check that NetworkX finds it.
+---
+
 # Install
 
 === "conda"

@@ -198,6 +198,33 @@ def test_from_numpy_array_errors():
 
 
 @each_class
+def test_from_pandas_adjacency(create_using):
+    """Nodes go by the rows, and each needs a column, in any order."""
+    A = np.zeros((5, 5))
+    A[ROWS, COLS] = VALUES
+    df = pd.DataFrame(A, list("dacbe"), list("dacbe"))
+    for table in [df, df[list("abcde")], df.astype(np.int8), df.astype({"a": int}), df > 0]:
+        G = _same(nx.from_pandas_adjacency, table, create_using=create_using)
+        assert list(G) == list("dacbe")
+    _same(nx.from_pandas_adjacency, df.assign(more=1.0), create_using=create_using)
+    _same(nx.from_pandas_adjacency, pd.DataFrame(A), create_using=create_using)
+    back = nx.to_pandas_adjacency(G).loc[df.index, df.columns]
+    assert ((back > 0) >= (df > 0)).all(axis=None)
+    if "nonedge" in inspect.signature(nx.from_pandas_adjacency.orig_func).parameters:
+        gaps = df.where(df > 0)
+        _same(nx.from_pandas_adjacency, gaps, create_using=create_using, nonedge=np.nan)
+
+
+def test_from_pandas_adjacency_errors():
+    df = pd.DataFrame(np.ones((2, 2)), ["a", "b"], ["a", "c"])
+    for backend in ["networkx", "graphblas"]:
+        with pytest.raises(nx.NetworkXError, match=r"Columns must match Indices.*'b'.* not in"):
+            nx.from_pandas_adjacency(df, backend=backend)
+    text = pd.DataFrame([["x", "y"], ["y", "x"]])
+    _left_to_networkx(nx.from_pandas_adjacency, text, reason="must be of numbers")
+
+
+@each_class
 @pytest.mark.parametrize("names", [{}, {"row_order": "abcde", "column_order": range(10, 14)}])
 def test_from_biadjacency_matrix(names, create_using):
     A = sp.coo_array((VALUES, (ROWS, COLS)), (5, 4))
