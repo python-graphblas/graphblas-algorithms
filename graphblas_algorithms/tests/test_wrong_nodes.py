@@ -49,6 +49,19 @@ def test_a_node_that_is_not_there(cls, call):
             assert info.value.args == (node,)  # NetworkX's message is made of it
 
 
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda G: ga.google_matrix(G, 0.9),
+        lambda G: ga.bethe_hessian_matrix(G, 0.9),
+        lambda G: G.list_to_ids(0.9),
+    ],
+)
+def test_a_number_is_not_a_list_of_nodes(call):
+    with pytest.raises(TypeError, match=r"^Expected a list of nodes; got 0\.9$"):
+        call(ga.Graph.from_edges(["ada"], ["bo"]))
+
+
 @each_class
 def test_an_old_pickle_gets_the_error_too(cls):
     G = cls(Matrix(float, 2, 2), id_to_key=["ada", "bo"])

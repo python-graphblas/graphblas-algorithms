@@ -189,6 +189,12 @@ def test_number_of_spanning_trees_at_the_ends(G):
     assert converted == pytest.approx(expected, rel=1e-9)
 
 
+def test_number_of_spanning_trees_reads_weights_if_asked():
+    G = ga.Graph.from_coo([0, 1, 2], [1, 2, 0], [2.0, 3.0, 5.0])
+    assert ga.number_of_spanning_trees(G) == pytest.approx(3)
+    assert ga.number_of_spanning_trees(G, weighted=True) == pytest.approx(6 + 10 + 15)
+
+
 def test_number_of_spanning_trees_of_a_digraph_needs_a_root():
     with pytest.raises(ValueError, match="root"):
         ga.number_of_spanning_trees(ga.DiGraph.from_coo([0, 1], [1, 0]))
