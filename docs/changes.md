@@ -71,7 +71,7 @@ on, which [makes little difference](performance.md#the-jit) for most functions:
 | `inter_community_edges`, 100 groups      | 500,000 links between people (soc-Epinions1)    | 0.56      | 0.011  |
 | `square_clustering`                      | 200,000 nodes, about 400,000 edges              | 1.2       | 0.054  |
 
-Later calls on the same graph can be faster still, because it
+Later calls on the same graph are often a little faster, as it
 [remembers](performance.md#what-a-graph-remembers) what it has worked out. Triangles, and clustering of
 undirected graphs, take about as long as before.
 
