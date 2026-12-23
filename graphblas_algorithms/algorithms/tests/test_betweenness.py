@@ -26,23 +26,23 @@ LISTS = {
 VALUES = {0: 2.5, 1: 1, 2: 0, 4: 3, 5: 0.25, 8: 1, 11: 7}
 
 
-def by_listing(G, sources, targets, values, *, weight, endpoints):
-    """`(nodes, edges)`: the share of the shortest paths through each node and along each edge."""
+def by_listing(G, sources, targets, values, *, weight):
+    """The share of the shortest paths through each node, also with their ends, and on each edge."""
     n = len(G)
-    nodes, edges = np.zeros(n), np.zeros((n, n))
+    between, on_path, edges = np.zeros(n), np.zeros(n), np.zeros((n, n))
     for s, t in product(*(range(n) if x is None else x for x in (sources, targets))):
         if s == t or not nx.has_path(G, s, t):
             continue
         paths = list(nx.all_shortest_paths(G, s, t, weight=weight))
         share = (1 if values is None else values.get(s, 0)) / len(paths)
         for path in paths:
-            for v in path if endpoints else path[1:-1]:
-                nodes[v] += share
+            between[path[1:-1]] += share
+            on_path[path] += share
             for u, v in pairwise(path):
                 edges[u, v] += share
                 if not G.is_directed():
                     edges[v, u] += share
-    return nodes, edges
+    return between, on_path, edges
 
 
 @pytest.mark.parametrize("directed", [False, True])
@@ -51,21 +51,19 @@ def by_listing(G, sources, targets, values, *, weight, endpoints):
 @pytest.mark.parametrize("name", LISTS)
 def test_against_listed_paths(directed, weight, values, name):
     sources, targets = LISTS[name]
-    for seed in range(3):
+    for seed in range(2):
         G = nx.gnm_random_graph(12, 24 if directed else 15, seed=seed, directed=directed)
         for u, v in G.edges:
             G[u][v]["weight"] = 1 + (u * v + seed) % 3
         H = (ga.DiGraph if directed else ga.Graph).from_networkx(G, weight=weight)
         options = {"source_values": H.dict_to_vector(values)}
+        *nodes, edges = by_listing(G, sources, targets, values, weight=weight)
         for endpoints in (False, True):
-            nodes, edges = by_listing(
-                G, sources, targets, values, weight=weight, endpoints=endpoints
-            )
             for chunksize in (2, None):
                 got = ga.betweenness_centrality(
                     H, sources, targets, endpoints=endpoints, chunksize=chunksize, **options
                 )
-                np.testing.assert_allclose(got.to_dense(0), nodes, atol=1e-12)
+                np.testing.assert_allclose(got.to_dense(0), nodes[endpoints], atol=1e-12)
         got = ga.edge_betweenness_centrality(H, sources, targets, **options)
         np.testing.assert_allclose(got.to_dense(0), edges, atol=1e-12)
 

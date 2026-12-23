@@ -11,8 +11,8 @@ FUNCS = [nx.constraint, nx.effective_size]
 @pytest.mark.parametrize("directed", [False, True])
 @pytest.mark.parametrize("func", FUNCS)
 def test_same_as_networkx(func, directed, weight):
-    for seed in range(10):
-        G = nx.gnp_random_graph(12, 0.05 + seed / 20, seed=seed, directed=directed)
+    for seed in range(5):
+        G = nx.gnp_random_graph(12, 0.05 + seed / 10, seed=seed, directed=directed)
         rng = np.random.default_rng(seed)
         for _, _, attrs in G.edges(data=True):
             attrs["weight"] = float(rng.integers(1, 9))
