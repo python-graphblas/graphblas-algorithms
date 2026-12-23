@@ -164,7 +164,7 @@ where it says so:
 | `ga.shortest_path`                                         | 0.04                        | 0.2    |
 | The same with `weighted=False`                             | 0.05                        | 0.002  |
 | `ga.distance_from` one place, to all                       | 0.04                        | 0.1    |
-| `ga.shortest_path_lengths` from 20 places                  | 0.8                         | 1.6    |
+| `ga.distances` from 20 places                              | 0.8                         | 1.6    |
 | `ga.pagerank`, `ga.component_labels`                       | 0.03                        | 0.03   |
 | `ga.core_number`, `ga.clustering`                          | 0.07                        | 0.4    |
 | `ga.approximate_harmonic_centrality`                       | 6                           | 0.5    |
@@ -177,7 +177,7 @@ where it says so:
 
 - **From every node.** With 10,000 people and 100,000 links, `ga.closeness_centrality` and `ga.harmonic_centrality` took
   half a second, and `ga.betweenness_centrality` 6. A graph ten times as large takes about a hundred times as long.
-- **Ends of a path.** `targets` in `ga.shortest_path_lengths` saves memory. It saves time only where they are near the
+- **Ends of a path.** `targets` in `ga.distances` saves memory. It saves time only where they are near the
   starts.
 - **Flows.** `ga.maximum_flow` between two nodes of a graph with a million edges took 0.2 seconds if the edges are
   random, and 3 in a road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds.

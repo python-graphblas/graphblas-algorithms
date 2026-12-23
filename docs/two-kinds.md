@@ -146,7 +146,7 @@ dtype: float64
 A score of 0 is for a product that nothing connects to the buyer, so the last line leaves it out.
 
 The result has a row for each buyer that you ask for, with a number for every node, so ask for a thousand or so at
-a time. `ga.personalized_pagerank_push(G, some_buyers)` takes less time and memory, and finds most of the same
+a time. `ga.approximate_personalized_pagerank(G, some_buyers)` takes less time and memory, and finds most of the same
 products. A smaller `epsilon` finds more: with `epsilon=1e-7` it was still three times as fast, and found 99% of the
 ten best.
 

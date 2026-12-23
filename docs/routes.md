@@ -26,7 +26,7 @@ minutes each takes. If some of yours go one way, see [One-way roads](#one-way-ro
 | How far every place is from one                                     | `ga.distance_from(roads, ["home"])`                                        |
 | Everywhere within 10 minutes                                        | `ga.distance_from(roads, ["home"], cutoff=10)`                             |
 | The same for the way back, on roads that go one way                 | `ga.distance_to(roads, ["home"])`                                          |
-| A table of distances, from some places to others                    | `ga.shortest_path_lengths(roads, sources, targets)`                        |
+| A table of distances, from some places to others                    | `ga.distances(roads, sources, targets)`                                    |
 | Which of several places is the nearest, for every place             | `ga.nearest_source(roads, ["home", "lake"])`                               |
 | The longest of all shortest ways, in a graph of one piece           | `ga.diameter`, or `ga.approximate_diameter`                                |
 | [What hurts most if it is closed](#what-hurts-most-if-it-is-closed) | `ga.distance_from` on `roads.without_edges(...)`                           |

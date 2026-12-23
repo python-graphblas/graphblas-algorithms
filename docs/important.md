@@ -96,7 +96,9 @@ graph ten times as large. Estimate them:
 - `ga.approximate_harmonic_centrality(G).centrality` says who is close to all, from 256 searches. The order is about
   right where most nodes are a few steps apart, as among people, and less so on a road map.
 - `ga.betweenness_centrality(G, sources=some)`, with a random sample such as `some = random.sample(list(G), 100)`, is
-  right on average if you multiply it by `len(G) / 100`.
+  right on average if you multiply it by `len(G) / 100`. With `targets` too it is no estimate, but the exact answer to
+  who is on the way from these nodes to those. That takes a search for each source, or for each target if those are
+  fewer and the edges have no weights.
 
 The others are quick; [Performance](performance.md#what-a-call-costs) has times. But `ga.eigenvector_centrality` and
 `ga.hits` may find no answer where paths are long, as on a road map.
