@@ -97,7 +97,7 @@ def test_what_is_not_supported():
             assert nx.community.is_partition(G, list(func(G, weight="weight", seed=1)))
     with pytest.raises(NotImplementedError):
         nx.community.asyn_lpa_communities(D)
-    with pytest.raises(NotImplementedError):
+    with pytest.raises(TypeError, match="Expected an undirected graph"):
         ga.nxapi.community.asyn_lpa_communities(D)
     with pytest.raises(nx.NetworkXNotImplemented):
         nx.community.label_propagation_communities(D)

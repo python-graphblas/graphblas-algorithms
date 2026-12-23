@@ -118,6 +118,10 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   rows for both, so read the argument in no other way. A value per node is a Vector. Pass an argument
   that must be a set, such as `S`, through `as_set(G, S)` from `_helpers.py`, so that `False` in a BOOL
   Vector means not in the set.
+- `source` and `target` are labels, except where NetworkX has them as kinds of degree, as in
+  `average_neighbor_degree`. Pairs of nodes are `u` and `v`: `rows_of_pairs(G, u, v)` reads them, and the
+  answer is a number for two labels and an array for lists. Which edges of a directed graph to follow is
+  `direction`: "out", "in" or "both".
 - Values come back in row order, without labels: a Vector with a value per node, a Matrix with a value
   per edge or a row per question, a Python number, or a `NamedTuple` of these. A set of edges is a Matrix
   with those entries. Nodes in an order, as in a path or a ranking,
@@ -126,7 +130,7 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   `np.random.default_rng`. In a power iteration, `tol` bounds the change of a step as a share of
   the sum of the values (`step_change` in `_helpers.py`), and `max_iter` the steps.
 - List it in its module's `__all__`. If NetworkX lacks it, test it in `algorithms/tests/` against the
-  definition, written out in NumPy or Python, and add a row to the table in `docs/library.md`.
+  definition, written out in NumPy or Python, and add a row to the table in `docs/reference/index.md`.
 - `algorithms/tests/test_every_function.py` calls it by itself, with a Matrix, complex weights, and no
   edges or nodes. If a required parameter has a new name, add a value for it to `ARGUMENTS` there. If
   an optional one takes a Vector or a Matrix, add its name to `OPTIONAL`.
@@ -143,7 +147,9 @@ The API reference is built from the docstrings in `algorithms/`. Two or three li
 - Say what an argument is where its name does not: labels, or a Vector in row order. Use `Parameters`,
   `Returns` and `Raises` sections, in NumPy's style, once there are three or more to explain.
 - Then what may surprise: direction, weights, self-loops, an empty graph, exceptions, slow or large cases.
-- Names go in single backticks. Add an example only where the shape of the answer needs one.
+- Names go in single backticks.
+- An example is copied as it is. Give it its imports and data, with names for the nodes, and one or two calls.
+  Show results by name, and what a reader may get wrong. The tests run it.
 
 ## What a correct answer is
 
@@ -162,13 +168,13 @@ The API reference is built from the docstrings in `algorithms/`. Two or three li
 ## Backend graphs come first
 
 The user to design for already holds one of our graphs and passes it to NetworkX. Test that call
-too, with the class and the weight spelled out, because leaving out the weight raises no error:
+too:
 
 ```python
 import graphblas_algorithms as ga
 
 cls = ga.DiGraph if G.is_directed() else ga.Graph
-nx.pagerank(cls.from_networkx(G, weight="weight"))
+nx.pagerank(cls.from_networkx(G))
 ```
 
 - By default NetworkX does not convert such a graph back, so a call we decline raises

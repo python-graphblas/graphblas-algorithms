@@ -5,7 +5,7 @@ import numpy as np
 from graphblas import Matrix, binary, dtypes, monoid, select
 from graphblas.semiring import plus_pair
 
-from ._bfs import walk
+from ._bfs import check_direction, walk
 from ._helpers import as_graph, as_undirected_graph
 from .cluster import total_triangles
 from .components import _labels
@@ -98,8 +98,8 @@ def cycle_basis(G, root=None):
     ----------
     G : Graph
         Weights are not read.
-    root : node, optional
-        The label of the node where the spanning tree of its component starts.
+    root : label, optional
+        The node where the spanning tree of its component starts.
     """
     G = as_undirected_graph(G)
     A = G._A
@@ -185,8 +185,7 @@ def find_cycle(G, sources=None, *, direction="out"):
         Which edges of a directed graph lead on: those out of a node, those into it, or both. With
         "both", the edges both ways between two nodes are a cycle.
     """
-    if direction not in {"out", "in", "both"}:
-        raise ValueError(f'direction must be "out", "in" or "both"; got {direction!r}')
+    check_direction(direction)
     G = as_graph(G)
     ids = np.arange(len(G)) if sources is None else G.list_to_ids(sources).astype(np.int64)
     if not G.is_directed() or direction == "both":

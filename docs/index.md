@@ -88,10 +88,8 @@ library. You do not need to know either to use them.
 - [Install](install.md) with conda or pip.
 - [From a file to an answer](library.md#from-a-file-to-an-answer): PageRank on an edge list, start to
   finish.
-- [Two kinds of things in one table](two-kinds.md): buyers and products, what is alike, and what to
-  recommend.
-- [From a table of correlations to a network](correlations.md): which links to keep, what is central, and
-  modules.
+- [What do you want to know?](library.md#what-do-you-want-to-know) Who matters most, what belongs together, how to
+  get from here to there, what is alike, and more: a page for each question.
 - [Algorithms](algorithms.md): the NetworkX functions this package implements, about 300 of them.
 - [Differences from NetworkX](differences.md): worth reading before you rely on it.
 - [Contributing](contributing.md): you do not need to know GraphBLAS to start.

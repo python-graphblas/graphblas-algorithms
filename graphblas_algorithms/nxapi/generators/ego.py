@@ -3,6 +3,7 @@ from math import floor, isfinite
 from graphblas_algorithms import algorithms, generators
 from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
+from graphblas_algorithms.generators.ego import _subgraph_near
 
 from ..exception import NodeNotFound
 
@@ -23,12 +24,17 @@ def ego_graph(G, n, radius=1, center=True, undirected=False, distance=None):
         # Every edge counts as 1 in a sum, so 1.5 allows one; as a number of hops it allows two.
         radius = floor(radius) if isfinite(radius) else None
     try:
+        if weighted and undirected and G.is_directed():
+            # NetworkX searches `G.to_undirected()`, which keeps the weight of one direction. The
+            # library's function takes the lighter of the two.
+            distances = algorithms.distance_from(G.to_undirected(), [n], cutoff=radius)
+            return _subgraph_near(G, n, distances, center)
         return generators.ego_graph(
             G,
             n,
             radius=radius,
             center=center,
-            undirected=undirected,
+            direction="both" if undirected else "out",
             weighted=weighted,
         )
     except algorithms.exceptions.Unbounded as e:

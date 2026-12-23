@@ -93,7 +93,7 @@ class Dispatcher:
         import networkx as nx
 
         from .classes import DiGraph, Graph
-        from .classes._utils import PRESERVE
+        from .classes._utils import PRESERVE, convert_networkx
 
         if not _is_graph(graph):
             raise NotImplementedError(
@@ -136,8 +136,8 @@ class Dispatcher:
         # Ask the graph, not its class: `PlanarEmbedding` subclasses `DiGraph` but is undirected.
         cls = DiGraph if graph.is_directed() else Graph
         try:
-            return cls.from_networkx(
-                graph, weight=weight, node_attrs=bool(preserve_node_attrs) or node_attrs or ()
+            return convert_networkx(
+                cls, graph, weight, node_attrs=bool(preserve_node_attrs) or node_attrs or ()
             )
         except (TypeError, ValueError) as exc:
             # The values have no GraphBLAS type: strings, None, dates, ints beyond 64 bits.
@@ -228,52 +228,44 @@ class Dispatcher:
         except ImportError:  # pragma: no cover (import)
             return
 
-        def key(testpath):
-            filename, path = testpath.split(":")
-            *names, testname = path.split(".")
-            if names:
-                [classname] = names
-                return (testname, frozenset({classname, filename}))
-            return (testname, frozenset({filename}))
-
         xfail = {
-            key(
+            (
                 "test_correlation.py:TestDegreeMixingCorrelation."
                 "test_degree_pearson_assortativity_selfloop_only_graph"
             ): "returns nan, but without the warning that SciPy gives for a constant input",
-            key("test_cycles.py:TestCycles.test_cycle_basis"): (
+            "test_cycles.py:TestCycles.test_cycle_basis": (
                 "a basis, but of other cycles: some go round two of the test's three"
             ),
-            key(
+            (
                 "test_strongly_connected.py:"
                 "TestStronglyConnected.test_condensation_mapping_and_members"
             ): "numbers the components in the order NetworkX's own walk finds them",
-            key("test_dfs.py:TestDFS.test_dfs_labeled_edges"): (
+            "test_dfs.py:TestDFS.test_dfs_labeled_edges": (
                 "takes neighbors in node order, not in the order their edges were added"
             ),
-            key("test_gml.py:TestGraph.test_special_float_label"): (
+            "test_gml.py:TestGraph.test_special_float_label": (
                 "`relabel_nodes` keeps NaN weights, but this mode compares graphs with `==`"
             ),
-            key("test_dominating_set.py:TestMinWeightDominatingSet.test_min_edge_dominating_set"): (
+            "test_dominating_set.py:TestMinWeightDominatingSet.test_min_edge_dominating_set": (
                 "looks for only the first node of each edge in the matching, and with another "
                 "maximal matching it can be the second that is there"
             ),
-            key("test_dag.py:TestDAG.test_topological_sort6"): (
+            "test_dag.py:TestDAG.test_topological_sort6": (
                 "the sort is found at once, so a change to the graph while reading is not noticed"
             ),
-            key(
+            (
                 "test_betweenness_centrality_subset.py:"
                 "TestEdgeSubsetBetweennessCentrality.test_diamond_multi_path"
             ): (
                 "NetworkX divides the paths through a node that is not a target equally among its "
                 "incoming edges, not by the number of paths each carries"
             ),
-            key("test_richclub.py:test_rich_club_zero_division_error"): (
+            "test_richclub.py:test_rich_club_zero_division_error": (
                 "expects a seed whose one random graph has no edge between the two hubs, and that "
                 "seed makes another graph here"
             ),
             **{
-                key(f"test_contraction.py:{name}"): (
+                f"test_contraction.py:{name}": (
                     "an edge does not keep the data of another that it takes in"
                 )
                 for name in [
@@ -283,14 +275,14 @@ class Dispatcher:
                 ]
             },
             **{
-                key(f"test_structuralholes.py:test_constraint_isolated_node_with_selfloop{name}"): (
+                f"test_structuralholes.py:test_constraint_isolated_node_with_selfloop{name}": (
                     "a node with no edge but a self-loop is isolated, as NetworkX has it without "
                     "`nodes`"
                 )
                 for name in ["_using_nodes_kwarg", "_weighted_using_nodes_kwarg"]
             },
             **{
-                key(f"test_cycles.py:TestMinimumCycleBasis.{name}"): (
+                f"test_cycles.py:TestMinimumCycleBasis.{name}": (
                     "a basis found with this backend's `shortest_path` is as short, but the test "
                     "expects each cycle from one node on and in one direction"
                 )
@@ -303,18 +295,17 @@ class Dispatcher:
             },
         }
         if nx.__version__.startswith("3.6"):
-            xfail[key("test_distance_measures.py:TestDistance.test_eccentricity")] = (
+            xfail["test_distance_measures.py:TestDistance.test_eccentricity"] = (
                 "raises on the null graph, as NetworkX 3.7 does"
             )
             for name in ["test_K5", "test_random_seed"]:
-                xfail[key(f"test_mis.py:{name}")] = "returns a set, as NetworkX 3.7 does"
+                xfail[f"test_mis.py:{name}"] = "returns a set, as NetworkX 3.7 does"
         for item in items:
-            kset = set(item.keywords)
+            names = item.nodeid.split("::")[1:]  # whose path is empty if pytest gets one module
+            test = f"{item.path.name}:{'.'.join(names)}"
             # `test_foo[bar]` is marked by an entry naming it, or one naming `test_foo`.
-            names = {item.name, item.name.split("[")[0]}
-            for (test_name, keywords), reason in xfail.items():
-                if test_name in names and keywords.issubset(kset):
-                    item.add_marker(pytest.mark.xfail(reason=reason))
+            if reason := xfail.get(test) or xfail.get(test.partition("[")[0]):
+                item.add_marker(pytest.mark.xfail(reason=reason))
 
 
 def _algorithms():

@@ -17,7 +17,7 @@ def pair(request):
     G = request.param([(0, 1), (1, 2), ("a", 2)])
     G.add_node(0, color="red", tags=["x"])
     G.add_node("a", color=None)
-    return G, (DiGraph if G.is_directed() else Graph).from_networkx(G, node_attrs=True)
+    return G, (DiGraph if G.is_directed() else Graph).from_networkx(G)
 
 
 CALLS = {
@@ -62,7 +62,7 @@ def test_a_conversion_reads_what_it_is_asked_for(pair):
     G, _ = pair
     cls = DiGraph if G.is_directed() else Graph
     colors = {0: "red", "a": None}
-    assert cls.from_networkx(G)._node_attrs == {}
+    assert cls.from_networkx(G, node_attrs=())._node_attrs == {}
     names = iter(["color", "absent"])
     assert cls.from_networkx(G, node_attrs=names)._node_attrs == {"color": colors}
     assert cls.from_networkx(G, node_attrs="color")._node_attrs == {"color": colors}
