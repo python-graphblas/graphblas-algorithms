@@ -72,7 +72,9 @@ the two cuts differ, start with a pipe that is in both.
 Add a node that feeds all the springs, or one that all the towns lead to. `np.inf` is a pipe without a limit:
 
 ```pycon
->>> more = pipes.with_edges(["rain", "rain", "well"], ["spring", "well", "farm"], [np.inf, np.inf, 5])
+>>> start = ["rain", "rain", "well"]
+>>> end = ["spring", "well", "farm"]
+>>> more = pipes.with_edges(start, end, [np.inf, np.inf, 5])
 >>> ga.maximum_flow(more, "rain", "town").value
 14
 ```
@@ -107,3 +109,5 @@ divide the answer by as much:
 
 The time grows with the amount of flow and the length of its paths, more than with the size of the graph.
 [Performance](performance.md#what-a-call-costs) has times.
+
+Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)
