@@ -87,6 +87,15 @@ def _conversions(graph):
     return (getattr(graph, "__networkx_cache__", None) or {}).get("backends", {})
 
 
+def _do_not_remember(graph):
+    """Keep the conversion that NetworkX is waiting for from later calls.
+
+    NetworkX will put it into a dict that it already holds. The graph gets a copy of that dict.
+    """
+    if "graphblas" in (conversions := _conversions(graph)):
+        conversions["graphblas"] = conversions["graphblas"].copy()
+
+
 class Dispatcher:
     """What NetworkX loads as this backend: the hooks below, and every algorithm in `nxapi`."""
 
@@ -121,11 +130,7 @@ class Dispatcher:
                 "holds one value per node pair, so parallel edges would be combined"
             )
         if preserve_edge_attrs and name in _READ_LESS:
-            # NetworkX is about to remember the result as a conversion that has every attribute, in
-            # a dict it already holds. The graph gets a copy of that, for calls to come.
-            conversions = _conversions(graph)
-            if "graphblas" in conversions:
-                conversions["graphblas"] = conversions["graphblas"].copy()
+            _do_not_remember(graph)  # as a conversion that has every attribute
             return graph
         if hasattr(graph, "_graph"):
             # A view. NetworkX does not empty its cache when the graph under it changes, so ask
@@ -147,6 +152,10 @@ class Dispatcher:
                     "Multiple edge attributes is not implemented (bad value for edge_attrs)"
                 )
             [[weight, default]] = edge_attrs.items()
+            if name == "kruskal_mst_edges" and default is None:
+                # NetworkX declares None, and reads 1. For `edge_boundary` it means None.
+                default = 1
+                _do_not_remember(graph)
 
         # Ask the graph, not its class: `PlanarEmbedding` subclasses `DiGraph` but is undirected.
         cls = DiGraph if graph.is_directed() else Graph
@@ -195,7 +204,7 @@ class Dispatcher:
         graphs = [arg for arg in values if _is_graph(arg)]
         if any(graph.is_multigraph() for graph in graphs):
             return "graphblas-algorithms does not support multigraphs"
-        if name in _READ_LESS:
+        if name in _READ_LESS or name == "kruskal_mst_edges":
             # The graph may have failed to convert for a call that reads more of it. NetworkX
             # remembers that, as a string, and would not try again.
             for graph in graphs:

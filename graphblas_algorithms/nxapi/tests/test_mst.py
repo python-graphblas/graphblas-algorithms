@@ -214,12 +214,11 @@ def test_weights_that_some_edges_lack(name):
     """An edge without a weight counts as 1, where the call asks for no data."""
     func = getattr(nx.tree.mst, f"{name}_mst_edges")
     G = nx.Graph([(5, 3, {"weight": 0.5}), (3, 7, {}), (7, 5, {"weight": 2})])
-    if name == "kruskal":  # for which NetworkX does not say that it is 1
-        with pytest.raises(NotImplementedError):
-            func(G, True, data=False, backend="graphblas")
-        return
-    result = func(G, True, data=False, backend="graphblas")
-    assert {frozenset(edge) for edge in result} == {frozenset((5, 3)), frozenset((3, 7))}
+    for _ in range(2):
+        with pytest.raises(NotImplementedError):  # an answer would say None for the edge (3, 7)
+            nx.edge_boundary(G, [3], data="weight", backend="graphblas")
+        result = func(G, True, data=False, backend="graphblas")
+        assert {frozenset(edge) for edge in result} == {frozenset((5, 3)), frozenset((3, 7))}
 
 
 @BY_ALGORITHM
