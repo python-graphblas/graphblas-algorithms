@@ -4,8 +4,8 @@ from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import Graph
 from graphblas_algorithms.utils import not_implemented_for
 
+from .._errors import networkx_error
 from .._utils import can_run, should_run
-from ..exception import NetworkXError
 
 __all__ = [
     "cartesian_product",
@@ -48,43 +48,40 @@ def _few_nodes(bound):
     return None
 
 
-def _product(func, G, H):
-    try:
-        return func(G, H)
-    except algorithms.exceptions.GraphBlasAlgorithmException as e:
-        raise NetworkXError(*e.args) from e
-
-
 @should_run(_small)
 @can_run(_without_nx_data)
+@networkx_error()
 def cartesian_product(G, H):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
-    return _product(algorithms.cartesian_product, G, H)
+    return algorithms.cartesian_product(G, H)
 
 
 @should_run(_small)
 @can_run(_without_nx_data)
+@networkx_error()
 def lexicographic_product(G, H):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
-    return _product(algorithms.lexicographic_product, G, H)
+    return algorithms.lexicographic_product(G, H)
 
 
 @should_run(_small)
 @can_run(_unweighted)
+@networkx_error()
 def tensor_product(G, H):
     G = to_graph(G)
     H = to_graph(H)
-    return _product(algorithms.tensor_product, G, H)
+    return algorithms.tensor_product(G, H)
 
 
 @should_run(_small)
 @can_run(_unweighted)
+@networkx_error()
 def strong_product(G, H):
     G = to_graph(G)
     H = to_graph(H)
-    return _product(algorithms.strong_product, G, H)
+    return algorithms.strong_product(G, H)
 
 
 @should_run(_few_nodes)
