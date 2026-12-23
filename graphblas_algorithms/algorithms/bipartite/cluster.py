@@ -73,7 +73,7 @@ def robins_alexander_clustering(G):
 
     It is 0 if there are no such paths. Self-loops are ignored.
     """
-    G = as_graph(G)
+    G = as_undirected_graph(G)
     A, degrees = G.get_properties("offdiag degrees-")
     # The middle edge u-v has d(u) - 1 edges at one end and d(v) - 1 at the other. They meet, and
     # so make no path, once for each triangle the edge is in. Each path is counted twice here.
