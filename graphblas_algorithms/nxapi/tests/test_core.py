@@ -82,6 +82,7 @@ CALLS = {
     "k_shell": [{}, {"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 2.0}, {"k": 1.5}, {"k": -1}],
     "k_crust": [{}, {"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 1.5}, {"k": -1}],
     "k_corona": [{"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 1.5}, {"k": -1}],
+    "k_truss": [{"k": 0}, {"k": 2}, {"k": 3}, {"k": 3.5}, {"k": 4}, {"k": 9}],
 }
 _CASES = [(name, kwargs) for name, calls in CALLS.items() for kwargs in calls]
 
@@ -106,7 +107,13 @@ def _weighted_barbell(weight):
 
 
 # Each call keeps edges of both weights in a mixed barbell; the defaults are tested above.
-_SUBGRAPH_CALLS = {"k_core": {}, "k_shell": {}, "k_crust": {"k": 3}, "k_corona": {"k": 3}}
+_SUBGRAPH_CALLS = {
+    "k_core": {},
+    "k_shell": {},
+    "k_crust": {"k": 3},
+    "k_corona": {"k": 3},
+    "k_truss": {"k": 4},
+}
 
 
 @pytest.mark.parametrize(

@@ -139,6 +139,41 @@ In the 2-core, everyone has at least two friends who are in it too:
 
 `ga.k_truss` asks for more: each link of its graph is part of `k - 2` triangles.
 
-[Performance](performance.md#what-a-call-costs) says how long these take in a large graph.
+## Many small graphs: put them in one
+
+A call takes about a tenth of a millisecond or more, however small the graph is. So a graph for each of many
+molecules, families or sentences is slow. Put them all in one graph, with pairs as names, so that atom 0 of
+one is not atom 0 of another:
+
+```pycon
+>>> import pandas as pd
+>>> bonds = pd.DataFrame(
+...     {
+...         "molecule": ["propane", "propane", "cyclopropane", "cyclopropane", "cyclopropane"],
+...         "a": [0, 1, 0, 1, 2],
+...         "b": [1, 2, 1, 2, 0],
+...     }
+... )
+>>> a, b = zip(bonds["molecule"], bonds["a"]), zip(bonds["molecule"], bonds["b"])
+>>> G = ga.Graph.from_edges(list(a), list(b))
+```
+
+One call then answers for all of them, and pandas groups the answer. A molecule has as many rings as it has
+bonds, less its atoms, plus the pieces it is in:
+
+```pycon
+>>> atoms = pd.Series(G.vector_to_dict(ga.component_labels(G))).groupby(level=0)
+>>> rings = bonds.groupby("molecule").size() - atoms.size() + atoms.nunique()
+>>> rings.to_dict()
+{'cyclopropane': 1, 'propane': 0}
+```
+
+For 20,000 molecules, components and spanning trees took 20 seconds with a graph for each, 4 in NetworkX, and
+0.8 in one graph, most of it to make the graph. This works for what each part has to itself: components,
+spanning forests, bridges, triangles, degrees. It does not for what depends on the size of the whole graph,
+such as `ga.pagerank`, or needs a connected one, such as `ga.diameter`. If you do not know which nodes belong
+together, group by the labels: each component has one of its own.
+
+[How long does it take?](how-long.md) has times for a large graph.
 
 Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)

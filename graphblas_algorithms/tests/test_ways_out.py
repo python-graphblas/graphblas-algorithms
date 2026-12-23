@@ -1,5 +1,6 @@
 """NetworkX's functions that turn a graph into something else, or into a view of it."""
 
+import inspect
 import pickle
 
 import networkx as nx
@@ -124,3 +125,8 @@ def test_views_that_cannot_be_made():
             view(H)
     with pytest.raises(AttributeError, match=r"G\.matrix"):
         H._adj = {}
+
+
+def test_the_signatures_name_the_default():
+    for function in (ga.Graph, ga.Graph.to_networkx):
+        assert "=AUTO" in str(inspect.signature(function))
