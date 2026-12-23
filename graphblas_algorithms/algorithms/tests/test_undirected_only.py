@@ -24,6 +24,7 @@ CALLS = {
     "edge_triangles": (),
     "generalized_degree": (),
     "girth": (),
+    "graphlet_counts": (),
     "gutman_index": (),
     "hyper_wiener_index": (),
     "intersection_array": (),
