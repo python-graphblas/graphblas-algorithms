@@ -18,6 +18,7 @@ from .._helpers import (
     check_real,
     failure,
     is_answer,
+    new_sparse,
 )
 
 __all__ = [
@@ -245,7 +246,7 @@ def personalized_pagerank(G, seeds, alpha=0.85, *, max_iter=100, tol=1e-6):
     X(binary.plus) << P
 
     AT, share, semiring = _flow(G)
-    flow = semiring(AT @ (alpha * share).new().diag()).new(name="flow")
+    flow = new_sparse(semiring(AT @ (alpha * share).new().diag()), name="flow")
     Xprev = Matrix(float, n, P.ncols)
     change = None
     for _ in range(max_iter):
@@ -392,6 +393,7 @@ def _push(G, P, epsilon, alpha, start=None):
     left = P.dup(name="left") if start is None else any_times(start.diag() @ P).new(name="left")
     done = Matrix(float, k, n)
     active = k
+    A = G.get_property("A")
     while True:
         front = select.valuege(left, threshold).new(name="front")
         if front.nvals == 0:
@@ -407,7 +409,7 @@ def _push(G, P, epsilon, alpha, start=None):
         done(binary.plus) << front
         left << select.valuelt(left, threshold)
         front << alpha * front
-        left(binary.plus) << any_times(semiring(front @ G._A).new() @ share)
+        left(binary.plus) << any_times(semiring(front @ A).new() @ share)
         if ends is not None:
             back = plus_first[float](front @ ends).new()
             back << unit * back

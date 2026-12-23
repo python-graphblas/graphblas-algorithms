@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, replace, select, unary
 from graphblas.semiring import any_pair, plus_first, plus_pair, plus_second, plus_times
 
-from ._helpers import as_graph, as_undirected_graph, axb_options
+from ._helpers import as_graph, as_undirected_graph, axb_options, offdiag_as_stored
 
 __all__ = [
     "average_clustering",
@@ -108,7 +108,7 @@ def edge_triangles(G):
         self-loop has no value.
     """
     G = as_undirected_graph(G)
-    A, L = G.get_properties("offdiag L-")
+    A, L = offdiag_as_stored(G), G.get_property("L-")
     counts = Matrix(int, len(G), len(G))
     counts(L.S) << 0
     counts(L.S, binary.plus, **axb_options(L.S, "dot")) << plus_pair(A @ A.T)
@@ -374,7 +374,7 @@ def generalized_degree(G, *, mask=None):
     """
     G = as_undirected_graph(G)
     # Not benchmarked or optimized
-    A = G.get_property("offdiag")
+    A = offdiag_as_stored(G)
     Tri = Matrix(int, A.nrows, A.ncols, name="Tri")
     if mask is not None:
         v_mask = mask.new()  # not `mask.parent`, which a complemented mask does not stand for

@@ -93,7 +93,7 @@ class Dispatcher:
         import networkx as nx
 
         from .classes import DiGraph, Graph
-        from .classes._utils import PRESERVE
+        from .classes._utils import PRESERVE, convert_networkx
 
         if not _is_graph(graph):
             raise NotImplementedError(
@@ -136,8 +136,8 @@ class Dispatcher:
         # Ask the graph, not its class: `PlanarEmbedding` subclasses `DiGraph` but is undirected.
         cls = DiGraph if graph.is_directed() else Graph
         try:
-            return cls.from_networkx(
-                graph, weight=weight, node_attrs=bool(preserve_node_attrs) or node_attrs or ()
+            return convert_networkx(
+                cls, graph, weight, node_attrs=bool(preserve_node_attrs) or node_attrs or ()
             )
         except (TypeError, ValueError) as exc:
             # The values have no GraphBLAS type: strings, None, dates, ints beyond 64 bits.

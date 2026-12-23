@@ -32,8 +32,12 @@ node of them, without an error. A pair is a good name:
 >>> G = ga.Graph.from_edges(buyers, products, df["amount"], dup_op=gb.binary.plus)
 ```
 
-- `dup_op` adds up the amounts if someone bought a product twice.
+- `dup_op` adds up the amounts if someone bought a product twice. If a row may be in the table twice by mistake, call
+  `df.drop_duplicates()` first.
 - Drop the rows with a missing id or amount first, `df.dropna()`. Inside a pair, nothing notices a missing id.
+- If some rows are returns, with an amount below 0, add up first and leave out what comes to 0 or less:
+  `df.groupby(["buyer", "product"], as_index=False)["amount"].sum().query("amount > 0")`. Otherwise PageRank can fail
+  with `ConvergenceFailure`, and a product that was sent back counts as bought.
 - Use `ga.Graph`, though buying seems to have a direction. In a `ga.DiGraph` nothing leads from a product back
   to its buyers, so products have nothing in common.
 
@@ -111,7 +115,7 @@ table of it:
 `ga.project(G, nodes, "shared")` is a graph of the products alone, where an edge counts the people who bought
 both. It is a good answer for pairs, but often not for groups. A few best sellers share buyers with nearly all
 products, and someone who bought nearly everything links every two. `ga.label_propagation` can then find one group.
-If it does, keep only the products that are most like each: ten or so, or two in this small table.
+If it does, keep only each product's most similar ones: ten or so, or two in this small table.
 
 ```pycon
 >>> nodes = [node for node in G if node[0] == "product"]
