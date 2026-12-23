@@ -272,7 +272,8 @@ def check_symmetric(A, *, values):
         found = f"A[{i}, {j}] is {ours[k]} and A[{j}, {i}] is {theirs[k]}"
     raise ValueError(
         f"The matrix of an undirected graph must be symmetric, but {found}. Use `DiGraph(A)` for a "
-        "directed graph, or `DiGraph(A).to_undirected()` to drop the directions."
+        "directed graph, or `DiGraph(A).to_undirected()` to drop the directions. If it has weights "
+        "for both, `to_undirected(dup_op=graphblas.binary.plus)` adds them."
     )
 
 

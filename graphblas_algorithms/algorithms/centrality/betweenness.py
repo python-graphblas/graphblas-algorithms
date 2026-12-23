@@ -27,9 +27,7 @@ _EDGE_BYTES_PER_PAIR = 128
 _WEIGHTED_BYTES_PER_PAIR = 640
 
 
-def betweenness_centrality(
-    G, sources=None, *, weighted=False, endpoints=False, chunksize="256 MiB"
-):
+def betweenness_centrality(G, sources=None, *, weighted=True, endpoints=False, chunksize="256 MiB"):
     """Unnormalized betweenness over the ordered pairs of sources and targets.
 
     For each node `v`, the sum over sources `s` and targets `t` of the fraction of shortest
@@ -37,9 +35,12 @@ def betweenness_centrality(
     node. `chunksize` bounds a batch by its number of sources or by its memory, None for every
     source at once: a wider batch makes fewer, larger multiplies.
 
-    With `weighted` a path is as long as the sum of its weights. No cycle may have weight 0, and an
-    edge of weight inf or NaN is not used. Paths are equally long only if their sums, added in FP64
-    from the source on, are equal to the last bit.
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+
+    By weight, no cycle may have weight 0, and an edge of weight inf or NaN is not used. Paths are
+    equally long only if their sums, added in FP64 from the source on, are equal to the last bit.
+    Counting edges is often more than ten times as fast.
 
     For an estimate in `k / n` of the time, give a random sample of `k` of the `n` nodes, such as
     `sources=random.sample(list(G), k)`, and multiply the result by `n / k`. It is right on
@@ -68,15 +69,19 @@ def betweenness_centrality(
     return result
 
 
-def edge_betweenness_centrality(G, sources=None, *, weighted=False, chunksize="256 MiB"):
+def edge_betweenness_centrality(G, sources=None, *, weighted=True, chunksize="256 MiB"):
     """Unnormalized edge betweenness over the ordered pairs of sources and targets.
 
     A Matrix with, at each edge `v -> w`, the sum over sources `s` and targets `t` of the
     fraction of shortest `s`-`t` paths that take the edge; a self-loop, or an edge on no
     shortest path, has no entry or 0.0. An undirected graph's matrix is symmetric, each entry
-    summing the paths that take the edge either way. `sources`, `weighted` and `chunksize` are as
-    for `betweenness_centrality`, and so is an estimate from a sample; the share of all pairs is
-    the result divided by `n * (n - 1)`.
+    summing the paths that take the edge either way. `sources` and `chunksize` are as for
+    `betweenness_centrality`, and so is an estimate from a sample; the share of all pairs is the
+    result divided by `n * (n - 1)`.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. What
+    `betweenness_centrality` says of weights holds here too.
     """
     G = as_graph(G)
     if weighted and equal_weight(G) is None:
