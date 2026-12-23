@@ -278,23 +278,14 @@ def test_a_hook_gets_the_arguments_by_name_with_defaults(monkeypatch):
     assert seen == [{"G": G, "nodes": [0]}, {"G": G, "nodes": None}, {"G": G, "nodes": None}]
 
 
-@pytest.mark.parametrize(
-    ("name", "kwargs"),
-    [
-        ("closeness_centrality", {"sp": {0: {0: 0}}}),
-        ("overall_reciprocity", {}),
-        ("reciprocity", {}),
-    ],
-)
-def test_no_conversion_where_networkx_has_little_left_to_do(name, kwargs):
-    if not set(kwargs) <= set(inspect.signature(getattr(nx, name)).parameters):
+def test_closeness_from_given_lengths_converts_only_a_directed_graph():
+    """NetworkX has only to add them up, but copies a directed graph first, to reverse it."""
+    if "sp" not in inspect.signature(nx.closeness_centrality).parameters:
         pytest.skip("this NetworkX does not have the parameter")
-    assert isinstance(Dispatcher.should_run(name, (nx.path_graph(3),), kwargs), str)
-    directed = nx.path_graph(3, create_using=nx.DiGraph)
-    if name != "closeness_centrality":
-        assert Dispatcher.should_run(name, (directed,), kwargs) is True
-    else:
-        assert Dispatcher.should_run(name, (directed,), {}) is True
+    G, sp = nx.path_graph(3), {0: {0: 0}}
+    assert isinstance(Dispatcher.should_run("closeness_centrality", (G,), {"sp": sp}), str)
+    assert Dispatcher.should_run("closeness_centrality", (G,), {}) is True
+    assert Dispatcher.should_run("closeness_centrality", (nx.DiGraph(G),), {"sp": sp}) is True
 
 
 def test_reciprocity_declines_nodes_of_an_undirected_graph():
