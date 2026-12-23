@@ -99,12 +99,12 @@ def test_no_edges(n):
     G = ga.Graph.from_networkx(nx.empty_graph(n))
     assert list(nx.minimum_spanning_edges(G)) == []
     assert len(nx.minimum_spanning_tree(G)) == n
-    assert ga.algorithms.minimum_spanning_forest(G).nvals == 0
+    assert ga.algorithms.minimum_spanning_forest(G).matrix.nvals == 0
 
 
 def test_the_forest_as_a_matrix():
     G = ga.Graph.from_networkx(nx.Graph([(0, 1), (1, 2), (2, 0), (3, 4)]))
-    F = ga.algorithms.minimum_spanning_forest(G)
+    F = ga.algorithms.minimum_spanning_forest(G).matrix
     assert F.isequal(F.T.new())
     assert F.nvals == 6
 

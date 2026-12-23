@@ -8,6 +8,7 @@ from graphblas_algorithms.algorithms.detours import detour_lengths
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
+from ._utils import networkx_errors
 from .exception import NodeNotFound
 
 __all__ = ["bridges", "has_bridges", "local_bridges"]
@@ -57,8 +58,6 @@ def local_bridges(G, with_span=True, weight=None):
         yield u, v, math.inf
     us, vs, edges = _edges(G, L.dup(mask=~B.S))
     spans = detour_lengths(G, us, vs, weighted=weight is not None)
-    try:
+    with networkx_errors(dijkstra=True):
         for (u, v), span in zip(edges, spans, strict=True):
             yield u, v, span
-    except algorithms.exceptions.Unbounded as e:
-        raise ValueError("Contradictory paths found:", "negative weights?") from e

@@ -1,6 +1,7 @@
 import functools
 import inspect
 from collections.abc import Sized
+from contextlib import contextmanager
 from itertools import pairwise
 
 import numpy as np
@@ -13,7 +14,20 @@ from graphblas_algorithms.classes.digraph import DiGraph
 from graphblas_algorithms.classes.graph import Graph
 from graphblas_algorithms.utils import normalize_chunksize
 
-from .exception import NetworkXError
+from .exception import NetworkXError, NetworkXNoPath, NetworkXUnbounded
+
+
+@contextmanager
+def networkx_errors(no_path=None, *, dijkstra=False):
+    """Raise NetworkX's errors for a negative cycle, where Dijkstra has its own, and for no path."""
+    try:
+        yield
+    except algorithms.exceptions.Unbounded as e:
+        if dijkstra:
+            raise ValueError("Contradictory paths found:", "negative weights?") from e
+        raise NetworkXUnbounded(*e.args) from e
+    except algorithms.exceptions.NoPath as e:
+        raise NetworkXNoPath(no_path or str(e)) from e
 
 
 def all_pairs_lengths(G, chunksize, **options):

@@ -1,7 +1,8 @@
 import numpy as np
-from graphblas import Matrix, Vector, select
+from graphblas import Matrix, Vector, binary, select
+from graphblas.core.utils import output_type
 
-from ._helpers import as_graph, as_undirected_graph, check_real
+from ._helpers import as_graph, as_undirected_graph, check_argument, check_real
 from .independent_set import _degree_steps
 
 __all__ = ["is_matching", "is_maximal_matching", "is_perfect_matching", "maximal_matching"]
@@ -32,6 +33,7 @@ def maximal_matching(G, *, weighted=False, seed=None):
 
     Notes
     -----
+    The two nodes of a pair hold each other's number, so the result is not a label for each pair.
     To make a smaller graph of much the same shape, merge each pair into one node, which here gets
     the lower row number of the two as its label:
 
@@ -90,10 +92,12 @@ def _take_in_turn(u, v, n):
 
 
 def is_matching(G, matching):
-    """Whether the edges in `matching`, pairs of labels, are edges of `G` that share no node.
+    """Whether the edges in `matching` are edges of `G` that share no node.
 
-    A self-loop is never part of a matching. Edges are read in turn, and the first that rules the
-    matching out decides: ValueError if it is not a pair of nodes of `G`, and otherwise False.
+    `matching` holds pairs of labels, or is a Vector as `maximal_matching` returns, with the row
+    number of the other node at each node of a pair. A self-loop is never part of a matching. Edges
+    are read in turn, and the first that rules the matching out decides: ValueError if it is not a
+    pair of nodes of `G`, and otherwise False.
     """
     G = as_graph(G)
     return _matched_ids(G, matching) is not None
@@ -120,6 +124,17 @@ def is_perfect_matching(G, matching):
 
 def _matched_ids(G, matching):
     """The ids of the nodes that `matching` covers, or None if it is not a matching of `G`."""
+    if output_type(matching) is Vector:
+        ids, mates = other_ends(G, matching, "matching")
+        mate = np.full(len(G), -1)
+        mate[ids] = mates
+        if (mates == ids).any() or (mate[mates] != ids).any():
+            return None
+        P = Matrix.from_coo(ids, mates, True, nrows=len(G), ncols=len(G))
+        found = binary.pair(P & G._A).new()
+        if G.is_directed():  # an edge either way joins the two
+            found << binary.any(found | found.T)
+        return ids if found.nvals == len(ids) else None
     key_to_id = G._key_to_id
     rows, cols, matched = [], [], set()
     bad = None
@@ -148,3 +163,16 @@ def _matched_ids(G, matching):
     if bad is not None:
         raise ValueError(bad)
     return list(matched) if disjoint else None
+
+
+def other_ends(G, pairs, name):
+    """The row numbers with an entry in a Vector, and those of the other ends, its values."""
+    check_argument(G, pairs, name)
+    ids, ends = pairs.to_coo()
+    if ends.dtype.kind not in "iu":
+        raise TypeError(
+            f"`{name}` must hold row numbers, as from maximal_matching; got {ends.dtype}"
+        )
+    if ends.size and not 0 <= ends.min() <= ends.max() < len(G):
+        raise ValueError(f"`{name}` has a row number that is not of a node of the graph")
+    return ids.astype(np.int64), ends.astype(np.int64)
