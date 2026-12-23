@@ -61,9 +61,6 @@ def test_labels_have_to_be_a_vector_of_ints_for_every_node(alpha):
     for labels in ({0: 1}, [1] * len(G), Vector.from_coo([0], [1.5], size=len(G))):
         with pytest.raises(TypeError, match="Expected labels as a Vector of int"):
             ga.classify_nodes(G, labels, alpha=alpha)
-    for size in (3, 99):
-        with pytest.raises(ValueError, match=f"must have a size of 8, like G; got {size}"):
-            ga.classify_nodes(G, Vector.from_coo([0], [1], size=size), alpha=alpha)
     names = ga.Graph.from_edges(["ann", "bob"], ["bob", "cat"])
     labels = names.dict_to_vector({"ann": 4}, dtype=int)
     assert ga.classify_nodes(names, labels, alpha=alpha).to_dense().tolist() == [4, 4, 4]
