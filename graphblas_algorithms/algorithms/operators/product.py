@@ -1,4 +1,6 @@
+import ctypes
 import os
+from contextlib import suppress
 from itertools import product
 from math import isnan
 
@@ -114,14 +116,21 @@ def _factors(G, H, name, *, values=True):
     return G, H, _shared_weight((G, H), name) if values else None
 
 
+def _memory():
+    """The bytes of memory in this machine, or 1 TiB if it does not say."""
+    with suppress(AttributeError, ValueError, OSError):  # Windows has no `sysconf`
+        if (pages := os.sysconf("SC_PHYS_PAGES")) > 0:  # -1 if unknown
+            return pages * os.sysconf("SC_PAGE_SIZE")
+    kib = ctypes.c_ulonglong(0)
+    with suppress(AttributeError, OSError):
+        ctypes.windll.kernel32.GetPhysicallyInstalledSystemMemory(ctypes.byref(kib))
+    return 1024 * kib.value or 2**40
+
+
 def _check_size(name, nnodes, nvals):
     """Refuse a product that cannot be built, before anything is allocated for it."""
     # A node costs its pair of labels and an entry in the dict of ids; an edge an index and a value
-    try:
-        have = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
-    except (AttributeError, ValueError, OSError):  # Windows
-        have = 2**60
-    if (need := 200 * nnodes + 16 * nvals) > have:
+    if (need := 200 * nnodes + 16 * nvals) > _memory():
         raise MemoryError(
             f"{name} would have {nnodes} nodes and up to {nvals} entries, which needs about "
             f"{need / 2**30:.0f} GiB"

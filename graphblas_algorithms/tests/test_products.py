@@ -1,11 +1,15 @@
 """The graph products against NetworkX's answer to the same call."""
 
+import ctypes
+import os
 import random
+from types import SimpleNamespace
 
 import pytest
 from graphblas import Matrix
 
 import graphblas_algorithms as ga
+from graphblas_algorithms.algorithms.operators.product import _memory
 from graphblas_algorithms.interface import Dispatcher
 
 nx = pytest.importorskip("networkx")
@@ -128,3 +132,27 @@ def test_too_large_a_product_is_refused(name):
     A = Matrix(bool, 2**40, 2**40)
     with pytest.raises(MemoryError, match="needs about"):
         getattr(ga, name)(A, A)
+
+
+def test_this_machine_says_how_much_memory_it_has():
+    assert 2**30 <= _memory() <= 2**50
+    assert _memory() != 2**40  # what we take if it does not say
+
+
+@pytest.mark.parametrize("answers", [True, False])
+def test_windows_is_asked_for_its_memory(monkeypatch, answers):
+    def installed(kib):  # as in Windows, which leaves the number alone if it cannot tell
+        if answers:
+            kib._obj.value = 2**24
+        return answers
+
+    kernel32 = SimpleNamespace(GetPhysicallyInstalledSystemMemory=installed)
+    monkeypatch.setattr(ctypes, "windll", SimpleNamespace(kernel32=kernel32), raising=False)
+    monkeypatch.delattr(os, "sysconf", raising=False)
+    assert _memory() == (2**34 if answers else 2**40)
+
+
+def test_a_system_that_does_not_know_its_memory_refuses_little(monkeypatch):
+    monkeypatch.setattr(os, "sysconf", lambda name: -1, raising=False)
+    monkeypatch.delattr(ctypes, "windll", raising=False)
+    assert _memory() == 2**40
