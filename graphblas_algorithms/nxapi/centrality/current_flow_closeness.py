@@ -17,7 +17,7 @@ def current_flow_closeness_centrality(G, weight=None, dtype=float, solver="lu"):
     if len(G) < 2:
         return dict.fromkeys(G, 1.0)
     result = _by_strength(algorithms.current_flow_closeness_centrality, G, weight, solver)
-    return G.vector_to_nodemap(result * (1 / (len(G) - 1)))
+    return G.vector_to_dict(result * (1 / (len(G) - 1)))
 
 
 information_centrality = current_flow_closeness_centrality
