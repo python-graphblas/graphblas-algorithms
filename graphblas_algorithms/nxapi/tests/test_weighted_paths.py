@@ -350,7 +350,8 @@ def test_errors():
             call(G)
         with pytest.raises(theirs.type) as ours:
             call(H)
-        assert str(ours.value) == str(theirs.value)
+        # Ours may go on to say where the negative cycle is
+        assert str(ours.value).startswith(str(theirs.value))
 
 
 def test_a_path_from_a_node_to_itself():
