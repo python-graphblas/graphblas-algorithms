@@ -86,14 +86,15 @@ If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` t
 ```
 
 `ga.Graph(A)` refuses a matrix that is not symmetric. If yours lists each edge once,
-`ga.DiGraph(A).to_undirected()` makes an undirected graph of it. If it says how alike each two nodes are, see
-[From a table of correlations to a network](correlations.md).
+`ga.DiGraph(A).to_undirected()` makes an undirected graph of it. If it has edges in both directions, that
+keeps one of the two weights, and [`dup_op=gb.binary.plus`](#weights-lengths-or-strengths) adds them. If it
+says how alike each two nodes are, see [From a table of correlations to a network](correlations.md).
 
 The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank`, the
-shortest paths and the matrices in `ga.linalg`. Others count edges unless you ask, with `weighted=True`
-or `is_weighted=True`: `ga.clustering(U, weighted=True)`. If your values mean something else, say
-`ga.DiGraph(A, weight=None)`: then each edge counts 1. A bool matrix only says which edges exist, so its
-graph has no weights either.
+matrices in `ga.linalg` and [everything along paths](#weights-lengths-or-strengths). Others count edges
+unless you ask, with `weighted=True` or `is_weighted=True`: `ga.clustering(U, weighted=True)`. If your
+values mean something else, say `ga.DiGraph(A, weight=None)`: then each edge counts 1. A bool matrix only
+says which edges exist, so its graph has no weights either.
 
 The graph holds your matrix, not a copy, as `G.matrix`. Without weights it holds a matrix of ones
 instead. It also remembers what it learns about the matrix, such as degrees and triangular halves, so
@@ -313,6 +314,55 @@ what the graph remembers of the old one:
 ['home', 'shop', 'lake']
 ```
 
+## Weights: lengths or strengths
+
+Everything along paths that takes `weighted=` reads the weights as lengths: shortest paths and distances,
+`ga.diameter`, `ga.closeness_centrality`, `ga.betweenness_centrality` and others. Say `weighted=False` to
+count edges. `ga.bfs` and `ga.efficiency`, among others, do not take it and count edges.
+
+For trade, messages or correlations, a greater weight means closer. Then the answer is wrong, without an
+error, unless you turn strengths into lengths. Here is what each country sells to another. The path takes the
+two smallest sales, because they are the shortest:
+
+```pycon
+>>> seller = ["us", "cn", "us", "de"]
+>>> buyer = ["cn", "us", "de", "cn"]
+>>> trade = ga.DiGraph.from_edges(seller, buyer, [100, 400, 20, 50])
+>>> ga.shortest_path(trade, "us", "cn")
+['us', 'de', 'cn']
+>>> lengths = trade.with_matrix(1 / trade.matrix)
+>>> ga.shortest_path(lengths, "us", "cn")
+['us', 'cn']
+```
+
+`with_matrix` makes a graph with the same names and another matrix. The strengths must be above 0, because 0
+would become an edge of infinite length, and a negative one a negative length. `trade.matrix.select(">", 0)`
+has only those. For correlations, `1 - abs(G.matrix)` is another way to make lengths, as in
+[From a table of correlations to a network](correlations.md#a-tree-and-distances).
+
+Keep both graphs, and use `lengths` only for what goes along paths. `ga.pagerank`, `ga.label_propagation`,
+`ga.maximum_spanning_forest` and `ga.strongest_neighbors` want the strengths, and would read `lengths` backward.
+`ga.effective_resistance` takes either: `lengths`, or the strengths with `conductance=True`, but not both.
+
+**Both directions as one edge.** As in NetworkX, `to_undirected` keeps one of the two weights, here the greater
+by chance. To add them, say so:
+
+```pycon
+>>> trade.to_undirected()["us"]["cn"]
+{'weight': 400}
+>>> trade.to_undirected(dup_op=gb.binary.plus)["us"]["cn"]
+{'weight': 500}
+```
+
+**The strongest links.** If nearly everything is linked, keep the best few of each node, here the greatest sale of
+each country:
+
+```pycon
+>>> best = ga.strongest_neighbors(trade, 1)
+>>> list(best.edges(data="weight"))
+[('us', 'cn', 100), ('cn', 'us', 400), ('de', 'cn', 50)]
+```
+
 ## Only in the library
 
 NetworkX has no function like these, or one that takes or returns something else.
@@ -331,6 +381,7 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.nearest_source`](reference/paths.md#shortest-paths)                                                 | Which of several nodes each node is nearest to, and how far away |
 | [`ga.effective_resistance`](reference/paths.md#effective-resistance)                                     | How far apart two nodes are when every path between them counts  |
 | [`ga.approximate_diameter`](reference/paths.md#distance-measures)                                        | A lower bound of the diameter, from two or four searches         |
+| [`ga.strongest_neighbors`](reference/structure.md#subgraphs)                                             | The graph of the strongest edges of each node                    |
 | [`ga.contract`](reference/structure.md#contraction)                                                      | The graph between groups of nodes                                |
 | [`ga.rewire`](reference/structure.md#random-graphs)                                                      | A random graph with the same degrees, to compare with            |
 | [`ga.truss_number`](reference/clustering.md#cores-and-trusses)                                           | The largest k-truss that holds each edge                         |
@@ -378,6 +429,45 @@ Which nodes are most like node 0, going by the neighbors they share? `top_k=2` k
 the values by less than `tol` times their sum, so `tol` means the same for a graph of any size. NetworkX
 multiplies `tol` by the number of nodes for all but `hits`, so on a large graph it stops sooner, with
 less accurate values. `tol=None` takes exactly `max_iter` steps.
+
+## Keeping a graph
+
+`pickle` keeps all of a graph: names, weights, direction and attributes. With 5 million edges that took 0.3
+seconds and 81 MB:
+
+```pycon
+>>> import io
+>>> import pickle
+>>> file = io.BytesIO()  # or open("roads.pickle", "wb")
+>>> pickle.dump(roads, file)
+>>> _ = file.seek(0)
+>>> again = pickle.load(file)
+```
+
+Only the version of this package that wrote a pickle is sure to read it, and as with any pickle, open only files
+that you trust. To keep a graph for years, or to read it in another program, save its arrays:
+
+```pycon
+>>> rows, cols, values = roads.matrix.to_coo()
+>>> file = io.BytesIO()  # or "roads.npz"
+>>> np.savez(file, rows=rows, cols=cols, values=values, nodes=list(roads))
+>>> _ = file.seek(0)
+>>> saved = np.load(file)
+>>> again = ga.Graph.from_coo(saved["rows"], saved["cols"], saved["values"], id_to_key=saved["nodes"])
+```
+
+- The list of nodes keeps their order, and those without edges. NumPy stores names as they are if all are text or
+  all are integers. A mix of the two becomes text without a word: use a pickle for that graph.
+- The file does not say whether the graph was a `ga.Graph` or a `ga.DiGraph`. Save `directed=roads.is_directed()`
+  too, if you may forget.
+- If the graph has no weights, leave out the values.
+- For a table, such as a parquet file, `roads.to_edges()` has the edges by name. Save the list of nodes too, and
+  pass it to `from_edges` as `nodes`.
+
+**Several processes.** First try threads, which [may share a graph](performance.md#threads). If you need
+processes, load the graph once in each, such as in the `initializer` of a pool. Do not pass it with every task: that
+copies it each time, without [what it remembers](performance.md#what-a-graph-remembers), so each task works that out
+again. And [limit the threads](performance.md#threads) of each process.
 
 ## With NetworkX
 

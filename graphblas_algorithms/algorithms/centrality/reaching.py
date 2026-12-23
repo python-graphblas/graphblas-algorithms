@@ -31,7 +31,8 @@ def local_reaching_centrality(G, v):
     """The share of the other nodes that `v` reaches, in a directed graph.
 
     In an undirected graph, the sum of `1 / d` over the lengths `d` from `v` to the nodes it
-    reaches, over the number of other nodes. Raises PointlessConcept if there are none.
+    reaches, over the number of other nodes. The lengths count edges; weights are not used. Raises
+    PointlessConcept if there are no other nodes.
     """
     G = as_graph(G)
     source = np.array([G._key_to_id[v]], np.uint64)

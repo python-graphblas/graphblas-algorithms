@@ -126,7 +126,8 @@ def test_weights_that_are_no_resistance(bad):
         ga.effective_resistance(G, [(0, 1)], weighted=True)
     with pytest.raises(ValueError, match="positive and finite"):
         ga.all_pairs_effective_resistance(G, weighted=True, conductance=True)
-    assert ga.effective_resistance(G, [(0, 2)]).to_dense() == pytest.approx([2])
+    r = ga.effective_resistance(G, [(0, 2)], weighted=False)
+    assert r.to_dense() == pytest.approx([2])
 
 
 def test_a_directed_graph_is_refused():
