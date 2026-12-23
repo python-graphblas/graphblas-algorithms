@@ -116,16 +116,16 @@ def test_errors():
         assert str(ours.value) == str(theirs.value)
 
 
-@pytest.mark.parametrize("weighted", [False, True])
-def test_the_library_functions(weighted):
+@pytest.mark.parametrize("kwargs", [{}, {"weighted": False}, {"weighted": True}])
+def test_the_library_functions(kwargs):
     G, H = random_graphs(3, [1, 2])
-    weight = "weight" if weighted else None
+    weight = "weight" if kwargs.get("weighted", True) else None
     for source in G:
         want = as_sets(dict(nx.single_source_all_shortest_paths(G, source, weight)))
-        got = dict(ga.algorithms.single_source_all_shortest_paths(H, source, weighted=weighted))
+        got = dict(ga.algorithms.single_source_all_shortest_paths(H, source, **kwargs))
         assert as_sets(got) == want
         for target in G:
-            paths = ga.algorithms.all_shortest_paths(H, source, target, weighted=weighted)
+            paths = ga.algorithms.all_shortest_paths(H, source, target, **kwargs)
             if target in want:
                 assert set(map(tuple, paths)) == want[target]
             else:

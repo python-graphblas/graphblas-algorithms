@@ -50,6 +50,7 @@ _POSITIVE_CYCLES = (
 )
 _SMALL_K = "``k`` can be at most 2, or 1 in a directed graph."
 _NO_WEIGHTED_NX = "Weighted NetworkX graphs are not supported."
+_NO_NEGATIVE = "Negative weights are not supported."
 _NO_NODE_DATA = "NetworkX graphs with node data are not supported."
 _EDGE_DATA = "Edge data, if any, must be one numeric attribute, present on every edge."
 _WITH_DATA = "With ``data``, edge data must be one numeric attribute, present on every edge."
@@ -72,6 +73,9 @@ _DEPTH_FIRST = "With ``depth_limit``, so may the nodes that are reached."
 _NO_REPEATS = "Each path is given once. NetworkX may repeat one if edges have weight 0."
 _PREDECESSORS = "The predecessors of a node may be in a different order from NetworkX's."
 _ONE_PATH = "Among several shortest paths, the one returned may differ from NetworkX's."
+_ONE_LABEL = (
+    "Of several labels that are as likely for a node, the one it gets may differ from NetworkX's."
+)
 _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may differ from NetworkX's."
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
 _UNDIRECTED = "Directed graphs are not supported."
@@ -110,8 +114,12 @@ _ADDITIONAL_DOCS = {
     "all_pairs_dijkstra_path": _join(_ONE_PATH, _NEGATIVE),
     "all_pairs_dijkstra_path_length": _NEGATIVE,
     "all_pairs_shortest_path": _ONE_PATH,
+    "all_simple_edge_paths": _ORDER,
+    "all_simple_paths": _ORDER,
     "approximate_diameter": "With the same ``seed``, the result may differ from NetworkX's.",
     "articulation_points": _ORDER,
+    "astar_path": _join(_ONE_PATH, _NEGATIVE),
+    "astar_path_length": _NEGATIVE,
     "asyn_lpa_communities": _join(
         "Directed graphs and negative weights are not supported.", _OTHER_SEED
     ),
@@ -175,6 +183,7 @@ _ADDITIONAL_DOCS = {
     "difference": "An undirected graph less a directed one is not supported.",
     "disjoint_union": _join(_EDGE_DATA, _BARE_EDGES),
     "disjoint_union_all": _join(_EDGE_DATA, _BARE_EDGES),
+    "dominating_set": "Among several dominating sets, the one returned may differ from NetworkX's.",
     "eccentricity": _NEGATIVE,
     "edge_betweenness_centrality": _join(_POSITIVE_CYCLES, _NEGATIVE_VALUES),
     "edge_betweenness_centrality_subset": _join(
@@ -190,7 +199,7 @@ _ADDITIONAL_DOCS = {
         "Among several Eulerian circuits, the one returned may differ from NetworkX's."
     ),
     "eulerian_path": "Among several Eulerian paths, the one returned may differ from NetworkX's.",
-    "fast_label_propagation_communities": _join("Negative weights are not supported.", _OTHER_SEED),
+    "fast_label_propagation_communities": _join(_NO_NEGATIVE, _OTHER_SEED),
     "find_cycle": "Among several cycles, the one returned may differ from NetworkX's.",
     "floyd_warshall_predecessor_and_distance": (
         "Among several shortest paths, the one the predecessors follow may differ from NetworkX's."
@@ -216,6 +225,7 @@ _ADDITIONAL_DOCS = {
     ),
     "harmonic_centrality": _NEGATIVE,
     "harmonic_diameter": _NEGATIVE,
+    "harmonic_function": _join(_NO_WEIGHTED_NX, _NO_NEGATIVE, _ONE_LABEL),
     "incidence_matrix": "NetworkX graphs without ``edgelist`` are not supported.",
     "isolates": _ORDER,
     "johnson": _ONE_PATH,
@@ -228,9 +238,16 @@ _ADDITIONAL_DOCS = {
     "k_truss": _EDGE_DATA,
     "kosaraju_strongly_connected_components": _join("``source`` is not supported.", _ORDER),
     "laplacian_centrality": _join(_UNDIRECTED, _NEGATIVE_VALUES),
+    "local_and_global_consistency": _join(
+        _NO_WEIGHTED_NX,
+        _NO_NEGATIVE,
+        "``alpha`` must be between 0 and 1.",
+        _ONE_LABEL,
+    ),
     "local_bridges": _ORDER,
     "local_reaching_centrality": _UNWEIGHTED,
     "maximal_independent_set": _OTHER_SEED,
+    "maximal_matching": "Among several matchings, the one returned may differ from NetworkX's.",
     "boruvka_mst_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED),
     "kruskal_mst_edges": _join(
         _WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED, "``partition`` is not supported."
@@ -262,7 +279,7 @@ _ADDITIONAL_DOCS = {
     "relabel_nodes": (
         "When the mapping merges nodes, a merged edge may keep other data than in NetworkX."
     ),
-    "resistance_distance": "Negative weights are not supported.",
+    "resistance_distance": _NO_NEGATIVE,
     "rich_club_coefficient": "With the same ``seed``, normalized values differ from NetworkX's.",
     "robins_alexander_clustering": _join(_UNDIRECTED, _LOOPS_IGNORED),
     "shortest_path": _join(_ONE_PATH, _NEGATIVE),
@@ -293,6 +310,10 @@ _ADDITIONAL_DOCS = {
     "voronoi_cells": _join(
         "A node equally far from several centers may be in another cell than in NetworkX.",
         _NEGATIVE,
+    ),
+    "voterank": (
+        "Of nodes with equally many votes, the first in the graph is chosen. In NetworkX, rounding "
+        "may make it another."
     ),
     "weighted_projected_graph": _NO_NODE_DATA,
     "wiener_index": _NEGATIVE,

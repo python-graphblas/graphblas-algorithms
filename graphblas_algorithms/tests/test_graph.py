@@ -408,6 +408,11 @@ def test_labels_that_are_no_sequence_are_refused(cls):
             cls.from_edges(["x"], ["x"], nodes=labels)
     with pytest.raises(ValueError, match=r"target must have 1 dimension; got 2.*df\['name'\]"):
         cls.from_edges(df["a"], df[["b"]])
+    pairs = np.array([(0, 0), (0, 1)])
+    with pytest.raises(ValueError, match=r"list of tuples: `list\(map\(tuple, source.tolist"):
+        cls.from_edges(pairs, pairs)
+    G = cls.from_edges(list(map(tuple, pairs.tolist())), "ab")
+    assert set(G) == {(0, 0), (0, 1), "a", "b"}
     with pytest.raises(TypeError, match="the labels of all nodes as `nodes`"):
         cls.from_edges(["x"], ["y"], id_to_key=["x", "y"])
 

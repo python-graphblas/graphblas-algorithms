@@ -2,7 +2,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.shortest_paths.weighted import without_nan_and_inf
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import check_dense_nodelist
+from .._utils import check_dense_nodelist, writable
 from ..exception import NetworkXError, NetworkXUnbounded
 
 __all__ = ["floyd_warshall", "floyd_warshall_numpy", "floyd_warshall_predecessor_and_distance"]
@@ -45,4 +45,4 @@ def floyd_warshall_numpy(G, nodelist=None, weight="weight"):
     if nodelist is not None:
         ids = G.list_to_ids(nodelist)
         D = D[ids, ids].new()
-    return D.to_dense(fill_value=float("inf"), dtype=float)
+    return writable(D.to_dense(fill_value=float("inf"), dtype=float))
