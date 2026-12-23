@@ -653,6 +653,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#who-links-the-groups" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Who links the groups
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-the-groups-are-linked" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1492,6 +1503,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#who-links-the-groups" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Who links the groups
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-the-groups-are-linked" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1567,11 +1589,12 @@ NetworkX for the examples:<br />
 <p>What belongs together? If you have a table of correlations, start with
 <a href="../correlations/">From a table of correlations to a network</a>. Here are two circles of friends with one friendship
 between them, and how often they write to each other:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
-</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">one</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">]</span>
-</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">other</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">,</span> <span class="s2">"fay"</span><span class="p">,</span> <span class="s2">"fay"</span><span class="p">]</span>
-</span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">friends</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">one</span><span class="p">,</span> <span class="n">other</span><span class="p">,</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gb</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">one</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">]</span>
+</span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">other</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">,</span> <span class="s2">"fay"</span><span class="p">,</span> <span class="s2">"fay"</span><span class="p">]</span>
+</span><span id="__span-0-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">friends</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">one</span><span class="p">,</span> <span class="n">other</span><span class="p">,</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -1629,27 +1652,32 @@ between them, and how often they write to each other:</p>
 </table>
 <h2 id="groups-with-many-edges-inside">Groups with many edges inside<a class="headerlink" href="#groups-with-many-edges-inside" title="Permanent link">&para;</a></h2>
 <p>The result has a number for each node, the same for all of a group. In pandas, by name:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-1-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">labels</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">label_propagation</span><span class="p">(</span><span class="n">friends</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">ties</span><span class="o">=</span><span class="s2">"largest"</span><span class="p">)</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-1-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">labels</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">label_propagation</span><span class="p">(</span><span class="n">friends</span><span class="p">,</span> <span class="n">ties</span><span class="o">=</span><span class="s2">"largest"</span><span class="p">)</span>
 </span><span id="__span-1-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">group</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">friends</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">labels</span><span class="p">))</span>
 </span><span id="__span-1-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">group</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
 </span><span id="__span-1-4"><span class="go">{'ann': 0, 'bob': 0, 'cat': 0, 'dan': 3, 'eve': 3, 'fay': 3}</span>
 </span><span id="__span-1-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">group</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="n">group</span> <span class="o">==</span> <span class="n">group</span><span class="p">[</span><span class="s2">"ann"</span><span class="p">]]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
 </span><span id="__span-1-6"><span class="go">['ann', 'bob', 'cat']</span>
 </span></code></pre></div>
+<p>Here each friendship counts the same. With <code>weighted=True</code> it counts as much as its weight. <strong>Do not say so if the
+weights differ a lot, as amounts of money do.</strong> Each node then follows its heaviest edge, and the groups fall apart
+without a warning: of 2,000 made-up customers in 20 groups, the amounts gave some 500 groups. No weights gave the 20.
+So did logarithms with <code>weighted=True</code>, where <code>least</code> is the least amount:
+<code>friends.with_matrix(gb.unary.log1p(friends.matrix / least))</code>.</p>
 <p>The number is the row of one of the nodes, so <code>friends.vector_to_dict(labels, values_are_keys=True)</code> names each
 group after a node in it.</p>
-<p>Without <code>weighted=True</code> each friendship counts the same. Modularity says how good the groups are, and 0 is no better
-than chance. It counts the weights unless you say <code>weighted=False</code>:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-2-1"><span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">modularity</span><span class="p">(</span><span class="n">friends</span><span class="p">,</span> <span class="n">labels</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
-</span><span id="__span-2-2"><span class="go">0.45</span>
+<p>Modularity says how good the groups are, and 0 is no better than chance. It counts the weights unless you say
+<code>weighted=False</code>. Say so if you compare groups, as a few heavy edges can make the pieces look just as good:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-2-1"><span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">modularity</span><span class="p">(</span><span class="n">friends</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+</span><span id="__span-2-2"><span class="go">0.36</span>
 </span></code></pre></div>
 <p>If groups stand out little, as in many social networks, one group can take most of the nodes, and the modularity is
 near 0. Then try these:</p>
 <ul>
-<li><code>ga.label_propagation(friends, weighted=True, seed=0)</code>, which breaks ties at random. Try a few seeds,
+<li><code>ga.label_propagation(friends, seed=0)</code>, which breaks ties at random. Try a few seeds,
   and keep the groups of the greatest modularity.</li>
-<li><code>ga.label_propagation(ga.strongest_neighbors(friends, 10), weighted=True)</code>, if nearly everything is
-  linked, as in a <a href="../correlations/#modules">table of correlations</a>.</li>
+<li>For a <a href="../correlations/#modules">table of correlations</a>, where nearly everything is linked,
+  <code>ga.label_propagation(ga.strongest_neighbors(G, 10), weighted=True)</code>.</li>
 <li><code>nx.community.louvain_communities(friends.to_networkx())</code>, which is slower.</li>
 </ul>
 <h2 id="the-group-around-one-node">The group around one node<a class="headerlink" href="#the-group-around-one-node" title="Permanent link">&para;</a></h2>
@@ -1672,65 +1700,72 @@ above 0.5 it hardly is one. A node without links has no conductance.</p>
 </span><span id="__span-4-5"><span class="go">['ann', 'bob', 'cat'] bob</span>
 </span><span id="__span-4-6"><span class="go">['dan', 'eve', 'fay'] fay</span>
 </span></code></pre></div>
+<h2 id="who-links-the-groups">Who links the groups<a class="headerlink" href="#who-links-the-groups" title="Permanent link">&para;</a></h2>
+<p>The participation coefficient of a node is 0 if all its links stay in one group, and near 1 if they go to many groups
+alike. Here the matrix of the graph, times one with a row for each node and a column for each group, gives the weight
+from each node to each group:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">member</span> <span class="o">=</span> <span class="n">gb</span><span class="o">.</span><span class="n">Matrix</span><span class="o">.</span><span class="n">from_coo</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">friends</span><span class="p">)),</span> <span class="n">labels</span><span class="o">.</span><span class="n">to_dense</span><span class="p">(),</span> <span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-5-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">to_group</span> <span class="o">=</span> <span class="n">gb</span><span class="o">.</span><span class="n">semiring</span><span class="o">.</span><span class="n">plus_times</span><span class="p">(</span><span class="n">friends</span><span class="o">.</span><span class="n">matrix</span> <span class="o">@</span> <span class="n">member</span><span class="p">)</span><span class="o">.</span><span class="n">new</span><span class="p">()</span>
+</span><span id="__span-5-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">total</span> <span class="o">=</span> <span class="n">to_group</span><span class="o">.</span><span class="n">reduce_rowwise</span><span class="p">()</span><span class="o">.</span><span class="n">new</span><span class="p">()</span>
+</span><span id="__span-5-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">friends</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="p">(</span><span class="n">to_group</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">reduce_rowwise</span><span class="p">()</span> <span class="o">/</span> <span class="n">total</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+</span><span id="__span-5-5"><span class="go">{'ann': 0.0, 'bob': 0.0, 'cat': 0.244..., 'dan': 0.218..., 'eve': 0.0, 'fay': 0.0}</span>
+</span></code></pre></div>
 <h2 id="how-the-groups-are-linked">How the groups are linked<a class="headerlink" href="#how-the-groups-are-linked" title="Permanent link">&para;</a></h2>
 <p><code>ga.contract</code> makes a graph of the groups, with the sum of the weights between two, or inside one:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">friends</span><span class="p">)</span>
-</span><span id="__span-5-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">between</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">contract</span><span class="p">(</span><span class="n">friends</span><span class="p">,</span> <span class="n">labels</span><span class="p">)</span>
-</span><span id="__span-5-3"><span class="gp">&gt;&gt;&gt; </span><span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">number</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">between</span><span class="o">.</span><span class="n">to_edges</span><span class="p">()):</span>
-</span><span id="__span-5-4"><span class="gp">... </span>    <span class="nb">print</span><span class="p">(</span><span class="n">names</span><span class="p">[</span><span class="n">a</span><span class="p">],</span> <span class="n">names</span><span class="p">[</span><span class="n">b</span><span class="p">],</span> <span class="n">number</span><span class="p">)</span>
-</span><span id="__span-5-5"><span class="go">ann ann 9</span>
-</span><span id="__span-5-6"><span class="go">ann dan 1</span>
-</span><span id="__span-5-7"><span class="go">dan dan 10</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-6-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">friends</span><span class="p">)</span>
+</span><span id="__span-6-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">between</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">contract</span><span class="p">(</span><span class="n">friends</span><span class="p">,</span> <span class="n">labels</span><span class="p">)</span>
+</span><span id="__span-6-3"><span class="gp">&gt;&gt;&gt; </span><span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">number</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">between</span><span class="o">.</span><span class="n">to_edges</span><span class="p">()):</span>
+</span><span id="__span-6-4"><span class="gp">... </span>    <span class="nb">print</span><span class="p">(</span><span class="n">names</span><span class="p">[</span><span class="n">a</span><span class="p">],</span> <span class="n">names</span><span class="p">[</span><span class="n">b</span><span class="p">],</span> <span class="n">number</span><span class="p">)</span>
+</span><span id="__span-6-5"><span class="go">ann ann 9</span>
+</span><span id="__span-6-6"><span class="go">ann dan 1</span>
+</span><span id="__span-6-7"><span class="go">dan dan 10</span>
 </span></code></pre></div>
 <h2 id="separate-pieces">Separate pieces<a class="headerlink" href="#separate-pieces" title="Permanent link">&para;</a></h2>
 <p><code>ga.is_connected(friends)</code> says whether it is all one piece. If not, here is the largest, and a graph of it:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-6-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">])</span>
-</span><span id="__span-6-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">largest</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">connected_components</span><span class="p">(</span><span class="n">G</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="nb">len</span><span class="p">)</span>
-</span><span id="__span-6-3"><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">largest</span><span class="p">)</span>
-</span><span id="__span-6-4"><span class="go">['cat', 'dan', 'eve']</span>
-</span><span id="__span-6-5"><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">subgraph</span><span class="p">(</span><span class="n">largest</span><span class="p">))</span>
-</span><span id="__span-6-6"><span class="go">Graph with 3 nodes and 2 edges</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-7-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">])</span>
+</span><span id="__span-7-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">largest</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">connected_components</span><span class="p">(</span><span class="n">G</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="nb">len</span><span class="p">)</span>
+</span><span id="__span-7-3"><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">largest</span><span class="p">)</span>
+</span><span id="__span-7-4"><span class="go">['cat', 'dan', 'eve']</span>
+</span><span id="__span-7-5"><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">subgraph</span><span class="p">(</span><span class="n">largest</span><span class="p">))</span>
+</span><span id="__span-7-6"><span class="go">Graph with 3 nodes and 2 edges</span>
 </span></code></pre></div>
-<p><code>ga.component_labels(G)</code> gives a number for each node, the same for all of a piece. It is quicker if there are many
-pieces, and <code>pd.Series(G.vector_to_dict(ga.component_labels(G))).value_counts()</code> has their sizes.</p>
+<p><code>pd.Series(G.vector_to_dict(ga.component_labels(G))).value_counts()</code> has the sizes of all, and is quicker if there are
+many.</p>
 <h2 id="the-tight-core">The tight core<a class="headerlink" href="#the-tight-core" title="Permanent link">&para;</a></h2>
 <p>In the 2-core, everyone has at least two friends who are in it too:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-7-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">one</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">]</span>
-</span><span id="__span-7-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">other</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">]</span>
-</span><span id="__span-7-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">one</span><span class="p">,</span> <span class="n">other</span><span class="p">)</span>
-</span><span id="__span-7-4"><span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">k_core</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
-</span><span id="__span-7-5"><span class="go">['ann', 'bob', 'cat']</span>
-</span><span id="__span-7-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">core_number</span><span class="p">(</span><span class="n">G</span><span class="p">))</span>
-</span><span id="__span-7-7"><span class="go">{'ann': 2, 'bob': 2, 'cat': 2, 'dan': 1, 'eve': 1}</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-8-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">one</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">]</span>
+</span><span id="__span-8-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">other</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">]</span>
+</span><span id="__span-8-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">one</span><span class="p">,</span> <span class="n">other</span><span class="p">)</span>
+</span><span id="__span-8-4"><span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">k_core</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+</span><span id="__span-8-5"><span class="go">['ann', 'bob', 'cat']</span>
+</span><span id="__span-8-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">core_number</span><span class="p">(</span><span class="n">G</span><span class="p">))</span>
+</span><span id="__span-8-7"><span class="go">{'ann': 2, 'bob': 2, 'cat': 2, 'dan': 1, 'eve': 1}</span>
 </span></code></pre></div>
 <p><code>ga.k_truss</code> asks for more: each link of its graph is part of <code>k - 2</code> triangles.</p>
 <h2 id="many-small-graphs-put-them-in-one">Many small graphs: put them in one<a class="headerlink" href="#many-small-graphs-put-them-in-one" title="Permanent link">&para;</a></h2>
-<p>A call takes about a tenth of a millisecond or more, however small the graph is. So a graph for each of many
-molecules, families or sentences is slow. Put them all in one graph, with pairs as names, so that atom 0 of
-one is not atom 0 of another:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-8-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-</span><span id="__span-8-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">bonds</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
-</span><span id="__span-8-3"><span class="gp">... </span>    <span class="p">{</span>
-</span><span id="__span-8-4"><span class="gp">... </span>        <span class="s2">"molecule"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"propane"</span><span class="p">,</span> <span class="s2">"propane"</span><span class="p">,</span> <span class="s2">"cyclopropane"</span><span class="p">,</span> <span class="s2">"cyclopropane"</span><span class="p">,</span> <span class="s2">"cyclopropane"</span><span class="p">],</span>
-</span><span id="__span-8-5"><span class="gp">... </span>        <span class="s2">"a"</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span>
-</span><span id="__span-8-6"><span class="gp">... </span>        <span class="s2">"b"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
-</span><span id="__span-8-7"><span class="gp">... </span>    <span class="p">}</span>
-</span><span id="__span-8-8"><span class="gp">... </span><span class="p">)</span>
-</span><span id="__span-8-9"><span class="gp">&gt;&gt;&gt; </span><span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="nb">zip</span><span class="p">(</span><span class="n">bonds</span><span class="p">[</span><span class="s2">"molecule"</span><span class="p">],</span> <span class="n">bonds</span><span class="p">[</span><span class="s2">"a"</span><span class="p">]),</span> <span class="nb">zip</span><span class="p">(</span><span class="n">bonds</span><span class="p">[</span><span class="s2">"molecule"</span><span class="p">],</span> <span class="n">bonds</span><span class="p">[</span><span class="s2">"b"</span><span class="p">])</span>
-</span><span id="__span-8-10"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">a</span><span class="p">),</span> <span class="nb">list</span><span class="p">(</span><span class="n">b</span><span class="p">))</span>
+<p>A call takes about a tenth of a millisecond or more, however small the graph is. So put many molecules, families or
+sentences in one graph, with pairs as names, so that atom 0 of one is not atom 0 of another:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-9-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+</span><span id="__span-9-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">bonds</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+</span><span id="__span-9-3"><span class="gp">... </span>    <span class="p">{</span>
+</span><span id="__span-9-4"><span class="gp">... </span>        <span class="s2">"molecule"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"propane"</span><span class="p">,</span> <span class="s2">"propane"</span><span class="p">,</span> <span class="s2">"cyclopropane"</span><span class="p">,</span> <span class="s2">"cyclopropane"</span><span class="p">,</span> <span class="s2">"cyclopropane"</span><span class="p">],</span>
+</span><span id="__span-9-5"><span class="gp">... </span>        <span class="s2">"a"</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span>
+</span><span id="__span-9-6"><span class="gp">... </span>        <span class="s2">"b"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
+</span><span id="__span-9-7"><span class="gp">... </span>    <span class="p">}</span>
+</span><span id="__span-9-8"><span class="gp">... </span><span class="p">)</span>
+</span><span id="__span-9-9"><span class="gp">&gt;&gt;&gt; </span><span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="nb">zip</span><span class="p">(</span><span class="n">bonds</span><span class="p">[</span><span class="s2">"molecule"</span><span class="p">],</span> <span class="n">bonds</span><span class="p">[</span><span class="s2">"a"</span><span class="p">]),</span> <span class="nb">zip</span><span class="p">(</span><span class="n">bonds</span><span class="p">[</span><span class="s2">"molecule"</span><span class="p">],</span> <span class="n">bonds</span><span class="p">[</span><span class="s2">"b"</span><span class="p">])</span>
+</span><span id="__span-9-10"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">a</span><span class="p">),</span> <span class="nb">list</span><span class="p">(</span><span class="n">b</span><span class="p">))</span>
 </span></code></pre></div>
 <p>One call then answers for all of them, and pandas groups the answer. A molecule has as many rings as it has
 bonds, less its atoms, plus the pieces it is in:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-9-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">atoms</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">component_labels</span><span class="p">(</span><span class="n">G</span><span class="p">)))</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">level</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-</span><span id="__span-9-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">rings</span> <span class="o">=</span> <span class="n">bonds</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"molecule"</span><span class="p">)</span><span class="o">.</span><span class="n">size</span><span class="p">()</span> <span class="o">-</span> <span class="n">atoms</span><span class="o">.</span><span class="n">size</span><span class="p">()</span> <span class="o">+</span> <span class="n">atoms</span><span class="o">.</span><span class="n">nunique</span><span class="p">()</span>
-</span><span id="__span-9-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">rings</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
-</span><span id="__span-9-4"><span class="go">{'cyclopropane': 1, 'propane': 0}</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-10-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">atoms</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">component_labels</span><span class="p">(</span><span class="n">G</span><span class="p">)))</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">level</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-10-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">rings</span> <span class="o">=</span> <span class="n">bonds</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"molecule"</span><span class="p">)</span><span class="o">.</span><span class="n">size</span><span class="p">()</span> <span class="o">-</span> <span class="n">atoms</span><span class="o">.</span><span class="n">size</span><span class="p">()</span> <span class="o">+</span> <span class="n">atoms</span><span class="o">.</span><span class="n">nunique</span><span class="p">()</span>
+</span><span id="__span-10-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">rings</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
+</span><span id="__span-10-4"><span class="go">{'cyclopropane': 1, 'propane': 0}</span>
 </span></code></pre></div>
 <p>For 20,000 molecules, components and spanning trees took 20 seconds with a graph for each, 4 in NetworkX, and
-0.8 in one graph, most of it to make the graph. This works for what each part has to itself: components,
-spanning forests, bridges, triangles, degrees. It does not for what depends on the size of the whole graph,
-such as <code>ga.pagerank</code>, or needs a connected one, such as <code>ga.diameter</code>. If you do not know which nodes belong
-together, group by the labels: each component has one of its own.</p>
+0.8 in one graph. This works for components, spanning forests, bridges, triangles and degrees, and not for what
+depends on the whole graph, such as <code>ga.pagerank</code> or <code>ga.diameter</code>.</p>
 <p><a href="../how-long/">How long does it take?</a> has times for a large graph.</p>
 <p>Another question? See <a href="../library/#what-do-you-want-to-know">What do you want to know?</a></p>
 

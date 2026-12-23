@@ -1612,7 +1612,7 @@ node.</p>
 <ul>
 <li><code>nodes</code> lists every node, in the order of the rows. Without it, the nodes are those that have an edge,
   in the order they first appear.</li>
-<li><code>values</code> and <code>dup_op</code> are as for <code>from_coo</code>.</li>
+<li><code>values</code> and <code>dup_op</code> are as for <code>from_coo</code>. In all these ways, <code>weight="miles"</code> gives the values a name.</li>
 </ul>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-1-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">U</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">],</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">])</span>
 </span><span id="__span-1-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">U</span><span class="o">.</span><span class="n">number_of_nodes</span><span class="p">(),</span> <span class="n">U</span><span class="o">.</span><span class="n">number_of_edges</span><span class="p">()</span>
@@ -1815,6 +1815,8 @@ node of <code>G</code>:</p>
 </span><span id="__span-5-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">list_to_vector</span><span class="p">([</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">])</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
 </span><span id="__span-5-5"><span class="go">{0: True, 2: True}</span>
 </span></code></pre></div>
+<p><code>vector_to_dict</code> leaves out the nodes without a value, unless you give a <code>fill_value</code>. With <code>nodes=</code>, it has only the
+nodes you name, in that order: <code>G.vector_to_dict(v, nodes=["c", "a"], fill_value=0)</code>.</p>
 <p>Some results hold row numbers as values, such as the node that stands for each component. With
 <code>values_are_keys=True</code>, <code>vector_to_dict</code> translates those as well:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-6-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">component_labels</span><span class="p">(</span><span class="n">G</span><span class="p">),</span> <span class="n">values_are_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>

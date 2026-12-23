@@ -866,6 +866,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#which-functions-read-the-weights" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Which functions read the weights
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#when-a-ranking-is-good-enough" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1492,6 +1503,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#which-functions-read-the-weights" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Which functions read the weights
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#when-a-ranking-is-good-enough" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1627,6 +1649,11 @@ last bit. Compare them with a tolerance:</p>
 <p>If all the weights of a graph are <code>np.float32</code>, NetworkX adds them in 32 bits and we add them in 64, so two paths
 may tie in NetworkX and not here. Give a cutoff as <code>np.float32(0.3)</code> then: 0.3 is a little less, and leaves out an
 edge of that weight.</p>
+<h2 id="which-functions-read-the-weights">Which functions read the weights<a class="headerlink" href="#which-functions-read-the-weights" title="Permanent link">&para;</a></h2>
+<p>The library's defaults are not NetworkX's. Most of its functions read a graph's weights by themselves. Those that count
+edges or triangles, and <code>ga.label_propagation</code>, do so only with <code>weighted=True</code>, and a few, such as
+<code>ga.local_efficiency</code> and <code>ga.load_centrality</code>, never do. So <code>ga.global_efficiency(G)</code> takes weights for lengths, and
+<code>nx.global_efficiency(G)</code> counts edges.</p>
 <h2 id="when-a-ranking-is-good-enough">When a ranking is good enough<a class="headerlink" href="#when-a-ranking-is-good-enough" title="Permanent link">&para;</a></h2>
 <p><code>tol</code> says when PageRank, eigenvector and Katz centrality stop. In NetworkX, and in its functions when they run here, it
 is multiplied by the number of nodes, so on a large graph they stop sooner, with less accurate values. The library's
@@ -1644,6 +1671,9 @@ equally good answers can choose another one:</p>
 </span><span id="__span-2-6"><span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">nx</span><span class="o">.</span><span class="n">bfs_edges</span><span class="p">(</span><span class="n">D</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"graphblas"</span><span class="p">))</span>
 </span><span id="__span-2-7"><span class="go">[(0, 1), (0, 2), (1, 3)]</span>
 </span></code></pre></div>
+<p>A <code>seed</code> picks nodes by their place in <code>list(G)</code>. If a graph from a table has them in another order,
+<code>nx.betweenness_centrality(G, k=100, seed=7)</code> takes another sample. <code>ga.Graph.from_edges(..., nodes=names)</code> sets the
+order.</p>
 <h2 id="the-type-of-a-result">The type of a result<a class="headerlink" href="#the-type-of-a-result" title="Permanent link">&para;</a></h2>
 <p>Functions that return a graph give you a <code>ga.Graph</code> or <code>ga.DiGraph</code>; see
 <a href="../networkx/#what-you-get-back">What you get back</a>. NetworkX's spring, Kamada-Kawai, spectral and planar
@@ -1676,6 +1706,9 @@ each negative edge is such a cycle, back and forth. So negative weights are supp
 without negative cycles, for shortest paths and all that is measured along them, such as closeness,
 eccentricity and the Wiener index. NetworkX's Dijkstra may be done before it meets the cycle, and then it
 answers.</p>
+<p>Where a weight is a share of a sum, as in PageRank and modularity, a negative one gives a number that means
+nothing. NetworkX returns it, and so does <code>nx.pagerank(G, backend="graphblas")</code>. The library's own functions,
+such as <code>ga.pagerank</code>, raise <code>ValueError</code>.</p>
 <h2 id="nan-and-infinite-weights">NaN and infinite weights<a class="headerlink" href="#nan-and-infinite-weights" title="Permanent link">&para;</a></h2>
 <p>What a missing weight does depends on what a function does with weights:</p>
 <table>

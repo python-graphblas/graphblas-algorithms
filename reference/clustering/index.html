@@ -2119,7 +2119,7 @@ NetworkX for the examples:<br />
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cluster.py#L222">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cluster.average_clustering.html#networkx.algorithms.cluster.average_clustering"><code>nx.average_clustering</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cluster.py#L217">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cluster.average_clustering.html#networkx.algorithms.cluster.average_clustering"><code>nx.average_clustering</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2139,8 +2139,9 @@ NetworkX for the examples:<br />
 <p>A float Vector in which a missing entry is 0. In a directed graph an edge can go either way or
 both, and each choice of directions makes a triangle. With <code>weighted</code>, a triangle counts as the
 cube root of the product of its weights, each divided by the greatest in the graph, so a NaN
-weight gives NaN to the nodes whose triangles have it. <code>mask</code>, such as <code>v.S</code>, says which nodes
-to look at; by default all. Self-loops are ignored.</p>
+weight gives NaN to the nodes whose triangles have it. A triangle with one negative weight
+counts as negative. <code>mask</code>, such as <code>v.S</code>, says which nodes to look at; by default all.
+Self-loops are ignored.</p>
 
 
 <p><span class="doc-section-title">Examples:</span></p>
@@ -2154,7 +2155,7 @@ to look at; by default all. Self-loops are ignored.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cluster.py#L147">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cluster.clustering.html#networkx.algorithms.cluster.clustering"><code>nx.clustering</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cluster.py#L145">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cluster.clustering.html#networkx.algorithms.cluster.clustering"><code>nx.clustering</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2201,7 +2202,7 @@ self-loop has no value.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cluster.py#L96">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cluster.py#L94">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2225,7 +2226,7 @@ as <code>v.S</code>, says which nodes to look at; by default all. Self-loops are
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cluster.py#L369">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cluster.generalized_degree.html#networkx.algorithms.cluster.generalized_degree"><code>nx.generalized_degree</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cluster.py#L328">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cluster.generalized_degree.html#networkx.algorithms.cluster.generalized_degree"><code>nx.generalized_degree</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2249,7 +2250,7 @@ be one or two steps from it.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cluster.py#L286">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cluster.square_clustering.html#networkx.algorithms.cluster.square_clustering"><code>nx.square_clustering</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cluster.py#L269">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cluster.square_clustering.html#networkx.algorithms.cluster.square_clustering"><code>nx.square_clustering</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2272,7 +2273,7 @@ closes it. Self-loops are ignored. It is 0 if nothing is closed.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cluster.py#L128">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cluster.transitivity.html#networkx.algorithms.cluster.transitivity"><code>nx.transitivity</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cluster.py#L126">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cluster.transitivity.html#networkx.algorithms.cluster.transitivity"><code>nx.transitivity</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2291,8 +2292,8 @@ closes it. Self-loops are ignored. It is 0 if nothing is closed.</p>
         <p>The number of triangles through each node of an undirected graph.</p>
 <p>An integer Vector in which a missing entry is 0. With <code>weighted</code> it is a float Vector, and a
 triangle counts as the cube root of the product of its weights, each divided by the greatest in
-the graph. <code>mask</code>, such as <code>v.S</code>, says which nodes to look at; by default all. Self-loops are
-ignored.</p>
+the graph. With one negative weight it counts as negative. <code>mask</code>, such as <code>v.S</code>, says which
+nodes to look at; by default all. Self-loops are ignored.</p>
 
 
 <p><span class="doc-section-title">Examples:</span></p>
@@ -2306,7 +2307,7 @@ ignored.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cluster.py#L54">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cluster.triangles.html#networkx.algorithms.cluster.triangles"><code>nx.triangles</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/cluster.py#L53">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.cluster.triangles.html#networkx.algorithms.cluster.triangles"><code>nx.triangles</code></a></p>
 <h2 id="communities">Communities<a class="headerlink" href="#communities" title="Permanent link">&para;</a></h2>
 
 
@@ -2331,7 +2332,7 @@ community, such as <code>label_propagation</code> or <code>component_labels</cod
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L44">Source</a> | NetworkX: <code>networkx.algorithms.community.quality.inter_community_edges</code></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L51">Source</a> | NetworkX: <code>networkx.algorithms.community.quality.inter_community_edges</code></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2354,7 +2355,7 @@ each node's community, such as <code>label_propagation</code> or <code>component
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L28">Source</a> | NetworkX: <code>networkx.algorithms.community.quality.intra_community_edges</code></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L35">Source</a> | NetworkX: <code>networkx.algorithms.community.quality.intra_community_edges</code></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2443,8 +2444,9 @@ way.</p>
 )
           –
           <div class="doc-md-description">
-            <p>Whether a neighbor counts as much as the weight of the edge to it, or 1. With negative
-weights the labels might never settle, so ValueError is raised.</p>
+            <p>Whether a neighbor counts as much as the weight of the edge to it, or 1. An infinite weight
+is more than all others together. With negative weights the labels might never settle, so
+ValueError is raised.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -2534,7 +2536,7 @@ its nodes:</p>
 
 
 <a href="#graphblas_algorithms.algorithms.community.local.local_cluster" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">local_cluster</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="n">size</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">local_cluster</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="n">size</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -2576,6 +2578,16 @@ more it may be several groups together, up to half of the graph. So do not ask f
 than you want.</p>
           </div>
         </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
+          </div>
+        </li>
     </ul>
 
 
@@ -2593,7 +2605,7 @@ is in its own group. One of several seeds may not be, if it is far from the othe
 <b><code>conductance</code></b> (              <code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>
 )          –
           <div class="doc-md-description">
-            <p>That of each group, as <code>ga.conductance(G, group, weighted=True)</code> has it. There is no
+            <p>That of each group, as <code>ga.conductance</code> has it with the same <code>weighted</code>. There is no
 entry for a seed without edges, whose group is the seed alone.</p>
           </div>
         </li>
@@ -2645,8 +2657,8 @@ least conductance.</p>
         <p>The modularity of the partition <code>S</code>, a node-by-community matrix of ones.</p>
 <p>0 or False in the matrix is the same as a missing entry. <code>S</code> may also be a Vector with the
 label of each node's community, such as <code>label_propagation</code> or <code>component_labels</code> returns.</p>
-<p>Edges count by their values if <code>weighted</code>, else once each. A graph whose degrees add up to 0
-has modularity 0.</p>
+<p>Edges count by their weights if <code>weighted</code>, else once each. With weights, ValueError is raised
+if one is negative. A graph whose degrees add up to 0 has modularity 0.</p>
 
 
 <p><span class="doc-section-title">Examples:</span></p>
@@ -2665,7 +2677,7 @@ has modularity 0.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L110">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.quality.modularity.html#networkx.algorithms.community.quality.modularity"><code>nx.community.modularity</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L122">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.quality.modularity.html#networkx.algorithms.community.quality.modularity"><code>nx.community.modularity</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2685,13 +2697,13 @@ has modularity 0.</p>
 <p><code>S</code> is node by community and counts how many times a community names a node; a node named
 <code>O</code> times holds a share of 1/O in each of its communities. 0 or False in <code>S</code> is the same as a
 missing entry. A Vector with the label of each node's community does for a partition. Edges
-count by their values if <code>weighted</code>, else once each. A graph whose degrees add up to 0 has
-modularity 0.0.</p>
+count by their weights if <code>weighted</code>, else once each. With weights, ValueError is raised if one
+is negative. A graph whose degrees add up to 0 has modularity 0.0.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L156">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.quality.overlapping_modularity.html#networkx.algorithms.community.quality.overlapping_modularity"><code>nx.community.overlapping_modularity</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L150">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.quality.overlapping_modularity.html#networkx.algorithms.community.quality.overlapping_modularity"><code>nx.community.overlapping_modularity</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2734,7 +2746,7 @@ in one community, and not joined if they are in two.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L174">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.quality.partition_quality.html#networkx.algorithms.community.quality.partition_quality"><code>nx.community.partition_quality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/community/quality.py#L167">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.quality.partition_quality.html#networkx.algorithms.community.quality.partition_quality"><code>nx.community.partition_quality</code></a></p>
 <h2 id="labels-for-nodes">Labels for nodes<a class="headerlink" href="#labels-for-nodes" title="Permanent link">&para;</a></h2>
 
 
@@ -2746,7 +2758,7 @@ in one community, and not joined if they are in two.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.node_classification.classify_nodes" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">classify_nodes</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">classify_nodes</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -2774,6 +2786,16 @@ with its highest score.</p>
           <div class="doc-md-description">
             <p>The known labels, which are numbers from 0, with no entry at the other nodes. If they are
 in a dict by node, use <code>G.dict_to_vector(labels, dtype=int)</code>.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -2841,6 +2863,7 @@ the same score, any of them.</p>
     <div class="doc doc-contents first">
 
         <p>The largest k for which each node is in the k-core.</p>
+<p>Self-loops are ignored. In a directed graph a node's degree counts its edges both in and out.</p>
 
 
 <p><span class="doc-section-title">Examples:</span></p>
@@ -2856,7 +2879,7 @@ is in no group where everybody has two:</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L64">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.core_number.html#networkx.algorithms.core.core_number"><code>nx.core_number</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L62">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.core_number.html#networkx.algorithms.core.core_number"><code>nx.core_number</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2879,7 +2902,7 @@ is in no group where everybody has two:</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L114">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_core.html#networkx.algorithms.core.k_core"><code>nx.k_core</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L119">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_core.html#networkx.algorithms.core.k_core"><code>nx.k_core</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2896,14 +2919,15 @@ is in no group where everybody has two:</p>
     <div class="doc doc-contents first">
 
         <p>The subgraph of nodes with core number <code>k</code> and exactly <code>k</code> neighbors in the k-core.</p>
-<p>In a directed graph a node's neighbors are its successors. Row <code>i</code> of the subgraph's matrix is
-node <code>list(result)[i]</code>, not row <code>i</code> of <code>G</code>.
+<p>In a directed graph a node's neighbors are its successors. A self-loop makes a node its own
+neighbor here, though not for its core number. Row <code>i</code> of the subgraph's matrix is node
+<code>list(result)[i]</code>, not row <code>i</code> of <code>G</code>.
 <code>core</code> is the result of <code>core_number(G)</code>, if you have it already.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L153">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_corona.html#networkx.algorithms.core.k_corona"><code>nx.k_corona</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L146">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_corona.html#networkx.algorithms.core.k_corona"><code>nx.k_corona</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2919,14 +2943,14 @@ node <code>list(result)[i]</code>, not row <code>i</code> of <code>G</code>.
 
     <div class="doc doc-contents first">
 
-        <p>The subgraph of nodes with core number at most <code>k</code>, by default all but the largest.</p>
+        <p>The subgraph of nodes with core number at most <code>k</code>, by default 1 less than the largest.</p>
 <p>Row <code>i</code> of its matrix is node <code>list(result)[i]</code>, not row <code>i</code> of <code>G</code>.
 <code>core</code> is the result of <code>core_number(G)</code>, if you have it already.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L140">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_crust.html#networkx.algorithms.core.k_crust"><code>nx.k_crust</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L137">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_crust.html#networkx.algorithms.core.k_crust"><code>nx.k_crust</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2949,7 +2973,7 @@ node <code>list(result)[i]</code>, not row <code>i</code> of <code>G</code>.
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L127">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_shell.html#networkx.algorithms.core.k_shell"><code>nx.k_shell</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L128">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_shell.html#networkx.algorithms.core.k_shell"><code>nx.k_shell</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2973,7 +2997,7 @@ triangles. Row <code>i</code> of its matrix is node <code>list(result)[i]</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L167">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_truss.html#networkx.algorithms.core.k_truss"><code>nx.k_truss</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L161">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.core.k_truss.html#networkx.algorithms.core.k_truss"><code>nx.k_truss</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2990,7 +3014,7 @@ triangles. Row <code>i</code> of its matrix is node <code>list(result)[i]</code>
     <div class="doc doc-contents first">
 
         <p>The round, from 1, in which peeling the graph core by core removes each node.</p>
-<p>As for <code>core_number</code>, a node's degree in a directed graph counts its edges both in and out.</p>
+<p>Self-loops and directions are as for <code>core_number</code>.</p>
 
 
     </div>
@@ -3022,7 +3046,7 @@ comes apart a few edges at a time, such as a long tube of triangles, is slow.</p
     <ul>
         <li class="doc-section-item field-body">
             <b><code>G</code></b>
-              (<code><span title="graphblas_algorithms.Graph">Graph</span></code>)
+              (<code><span title="graphblas_algorithms.classes.Graph">Graph</span></code>)
           –
           <div class="doc-md-description">
             <p>Edge weights and self-loops are ignored.</p>
@@ -3046,7 +3070,7 @@ self-loop has no value.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L205">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/core.py#L185">Source</a></p>
 
 
 

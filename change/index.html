@@ -766,6 +766,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#in-a-loop" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        In a loop
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#both-directions-as-one-edge" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1448,6 +1459,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#in-a-loop" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        In a loop
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#both-directions-as-one-edge" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1596,18 +1618,29 @@ and the like again, so its first answers take longer.</p>
 <p>The old graph stays as it was. So a program that answers questions while its graph changes can make the new one and
 then let its variable refer to that, as in <code>graph = graph.with_edges(...)</code>. Threads that still read the old graph
 carry on.</p>
+<h2 id="in-a-loop">In a loop<a class="headerlink" href="#in-a-loop" title="Permanent link">&para;</a></h2>
+<p>An <code>nx.Graph</code> that changes is converted again at every call. So start such a loop from a graph of ours, or from
+<code>ga.Graph.from_networkx(G)</code>. How large is the largest part after each country leaves?</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-2-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">left</span> <span class="o">=</span> <span class="n">more</span>
+</span><span id="__span-2-2"><span class="gp">&gt;&gt;&gt; </span><span class="k">for</span> <span class="n">country</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"cn"</span><span class="p">,</span> <span class="s2">"de"</span><span class="p">]:</span>
+</span><span id="__span-2-3"><span class="gp">... </span>    <span class="n">left</span> <span class="o">=</span> <span class="n">left</span><span class="o">.</span><span class="n">without_nodes</span><span class="p">([</span><span class="n">country</span><span class="p">])</span>
+</span><span id="__span-2-4"><span class="gp">... </span>    <span class="nb">print</span><span class="p">(</span><span class="n">country</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">part</span><span class="p">)</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">ga</span><span class="o">.</span><span class="n">weakly_connected_components</span><span class="p">(</span><span class="n">left</span><span class="p">)))</span>
+</span><span id="__span-2-5"><span class="go">cn 3</span>
+</span><span id="__span-2-6"><span class="go">de 1</span>
+</span></code></pre></div>
+<p>In NetworkX's words, the line that removes one is <code>left = nx.induced_subgraph(left, set(left) - {country})</code>.</p>
 <h2 id="both-directions-as-one-edge">Both directions as one edge<a class="headerlink" href="#both-directions-as-one-edge" title="Permanent link">&para;</a></h2>
 <p>As in NetworkX, <code>to_undirected</code> keeps one of the two weights. Here it happens to be the greater one. To add them, say so:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-2-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">trade</span><span class="o">.</span><span class="n">to_undirected</span><span class="p">()[</span><span class="s2">"us"</span><span class="p">][</span><span class="s2">"cn"</span><span class="p">]</span>
-</span><span id="__span-2-2"><span class="go">{'weight': 400}</span>
-</span><span id="__span-2-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">trade</span><span class="o">.</span><span class="n">to_undirected</span><span class="p">(</span><span class="n">dup_op</span><span class="o">=</span><span class="n">gb</span><span class="o">.</span><span class="n">binary</span><span class="o">.</span><span class="n">plus</span><span class="p">)[</span><span class="s2">"us"</span><span class="p">][</span><span class="s2">"cn"</span><span class="p">]</span>
-</span><span id="__span-2-4"><span class="go">{'weight': 500}</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">trade</span><span class="o">.</span><span class="n">to_undirected</span><span class="p">()[</span><span class="s2">"us"</span><span class="p">][</span><span class="s2">"cn"</span><span class="p">]</span>
+</span><span id="__span-3-2"><span class="go">{'weight': 400}</span>
+</span><span id="__span-3-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">trade</span><span class="o">.</span><span class="n">to_undirected</span><span class="p">(</span><span class="n">dup_op</span><span class="o">=</span><span class="n">gb</span><span class="o">.</span><span class="n">binary</span><span class="o">.</span><span class="n">plus</span><span class="p">)[</span><span class="s2">"us"</span><span class="p">][</span><span class="s2">"cn"</span><span class="p">]</span>
+</span><span id="__span-3-4"><span class="go">{'weight': 500}</span>
 </span></code></pre></div>
 <h2 id="the-strongest-links">The strongest links<a class="headerlink" href="#the-strongest-links" title="Permanent link">&para;</a></h2>
 <p>If nearly everything is linked, keep the best few of each node, here the greatest sale of each country:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">best</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">strongest_neighbors</span><span class="p">(</span><span class="n">trade</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-</span><span id="__span-3-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">best</span><span class="o">.</span><span class="n">matrix_to_dicts</span><span class="p">(</span><span class="n">best</span><span class="o">.</span><span class="n">matrix</span><span class="p">)</span>
-</span><span id="__span-3-3"><span class="go">{'us': {'cn': 100}, 'cn': {'us': 400}, 'de': {'cn': 50}}</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-4-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">best</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">strongest_neighbors</span><span class="p">(</span><span class="n">trade</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-4-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">best</span><span class="o">.</span><span class="n">matrix_to_dicts</span><span class="p">(</span><span class="n">best</span><span class="o">.</span><span class="n">matrix</span><span class="p">)</span>
+</span><span id="__span-4-3"><span class="go">{'us': {'cn': 100}, 'cn': {'us': 400}, 'de': {'cn': 50}}</span>
 </span></code></pre></div>
 <h2 id="new-weights">New weights<a class="headerlink" href="#new-weights" title="Permanent link">&para;</a></h2>
 <p>For other weights everywhere, <code>trade.with_matrix(A)</code> makes a graph of a new matrix. You can also change the values of
@@ -1618,22 +1651,22 @@ entries. Never resize the matrix: the graph would have no names for the new rows
 <h2 id="save-and-load">Save and load<a class="headerlink" href="#save-and-load" title="Permanent link">&para;</a></h2>
 <p><code>pickle</code> keeps all of a graph: names, weights, direction and attributes. With 5 million edges that took 0.3
 seconds and 81 MB:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-4-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
-</span><span id="__span-4-2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pickle</span>
-</span><span id="__span-4-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">file</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">()</span>  <span class="c1"># or open("trade.pickle", "wb")</span>
-</span><span id="__span-4-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">trade</span><span class="p">,</span> <span class="n">file</span><span class="p">)</span>
-</span><span id="__span-4-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">_</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-</span><span id="__span-4-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">again</span> <span class="o">=</span> <span class="n">pickle</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">file</span><span class="p">)</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
+</span><span id="__span-5-2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pickle</span>
+</span><span id="__span-5-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">file</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">()</span>  <span class="c1"># or open("trade.pickle", "wb")</span>
+</span><span id="__span-5-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">pickle</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">trade</span><span class="p">,</span> <span class="n">file</span><span class="p">)</span>
+</span><span id="__span-5-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">_</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-5-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">again</span> <span class="o">=</span> <span class="n">pickle</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">file</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Only the version of this package that wrote a pickle is sure to read it, and as with any pickle, open only files
 that you trust. To keep a graph for years, or to read it in another program, save its arrays:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">trade</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">to_coo</span><span class="p">()</span>
-</span><span id="__span-5-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">file</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">()</span>  <span class="c1"># or "trade.npz"</span>
-</span><span id="__span-5-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">np</span><span class="o">.</span><span class="n">savez</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">rows</span><span class="o">=</span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="o">=</span><span class="n">cols</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="n">values</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">trade</span><span class="p">))</span>
-</span><span id="__span-5-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">_</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-</span><span id="__span-5-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">saved</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">file</span><span class="p">)</span>
-</span><span id="__span-5-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">saved</span><span class="p">[</span><span class="s2">"rows"</span><span class="p">],</span> <span class="n">saved</span><span class="p">[</span><span class="s2">"cols"</span><span class="p">],</span> <span class="n">saved</span><span class="p">[</span><span class="s2">"values"</span><span class="p">]</span>
-</span><span id="__span-5-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">again</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">id_to_key</span><span class="o">=</span><span class="n">saved</span><span class="p">[</span><span class="s2">"nodes"</span><span class="p">])</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-6-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">trade</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">to_coo</span><span class="p">()</span>
+</span><span id="__span-6-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">file</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">()</span>  <span class="c1"># or "trade.npz"</span>
+</span><span id="__span-6-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">np</span><span class="o">.</span><span class="n">savez</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">rows</span><span class="o">=</span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="o">=</span><span class="n">cols</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="n">values</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">trade</span><span class="p">))</span>
+</span><span id="__span-6-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">_</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-6-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">saved</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">file</span><span class="p">)</span>
+</span><span id="__span-6-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">saved</span><span class="p">[</span><span class="s2">"rows"</span><span class="p">],</span> <span class="n">saved</span><span class="p">[</span><span class="s2">"cols"</span><span class="p">],</span> <span class="n">saved</span><span class="p">[</span><span class="s2">"values"</span><span class="p">]</span>
+</span><span id="__span-6-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">again</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">id_to_key</span><span class="o">=</span><span class="n">saved</span><span class="p">[</span><span class="s2">"nodes"</span><span class="p">])</span>
 </span></code></pre></div>
 <ul>
 <li>The list of nodes keeps their order, and those without edges. NumPy stores names as they are if all are text or

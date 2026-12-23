@@ -1588,7 +1588,7 @@ for you.</p>
 and set it from outside:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><span class="nv">NETWORKX_BACKEND_PRIORITY</span><span class="o">=</span>graphblas<span class="w"> </span>python<span class="w"> </span>my_script.py
 </span></code></pre></div>
-<p>A call that this backend does not support runs in NetworkX as before. Two things to know:</p>
+<p>A call that this backend does not support runs in NetworkX as before. Three things to know:</p>
 <ul>
 <li>For a small graph, NetworkX is often faster. Time your own. Calls that take less time than a
   conversion run in NetworkX for an <code>nx.Graph</code>, unless you say <code>backend="graphblas"</code>. Examples are
@@ -1598,28 +1598,38 @@ and set it from outside:</p>
   graph, such as <code>nx.complement</code>, still gives you an <code>nx.Graph</code>. For a GraphBLAS graph, add
   <code>backend="graphblas"</code> to that call. Do not set <code>nx.config.backend_priority.generators</code> for all of them:
   some of NetworkX's own functions, such as <code>nx.windmill_graph</code>, then raise an error.</li>
+<li>An <code>nx.Graph</code> that changes is converted again at the next call, and so is each subgraph. A loop that removes a node
+  and asks again can take longer than before. <a href="../change/#in-a-loop">Write it for a GraphBLAS graph</a>.</li>
 </ul>
+<p>To see which calls run here, turn on NetworkX's log:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+</span><span id="__span-3-2">
+</span><span id="__span-3-3"><span class="n">logging</span><span class="o">.</span><span class="n">basicConfig</span><span class="p">()</span>
+</span><span id="__span-3-4"><span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">"networkx.utils.backends"</span><span class="p">)</span><span class="o">.</span><span class="n">setLevel</span><span class="p">(</span><span class="n">logging</span><span class="o">.</span><span class="n">DEBUG</span><span class="p">)</span>
+</span></code></pre></div>
+<p>It says <code>Using backend 'graphblas' for call to 'pagerank'</code>, or why not, as in
+<code>Backend 'graphblas' does not implement 'louvain_communities'</code>. <code>Caching converted graph</code> is a conversion.</p>
 <h2 id="without-a-networkx-graph">Without a NetworkX graph<a class="headerlink" href="#without-a-networkx-graph" title="Permanent link">&para;</a></h2>
 <p>If your edges are in a table, arrays, a file or a sparse matrix, you can skip <code>nx.Graph</code>, which stores
 each edge in Python dictionaries. Make a GraphBLAS graph and pass it to the same functions.
 NetworkX sees what it is and calls this backend; no <code>backend=</code>, no configuration, no conversion.
 Results go back into a table by name, each as a <code>Series</code>:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-</span><span id="__span-3-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">trips</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
-</span><span id="__span-3-3"><span class="gp">... </span>    <span class="p">{</span>
-</span><span id="__span-3-4"><span class="gp">... </span>        <span class="s2">"source"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">],</span>
-</span><span id="__span-3-5"><span class="gp">... </span>        <span class="s2">"target"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">],</span>
-</span><span id="__span-3-6"><span class="gp">... </span>        <span class="s2">"miles"</span><span class="p">:</span> <span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">4</span><span class="p">],</span>
-</span><span id="__span-3-7"><span class="gp">... </span>    <span class="p">}</span>
-</span><span id="__span-3-8"><span class="gp">... </span><span class="p">)</span>
-</span><span id="__span-3-9"><span class="gp">&gt;&gt;&gt; </span><span class="n">T</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">from_pandas_edgelist</span><span class="p">(</span><span class="n">trips</span><span class="p">,</span> <span class="n">edge_attr</span><span class="o">=</span><span class="s2">"miles"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"graphblas"</span><span class="p">)</span>
-</span><span id="__span-3-10"><span class="gp">&gt;&gt;&gt; </span><span class="n">miles</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">single_source_dijkstra_path_length</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="s2">"miles"</span><span class="p">)</span>
-</span><span id="__span-3-11"><span class="gp">&gt;&gt;&gt; </span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"miles"</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">miles</span><span class="p">),</span> <span class="s2">"triangles"</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">nx</span><span class="o">.</span><span class="n">triangles</span><span class="p">(</span><span class="n">T</span><span class="p">))})</span>
-</span><span id="__span-3-12"><span class="go">     miles  triangles</span>
-</span><span id="__span-3-13"><span class="go">ann      0          1</span>
-</span><span id="__span-3-14"><span class="go">bob      5          1</span>
-</span><span id="__span-3-15"><span class="go">cat      7          1</span>
-</span><span id="__span-3-16"><span class="go">dan     11          0</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-4-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+</span><span id="__span-4-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">trips</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+</span><span id="__span-4-3"><span class="gp">... </span>    <span class="p">{</span>
+</span><span id="__span-4-4"><span class="gp">... </span>        <span class="s2">"source"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">],</span>
+</span><span id="__span-4-5"><span class="gp">... </span>        <span class="s2">"target"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">],</span>
+</span><span id="__span-4-6"><span class="gp">... </span>        <span class="s2">"miles"</span><span class="p">:</span> <span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">4</span><span class="p">],</span>
+</span><span id="__span-4-7"><span class="gp">... </span>    <span class="p">}</span>
+</span><span id="__span-4-8"><span class="gp">... </span><span class="p">)</span>
+</span><span id="__span-4-9"><span class="gp">&gt;&gt;&gt; </span><span class="n">T</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">from_pandas_edgelist</span><span class="p">(</span><span class="n">trips</span><span class="p">,</span> <span class="n">edge_attr</span><span class="o">=</span><span class="s2">"miles"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"graphblas"</span><span class="p">)</span>
+</span><span id="__span-4-10"><span class="gp">&gt;&gt;&gt; </span><span class="n">miles</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">single_source_dijkstra_path_length</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="s2">"miles"</span><span class="p">)</span>
+</span><span id="__span-4-11"><span class="gp">&gt;&gt;&gt; </span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"miles"</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">miles</span><span class="p">),</span> <span class="s2">"triangles"</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">nx</span><span class="o">.</span><span class="n">triangles</span><span class="p">(</span><span class="n">T</span><span class="p">))})</span>
+</span><span id="__span-4-12"><span class="go">     miles  triangles</span>
+</span><span id="__span-4-13"><span class="go">ann      0          1</span>
+</span><span id="__span-4-14"><span class="go">bob      5          1</span>
+</span><span id="__span-4-15"><span class="go">cat      7          1</span>
+</span><span id="__span-4-16"><span class="go">dan     11          0</span>
 </span></code></pre></div>
 <p>From a table of a million rows with names to a table of PageRank and triangles took 0.22 seconds this way,
 and 2.2 with an <code>nx.Graph</code> in between.</p>
@@ -1629,29 +1639,29 @@ for in real data, such as missing weights.</p>
 <p>A result with a value for each node is a plain <code>dict</code>, as in NetworkX. For a million nodes with names it takes a few
 tenths of a second to fill, often longer than the computation, and less if the nodes are numbers. If you don't need
 the dictionary, call the library's function instead, which gives a GraphBLAS vector:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-4-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
-</span><span id="__span-4-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">centrality</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">degree_centrality</span><span class="p">(</span><span class="n">T</span><span class="p">)</span>
-</span><span id="__span-4-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">centrality</span><span class="p">[</span><span class="s2">"cat"</span><span class="p">]</span>
-</span><span id="__span-4-4"><span class="go">1.0</span>
-</span><span id="__span-4-5"><span class="gp">&gt;&gt;&gt; </span><span class="nb">type</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">degree_centrality</span><span class="p">(</span><span class="n">T</span><span class="p">))</span>
-</span><span id="__span-4-6"><span class="go">&lt;class 'graphblas.core.vector.Vector'&gt;</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-5-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">centrality</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">degree_centrality</span><span class="p">(</span><span class="n">T</span><span class="p">)</span>
+</span><span id="__span-5-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">centrality</span><span class="p">[</span><span class="s2">"cat"</span><span class="p">]</span>
+</span><span id="__span-5-4"><span class="go">1.0</span>
+</span><span id="__span-5-5"><span class="gp">&gt;&gt;&gt; </span><span class="nb">type</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">degree_centrality</span><span class="p">(</span><span class="n">T</span><span class="p">))</span>
+</span><span id="__span-5-6"><span class="go">&lt;class 'graphblas.core.vector.Vector'&gt;</span>
 </span></code></pre></div>
 <p>Several of them make a table, with a row for each node:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"degree"</span><span class="p">:</span> <span class="n">centrality</span><span class="p">,</span> <span class="s2">"harmonic"</span><span class="p">:</span> <span class="n">nx</span><span class="o">.</span><span class="n">harmonic_centrality</span><span class="p">(</span><span class="n">T</span><span class="p">)})</span>
-</span><span id="__span-5-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">table</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="s2">"cat"</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
-</span><span id="__span-5-3"><span class="go">[1.0, 3.0]</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-6-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"degree"</span><span class="p">:</span> <span class="n">centrality</span><span class="p">,</span> <span class="s2">"harmonic"</span><span class="p">:</span> <span class="n">nx</span><span class="o">.</span><span class="n">harmonic_centrality</span><span class="p">(</span><span class="n">T</span><span class="p">)})</span>
+</span><span id="__span-6-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">table</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="s2">"cat"</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+</span><span id="__span-6-3"><span class="go">[1.0, 3.0]</span>
 </span></code></pre></div>
 <p>A result with a value for each pair of nodes, such as that of <code>nx.floyd_warshall</code>, is a dictionary of
 dictionaries. That needs up to 110 bytes for each pair, or 11 GB for 10,000 nodes. <code>ga.distances(T)</code> gives a
 matrix.</p>
 <p>A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX graph:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-6-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">C</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">complement</span><span class="p">(</span><span class="n">T</span><span class="p">)</span>
-</span><span id="__span-6-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">C</span>
-</span><span id="__span-6-3"><span class="go">&lt;graphblas_algorithms.classes.graph.Graph object at ...&gt;</span>
-</span><span id="__span-6-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">C</span><span class="o">.</span><span class="n">number_of_edges</span><span class="p">()</span>
-</span><span id="__span-6-5"><span class="go">2</span>
-</span><span id="__span-6-6"><span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">C</span><span class="p">[</span><span class="s2">"dan"</span><span class="p">])</span>
-</span><span id="__span-6-7"><span class="go">['ann', 'bob']</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-7-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">C</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">complement</span><span class="p">(</span><span class="n">T</span><span class="p">)</span>
+</span><span id="__span-7-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">C</span>
+</span><span id="__span-7-3"><span class="go">&lt;graphblas_algorithms.classes.graph.Graph object at ...&gt;</span>
+</span><span id="__span-7-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">C</span><span class="o">.</span><span class="n">number_of_edges</span><span class="p">()</span>
+</span><span id="__span-7-5"><span class="go">2</span>
+</span><span id="__span-7-6"><span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">C</span><span class="p">[</span><span class="s2">"dan"</span><span class="p">])</span>
+</span><span id="__span-7-7"><span class="go">['ann', 'bob']</span>
 </span></code></pre></div>
 <p>Where NetworkX returns a view, such as from <code>nx.induced_subgraph(C, nodes)</code> or <code>nx.to_undirected(C)</code>, you
 get a new graph.</p>
@@ -1692,15 +1702,15 @@ positions already, <code>nx.draw(C, pos)</code> is right.</p>
 </table>
 <p>An error for a GraphBLAS graph is deliberate: converting it to an <code>nx.Graph</code> can take far longer
 than the call you made. If you want that anyway, say so for one call, or for all of them:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-7-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">is_planar</span><span class="p">(</span><span class="n">T</span><span class="p">)</span>
-</span><span id="__span-7-2"><span class="gt">Traceback (most recent call last):</span>
-</span><span id="__span-7-3"><span class="gr">NotImplementedError</span>: <span class="n">'is_planar' is not implemented by ['graphblas'] backends. ...</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-8-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">is_planar</span><span class="p">(</span><span class="n">T</span><span class="p">)</span>
+</span><span id="__span-8-2"><span class="gt">Traceback (most recent call last):</span>
+</span><span id="__span-8-3"><span class="gr">NotImplementedError</span>: <span class="n">'is_planar' is not implemented by ['graphblas'] backends. ...</span>
 </span></code></pre></div>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-8-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">is_planar</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"networkx"</span><span class="p">)</span>
-</span><span id="__span-8-2"><span class="go">True</span>
-</span><span id="__span-8-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">fallback_to_nx</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span id="__span-8-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">is_planar</span><span class="p">(</span><span class="n">T</span><span class="p">)</span>
-</span><span id="__span-8-5"><span class="go">True</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-9-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">is_planar</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"networkx"</span><span class="p">)</span>
+</span><span id="__span-9-2"><span class="go">True</span>
+</span><span id="__span-9-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">fallback_to_nx</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span id="__span-9-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">is_planar</span><span class="p">(</span><span class="n">T</span><span class="p">)</span>
+</span><span id="__span-9-5"><span class="go">True</span>
 </span></code></pre></div>
 <p>NetworkX then gets what our graph holds, which is one value for each edge. <strong>A function that reads two edge
 attributes, or node data that you did not keep, can give a wrong answer without an error.</strong>
@@ -1710,12 +1720,7 @@ functions on your <code>nx.Graph</code>.</p>
 not: a matrix has one value for each pair of nodes.</p>
 <p>The last line of an error does not give the reason. If it says <code>'graphblas' backend raised NotImplementedError</code>,
 the reason is higher up, just above the last "The above exception was the direct cause". If it says
-<code>is not implemented by</code>, and Algorithms has the function, NetworkX's log has the reason:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
-</span><span id="__span-9-2">
-</span><span id="__span-9-3"><span class="n">logging</span><span class="o">.</span><span class="n">basicConfig</span><span class="p">()</span>
-</span><span id="__span-9-4"><span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">"networkx"</span><span class="p">)</span><span class="o">.</span><span class="n">setLevel</span><span class="p">(</span><span class="n">logging</span><span class="o">.</span><span class="n">DEBUG</span><span class="p">)</span>
-</span></code></pre></div>
+<code>is not implemented by</code>, and Algorithms has the function, <a href="#every-call">NetworkX's log</a> has the reason.</p>
 <h2 id="the-converted-copy">The converted copy<a class="headerlink" href="#the-converted-copy" title="Permanent link">&para;</a></h2>
 <p>NetworkX warns about the copy on <code>G</code> the first time it reuses one, as an edit in place does not reach it.
 <code>nx.config.warnings_to_ignore.add("cache")</code> turns the warning off.</p>

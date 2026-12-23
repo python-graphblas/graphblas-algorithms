@@ -1736,7 +1736,7 @@ needs a <code>ga.DiGraph</code>:</p>
 <td>Gone. <code>G.vector_to_dict</code> has it</td>
 </tr>
 <tr>
-<td><code>G.renumber_key_to_id</code></td>
+<td><code>G.renumber_key_to_id</code>, <code>G.to_directed_class</code>, <code>G.to_undirected_class</code>, <code>G.graph_attr_dict_factory</code></td>
 <td>Gone</td>
 </tr>
 <tr>
@@ -1788,6 +1788,10 @@ needs a <code>ga.DiGraph</code>:</p>
 <td><code>G.vector_to_dict</code></td>
 </tr>
 <tr>
+<td><code>mask=</code> in <code>G.vector_to_dict</code> and <code>G.vector_to_nodemap</code></td>
+<td><code>nodes=</code> in <code>G.vector_to_dict</code>, a list of the nodes</td>
+</tr>
+<tr>
 <td><code>G.matrix_to_nodenodemap</code>, <code>G.matrix_to_vectornodemap</code></td>
 <td><code>G.matrix_to_dicts</code></td>
 </tr>
@@ -1829,6 +1833,8 @@ needs a <code>ga.DiGraph</code>:</p>
   graph and are more accurate, because <code>tol</code> no longer grows with the number of nodes. They stop when a step
   changes the values by less than <code>tol</code> times their sum. <code>ga.hits</code> and <code>ga.eigenvector_centrality</code> may take 1,000
   steps before they give up, not 100, and <code>tol</code> of <code>ga.hits</code> is 1e-6, not 1e-8.</li>
+<li><code>ga.pagerank</code>, <code>ga.google_matrix</code>, <code>ga.modularity_matrix</code>, <code>ga.normalized_laplacian_matrix</code>, <code>ga.conductance</code> and
+  others that read a weight as a share of a sum raise <code>ValueError</code> if one is negative. They gave a number.</li>
 <li>Lengths of paths and Laplacian matrices are FP64 if the weights are FP32. They were FP32 too.</li>
 <li><code>ga.complement</code>, <code>ga.intersection</code> and <code>ga.difference</code> give graphs whose matrix holds the integer 1. It was FP64.</li>
 <li><code>G.to_networkx()</code> gives edges without a <code>"weight"</code> if the graph has no weights. It was <code>True</code> or 1.</li>

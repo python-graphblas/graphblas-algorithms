@@ -2243,7 +2243,7 @@ errors of one answer are not independent, as they come from the same starting no
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/harmonic.py#L62">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/harmonic.py#L61">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2594,7 +2594,7 @@ resistance unless <code>conductance</code> is set, and this is for small graphs.
 
 
 <a href="#graphblas_algorithms.algorithms.centrality.eigenvector.eigenvector_centrality" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">eigenvector_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="n">nstart</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">eigenvector_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="n">nstart</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -2614,6 +2614,16 @@ node is, and only its size how central it is.</p>
           –
           <div class="doc-md-description">
             <p>A Matrix is read as a directed graph, <code>G[i, j]</code> the weight of the edge i -&gt; j.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -2868,14 +2878,15 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 
 
 <a href="#graphblas_algorithms.algorithms.centrality.katz.katz_centrality" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">katz_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">beta</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="n">nstart</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalized</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">katz_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">beta</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="n">nstart</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalized</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>How many walks end at each node, each further edge making a walk count for less.</p>
 <p>The values solve <code>x = alpha * A.T @ x + beta</code>: a walk of <code>k</code> edges counts <code>alpha**k</code> times the
-product of its weights and the <code>beta</code> of the node it starts from.</p>
+product of its weights and the <code>beta</code> of the node it starts from. So with negative weights, a
+walk can count against a node.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -2907,6 +2918,16 @@ the greatest eigenvalue of the graph's matrix.</p>
           –
           <div class="doc-md-description">
             <p>What a walk without edges counts. A Vector has a value for every node.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -2992,7 +3013,7 @@ large there is no answer, and the message says about how small it must be. With 
 
 
 <a href="#graphblas_algorithms.algorithms.centrality.laplacian.laplacian_centrality" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">laplacian_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">normalized</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">laplacian_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">normalized</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -3001,6 +3022,7 @@ large there is no answer, and the message says about how small it must be. With 
 <p>The energy is the sum of the squared eigenvalues of the Laplacian <code>D - A</code>, where <code>A</code> has the
 weights, or 1 for each edge of a graph without them. With <code>normalized</code>, each drop is a fraction
 of the energy, NaN where the energy is 0. Self-loops do not count.</p>
+<p><code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
 
 
     </div>
@@ -3206,7 +3228,7 @@ the smallest row number comes first.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.link_analysis.pagerank_alg.approximate_personalized_pagerank" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">approximate_personalized_pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="n">epsilon</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.85</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">approximate_personalized_pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="n">epsilon</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.85</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -3260,6 +3282,16 @@ tenth of it reaches further, in up to ten times the time and memory.</p>
 long: the time grows as <code>1 / (epsilon * (1 - alpha))</code>, even on a graph of one node.</p>
           </div>
         </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
+          </div>
+        </li>
     </ul>
 
 
@@ -3298,7 +3330,7 @@ does, sum to at most <code>1 / (epsilon * (1 - alpha))</code>. That bounds the w
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L225">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L250">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3309,7 +3341,7 @@ does, sum to at most <code>1 / (epsilon * (1 - alpha))</code>. That bounds the w
 
 
 <a href="#graphblas_algorithms.algorithms.link_analysis.pagerank_alg.google_matrix" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">google_matrix</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.85</span><span class="p">,</span> <span class="n">personalization</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dangling</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">google_matrix</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.85</span><span class="p">,</span> <span class="n">personalization</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dangling</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -3374,11 +3406,28 @@ A missing entry is 0. By default all nodes are as likely.</p>
 in the same order. By default this is as for starting again.</p>
           </div>
         </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
+          </div>
+        </li>
     </ul>
 
 
 <p><span class="doc-section-title">Raises:</span></p>
     <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If a weight is negative.</p>
+          </div>
+        </li>
         <li class="doc-section-item field-body">
               <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ZeroDivisionError">ZeroDivisionError</a></code>
             –
@@ -3391,7 +3440,7 @@ in the same order. By default this is as for starting again.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L292">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.google_matrix.html#networkx.algorithms.link_analysis.pagerank_alg.google_matrix"><code>nx.google_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L319">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.google_matrix.html#networkx.algorithms.link_analysis.pagerank_alg.google_matrix"><code>nx.google_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3402,7 +3451,7 @@ in the same order. By default this is as for starting again.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.link_analysis.hits_alg.hits" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">hits</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="n">nstart</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalized</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">hits</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="n">nstart</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalized</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -3410,7 +3459,7 @@ in the same order. By default this is as for starting again.</p>
         <p>How good each node is as a hub, with edges to good authorities, and as an authority.</p>
 <p>A node's hub score is proportional to the sum of the authority scores that its edges lead to,
 times their weights, and its authority score to the sum of the hub scores that its edges come
-from. In an undirected graph the two are the same.</p>
+from. In an undirected graph the two are the same. A negative weight counts against a node.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -3421,6 +3470,16 @@ from. In an undirected graph the two are the same.</p>
           –
           <div class="doc-md-description">
             <p>A Matrix is read as a directed graph, <code>G[i, j]</code> the weight of the edge i -&gt; j.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -3507,7 +3566,7 @@ weights cancel out until every score is 0.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.link_analysis.pagerank_alg.pagerank" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.85</span><span class="p">,</span> <span class="n">personalization</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="n">nstart</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dangling</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.85</span><span class="p">,</span> <span class="n">personalization</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">,</span> <span class="n">nstart</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dangling</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -3564,6 +3623,16 @@ there, so do not give a distance; to jump to some nodes, give <code>G.list_to_ve
 label. They need not sum to 1, and a missing entry is 0. A greater value means more jumps
 there, so do not give a distance; to jump to some nodes, give <code>G.list_to_vector(nodes)</code>.
 <code>personalization</code> is every node alike by default, and <code>dangling</code> is <code>personalization</code>.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -3625,6 +3694,13 @@ every node alike.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If a weight is negative.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
               <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ZeroDivisionError">ZeroDivisionError</a></code>
             –
           <div class="doc-md-description">
@@ -3647,7 +3723,7 @@ every node alike.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L48">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.pagerank.html#networkx.algorithms.link_analysis.pagerank_alg.pagerank"><code>nx.pagerank</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L55">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.pagerank.html#networkx.algorithms.link_analysis.pagerank_alg.pagerank"><code>nx.pagerank</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3658,7 +3734,7 @@ every node alike.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.link_analysis.pagerank_alg.personalized_pagerank" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">personalized_pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.85</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">personalized_pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.85</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -3696,6 +3772,16 @@ weigh the seeds in a row; they must not be negative, and need not sum to 1.</p>
           –
           <div class="doc-md-description">
             <p>The chance of following an edge: the larger, the further from the seed the ranks spread.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
           </div>
         </li>
         <li class="doc-section-item field-body">
@@ -3744,6 +3830,13 @@ this size are in use at once, 24 bytes for every seed and node, so pass many see
           </div>
         </li>
         <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If a weight is negative.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
               <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ZeroDivisionError">ZeroDivisionError</a></code>
             –
           <div class="doc-md-description">
@@ -3768,7 +3861,7 @@ this size are in use at once, 24 bytes for every seed and node, so pass many see
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L145">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L165">Source</a></p>
 <h2 id="vitality">Vitality<a class="headerlink" href="#vitality" title="Permanent link">&para;</a></h2>
 
 

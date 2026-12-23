@@ -1675,6 +1675,7 @@ there. This package is for you if you want NetworkX's functions and names, or ha
 <p>Threads may share a graph and call algorithms on it at the same time. A Matrix or Vector, whether your own or
 the result of a function in <code>ga</code>, is not safe that way until you have called its <code>wait()</code>, since SuiteSparse
 finishes some work when it is first read. Do not change a graph's Matrix while another thread uses the graph.
+Nor change a NetworkX graph while another thread converts it: that raises RuntimeError in most cases, not in all.
 <code>with nx.config(...)</code> changes the settings of every thread, so set them once at the start, or pass <code>backend=</code>.</p>
 <p>If you run several processes at once, limit each one. Otherwise they compete for the same cores.</p>
 <p>On macOS, conda-forge's OpenBLAS 0.3.31 to 0.3.33 gives wrong numbers, without an error, when several Python

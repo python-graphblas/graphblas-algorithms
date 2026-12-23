@@ -1613,6 +1613,10 @@ other ways, and <a href="../make-a-graph/#what-to-look-for">what to look for</a>
 <td><a href="../correlations/">From a table of correlations to a network</a></td>
 </tr>
 <tr>
+<td>Who pays in a circle? What leads back to where it began?</td>
+<td><a href="../routes/#in-a-circle">In a circle</a></td>
+</tr>
+<tr>
 <td>What is the cheapest way to connect everything, or only some of it?</td>
 <td><a href="../reference/structure/#trees"><code>ga.minimum_spanning_forest</code> or <code>ga.steiner_tree</code></a></td>
 </tr>
@@ -1656,9 +1660,9 @@ other ways, and <a href="../make-a-graph/#what-to-look-for">what to look for</a>
 </span><span id="__span-3-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">is_connected</span><span class="p">(</span><span class="n">U</span><span class="p">)</span>
 </span><span id="__span-3-6"><span class="go">True</span>
 </span></code></pre></div>
-<p>Algorithms that are about weights use them, such as <code>ga.pagerank</code>, the matrices in <code>ga.linalg</code> and
-<a href="../routes/#lengths-or-strengths">everything along paths</a>. Others count edges unless you ask, with
-<code>weighted=True</code>: <code>ga.clustering(U, weighted=True)</code>.</p>
+<p>Algorithms that are about weights, such as <code>ga.pagerank</code>, the matrices in <code>ga.linalg</code> and
+<a href="../routes/#lengths-or-strengths">everything along paths</a>, use them unless you say <code>weighted=False</code>. Others count
+edges unless you ask, with <code>weighted=True</code>: <code>ga.clustering(U, weighted=True)</code>.</p>
 <p><code>G.matrix</code> is the adjacency matrix. The graph also <a href="../performance/#what-a-graph-remembers">remembers</a> what it
 learns about it, such as degrees, so that the next algorithm need not find it again. To add or remove edges,
 <a href="../change/">make a new graph</a> of it.</p>

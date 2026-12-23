@@ -3649,7 +3649,8 @@ NetworkX for the examples:<br />
         <p>The graph on the pairs of nodes, with an edge where one follows an edge and the other stays.</p>
 <p><code>(u, x)</code> joins <code>(v, x)</code> for each edge <code>u</code>-<code>v</code> of G, and <code>(u, x)</code> joins <code>(u, y)</code> for each
 edge <code>x</code>-<code>y</code> of H, each with that edge's weight. If only one graph has weights, the edges of
-the other get 1. Where self-loops give an edge twice, H's weight is kept.</p>
+the other get 1. Where self-loops give an edge twice, H's weight is kept, or G's if only G has
+weights.</p>
 <p>The nodes are <code>(u, x)</code> for each <code>u</code> of G and, within it, each <code>x</code> of H, so rows <code>i</code> and <code>j</code>
 make row <code>i * len(H) + j</code>. A node attribute is the pair of the two nodes' values, None for one
 that has none.</p>
@@ -3677,12 +3678,13 @@ weights have different names, and MemoryError if the result cannot fit.</p>
 
         <p>The graph with an edge between two nodes wherever <code>G</code> has none, without weights.</p>
 <p>It has no self-loops. If <code>G</code> is directed, each direction counts by itself. If <code>G</code> has few edges,
-this has almost <code>n**2</code>, and is for small graphs.</p>
+this has almost <code>n**2</code>, and is for small graphs. If it cannot fit in memory, this raises
+MemoryError before it begins.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/unary.py#L9">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.unary.complement.html#networkx.algorithms.operators.unary.complement"><code>nx.complement</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/unary.py#L10">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.unary.complement.html#networkx.algorithms.operators.unary.complement"><code>nx.complement</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3706,7 +3708,7 @@ are only in the other get 1. Raises as <code>union</code> does, except that labe
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L200">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.compose.html#networkx.algorithms.operators.binary.compose"><code>nx.compose</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L215">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.compose.html#networkx.algorithms.operators.binary.compose"><code>nx.compose</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3728,7 +3730,7 @@ are only in the other get 1. Raises as <code>union</code> does, except that labe
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/all.py#L105">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.all.compose_all.html#networkx.algorithms.operators.all.compose_all"><code>nx.compose_all</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/all.py#L96">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.all.compose_all.html#networkx.algorithms.operators.all.compose_all"><code>nx.compose_all</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3751,7 +3753,7 @@ is directed. If only <code>G</code> is, an edge of <code>H</code> stands for one
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L168">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.difference.html#networkx.algorithms.operators.binary.difference"><code>nx.difference</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L183">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.difference.html#networkx.algorithms.operators.binary.difference"><code>nx.difference</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3772,7 +3774,7 @@ is directed. If only <code>G</code> is, an edge of <code>H</code> stands for one
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L140">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.disjoint_union.html#networkx.algorithms.operators.binary.disjoint_union"><code>nx.disjoint_union</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L147">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.disjoint_union.html#networkx.algorithms.operators.binary.disjoint_union"><code>nx.disjoint_union</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3793,7 +3795,7 @@ is directed. If only <code>G</code> is, an edge of <code>H</code> stands for one
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/all.py#L93">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.all.disjoint_union_all.html#networkx.algorithms.operators.all.disjoint_union_all"><code>nx.disjoint_union_all</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/all.py#L88">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.all.disjoint_union_all.html#networkx.algorithms.operators.all.disjoint_union_all"><code>nx.disjoint_union_all</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3811,12 +3813,13 @@ is directed. If only <code>G</code> is, an edge of <code>H</code> stands for one
 
         <p>The <code>union</code> of two graphs, with an edge between each node of <code>G</code> and each node of <code>H</code>.</p>
 <p>That adds <code>len(G) * len(H)</code> edges, or twice that if directed, one in each direction. If a
-graph has weights, the new edges get 1.</p>
+graph has weights, the new edges get 1. If the result cannot fit in memory, this raises
+MemoryError before it begins.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L230">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.full_join.html#networkx.algorithms.operators.binary.full_join"><code>nx.full_join</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L245">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.full_join.html#networkx.algorithms.operators.binary.full_join"><code>nx.full_join</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3838,7 +3841,7 @@ graph has weights, the new edges get 1.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L147">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.intersection.html#networkx.algorithms.operators.binary.intersection"><code>nx.intersection</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L154">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.intersection.html#networkx.algorithms.operators.binary.intersection"><code>nx.intersection</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3859,7 +3862,7 @@ graph has weights, the new edges get 1.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/all.py#L119">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.all.intersection_all.html#networkx.algorithms.operators.all.intersection_all"><code>nx.intersection_all</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/all.py#L110">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.all.intersection_all.html#networkx.algorithms.operators.all.intersection_all"><code>nx.intersection_all</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3883,7 +3886,7 @@ joins <code>(u, y)</code> for each edge <code>x</code>-<code>y</code> of H, each
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L46">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.lexicographic_product.html#networkx.algorithms.operators.product.lexicographic_product"><code>nx.lexicographic_product</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L47">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.lexicographic_product.html#networkx.algorithms.operators.product.lexicographic_product"><code>nx.lexicographic_product</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3970,7 +3973,7 @@ others. The result has self-loops only if <code>G</code> is directed, at the sel
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L96">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.power.html#networkx.algorithms.operators.product.power"><code>nx.power</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L98">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.power.html#networkx.algorithms.operators.product.power"><code>nx.power</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3992,7 +3995,7 @@ others. The result has self-loops only if <code>G</code> is directed, at the sel
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/unary.py#L23">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.unary.reverse.html#networkx.algorithms.operators.unary.reverse"><code>nx.reverse</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/unary.py#L26">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.unary.reverse.html#networkx.algorithms.operators.unary.reverse"><code>nx.reverse</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4015,7 +4018,7 @@ Weights are not read, and the result has none.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L75">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.strong_product.html#networkx.algorithms.operators.product.strong_product"><code>nx.strong_product</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L76">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.strong_product.html#networkx.algorithms.operators.product.strong_product"><code>nx.strong_product</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4038,7 +4041,7 @@ directed and the other is not.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L183">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.symmetric_difference.html#networkx.algorithms.operators.binary.symmetric_difference"><code>nx.symmetric_difference</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L198">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.symmetric_difference.html#networkx.algorithms.operators.binary.symmetric_difference"><code>nx.symmetric_difference</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4060,7 +4063,7 @@ directed and the other is not.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L64">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.tensor_product.html#networkx.algorithms.operators.product.tensor_product"><code>nx.tensor_product</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L65">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.tensor_product.html#networkx.algorithms.operators.product.tensor_product"><code>nx.tensor_product</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4085,7 +4088,7 @@ other is not, and NotImplementedError if their weights have different names.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L86">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.union.html#networkx.algorithms.operators.binary.union"><code>nx.union</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L87">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.union.html#networkx.algorithms.operators.binary.union"><code>nx.union</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4107,7 +4110,7 @@ other is not, and NotImplementedError if their weights have different names.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/all.py#L68">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.all.union_all.html#networkx.algorithms.operators.all.union_all"><code>nx.union_all</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/all.py#L74">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.all.union_all.html#networkx.algorithms.operators.all.union_all"><code>nx.union_all</code></a></p>
 <h2 id="subgraphs">Subgraphs<a class="headerlink" href="#subgraphs" title="Permanent link">&para;</a></h2>
 
 
@@ -4124,14 +4127,83 @@ other is not, and NotImplementedError if their weights have different names.</p>
 
     <div class="doc doc-contents first">
 
-        <p>The nodes within <code>radius</code> of the node labeled <code>node</code> and the edges between them, as a graph.</p>
-<p>The distance is the number of edges on a path from <code>node</code>, or its total weight if <code>weighted</code>. By
-weight, the default <code>radius</code> of 1 would leave out the neighbors that are farther than 1, so here
-edges are counted unless you ask. <code>direction</code> is how a directed graph's edges are followed:
-"out", "in" or "both" ways. With "both", the distance between two nodes goes by the lighter of
-their two edges. The result is directed if <code>G</code> is, and keeps its labels and weights. With
-<code>center=False</code>, <code>node</code> is left out. Row <code>i</code> of its matrix is node <code>list(result)[i]</code>, not row <code>i</code>
-of <code>G</code>.</p>
+        <p>The nodes within <code>radius</code> of a node and the edges between them, as a graph.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or Matrix)</code>)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>node</code></b>
+              (<code>label</code>)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>radius</code></b>
+              (<code>number or None</code>, default:
+                  <code>1</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The greatest distance from <code>node</code>, or None for all nodes that a path leads to.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>center</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Whether <code>node</code> is in the result.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>direction</code></b>
+              (<code>(&#39;out&#39;, &#39;in&#39;, &#39;both&#39;)</code>, default:
+                  <code>&#34;out&#34;</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>How to follow the edges of a directed graph.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>False</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Whether the distance is the total weight of a path, or its number of edges. By weight, a
+neighbor can be farther away than the default <code>radius</code> of 1. If <code>direction</code> is "both", the
+lighter of the two edges between two nodes counts.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="graphblas_algorithms.classes.Graph">Graph</span> or <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span></code>
+          –
+          <div class="doc-md-description">
+            <p>Directed if <code>G</code> is, with its labels and weights. Row <code>i</code> of its matrix is the node
+<code>list(result)[i]</code>, not row <code>i</code> of <code>G</code>.</p>
+          </div>
+        </li>
+    </ul>
 
 
     </div>
@@ -4195,8 +4267,8 @@ undirected edge is kept if it is among the <code>k</code> of either end, so a no
 
 <details class="note" open>
   <summary>Notes</summary>
-  <p>Self-loops and edges whose weight is NaN are left out. A weight below 0 is less than any other,
-so where only the size counts, pass <code>G.with_matrix(abs(G.matrix))</code>.</p>
+  <p>Self-loops and edges whose weight is NaN are left out. Weights below 0 come last, so where only
+the size counts, pass <code>G.with_matrix(abs(G.matrix))</code>.</p>
 </details>
 
 <p><span class="doc-section-title">Examples:</span></p>
@@ -4465,7 +4537,7 @@ choice, as with a core that is tied to nearly every node, did it take 1000.
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/isolate.py#L6">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.isolate.is_isolate.html#networkx.algorithms.isolate.is_isolate"><code>nx.is_isolate</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/isolate.py#L11">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.isolate.is_isolate.html#networkx.algorithms.isolate.is_isolate"><code>nx.is_isolate</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4508,7 +4580,7 @@ choice, as with a core that is tied to nearly every node, did it take 1000.
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/isolate.py#L30">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.isolate.number_of_isolates.html#networkx.algorithms.isolate.number_of_isolates"><code>nx.number_of_isolates</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/isolate.py#L25">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.isolate.number_of_isolates.html#networkx.algorithms.isolate.number_of_isolates"><code>nx.number_of_isolates</code></a></p>
 <h2 id="self-loops">Self-loops<a class="headerlink" href="#self-loops" title="Permanent link">&para;</a></h2>
 
 
@@ -4600,7 +4672,7 @@ to answer for; by default all. A self-loop counts as its own edge the other way 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/regular.py#L39">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.regular.is_k_regular.html#networkx.algorithms.regular.is_k_regular"><code>nx.is_k_regular</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/regular.py#L31">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.regular.is_k_regular.html#networkx.algorithms.regular.is_k_regular"><code>nx.is_k_regular</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4622,7 +4694,7 @@ to answer for; by default all. A self-loop counts as its own edge the other way 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/regular.py#L9">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.regular.is_regular.html#networkx.algorithms.regular.is_regular"><code>nx.is_regular</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/regular.py#L16">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.regular.is_regular.html#networkx.algorithms.regular.is_regular"><code>nx.is_regular</code></a></p>
 <h2 id="distance-regular-graphs">Distance-regular graphs<a class="headerlink" href="#distance-regular-graphs" title="Permanent link">&para;</a></h2>
 
 
@@ -4644,12 +4716,13 @@ to answer for; by default all. A self-loop counts as its own edge the other way 
 them determines how many neighbors of <code>v</code> are at distance <code>i + 1</code> from <code>u</code>, which is <code>b[i]</code>,
 and how many are at distance <code>i - 1</code>, which is <code>c[i - 1]</code>. Self-loops are ignored if every
 node has one.</p>
-<p>Raises NotDistanceRegular if <code>G</code> is not distance-regular. This walks from every node.</p>
+<p>Raises NotDistanceRegular if <code>G</code> is not distance-regular, and PointlessConcept if it has no
+nodes. This walks from every node.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_regular.py#L50">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_regular.intersection_array.html#networkx.algorithms.distance_regular.intersection_array"><code>nx.intersection_array</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_regular.py#L46">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_regular.intersection_array.html#networkx.algorithms.distance_regular.intersection_array"><code>nx.intersection_array</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4670,7 +4743,7 @@ node has one.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_regular.py#L80">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_regular.is_distance_regular.html#networkx.algorithms.distance_regular.is_distance_regular"><code>nx.is_distance_regular</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_regular.py#L77">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_regular.is_distance_regular.html#networkx.algorithms.distance_regular.is_distance_regular"><code>nx.is_distance_regular</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4691,7 +4764,7 @@ node has one.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_regular.py#L90">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_regular.is_strongly_regular.html#networkx.algorithms.distance_regular.is_strongly_regular"><code>nx.is_strongly_regular</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_regular.py#L86">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_regular.is_strongly_regular.html#networkx.algorithms.distance_regular.is_strongly_regular"><code>nx.is_strongly_regular</code></a></p>
 <h2 id="s-metric">S-metric<a class="headerlink" href="#s-metric" title="Permanent link">&para;</a></h2>
 
 
@@ -5288,19 +5361,20 @@ is a cycle of one node. If there are several cycles this is any of them, not the
 
 
 <a href="#graphblas_algorithms.algorithms.hierarchy.flow_hierarchy" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">flow_hierarchy</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">flow_hierarchy</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>The share of the edges' total weight on edges that lie on no cycle, from 0 to 1.</p>
 <p>An edge lies on a cycle when its ends are in the same strongly connected component. Raises
-ZeroDivisionError if the weights sum to 0.</p>
+ZeroDivisionError if the weights sum to 0, and ValueError if one is negative.</p>
+<p><code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/hierarchy.py#L8">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.hierarchy.flow_hierarchy.html#networkx.algorithms.hierarchy.flow_hierarchy"><code>nx.flow_hierarchy</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L8">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.hierarchy.flow_hierarchy.html#networkx.algorithms.hierarchy.flow_hierarchy"><code>nx.flow_hierarchy</code></a></p>
 <h2 id="isomorphism">Isomorphism<a class="headerlink" href="#isomorphism" title="Permanent link">&para;</a></h2>
 
 
@@ -5368,7 +5442,7 @@ ZeroDivisionError if the weights sum to 0.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tournament.py#L23">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tournament.score_sequence.html#networkx.algorithms.tournament.score_sequence"><code>nx.tournament.score_sequence</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tournament.py#L21">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tournament.score_sequence.html#networkx.algorithms.tournament.score_sequence"><code>nx.tournament.score_sequence</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -5390,7 +5464,7 @@ ZeroDivisionError if the weights sum to 0.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tournament.py#L37">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tournament.tournament_matrix.html#networkx.algorithms.tournament.tournament_matrix"><code>nx.tournament.tournament_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tournament.py#L29">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.tournament.tournament_matrix.html#networkx.algorithms.tournament.tournament_matrix"><code>nx.tournament.tournament_matrix</code></a></p>
 <h2 id="trees">Trees<a class="headerlink" href="#trees" title="Permanent link">&para;</a></h2>
 
 
@@ -5629,7 +5703,8 @@ gives the labels.</p>
 
         <p>How many spanning trees an undirected graph has, as a float.</p>
 <p>For a directed graph, how many spanning arborescences grow from the node labeled <code>root</code>. With
-<code>weighted</code>, each tree counts as the product of its edges' weights. It is a determinant
+<code>weighted</code>, each tree counts as the product of its edges' weights, so with negative weights some
+trees can cancel others. It is a determinant
 (Kirchhoff's theorem) of a dense matrix, with <code>n**2</code> entries for <code>n</code> nodes, so this is for small
 graphs, and large counts are rounded. It loses digits where the weights are of very different
 sizes, and all of them if one is about 1e16 times another. A graph that is not connected
@@ -5776,7 +5851,8 @@ nodes of <code>G</code>. <code>tree.edge_subgraph(tree.edges)</code> has only th
         <p>How many sets of three nodes of a directed graph have each of the 16 possible patterns.</p>
 <p>Returns a dict from each pattern's usual name to its count. A name such as "120C" gives the
 number of mutual, one-way and absent pairs, then a letter if several patterns have those
-numbers. Self-loops are ignored. With <code>nodes</code>, count only the sets that have one of them.</p>
+numbers. Self-loops are ignored, and an undirected edge is a mutual pair. With <code>nodes</code>, count
+only the sets that have one of them.</p>
 
 
     </div>

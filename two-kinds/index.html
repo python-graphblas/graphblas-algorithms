@@ -1622,6 +1622,8 @@ than 5%. They take most of the time and say little about who is alike:</p>
 faster, and finds fewer of those who are alike. In a table of 93,000 users and the machines they log in to,
 comparing 4,000 of the users took 93 seconds, and 1 without the machines that more than 1 in 1,000 users had. For
 products that are alike, the same goes for a buyer who bought nearly everything.</p>
+<p>If both columns are of one kind, such as who pays whom, make a <code>ga.DiGraph</code> of the plain names. <code>ga.node_similarity</code>
+then compares whom they pay, and with <code>G.reverse()</code> who pays them.</p>
 <h2 id="what-goes-together">What goes together<a class="headerlink" href="#what-goes-together" title="Permanent link">&para;</a></h2>
 <p><code>ga.project(G, nodes, "shared")</code> is a graph of the products alone, where an edge counts the people who bought
 both. It is a good answer for pairs, but often not for groups. A few best sellers share buyers with nearly all

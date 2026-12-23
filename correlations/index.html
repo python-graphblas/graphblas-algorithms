@@ -1572,7 +1572,9 @@ the kind of table that <code>expression.corr()</code> makes if <code>expression<
 <li><code>mask</code> takes out the diagonal. A gene's correlation with itself is a link to itself, the strongest it has, and
   many answers go wrong with it.</li>
 <li><code>where</code> makes NaN of the weak links, which <code>from_dense</code> leaves out. A missing correlation is NaN already, and is
-  no link either.</li>
+  no link either. To keep the strongest tenth instead, say <code>r.where(r &gt;= np.nanquantile(r, 0.9))</code>.</li>
+<li>A gene without any correlation stays in the graph, and counts as 0 in averages such as <code>ga.average_clustering(G)</code>.
+  <code>G.without_nodes(r.columns[r.isna().all()])</code> leaves it out.</li>
 <li><code>abs</code> links genes that move in opposite ways as well. To link only those that move together, leave it out.</li>
 <li>Without pandas, start from <code>r = np.abs(array)</code>. Then
   <code>ga.Graph.from_dense(np.where(r &gt; 0.5, r, 0), id_to_key=names).without_self_loops()</code> is the same graph.</li>
@@ -1591,7 +1593,8 @@ the kind of table that <code>expression.corr()</code> makes if <code>expression<
 <p>Other measures may add less than you expect. Within a module, <code>ga.pagerank(G)</code> puts the genes in nearly the same
 order as the strength, and each module gets a share by its number of genes. <code>ga.eigenvector_centrality(G)</code> finds
 the middle of the most strongly linked module, and genes of other modules get almost 0. It also takes correlations
-with their signs, and most others, such as <code>ga.pagerank</code>, do not.</p>
+with their signs. <code>ga.pagerank</code>, <code>ga.modularity</code> and others that read a weight as a share of a sum raise a
+<code>ValueError</code> if one is negative.</p>
 <h2 id="modules">Modules<a class="headerlink" href="#modules" title="Permanent link">&para;</a></h2>
 <p>Do not look for groups in the graph of all correlations: everything is linked to everything, and
 <code>ga.label_propagation</code> can find one group. Keep the strongest links of each gene: ten or so, or two in this small
@@ -1635,8 +1638,9 @@ same genes:</p>
 </span><span id="__span-5-3"><span class="go">['RPL3', 'PLK1', 'CDK1', 'CCNB1']</span>
 </span></code></pre></div>
 <p>If no chain of links joins the two, as is usual between modules, this raises <code>ga.exceptions.NoPath</code>.</p>
-<p><code>ga.closeness_centrality</code> and <code>ga.betweenness_centrality</code> read the weights as lengths too, so give them <code>far</code> and
-not <code>G</code>. <a href="../routes/#lengths-or-strengths">Lengths or strengths</a> has more on this.</p>
+<p><code>ga.closeness_centrality</code>, <code>ga.betweenness_centrality</code>, <code>ga.global_efficiency</code> and <code>ga.average_shortest_path_length</code>
+read the weights as lengths too, so give them <code>far</code> and not <code>G</code>. <a href="../routes/#lengths-or-strengths">Lengths or strengths</a>
+has more on this.</p>
 <p>An <code>r</code> that rounding left a little above 1 would give a negative length, which is an error. pandas makes none;
 for another source, start with <code>df.clip(-1, 1)</code>.</p>
 <h2 id="compare-with-a-measured-network">Compare with a measured network<a class="headerlink" href="#compare-with-a-measured-network" title="Permanent link">&para;</a></h2>

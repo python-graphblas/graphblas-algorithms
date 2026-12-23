@@ -1596,8 +1596,7 @@ is what the last column shows.</p>
 <li><strong>More is farther</strong> for <code>ga.closeness_centrality</code>, <code>ga.harmonic_centrality</code> and <code>ga.betweenness_centrality</code>. A
   weight is a length. If yours count mails or money, the answer is wrong, without an error. Give them
   <a href="../routes/#lengths-or-strengths">lengths</a>, as in <code>G.with_matrix(1 / G.matrix)</code>.</li>
-<li><code>weighted=False</code> leaves the weights out, where a function has it. <code>ga.pagerank</code> has not: make the graph without
-  weights for it.</li>
+<li><code>weighted=False</code> leaves the weights out, as in <code>ga.pagerank(G, weighted=False)</code>.</li>
 </ul>
 <h2 id="how-to-read-the-numbers">How to read the numbers<a class="headerlink" href="#how-to-read-the-numbers" title="Permanent link">&para;</a></h2>
 <ul>
