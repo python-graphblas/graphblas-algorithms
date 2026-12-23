@@ -153,19 +153,19 @@ You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` 
 | an `nx.Graph`                                 | `ga.Graph.from_networkx(G)`, or `ga.DiGraph` for an `nx.DiGraph`                                        |
 
 `from_networkx` keeps the attributes of the graph and of its nodes, but only one edge attribute: `"weight"`,
-or the one you name, as in `from_networkx(G, weight="distance")`. An edge without it gets a 1. Functions that need
-more, such as flows with both a capacity and a cost, need the `nx.Graph`.
+or the one you name, as in `from_networkx(G, weight="distance")`. If your edges have no `"weight"` but other numbers,
+and you name none, it warns you, as each edge then counts 1. Functions that need more, such as flows with both a
+capacity and a cost, need the `nx.Graph`.
 
-For [flows](flows.md), call `from_networkx(G, weight="capacity")`. NetworkX takes an edge without a capacity for no
-limit, so set those to infinity first, or they get a 1 as well:
+An edge without the attribute gets a 1, or the `default` that you give. For [flows](flows.md) that should be infinity,
+because NetworkX takes an edge without a capacity for no limit:
 
 ```pycon
 >>> pipes = nx.DiGraph()
 >>> pipes.add_edge("spring", "mill", capacity=5)
 >>> pipes.add_edge("mill", "town")
->>> for u, v, data in pipes.edges(data=True):
-...     _ = data.setdefault("capacity", float("inf"))
->>> ga.maximum_flow(ga.DiGraph.from_networkx(pipes, weight="capacity"), "spring", "town").value
+>>> P = ga.DiGraph.from_networkx(pipes, weight="capacity", default=float("inf"))
+>>> ga.maximum_flow(P, "spring", "town").value
 5
 ```
 
