@@ -26,24 +26,40 @@ def steiner_tree(G, terminals, *, weighted=True):
 
     Returns
     -------
-    Matrix
-        Symmetric, with the weights of the tree's edges. If `terminals` are in several components,
-        there is a tree in each. `G.with_matrix(tree)` is a graph of it.
+    Graph
+        The edges of the tree, with their weights in `G` whether or not they were used, and all
+        nodes of `G`. `tree.edge_subgraph(tree.edges)` has only the nodes of the tree. If
+        `terminals` are in several components, there is a tree in each.
 
     Raises
     ------
     Unbounded
         If a negative weight can be reached.
+
+    Examples
+    --------
+    Pipes that join three houses. By the pump it is shorter than from house to house:
+
+    >>> import graphblas_algorithms as ga
+    >>> one = ["Ash", "Ash", "Elm", "Ash", "Elm", "Oak", "Oak"]
+    >>> other = ["Elm", "Oak", "Oak", "pump", "pump", "pump", "mill"]
+    >>> pipes = ga.Graph.from_edges(one, other, [70, 70, 70, 30, 30, 30, 5])
+    >>> tree = ga.steiner_tree(pipes, ["Ash", "Elm", "Oak"])
+    >>> list(tree.edges(data="weight"))
+    [('Ash', 'pump', 30), ('Elm', 'pump', 30), ('Oak', 'pump', 30)]
+    >>> list(tree.edge_subgraph(tree.edges))
+    ['Ash', 'Elm', 'Oak', 'pump']
     """
-    G = as_undirected_graph(G, weighted=weighted)
+    G = as_undirected_graph(G)
     n = len(G)
-    distance, parent = nearest_and_parents(G, np.unique(G.list_to_ids(terminals)), weighted)
+    H = as_undirected_graph(G, weighted=weighted)
+    distance, parent = nearest_and_parents(H, np.unique(G.list_to_ids(terminals)), weighted)
     root = _roots(parent).to_dense(fill_value=n)
     parent = parent.to_dense(fill_value=n)
     distance = distance.to_dense(fill_value=np.inf, dtype=float)
     # Each node is in the area of a terminal, the nearest. An edge between two areas is part of a
     # way between their terminals, and the best of these ways make a spanning tree of the areas.
-    rows, cols, weights = select.triu(G._A).new().to_coo()
+    rows, cols, weights = select.triu(H._A).new().to_coo()
     between = np.flatnonzero(root[rows] != root[cols])
     rows, cols = rows[between].astype(np.int64), cols[between].astype(np.int64)
     length = distance[rows] + weights[between] + distance[cols]
@@ -62,4 +78,4 @@ def steiner_tree(G, terminals, *, weighted=True):
         above = above[above]
     nodes = np.flatnonzero(on_the_way[:n] & (parent != np.arange(n)))
     T = _symmetric(n, np.append(rows, nodes), np.append(cols, parent[nodes]), True)
-    return G._A.dup(mask=T.S, name="steiner_tree")
+    return G.subgraph_of(G._A.dup(mask=T.S, name="steiner_tree"))

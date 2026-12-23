@@ -69,6 +69,8 @@ def test_every_function_along_paths_says_what_its_weights_are():
 
 
 def _plain(result):
+    if isinstance(result, ga.Graph):  # which keeps weights that were not read
+        return sorted(result.edges)
     if isinstance(result, (Matrix, Vector)):
         return [np.round(np.asarray(part, float), 9).tolist() for part in result.to_coo()]
     if isinstance(result, dict):

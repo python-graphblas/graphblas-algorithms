@@ -32,6 +32,6 @@ def steiner_tree(G, terminal_nodes, weight="weight", method=None):
         node = H.list_to_keys([int(np.argmin(joined))])[0]
         raise KeyError(f"No terminal node is in the part of the graph with node {node}")
     with networkx_errors(dijkstra=True):
-        T = algorithms.steiner_tree(H, terminals)
+        T = algorithms.steiner_tree(H, terminals)._A
     nodes = T.reduce_rowwise(monoid.any).new().to_coo(values=False)[0]
     return G.subgraph_of(G._A.dup(mask=T.S)[nodes, nodes].new(), nodes)
