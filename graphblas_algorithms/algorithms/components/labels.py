@@ -6,15 +6,19 @@ from . import _labels
 __all__ = ["component_labels"]
 
 
-def component_labels(G):
+def component_labels(G, *, strong=False):
     """The connected component of each node, as a number the whole component shares.
 
-    A directed graph is read as undirected, so these are its weakly connected components.
+    In a directed graph these are the weakly connected components, for which the direction of edges
+    does not matter, or with `strong` the strongly connected ones.
 
     Parameters
     ----------
     G : Graph, DiGraph or Matrix
         Every entry of a Matrix is an edge, whatever its value, even 0.
+    strong : bool
+        Whether paths must lead both ways between two nodes of a component. An undirected graph has
+        the same components either way.
 
     Returns
     -------
@@ -34,5 +38,8 @@ def component_labels(G):
     {'ann': 'ann', 'bob': 'ann', 'cat': 'cat', 'dan': 'cat', 'eve': 'cat'}
     """
     G = as_graph(G)
-    labels = _labels.component_labels(G._A, directed=G.is_directed())
+    if strong and G.is_directed():
+        labels = _labels.strong_component_labels(G._A)
+    else:
+        labels = _labels.component_labels(G._A, directed=G.is_directed())
     return Vector.from_dense(labels, name="component_labels")

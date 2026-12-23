@@ -3,7 +3,7 @@
 import random
 
 import pytest
-from graphblas import Matrix
+from graphblas import Matrix, Vector
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
@@ -80,3 +80,50 @@ def test_library_functions_take_a_matrix():
     assert ga.is_matching(A, matching)
     assert ga.is_maximal_matching(A, matching)
     assert ga.is_perfect_matching(A, matching)
+
+
+def test_the_result_of_maximal_matching():
+    G = ga.Graph.from_networkx(nx.path_graph(6))
+    pairs = ga.maximal_matching(G, seed=0)
+    assert ga.is_matching(G, pairs)
+    assert ga.is_maximal_matching(G, pairs)
+    ends = Vector.from_coo([0, 1, 2, 3, 4, 5], [1, 0, 3, 2, 5, 4])
+    assert ga.is_perfect_matching(G, ends)
+    assert ga.is_edge_cover(G, ends)
+    assert ga.is_matching(ga.DiGraph.from_networkx(nx.path_graph(6, nx.DiGraph)), ends)
+
+
+@pytest.mark.parametrize(
+    ("ids", "ends"),
+    [
+        ([0, 1, 2], [1, 0, 1]),  # 1 is in two pairs
+        ([0], [1]),  # 1 has no entry
+        ([0, 1, 2], [1, 2, 0]),
+        ([2], [2]),
+        ([0, 2], [2, 0]),  # not an edge
+    ],
+)
+def test_other_vectors_are_not_matchings(ids, ends):
+    G = ga.Graph.from_networkx(nx.path_graph(4))
+    ends = Vector.from_coo(ids, ends, size=4)
+    assert not ga.is_matching(G, ends)
+    assert not ga.is_maximal_matching(G, ends)
+    assert not ga.is_perfect_matching(G, ends)
+
+
+def test_an_edge_cover_need_not_be_a_matching():
+    G = ga.Graph.from_networkx(nx.star_graph(3))
+    assert ga.is_edge_cover(G, Vector.from_coo([1, 2, 3], [0, 0, 0], size=4))
+    assert not ga.is_edge_cover(G, Vector.from_coo([1, 2], [0, 0], size=4))
+
+
+@pytest.mark.parametrize("func", [ga.is_matching, ga.is_edge_cover])
+def test_vectors_that_do_not_fit(func):
+    G = ga.Graph.from_networkx(nx.path_graph(4))
+    with pytest.raises(ValueError, match="size 3, but the graph has 4 nodes"):
+        func(G, Vector(int, 3))
+    with pytest.raises(ValueError, match="a row number that is not of a node"):
+        func(G, Vector.from_coo([0], [4], size=4))
+    for dtype in (bool, float):
+        with pytest.raises(TypeError, match="must hold row numbers"):
+            func(G, Vector.from_coo([0], [1], dtype, size=4))

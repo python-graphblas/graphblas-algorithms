@@ -2,11 +2,10 @@ from graphblas import Vector
 from graphblas.semiring import any_pair
 
 from graphblas_algorithms.algorithms.neighborhood import project_ids
-from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import Graph
 
-from .._utils import can_run, unsupported
+from .._utils import can_run, convert_only, unsupported
 from ..exception import NetworkXAlgorithmError
 
 __all__ = [
@@ -80,4 +79,5 @@ def overlap_weighted_projected_graph(B, nodes, jaccard=True):
 
 @unsupported("weight_function")
 def generic_weighted_projected_graph(B, nodes, weight_function=None):
-    return _project(to_graph(B, weight=PRESERVE), nodes, "shared")
+    G = convert_only("generic_weighted_projected_graph", B, node_attrs=True)
+    return _project(G, nodes, "shared")

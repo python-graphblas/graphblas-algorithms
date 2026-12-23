@@ -36,7 +36,7 @@ def _data_is_a_bool(bound):
 def _forest(kernel, G, weight, ignore_nan):
     """The edges `kernel` picks by `weight`, with the values that `G` holds."""
     F = kernel(to_undirected_graph(G, weight=weight), ignore_nan=ignore_nan)
-    return G._A.dup(mask=F.S)
+    return G._A.dup(mask=F._A.S)
 
 
 def _edges(kernel, G, weight, data, ignore_nan):
