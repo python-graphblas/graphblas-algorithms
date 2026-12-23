@@ -21,6 +21,7 @@ from .distance_regular import *
 from .dominating import *
 from .efficiency_measures import *
 from .euler import *
+from .flow import *
 from .generators import *
 from .hierarchy import *
 from .isolate import *
@@ -61,6 +62,7 @@ from . import community
 from . import components
 from . import connectivity
 from . import efficiency_measures
+from . import flow
 from . import generators
 from . import isomorphism
 from . import linalg
