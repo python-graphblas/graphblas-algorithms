@@ -60,7 +60,7 @@ def bfs(G, source, *, depth_limit=None):
     ----------
     G : Graph, DiGraph or Matrix
         Edges are followed in their direction. Weights are not read.
-    source : node
+    source : label
     depth_limit : int, optional
         Go no further than this many edges.
 

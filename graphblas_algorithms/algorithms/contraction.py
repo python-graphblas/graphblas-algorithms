@@ -63,7 +63,7 @@ def contracted_nodes(G, u, v, *, self_loops=True):
     Parameters
     ----------
     G : Graph, DiGraph or Matrix
-    u, v : node
+    u, v : label
     self_loops : bool
 
     Returns

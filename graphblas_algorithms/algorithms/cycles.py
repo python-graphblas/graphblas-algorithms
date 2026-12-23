@@ -98,8 +98,8 @@ def cycle_basis(G, root=None):
     ----------
     G : Graph
         Weights are not read.
-    root : node, optional
-        The label of the node where the spanning tree of its component starts.
+    root : label, optional
+        The node where the spanning tree of its component starts.
     """
     G = as_undirected_graph(G)
     A = G._A
