@@ -133,6 +133,7 @@ These are gone or have another name:
 | `is_weighted=` in `ga.floyd_warshall_predecessor_and_distance`                                                     | `weighted=`, which is `True` unless you say otherwise                    |
 | `compute_predecessors=` and `permutation=` in `ga.floyd_warshall_predecessor_and_distance`                         | Gone. `ga.shortest_path_lengths` gives only the distances                |
 | `G.matrix_to_dicts`, `G.matrix_to_vectornodemap`                                                                   | `G.matrix_to_nodenodemap`                                                |
+| `G.vector_to_nodeset`                                                                                              | `G.vector_to_set`                                                        |
 | `ga.PointlessConcept`                                                                                              | `PointlessConcept` in `graphblas_algorithms.algorithms.exceptions`       |
 
 These have the same name and do something else:

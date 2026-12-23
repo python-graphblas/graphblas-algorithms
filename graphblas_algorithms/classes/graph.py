@@ -228,7 +228,6 @@ class Graph:
     vector_to_dict = _utils.vector_to_dict
     vector_to_list = _utils.vector_to_list
     vector_to_nodemap = _utils.vector_to_nodemap
-    vector_to_nodeset = _utils.vector_to_nodeset
     vector_to_set = _utils.vector_to_set
     _cacheit = _utils._cacheit
     subgraph_of = _utils.subgraph_of

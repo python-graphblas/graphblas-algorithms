@@ -1,4 +1,4 @@
-"""The dicts and sets the wrappers return are built when read, and then behave as NetworkX's do."""
+"""The dicts the wrappers return are built when read, and then behave as NetworkX's do."""
 
 import ast
 import collections
@@ -341,23 +341,31 @@ def test_a_map_that_could_not_be_built_can_be_read_again():
     assert m == {"a": 1}
 
 
-def test_a_set_behaves_as_a_set():
-    nodes = graph().vector_to_nodeset(vector())
-    assert nodes == {"a", "c"} == nodes
-    assert nodes | {"z"} == nodes.union(["z"]) == {"a", "c", "z"}
-    assert type(nodes & {"a"}) is type(copy.deepcopy(nodes)) is set
-    assert nodes.issubset(NODES)
-    assert "absent" not in nodes
-    nodes.add("b")
-    nodes.remove("a")
-    assert sorted(nodes) == ["b", "c"]
+@pytest.mark.parametrize(
+    ("name", "args"),
+    [
+        ("ancestors", ("c",)),
+        ("descendants", ("a",)),
+        ("descendants_at_distance", ("a", 1)),
+        ("dominating_set", ()),
+        ("maximal_independent_set", ()),
+        ("node_boundary", (["a"],)),
+        ("node_connected_component", ("a",)),
+    ],
+)
+def test_nodes_come_in_a_set(name, args):
+    """Callers check for one, or pass it on to code that does."""
+    G = nx.path_graph(NODES)
+    f = getattr(nx, name)
+    assert type(f(G, *args, backend="graphblas")) is type(f(graph(), *args)) is set
+    if name != "maximal_independent_set":  # a list before NetworkX 3.7
+        assert type(f(G, *args, backend="networkx")) is set
 
 
 def test_a_large_result_prints_its_first_entries():
     G = to_graph(nx.empty_graph(1001))
     ones = Vector.from_dense(np.ones(1001, int))
     assert repr(G.vector_to_nodemap(ones)) == "{0: 1, 1: 1, 2: 1, ...}"
-    assert repr(G.vector_to_nodeset(ones)).endswith(", ...}")
     del ones[0]
     assert repr(G.vector_to_nodemap(ones)) == repr(dict.fromkeys(range(1, 1001), 1))
 
