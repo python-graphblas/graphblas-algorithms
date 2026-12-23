@@ -71,7 +71,7 @@ def group_closeness_centrality(G, S, *, weighted=True):
         total = distances.reduce().get(0) * weight
     else:
         distances = Vector(float, len(G))
-        for _ids, D in distance_batches(reverse(G), members, dtype=float):
+        for _ids, D in distance_batches(reverse(G), G.list_to_ids(members), dtype=float):
             distances(binary.min) << D.reduce_columnwise(monoid.min)
         total = distances.reduce().get(0)
     return outside / total if total else 0

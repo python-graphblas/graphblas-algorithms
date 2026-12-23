@@ -87,10 +87,11 @@ def distance_to(G, targets, *, weighted=True, cutoff=None):
 
 
 def _distances(G, sources, weighted, cutoff, name):
+    ids = G.list_to_ids(sources)
     if weighted:
         check_real(G._A, "The edge weights")
-        return _bellman_ford_path_length(G, sources, cutoff=cutoff, name=name)
-    level, _ = walk(G, G.list_to_ids(sources), max_level=_whole(cutoff))
+        return _bellman_ford_path_length(G, ids, cutoff=cutoff, name=name)
+    level, _ = walk(G, ids, max_level=_whole(cutoff))
     level.name = name
     return level
 
@@ -163,7 +164,7 @@ def distances(G, sources=None, targets=None, *, weighted=True, cutoff=None, dtyp
         G = G if weighted else drop_unrequested_values(G, None)
         rv = lengths_between(G, sources, targets, cutoff=cutoff, dtype=add_in)
     elif weighted:
-        rv = bellman_ford_path_lengths(G, sources, dtype=add_in, cutoff=cutoff)
+        rv = bellman_ford_path_lengths(G, G.list_to_ids(sources), dtype=add_in, cutoff=cutoff)
     else:
         dtype = dtypes.INT64 if dtype is None else dtype
         rv, _ = walk_each(G, G.list_to_ids(sources), max_level=_whole(cutoff), dtype=dtype)
@@ -187,12 +188,12 @@ def shortest_path_length(G, source, target, *, weighted=True):
         return len(bidirectional_shortest_path(G, source, target)) - 1
     check_real(G._A, "The edge weights")
     G = without_nan(G)
+    src_id, dst_id = G._key_to_id[source], G._key_to_id[target]
     if equal_weight(G) is None:
-        found = _search_by_node(G, [G._key_to_id[source]], target)
+        found = _search_by_node(G, [src_id], target)
         if found is not None:
             return found[0]
-    lengths = _bellman_ford_path_length(G, [source], target, name="lengths")
-    length = lengths.get(G._key_to_id[target])
+    length = _bellman_ford_path_length(G, [src_id], dst_id, name="lengths").get(dst_id)
     if length is None:
         raise NoPath(f"Target {target} cannot be reached from given sources")
     return length

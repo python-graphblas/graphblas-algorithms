@@ -10,10 +10,10 @@ from collections import namedtuple
 import numpy as np
 from graphblas import Matrix, Vector
 from scipy.sparse import csr_array
-from scipy.sparse.csgraph import breadth_first_order, connected_components
+from scipy.sparse.csgraph import connected_components
 
 from .._helpers import as_undirected_graph
-from ._labels import scipy_graph, smallest_ids
+from ._labels import spanning_walk
 
 __all__ = [
     "articulation_points",
@@ -36,11 +36,7 @@ def _forest(G):
     G = as_undirected_graph(G)
     indptr, indices, _ = G._A.to_csr()
     n = len(G)
-    count, number = connected_components(scipy_graph(indptr, indices), directed=False)
-    walked = scipy_graph(
-        np.append(indptr, len(indices) + count), np.append(indices, smallest_ids(count, number))
-    )
-    ids, before = breadth_first_order(walked, n)
+    ids, before = spanning_walk(indptr, indices)
     before[n] = n
     place = np.empty(n + 1, np.int64)
     place[ids] = np.arange(n + 1)

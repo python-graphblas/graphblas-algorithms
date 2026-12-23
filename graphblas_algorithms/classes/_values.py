@@ -49,6 +49,13 @@ def _holds_ones(A):
     return A.dtype == dtypes.INT64 and A.ss.is_iso and A.ss.iso_value == 1
 
 
+def as_stored(array):
+    """The numbers of `array` in a type that GraphBLAS has: float16 becomes float32."""
+    if array.dtype.type is np.float16:
+        array = array.astype(np.float32)
+    return array.astype(array.dtype.newbyteorder("="), copy=False)
+
+
 def check_fits(values, dtype):
     """Raise as NumPy does for a list if the integer type `dtype` cannot hold a number in `values`.
 

@@ -11,7 +11,9 @@ def eigenvector_centrality(G, *, max_iter=1000, tol=1e-6, nstart=None):
     """How central each node is, if edges from central nodes are what makes a node central.
 
     Each value is proportional to the sum of the values at the start of the node's incoming edges,
-    times their weights. Of several components, usually all but one end up near 0.
+    times their weights. Of several components, usually all but one end up near 0. Weights may be
+    negative, as correlations are. The sign of a value then says on which of two opposing sides the
+    node is, and only its size how central it is.
 
     Parameters
     ----------

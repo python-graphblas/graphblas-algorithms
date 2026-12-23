@@ -70,7 +70,7 @@ def nearest_and_parents(G, ids, weighted):
         distance = Vector.from_coo(reached, lengths[reached], size=len(G), name="distance")
         parent = Vector.from_coo(reached, parents[reached], size=len(G))
     else:
-        distance = _bellman_ford_path_length(G, G.list_to_keys(ids), name="distance")
+        distance = _bellman_ford_path_length(G, ids, name="distance")
         _, parent = walk(_last_edges(G, distance), ids, with_parent=True)
     return distance, parent
 
