@@ -36,7 +36,7 @@ def _exact(G, weighted):
 @each_graph
 @pytest.mark.parametrize("k", [N, 10**9])
 def test_exact_from_every_node(G, weighted, k):
-    centrality, error = ga.harmonic_centrality_approx(G, k, weighted=weighted)
+    centrality, error = ga.approximate_harmonic_centrality(G, k, weighted=weighted)
     assert centrality.to_dense() == pytest.approx(_exact(G, weighted))
     assert not error.to_dense().any()
 
@@ -45,7 +45,8 @@ def test_exact_from_every_node(G, weighted, k):
 def test_the_error_is_as_large_as_it_says(G, weighted):
     exact = _exact(G, weighted)
     answers = [
-        ga.harmonic_centrality_approx(G, 40, weighted=weighted, seed=seed) for seed in range(200)
+        ga.approximate_harmonic_centrality(G, 40, weighted=weighted, seed=seed)
+        for seed in range(200)
     ]
     off = np.array([centrality.to_dense() for centrality, _ in answers]) - exact
     said = np.array([error.to_dense() for _, error in answers])
@@ -57,36 +58,41 @@ def test_the_error_is_as_large_as_it_says(G, weighted):
 
 def test_the_first_step_is_not_estimated():
     star = ga.DiGraph.from_coo(np.arange(1, 50), np.zeros(49, int))
-    centrality, error = ga.harmonic_centrality_approx(star, 2)
+    centrality, error = ga.approximate_harmonic_centrality(star, 2)
     assert centrality.to_dense().tolist() == [49] + [0] * 49
     assert not error.to_dense().any()
 
 
 def test_a_matrix_is_a_directed_graph_and_a_seed_repeats():
     G = _random(ga.DiGraph)
-    answer = ga.harmonic_centrality_approx(G, 20, seed=3)
+    answer = ga.approximate_harmonic_centrality(G, 20, seed=3)
     for other in [
-        ga.harmonic_centrality_approx(G.matrix, 20, seed=3),
-        ga.harmonic_centrality_approx(G, 20, seed=np.random.default_rng(3)),
+        ga.approximate_harmonic_centrality(G.matrix, 20, seed=3),
+        ga.approximate_harmonic_centrality(G, 20, seed=np.random.default_rng(3)),
     ]:
         assert all(a.isequal(b) for a, b in zip(answer, other, strict=True))
-    assert not answer.centrality.isequal(ga.harmonic_centrality_approx(G, 20, seed=4).centrality)
+    assert not answer.centrality.isequal(
+        ga.approximate_harmonic_centrality(G, 20, seed=4).centrality
+    )
 
 
 @pytest.mark.parametrize("n", [0, 1, 3])
 def test_no_edges(n):
-    for v in ga.harmonic_centrality_approx(Matrix(float, n, n)):
+    for v in ga.approximate_harmonic_centrality(Matrix(float, n, n)):
         assert v.to_dense().tolist() == [0] * n
 
 
 @pytest.mark.parametrize(("k", "error"), [(1, ValueError), (-5, ValueError), (2.5, TypeError)])
 def test_a_k_that_gives_no_estimate(k, error):
     with pytest.raises(error):
-        ga.harmonic_centrality_approx(_random(ga.Graph), k)
+        ga.approximate_harmonic_centrality(_random(ga.Graph), k)
 
 
 def test_complex_weights_make_no_lengths():
     A = Matrix.from_coo([0, 1], [1, 0], 1j)
     with pytest.raises(TypeError, match="not complex"):
-        ga.harmonic_centrality_approx(A, weighted=True)
-    assert ga.harmonic_centrality_approx(A, weighted=False).centrality.to_dense().tolist() == [1, 1]
+        ga.approximate_harmonic_centrality(A, weighted=True)
+    assert ga.approximate_harmonic_centrality(A, weighted=False).centrality.to_dense().tolist() == [
+        1,
+        1,
+    ]

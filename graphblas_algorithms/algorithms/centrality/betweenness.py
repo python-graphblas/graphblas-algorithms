@@ -30,10 +30,10 @@ _WEIGHTED_BYTES_PER_PAIR = 640
 def betweenness_centrality(G, sources=None, *, weighted=True, endpoints=False, chunksize="256 MiB"):
     """Unnormalized betweenness over the ordered pairs of sources and targets.
 
-    For each node `v`, the sum over sources `s` and targets `t` of the fraction of shortest
-    `s`-`t` paths that pass through `v`. `sources` is a list of node keys, or None for every
-    node. `chunksize` bounds a batch by its number of sources or by its memory, None for every
-    source at once: a wider batch makes fewer, larger multiplies.
+    For each node `v`, the sum over sources `s` and targets `t` of the fraction of shortest `s`-`t`
+    paths that pass through `v`. `sources` is a list of labels or a Vector, by default all nodes.
+    `chunksize` bounds a batch by its number of sources or by its memory, None for every source at
+    once: a wider batch makes fewer, larger multiplies.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.

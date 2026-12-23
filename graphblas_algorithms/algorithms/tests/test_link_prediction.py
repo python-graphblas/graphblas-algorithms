@@ -1,6 +1,9 @@
+from functools import partial
+
 import networkx as nx
 import numpy as np
 import pytest
+from graphblas import Matrix, Vector
 
 from graphblas_algorithms import Graph
 from graphblas_algorithms.algorithms import link_prediction
@@ -11,6 +14,17 @@ KERNELS = [
     "adamic_adar_index",
     "preferential_attachment",
     "common_neighbor_centrality",
+]
+
+
+WITHIN = Matrix.from_coo([0, 1, 0, 2, 3, 2], [1, 0, 2, 0, 2, 3], True, nrows=6, ncols=6)
+COMMUNITY_SCORES = [
+    partial(getattr(link_prediction, name), within=WITHIN)
+    for name in (
+        "cn_soundarajan_hopcroft",
+        "ra_index_soundarajan_hopcroft",
+        "within_inter_cluster",
+    )
 ]
 
 
@@ -48,6 +62,36 @@ def test_repeated_and_reversed_pairs_are_scored_once_and_placed_back():
     np.testing.assert_array_equal(rv[:5], [1 / 5, 1 / 5, 1 / 5, 1 / 3, 1 / 3])
     assert rv[5] == 0  # no neighbors on either side
     assert rv[6] == 3 / 4  # N(2) without 2, over N(2)
+
+
+@pytest.mark.parametrize("func", [*map(vars(link_prediction).get, KERNELS), *COMMUNITY_SCORES])
+@pytest.mark.parametrize("labels", [range(5, -1, -1), "abcdef", [(0, i) for i in range(6)]])
+def test_pairs_are_given_by_label(func, labels):
+    G = _graph()
+    H = Graph(G.matrix, id_to_key=labels)
+    labels = list(labels)
+    u, v = [0, 0, 1, 2, 3, 4], [2, 3, 3, 4, 5, 1]
+    expected = func(G, u, v)
+    assert len(set(expected.tolist())) > 1
+    named = [[labels[i] for i in ids] for ids in (u, v)]
+    np.testing.assert_array_equal(func(H, *named), expected)
+    np.testing.assert_array_equal(func(H, *map(H.list_to_keys, (u, v))), expected)
+    rows = Vector.from_coo([1, 3], True, size=6)
+    np.testing.assert_array_equal(func(H, labels[0], rows), func(G, 0, [1, 3]))
+    for i, j, score in zip(*named, expected.tolist(), strict=True):
+        assert func(H, i, j) == score
+        assert func(H, i, [j]).tolist() == func(H, [i], j).tolist() == [score]
+    for pair in [("absent", [labels[0]]), ([labels[0]], ["absent"])]:
+        with pytest.raises(KeyError, match="'absent' is not a node of the graph"):
+            func(H, *pair)
+
+
+def test_pairs_in_a_table():
+    pd = pytest.importorskip("pandas")
+    G = Graph(_graph().matrix, id_to_key="abcdef")
+    df = pd.DataFrame({"u": ["a", "b"], "v": ["c", "d"]}, index=[7, 3])
+    expected = link_prediction.jaccard_coefficient(G, ["a", "b"], ["c", "d"])
+    assert link_prediction.jaccard_coefficient(G, df["u"], df["v"]).tolist() == expected.tolist()
 
 
 def test_no_pairs():

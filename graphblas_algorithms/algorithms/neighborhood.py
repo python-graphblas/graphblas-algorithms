@@ -51,16 +51,17 @@ def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
         Keep the `top_k` most similar nodes of each node, or all if there are fewer; of equals,
         those of smallest row number. By default every similar pair is kept, which can be nearly
         every pair where some node is a neighbor of most.
-    nodes : list of nodes, optional
+    nodes : list of labels or Vector, optional
         Compare only these with every node, which is much faster if they are few. By default all.
 
     Returns
     -------
     Matrix
         A row and a column for each node of `G`; with `nodes`, only the rows, row `i` for
-        `nodes[i]`. An entry for each two nodes that share a neighbor; a missing entry is 0, and
-        that of a node and itself is left out. The values are integers for "shared" and floats
-        otherwise. For row `i` by name, use `G.vector_to_nodemap(S[i, :].new())`.
+        `nodes[i]`, or for the `i`-th entry of a Vector. An entry for each two nodes that share a
+        neighbor; a missing entry is 0, and that of a node and itself is left out. The values are
+        integers for "shared" and floats otherwise. For row `i` by name, use
+        `G.vector_to_nodemap(S[i, :].new())`.
 
     Notes
     -----
@@ -132,7 +133,7 @@ def project(G, nodes, method=None, *, top_k=None):
         Usually bipartite, such as users and the items they chose, though it need not be. Use a
         Graph for those: in a DiGraph with edges from users to items, no two share a neighbor in
         the sense below. The result then has no edges, and there is a warning.
-    nodes : iterable of nodes
+    nodes : list of labels or Vector
         The nodes to keep, usually one side of `G`.
     method : {"shared", "jaccard", "overlap", "collaboration"}, optional
         What the weight of an edge is, as in `node_similarity`. By default the edges have none.

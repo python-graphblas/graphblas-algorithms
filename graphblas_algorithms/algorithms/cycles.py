@@ -179,8 +179,8 @@ def find_cycle(G, sources=None, *, direction="out"):
     ----------
     G : Graph, DiGraph or Matrix
         Weights are not read.
-    sources : list, optional
-        Labels of nodes. Only what can be reached from them is searched. By default it is all.
+    sources : list of labels or Vector, optional
+        Only what can be reached from them is searched. By default it is all.
     direction : {"out", "in", "both"}
         Which edges of a directed graph lead on: those out of a node, those into it, or both. With
         "both", the edges both ways between two nodes are a cycle.

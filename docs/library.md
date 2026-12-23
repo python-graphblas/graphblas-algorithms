@@ -33,6 +33,9 @@ cat 0.412
 bob 0.338
 ```
 
+The same rule holds everywhere. You name a node by its label. The Vectors, Matrices and arrays in a
+result number the nodes by row, in the order of `list(G)`, and a path or a ranking is a list of labels.
+
 If the nodes in your file are already numbered from 0, use `from_coo`, which is faster:
 
 ```pycon
@@ -92,9 +95,9 @@ says how alike each two nodes are, see [From a table of correlations to a networ
 
 The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank`, the
 matrices in `ga.linalg` and [everything along paths](#weights-lengths-or-strengths). Others count edges
-unless you ask, with `weighted=True` or `is_weighted=True`: `ga.clustering(U, weighted=True)`. If your
-values mean something else, say `ga.DiGraph(A, weight=None)`: then each edge counts 1. A bool matrix only
-says which edges exist, so its graph has no weights either.
+unless you ask, with `weighted=True`: `ga.clustering(U, weighted=True)`. If your values mean something
+else, say `ga.DiGraph(A, weight=None)`: then each edge counts 1. A bool matrix only says which edges
+exist, so its graph has no weights either.
 
 The graph holds your matrix, not a copy, as `G.matrix`. Without weights it holds a matrix of ones
 instead. It also remembers what it learns about the matrix, such as degrees and triangular halves, so
@@ -192,6 +195,20 @@ The graph translates it, and translates names into a vector for an algorithm tha
 {'ann': 0, 'bob': 1, 'cat': 1}
 >>> G.dict_to_vector({"ann": 1.0, "dan": 3.0}).to_dict()
 {0: 1.0, 3: 3.0}
+```
+
+Wherever a list of nodes goes, so does a set of them in a `Vector`, as `ga.descendants`, `ga.isolates`
+and others return it. It has an entry for each node in the set; in a `bool` vector, `False` is for a node
+that is not. Where the order of your list is that of the result, as in `ga.shortest_path_lengths`, the
+nodes of a vector are in row order. Where two lists are read as pairs, as in `ga.jaccard_coefficient`, a
+vector or a set is an error, as it has no order to pair by.
+
+```pycon
+>>> reached = ga.descendants(G, "ann")
+>>> reached.to_dict()
+{1: True, 2: True}
+>>> list(G.subgraph(reached))
+['bob', 'cat']
 ```
 
 `G.list_to_ids` gives the rows of some names, to look them up in `G.matrix` or in a result that is a
@@ -398,7 +415,7 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.personalized_pagerank`, `ga.personalized_pagerank_push`](reference/centrality.md#link-analysis)     | The PageRank around each of many seeds; `_push` is approximate   |
 | [`ga.node_similarity`](reference/links.md#similar-nodes)                                                 | The nodes most like each node, by the neighbors they share       |
 | [`ga.project`](reference/links.md#similar-nodes)                                                         | Which nodes on one side share a neighbor, as a graph             |
-| [`ga.harmonic_centrality_approx`](reference/centrality.md#centrality)                                    | How close each node is to the others, estimated from a sample    |
+| [`ga.approximate_harmonic_centrality`](reference/centrality.md#centrality)                               | How close each node is to the others, estimated from a sample    |
 | [`ga.component_labels`](reference/components.md#components)                                              | The component of each node                                       |
 | [`ga.label_propagation`](reference/clustering.md#communities)                                            | Communities, quickly                                             |
 | [`ga.maximal_matching(G, weighted=True)`](reference/structure.md#matchings)                              | Pairs of nodes along the heaviest edges                          |

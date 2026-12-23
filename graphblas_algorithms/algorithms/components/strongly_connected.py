@@ -48,7 +48,7 @@ def number_strongly_connected_components(G):
 
 
 def strongly_connected_components(G):
-    """Yield the node sets of `G`'s strongly connected components, by smallest node id."""
+    """Yield `G`'s strongly connected components as sets of labels, by smallest row number."""
     G = as_graph(G)
     yield from _labels.node_sets(G, _labels.strong_component_labels(G._A))
 

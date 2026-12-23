@@ -42,7 +42,7 @@ def _paths_of_one(G, node, cutoff, direction):
     return paths_in_trees(G.keys_by_id(), nodes, parents, toward=direction == "in")
 
 
-def single_source_shortest_path(G, source, cutoff=None):
+def single_source_shortest_path(G, source, *, cutoff=None):
     """A path of the fewest edges from `source` to each node it reaches: a dict of lists of nodes.
 
     The nodes are in order of distance. `cutoff` is the most edges a path may have. Weights are not
@@ -52,7 +52,7 @@ def single_source_shortest_path(G, source, cutoff=None):
     return _paths_of_one(G, source, cutoff, "out")
 
 
-def single_target_shortest_path(G, target, cutoff=None):
+def single_target_shortest_path(G, target, *, cutoff=None):
     """A path of the fewest edges to `target` from each node that reaches it, as a dict of lists.
 
     Weights are not used. By them, `lengths_and_paths(G.reverse(), [target])` has each path
@@ -62,8 +62,8 @@ def single_target_shortest_path(G, target, cutoff=None):
     return _paths_of_one(G, target, cutoff, "in")
 
 
-def all_pairs_shortest_path(G, cutoff=None):
-    """Yield `(node, single_source_shortest_path(G, node, cutoff))` for each node.
+def all_pairs_shortest_path(G, *, cutoff=None):
+    """Yield `(node, single_source_shortest_path(G, node, cutoff=cutoff))` for each node.
 
     The searches run many at a time, which is faster than one by one. Weights are not used;
     `all_pairs_lengths_and_paths` goes by them.
@@ -130,7 +130,7 @@ def follow(parent_of, node):
     return ids
 
 
-def predecessor(G, source, cutoff=None):
+def predecessor(G, source, *, cutoff=None):
     """`(predecessors, level)`, dicts by node in order of distance from `source`.
 
     The predecessors of a node are all the nodes before it on a path of the fewest edges from

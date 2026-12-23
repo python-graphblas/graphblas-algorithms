@@ -18,7 +18,7 @@ def dominating_set(G, nodes=(), *, seed=None):
     ----------
     G : Graph, DiGraph or Matrix
         Weights are ignored.
-    nodes : list, optional
+    nodes : list of labels or Vector, optional
         Nodes that the set must have.
     seed : int or numpy.random.Generator, optional
         The same seed gives the same set.

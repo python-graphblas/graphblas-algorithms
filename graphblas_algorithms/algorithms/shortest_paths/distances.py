@@ -33,8 +33,8 @@ def distance_from(G, sources, *, weighted=True, cutoff=None):
     ----------
     G : Graph, DiGraph or Matrix
         Paths follow the direction of the edges.
-    sources : list
-        Labels of nodes. For one node, give a list of one.
+    sources : list of labels or Vector
+        For one node, give a list of one.
     weighted : bool
         The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
         link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
@@ -97,10 +97,11 @@ def shortest_path_lengths(G, sources=None, targets=None, *, weighted=True, cutof
     ----------
     G : Graph, DiGraph or Matrix
         Paths follow the direction of the edges.
-    sources, targets : list, optional
-        The labels of the nodes to start from, in the order of the rows, and to go to, in the order
-        of the columns. By default it is all nodes, in row order. With `targets`, less memory is
-        used, and less time if they are fewer than `sources`, or near to them in a large graph.
+    sources, targets : list of labels or Vector, optional
+        The nodes to start from, in the order of the rows, and to go to, in the order of the
+        columns; those of a Vector are in row order. By default it is all nodes. With `targets`,
+        less memory is used, and less time if they are fewer than `sources`, or near to them in a
+        large graph.
     weighted : bool
         The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
         link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.

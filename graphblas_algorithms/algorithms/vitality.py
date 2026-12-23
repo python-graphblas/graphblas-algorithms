@@ -19,10 +19,10 @@ _BLOCK_WORDS = 128  # per node; measured, 32 and 512 are slower
 def closeness_vitality(G, nodes=None, *, weighted=True, wiener_index=None):
     """The Wiener index of the graph, less that of the graph without the node, for each node.
 
-    `nodes` is a list of distinct node keys, or None for every node; the result is a Vector with
-    an entry for each. `wiener_index` is that of `G`, found if None. Removing a node that
-    others need to reach each other gives `-inf`. If `G` itself is not connected the result is
-    `inf` where removing the node connects it, and NaN elsewhere.
+    `nodes` is a list of distinct labels or a Vector, by default all nodes; the result is a Vector
+    with an entry for each. `wiener_index` is that of `G`, found if None. Removing a node that
+    others need to reach each other gives `-inf`. If `G` itself is not connected the result is `inf`
+    where removing the node connects it, and NaN elsewhere.
 
     Unequal weights are slow, tens of times slower than equal ones: they take a Wiener index for
     each node that can go without disconnecting the rest.

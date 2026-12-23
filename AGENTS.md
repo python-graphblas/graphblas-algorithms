@@ -114,12 +114,14 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
 - What is measured along paths reads the weights as lengths and takes `weighted=True`, for
   `as_graph(G, weighted=weighted)`; its docstring has the sentence in `algorithms/tests/test_weighted.py`,
   where it goes into the list. What counts edges or triangles takes `weighted=False`.
-- Arguments that name nodes take labels: `G.list_to_ids(nodes)` gives their rows. A value per node is a
-  Vector. A set of nodes is a Vector too: pass it through `as_set(G, S)` from `_helpers.py`, so that
-  `False` in a BOOL Vector means not in the set.
+- Arguments that name nodes take labels, or a set of nodes as a Vector: `G.list_to_ids(nodes)` gives the
+  rows for both, so read the argument in no other way. A value per node is a Vector. Pass an argument
+  that must be a set, such as `S`, through `as_set(G, S)` from `_helpers.py`, so that `False` in a BOOL
+  Vector means not in the set.
 - Values come back in row order, without labels: a Vector with a value per node, a Matrix with a value
   per edge or a row per question, a Python number, or a `NamedTuple` of these. A set of edges is a Matrix
-  with those entries. A path or a cycle is a list of labels, and a new graph keeps the labels.
+  with those entries. Nodes in an order, as in a path or a ranking,
+  are a list of labels, and a new graph keeps the labels.
 - Name it after the answer, not after the algorithm's author. `seed` goes to
   `np.random.default_rng`. In a power iteration, `tol` bounds the change of a step as a share of
   the sum of the values (`step_change` in `_helpers.py`), and `max_iter` the steps.
