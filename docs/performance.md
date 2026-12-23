@@ -101,8 +101,9 @@ This tries the compiler and returns `True` if it works. If not, nothing is compi
   runs load them.
 - You need a build that can do it. The conda packages can, once a C compiler is there
   (`conda install c-compiler`). The PyPI wheels cannot.
-- If you know that it works, `GRAPHBLAS_JIT_C_CONTROL=on python my_script.py` turns it on without touching the code.
-  Nothing tries the compiler then, and if it does not work, the first call that needs it raises `JitError`.
+- `GRAPHBLAS_JIT_C_CONTROL=on python my_script.py` does the same without touching the code.
+- Setting `gb.ss.config["jit_c_control"] = "on"` does not try the compiler. If it does not work, the first call
+  that needs it raises `JitError`.
 - Do not let several processes compile into the same cache at once; that can give wrong results,
   raise `JitError` or hang.
   With multiprocessing, dask or pytest-xdist, leave the JIT off or give each process its own
