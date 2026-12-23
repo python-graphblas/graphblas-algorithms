@@ -119,6 +119,6 @@ divide the answer by as much:
 ## In a large graph
 
 The time grows with the amount of flow and the length of its paths, more than with the size of the graph.
-[Performance](performance.md#what-a-call-costs) has times.
+[How long does it take?](how-long.md) has times.
 
 Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)

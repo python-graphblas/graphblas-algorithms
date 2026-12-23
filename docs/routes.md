@@ -167,7 +167,7 @@ Keep both graphs, and use `lengths` only for what goes along paths. `ga.pagerank
 ## In a large graph
 
 Each start is a search of its own, and one search finds the distances to all places. So do not ask once for each end,
-nor for every pair: 10,000 places have 100 million distances, or 0.8 GB. [Performance](performance.md#what-a-call-costs)
+nor for every pair: 10,000 places have 100 million distances, or 0.8 GB. [How long does it take?](how-long.md)
 has times.
 
 Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)

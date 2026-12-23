@@ -7,7 +7,7 @@ from graphblas.semiring import any_pair, any_second, max_first
 
 from ._bfs import walk, walk_each
 from ._helpers import as_directed_graph, as_graph, axb_options, rows_of_pairs
-from .dag import _peel
+from .dag import topological_generations
 from .exceptions import Unbounded
 from .shortest_paths._lengths import reverse
 from .traversal.depth_first_search import _walk_all
@@ -34,7 +34,6 @@ def lowest_common_ancestor(G, node1, node2, default=None):
     if common_ancestors.nvals == 0:
         return default
     # Take one BFS step along predecessors. The lowest common ancestor is one we don't visit.
-    # An alternative strategy would be to walk along successors until there are no more.
     AT = G.get_property("AT")
     options = axb_options(common_ancestors.S)
     other_ancestors(common_ancestors.S, replace, **options) << any_pair[bool](common_ancestors @ AT)
@@ -97,17 +96,12 @@ def common_ancestor_finder(G):
     answer)`, three arrays, until every pair that has an answer was there once. `matrix()` returns
     all answers, at `[u, v]` and at `[v, u]`.
     """
-    generation = _generations(G)
+    generation = topological_generations(G).to_dense(-1)
+    if (generation < 0).any():
+        raise Unbounded("The graph has a cycle.")
     if G.get_property("column_degrees+").to_dense(fill_value=0).max(initial=0) <= 1:
         return _InForest(G, generation)
     return _InDag(G, generation)
-
-
-def _generations(G):
-    generation, _ = _peel(G)
-    if (generation < 0).any():
-        raise Unbounded("The graph has a cycle.")
-    return generation
 
 
 class _InForest:
