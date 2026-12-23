@@ -239,6 +239,9 @@ def axb_options(mask, method="gustavson"):
     Pass it too where `A` or `B` is about as full as the mask, or is the mask. There Gustavson's
     method is slower than SuiteSparse's own choice, and "dot" is slower where both are much sparser
     than the mask. The mask must not have pending changes, as they can turn it into a bitmap.
+
+    `reduce_rowwise` and `reduce_columnwise` are products too, and ignore the option: mask what they
+    return instead.
     """
     if mask.complement or gb.backend != "suitesparse":
         return {}
