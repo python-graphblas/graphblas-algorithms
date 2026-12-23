@@ -445,7 +445,7 @@ def all_pairs_lengths_and_paths(G, *, weighted=True, cutoff=None):
         limit = None  # a path may come back under `cutoff`
     if not _suits_dijkstra(H) or (limit is not None and limit < 0):
         for key in keys:
-            yield key, lengths_and_paths(G, [key], cutoff=cutoff)
+            yield key, lengths_and_paths(G, [key], weighted=True, cutoff=cutoff)
         return
     dtype = _numpy_dtype(G)
     for rows, nodes, found in _dijkstra_by_part(H, src_ids, limit, return_predecessors=True):

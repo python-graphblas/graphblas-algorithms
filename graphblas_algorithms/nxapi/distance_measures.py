@@ -31,10 +31,10 @@ def _disconnected(G):
     return NetworkXError("Found infinite path length because the graph is not connected")
 
 
-def _answer(G, kernel, *args):
-    """`kernel(G, *args)`, raising NetworkX's errors."""
+def _answer(G, kernel, *args, **kwargs):
+    """`kernel(G, *args, **kwargs)`, raising NetworkX's errors."""
     try:
-        return kernel(G, *args)
+        return kernel(G, *args, **kwargs)
     except algorithms.exceptions.PointlessConcept as e:
         raise NetworkXPointlessConcept(*e.args) from e
     except algorithms.exceptions.NoPath as e:
@@ -63,7 +63,7 @@ def eccentricity(G, v=None, sp=None, weight=None):
     G = to_graph(G, weight=weight)
     keys = nbunch_keys(G, v, unique=True)
     if sp is None or len(G) == 0:
-        ecc = G.vector_to_dict(_answer(G, algorithms.eccentricity, keys))
+        ecc = G.vector_to_dict(_answer(G, algorithms.eccentricity, keys, weighted=True))
     else:
         ecc = {key: _greatest_length(G, sp, key) for key in (G if keys is None else keys)}
     return ecc[v] if v in G else ecc
@@ -72,13 +72,13 @@ def eccentricity(G, v=None, sp=None, weight=None):
 def diameter(G, e=None, usebounds=False, weight=None):
     if e is not None:
         return max(e.values())
-    return _answer(to_graph(G, weight=weight), algorithms.diameter)
+    return _answer(to_graph(G, weight=weight), algorithms.diameter, weighted=True)
 
 
 def radius(G, e=None, usebounds=False, weight=None):
     if e is not None:
         return min(e.values())
-    return _answer(to_graph(G, weight=weight), algorithms.radius)
+    return _answer(to_graph(G, weight=weight), algorithms.radius, weighted=True)
 
 
 def periphery(G, e=None, usebounds=False, weight=None):
@@ -86,7 +86,7 @@ def periphery(G, e=None, usebounds=False, weight=None):
         diameter = max(e.values())
         return [v for v in e if e[v] == diameter]
     G = to_graph(G, weight=weight)
-    return G.vector_to_list(_answer(G, algorithms.periphery))
+    return G.vector_to_list(_answer(G, algorithms.periphery, weighted=True))
 
 
 def center(G, e=None, usebounds=False, weight=None):
@@ -94,13 +94,13 @@ def center(G, e=None, usebounds=False, weight=None):
         radius = min(e.values())
         return [v for v in e if e[v] == radius]
     G = to_graph(G, weight=weight)
-    return G.vector_to_list(_answer(G, algorithms.center))
+    return G.vector_to_list(_answer(G, algorithms.center, weighted=True))
 
 
 def harmonic_diameter(G, sp=None, *, weight=None):
     G = to_graph(G, weight=weight)
     if sp is None:
-        return _answer(G, algorithms.harmonic_diameter)
+        return _answer(G, algorithms.harmonic_diameter, weighted=True)
     n = len(G)
     if total := sum(1 / d for key in G for d in _lengths_from(sp, key).values() if d != 0):
         return n * (n - 1) / total
@@ -129,20 +129,22 @@ def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=Tr
     weighted = weight is not None
     if weighted and invert_weight and (G._A.to_coo(rows=False, columns=False)[2] == 0).any():
         raise ZeroDivisionError("division by zero")
-    options = {"weighted": weighted, "conductance": not invert_weight}
+    options = {"conductance": not invert_weight}
     if nodeA is not None and nodeB is not None:
         # In exact arithmetic it takes no more steps than nodes. Rounding can take many more, or
         # never get there, if weights differ by many orders of magnitude.
         dense_fits = len(G) <= 10_000  # in about 4 GiB
         options["max_iter"] = (2 if dense_fits else 10) * len(G) + 100
         try:
-            r = algorithms.effective_resistance(G, nodeA, nodeB, tol=1e-12, **options)
+            r = algorithms.effective_resistance(
+                G, nodeA, nodeB, weighted=weighted, tol=1e-12, **options
+            )
             return float(r)
         except algorithms.exceptions.ConvergenceFailure:
             if not dense_fits:
                 raise
             del options["max_iter"]
-    R = algorithms.all_pairs_effective_resistance(G, **options)
+    R = algorithms.all_pairs_effective_resistance(G, weighted=weighted, **options)
     if nodeA is not None and nodeB is not None:
         return R.get(*G.list_to_ids([nodeA, nodeB]))
     if nodeA is None and nodeB is None:

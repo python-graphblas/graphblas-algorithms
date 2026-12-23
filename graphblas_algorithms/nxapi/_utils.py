@@ -31,8 +31,8 @@ def networkx_errors(no_path=None, *, dijkstra=False):
         raise NetworkXNoPath(no_path or str(e)) from e
 
 
-def all_pairs_lengths(G, chunksize, **options):
-    """Yield `(node, lengths)` for each node, by `distances` with `options`.
+def all_pairs_lengths(G, chunksize, *, weighted, cutoff=None):
+    """Yield `(node, lengths)` for each node, by `distances` with these options.
 
     `chunksize` is how many nodes to start from at a time, or the memory for the lengths they find.
     """
@@ -41,13 +41,17 @@ def all_pairs_lengths(G, chunksize, **options):
     chunksize = normalize_chunksize(chunksize, row, n) or max(n, 1)
     if chunksize == 1:
         for node in G:
-            yield node, G.vector_to_nodemap(algorithms.distance_from(G, [node], **options))
+            yield node, G.vector_to_nodemap(
+                algorithms.distance_from(G, [node], weighted=weighted, cutoff=cutoff)
+            )
         return
     names = G.keys_by_id()
     everyone = list(G)
     for first in range(0, n, chunksize):
         nodes = everyone[first : first + chunksize]
-        ends, ids, lengths = algorithms.distances(G, nodes, **options).to_csr()
+        ends, ids, lengths = algorithms.distances(
+            G, nodes, weighted=weighted, cutoff=cutoff
+        ).to_csr()
         # Not `D[i, :]`: a call for each row takes longer than finding a short one
         for node, (start, stop) in zip(nodes, pairwise(ends.tolist()), strict=True):
             found = names[ids[start:stop]].tolist()

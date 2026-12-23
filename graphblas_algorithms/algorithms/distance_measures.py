@@ -91,7 +91,7 @@ def _bounded_eccentricity(G, *, greatest, ties):
             d = D.to_dense().astype(kind, copy=False)
             e = d.max(axis=1)
             if e.max() == np.inf:
-                return eccentricity(G)  # inf - inf is no bound
+                return eccentricity(G, weighted=True)  # inf - inf is no bound
             ecc[ids] = e
             known[ids] = True
             room = 4 * n * np.finfo(float).eps * e[:, None] if is_float else 0
@@ -113,7 +113,7 @@ def _eccentricities(G, *, greatest, ties):
     """Eccentricities that hold every extreme one: of few nodes where the bounds apply, or all."""
     if not G.is_directed():
         return _bounded_eccentricity(G, greatest=greatest, ties=ties)
-    return eccentricity(G)
+    return eccentricity(G, weighted=True)
 
 
 def diameter(G, *, weighted=True):
@@ -155,7 +155,7 @@ def approximate_diameter(G, source=None, *, weighted=True):
 
 
 def _lengths_to_all(G, node):
-    lengths = distance_from(G, [node])
+    lengths = distance_from(G, [node], weighted=True)
     if lengths.nvals != len(G):
         raise not_connected(G)
     return lengths
@@ -211,6 +211,6 @@ def harmonic_diameter(G, *, weighted=True):
     """
     G = as_graph(G, weighted=weighted)
     n = len(G)
-    if (total := harmonic_centrality(G).reduce(monoid.plus).get(0)) != 0:
+    if (total := harmonic_centrality(G, weighted=True).reduce(monoid.plus).get(0)) != 0:
         return n * (n - 1) / total
     return math.inf if n > 1 else math.nan
