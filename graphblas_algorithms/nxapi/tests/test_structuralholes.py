@@ -52,3 +52,14 @@ def test_errors(func):
         func(nx.path_graph(3), nodes=[0, 99], backend="graphblas")
     with pytest.raises(TypeError, match=r"For one node, give \[2\]"):
         func(nx.path_graph(3), nodes=2, backend="graphblas")
+
+
+@pytest.mark.parametrize(("weight", "expected"), [(None, 2), ("weight", 7)])
+def test_mutual_weight(weight, expected):
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, 2), (1, 0, 5), (1, 2, 3)])
+    mutual_weight = nx.algorithms.structuralholes.mutual_weight
+    assert mutual_weight(G, 0, 1, weight, backend="graphblas") == expected
+    for u, v in [(1, 2), (2, 1), (0, 2), (0, 0), ("absent", 0), (0, "absent")]:
+        result = mutual_weight(G, u, v, weight, backend="graphblas")
+        assert result == mutual_weight(G, u, v, weight, backend="networkx")

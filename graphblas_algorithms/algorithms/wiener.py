@@ -17,7 +17,8 @@ def wiener_index(G, *, weighted=True):
     """The sum of the lengths over ordered pairs of nodes, halved on an undirected graph.
 
     Infinite unless every node reaches every node. A directed graph's integer lengths have an
-    integer sum, and OverflowError is raised rather than let it wrap at 2**63.
+    integer sum, and OverflowError is raised rather than let it wrap at 2**63. A Matrix is read as a
+    directed graph. For a symmetric one pass `Graph(A)`, or the sum doubles.
 
     This is for small graphs, as it searches from every node.
 
