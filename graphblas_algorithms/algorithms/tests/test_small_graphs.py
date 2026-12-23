@@ -51,7 +51,7 @@ CALLS = [
     ("length_and_path", BOTH, "huge self-loop", {"sources": [0], "target": 0}, (0, [0])),
     ("lengths_and_paths", BOTH, "huge self-loop", {"sources": [0], "cutoff": 1}, ([0], {0: [0]})),
     ("lengths_and_paths", BOTH, "self-loop of 2**63", {"sources": [0]}, ([0], {0: [0]})),
-    ("bellman_ford_path_length", BOTH, "self-loop of 2**63", {"source": 0, "target": 0}, 0),
+    ("shortest_path_length", BOTH, "self-loop of 2**63", {"source": 0, "target": 0}, 0),
     ("nearest_source", BOTH, "self-loop of 2**63", {"sources": [0]}, ([0], [0])),
     ("eccentricity", BOTH, "self-loop of 2**63", {}, [0]),
     ("eccentricity", BOTH, "negative self-loop", {}, Unbounded("Negative cycle")),
