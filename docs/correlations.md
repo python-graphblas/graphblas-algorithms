@@ -157,3 +157,4 @@ the sizes match there is no error.
 
 - [Use it as a library](library.md) has more on names, results and routes.
 - [Two kinds of things in one table](two-kinds.md) is for a table that is a list of pairs.
+- Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)

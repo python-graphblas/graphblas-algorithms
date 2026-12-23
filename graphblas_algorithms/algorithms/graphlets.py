@@ -2,11 +2,14 @@ import numpy as np
 from graphblas import Matrix, Vector, agg, binary, monoid, select, unary
 from graphblas.semiring import plus_first, plus_pair, plus_second, plus_times
 
+from ._chunks import split_by_cost
 from ._helpers import as_undirected_graph, axb_options
 from .cluster import edge_triangles
-from .neighborhood import _chunks
 
 __all__ = ["graphlet_counts"]
+
+# Rows, or edges, are taken in chunks whose products may hold up to this many entries.
+_PAIRS_PER_CHUNK = 2**22
 
 # `_CONTAINS[i][j]` is how often a node in place `j` of its subgraph is in place `i` of one with the
 # same nodes and fewer edges. In a clique, 15, it is at the end of 6 paths, 5.
@@ -175,7 +178,7 @@ def _squares(A):
     A, order = _by_degree(A)
     count = np.zeros(A.nrows, np.uint64)
     L = select.tril(A).new()
-    for start, stop in _chunks(_times(L, _row_sums(A))):
+    for start, stop in split_by_cost(_times(L, _row_sums(A)), _PAIRS_PER_CHUNK):
         part = L[start:stop, :].new()
         # In row u, for each w before it, how many nodes before u are next to both
         P = select.tril(plus_pair(part @ A).new(), start - 1).new()
@@ -197,7 +200,7 @@ def _cliques(A):
     u, v, _ = U.to_coo(values=False)
     u, v = u.astype(np.int64), v.astype(np.int64)
     sizes = _row_sums(U)
-    for start, stop in _chunks(sizes[u] + sizes[v]):
+    for start, stop in split_by_cost(sizes[u] + sizes[v], _PAIRS_PER_CHUNK):
         ends = u[start:stop], v[start:stop]
         # A row for each edge u -> v, and an entry for each w after v that is next to both
         T = binary.pair[int](U[ends[0], :].new() & U[ends[1], :].new()).new()
