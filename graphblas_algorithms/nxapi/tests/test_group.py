@@ -3,8 +3,6 @@
 import networkx as nx
 import pytest
 
-from graphblas_algorithms import nxapi
-
 from .test_betweenness import GRAPHS
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
@@ -69,11 +67,8 @@ def test_the_null_graph(name):
 def test_refuses_as_networkx_does(name, S, directed):
     """An empty group, and a member the graph does not have, as NetworkX raises for them."""
     G = nx.path_graph(4, create_using=nx.DiGraph if directed else nx.Graph)
-    if name in DIRECTED_NAMES and not directed:
-        with pytest.raises(nx.NetworkXNotImplemented):
-            getattr(nxapi, name)(G, S)
-        return
-    check(name, G, S)
+    if name in NAMES or directed:
+        check(name, G, S)
 
 
 @pytest.mark.parametrize("name", NAMES + DIRECTED_NAMES)

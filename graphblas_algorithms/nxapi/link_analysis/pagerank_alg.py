@@ -3,7 +3,7 @@ from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import check_dense_nodelist, networkx_errors
 
-_all = ["pagerank", "google_matrix"]
+__all__ = ["google_matrix", "pagerank"]
 
 
 @networkx_errors()

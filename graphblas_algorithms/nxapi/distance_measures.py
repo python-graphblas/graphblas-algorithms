@@ -11,7 +11,6 @@ from ._utils import (
     nbunch_keys,
     needs_positive_weights,
     networkx_errors,
-    not_implemented_for,
 )
 from .exception import NetworkXError
 
@@ -115,7 +114,6 @@ def _resistances(bound):
 
 
 @can_run(_resistances)
-@not_implemented_for("directed")
 def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=True):
     G = to_undirected_graph(G, weight=weight)
     if len(G) == 0:

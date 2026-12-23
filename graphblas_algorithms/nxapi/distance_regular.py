@@ -14,16 +14,12 @@ def is_distance_regular(G):
     return algorithms.is_distance_regular(G)
 
 
-@not_implemented_for("directed")
-@not_implemented_for("multigraph")
 @networkx_errors()
 def intersection_array(G):
     G = to_undirected_graph(G)
     return algorithms.intersection_array(G)
 
 
-@not_implemented_for("directed")
-@not_implemented_for("multigraph")
 @networkx_errors()
 def is_strongly_regular(G):
     G = to_undirected_graph(G)

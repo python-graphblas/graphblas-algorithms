@@ -4,8 +4,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms import cuts
 from graphblas_algorithms.classes.digraph import to_graph
 
-from ._utils import few_given, nbunch_keys, should_run
-from .exception import NetworkXError
+from ._utils import check_node, few_given, nbunch_keys, should_run
 
 __all__ = [
     "boundary_expansion",
@@ -91,12 +90,9 @@ def mixing_expansion(G, S, T=None, weight=None):
 def node_expansion(G, S):
     s_size = len(S)  # as given, as in `edge_expansion`
     G = to_graph(G)
-    try:
-        S = G.list_to_vector(S)
-    except KeyError as exc:
-        kind = "digraph" if G.is_directed() else "graph"
-        raise NetworkXError(f"The node {exc.args[0]} is not in the {kind}.") from exc
-    return algorithms.node_expansion(G, S, s_size=s_size)
+    for node in S:
+        check_node(G, node)
+    return algorithms.node_expansion(G, G.list_to_vector(S), s_size=s_size)
 
 
 @should_run(few_given("S"))

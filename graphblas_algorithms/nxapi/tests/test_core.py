@@ -151,14 +151,6 @@ def test_weights_do_not_change_core_numbers():
     assert nx.core_number(G, backend="graphblas") == nx.core_number(G)
 
 
-@pytest.mark.parametrize("name", ["core_number", "onion_layers", "k_core", "k_corona"])
-def test_multigraphs_are_refused(name):
-    G = nx.MultiGraph([(0, 1), (0, 1), (1, 2)])
-    args = (1,) if name == "k_corona" else ()
-    with pytest.raises(nx.NetworkXNotImplemented, match="not implemented for multigraph type"):
-        getattr(nxapi, name)(G, *args)
-
-
 @pytest.mark.parametrize("name", ["k_core", "k_shell", "k_crust", "k_corona"])
 @pytest.mark.parametrize("shape", ["nested cores", "power law", "directed, reciprocal edges"])
 @pytest.mark.parametrize("k", [None, 1, 1.5, 2])

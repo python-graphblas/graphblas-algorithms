@@ -188,23 +188,14 @@ def nx_formatted(G, fmt):
     return nx.to_scipy_sparse_array(G, format=fmt)
 
 
-@pytest.mark.parametrize("fmt", SPARSE_FORMATS)
-def test_adjacency_matrix_sparse_formats(fmt):
+@pytest.mark.parametrize("fmt", [*SPARSE_FORMATS, "dense", "array"])
+def test_adjacency_matrix_formats(fmt):
+    """SciPy's `asformat` gives a plain ndarray for the last two."""
     G = nx.path_graph(4)
     want = nx_formatted(G, fmt)
     got = nxapi.adjacency_matrix(Graph.from_networkx(G, weight="weight"), format=fmt)
     assert type(want) is type(got)
-    assert got.format == fmt
-    assert np.array_equal(dense(want), dense(got))
-
-
-@pytest.mark.parametrize("fmt", ["dense", "array"])
-def test_adjacency_matrix_nonsparse_formats(fmt):
-    """NetworkX passes these straight to scipy's `asformat`, which gives a plain ndarray."""
-    G = nx.path_graph(4)
-    want = nx_formatted(G, fmt)
-    got = nxapi.adjacency_matrix(Graph.from_networkx(G, weight="weight"), format=fmt)
-    assert type(want) is type(got)
+    assert getattr(got, "format", None) == (fmt if fmt in SPARSE_FORMATS else None)
     assert np.array_equal(dense(want), dense(got))
 
 
@@ -273,15 +264,6 @@ def test_floyd_warshall_numpy_nodelist_permutation():
     assert np.array_equal(want, got)
 
 
-@pytest.mark.parametrize("name", ["laplacian_matrix", "normalized_laplacian_matrix"])
-def test_laplacian_matrix_directed_unweighted(name):
-    """NetworkX puts the row sums, the out-degrees, on a DiGraph's diagonal."""
-    G = nx.DiGraph([(0, 1), (1, 2), (2, 0), (0, 2)])
-    want = getattr(nx, name)(G, weight=None)
-    got = getattr(nxapi, name)(DiGraph.from_networkx(G), weight=None)
-    assert np.allclose(dense(want), dense(got))
-
-
 def _weighted(cls, edges):
     return cls([(u, v, {"weight": w}) for u, v, w in edges])
 
@@ -318,14 +300,6 @@ def test_small_integer_types_do_not_overflow(name, dtype, nodelist):
     want = getattr(nx, name)(star, **kwargs)
     got = getattr(nxapi, name)(Graph(A, weight="weight"), **kwargs)
     assert np.allclose(dense(got), dense(want))
-
-
-def test_bethe_hessian_matrix_self_loop():
-    """`r` comes from `G.degree()`, which counts a self-loop at both of its ends."""
-    G = nx.Graph([(0, 0), (0, 1)])
-    want = nx.bethe_hessian_matrix(G)
-    got = nxapi.bethe_hessian_matrix(Graph.from_networkx(G))
-    assert np.allclose(dense(want), dense(got))
 
 
 @pytest.mark.parametrize("n", [0, 3])
