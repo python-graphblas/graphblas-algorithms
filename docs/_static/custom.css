@@ -49,12 +49,23 @@
     border-top: none;
     padding-top: 0;
   }
+
+  .md-typeset .algorithms table:not([class]) :is(td, td code) {
+    white-space: normal;
+    word-break: break-word;
+  }
 }
 
 /* A name in a table is not broken in the middle. Where that is too wide, the table scrolls. */
 .md-typeset table:not([class]) :is(th, td) code {
   overflow-wrap: normal;
   word-break: normal;
+}
+
+@media screen and (max-width: 44.984375em) {
+  .md-typeset table:not([class]) th:first-child {
+    min-width: 10em;
+  }
 }
 
 /* The copy button takes the code of a Python session: the lines with a prompt, without the prompt.

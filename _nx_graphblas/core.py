@@ -298,6 +298,9 @@ _ADDITIONAL_DOCS = {
     "single_source_dijkstra_path_length": _NEGATIVE,
     "single_source_shortest_path": _ONE_PATH,
     "single_target_shortest_path": _ONE_PATH,
+    "steiner_tree": _join(
+        _EDGE_DATA, "The tree may differ from NetworkX's, and weigh a little less or more."
+    ),
     "strongly_connected_components": _ORDER,
     "symmetric_difference": "Both graphs must be directed, or both undirected.",
     "to_dict_of_lists": _ORDER,

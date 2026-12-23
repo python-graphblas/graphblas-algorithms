@@ -405,6 +405,7 @@ CALLS = {
     "single_target_shortest_path": ("undirected", (0,)),
     "single_target_shortest_path_length": ("undirected", (0,)),
     "square_clustering": ("undirected", ()),
+    "steiner_tree": ("cycle", ([0, 2],)),
     "strongly_connected_components": ("dag", ()),
     "symmetric_difference": ("plain", (SECOND,)),
     "to_dict_of_lists": ("undirected", ()),
