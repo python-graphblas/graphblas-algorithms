@@ -79,8 +79,10 @@ def test_an_array_of_labels():
     assert numbered.list_to_ids(np.array([0, 1, 2], np.uint8)).tolist() == [1, 2, 0]
     named = Graph(A, id_to_key=["ann", "bo", "cy"])
     assert named.list_to_ids(np.array(["cy", "ann"])).tolist() == [2, 0]
-    with pytest.raises(KeyError, match=r"^3 is not a node of the graph"):
-        Graph(A).list_to_ids(np.array([0, 3]))
+    assert Graph(A).list_to_ids(np.array([], int)).tolist() == []
+    for missing, message in [([0, 3], "3 is not"), (["ann"], "'ann' is not")]:
+        with pytest.raises(KeyError, match=message):
+            Graph(A).list_to_ids(np.array(missing))
     with pytest.raises(TypeError):
         Graph(A).list_to_ids(np.array([[0, 1], [1, 2]]))  # two arrays are not two labels
 
