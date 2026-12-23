@@ -223,12 +223,12 @@ edges with `weighted=False`, as in all of these functions:
 
 `ga.all_shortest_paths` gives every path that is as short.
 
-If you can estimate how far a node is from the end, as on a map, pass that as `heuristic`. The search then
+If you can estimate how far a place is from the end, as on a map, pass that as `heuristic`. The search then
 goes toward the end first (A*), which saves time in a large graph. The path is still a shortest one if no
 estimate is more than the real length:
 
 ```pycon
->>> at_least = {"home": 6, "park": 5, "shop": 5, "lake": 0, "isle": 0}
+>>> at_least = {"home": 6, "park": 5, "shop": 4, "lake": 0}
 >>> ga.shortest_path(roads, "home", "lake", heuristic=lambda place, end: at_least[place])
 ['home', 'park', 'shop', 'lake']
 ```
@@ -252,9 +252,9 @@ for every place:
 
 ```pycon
 >>> lengths = ga.shortest_path_lengths(roads, ["home", "lake"], ["shop", "park", "isle"])
->>> lengths.to_dense(fill_value=-1)
-array([[ 3,  1, -1],
-       [ 5,  7, -1]])
+>>> lengths.to_dense(np.inf, float)  # inf where there is no way
+array([[ 3.,  1., inf],
+       [ 5.,  7., inf]])
 ```
 
 **From the nearest of several places,** such as depots:

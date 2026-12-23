@@ -52,7 +52,8 @@ def lengths_between(G, sources, targets, *, cutoff=None, dtype=None):
     if len(src) == 0:
         D = Matrix(dtype, 0, len(dst))
     else:
-        G, src, dst = _part_between(G, src, dst)
+        if cutoff is None:  # which keeps every search to a part already
+            G, src, dst = _part_between(G, src, dst)
         batches = distance_batches(G, G.list_to_keys(src.tolist()), cutoff=cutoff, dtype=dtype)
         D = gb.ss.concat([[D[:, dst].new()] for _, D in batches])
     return D.T.new() if turned else D

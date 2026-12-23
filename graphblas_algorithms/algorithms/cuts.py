@@ -29,7 +29,7 @@ def cut_size(G, S, T=None, *, is_weighted=False):
 
 def _cut_size(G, S, T, dtype):
     """`cut_size`, with the weights added in `dtype`, or the edges counted if it is None."""
-    S, T = as_set(S), as_set(T)
+    S, T = as_set(G, S), as_set(G, T, "T")
     if T is None:
         T = (~S.S).new()
     semiring = plus_pair if dtype is None else plus_first[dtype]
@@ -67,12 +67,12 @@ def volume(G, S, *, weighted=False):
     set. Raises OverflowError if a sum of integer weights could reach 2**63.
     """
     G = as_graph(G)
-    return _volume(G, _ones(S), weighted=weighted)
+    return _volume(G, _ones(G, S), weighted=weighted)
 
 
-def _ones(S):
+def _ones(G, S, name="S"):
     """The set `S` as `_volume` takes it, each node counted once."""
-    return None if S is None else unary.one[int](as_set(S)).new()
+    return None if S is None else unary.one[int](as_set(G, S, name)).new()
 
 
 def _volume(G, S, *, weighted=False, dtype=None):
@@ -118,7 +118,7 @@ def normalized_cut_size(G, S, T=None, *, is_weighted=False):
     ZeroDivisionError if a volume is 0.
     """
     G = as_graph(G)
-    cut, volume_S, volume_T = _cut_and_volumes(G, _ones(S), _ones(T), is_weighted)
+    cut, volume_S, volume_T = _cut_and_volumes(G, _ones(G, S), _ones(G, T, "T"), is_weighted)
     return cut * (1 / volume_S + 1 / volume_T)
 
 
@@ -134,7 +134,7 @@ def conductance(G, S, T=None, *, is_weighted=False):
     G = as_graph(G)
     if is_weighted:
         check_real(G._A, "The edge weights")
-    cut, volume_S, volume_T = _cut_and_volumes(G, _ones(S), _ones(T), is_weighted)
+    cut, volume_S, volume_T = _cut_and_volumes(G, _ones(G, S), _ones(G, T, "T"), is_weighted)
     return cut / min(volume_S, volume_T)
 
 
@@ -147,7 +147,7 @@ def edge_expansion(G, S, T=None, *, is_weighted=False, s_size=None, t_size=None)
     may name nodes the graph does not have or name one twice, and NetworkX counts those.
     """
     G = as_graph(G)
-    S, T = as_set(S), as_set(T)
+    S, T = as_set(G, S), as_set(G, T, "T")
     num_cut_edges = _cut_size(G, S, T, float_type(G._A) if is_weighted else None)
     if s_size is None:
         s_size = S.nvals
@@ -176,7 +176,7 @@ def node_expansion(G, S, *, s_size=None):
     set. See `edge_expansion` on `s_size`.
     """
     G = as_graph(G)
-    S = as_set(S)
+    S = as_set(G, S)
     neighborhood = any_pair(S @ G._A)
     return neighborhood.nvals / (S.nvals if s_size is None else s_size)
 
@@ -188,6 +188,6 @@ def boundary_expansion(G, S, *, s_size=None):
     set. See `edge_expansion` on `s_size`.
     """
     G = as_graph(G)
-    S = as_set(S)
+    S = as_set(G, S)
     result = node_boundary(G, S)
     return result.nvals / (S.nvals if s_size is None else s_size)

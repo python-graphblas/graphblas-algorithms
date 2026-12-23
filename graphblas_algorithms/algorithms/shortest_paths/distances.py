@@ -103,11 +103,10 @@ def shortest_path_lengths(G, sources=None, targets=None, *, weighted=True, cutof
         Leave out the lengths greater than this. Without it, a connected graph fills the matrix:
         `n**2` lengths if neither `sources` nor `targets` is given.
     dtype : optional
-        The number type of the lengths; by default as for `distance_from`. A small one takes less
-        memory.
-        A float type is also what the weights are added in, and never raises OverflowError. An
-        integer type cuts off the fractions of the lengths, and raises OverflowError for a length
-        out of its range.
+        An integer or float type for the lengths; by default as for `distance_from`. A small one
+        takes less memory. A float type is also what the weights are added in, and never raises
+        OverflowError. An integer type cuts off the fractions of the lengths, and raises
+        OverflowError for a length out of its range.
 
     Returns
     -------
