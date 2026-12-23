@@ -68,10 +68,11 @@ If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` t
 `ga.Graph(A)` refuses a matrix that is not symmetric. If yours lists each edge once,
 `ga.DiGraph(A).to_undirected()` makes an undirected graph of it.
 
-The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank` and the
-Bellman-Ford functions. Others count edges unless you ask, with `weighted=True` or `is_weighted=True`:
-`ga.clustering(U, weighted=True)`. If your values mean something else, say `ga.DiGraph(A, weight=None)`:
-then each edge counts 1. A bool matrix only says which edges exist, so its graph has no weights either.
+The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank`, the
+Bellman-Ford functions and the matrices in `ga.linalg`. Others count edges unless you ask, with
+`weighted=True` or `is_weighted=True`: `ga.clustering(U, weighted=True)`. If your values mean something
+else, say `ga.DiGraph(A, weight=None)`: then each edge counts 1. A bool matrix only says which edges
+exist, so its graph has no weights either.
 
 The graph holds your matrix, not a copy, as `G.matrix`. Without weights it holds a matrix of ones
 instead. It also remembers what it learns about the matrix, such as degrees and triangular halves, so
@@ -222,6 +223,7 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.bfs`](reference/components.md#searches)                                                             | The level and the parent of each node in a breadth-first search  |
 | [`ga.nearest_source`](reference/paths.md#shortest-paths)                                                 | Which of several nodes each node is nearest to, and how far away |
 | [`ga.effective_resistance`](reference/paths.md#effective-resistance)                                     | How far apart two nodes are when every path between them counts  |
+| [`ga.approximate_diameter`](reference/paths.md#distance-measures)                                        | A lower bound of the diameter, from two or four searches         |
 | [`ga.contract`](reference/structure.md#contraction)                                                      | The graph between groups of nodes                                |
 | [`ga.rewire`](reference/structure.md#random-graphs)                                                      | A random graph with the same degrees, to compare with            |
 | [`ga.truss_number`](reference/clustering.md#cores-and-trusses)                                           | The largest k-truss that holds each edge                         |

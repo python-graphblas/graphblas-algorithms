@@ -47,11 +47,5 @@ def google_matrix(
     check_dense_nodelist(G, nodelist)
     p = G.dict_to_vector(personalization, dtype=float, name="personalization")
     d = G.dict_to_vector(dangling, dtype=float, name="dangling")
-    rv = algorithms.google_matrix(
-        G,
-        alpha=alpha,
-        personalization=p,
-        nodelist=nodelist,
-        dangling=d,
-    )
+    rv = algorithms.google_matrix(G, nodelist, alpha=alpha, personalization=p, dangling=d)
     return rv.to_dense(fill_value=0)
