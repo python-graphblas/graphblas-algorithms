@@ -45,6 +45,7 @@ ALONG_PATHS = {
     "shortest_path_length": (0, 5),
     "distances": (),
     "single_source_all_shortest_paths": (0,),
+    "steiner_tree": ([0, 5],),
     "wiener_index": (),
 }
 # A resistance is a length too, but has its own argument for strengths, `conductance`.
@@ -68,6 +69,8 @@ def test_every_function_along_paths_says_what_its_weights_are():
 
 
 def _plain(result):
+    if isinstance(result, ga.Graph):  # which keeps weights that were not read
+        return sorted(result.edges)
     if isinstance(result, (Matrix, Vector)):
         return [np.round(np.asarray(part, float), 9).tolist() for part in result.to_coo()]
     if isinstance(result, dict):
@@ -90,6 +93,7 @@ def test_weights_are_read_unless_told_not_to(name, directed):
         "gutman_index",
         "hyper_wiener_index",
         "schultz_index",
+        "steiner_tree",
     }:
         G, edges = G.to_directed(), edges.to_directed()
     func = getattr(ga, name)

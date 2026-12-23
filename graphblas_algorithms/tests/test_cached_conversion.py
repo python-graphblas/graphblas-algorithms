@@ -298,9 +298,9 @@ def test_the_preserve_set_is_the_one_networkx_asks_for():
     (`edge_boundary`'s `data`). The dict form is a request for `weight` by name (`hits`,
     `tournament_matrix`). `reverse` and `moral_graph` are added: their results keep the edge
     data, which NetworkX declares for `reverse` only from 3.7 and not for `moral_graph`. The
-    spanning tree names are added too: they pick edges by `weight`, and give each with all its
-    data. `get_edge_attributes` asks which attribute the edges hold. `_READ_LESS` are the names for
-    which NetworkX declares more than they read.
+    names of spanning and Steiner trees are added too: they pick edges by `weight`, and give each
+    with all its data. `get_edge_attributes` asks which attribute the edges hold. `_READ_LESS` are
+    the names for which NetworkX declares more than they read.
     """
     from networkx.utils.backends import _registered_algorithms as registry
 
@@ -315,7 +315,7 @@ def test_the_preserve_set_is_the_one_networkx_asks_for():
     spanning = {f"{m}imum_spanning_{kind}" for m in ("max", "min") for kind in ("edges", "tree")}
     spanning |= {f"{name}_mst_edges" for name in ("boruvka", "kruskal", "prim")}
     kept = {"cartesian_product", "lexicographic_product"}  # for graphs of this backend
-    added = {"get_edge_attributes", "moral_graph", "reverse"} | spanning | kept
+    added = {"get_edge_attributes", "moral_graph", "reverse", "steiner_tree"} | spanning | kept
     assert _helper_calls()[1] == (declared | added) - _READ_LESS
 
 

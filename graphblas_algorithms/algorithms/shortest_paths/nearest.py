@@ -47,10 +47,17 @@ def nearest_source(G, sources, *, weighted=True):
         If a negative cycle can be reached.
     """
     G = as_graph(G)
-    ids = np.unique(G.list_to_ids(sources))
+    distance, parent = nearest_and_parents(G, np.unique(G.list_to_ids(sources)), weighted)
+    return NearestSource(distance, _roots(parent))
+
+
+def nearest_and_parents(G, ids, weighted):
+    """The distance of each node from the nearest of `ids`, and the node before it on the way.
+
+    One of `ids` is its own parent, unless negative weights make another nearer.
+    """
     if not weighted:
-        distance, parent = walk(G, ids, with_parent=True)
-        return NearestSource(distance, _roots(parent))
+        return walk(G, ids, with_parent=True)
     check_real(G._A, "The edge weights")
     G = without_nan(G)
     if (weight := equal_weight(G)) is not None:
@@ -65,7 +72,7 @@ def nearest_source(G, sources, *, weighted=True):
     else:
         distance = _bellman_ford_path_length(G, G.list_to_keys(ids), name="distance")
         _, parent = walk(_last_edges(G, distance), ids, with_parent=True)
-    return NearestSource(distance, _roots(parent))
+    return distance, parent
 
 
 def _last_edges(G, distance):
