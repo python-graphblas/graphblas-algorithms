@@ -1,4 +1,5 @@
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms.centrality.group import lengths_to_group
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 
 from .._utils import check_node, few_given, networkx_errors, should_run
@@ -12,17 +13,30 @@ __all__ = [
 ]
 
 
-def group_closeness_centrality(G, S, weight=None):
+def group_closeness_centrality(G, S, weight=None, *, wf_improved=None):
+    """`wf_improved` is None from NetworkX 3.7 and older, which do not have it.
+
+    They divide the number of all nodes outside `S` by the sum of the lengths from those that reach
+    it, and refuse an empty `S`.
+    """
     G = to_graph(G, weight=weight)
-    # NetworkX's multi-source walk refuses these, in this order, before it starts.
     S = set(S)
+    absent = [node for node in S if node not in G._key_to_id]
+    weighted = weight is not None
+    if wf_improved is not None:
+        if absent:
+            raise NodeNotFound(f"The node(s) {set(absent)} are in S but not in G.")
+        with networkx_errors(dijkstra=True):
+            return algorithms.group_closeness_centrality(
+                G, S, weighted=weighted, wf_improved=wf_improved
+            )
     if not S:
         raise ValueError("sources must not be empty")
-    for node in S:
-        if node not in G._key_to_id:
-            raise NodeNotFound(f"Node {node} not found in graph")
+    if absent:
+        raise NodeNotFound(f"Node {absent[0]} not found in graph")
     with networkx_errors(dijkstra=True):
-        return algorithms.group_closeness_centrality(G, S, weighted=weight is not None)
+        _, total = lengths_to_group(G, G.list_to_ids(list(S)), weighted=weighted)
+    return (len(G) - len(S)) / total if total else 0
 
 
 @should_run(few_given("S"))
