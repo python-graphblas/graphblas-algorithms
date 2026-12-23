@@ -38,7 +38,8 @@ def as_undirected_graph(G, *, values=True, directed=None):
     if output_type(G) in {Matrix, TransposedMatrix} or isinstance(G, DiGraph):
         raise TypeError(
             "Expected an undirected graph. Pass Graph(A) if the matrix A is symmetric, or "
-            "DiGraph(A).to_undirected() to ignore the direction of the edges"
+            "DiGraph(A).to_undirected() to ignore the direction of the edges, with "
+            "`dup_op=graphblas.binary.plus` to add the weights of the two directions"
             + (f". For a directed graph there is {directed}" if directed else "")
         )
     return as_graph(G, values=values)
@@ -123,8 +124,8 @@ def checked_sum_type(G, kind, *, count=1):
         heaviest = max(-least.get(0), greatest.get(0))
         if heaviest >= 2**62:
             raise OverflowError(
-                f"integer edge weights up to {heaviest} could differ by 2**63 or more, which "
-                "64-bit integers cannot hold. Convert the weights to float."
+                f"integer edge weights up to {heaviest} could differ by, or add up to, 2**63 or "
+                "more, which 64-bit integers cannot hold. Convert the weights to float."
             )
     else:
         least, greatest = G.get_properties("min_element+ max_element+")

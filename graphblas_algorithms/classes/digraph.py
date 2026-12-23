@@ -1,5 +1,7 @@
 from graphblas import binary, dtypes, monoid, select
 
+import graphblas_algorithms as ga
+
 from . import _utils
 from ._adjacency import Adjacency
 from .graph import Graph, _from_networkx, _set_by_a_view
@@ -89,23 +91,37 @@ class DiGraph(Graph):
     def is_directed(self):
         return True
 
-    def to_undirected(self, reciprocal=False, as_view=False, *, name=None):
+    def to_undirected(self, reciprocal=False, as_view=False, *, dup_op=None, name=None):
         """A new undirected graph of the same edges, or of those in both directions (`reciprocal`).
 
-        As in NetworkX, if the two directions of an edge hold different values, the edge out of the
-        later node wins. NetworkX's view keeps both, so `as_view=True` is an error for such a graph,
-        and gives a new graph for any other.
+        `dup_op` combines the weights of two nodes with an edge in each direction, as in
+        `from_edges`: `graphblas.binary.plus` adds them, as for amounts sent both ways. By default,
+        as in NetworkX, the edge out of the later node wins, and the other weight is lost. A
+        self-loop is one edge and keeps its weight, and a graph without weights stays one.
+
+        NetworkX's view keeps both weights, so with `as_view=True` it is an error if they differ and
+        there is no `dup_op`. Otherwise that gives a new graph too.
         """
         A = self._A
+        if self._weight is None:
+            dup_op = None  # each edge counts 1
+        elif dup_op is not None:
+            A = A.dup(ga.algorithms._helpers.checked_sum_type(self, "pair"))
         L = select.tril(A).new()
         U = select.triu(A).new()
-        if as_view and binary.ne(L & U.T).new().reduce_scalar(monoid.lor).get(False):
-            raise NotImplementedError(
-                "An undirected view of this graph would have two weights for one edge: use "
-                "`G.to_undirected()`, which picks one"
-            )
-        B = binary.first(L & U.T if reciprocal else L | U.T).new()  # then mirror it
-        return self._copied(binary.any(B | B.T).new(name=name), Graph)
+        if dup_op is None:
+            if as_view and binary.ne(L & U.T).new().reduce_scalar(monoid.lor).get(False):
+                raise NotImplementedError(
+                    "An undirected view of this graph would have two weights for one edge: use "
+                    "`G.to_undirected()`, which picks one, or give it a `dup_op` to combine them"
+                )
+            B = binary.first(L & U.T if reciprocal else L | U.T).new()
+        else:
+            combine = U.T.ewise_mult if reciprocal else U.T.ewise_add
+            B = combine(L, dup_op).new()
+            loops = select.diag(A).new()  # in both halves, but one edge
+            B(loops.S) << loops
+        return self._copied(binary.any(B | B.T).new(name=name), Graph)  # the other half too
 
     def reverse(self, copy=True):
         # `__init__` refuses a TransposedMatrix, so `copy=False` gets a copy too; a backend

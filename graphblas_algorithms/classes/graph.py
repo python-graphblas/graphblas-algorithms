@@ -372,6 +372,24 @@ class Graph:
         }
         return rv
 
+    def with_matrix(self, A):
+        """A new graph of the same nodes with the matrix `A`, as in `G.with_matrix(1 / G.matrix)`.
+
+        It has the labels of this graph, its data and that of its nodes. `A` has a row and a column
+        for each node, in this graph's order, and may have other edges. As for the class, its values
+        are weights unless they are bools, and that of an undirected graph must be symmetric.
+
+        To keep the edges above 0.5, pass `G.matrix.select(">", 0.5)`. `G.matrix > 0.5` has an entry
+        for every edge, True or False, and each entry is an edge.
+        """
+        A = A.new() if hasattr(A, "new") else A  # an expression, or `A.T`
+        n = len(self)
+        if getattr(A, "shape", (n, n)) != (n, n):
+            raise ValueError(f"The graph has {n} nodes, and the matrix is {A.nrows} x {A.ncols}")
+        G = type(self)(A)
+        weight = None if G._weight is None else self._weight or G._weight
+        return self.subgraph_of(G._A, weight=weight)
+
     def without_self_loops(self):
         """A new graph with the same nodes, and the edges that join two different ones."""
         return self.subgraph_of(select.offdiag(self._A).new())

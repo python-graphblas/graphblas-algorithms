@@ -270,7 +270,8 @@ def check_symmetric(A, *, values):
         found = f"A[{i}, {j}] is {ours[k]} and A[{j}, {i}] is {theirs[k]}"
     raise ValueError(
         f"The matrix of an undirected graph must be symmetric, but {found}. Use `DiGraph(A)` for a "
-        "directed graph, or `DiGraph(A).to_undirected()` to drop the directions."
+        "directed graph, or `DiGraph(A).to_undirected()` to drop the directions. If it has weights "
+        "for both, `to_undirected(dup_op=graphblas.binary.plus)` adds them."
     )
 
 
@@ -487,8 +488,12 @@ def _edges_to_matrix(source, target, values, n, dup_op):
         values = array
     if values.shape != source.shape:
         raise ValueError(f"There are {len(values)} values for {len(source)} edges")
-    A = build(values, binary.any if dup_op is None else dup_op)
-    if dup_op is not None or A.nvals == source.size:
+    if dup_op is not None:
+        if values.dtype.kind in "iu" and values.dtype.itemsize < 8:
+            values = values.astype(np.int64)  # as int8, 100 + 100 is -56
+        return build(values, dup_op)
+    A = build(values, binary.any)
+    if A.nvals == source.size:
         return A
     # An edge is given more than once: harmless if its values agree, so that the least is the
     # greatest. Both skip a NaN, so which values are NaN is compared apart.
