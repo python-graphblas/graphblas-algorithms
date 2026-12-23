@@ -151,6 +151,19 @@ def test_trees_and_ego_graphs_in_a_direction(seed, directed, direction):
     assert ego.is_directed() == directed
 
 
+@pytest.mark.parametrize("weights", [(1, 9), (9, 1)])
+@pytest.mark.parametrize("names", ["ab", "ba"])
+def test_both_ways_take_the_lighter_of_two_weights(weights, names):
+    N = nx.DiGraph()
+    N.add_nodes_from(names)
+    N.add_weighted_edges_from([("a", "b", weights[0]), ("b", "a", weights[1])])
+    G = ga.DiGraph.from_networkx(N, weight="weight")
+    assert set(ga.ego_graph(G, "a", 2, direction="both", weighted=True)) == {"a", "b"}
+    # NetworkX goes by the weight that `N.to_undirected()` keeps
+    expected = set(nx.ego_graph(N, "a", 2, undirected=True, distance="weight"))
+    assert set(nx.ego_graph(G, "a", 2, undirected=True, distance="weight")) == expected
+
+
 @pytest.mark.parametrize("directed", [False, True])
 @pytest.mark.parametrize("max_level", [None, 1.5, 0])
 def test_walk_each_is_a_walk_from_each(directed, max_level):
