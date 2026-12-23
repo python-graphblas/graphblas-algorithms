@@ -51,8 +51,8 @@ def all_simple_paths(G, source, targets, *, cutoff=None):
 
     A path is a list of labels. It can go through one target to another, and is `[source]` alone
     if `source` is a target. There can be very many: in a complete graph of 12 nodes, 10 million
-    between any two. But they come one by one, and how long the next one takes depends on the size
-    of the graph, not on the number of ways into its dead ends.
+    between any two. But they come one by one, and the time to the next one does not grow with the
+    number of ways into dead ends. At worst it grows with the number of nodes times that of edges.
 
     Parameters
     ----------
