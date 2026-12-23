@@ -1,5 +1,6 @@
 """Empty graphs, missing paths and the other small cases of the library."""
 
+import numpy as np
 import pytest
 from graphblas import Vector
 
@@ -95,3 +96,37 @@ def test_a_group_is_a_vector_or_labels():
     S = Vector.from_coo([1], True, size=3)
     for name in ["group_degree_centrality", "group_closeness_centrality"]:
         assert getattr(ga, name)(PATH, S) == getattr(ga, name)(PATH, [1]) == 1
+
+
+SEARCHES = [
+    "ancestors",
+    "bfs",
+    "bfs_edges",
+    "bfs_successors",
+    "bfs_tree",
+    "descendants",
+    "dfs_edges",
+    "dfs_labeled_edges",
+    "dfs_tree",
+    "predecessor",
+    "predecessor_and_length",
+]
+
+
+@pytest.mark.parametrize("name", [*SEARCHES, "descendants_at_distance"])
+def test_a_search_from_several_nodes_says_which_functions_take_them(name):
+    G = ga.Graph.from_edges("ab", "bc", [1, 2])
+    args = [1] if name == "descendants_at_distance" else []
+    for source in [["a", "b"], np.array(["a", "b"])]:
+        with pytest.raises(TypeError, match=r"one node; got a .*bfs_layers.*distances"):
+            list(getattr(ga, name)(G, source, *args))  # some are generators
+
+
+def test_a_symmetric_matrix_is_a_directed_graph():
+    # The reference and the docstrings say so
+    S = PATH.matrix
+    assert ga.wiener_index(S) == 2 * ga.wiener_index(PATH)
+    assert ga.s_metric(S) == 8 * ga.s_metric(PATH)
+    first = Vector.from_coo([0], True, size=3)
+    assert ga.cut_size(S, first) == 2 * ga.cut_size(PATH, first)
+    assert ga.degree_centrality(S).isclose((2 * ga.degree_centrality(PATH)).new())

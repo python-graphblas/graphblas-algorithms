@@ -38,10 +38,10 @@ def betweenness_centrality(
 ):
     """Unnormalized betweenness over the ordered pairs of sources and targets.
 
-    For each node `v`, the sum over sources `s` and targets `t` of the fraction of shortest `s`-`t`
-    paths that pass through `v`, or with `endpoints` also start or end there. `sources` and
-    `targets` are each a list of labels or a Vector, by default all nodes. A node listed twice
-    counts twice.
+    A Vector with, for each node `v`, the sum over sources `s` and targets `t` of the fraction of
+    shortest `s`-`t` paths that pass through `v`, or with `endpoints` also start or end there. It is
+    0.0 for a node on no such path. `sources` and `targets` are each a list of labels or a Vector,
+    by default all nodes. A node listed twice counts twice.
 
     `source_values`, a Vector, is how much each path counts by its source, such as the number of
     people who set out from there, or the state of a node in percolation centrality. A source
@@ -88,7 +88,7 @@ def betweenness_centrality(
         batches = split_by_memory(ids, n, chunksize, _WEIGHTED_BYTES_PER_PAIR)
         return weighted_betweenness(G, batches, starts, ends, endpoints=endpoints)
     A, AT = _adjacency(G, transpose=turned), _adjacency(G, transpose=not turned)
-    result = Vector(float, n, name="betweenness_centrality")
+    result = Vector.from_scalar(0.0, n, name="betweenness_centrality")
     for batch in split_by_memory(ids, n, chunksize, _BYTES_PER_PAIR):
         sigma, levels = _forward(A, batch)
         counts = _counts(sigma, batch, starts, ends)
