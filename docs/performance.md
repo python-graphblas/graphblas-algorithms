@@ -155,9 +155,10 @@ take it, and each default.
 
 ## What a call costs
 
-Seconds with four threads on a busy machine, so read them as a rough guide. The road map is a grid of 250,000 places. The
-people are as many, with 2.5 million links, and a few of them have very many. Only the paths use weights, and
-where it says so:
+Most functions are quick: some 180 of 270 took less than a second on each of three graphs with 400,000 to a million
+edges. Here are seconds for those used most, with four threads on a busy machine, so read them as a rough guide.
+The road map is a grid of 250,000 places. The people are as many, with 2.5 million links, and a few of them have
+very many. Only the paths use weights, and where it says so:
 
 | Function                                                   | Road map                    | People |
 | ---------------------------------------------------------- | --------------------------- | ------ |
@@ -176,13 +177,16 @@ where it says so:
 | The same with weights, or `ga.edge_betweenness_centrality` | 26                          | 35     |
 
 - **From every node.** With 10,000 people and 100,000 links, `ga.closeness_centrality` and `ga.harmonic_centrality` took
-  half a second, and `ga.betweenness_centrality` 6. A graph ten times as large takes about a hundred times as long.
+  half a second, and `ga.betweenness_centrality` 6. With weights that was 10 to 15 seconds, and 70, so say
+  `weighted=False` if steps will do. A graph ten times as large takes about a hundred times as long.
 - **Ends of a path.** `targets` in `ga.distances` saves memory. It saves time only where they are near the
   starts.
 - **Flows.** `ga.maximum_flow` between two nodes of a graph with a million edges took 0.2 seconds if the edges are
   random, and 3 in a road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds.
 - **Every path.** `ga.all_simple_paths` can go on forever: 12 places that are all linked have 10 million paths between
   any two. Give it a `cutoff`, the most edges a path may have.
+- **Others that take long.** On the three graphs with up to a million edges, `ga.rewire` and `ga.local_efficiency` took
+  up to half a minute, and `ga.cycle_basis` up to 13 seconds.
 - **When to stop.** `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` stop when a step
   changes the values by less than `tol` times their sum, so `tol` means the same for a graph of any size. NetworkX
   multiplies `tol` by the number of nodes for all but `hits`, so on a large graph it stops sooner, with less accurate

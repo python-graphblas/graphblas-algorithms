@@ -84,8 +84,9 @@ def pagerank(
         The chance of following an edge, from 0 up to but not including 1.
     personalization, dangling : Vector, optional
         Weights of the nodes to jump to, in row order; `G.dict_to_vector` makes one from a dict by
-        label. They need not sum to 1, and a missing entry is 0. `personalization` is every node
-        alike by default, and `dangling` is `personalization`.
+        label. They need not sum to 1, and a missing entry is 0. A greater value means more jumps
+        there, so do not give a distance; to jump to some nodes, give `G.list_to_vector(nodes)`.
+        `personalization` is every node alike by default, and `dangling` is `personalization`.
     max_iter : int
     tol : float or None
         Stop when the absolute changes of all nodes in a step add up to less than this share of the

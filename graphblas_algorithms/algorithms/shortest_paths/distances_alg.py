@@ -34,7 +34,8 @@ def distance_from(G, sources, *, weighted=True, cutoff=None):
     G : Graph, DiGraph or Matrix
         Paths follow the direction of the edges.
     sources : list of labels or Vector
-        For one node, give a list of one.
+        For one node, give a list of one. A Vector stands for the nodes that have a value in it,
+        whatever the value; only False leaves a node out.
     weighted : bool
         The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
         link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
@@ -130,6 +131,8 @@ def distances(G, sources=None, targets=None, *, weighted=True, cutoff=None, dtyp
     -------
     Matrix
         A row for each source and a column for each target, and no entry where there is no path.
+        The values are distances, so this is not a graph to give to `pagerank` and the like, where
+        a greater weight means a closer link.
 
     Notes
     -----

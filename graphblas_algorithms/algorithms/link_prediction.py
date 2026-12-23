@@ -222,12 +222,13 @@ def preferential_attachment(G, u, v):
 def common_neighbor_centrality(G, u, v, alpha=0.8):
     """`alpha` times the number of common neighbors plus `1 - alpha` times n over the distance.
 
-    The number of common neighbors alone, as integers, when `alpha` is 1. A pair of one node
-    has no meaningful score. `u` and `v` are as for `jaccard_coefficient`.
+    The number of common neighbors alone, as integers, when `alpha` is 1. The distance is a number
+    of edges. A pair of one node has no meaningful score. `u` and `v` are as for
+    `jaccard_coefficient`.
 
     Unless `alpha` is 1, it searches from each distinct node of `u`, or of `v` if those are fewer.
     """
-    G = as_undirected_graph(G)
+    G = as_undirected_graph(G, weighted=False)
     shared = _pair_sums(G, u, v)
     if alpha == 1:
         return shared
