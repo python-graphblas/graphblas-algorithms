@@ -5,7 +5,7 @@ from graphblas_algorithms.algorithms.shortest_paths.weighted import (
 )
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import all_pairs_lengths, networkx_errors, not_one_pair, should_run
+from .._utils import all_pairs_lengths, check_ends, networkx_errors, not_one_pair, should_run
 from ..exception import NetworkXNoPath, NetworkXUnbounded, NodeNotFound
 
 __all__ = [
@@ -73,31 +73,25 @@ def multi_source_dijkstra(G, sources, target=None, cutoff=None, weight="weight")
 
 
 def multi_source_dijkstra_path(G, sources, cutoff=None, weight="weight"):
-    G = to_graph(G, weight=weight)
     return multi_source_dijkstra(G, sources, cutoff=cutoff, weight=weight)[1]
 
 
 def single_source_dijkstra(G, source, target=None, cutoff=None, weight="weight"):
-    G = to_graph(G, weight=weight)
     return multi_source_dijkstra(G, [source], target, cutoff, weight)
 
 
 def single_source_dijkstra_path(G, source, cutoff=None, weight="weight"):
-    G = to_graph(G, weight=weight)
     return single_source_dijkstra(G, source, cutoff=cutoff, weight=weight)[1]
 
 
 def dijkstra_path(G, source, target, weight="weight"):
-    G = to_graph(G, weight=weight)
     return single_source_dijkstra(G, source, target, weight=weight)[1]
 
 
 @should_run(not_one_pair)
 def bidirectional_dijkstra(G, source, target, weight="weight"):
     G = to_graph(G, weight=weight)
-    for kind, node in (("Source", source), ("Target", target)):
-        if node not in G:
-            raise NodeNotFound(f"{kind} {node} is not in G")
+    check_ends(G, source, target)
     if source == target:
         return 0, [source]
     try:
@@ -125,7 +119,6 @@ def all_pairs_dijkstra(G, cutoff=None, weight="weight"):
 
 
 def all_pairs_dijkstra_path(G, cutoff=None, weight="weight"):
-    G = to_graph(G, weight=weight)
     for source, (_, paths) in all_pairs_dijkstra(G, cutoff, weight):
         yield source, paths
 
@@ -139,7 +132,6 @@ def multi_source_dijkstra_path_length(G, sources, cutoff=None, weight="weight"):
 
 
 def single_source_dijkstra_path_length(G, source, cutoff=None, weight="weight"):
-    G = to_graph(G, weight=weight)
     return multi_source_dijkstra_path_length(G, [source], cutoff=cutoff, weight=weight)
 
 
@@ -163,7 +155,6 @@ def _check_source(G, source):
 
 
 def single_source_bellman_ford_path_length(G, source, weight="weight"):
-    # TODO: what if weight is a function?
     G = without_nan_and_inf(to_graph(G, weight=weight))
     _check_source(G, source)
     with networkx_errors():
@@ -202,7 +193,6 @@ def bellman_ford_predecessor_and_distance(G, source, target=None, weight="weight
 
 
 def single_source_bellman_ford_path(G, source, weight="weight"):
-    G = to_graph(G, weight=weight)
     return single_source_bellman_ford(G, source, weight=weight)[1]
 
 
@@ -222,7 +212,6 @@ def _all_pairs_paths(G):
 
 
 def bellman_ford_path(G, source, target, weight="weight"):
-    # TODO: what if weight is a function?
     G = without_nan_and_inf(to_graph(G, weight=weight))
     if source == target or source not in G or target not in G:
         return single_source_bellman_ford(G, source, target, weight)[1]
@@ -247,7 +236,6 @@ def bellman_ford_path_length(G, source, target, weight="weight"):
 
 
 def negative_edge_cycle(G, weight="weight", heuristic=True):
-    # TODO: what if weight is a function?
     # TODO: use a heuristic to try to stop early
     G = to_graph(G, weight=weight)
     return algorithms.negative_edge_cycle(G)

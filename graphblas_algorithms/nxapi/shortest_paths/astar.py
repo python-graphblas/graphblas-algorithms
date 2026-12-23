@@ -1,7 +1,7 @@
 from graphblas_algorithms.algorithms.shortest_paths.weighted import length_and_path
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import networkx_errors, not_one_pair, should_run
+from .._utils import check_ends, networkx_errors, not_one_pair, should_run
 from ..exception import NodeNotFound
 
 __all__ = ["astar_path", "astar_path_length"]
@@ -10,9 +10,7 @@ __all__ = ["astar_path", "astar_path_length"]
 @should_run(not_one_pair)
 def astar_path(G, source, target, heuristic=None, weight="weight", *, cutoff=None):
     G = to_graph(G, weight=weight)
-    for kind, node in (("Source", source), ("Target", target)):
-        if node not in G:
-            raise NodeNotFound(f"{kind} {node} is not in G")
+    check_ends(G, source, target)
     return _length_and_path(G, source, target, heuristic, cutoff)[1]
 
 

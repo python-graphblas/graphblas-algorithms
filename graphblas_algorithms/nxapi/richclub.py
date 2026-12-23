@@ -1,12 +1,12 @@
 from math import ceil
 
 import numpy as np
-from networkx.utils import create_py_random_state
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
+from ._utils import draw_seed
 from .exception import NetworkXError
 
 __all__ = ["rich_club_coefficient"]
@@ -36,7 +36,7 @@ def _mean_of_random_graphs(G, Q, seed, n_samples):
         raise NetworkXError("Graph has fewer than four nodes.")
     if G.number_of_edges() < 2:
         raise NetworkXError("Graph has fewer than 2 edges")
-    rng = np.random.default_rng(create_py_random_state(seed).randrange(2**32))
+    rng = np.random.default_rng(draw_seed(seed))
     # A round tries half a swap for each edge. In fewer than 100, a dense graph stays too much as
     # it was, which NetworkX avoids by not counting the swaps that fail.
     rounds = max(100, ceil(2 * Q))

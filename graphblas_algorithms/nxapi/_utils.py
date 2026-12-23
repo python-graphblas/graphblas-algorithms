@@ -19,6 +19,7 @@ from .exception import (
     NetworkXNoPath,
     NetworkXPointlessConcept,
     NetworkXUnbounded,
+    NodeNotFound,
     PowerIterationFailedConvergence,
 )
 
@@ -384,6 +385,21 @@ def nbunch_keys(G, nbunch, *, unique=False):
         if present:
             keys.append(node)
     return list(dict.fromkeys(keys)) if unique else keys
+
+
+def check_node(G, node):
+    """Raise as NetworkX's `G.neighbors` does if `G` does not have `node`."""
+    # The mapping, not `G`, so that an unhashable node raises TypeError, as in NetworkX.
+    if node not in G._key_to_id:
+        kind = "digraph" if G.is_directed() else "graph"
+        raise NetworkXError(f"The node {node} is not in the {kind}.")
+
+
+def check_ends(G, source, target):
+    """Raise as NetworkX does for one path if `G` does not have one of its ends."""
+    for kind, node in (("Source", source), ("Target", target)):
+        if node not in G:
+            raise NodeNotFound(f"{kind} {node} is not in G")
 
 
 def class_to_make(create_using):

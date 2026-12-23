@@ -2,8 +2,8 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import few_given, networkx_errors, should_run
-from ..exception import NetworkXError, NodeNotFound
+from .._utils import check_node, few_given, networkx_errors, should_run
+from ..exception import NodeNotFound
 
 __all__ = [
     "group_closeness_centrality",
@@ -29,14 +29,16 @@ def group_closeness_centrality(G, S, weight=None):
 @should_run(few_given("S"))
 def group_degree_centrality(G, S):
     G = to_graph(G)
-    _check_members(G, S)
+    for node in S:
+        check_node(G, node)
     return algorithms.group_degree_centrality(G, S)
 
 
 @not_implemented_for("undirected")
 def group_in_degree_centrality(G, S):
     G = to_directed_graph(G)
-    _check_members(G, S)
+    for node in S:
+        check_node(G, node)
     return algorithms.group_in_degree_centrality(G, S)
 
 
@@ -44,13 +46,6 @@ def group_in_degree_centrality(G, S):
 @not_implemented_for("undirected")
 def group_out_degree_centrality(G, S):
     G = to_directed_graph(G)
-    _check_members(G, S)
-    return algorithms.group_out_degree_centrality(G, S)
-
-
-def _check_members(G, S):
-    """Raise as NetworkX's `G.neighbors` does for the first member `G` does not have."""
     for node in S:
-        if node not in G._key_to_id:
-            kind = "digraph" if G.is_directed() else "graph"
-            raise NetworkXError(f"The node {node} is not in the {kind}.")
+        check_node(G, node)
+    return algorithms.group_out_degree_centrality(G, S)
