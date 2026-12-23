@@ -461,3 +461,10 @@ def test_eccentricities_of_smaller_integer_types_are_added_in_64_bits(name, dtyp
     assert eccentricity_call(name, from_matrix(G, kind)) == eccentricity_call(
         name, G, backend="networkx"
     )
+
+
+def test_a_heavy_self_loop_counts_in_a_sum_and_not_in_a_length():
+    G = DiGraph.from_coo([0, 1, 0, 1], [0, 1, 1, 2], [2**62, 2**62, 1, 1])
+    assert ga.distance_from(G, [0]).to_dense().tolist() == [0, 1, 2]
+    with pytest.raises(OverflowError, match="a sum of them reach 2\\*\\*63"):
+        ga.contract(G, G.dict_to_vector(dict.fromkeys(G, 0)))

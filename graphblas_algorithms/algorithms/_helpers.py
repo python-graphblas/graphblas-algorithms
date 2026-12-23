@@ -68,34 +68,29 @@ def checked_sum_type(G, kind, *, count=1):
         check_real(A, "The edge weights")
     if A.dtype.np_type.kind not in "biu":
         return A.dtype if kind == "pair" else float_type(A)
-    if kind == "path":
-        least, greatest = G.get_properties("min_element- max_element-")
-        heaviest = max(-least.get(0), greatest.get(0))
-        if A.nrows * heaviest >= 2**62:
+    # No shortest path has a self-loop
+    names = "min_element- max_element-" if kind == "path" else "min_element+ max_element+"
+    least, greatest = G.get_properties(names)
+    heaviest = max(-least.get(0), greatest.get(0))
+    if kind == "path" and A.nrows * heaviest >= 2**62:
+        raise OverflowError(
+            f"integer edge weights up to {heaviest} on {A.nrows} nodes could make a path length "
+            f"reach 2**63, {_ADVICE}"
+        )
+    if kind == "pair" and heaviest >= 2**62:
+        raise OverflowError(
+            f"integer edge weights up to {heaviest} could differ by, or add up to, 2**63 or more, "
+            f"{_ADVICE}"
+        )
+    # The cheap bound first: the absolute sum is needed only when it fails.
+    if kind == "sum" and A.nvals * heaviest * count >= 2**63:
+        total = G._cacheit("abs_sum+", _abs_sum, A)
+        if total * count >= 2**63:
+            times = f", counted up to {count} times," if count > 1 else ""
             raise OverflowError(
-                f"integer edge weights up to {heaviest} on {A.nrows} nodes could make a path "
-                f"length reach 2**63, {_ADVICE}"
+                f"integer edge weights whose absolute values sum to {total:.4g}{times} could make "
+                f"a sum of them reach 2**63, {_ADVICE}"
             )
-    elif kind == "pair":
-        least, greatest = G.get_properties("min_element+ max_element+")
-        heaviest = max(-least.get(0), greatest.get(0))
-        if heaviest >= 2**62:
-            raise OverflowError(
-                f"integer edge weights up to {heaviest} could differ by, or add up to, 2**63 or "
-                f"more, {_ADVICE}"
-            )
-    else:
-        least, greatest = G.get_properties("min_element+ max_element+")
-        heaviest = max(-least.get(0), greatest.get(0))
-        # The cheap bound first: the absolute sum is needed only when it fails.
-        if A.nvals * heaviest * count >= 2**63:
-            total = G._cacheit("abs_sum+", _abs_sum, A)
-            if total * count >= 2**63:
-                times = f", counted up to {count} times," if count > 1 else ""
-                raise OverflowError(
-                    f"integer edge weights whose absolute values sum to {total:.4g}{times} "
-                    f"could make a sum of them reach 2**63, {_ADVICE}"
-                )
     return dtypes.INT64
 
 
@@ -168,9 +163,9 @@ def check_argument(G, x, name, kind=Vector):
     check_size(G, x, name)
 
 
-def check_size(G, x, name):
-    """Raises ValueError unless `x` has a place, or if it is a Matrix a column, for each node."""
-    what = "size" if output_type(x) is Vector else "ncols"
+def check_size(G, x, name, axis="ncols"):
+    """Raises ValueError unless `x`, along `axis` if it is a Matrix, has a place for each node."""
+    what = "size" if output_type(x) is Vector else axis
     if (n := getattr(x, what)) != len(G):
         raise ValueError(f"`{name}` has {what} {n}, but the graph has {len(G)} nodes")
 
@@ -238,8 +233,13 @@ def as_memberships(G, S):
     `S` is node by community, and may be BOOL. The counts become wide enough to add up. Or it is a
     Vector with the label of each node's community. Those are then in increasing order.
     """
+    if output_type(S) not in {Vector, Matrix, TransposedMatrix}:
+        raise TypeError(
+            f"Expected a node-by-community Matrix, or a Vector with the label of each node's "
+            f"community; got {type(S)}"
+        )
+    check_size(G, S, "S", "nrows")
     if output_type(S) is Vector:
-        check_size(G, S, "S")
         nodes, labels = S.to_coo()
         if labels.dtype.kind == "f" and (scores := labels != np.floor(labels)).any():
             raise ValueError(
@@ -248,13 +248,6 @@ def as_memberships(G, S):
             )
         names, community = np.unique(labels, return_inverse=True)
         return Matrix.from_coo(nodes, community, 1, nrows=S.size, ncols=max(len(names), 1))
-    if output_type(S) not in {Matrix, TransposedMatrix}:
-        raise TypeError(
-            f"Expected a node-by-community Matrix, or a Vector with the label of each node's "
-            f"community; got {type(S)}"
-        )
-    if S.nrows != len(G):
-        raise ValueError(f"`S` has nrows {S.nrows}, but the graph has {len(G)} nodes")
     return select.valuene(S, 0).new(dtypes.unify(S.dtype, dtypes.INT64))
 
 
