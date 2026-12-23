@@ -48,7 +48,7 @@ def test_a_matrix_is_read_both_ways_and_its_values_are_not_read():
 def test_labels_are_row_numbers_not_node_labels():
     G = ga.Graph.from_coo([1], [2], id_to_key=["ada", "bo", "cy"])
     labels = ga.component_labels(G)
-    assert G.vector_to_nodemap(labels) == {"ada": 0, "bo": 1, "cy": 1}
+    assert G.vector_to_dict(labels) == {"ada": 0, "bo": 1, "cy": 1}
 
 
 def test_no_nodes():

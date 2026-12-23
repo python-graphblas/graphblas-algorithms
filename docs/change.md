@@ -70,7 +70,7 @@ If nearly everything is linked, keep the best few of each node, here the greates
 
 ```pycon
 >>> best = ga.strongest_neighbors(trade, 1)
->>> best.matrix_to_nodenodemap(best.matrix)
+>>> best.matrix_to_dicts(best.matrix)
 {'us': {'cn': 100}, 'cn': {'us': 400}, 'de': {'cn': 50}}
 ```
 

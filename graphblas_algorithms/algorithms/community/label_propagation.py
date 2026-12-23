@@ -60,7 +60,7 @@ def label_propagation(
     >>> other = ["bob", "cat", "cat", "dan", "eve", "fay", "fay"]
     >>> friends = ga.Graph.from_edges(one, other)
     >>> labels = ga.label_propagation(friends, ties="largest")
-    >>> friends.vector_to_nodemap(labels, values_are_keys=True)
+    >>> friends.vector_to_dict(labels, values_are_keys=True)
     {'ann': 'ann', 'bob': 'ann', 'cat': 'ann', 'dan': 'dan', 'eve': 'dan', 'fay': 'dan'}
     """
     if ties not in {"random", "stay", "largest"}:

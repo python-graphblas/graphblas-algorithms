@@ -44,7 +44,7 @@ The result has a number for each node, the same for all of a group. In pandas, b
 ['ann', 'bob', 'cat']
 ```
 
-The number is the row of one of the nodes, so `friends.vector_to_nodemap(labels, values_are_keys=True)` names each
+The number is the row of one of the nodes, so `friends.vector_to_dict(labels, values_are_keys=True)` names each
 group after a node in it.
 
 Without `weighted=True` each friendship counts the same. Modularity says how good the groups are, and 0 is no better

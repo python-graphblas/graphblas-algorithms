@@ -33,7 +33,7 @@ def butterflies(G, nodes=None):
     G = to_undirected_graph(G)
     result = algorithms.bipartite.butterflies(G)
     if nodes is None:
-        return G.vector_to_nodemap(result)
+        return G.vector_to_dict(result)
     keys = nbunch_keys(G, nodes)
     return dict(zip(keys, result.to_dense()[G.list_to_ids(keys)].tolist(), strict=True))
 
@@ -54,7 +54,7 @@ def latapy_clustering(G, nodes=None, mode="dot"):
     nodes = None if nodes is None else list(nodes)
     result, ids = _latapy_clustering(G, nodes, mode)
     if nodes is None:
-        return G.vector_to_nodemap(result)
+        return G.vector_to_dict(result)
     return dict(zip(nodes, result.to_dense(0)[ids].tolist(), strict=True))
 
 

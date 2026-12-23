@@ -24,7 +24,7 @@ def fast_could_be_isomorphic(G1, G2):
     if len(G1) != len(G2):
         return False
     pairs = [
-        np.sort(_degrees(G) + 1j * triangles(G).to_dense(0))  # sorted by degree, then triangles
+        np.sort(_degrees(G) + 1j * triangles(G, weighted=False).to_dense(0))  # by degree first
         for G in (G1, G2)
     ]
     return np.array_equal(*pairs)

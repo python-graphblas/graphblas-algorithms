@@ -14,7 +14,7 @@ def newman_betweenness_centrality(G, v=None, cutoff=None, normalized=True, weigh
     if normalized and n > 2:
         result << result * (1 / ((n - 1) * (n - 2)))
     if v is None:
-        return G.vector_to_nodemap(result, fill_value=0.0)
+        return G.vector_to_dict(result, fill_value=0.0)
     return result.get(G._key_to_id[v], 0.0) if v in G._key_to_id else 0.0
 
 
