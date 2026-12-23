@@ -1,7 +1,7 @@
 """Shortest paths by weight: each path is real and as long as NetworkX says the shortest is."""
 
 from contextlib import nullcontext
-from itertools import pairwise
+from itertools import accumulate, pairwise, repeat
 
 import graphblas as gb
 import networkx as nx
@@ -148,6 +148,53 @@ def test_cutoff(cutoff):
             else:
                 with pytest.raises(nx.NetworkXNoPath, match=f"No path to {target}"):
                     nx.single_source_dijkstra(H, source, target, cutoff)
+
+
+def within(G, cutoff):
+    """What each function with a cutoff finds from node 0: a dict of lengths, or else the nodes."""
+    R, by_label = G.reverse(), G.vector_to_dict
+    options = {"weighted": True, "cutoff": cutoff}
+    yield by_label(ga.distance_from(G, [0], **options))
+    yield by_label(ga.distance_to(R, [0], **options))
+    yield by_label(ga.distances(G, [0], **options)[0, :].new())
+    yield by_label(ga.distances(R, None, [0], **options)[:, 0].new())
+    yield by_label(ga.lengths_and_paths(G, [0], **options)[0])
+    yield by_label(dict(ga.all_pairs_lengths_and_paths(G, **options))[0][0])
+    yield ga.predecessor_and_length(G, 0, **options)[1]
+    yield set(ga.ego_graph(G, 0, cutoff, weighted=True))
+    yield set(ga.ego_graph(R, 0, cutoff, weighted=True, direction="in"))
+    yield set(nx.ego_graph(G, 0, cutoff, distance="weight"))
+    yield dict(nx.all_pairs_dijkstra(G, cutoff))[0][0]
+    yield dict(nx.all_pairs_dijkstra_path_length(G, cutoff))[0]
+    yield set(dict(nx.all_pairs_dijkstra_path(G, cutoff))[0])
+    yield nx.dijkstra_predecessor_and_distance(G, 0, cutoff)[1]
+    for name in ("single_source_dijkstra", "multi_source_dijkstra"):
+        start = 0 if name.startswith("single") else [0]
+        yield getattr(nx, name)(G, start, cutoff=cutoff)[0]
+        yield getattr(nx, f"{name}_path_length")(G, start, cutoff)
+        yield set(getattr(nx, f"{name}_path")(G, start, cutoff))
+
+
+@pytest.mark.parametrize("weight", [0.1, 0.3, np.float32(0.1)])
+def test_a_cutoff_that_is_a_length(weight):
+    """All weights are the same, and 0.1 added k times is often not k * 0.1."""
+    n = 12
+    ids = np.random.default_rng(1).permutation(n)
+    A = gb.Matrix.from_coo(ids[:-1], ids[1:], np.full(n - 1, weight), nrows=n, ncols=n)
+    G = ga.DiGraph(A, key_to_id=dict(enumerate(ids.tolist())), weight="weight")
+    sums = list(accumulate(repeat(float(weight), n - 1), initial=0))
+    for k in range(1, n):
+        for cutoff in (np.nextafter(sums[k], 0), sums[k], np.nextafter(sums[k], 9)):
+            want = {node: length for node, length in enumerate(sums) if length <= cutoff}
+            for i, got in enumerate(within(G, cutoff)):
+                assert got == (set(want) if isinstance(got, set) else want), i
+            found = []
+            for func in (nx.single_source_dijkstra, nx.multi_source_dijkstra, nx.astar_path_length):
+                start = [0] if func is nx.multi_source_dijkstra else 0
+                with nullcontext() if k in want else pytest.raises(nx.NetworkXNoPath):
+                    found.append(func(G, start, k, cutoff=cutoff))
+            path = sums[k], list(range(k + 1))
+            assert found == ([path, path, sums[k]] if k in want else [])
 
 
 def test_negative_weights():

@@ -64,8 +64,8 @@ def nearest_and_parents(G, ids, weighted):
     G = without_nan(G)
     if (weight := equal_weight(G)) is not None:
         dtype = length_dtype(G, G.get_property("offdiag"))
-        level, parent = walk(G, ids, with_parent=True)
-        distance = binary.times[dtype](level, weight).new(name="distance")
+        distance, parent = walk(G, ids, with_parent=True, weight=weight, dtype=dtype)
+        distance.name = "distance"
     elif G.get_property("has_negative_edges-"):
         lengths, parents = _search(G, ids)
         reached = np.flatnonzero(parents >= 0)
