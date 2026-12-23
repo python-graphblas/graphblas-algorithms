@@ -1,5 +1,4 @@
-import numpy as np
-from graphblas import Matrix, Vector, agg, binary, monoid, select
+from graphblas import Matrix, agg, binary, monoid, select
 from graphblas.semiring import plus_times
 
 from ._helpers import as_undirected_graph, check_real

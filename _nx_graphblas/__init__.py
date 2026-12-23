@@ -485,7 +485,7 @@ _additional_docs = {
     "local_bridges": "Results may be in a different order from NetworkX's.",
     "local_reaching_centrality": "``weight`` is not supported.",
     "maximal_independent_set": "With the same ``seed``, results may differ from NetworkX's.",
-    "maximal_matching": "Among many maximal matchings, the one returned may differ from NetworkX's.",
+    "maximal_matching": "Among several matchings, the one returned may differ from NetworkX's.",
     "maximum_spanning_edges": "With ``data``, edge data must be one numeric attribute, present on every edge.\n\nAmong several maximum spanning trees, the one returned may differ from NetworkX's.\n\nResults may be in a different order from NetworkX's.",
     "maximum_spanning_tree": "Edge data, if any, must be one numeric attribute, present on every edge.\n\nAmong several maximum spanning trees, the one returned may differ from NetworkX's.",
     "minimum_spanning_edges": "With ``data``, edge data must be one numeric attribute, present on every edge.\n\nAmong several minimum spanning trees, the one returned may differ from NetworkX's.\n\nResults may be in a different order from NetworkX's.",

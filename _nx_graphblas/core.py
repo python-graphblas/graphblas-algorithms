@@ -179,7 +179,6 @@ _ADDITIONAL_DOCS = {
     "difference": "An undirected graph less a directed one is not supported.",
     "disjoint_union": _join(_EDGE_DATA, _BARE_EDGES),
     "disjoint_union_all": _join(_EDGE_DATA, _BARE_EDGES),
-    "dominating_set": "Among many dominating sets, the one returned may differ from NetworkX's.",
     "dominating_set": "Among several dominating sets, the one returned may differ from NetworkX's.",
     "eccentricity": _NEGATIVE,
     "edge_betweenness_centrality": _join(_POSITIVE_CYCLES, _NEGATIVE_VALUES),
@@ -239,7 +238,7 @@ _ADDITIONAL_DOCS = {
     "local_bridges": _ORDER,
     "local_reaching_centrality": _UNWEIGHTED,
     "maximal_independent_set": _OTHER_SEED,
-    "maximal_matching": "Among many maximal matchings, the one returned may differ from NetworkX's.",
+    "maximal_matching": "Among several matchings, the one returned may differ from NetworkX's.",
     "boruvka_mst_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED),
     "kruskal_mst_edges": _join(
         _WITH_DATA, _ONE_MINIMUM, _ORDER, _UNDIRECTED, "``partition`` is not supported."

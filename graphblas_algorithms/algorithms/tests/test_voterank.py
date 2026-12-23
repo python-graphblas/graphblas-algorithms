@@ -27,8 +27,8 @@ def _voterank(G):
         best = votes.index(max(votes))
         chosen.append(best)
         worth[best] = Fraction(0)
-        for v in {v for u, v in edges if u == best}:
-            worth[v] = max(worth[v] - Fraction(len(G), len(edges)), Fraction(0))
+        for neighbor in {v for u, v in edges if u == best}:
+            worth[neighbor] = max(worth[neighbor] - Fraction(len(G), len(edges)), Fraction(0))
 
 
 @pytest.mark.parametrize("G", GRAPHS.values(), ids=GRAPHS)
