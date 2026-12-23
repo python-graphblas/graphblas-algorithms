@@ -10,6 +10,7 @@ What belongs together? If you have a table of correlations, start with
 between them, and how often they write to each other:
 
 ```pycon
+>>> import graphblas as gb
 >>> import graphblas_algorithms as ga
 >>> import pandas as pd
 >>> one = ["ann", "ann", "bob", "cat", "dan", "dan", "eve"]
@@ -36,7 +37,7 @@ between them, and how often they write to each other:
 The result has a number for each node, the same for all of a group. In pandas, by name:
 
 ```pycon
->>> labels = ga.label_propagation(friends, weighted=True, ties="largest")
+>>> labels = ga.label_propagation(friends, ties="largest")
 >>> group = pd.Series(friends.vector_to_dict(labels))
 >>> group.to_dict()
 {'ann': 0, 'bob': 0, 'cat': 0, 'dan': 3, 'eve': 3, 'fay': 3}
@@ -44,24 +45,30 @@ The result has a number for each node, the same for all of a group. In pandas, b
 ['ann', 'bob', 'cat']
 ```
 
+Here each friendship counts the same. With `weighted=True` it counts as much as its weight. **Do not say so if the
+weights differ a lot, as amounts of money do.** Each node then follows its heaviest edge, and the groups fall apart
+without a warning: of 2,000 made-up customers in 20 groups, the amounts gave some 500 groups. No weights gave the 20.
+So did logarithms with `weighted=True`, where `least` is the least amount:
+`friends.with_matrix(gb.unary.log1p(friends.matrix / least))`.
+
 The number is the row of one of the nodes, so `friends.vector_to_dict(labels, values_are_keys=True)` names each
 group after a node in it.
 
-Without `weighted=True` each friendship counts the same. Modularity says how good the groups are, and 0 is no better
-than chance. It counts the weights unless you say `weighted=False`:
+Modularity says how good the groups are, and 0 is no better than chance. It counts the weights unless you say
+`weighted=False`. Say so if you compare groups, as a few heavy edges can make the pieces look just as good:
 
 ```pycon
->>> round(ga.modularity(friends, labels), 2)
-0.45
+>>> round(ga.modularity(friends, labels, weighted=False), 2)
+0.36
 ```
 
 If groups stand out little, as in many social networks, one group can take most of the nodes, and the modularity is
 near 0. Then try these:
 
-- `ga.label_propagation(friends, weighted=True, seed=0)`, which breaks ties at random. Try a few seeds,
+- `ga.label_propagation(friends, seed=0)`, which breaks ties at random. Try a few seeds,
   and keep the groups of the greatest modularity.
-- `ga.label_propagation(ga.strongest_neighbors(friends, 10), weighted=True)`, if nearly everything is
-  linked, as in a [table of correlations](correlations.md#modules).
+- For a [table of correlations](correlations.md#modules), where nearly everything is linked,
+  `ga.label_propagation(ga.strongest_neighbors(G, 10), weighted=True)`.
 - `nx.community.louvain_communities(friends.to_networkx())`, which is slower.
 
 ## The group around one node
@@ -100,7 +107,6 @@ alike. Here the matrix of the graph, times one with a row for each node and a co
 from each node to each group:
 
 ```pycon
->>> import graphblas as gb
 >>> member = gb.Matrix.from_coo(range(len(friends)), labels.to_dense(), 1)
 >>> to_group = gb.semiring.plus_times(friends.matrix @ member).new()
 >>> total = to_group.reduce_rowwise().new()
@@ -135,8 +141,8 @@ dan dan 10
 Graph with 3 nodes and 2 edges
 ```
 
-`ga.component_labels(G)` gives a number for each node, the same for all of a piece. It is quicker if there are many
-pieces, and `pd.Series(G.vector_to_dict(ga.component_labels(G))).value_counts()` has their sizes.
+`pd.Series(G.vector_to_dict(ga.component_labels(G))).value_counts()` has the sizes of all, and is quicker if there are
+many.
 
 ## The tight core
 
@@ -156,9 +162,8 @@ In the 2-core, everyone has at least two friends who are in it too:
 
 ## Many small graphs: put them in one
 
-A call takes about a tenth of a millisecond or more, however small the graph is. So a graph for each of many
-molecules, families or sentences is slow. Put them all in one graph, with pairs as names, so that atom 0 of
-one is not atom 0 of another:
+A call takes about a tenth of a millisecond or more, however small the graph is. So put many molecules, families or
+sentences in one graph, with pairs as names, so that atom 0 of one is not atom 0 of another:
 
 ```pycon
 >>> import pandas as pd
@@ -184,10 +189,8 @@ bonds, less its atoms, plus the pieces it is in:
 ```
 
 For 20,000 molecules, components and spanning trees took 20 seconds with a graph for each, 4 in NetworkX, and
-0.8 in one graph, most of it to make the graph. This works for what each part has to itself: components,
-spanning forests, bridges, triangles, degrees. It does not for what depends on the size of the whole graph,
-such as `ga.pagerank`, or needs a connected one, such as `ga.diameter`. If you do not know which nodes belong
-together, group by the labels: each component has one of its own.
+0.8 in one graph. This works for components, spanning forests, bridges, triangles and degrees, and not for what
+depends on the whole graph, such as `ga.pagerank` or `ga.diameter`.
 
 [How long does it take?](how-long.md) has times for a large graph.
 

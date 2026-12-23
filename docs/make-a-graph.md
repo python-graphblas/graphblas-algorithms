@@ -140,15 +140,16 @@ for `from_dense`, holds bools. Those only say which edges exist.
 
 To NetworkX they are the edge attribute `"weight"`, which many of its functions read by default. Pass `weight=None` to
 a function to ignore them. If your values are something else, name them, with `edge_attr="miles"` or `weight="miles"` as
-above, or `ga.DiGraph(A, weight="miles")`. A function then uses them only when you ask for `weight="miles"`. If you ask
-for a name that the graph does not have, it counts edges, without an error, as in NetworkX.
+above, or `ga.DiGraph(A, weight="miles")`. NetworkX's functions then use them only when you ask for `weight="miles"`. If you
+ask for a name that the graph does not have, they count edges, without an error.
 
 ## What to look for
 
 Real data makes a wrong graph in a few ways, most of them without an error:
 
 - **Repeated edges.** NetworkX's functions keep the last row. `from_edges` and `from_coo` raise an error if the values
-  differ, unless you say what to do with them, such as `dup_op=gb.binary.plus`.
+  differ, unless you say what to do with them, such as `dup_op=gb.binary.plus`. With `values=1` as well, the weight is
+  how many rows there were, such as how many payments.
 - **Missing weights.** An edge whose weight is NaN is still an edge. Paths
   [avoid it](differences.md#nan-and-infinite-weights), but PageRank fails and sums are NaN. If pandas shows it as
   `<NA>` or `None`, it is an error that names the row, and so is a missing name. With NetworkX's functions, the row is

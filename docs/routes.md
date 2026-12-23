@@ -25,6 +25,7 @@ minutes each takes. If some of yours go one way, see [One-way roads](#one-way-ro
 | Every way that is as quick                                          | `ga.all_shortest_paths(roads, "home", "lake")`                       |
 | How far every place is from one                                     | `ga.distance_from(roads, ["home"])`                                  |
 | Everywhere within 10 minutes                                        | `ga.distance_from(roads, ["home"], cutoff=10)`                       |
+| Everywhere within 3 steps                                           | `ga.distance_from(roads, ["home"], weighted=False, cutoff=3)`        |
 | The same for the way back, on roads that go one way                 | `ga.distance_to(roads, ["home"])`                                    |
 | A table of distances, from some places to others                    | `ga.distances(roads, sources, targets)`                              |
 | Which of several places is the nearest, for every place             | `ga.nearest_source(roads, ["home", "lake"])`                         |
@@ -111,8 +112,7 @@ two-way road twice.
 
 On a large map, try only the roads that cut others off, `ga.bridges(roads)`, and the busiest.
 `ga.edge_betweenness_centrality(roads, sources=some)` says how many shortest paths go along each road, from a random
-sample such as `some = random.sample(list(roads), 100)`. Or say how many people live at each place, with
-`source_values=roads.dict_to_vector(people)`, to have each path count once for everyone who sets out on it.
+sample such as `some = random.sample(list(roads), 100)`.
 
 ## One-way roads
 
@@ -157,13 +157,33 @@ smallest sales, because they are the shortest:
 ```
 
 The strengths must be above 0, because 0 would become an edge of infinite length, and a negative one a negative
-length. `trade.matrix.select(">", 0)` has only those. For correlations, people use `1 / r` as well as
-[`1 - abs(r)`](correlations.md#a-tree-and-distances), which make a weak link very long, or at most 1. The answers
-differ, so say which you took.
+length. `trade.matrix.select(">", 0)` has only those. For correlations, people use `1 / abs(r)`, where a weak link is very
+long, as well as [`1 - abs(r)`](correlations.md#a-tree-and-distances), where it is at most 1. The answers differ, so say
+which you took.
 
 Keep both graphs, and use `lengths` only for what goes along paths. `ga.pagerank`, `ga.label_propagation`,
 `ga.maximum_spanning_forest` and `ga.strongest_neighbors` want the strengths, and would read `lengths` backward.
 `ga.effective_resistance` takes `lengths`, or the strengths with `conductance=True`.
+
+## In a circle
+
+Who pays in a circle? This counts the circles of two and of three that each is in. Those who pay themselves would count
+too, so leave that out first:
+
+```pycon
+>>> import graphblas as gb
+>>> payer = ["ann", "bob", "cat", "dan", "eve", "ann"]
+>>> payee = ["bob", "ann", "dan", "eve", "cat", "cat"]
+>>> pay = ga.DiGraph.from_edges(payer, payee).without_self_loops()
+>>> A, back = pay.matrix, pay.matrix.T.new()
+>>> pay.vector_to_dict(gb.binary.pair(A & back).new().reduce_rowwise())
+{'ann': 1, 'bob': 1}
+>>> pay.vector_to_dict(gb.semiring.plus_pair(A @ A).new(mask=back.S).reduce_rowwise())
+{'cat': 1, 'dan': 1, 'eve': 1}
+```
+
+`ga.find_cycle(pay)` gives one circle of any length. `ga.strongly_connected_components(pay)` puts all together who are
+linked by circles, which in a large table can be nearly everybody.
 
 ## In a large graph
 

@@ -34,9 +34,10 @@ edge of that weight.
 
 ## Which functions read the weights
 
-The library's defaults are not NetworkX's. Along paths and in rankings its functions read a graph's weights by
-themselves, and those that count edges or triangles do so only with `weighted=True`. So `ga.global_efficiency(G)` takes
-weights for lengths, and `nx.global_efficiency(G)` counts edges.
+The library's defaults are not NetworkX's. Most of its functions read a graph's weights by themselves. Those that count
+edges or triangles, and `ga.label_propagation`, do so only with `weighted=True`, and a few, such as
+`ga.local_efficiency` and `ga.load_centrality`, never do. So `ga.global_efficiency(G)` takes weights for lengths, and
+`nx.global_efficiency(G)` counts edges.
 
 ## When a ranking is good enough
 

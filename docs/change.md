@@ -56,18 +56,18 @@ carry on.
 ## In a loop
 
 An `nx.Graph` that changes is converted again at every call. So start such a loop from a graph of ours, or from
-`ga.Graph.from_networkx(G)`:
+`ga.Graph.from_networkx(G)`. How large is the largest part after each country leaves?
 
 ```pycon
->>> left = trade
->>> for country in ["de", "us"]:
+>>> left = more
+>>> for country in ["cn", "de"]:
 ...     left = left.without_nodes([country])
-...     print(country, ga.is_strongly_connected(left))
-de True
-us True
+...     print(country, max(len(part) for part in ga.weakly_connected_components(left)))
+cn 3
+de 1
 ```
 
-In NetworkX's words, that line is `left = nx.induced_subgraph(left, set(left) - {country})`.
+In NetworkX's words, the line that removes one is `left = nx.induced_subgraph(left, set(left) - {country})`.
 
 ## Both directions as one edge
 
