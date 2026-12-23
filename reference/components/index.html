@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Graph algorithms in GraphBLAS: a NetworkX backend and a Python library">
+        <meta name="description" content="Connected and strongly connected components, bridges, breadth-first and depth-first search, topological order, ancestors and Eulerian paths.">
       
       
       
@@ -31,7 +31,7 @@
     
     
       
-        <title>Components, traversal - graphblas-algorithms</title>
+        <title>Connected components, BFS, DFS and DAGs - graphblas-algorithms</title>
       
     
     
@@ -117,7 +117,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Components, traversal
+              Connected components, BFS, DFS and DAGs
             
           </span>
         </div>
@@ -280,12 +280,6 @@
       
         
       
-        
-      
-        
-      
-        
-      
     
     
     
@@ -309,7 +303,7 @@
   <span class="md-ellipsis">
     
   
-  Guide
+  Start
 
     
   </span>
@@ -325,7 +319,7 @@
               <span class="md-nav__icon md-icon"></span>
               
   
-  Guide
+  Start
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
@@ -391,14 +385,116 @@
   
   
     <li class="md-nav__item">
-      <a href="../../differences/" class="md-nav__link">
+      <a href="../../library/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Differences from NetworkX
+  Use it as a library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Questions
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Questions
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../important/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Important nodes
 
     
   </span>
@@ -418,14 +514,247 @@
   
   
     <li class="md-nav__item">
-      <a href="../../library/" class="md-nav__link">
+      <a href="../../groups/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Use it as a library
+  Groups
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../routes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Routes and distances
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../flows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Flows and cuts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../two-kinds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Two kinds of things
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../correlations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A table of correlations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../change/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Change and keep a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Background
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Background
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../differences/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Differences from NetworkX
 
     
   </span>
@@ -492,16 +821,8 @@
 
                 
               
-            </ul>
-          </nav>
-        
-      
-    </li>
-  
-
-    
-      
-      
+                
+                  
   
   
   
@@ -522,6 +843,42 @@
   
 
       </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
     </li>
   
 
@@ -572,7 +929,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -593,15 +950,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
-            <label class="md-nav__title" for="__nav_4">
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_5">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1601,32 +1958,6 @@
   
 
     
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../contributing/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Contributing
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
   </ul>
 </nav>
                   </div>
@@ -2398,8 +2729,8 @@
 
 
 <a href="#graphblas_algorithms.algorithms.components.biconnected.articulation_points" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">articulation_points</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">articulation_points</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2419,8 +2750,8 @@
 
 
 <a href="#graphblas_algorithms.algorithms.components.strongly_connected.attracting_components" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">attracting_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">attracting_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2429,7 +2760,7 @@
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L97">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.attracting_components.html#networkx.algorithms.components.attracting_components"><code>nx.attracting_components</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L114">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.attracting_components.html#networkx.algorithms.components.attracting_components"><code>nx.attracting_components</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2440,8 +2771,8 @@
 
 
 <a href="#graphblas_algorithms.algorithms.components.biconnected.biconnected_component_edges" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">biconnected_component_edges</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">biconnected_component_edges</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2464,8 +2795,8 @@ that node itself, it has no entry.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.components.biconnected.biconnected_components" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">biconnected_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">biconnected_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2488,8 +2819,8 @@ without an edge to another is in none.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.components.biconnected.bridges" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">bridges</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">bridges</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2510,8 +2841,8 @@ without an edge to another is in none.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.components.labels.component_labels" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">component_labels</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">component_labels</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2547,6 +2878,15 @@ with labels, <code>G.vector_to_nodemap(v, values_are_keys=True)</code> names eac
     </ul>
 
 
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>Each component is named after one of its nodes:</p>
+    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">])</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_nodemap</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">component_labels</span><span class="p">(</span><span class="n">G</span><span class="p">),</span> <span class="n">values_are_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-0-4"><span class="go">{'ann': 'ann', 'bob': 'ann', 'cat': 'cat', 'dan': 'cat', 'eve': 'cat'}</span>
+</span></code></pre></div>
+
+
     </div>
 
 </div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/labels.py#L9">Source</a></p>
@@ -2560,8 +2900,8 @@ with labels, <code>G.vector_to_nodemap(v, values_are_keys=True)</code> names eac
 
 
 <a href="#graphblas_algorithms.algorithms.components.strongly_connected.condensation" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">condensation</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">number</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">condensation</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">number</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2574,7 +2914,7 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L60">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.condensation.html#networkx.algorithms.components.condensation"><code>nx.condensation</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L75">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.condensation.html#networkx.algorithms.components.condensation"><code>nx.condensation</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2585,17 +2925,29 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
 
 <a href="#graphblas_algorithms.algorithms.components.connected.connected_components" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">connected_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">connected_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>Yield the node sets of <code>G</code>'s components, by smallest node id.</p>
+        <p>Yield <code>G</code>'s components as sets of labels, by smallest row number.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>The largest component, as names and as a graph:</p>
+    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">])</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">largest</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">connected_components</span><span class="p">(</span><span class="n">G</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="nb">len</span><span class="p">)</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">largest</span><span class="p">)</span>
+</span><span id="__span-0-5"><span class="go">['cat', 'dan', 'eve']</span>
+</span><span id="__span-0-6"><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">subgraph</span><span class="p">(</span><span class="n">largest</span><span class="p">))</span>
+</span><span id="__span-0-7"><span class="go">Graph with 3 nodes and 2 edges</span>
+</span></code></pre></div>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/connected.py#L37">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.connected_components.html#networkx.algorithms.components.connected_components"><code>nx.connected_components</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/connected.py#L38">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.connected_components.html#networkx.algorithms.components.connected_components"><code>nx.connected_components</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2606,8 +2958,8 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
 
 <a href="#graphblas_algorithms.algorithms.components.strongly_connected.is_attracting_component" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_attracting_component</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">is_attracting_component</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2616,7 +2968,7 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L112">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_attracting_component.html#networkx.algorithms.components.is_attracting_component"><code>nx.is_attracting_component</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L131">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_attracting_component.html#networkx.algorithms.components.is_attracting_component"><code>nx.is_attracting_component</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2627,8 +2979,8 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
 
 <a href="#graphblas_algorithms.algorithms.components.biconnected.is_biconnected" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_biconnected</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">is_biconnected</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2648,8 +3000,8 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
 
 <a href="#graphblas_algorithms.algorithms.components.connected.is_connected" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_connected</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">is_connected</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2670,8 +3022,8 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
 
 <a href="#graphblas_algorithms.algorithms.components.strongly_connected.is_semiconnected" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_semiconnected</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">is_semiconnected</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2680,7 +3032,7 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L79">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_semiconnected.html#networkx.algorithms.components.is_semiconnected"><code>nx.is_semiconnected</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L95">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_semiconnected.html#networkx.algorithms.components.is_semiconnected"><code>nx.is_semiconnected</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2691,8 +3043,8 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
 
 <a href="#graphblas_algorithms.algorithms.components.strongly_connected.is_strongly_connected" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_strongly_connected</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">is_strongly_connected</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2701,7 +3053,7 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L24">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_strongly_connected.html#networkx.algorithms.components.is_strongly_connected"><code>nx.is_strongly_connected</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L25">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_strongly_connected.html#networkx.algorithms.components.is_strongly_connected"><code>nx.is_strongly_connected</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2712,8 +3064,8 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
 
 <a href="#graphblas_algorithms.algorithms.components.weakly_connected.is_weakly_connected" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_weakly_connected</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">is_weakly_connected</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2723,7 +3075,7 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/weakly_connected.py#L12">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_weakly_connected.html#networkx.algorithms.components.is_weakly_connected"><code>nx.is_weakly_connected</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/weakly_connected.py#L13">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_weakly_connected.html#networkx.algorithms.components.is_weakly_connected"><code>nx.is_weakly_connected</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2734,13 +3086,14 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
 
 <a href="#graphblas_algorithms.algorithms.components.connected.node_connected_component" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">node_connected_component</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">node_connected_component</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">node</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>The nodes of an undirected graph that can be reached from the node labeled <code>n</code>.</p>
-<p>The result is a set: a Vector with True at each of them, <code>n</code> included, and no entry elsewhere.</p>
+        <p>The nodes of an undirected graph that can be reached from the node labeled <code>node</code>.</p>
+<p>The result is a set: a Vector with True at each of them, <code>node</code> included, and no entry
+elsewhere.</p>
 
 
     </div>
@@ -2756,8 +3109,8 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
 
 <a href="#graphblas_algorithms.algorithms.components.strongly_connected.number_attracting_components" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">number_attracting_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">number_attracting_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2767,7 +3120,7 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L103">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.number_attracting_components.html#networkx.algorithms.components.number_attracting_components"><code>nx.number_attracting_components</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L121">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.number_attracting_components.html#networkx.algorithms.components.number_attracting_components"><code>nx.number_attracting_components</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2778,8 +3131,8 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
 
 <a href="#graphblas_algorithms.algorithms.components.connected.number_connected_components" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">number_connected_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">number_connected_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2789,7 +3142,7 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/connected.py#L43">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.number_connected_components.html#networkx.algorithms.components.number_connected_components"><code>nx.number_connected_components</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/connected.py#L57">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.number_connected_components.html#networkx.algorithms.components.number_connected_components"><code>nx.number_connected_components</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2800,8 +3153,8 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
 
 <a href="#graphblas_algorithms.algorithms.components.strongly_connected.number_strongly_connected_components" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">number_strongly_connected_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">number_strongly_connected_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2812,7 +3165,7 @@ by itself.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L38">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.number_strongly_connected_components.html#networkx.algorithms.components.number_strongly_connected_components"><code>nx.number_strongly_connected_components</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L40">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.number_strongly_connected_components.html#networkx.algorithms.components.number_strongly_connected_components"><code>nx.number_strongly_connected_components</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2823,8 +3176,8 @@ by itself.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.components.weakly_connected.number_weakly_connected_components" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">number_weakly_connected_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">number_weakly_connected_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2834,7 +3187,7 @@ by itself.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/weakly_connected.py#L27">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.number_weakly_connected_components.html#networkx.algorithms.components.number_weakly_connected_components"><code>nx.number_weakly_connected_components</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/weakly_connected.py#L30">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.number_weakly_connected_components.html#networkx.algorithms.components.number_weakly_connected_components"><code>nx.number_weakly_connected_components</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2845,17 +3198,27 @@ by itself.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.components.strongly_connected.strongly_connected_components" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">strongly_connected_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">strongly_connected_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>Yield the node sets of <code>G</code>'s strongly connected components, by smallest node id.</p>
+        <p>Yield <code>G</code>'s strongly connected components as sets of labels, by smallest row number.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>With one-way streets, the places from which you can get to each other and back:</p>
+    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"home"</span><span class="p">,</span> <span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"park"</span><span class="p">,</span> <span class="s2">"park"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"park"</span><span class="p">,</span> <span class="s2">"home"</span><span class="p">,</span> <span class="s2">"lake"</span><span class="p">]</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">streets</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">)</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="nb">sorted</span><span class="p">(</span><span class="n">places</span><span class="p">)</span> <span class="k">for</span> <span class="n">places</span> <span class="ow">in</span> <span class="n">ga</span><span class="o">.</span><span class="n">strongly_connected_components</span><span class="p">(</span><span class="n">streets</span><span class="p">)]</span>
+</span><span id="__span-0-5"><span class="go">[['home', 'park', 'shop'], ['lake']]</span>
+</span></code></pre></div>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L47">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.strongly_connected_components.html#networkx.algorithms.components.strongly_connected_components"><code>nx.strongly_connected_components</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/strongly_connected.py#L50">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.strongly_connected_components.html#networkx.algorithms.components.strongly_connected_components"><code>nx.strongly_connected_components</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2866,17 +3229,17 @@ by itself.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.components.weakly_connected.weakly_connected_components" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">weakly_connected_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">weakly_connected_components</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>Yield the node sets of <code>G</code>'s weak components, by smallest node id.</p>
+        <p>Yield <code>G</code>'s weak components as sets of labels, by smallest row number.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/weakly_connected.py#L22">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.weakly_connected_components.html#networkx.algorithms.components.weakly_connected_components"><code>nx.weakly_connected_components</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/weakly_connected.py#L24">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.weakly_connected_components.html#networkx.algorithms.components.weakly_connected_components"><code>nx.weakly_connected_components</code></a></p>
 <h2 id="searches">Searches<a class="headerlink" href="#searches" title="Permanent link">&para;</a></h2>
 
 
@@ -2888,8 +3251,8 @@ by itself.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.traversal.breadth_first_search.bfs" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">bfs</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">bfs</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -2908,7 +3271,7 @@ by itself.</p>
         </li>
         <li class="doc-section-item field-body">
             <b><code>source</code></b>
-              (<code>node</code>)
+              (<code>label</code>)
           –
           <div class="doc-md-description">
             
@@ -2954,12 +3317,13 @@ several would do, it is the smallest. <code>source</code> is its own parent.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.traversal.breadth_first_search.bfs_edges" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">bfs_edges</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">bfs_edges</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s1">'out'</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>Yield the edges of a breadth-first tree from <code>source</code>, level by level.</p>
+        <p>Yield the edges of a breadth-first tree from <code>source</code>, level by level, as (parent, child).</p>
+<p><code>direction</code> is how a directed graph's edges are followed: "out", "in" or "both" ways.</p>
 <p>A node's parent is its neighbor on the level above that is first in node order; a level's
 edges come by child in node order. With <code>sort_neighbors</code>, a function that takes a node's
 neighbors and returns them in the order to visit them, the tree and the order are the ones
@@ -2968,7 +3332,7 @@ that gives.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L134">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_edges.html#networkx.algorithms.traversal.breadth_first_search.bfs_edges"><code>nx.bfs_edges</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L135">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_edges.html#networkx.algorithms.traversal.breadth_first_search.bfs_edges"><code>nx.bfs_edges</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2979,21 +3343,22 @@ that gives.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.traversal.breadth_first_search.bfs_labeled_edges" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">bfs_labeled_edges</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">bfs_labeled_edges</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p><code>(tails, heads, labels)</code>: the edges out of each node a search from <code>sources</code> reaches.</p>
-<p><code>sources</code> is a list of nodes. The first two arrays hold ids and the last strings: "tree" for
-the edge a node was first reached by, "level" for an edge between nodes equally far from the
-sources, "forward" for any other edge to a node farther away, and "reverse" for one to a
-nearer node. An undirected graph's edges are given once, so none is "reverse".</p>
+<p><code>sources</code> is a list of labels or a Vector. The first two arrays hold row numbers;
+<code>G.list_to_keys(tails)</code> gives the labels. The last holds strings: "tree" for the edge a node was
+first reached by, "level" for an edge between nodes equally far from the sources, "forward" for
+any other edge to a node farther away, and "reverse" for one to a nearer node. An undirected
+graph's edges are given once, so none is "reverse".</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L185">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_labeled_edges.html#networkx.algorithms.traversal.breadth_first_search.bfs_labeled_edges"><code>nx.bfs_labeled_edges</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L192">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_labeled_edges.html#networkx.algorithms.traversal.breadth_first_search.bfs_labeled_edges"><code>nx.bfs_labeled_edges</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3004,18 +3369,18 @@ nearer node. An undirected graph's edges are given once, so none is "reverse".</
 
 
 <a href="#graphblas_algorithms.algorithms.traversal.breadth_first_search.bfs_layers" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">bfs_layers</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">bfs_layers</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>Yield lists of nodes: the nodes of <code>sources</code>, then the nodes one edge away, and so on.</p>
-<p><code>sources</code> is a node or an iterable of them. Each list after the first is in node order.</p>
+<p><code>sources</code> is a label, a list of labels or a Vector. Each list after the first is in row order.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L209">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_layers.html#networkx.algorithms.traversal.breadth_first_search.bfs_layers"><code>nx.bfs_layers</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L218">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_layers.html#networkx.algorithms.traversal.breadth_first_search.bfs_layers"><code>nx.bfs_layers</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3026,8 +3391,8 @@ nearer node. An undirected graph's edges are given once, so none is "reverse".</
 
 
 <a href="#graphblas_algorithms.algorithms.traversal.breadth_first_search.bfs_successors" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">bfs_successors</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">bfs_successors</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3037,7 +3402,7 @@ nearer node. An undirected graph's edges are given once, so none is "reverse".</
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L158">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_successors.html#networkx.algorithms.traversal.breadth_first_search.bfs_successors"><code>nx.bfs_successors</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L162">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_successors.html#networkx.algorithms.traversal.breadth_first_search.bfs_successors"><code>nx.bfs_successors</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3048,18 +3413,19 @@ nearer node. An undirected graph's edges are given once, so none is "reverse".</
 
 
 <a href="#graphblas_algorithms.algorithms.traversal.breadth_first_search.bfs_tree" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">bfs_tree</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">bfs_tree</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s1">'out'</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>The tree of <code>bfs_edges</code> as a DiGraph, with its nodes in the order of the walk.</p>
-<p>Row <code>i</code> of its matrix is node <code>list(result)[i]</code>, not row <code>i</code> of <code>G</code>.</p>
+<p>An edge goes from parent to child, whatever the <code>direction</code>. Row <code>i</code> of its matrix is node
+<code>list(result)[i]</code>, not row <code>i</code> of <code>G</code>.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L177">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_tree.html#networkx.algorithms.traversal.breadth_first_search.bfs_tree"><code>nx.bfs_tree</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L182">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_tree.html#networkx.algorithms.traversal.breadth_first_search.bfs_tree"><code>nx.bfs_tree</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3070,8 +3436,8 @@ nearer node. An undirected graph's edges are given once, so none is "reverse".</
 
 
 <a href="#graphblas_algorithms.algorithms.traversal.breadth_first_search.descendants_at_distance" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">descendants_at_distance</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">distance</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">descendants_at_distance</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">distance</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3080,7 +3446,7 @@ nearer node. An undirected graph's edges are given once, so none is "reverse".</
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L228">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.descendants_at_distance.html#networkx.algorithms.traversal.breadth_first_search.descendants_at_distance"><code>nx.descendants_at_distance</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/breadth_first_search.py#L238">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.descendants_at_distance.html#networkx.algorithms.traversal.breadth_first_search.descendants_at_distance"><code>nx.descendants_at_distance</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3091,8 +3457,8 @@ nearer node. An undirected graph's edges are given once, so none is "reverse".</
 
 
 <a href="#graphblas_algorithms.algorithms.traversal.depth_first_search.dfs_edges" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">dfs_edges</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">dfs_edges</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3108,7 +3474,7 @@ of these arguments.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/depth_first_search.py#L105">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.depth_first_search.dfs_edges.html#networkx.algorithms.traversal.depth_first_search.dfs_edges"><code>nx.dfs_edges</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/depth_first_search.py#L106">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.depth_first_search.dfs_edges.html#networkx.algorithms.traversal.depth_first_search.dfs_edges"><code>nx.dfs_edges</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3119,8 +3485,8 @@ of these arguments.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.traversal.depth_first_search.dfs_labeled_edges" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">dfs_labeled_edges</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">dfs_labeled_edges</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3133,7 +3499,7 @@ end. A start has a "forward" and a "reverse" step from itself to itself.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/depth_first_search.py#L175">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.depth_first_search.dfs_labeled_edges.html#networkx.algorithms.traversal.depth_first_search.dfs_labeled_edges"><code>nx.dfs_labeled_edges</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/depth_first_search.py#L180">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.depth_first_search.dfs_labeled_edges.html#networkx.algorithms.traversal.depth_first_search.dfs_labeled_edges"><code>nx.dfs_labeled_edges</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3144,8 +3510,8 @@ end. A start has a "forward" and a "reverse" step from itself to itself.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.traversal.depth_first_search.dfs_postorder_nodes" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">dfs_postorder_nodes</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">dfs_postorder_nodes</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3156,7 +3522,7 @@ topological order backward. Nodes at the <code>depth_limit</code> are left out, 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/depth_first_search.py#L151">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.depth_first_search.dfs_postorder_nodes.html#networkx.algorithms.traversal.depth_first_search.dfs_postorder_nodes"><code>nx.dfs_postorder_nodes</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/depth_first_search.py#L155">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.depth_first_search.dfs_postorder_nodes.html#networkx.algorithms.traversal.depth_first_search.dfs_postorder_nodes"><code>nx.dfs_postorder_nodes</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3167,8 +3533,8 @@ topological order backward. Nodes at the <code>depth_limit</code> are left out, 
 
 
 <a href="#graphblas_algorithms.algorithms.traversal.depth_first_search.dfs_predecessors" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">dfs_predecessors</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">dfs_predecessors</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3177,7 +3543,7 @@ topological order backward. Nodes at the <code>depth_limit</code> are left out, 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/depth_first_search.py#L131">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.depth_first_search.dfs_predecessors.html#networkx.algorithms.traversal.depth_first_search.dfs_predecessors"><code>nx.dfs_predecessors</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/depth_first_search.py#L134">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.depth_first_search.dfs_predecessors.html#networkx.algorithms.traversal.depth_first_search.dfs_predecessors"><code>nx.dfs_predecessors</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3188,8 +3554,8 @@ topological order backward. Nodes at the <code>depth_limit</code> are left out, 
 
 
 <a href="#graphblas_algorithms.algorithms.traversal.depth_first_search.dfs_preorder_nodes" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">dfs_preorder_nodes</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">dfs_preorder_nodes</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3198,7 +3564,7 @@ topological order backward. Nodes at the <code>depth_limit</code> are left out, 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/depth_first_search.py#L145">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.depth_first_search.dfs_preorder_nodes.html#networkx.algorithms.traversal.depth_first_search.dfs_preorder_nodes"><code>nx.dfs_preorder_nodes</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/depth_first_search.py#L148">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.depth_first_search.dfs_preorder_nodes.html#networkx.algorithms.traversal.depth_first_search.dfs_preorder_nodes"><code>nx.dfs_preorder_nodes</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3209,8 +3575,8 @@ topological order backward. Nodes at the <code>depth_limit</code> are left out, 
 
 
 <a href="#graphblas_algorithms.algorithms.traversal.depth_first_search.dfs_successors" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">dfs_successors</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">dfs_successors</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3219,7 +3585,7 @@ topological order backward. Nodes at the <code>depth_limit</code> are left out, 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/depth_first_search.py#L137">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.depth_first_search.dfs_successors.html#networkx.algorithms.traversal.depth_first_search.dfs_successors"><code>nx.dfs_successors</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/depth_first_search.py#L140">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.depth_first_search.dfs_successors.html#networkx.algorithms.traversal.depth_first_search.dfs_successors"><code>nx.dfs_successors</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3230,8 +3596,8 @@ topological order backward. Nodes at the <code>depth_limit</code> are left out, 
 
 
 <a href="#graphblas_algorithms.algorithms.traversal.depth_first_search.dfs_tree" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">dfs_tree</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">dfs_tree</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">depth_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sort_neighbors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3241,7 +3607,7 @@ topological order backward. Nodes at the <code>depth_limit</code> are left out, 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/depth_first_search.py#L123">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.depth_first_search.dfs_tree.html#networkx.algorithms.traversal.depth_first_search.dfs_tree"><code>nx.dfs_tree</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/depth_first_search.py#L125">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.depth_first_search.dfs_tree.html#networkx.algorithms.traversal.depth_first_search.dfs_tree"><code>nx.dfs_tree</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3252,21 +3618,22 @@ topological order backward. Nodes at the <code>depth_limit</code> are left out, 
 
 
 <a href="#graphblas_algorithms.algorithms.traversal.edgebfs.edge_bfs" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">edge_bfs</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s1">'out'</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">edge_bfs</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s1">'out'</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p><code>(tails, heads, forward)</code>: each edge a breadth-first search crosses, once.</p>
-<p><code>sources</code> is a list of nodes, or None for all of them. <code>direction</code> is how a directed graph's
-edges are followed: "out", "in" or "both" ways. The arrays hold the ids of each edge's ends
-and whether it was crossed from tail to head. Edges are in the order the search reaches the
-end it crosses them from, and there by the other end.</p>
+<p><code>sources</code> is a list of labels or a Vector, by default all nodes. <code>direction</code> is how a directed
+graph's edges are followed: "out", "in" or "both" ways. The first two arrays hold row numbers;
+<code>G.list_to_keys(tails)</code> gives the labels. The last says whether the edge was crossed from tail
+to head. Edges are in the order the search reaches the end it crosses them from, and there by
+the other end.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/edgebfs.py#L9">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.edgebfs.edge_bfs.html#networkx.algorithms.traversal.edgebfs.edge_bfs"><code>nx.edge_bfs</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/traversal/edgebfs.py#L10">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.edgebfs.edge_bfs.html#networkx.algorithms.traversal.edgebfs.edge_bfs"><code>nx.edge_bfs</code></a></p>
 <h2 id="directed-acyclic-graphs">Directed acyclic graphs<a class="headerlink" href="#directed-acyclic-graphs" title="Permanent link">&para;</a></h2>
 
 
@@ -3278,8 +3645,8 @@ end it crosses them from, and there by the other end.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.dag.ancestors" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">ancestors</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">ancestors</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3301,18 +3668,20 @@ have cycles. <code>distance_to</code> says how far away they are.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.dag.dag_longest_path" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">dag_longest_path</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">dag_longest_path</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">ends</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>The keys of the nodes on a path of greatest total weight, which may be a single node.</p>
-<p>Raises Unbounded if the graph has a cycle.</p>
+        <p>The labels of the nodes on a path of greatest total weight, which may be a single node.</p>
+<p>The path ends at one of <code>ends</code>, a list of labels or a Vector, or by default at any node. If
+several of them end such a path, the first one is taken. Raises Unbounded if the graph has a
+cycle.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L151">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.dag_longest_path.html#networkx.algorithms.dag.dag_longest_path"><code>nx.dag_longest_path</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L165">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.dag_longest_path.html#networkx.algorithms.dag.dag_longest_path"><code>nx.dag_longest_path</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3323,8 +3692,8 @@ have cycles. <code>distance_to</code> says how far away they are.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.dag.dag_longest_path_lengths" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">dag_longest_path_lengths</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">dag_longest_path_lengths</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3335,7 +3704,7 @@ graph has a cycle.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L139">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L152">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3346,8 +3715,8 @@ graph has a cycle.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.dag.descendants" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">descendants</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">descendants</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3369,8 +3738,8 @@ have cycles. <code>distance_from</code> says how far away they are.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.dag.is_acyclic" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_acyclic</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">is_acyclic</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3379,7 +3748,7 @@ have cycles. <code>distance_from</code> says how far away they are.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L134">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L146">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3390,8 +3759,8 @@ have cycles. <code>distance_from</code> says how far away they are.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.dag.is_aperiodic" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_aperiodic</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">is_aperiodic</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3402,7 +3771,7 @@ not strongly connected.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L174">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.is_aperiodic.html#networkx.algorithms.dag.is_aperiodic"><code>nx.is_aperiodic</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L192">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.is_aperiodic.html#networkx.algorithms.dag.is_aperiodic"><code>nx.is_aperiodic</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3413,14 +3782,25 @@ not strongly connected.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.dag.topological_generations" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">topological_generations</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">topological_generations</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>The generation of each node: the number of edges on the longest path that ends at it.</p>
 <p>Every edge goes from a lower generation to a higher one, so sorting the nodes by generation
 is a topological sort. A node on a cycle, or after one, has no entry.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>An edge goes from a task to one that has to wait for it. Tasks of the same generation can be
+done at the same time. If fewer tasks come out than went in, some wait for each other:</p>
+    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">first</span><span class="p">,</span> <span class="n">then</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"plan"</span><span class="p">,</span> <span class="s2">"plan"</span><span class="p">,</span> <span class="s2">"walls"</span><span class="p">,</span> <span class="s2">"pipes"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"walls"</span><span class="p">,</span> <span class="s2">"pipes"</span><span class="p">,</span> <span class="s2">"paint"</span><span class="p">,</span> <span class="s2">"paint"</span><span class="p">]</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">tasks</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">then</span><span class="p">)</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">tasks</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">topological_generations</span><span class="p">(</span><span class="n">tasks</span><span class="p">))</span>
+</span><span id="__span-0-5"><span class="go">{'plan': 0, 'walls': 1, 'pipes': 1, 'paint': 2}</span>
+</span></code></pre></div>
 
 
     </div>
@@ -3437,8 +3817,8 @@ is a topological sort. A node on a cycle, or after one, has no entry.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.transitive.transitive_closure" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">transitive_closure</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reflexive</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">transitive_closure</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reflexive</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3462,8 +3842,8 @@ and j are different nodes that a path joins. With <code>reflexive</code>, every 
 
 
 <a href="#graphblas_algorithms.algorithms.transitive.transitive_reduction" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">transitive_reduction</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">transitive_reduction</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3486,8 +3866,8 @@ cycle.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.moral.moral_graph" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">moral_graph</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">moral_graph</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3510,8 +3890,8 @@ go both ways between two nodes, the weight is that of the edge from the later on
 
 
 <a href="#graphblas_algorithms.algorithms.lowest_common_ancestors.lowest_common_ancestor" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">lowest_common_ancestor</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">node1</span><span class="p">,</span> <span class="n">node2</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">lowest_common_ancestor</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">node1</span><span class="p">,</span> <span class="n">node2</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3524,7 +3904,7 @@ leave no node that qualifies, and a node with a self-loop never does.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/lowest_common_ancestors.py#L10">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.lowest_common_ancestors.lowest_common_ancestor.html#networkx.algorithms.lowest_common_ancestors.lowest_common_ancestor"><code>nx.lowest_common_ancestor</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/lowest_common_ancestors.py#L11">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.lowest_common_ancestors.lowest_common_ancestor.html#networkx.algorithms.lowest_common_ancestors.lowest_common_ancestor"><code>nx.lowest_common_ancestor</code></a></p>
 <h2 id="eulerian-walks">Eulerian walks<a class="headerlink" href="#eulerian-walks" title="Permanent link">&para;</a></h2>
 
 
@@ -3536,18 +3916,18 @@ leave no node that qualifies, and a node with a self-loop never does.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.euler.eulerian_circuit" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">eulerian_circuit</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">eulerian_circuit</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>A closed walk that takes every edge once, as the row numbers of its nodes in order.</p>
+        <p>A closed walk that takes every edge once, as a list of the labels of its nodes.</p>
 <p>It starts and ends at <code>source</code>, or at any node if None. Raises NoPath if there is none.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L78">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.eulerian_circuit.html#networkx.algorithms.euler.eulerian_circuit"><code>nx.eulerian_circuit</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L77">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.eulerian_circuit.html#networkx.algorithms.euler.eulerian_circuit"><code>nx.eulerian_circuit</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3558,18 +3938,18 @@ leave no node that qualifies, and a node with a self-loop never does.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.euler.eulerian_path" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">eulerian_path</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">eulerian_path</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>A walk that takes every edge once, as the row numbers of its nodes in order.</p>
+        <p>A walk that takes every edge once, as a list of the labels of its nodes.</p>
 <p>It starts at <code>source</code> if given. Raises NoPath if there is none.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L90">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.eulerian_path.html#networkx.algorithms.euler.eulerian_path"><code>nx.eulerian_path</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L89">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.eulerian_path.html#networkx.algorithms.euler.eulerian_path"><code>nx.eulerian_path</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3580,8 +3960,8 @@ leave no node that qualifies, and a node with a self-loop never does.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.euler.has_eulerian_path" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">has_eulerian_path</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">has_eulerian_path</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3590,7 +3970,7 @@ leave no node that qualifies, and a node with a self-loop never does.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L65">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.has_eulerian_path.html#networkx.algorithms.euler.has_eulerian_path"><code>nx.has_eulerian_path</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L64">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.has_eulerian_path.html#networkx.algorithms.euler.has_eulerian_path"><code>nx.has_eulerian_path</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3601,8 +3981,8 @@ leave no node that qualifies, and a node with a self-loop never does.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.euler.is_eulerian" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_eulerian</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">is_eulerian</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3611,7 +3991,7 @@ leave no node that qualifies, and a node with a self-loop never does.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L59">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.is_eulerian.html#networkx.algorithms.euler.is_eulerian"><code>nx.is_eulerian</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L58">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.is_eulerian.html#networkx.algorithms.euler.is_eulerian"><code>nx.is_eulerian</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3622,8 +4002,8 @@ leave no node that qualifies, and a node with a self-loop never does.</p>
 
 
 <a href="#graphblas_algorithms.algorithms.euler.is_semieulerian" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">is_semieulerian</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">is_semieulerian</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
 
     <div class="doc doc-contents first">
 
@@ -3632,7 +4012,7 @@ leave no node that qualifies, and a node with a self-loop never does.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L71">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.is_semieulerian.html#networkx.algorithms.euler.is_semieulerian"><code>nx.is_semieulerian</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/euler.py#L70">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.euler.is_semieulerian.html#networkx.algorithms.euler.is_semieulerian"><code>nx.is_semieulerian</code></a></p>
 
 
 

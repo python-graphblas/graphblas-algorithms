@@ -7,13 +7,28 @@
         <loc>https://python-graphblas.github.io/graphblas-algorithms/algorithms/</loc>
       </url>
       <url>
+        <loc>https://python-graphblas.github.io/graphblas-algorithms/change/</loc>
+      </url>
+      <url>
         <loc>https://python-graphblas.github.io/graphblas-algorithms/changes/</loc>
       </url>
       <url>
         <loc>https://python-graphblas.github.io/graphblas-algorithms/contributing/</loc>
       </url>
       <url>
+        <loc>https://python-graphblas.github.io/graphblas-algorithms/correlations/</loc>
+      </url>
+      <url>
         <loc>https://python-graphblas.github.io/graphblas-algorithms/differences/</loc>
+      </url>
+      <url>
+        <loc>https://python-graphblas.github.io/graphblas-algorithms/flows/</loc>
+      </url>
+      <url>
+        <loc>https://python-graphblas.github.io/graphblas-algorithms/groups/</loc>
+      </url>
+      <url>
+        <loc>https://python-graphblas.github.io/graphblas-algorithms/important/</loc>
       </url>
       <url>
         <loc>https://python-graphblas.github.io/graphblas-algorithms/install/</loc>
@@ -56,5 +71,11 @@
       </url>
       <url>
         <loc>https://python-graphblas.github.io/graphblas-algorithms/reference/structure/</loc>
+      </url>
+      <url>
+        <loc>https://python-graphblas.github.io/graphblas-algorithms/routes/</loc>
+      </url>
+      <url>
+        <loc>https://python-graphblas.github.io/graphblas-algorithms/two-kinds/</loc>
       </url>
 </urlset>

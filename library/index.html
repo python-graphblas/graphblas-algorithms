@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Graph algorithms in GraphBLAS: a NetworkX backend and a Python library">
+        <meta name="description" content="Make a graph from an edge list, arrays or an adjacency matrix, run an algorithm on it, and get the results by name. With examples in NumPy and pandas.">
       
       
       
@@ -17,10 +17,10 @@
       
       
       
-        <link rel="prev" href="../differences/">
+        <link rel="prev" href="../networkx/">
       
       
-        <link rel="next" href="../performance/">
+        <link rel="next" href="../important/">
       
       
         
@@ -31,7 +31,7 @@
     
     
       
-        <title>Use it as a library - graphblas-algorithms</title>
+        <title>Graph algorithms from arrays, without NetworkX - graphblas-algorithms</title>
       
     
     
@@ -117,7 +117,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Use it as a library
+              Graph algorithms from arrays, without NetworkX
             
           </span>
         </div>
@@ -282,12 +282,6 @@
       
         
       
-        
-      
-        
-      
-        
-      
     
     
     
@@ -311,7 +305,7 @@
   <span class="md-ellipsis">
     
   
-  Guide
+  Start
 
     
   </span>
@@ -327,7 +321,7 @@
               <span class="md-nav__icon md-icon"></span>
               
   
-  Guide
+  Start
 
             </label>
             <ul class="md-nav__list" data-md-scrollfix>
@@ -374,33 +368,6 @@
     
   
   Use it with NetworkX
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../differences/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Differences from NetworkX
 
     
   </span>
@@ -490,6 +457,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-do-you-want-to-know" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What do you want to know?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphs" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -523,17 +501,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#only-in-the-library" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Only in the library
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#with-networkx" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -548,6 +515,368 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Questions
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Questions
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../important/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Important nodes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../groups/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Groups
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../routes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Routes and distances
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Flows and cuts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../two-kinds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Two kinds of things
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../correlations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A table of correlations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../change/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Change and keep a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Background
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Background
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../differences/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Differences from NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -607,16 +936,8 @@
 
                 
               
-            </ul>
-          </nav>
-        
-      
-    </li>
-  
-
-    
-      
-      
+                
+                  
   
   
   
@@ -637,6 +958,42 @@
   
 
       </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
     </li>
   
 
@@ -685,7 +1042,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -706,15 +1063,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_4">
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -976,32 +1333,6 @@
   
 
     
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../contributing/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Contributing
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
   </ul>
 </nav>
                   </div>
@@ -1054,6 +1385,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-do-you-want-to-know" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What do you want to know?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphs" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1080,17 +1422,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Names for nodes
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#only-in-the-library" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Only in the library
       </span>
     </span>
   </a>
@@ -1141,90 +1472,177 @@
 algorithm, and carry on with the GraphBLAS objects it returns.</p>
 <h2 id="from-a-file-to-an-answer">From a file to an answer<a class="headerlink" href="#from-a-file-to-an-answer" title="Permanent link">&para;</a></h2>
 <p>Say <code>edges.txt</code> has a line for each edge, with the names of its two ends. Who has the highest PageRank?</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">file</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">(</span><span class="s2">"ann bob</span><span class="se">\n</span><span class="s2">bob cat</span><span class="se">\n</span><span class="s2">dan bob</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>  <span class="c1"># or "edges.txt"</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">source</span><span class="p">,</span> <span class="n">target</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">loadtxt</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span> <span class="n">ndmin</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">T</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">ranks</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-</code></pre></div>
-<p><code>ranks</code> has a value for each node, in the order of <code>list(G)</code>. The best two:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">ranks</span> <span class="o">=</span> <span class="n">ranks</span><span class="o">.</span><span class="n">to_dense</span><span class="p">()</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="o">-</span><span class="n">ranks</span><span class="p">)[:</span><span class="mi">2</span><span class="p">]:</span>
-<span class="gp">... </span>    <span class="nb">print</span><span class="p">(</span><span class="n">names</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="nb">round</span><span class="p">(</span><span class="n">ranks</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="mi">3</span><span class="p">))</span>
-<span class="go">cat 0.412</span>
-<span class="go">bob 0.338</span>
-</code></pre></div>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">file</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">(</span><span class="s2">"ann bob</span><span class="se">\n</span><span class="s2">bob cat</span><span class="se">\n</span><span class="s2">dan bob</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>  <span class="c1"># or "edges.txt"</span>
+</span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">source</span><span class="p">,</span> <span class="n">target</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">loadtxt</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span> <span class="n">ndmin</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">T</span>
+</span><span id="__span-0-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+</span><span id="__span-0-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">ranks</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
+<p><code>ranks</code> has a value for each node, by number. With names, in pandas, the best two are:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-1-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+</span><span id="__span-1-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ranks</span><span class="p">))</span><span class="o">.</span><span class="n">nlargest</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+</span><span id="__span-1-3"><span class="go">cat    0.412</span>
+</span><span id="__span-1-4"><span class="go">bob    0.338</span>
+</span><span id="__span-1-5"><span class="go">dtype: float64</span>
+</span></code></pre></div>
+<p>The same rule holds everywhere. You name a node by its label. The Vectors, Matrices and arrays in a
+result number the nodes by row, in the order of <code>list(G)</code>, and a path or a ranking is a list of labels.</p>
 <p>If the nodes in your file are already numbered from 0, use <code>from_coo</code>, which is faster:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">file</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">(</span><span class="s2">"0 1</span><span class="se">\n</span><span class="s2">1 2</span><span class="se">\n</span><span class="s2">3 1</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>  <span class="c1"># or "edges.txt"</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">source</span><span class="p">,</span> <span class="n">target</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">loadtxt</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">ndmin</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">T</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">ranks</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">pagerank</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">))</span>
-</code></pre></div>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-2-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">file</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">(</span><span class="s2">"0 1</span><span class="se">\n</span><span class="s2">1 2</span><span class="se">\n</span><span class="s2">3 1</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>  <span class="c1"># or "edges.txt"</span>
+</span><span id="__span-2-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">source</span><span class="p">,</span> <span class="n">target</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">loadtxt</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">ndmin</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">T</span>
+</span><span id="__span-2-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">ranks</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">pagerank</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">))</span>
+</span></code></pre></div>
 <p><code>from_edges</code> also takes the columns of a pandas <code>DataFrame</code>:
 <code>ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])</code>. Its labels may be names, or ids that
-are not row numbers. If some nodes have no edge, list all of the nodes with <code>nodes=</code>. If you know
+are not row numbers. A row with a missing weight is still an edge, of weight NaN, so drop such rows first, with
+<code>df.dropna()</code>. If some nodes have no edge, list all of the nodes with <code>nodes=</code>. If you know
 <code>nx.from_pandas_edgelist</code>, it can make <a href="../networkx/#from-a-table">the same graph</a>.</p>
+<p>A label that is in both columns is one node. If the columns are ids of different things, such as buyers and
+products, see <a href="../two-kinds/">Two kinds of things in one table</a>.</p>
+<h2 id="what-do-you-want-to-know">What do you want to know?<a class="headerlink" href="#what-do-you-want-to-know" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Where to look</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Who or what matters most? Who is in between?</td>
+<td><a href="../important/">Important nodes</a></td>
+</tr>
+<tr>
+<td>What belongs together? Is it all one piece? How are the groups linked?</td>
+<td><a href="../groups/">Groups</a></td>
+</tr>
+<tr>
+<td><span id="routes"></span>How do I get from here to there? How far is it, and which is the nearest?</td>
+<td><a href="../routes/">Routes and distances</a></td>
+</tr>
+<tr>
+<td><span id="weights-lengths-or-strengths"></span>My weights are not lengths: more means closer. What now?</td>
+<td><a href="../routes/#lengths-or-strengths">Lengths or strengths</a></td>
+</tr>
+<tr>
+<td><span id="flows-and-cuts"></span>How much gets through? What holds it back? What must fail before two are cut off?</td>
+<td><a href="../flows/">Flows and cuts</a></td>
+</tr>
+<tr>
+<td>What hurts most if it is closed, or fails?</td>
+<td><a href="../routes/#what-hurts-most-if-it-is-closed">Close one at a time</a></td>
+</tr>
+<tr>
+<td>What is most like this one? What should I recommend?</td>
+<td><a href="../two-kinds/">Two kinds of things in one table</a></td>
+</tr>
+<tr>
+<td>What goes together, in a table of correlations?</td>
+<td><a href="../correlations/">From a table of correlations to a network</a></td>
+</tr>
+<tr>
+<td>What is the cheapest way to connect everything?</td>
+<td><a href="../reference/structure/#trees"><code>ga.minimum_spanning_forest</code></a></td>
+</tr>
+<tr>
+<td>In what order can I do things that wait for each other?</td>
+<td><a href="../reference/components/#directed-acyclic-graphs"><code>ga.topological_generations</code></a></td>
+</tr>
+<tr>
+<td>Who goes with whom, if each gets only one?</td>
+<td><a href="../reference/structure/#matchings"><code>ga.maximal_matching</code></a></td>
+</tr>
+<tr>
+<td>Is what I see more than chance?</td>
+<td><a href="../reference/structure/#random-graphs"><code>ga.rewire</code></a>, as <a href="../correlations/#compare-with-a-measured-network">here</a></td>
+</tr>
+<tr>
+<td><span id="changing-a-graph"></span>What if a link was gone? How do I add one?</td>
+<td><a href="../change/">Change a graph</a></td>
+</tr>
+<tr>
+<td><span id="keeping-a-graph"></span>How do I save a graph, or give it to several processes?</td>
+<td><a href="../change/#save-and-load">Save and load</a></td>
+</tr>
+<tr>
+<td><span id="only-in-the-library"></span>What does the library have that NetworkX has not?</td>
+<td><a href="../reference/#only-in-the-library">Only in the library</a></td>
+</tr>
+</tbody>
+</table>
+<p>The <a href="../reference/">API reference</a> has every function, with examples of those used most.</p>
 <h2 id="graphs">Graphs<a class="headerlink" href="#graphs" title="Permanent link">&para;</a></h2>
 <p><code>ga.DiGraph</code> is a directed graph and <code>ga.Graph</code> an undirected one. With <code>from_coo</code>, give each
 undirected edge once, in either direction. A third array gives the weights. If an edge appears more
 than once with different weights, say what to do with them, such as <code>dup_op=gb.binary.plus</code>.</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gb</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">source</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">target</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">]</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="p">[</span><span class="mf">5.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">])</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">U</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">is_connected</span><span class="p">(</span><span class="n">U</span><span class="p">)</span>
-<span class="go">True</span>
-</code></pre></div>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gb</span>
+</span><span id="__span-3-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">source</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
+</span><span id="__span-3-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">target</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">]</span>
+</span><span id="__span-3-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="p">[</span><span class="mf">5.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">])</span>
+</span><span id="__span-3-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">U</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
+</span><span id="__span-3-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">is_connected</span><span class="p">(</span><span class="n">U</span><span class="p">)</span>
+</span><span id="__span-3-7"><span class="go">True</span>
+</span></code></pre></div>
+<p>A table with a row and a column for each node, such as distances or trade between countries, is a graph too. 0
+and NaN mean no edge. The columns of a <code>DataFrame</code> name the nodes; for a NumPy array, give <code>id_to_key=names</code>:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-4-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+</span><span id="__span-4-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">places</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"home"</span><span class="p">,</span> <span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"lake"</span><span class="p">]</span>
+</span><span id="__span-4-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">km</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">([[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">9</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">4</span><span class="p">],</span> <span class="p">[</span><span class="mi">9</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">]],</span> <span class="n">index</span><span class="o">=</span><span class="n">places</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">places</span><span class="p">)</span>
+</span><span id="__span-4-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_dense</span><span class="p">(</span><span class="n">km</span><span class="p">),</span> <span class="s2">"home"</span><span class="p">,</span> <span class="s2">"lake"</span><span class="p">)</span>
+</span><span id="__span-4-5"><span class="go">['home', 'shop', 'lake']</span>
+</span></code></pre></div>
 <p>If you have an adjacency matrix, wrap it. <code>ga.DiGraph(A)</code> has an edge from <code>i</code> to <code>j</code> wherever
-<code>A[i, j]</code> has a value, whatever that value is: a stored 0 is an edge.</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">A</span> <span class="o">=</span> <span class="n">gb</span><span class="o">.</span><span class="n">Matrix</span><span class="o">.</span><span class="n">from_coo</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="p">[</span><span class="mf">5.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">],</span> <span class="n">nrows</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">ncols</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">(</span><span class="n">A</span><span class="p">)</span>
-</code></pre></div>
+<code>A[i, j]</code> has a value, whatever that value is: a stored 0 is an edge, and so is NaN.
+<code>A.select("&lt;=", np.inf)</code> leaves out the NaN.</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">A</span> <span class="o">=</span> <span class="n">gb</span><span class="o">.</span><span class="n">Matrix</span><span class="o">.</span><span class="n">from_coo</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="p">[</span><span class="mf">5.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">],</span> <span class="n">nrows</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">ncols</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+</span><span id="__span-5-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">(</span><span class="n">A</span><span class="p">)</span>
+</span></code></pre></div>
 <p><code>ga.Graph(A)</code> refuses a matrix that is not symmetric. If yours lists each edge once,
-<code>ga.DiGraph(A).to_undirected()</code> makes an undirected graph of it.</p>
+<code>ga.DiGraph(A).to_undirected()</code> makes an undirected graph of it. If it has edges in both directions, that
+keeps one of the two weights, and <a href="../change/#both-directions-as-one-edge"><code>dup_op=gb.binary.plus</code></a> adds them. If it
+says how alike each two nodes are, see <a href="../correlations/">From a table of correlations to a network</a>.</p>
 <p>The values are the weights. Algorithms that are about weights use them, such as <code>ga.pagerank</code>, the
-shortest paths and the matrices in <code>ga.linalg</code>. Others count edges unless you ask, with <code>weighted=True</code>
-or <code>is_weighted=True</code>: <code>ga.clustering(U, weighted=True)</code>. If your values mean something else, say
-<code>ga.DiGraph(A, weight=None)</code>: then each edge counts 1. A bool matrix only says which edges exist, so its
-graph has no weights either.</p>
+matrices in <code>ga.linalg</code> and <a href="../routes/#lengths-or-strengths">everything along paths</a>. Others count edges
+unless you ask, with <code>weighted=True</code>: <code>ga.clustering(U, weighted=True)</code>. If your values mean something
+else, say <code>ga.DiGraph(A, weight=None)</code>: then each edge counts 1. A bool matrix only says which edges
+exist, so its graph has no weights either.</p>
 <p>The graph holds your matrix, not a copy, as <code>G.matrix</code>. Without weights it holds a matrix of ones
 instead. It also remembers what it learns about the matrix, such as degrees and triangular halves, so
-that the next algorithm need not find it again. If you change an entry of <code>G.matrix</code>, call
-<code>G.clear_cache()</code>.</p>
+that the next algorithm need not find it again. To add or remove edges, <a href="../change/">make a new graph</a>
+of it.</p>
 <h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
 <p>A value for each node is a <code>Vector</code> indexed by node number, and a value for each pair is a
 <code>Matrix</code>. New to these? Start with the
 <a href="https://python-graphblas.readthedocs.io/en/stable/getting_started/primer.html">python-graphblas primer</a>.
 <strong>A missing entry means there is nothing to say about that node</strong>: no triangles, not reachable, not in
 the set.</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">triangles</span><span class="p">(</span><span class="n">U</span><span class="p">)</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
-<span class="go">{0: 1, 1: 1, 2: 1}</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">distance_from</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
-<span class="go">{0: 0, 1: 1, 2: 1}</span>
-</code></pre></div>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-6-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">triangles</span><span class="p">(</span><span class="n">U</span><span class="p">)</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
+</span><span id="__span-6-2"><span class="go">{0: 1, 1: 1, 2: 1}</span>
+</span><span id="__span-6-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">distance_from</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
+</span><span id="__span-6-4"><span class="go">{0: 0, 1: 1, 2: 1}</span>
+</span></code></pre></div>
 <p>Node 3 is in no triangle, and cannot be reached from node 0. When you need a value for every node,
 fill the gaps with the value you mean:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">triangles</span><span class="p">(</span><span class="n">U</span><span class="p">)</span><span class="o">.</span><span class="n">to_dense</span><span class="p">(</span><span class="n">fill_value</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-<span class="go">array([1, 1, 1, 0])</span>
-</code></pre></div>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-7-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">triangles</span><span class="p">(</span><span class="n">U</span><span class="p">)</span><span class="o">.</span><span class="n">to_dense</span><span class="p">(</span><span class="n">fill_value</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-7-2"><span class="go">array([1, 1, 1, 0])</span>
+</span></code></pre></div>
 <p>Results are ordinary GraphBLAS objects, so they go straight into the next step. The nodes with a
 PageRank above 0.3, and the edges between them:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">top</span> <span class="o">=</span> <span class="n">gb</span><span class="o">.</span><span class="n">select</span><span class="o">.</span><span class="n">valuegt</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">),</span> <span class="mf">0.3</span><span class="p">)</span><span class="o">.</span><span class="n">new</span><span class="p">()</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">nodes</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">top</span><span class="o">.</span><span class="n">to_coo</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">nodes</span>
-<span class="go">array([0, 2], dtype=uint64)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">A</span><span class="p">[</span><span class="n">nodes</span><span class="p">,</span> <span class="n">nodes</span><span class="p">]</span><span class="o">.</span><span class="n">new</span><span class="p">()</span><span class="o">.</span><span class="n">to_coo</span><span class="p">()</span>
-<span class="go">(array([0, 1], dtype=uint64), array([1, 0], dtype=uint64), array([1., 4.]))</span>
-</code></pre></div>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-8-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">top</span> <span class="o">=</span> <span class="n">gb</span><span class="o">.</span><span class="n">select</span><span class="o">.</span><span class="n">valuegt</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">),</span> <span class="mf">0.3</span><span class="p">)</span><span class="o">.</span><span class="n">new</span><span class="p">()</span>
+</span><span id="__span-8-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">nodes</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">top</span><span class="o">.</span><span class="n">to_coo</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span id="__span-8-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">nodes</span>
+</span><span id="__span-8-4"><span class="go">array([0, 2], dtype=uint64)</span>
+</span><span id="__span-8-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">A</span><span class="p">[</span><span class="n">nodes</span><span class="p">,</span> <span class="n">nodes</span><span class="p">]</span><span class="o">.</span><span class="n">new</span><span class="p">()</span><span class="o">.</span><span class="n">to_coo</span><span class="p">()</span>
+</span><span id="__span-8-6"><span class="go">(array([0, 1], dtype=uint64), array([1, 0], dtype=uint64), array([1., 4.]))</span>
+</span></code></pre></div>
 <p>An algorithm that takes a set of nodes takes a vector with a value for each node in the set. A
 comparison is such a set too, because <code>False</code> means that a node is not in it. The number of edges that
 leave the 2-core:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">cut_size</span><span class="p">(</span><span class="n">U</span><span class="p">,</span> <span class="n">ga</span><span class="o">.</span><span class="n">core_number</span><span class="p">(</span><span class="n">U</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">)</span>
-<span class="go">1</span>
-</code></pre></div>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-9-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">cut_size</span><span class="p">(</span><span class="n">U</span><span class="p">,</span> <span class="n">ga</span><span class="o">.</span><span class="n">core_number</span><span class="p">(</span><span class="n">U</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">)</span>
+</span><span id="__span-9-2"><span class="go">1</span>
+</span></code></pre></div>
 <p>Or take results elsewhere:</p>
 <table>
 <thead>
@@ -1252,7 +1670,7 @@ leave the 2-core:</p>
 </tr>
 <tr>
 <td>the edges of a graph, as arrays</td>
-<td><code>G.matrix.to_coo()</code></td>
+<td><code>G.to_edges()</code>, or <code>G.matrix.to_coo()</code> for row numbers</td>
 </tr>
 <tr>
 <td>a SciPy sparse array of them</td>
@@ -1265,164 +1683,54 @@ leave the 2-core:</p>
 </tbody>
 </table>
 <p>Other results are what you would expect: a number, <code>True</code> or <code>False</code>, or another graph.</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">transitivity</span><span class="p">(</span><span class="n">U</span><span class="p">)</span>
-<span class="go">0.6</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">core</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">k_core</span><span class="p">(</span><span class="n">U</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">core</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">shape</span>
-<span class="go">(3, 3)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">core</span><span class="p">)</span>
-<span class="go">[0, 1, 2]</span>
-</code></pre></div>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-10-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">transitivity</span><span class="p">(</span><span class="n">U</span><span class="p">)</span>
+</span><span id="__span-10-2"><span class="go">0.6</span>
+</span><span id="__span-10-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">core</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">k_core</span><span class="p">(</span><span class="n">U</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+</span><span id="__span-10-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">core</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">shape</span>
+</span><span id="__span-10-5"><span class="go">(3, 3)</span>
+</span><span id="__span-10-6"><span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">core</span><span class="p">)</span>
+</span><span id="__span-10-7"><span class="go">[0, 1, 2]</span>
+</span></code></pre></div>
 <p>The matrix of a smaller graph is smaller. <code>list(core)</code> gives, for each of its rows, the node of the
 graph it came from.</p>
 <h2 id="names-for-nodes">Names for nodes<a class="headerlink" href="#names-for-nodes" title="Permanent link">&para;</a></h2>
 <p><code>from_edges</code> makes a graph with names. With <code>from_coo</code> or a matrix, list them in node order as
 <code>id_to_key</code>. An argument such as a source node is then a name:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">id_to_key</span><span class="o">=</span><span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">])</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">lengths</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">distance_from</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">],</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">lengths</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
-<span class="go">{0: 0, 1: 1, 2: 1}</span>
-</code></pre></div>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-11-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">id_to_key</span><span class="o">=</span><span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">])</span>
+</span><span id="__span-11-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">lengths</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">distance_from</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">],</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span id="__span-11-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">lengths</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
+</span><span id="__span-11-4"><span class="go">{0: 0, 1: 1, 2: 1}</span>
+</span></code></pre></div>
 <p>A name that is not in the graph raises <code>KeyError</code>. The result is still a vector indexed by node number.
 The graph translates it, and translates names into a vector for an algorithm that takes one:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_nodemap</span><span class="p">(</span><span class="n">lengths</span><span class="p">)</span>
-<span class="go">{'ann': 0, 'bob': 1, 'cat': 1}</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">dict_to_vector</span><span class="p">({</span><span class="s2">"ann"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">:</span> <span class="mf">3.0</span><span class="p">})</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
-<span class="go">{0: 1.0, 3: 3.0}</span>
-</code></pre></div>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-12-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_nodemap</span><span class="p">(</span><span class="n">lengths</span><span class="p">)</span>
+</span><span id="__span-12-2"><span class="go">{'ann': 0, 'bob': 1, 'cat': 1}</span>
+</span><span id="__span-12-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">dict_to_vector</span><span class="p">({</span><span class="s2">"ann"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">:</span> <span class="mf">3.0</span><span class="p">})</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
+</span><span id="__span-12-4"><span class="go">{0: 1.0, 3: 3.0}</span>
+</span></code></pre></div>
+<p>Wherever a list of nodes goes, so does a set of them in a <code>Vector</code>, as <code>ga.descendants</code>, <code>ga.isolates</code>
+and others return it. It has an entry for each node in the set; in a <code>bool</code> vector, <code>False</code> is for a node
+that is not. Where the order of your list is that of the result, as in <code>ga.shortest_path_lengths</code>, the
+nodes of a vector are in row order. Where two lists are read as pairs, as in <code>ga.jaccard_coefficient</code>, a
+vector or a set is an error, as it has no order to pair by.</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-13-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">reached</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">descendants</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">)</span>
+</span><span id="__span-13-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">reached</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
+</span><span id="__span-13-3"><span class="go">{1: True, 2: True}</span>
+</span><span id="__span-13-4"><span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">subgraph</span><span class="p">(</span><span class="n">reached</span><span class="p">))</span>
+</span><span id="__span-13-5"><span class="go">['bob', 'cat']</span>
+</span></code></pre></div>
 <p><code>G.list_to_ids</code> gives the rows of some names, to look them up in <code>G.matrix</code> or in a result that is a
 <code>Matrix</code>, and <code>list(G)[i]</code> is the name of row <code>i</code>:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">ann</span><span class="p">,</span> <span class="n">cat</span> <span class="o">=</span> <span class="n">G</span><span class="o">.</span><span class="n">list_to_ids</span><span class="p">([</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">])</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">matrix</span><span class="p">[</span><span class="n">ann</span><span class="p">,</span> <span class="n">cat</span><span class="p">]</span><span class="o">.</span><span class="n">new</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>
-<span class="go">1.0</span>
-</code></pre></div>
-<p>A result with a value for each edge or pair is a <code>Matrix</code>. This makes a table with names of it. A
-symmetric result has each pair twice, and <code>gb.select.triu</code> keeps one of the two:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">N</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">])</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">truss</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">truss_number</span><span class="p">(</span><span class="n">N</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">gb</span><span class="o">.</span><span class="n">select</span><span class="o">.</span><span class="n">triu</span><span class="p">(</span><span class="n">truss</span><span class="p">)</span><span class="o">.</span><span class="n">new</span><span class="p">()</span><span class="o">.</span><span class="n">to_coo</span><span class="p">()</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">N</span><span class="o">.</span><span class="n">list_to_keys</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span> <span class="n">N</span><span class="o">.</span><span class="n">list_to_keys</span><span class="p">(</span><span class="n">cols</span><span class="p">),</span> <span class="n">values</span><span class="o">.</span><span class="n">tolist</span><span class="p">()))</span>
-<span class="go">[('ann', 'bob', 3), ('ann', 'cat', 3), ('bob', 'cat', 3), ('cat', 'dan', 2)]</span>
-</code></pre></div>
-<p>For pandas, that is <code>pd.DataFrame({"a": N.list_to_keys(rows), "b": N.list_to_keys(cols), "truss": values})</code>.
-Leave <code>triu</code> out if the result is not symmetric, or it drops entries that you need. With <code>top_k</code>,
-<code>ga.node_similarity</code> gives each node a row with the nodes most like it, and <code>a</code> can be in the row of <code>b</code> without
-<code>b</code> in the row of <code>a</code>.
-To look up a few values, <code>N.matrix_to_nodenodemap(truss)["cat"]["dan"]</code> does. If the result has a row for
-each seed or source, as from <code>ga.personalized_pagerank</code>, row <code>i</code> is for <code>seeds[i]</code>.</p>
-<p>A shortest path comes back as names. It is the shortest by weight, or by the number of edges with
-<code>weighted=False</code>:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">)</span>
-<span class="go">['dan', 'cat', 'ann', 'bob']</span>
-</code></pre></div>
-<h2 id="only-in-the-library">Only in the library<a class="headerlink" href="#only-in-the-library" title="Permanent link">&para;</a></h2>
-<p>NetworkX has no function like these, or one that takes or returns something else.</p>
-<table>
-<thead>
-<tr>
-<th>Function</th>
-<th>What it finds</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="../reference/centrality/#link-analysis"><code>ga.personalized_pagerank</code>, <code>ga.personalized_pagerank_push</code></a></td>
-<td>The PageRank around each of many seeds; <code>_push</code> for large graphs</td>
-</tr>
-<tr>
-<td><a href="../reference/links/#similar-nodes"><code>ga.node_similarity</code></a></td>
-<td>The nodes most like each node, by the neighbors they share</td>
-</tr>
-<tr>
-<td><a href="../reference/links/#similar-nodes"><code>ga.project</code></a></td>
-<td>Which nodes on one side share a neighbor, as a graph</td>
-</tr>
-<tr>
-<td><a href="../reference/centrality/#centrality"><code>ga.harmonic_centrality_approx</code></a></td>
-<td>How close each node is to the others, estimated from a sample</td>
-</tr>
-<tr>
-<td><a href="../reference/components/#components"><code>ga.component_labels</code></a></td>
-<td>The component of each node</td>
-</tr>
-<tr>
-<td><a href="../reference/clustering/#communities"><code>ga.label_propagation</code></a></td>
-<td>Communities, quickly</td>
-</tr>
-<tr>
-<td><a href="../reference/links/#vectors-for-nodes"><code>ga.fast_random_projection</code></a></td>
-<td>A vector for each node, to compare, search or learn from</td>
-</tr>
-<tr>
-<td><a href="../reference/components/#searches"><code>ga.bfs</code></a></td>
-<td>The level and the parent of each node in a breadth-first search</td>
-</tr>
-<tr>
-<td><a href="../reference/paths/#shortest-paths"><code>ga.nearest_source</code></a></td>
-<td>Which of several nodes each node is nearest to, and how far away</td>
-</tr>
-<tr>
-<td><a href="../reference/paths/#effective-resistance"><code>ga.effective_resistance</code></a></td>
-<td>How far apart two nodes are when every path between them counts</td>
-</tr>
-<tr>
-<td><a href="../reference/paths/#distance-measures"><code>ga.approximate_diameter</code></a></td>
-<td>A lower bound of the diameter, from two or four searches</td>
-</tr>
-<tr>
-<td><a href="../reference/structure/#contraction"><code>ga.contract</code></a></td>
-<td>The graph between groups of nodes</td>
-</tr>
-<tr>
-<td><a href="../reference/structure/#random-graphs"><code>ga.rewire</code></a></td>
-<td>A random graph with the same degrees, to compare with</td>
-</tr>
-<tr>
-<td><a href="../reference/clustering/#cores-and-trusses"><code>ga.truss_number</code></a></td>
-<td>The largest k-truss that holds each edge</td>
-</tr>
-<tr>
-<td><a href="../reference/structure/#independent-sets-and-colorings"><code>ga.maximal_independent_set</code>, <code>ga.greedy_color</code></a></td>
-<td>Nodes with no edge between them</td>
-</tr>
-</tbody>
-</table>
-<p>Many of them, and <code>ga.pagerank</code>, take a plain <code>Matrix</code> as well as a graph. To estimate
-<code>ga.betweenness_centrality</code> on a large graph, give it a sample of the nodes as <code>sources</code>.</p>
-<p>They fit together. Find communities, see how good they are, and how they connect:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">source</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">]</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">target</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">]</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">labels</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">label_propagation</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">labels</span><span class="o">.</span><span class="n">to_dense</span><span class="p">()</span>
-<span class="go">array([0, 0, 0, 3, 3, 3])</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">modularity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">labels</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span>
-<span class="go">0.357</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">between</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">contract</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">labels</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">between</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">to_dense</span><span class="p">(</span><span class="n">fill_value</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-<span class="go">array([[3, 1],</span>
-<span class="go">       [1, 3]])</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">between</span><span class="p">)</span>
-<span class="go">[0, 3]</span>
-</code></pre></div>
-<p>The nodes of <code>between</code> are the labels, so its row 1 is for the group with label 3. If the nodes of <code>G</code>
-have names, <code>G.list_to_keys(np.flatnonzero(labels.to_dense() == 3))</code> gives those of the nodes in that group.</p>
-<p>Look at the modularity. If groups stand out little, as in many social networks, one community can take most
-of the nodes, and the modularity is near 0. Then try
-<code>nx.community.louvain_communities(G.to_networkx())</code>, which is slower.</p>
-<p>Which nodes are most like node 0, going by the neighbors they share? <code>top_k=2</code> keeps the best two:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">similar</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">node_similarity</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_nodemap</span><span class="p">(</span><span class="n">similar</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span><span class="o">.</span><span class="n">new</span><span class="p">())</span>
-<span class="go">{1: 0.3333333333333333, 2: 0.25}</span>
-</code></pre></div>
-<p><code>ga.pagerank</code>, <code>ga.hits</code>, <code>ga.eigenvector_centrality</code> and <code>ga.katz_centrality</code> stop when a step changes
-the values by less than <code>tol</code> times their sum, so <code>tol</code> means the same for a graph of any size. NetworkX
-multiplies <code>tol</code> by the number of nodes for all but <code>hits</code>, so on a large graph it stops sooner, with
-less accurate values. <code>tol=None</code> takes exactly <code>max_iter</code> steps.</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-14-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">ann</span><span class="p">,</span> <span class="n">cat</span> <span class="o">=</span> <span class="n">G</span><span class="o">.</span><span class="n">list_to_ids</span><span class="p">([</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">])</span>
+</span><span id="__span-14-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">matrix</span><span class="p">[</span><span class="n">ann</span><span class="p">,</span> <span class="n">cat</span><span class="p">]</span><span class="o">.</span><span class="n">new</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">()</span>
+</span><span id="__span-14-3"><span class="go">1.0</span>
+</span></code></pre></div>
+<p>A result with a value for each edge or pair is a <code>Matrix</code>. <a href="../reference/graphs/#between-names-and-numbers">Between names and numbers</a>
+shows how to make a table with names of it.</p>
 <h2 id="with-networkx">With NetworkX<a class="headerlink" href="#with-networkx" title="Permanent link">&para;</a></h2>
 <p>The same graph objects work in NetworkX calls: see
 <a href="../networkx/#without-a-networkx-graph">Without a NetworkX graph</a>. The functions often differ in
-what they take and return. <code>nx.pagerank(G)</code> takes names and gives a mapping, and
+what they take and return. <code>nx.pagerank(G)</code> takes names and gives a dictionary, and
 <code>ga.pagerank(G)</code> takes vectors and gives a vector. The <a href="../reference/">API reference</a> has the
 library's functions.</p>
 
@@ -1433,6 +1741,9 @@ library's functions.</p>
 
 
 
+
+  
+  
 
 
 
@@ -1462,7 +1773,7 @@ library's functions.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../differences/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Differences from NetworkX">
+          <a href="../networkx/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Use it with NetworkX">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
@@ -1472,20 +1783,20 @@ library's functions.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Differences from NetworkX
+                Use it with NetworkX
               </div>
             </div>
           </a>
         
         
           
-          <a href="../performance/" class="md-footer__link md-footer__link--next" aria-label="Next: Performance">
+          <a href="../important/" class="md-footer__link md-footer__link--next" aria-label="Next: Important nodes">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Performance
+                Important nodes
               </div>
             </div>
             <div class="md-footer__button md-icon">
