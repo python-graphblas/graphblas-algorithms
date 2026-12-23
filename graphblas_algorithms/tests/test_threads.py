@@ -148,7 +148,6 @@ def test_operators_are_made_before_a_call():
 def test_results(capfd):
     G = ga.DiGraph(hypersparse())
     assert_finished(G.vector_to_nodemap(pending_vector()).vector, capfd, "a result")
-    assert_finished(G.vector_to_nodeset(pending_vector()).vector, capfd, "a set")
     assert_finished(G.matrix_to_nodenodemap(jumbled(10**6)).matrix, capfd, "a result of rows")
 
 

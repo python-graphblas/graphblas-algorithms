@@ -1038,21 +1038,9 @@ def vector_to_nodemap(self, v, *, mask=None, fill_value=None, values_are_keys=Fa
     return NodeMap(v, lambda: _node_dict(v, id_to_key, fill_value, values_are_keys))
 
 
-def vector_to_nodeset(self, v):
-    from .nodemap import NodeSet
-
-    _check_size(self, v)
-    id_to_key = self.id_to_key
-    return NodeSet(v, lambda: _node_set(v, id_to_key))
-
-
-def _node_set(v, id_to_key):
-    return {id_to_key[index] for index in v.to_coo(values=False, sort=False)[0].tolist()}
-
-
 def vector_to_set(self, v):
     _check_size(self, v)
-    return _node_set(v, self.id_to_key)
+    return set(self.list_to_keys(v.to_coo(values=False, sort=False)[0].tolist()))
 
 
 def matrix_to_nodenodemap(self, A, *, fill_value=None, values_are_keys=False):
