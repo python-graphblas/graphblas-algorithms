@@ -1,6 +1,6 @@
 import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, replace, select, unary
-from graphblas.core.mask import Mask
+from graphblas.core.mask import StructuralMask
 from graphblas.semiring import any_pair, plus_first, plus_pair, plus_second, plus_times
 
 from ._helpers import as_graph, as_undirected_graph, axb_options, offdiag_as_stored
@@ -68,7 +68,7 @@ def _few(G, mask):
     directed = G.is_directed()
     most = G._A.nvals * (2 if directed else 1) / 20
     # So many nodes have more edges than that, unless some have none: no need to add up the degrees
-    if isinstance(mask, Mask) and not mask.complement and mask.parent.nvals > most:
+    if isinstance(mask, StructuralMask) and mask.parent.nvals > most:
         return None
     nodes = G.get_property("total_degrees-" if directed else "degrees-", mask=mask)
     return nodes if nodes.reduce().get(0) < most else None

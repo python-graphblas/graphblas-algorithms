@@ -59,6 +59,9 @@ def _with_a_hub(directed):
     u[:400], v[:50] = 0, u[:50]
     v[400:1200] = rng.integers(0, 60, 800)
     v[1200:1600] = u[1200:1600]
+    # Neighbors of node 0 in a row, each with an edge to the next
+    u[1600:1800], v[1600:1800] = 0, np.arange(200)
+    u[1800:2000], v[1800:2000] = np.arange(200), np.arange(1, 201)
     weights = rng.choice([-1, 0.5, 2, 3.5], 24_000)
     cls = ga.DiGraph if directed else ga.Graph
     return cls.from_coo(u, v, weights, n=4000, dup_op=gb.binary.first)
@@ -75,6 +78,7 @@ def test_a_few_nodes_are_looked_at_by_themselves(directed, weight):
         (v.S, [0, 3, 7, 3999]),
         (v.V, [0, 3, 3999]),
         (v, [0, 3, 3999]),
+        ((gb.Vector.from_coo(np.arange(4000), np.arange(4000)) < 3).new().V, [0, 1, 2]),
         (~others.S, [0, 1, 2, 3]),
     ]:
         assert set(cluster._few(G, mask).to_coo(values=False)[0]) == set(nodes)
