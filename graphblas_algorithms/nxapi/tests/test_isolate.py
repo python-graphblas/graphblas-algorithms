@@ -8,13 +8,7 @@ unhashable member raises NetworkXError.
 import networkx as nx
 import pytest
 
-
-def outcome(G, n, **kwargs):
-    try:
-        return nx.is_isolate(G, n, **kwargs)
-    except nx.NetworkXError as exc:
-        return f"NetworkXError: {exc}"
-
+from graphblas_algorithms.tests._approx import outcome
 
 GRAPHS = {
     "null graph": nx.Graph,
@@ -31,7 +25,7 @@ GRAPHS = {
 )
 def test_is_isolate_matches_networkx(graph, n):
     G = GRAPHS[graph]()
-    assert outcome(G, n, backend="graphblas") == outcome(G, n)
+    assert outcome(nx.is_isolate, G, n, backend="graphblas") == outcome(nx.is_isolate, G, n)
 
 
 def test_isolates_is_an_iterator():

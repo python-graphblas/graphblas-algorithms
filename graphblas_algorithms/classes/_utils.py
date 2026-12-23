@@ -1,6 +1,6 @@
 import sys
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import ItemsView, Iterable, KeysView, Mapping, Set
 from itertools import chain, count
 from numbers import Integral
 
@@ -26,6 +26,35 @@ class Labels(dict):
         raise NodeKeyError(key)
 
 
+class _IdKeys(KeysView):
+    """`IdLabels.keys()`, which compares with another without a look at each node."""
+
+    __slots__ = ()
+    __hash__ = None
+
+    def __eq__(self, other):
+        if isinstance(other, _IdKeys):
+            return len(self) == len(other)
+        if isinstance(other, Set):
+            return len(self) == len(other) and set(self) == other
+        return NotImplemented
+
+    def isdisjoint(self, other):
+        if isinstance(other, _IdKeys):
+            return not (self and other)
+        return set(self).isdisjoint(other)
+
+
+class _IdItems(ItemsView):
+    """`IdLabels.items()`."""
+
+    __slots__ = ()
+
+    def __iter__(self):
+        ids = range(len(self))
+        return zip(ids, ids, strict=True)
+
+
 class IdLabels(Mapping):
     """`key_to_id` of a graph built without labels: `{0: 0, 1: 1, ...}`, computed, not stored."""
 
@@ -42,11 +71,40 @@ class IdLabels(Mapping):
             return i
         raise NodeKeyError(key)
 
+    def __contains__(self, key):
+        i = hash(key)
+        return 0 <= i < self._n and key == i
+
     def __iter__(self):
         return iter(range(self._n))
 
     def __len__(self):
         return self._n
+
+    # `Mapping` would read these a node at a time, in Python: 30 times as long as a dict takes
+    def keys(self):
+        return _IdKeys(self)
+
+    def values(self):
+        return range(self._n)
+
+    def items(self):
+        return _IdItems(self)
+
+    def copy(self):
+        """The labels in a dict, which can take more."""
+        ids = range(self._n)
+        return dict(zip(ids, ids, strict=True))
+
+    def ids_of(self, nodes):
+        """The ids of `nodes`, a collection, read at once if all are ints that are here."""
+        if set(map(type, nodes)) <= {int}:
+            try:
+                ids = np.fromiter(nodes, np.int64, len(nodes))
+            except OverflowError:
+                return None
+            return ids[(ids >= 0) & (ids < self._n)].astype(np.uint64)
+        return None
 
     def __eq__(self, other):
         if isinstance(other, IdLabels):
@@ -304,7 +362,7 @@ def from_networkx(cls, G, weight=None, dtype=None, node_attrs=()):
     """Convert a NetworkX graph.
 
     `weight` names the edge attribute to read as the values, of type `dtype` if it is given.
-    Without it every edge counts 1.
+    Without it every edge counts 1. The graph has no other edge attribute.
     `node_attrs` names the node attributes to keep, and True keeps them all.
     """
     if G.is_multigraph():
@@ -625,6 +683,13 @@ def list_to_ids(self, nodes):
     """The row number of each of `nodes`, which are labels."""
     if nodes is None:
         return None
+    if not isinstance(nodes, Iterable):
+        raise TypeError(f"Expected a list of nodes; got {nodes!r}")
+    if isinstance(self._key_to_id, IdLabels):
+        nodes = list(nodes)
+        ids = self._key_to_id.ids_of(nodes)
+        if ids is not None and len(ids) == len(nodes):
+            return ids
     return np.fromiter(map(self._key_to_id.__getitem__, nodes), np.uint64)
 
 
@@ -645,11 +710,17 @@ def set_to_vector(self, nodes, dtype=bool, *, ignore_extra=False, size=None, nam
         return None
     if size is None:
         size = len(self)
+    ids = None
     if ignore_extra:
         if not isinstance(nodes, set):
             nodes = set(nodes)
-        nodes = nodes & self._key_to_id.keys()
-    return Vector.from_coo(self.list_to_ids(nodes), True, size=size, dtype=dtype, name=name)
+        if isinstance(self._key_to_id, IdLabels):
+            ids = self._key_to_id.ids_of(nodes)
+        if ids is None:
+            nodes = nodes & self._key_to_id.keys()
+    if ids is None:
+        ids = self.list_to_ids(nodes)
+    return Vector.from_coo(ids, True, size=size, dtype=dtype, name=name)
 
 
 def vector_to_dict(self, v, *, mask=None, fill_value=None):

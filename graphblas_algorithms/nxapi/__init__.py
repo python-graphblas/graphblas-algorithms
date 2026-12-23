@@ -9,6 +9,7 @@ from .coloring import *
 from .community import *
 from .components import *
 from .connectivity import k_edge_components, k_edge_subgraphs
+from .convert import *
 from .convert_matrix import *
 from .core import *
 from .covering import *

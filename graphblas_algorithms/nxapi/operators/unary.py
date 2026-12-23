@@ -2,8 +2,8 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 
+from .._errors import networkx_error
 from .._utils import can_run, no_data_to_lose
-from ..exception import NetworkXError
 
 __all__ = [
     "complement",
@@ -24,9 +24,7 @@ def _reverse_loses_no_data(bound):
 
 
 @can_run(_reverse_loses_no_data)
+@networkx_error()
 def reverse(G, copy=True):
     G = to_graph(G, weight=PRESERVE)
-    try:
-        return algorithms.reverse(G, copy=copy)
-    except algorithms.exceptions.GraphBlasAlgorithmException as e:
-        raise NetworkXError(*e.args) from e
+    return algorithms.reverse(G, copy=copy)

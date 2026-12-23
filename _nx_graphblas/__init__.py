@@ -320,6 +320,8 @@ _functions = (
     "strongly_connected_components",
     "symmetric_difference",
     "tensor_product",
+    "to_dict_of_lists",
+    "to_edgelist",
     "to_numpy_array",
     "to_pandas_adjacency",
     "to_pandas_edgelist",

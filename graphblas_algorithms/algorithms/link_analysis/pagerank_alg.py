@@ -11,8 +11,6 @@ from graphblas.semiring import (
     plus_times,
 )
 
-from graphblas_algorithms import Graph
-
 from .._helpers import as_graph, check_real
 from ..exceptions import ConvergenceFailure
 
@@ -366,14 +364,7 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-5, *, alpha=0.85):
     )
 
 
-def google_matrix(
-    G: Graph,
-    alpha=0.85,
-    personalization=None,
-    nodelist=None,
-    dangling=None,
-    name="google_matrix",
-) -> Matrix:
+def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=None):
     """The chance that PageRank's random walk goes from each node to each other in one step.
 
     With probability `alpha` the walk follows an outgoing edge, each as likely as its weight says,
@@ -383,13 +374,14 @@ def google_matrix(
 
     Parameters
     ----------
-    G : Graph or DiGraph
+    G : Graph, DiGraph or Matrix
+    nodes : list, optional
+        The labels of the nodes to take, in the order of the rows. Edges to other nodes are left
+        out. By default it is all nodes, in row order.
+    alpha : float
     personalization : Vector, optional
-        How likely each node of `G` is as a place to start again, in row order, also with a
-        `nodelist`. A missing entry is 0. By default all nodes are as likely.
-    nodelist : list, optional
-        The labels of the nodes to take, in the order of the rows. By default it is all of them.
-        Edges to other nodes then do not count.
+        How likely each node of `G` is as a place to start again, in row order, also with `nodes`.
+        A missing entry is 0. By default all nodes are as likely.
     dangling : Vector, optional
         How likely each node is to come next where the walk would follow an edge and there is none,
         in the same order. By default this is as for starting again.
@@ -399,12 +391,13 @@ def google_matrix(
     ZeroDivisionError
         If the values of `personalization` add up to 0, or those of `dangling` where it is used.
     """
-    A = G._A
-    ids = G.list_to_ids(nodelist)
+    G = as_graph(G)
+    check_real(G._A, "The edge weights")
+    ids = G.list_to_ids(nodes)
     if ids is not None:
-        A = A[ids, ids].new(float, name=name)
+        A = G._A[ids, ids].new(float, name="google_matrix")
     else:
-        A = A.dup(float, name=name)
+        A = G._A.dup(float, name="google_matrix")
     N = A.nrows
     if N == 0:
         return A

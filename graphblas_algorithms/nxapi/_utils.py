@@ -284,6 +284,9 @@ def make_graph(constructor, source, target, values, *, weight, **kwargs):
         if weight is None:
             raise NotImplementedError("Pass the name of the edge attribute, not None")
         kwargs.update(values=values, weight=weight, dup_op=binary.second)
+    labels = kwargs.get("id_to_key")
+    if labels is not None and any(label is None for label in labels):
+        raise ValueError("None cannot be a node")
     try:
         return constructor(source, target, **kwargs)
     except (TypeError, ValueError) as exc:

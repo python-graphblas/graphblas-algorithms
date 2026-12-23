@@ -1,6 +1,8 @@
+from copy import deepcopy
+
 import graphblas as gb
 import numpy as np
-from graphblas import Matrix, select
+from graphblas import Matrix, monoid, select
 
 import graphblas_algorithms as ga
 
@@ -9,23 +11,13 @@ from ._adjacency import Adjacency, Nodes
 
 
 def to_undirected_graph(G, weight=None, dtype=None, node_attrs=()):
-    # We should do some sanity checks here to ensure we're returning a valid undirected graph
-    if isinstance(G, Graph):
-        return _utils.drop_unrequested_values(G, weight)
-    try:
-        return _utils.drop_unrequested_values(Graph(G), weight)
-    except TypeError:
-        pass
+    """`to_graph` for an undirected graph, or the Matrix of one."""
+    from .digraph import to_graph
 
-    try:
-        import networkx as nx
-
-        if isinstance(G, nx.Graph):
-            return Graph.from_networkx(G, weight=weight, dtype=dtype, node_attrs=node_attrs)
-    except ImportError:
-        pass
-
-    raise TypeError
+    G = to_graph(Graph(G) if isinstance(G, Matrix) else G, weight, dtype, node_attrs)
+    if G.is_directed():
+        raise TypeError("Expected an undirected graph")
+    return G
 
 
 # The methods of a NetworkX graph that change it, or make a copy to change
@@ -79,6 +71,12 @@ def _way_in(cls, data):
         f"got {kind.__name__}. Use `from_edges` for edges between labeled nodes, and `from_coo` "
         "for edges between row numbers"
     )
+
+
+def _set_by_a_view(self, _value):
+    """Do nothing: by now, the setter of `_node` has made the whole graph."""
+    if not getattr(self, "frozen", False):
+        raise AttributeError("The edges of this graph are `G.matrix`")
 
 
 class Graph:
@@ -244,9 +242,24 @@ class Graph:
     def _node(self):
         return Nodes(self._key_to_id, self._node_attrs)
 
+    @_node.setter
+    def _node(self, _value):
+        # NetworkX makes a view by setting the parts of an empty graph. Those of `subgraph_view`
+        # begin with two filters, and by them this becomes a graph of its own.
+        if not hasattr(self, "_NODE_OK"):
+            raise NotImplementedError(
+                f"NetworkX cannot make this view of a ga.{type(self).__name__}. `reverse`, "
+                "`to_directed` and `to_undirected` give a new graph, and `to_networkx` one that "
+                "NetworkX can view."
+            )
+        G = self._graph._filtered(self._NODE_OK, self._EDGE_OK)
+        self.__dict__ = G.__dict__ | {"frozen": True}
+
     @property
     def _adj(self):
         return self._cacheit("adjacency", lambda: Adjacency(self, self._A))
+
+    _adj = _adj.setter(_set_by_a_view)
 
     @property
     def nodes(self):
@@ -309,6 +322,45 @@ class Graph:
             raise NetworkXError(f"{nodes!r} is neither a node nor a collection of nodes") from exc
         rows = np.array(ids, np.uint64)
         return self.subgraph_of(self._A[rows, rows].new(), ids)
+
+    edge_subgraph = _from_networkx("edge_subgraph")
+
+    def _filtered(self, node_ok, edge_ok):
+        """A new graph of the nodes and edges for which these functions are true."""
+        from networkx.classes.filters import no_filter
+
+        G = self.subgraph([node for node in self if node_ok(node)])
+        if edge_ok is no_filter:
+            return G
+        ids = G._key_to_id
+        edges = [(ids[u], ids[v]) for u, v in G.edges if edge_ok(u, v)]
+        rows, cols = np.array(edges, np.uint64).reshape(-1, 2).T
+        mask = Matrix.from_coo(rows, cols, True, nrows=len(G), ncols=len(G))
+        if not G.is_directed():
+            mask = monoid.any(mask | mask.T).new()
+        return G.subgraph_of(G._A.dup(mask=mask.S))
+
+    def to_directed(self, as_view=False):
+        """A new directed graph, with an edge in both directions for each undirected one.
+
+        `as_view=True` gives a new graph too. The nodes and edges of a graph cannot be changed, so
+        a view would differ only after changes to its data or its matrix.
+        """
+        return self._copied(self._A.dup(), ga.DiGraph)
+
+    def to_undirected(self, as_view=False):
+        """A new undirected graph; also with `as_view=True`, as for `to_directed`."""
+        return self._copied(self._A.dup(), Graph)
+
+    def _copied(self, A, cls):
+        """A `cls` of `A` with this graph's nodes and copies of its data, as NetworkX makes one."""
+        rv = cls._of(A, self._weight, self._key_to_id)
+        rv.graph.update(deepcopy(self.graph))
+        rv._node_attrs = {
+            name: {node: deepcopy(value) for node, value in column.items()}
+            for name, column in self._node_attrs.items()
+        }
+        return rv
 
     def without_self_loops(self):
         """A new graph with the same nodes, and the edges that join two different ones."""

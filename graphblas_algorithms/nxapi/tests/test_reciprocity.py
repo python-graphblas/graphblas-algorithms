@@ -2,16 +2,7 @@ import networkx as nx
 import pytest
 
 from graphblas_algorithms import Graph, nxapi
-from graphblas_algorithms.tests._approx import approx
-
-
-def _outcome(func, *args, **kwargs):
-    """The answer as a plain dict, or the exception's type and message."""
-    try:
-        rv = func(*args, **kwargs)
-    except Exception as exc:
-        return type(exc), str(exc)
-    return dict(rv) if hasattr(rv, "keys") else rv
+from graphblas_algorithms.tests._approx import approx, outcome
 
 
 def _with_isolated_node():
@@ -25,7 +16,7 @@ def test_overall_reciprocity_of_an_undirected_graph(edges):
     G = nx.Graph(edges)
     for name in ("overall_reciprocity", "reciprocity"):
         func = getattr(nx, name)
-        assert _outcome(func, Graph.from_networkx(G)) == _outcome(func, G)
+        assert outcome(func, Graph.from_networkx(G)) == outcome(func, G)
 
 
 def test_reciprocity_of_the_nodes_of_an_undirected_graph_is_refused():
@@ -82,5 +73,5 @@ def test_reciprocity_follows_networkx(make):
 )
 @pytest.mark.parametrize("make", [_with_isolated_node, nx.DiGraph], ids=["four nodes", "null"])
 def test_reciprocity_nbunch_follows_networkx(make, nodes):
-    got = _outcome(nx.reciprocity, make(), nodes(), backend="graphblas")
-    assert got == approx(_outcome(nx.reciprocity, make(), nodes()))
+    got = outcome(nx.reciprocity, make(), nodes(), backend="graphblas")
+    assert got == approx(outcome(nx.reciprocity, make(), nodes()))
