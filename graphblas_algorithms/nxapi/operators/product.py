@@ -36,8 +36,11 @@ def _unweighted(bound):
 
 
 def _small(bound):
-    # About where converting costs what NetworkX's loops do: random graphs of mean degree 4
-    if len(bound["G"]) * len(bound["H"]) < 100:
+    # On random small graphs this loses 1 to 19 us a call, and `len(G) * len(H) < 100` 28 to 157
+    G, H = bound["G"], bound["H"]
+    if len(G) * len(H) >= 300:  # NetworkX takes a while to count the edges of a large graph
+        return None
+    if (len(G) + G.number_of_edges()) * (len(H) + H.number_of_edges()) < 300:
         return "NetworkX builds a small product sooner than the graphs are converted"
     return None
 

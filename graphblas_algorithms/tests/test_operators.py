@@ -167,6 +167,13 @@ def test_a_renamed_operand_keeps_its_graph_attributes(name, weight):
     assert summarize(Dispatcher.convert_to_nx(result)) == summarize(expected)
 
 
+def test_a_small_product_is_left_to_networkx():
+    """Small by nodes and edges, as NetworkX loops over both."""
+    path, complete = nx.path_graph(9), nx.complete_graph(9)
+    assert isinstance(Dispatcher.should_run("strong_product", (path, path), {}), str)
+    assert Dispatcher.should_run("strong_product", (path, complete), {}) is True
+
+
 def test_a_rename_that_merges_two_nodes_is_declined():
     G, H = nx.Graph([(1, "1")]), nx.Graph([(5, 6)])
     with pytest.raises(NotImplementedError, match="same name"):
