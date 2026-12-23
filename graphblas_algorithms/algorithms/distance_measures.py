@@ -91,7 +91,7 @@ def _bounded_eccentricity(G, *, greatest, ties):
             d = D.to_dense().astype(kind, copy=False)
             e = d.max(axis=1)
             if e.max() == np.inf:
-                return eccentricity(G)  # inf - inf is no bound
+                return eccentricity(G, weighted=True)  # inf - inf is no bound
             ecc[ids] = e
             known[ids] = True
             room = 4 * n * np.finfo(float).eps * e[:, None] if is_float else 0
