@@ -139,7 +139,7 @@ def _correlation(values, counts, rounding=0):
     if counts.size == 0:
         return math.nan
     share = counts / counts.sum()
-    if values.dtype.kind in "iu" and values.size:
+    if values.dtype.kind in "iu":
         # A float cannot tell 2**53 from 2**53 + 1; unsigned, no difference can overflow
         values = (values.astype(np.uint64) - values.min().astype(np.uint64)).astype(float)
     values = values.astype(float)
@@ -201,8 +201,8 @@ def attribute_mixing(G, groups, nodes=None):
 def attribute_assortativity_coefficient(G, groups, nodes=None):
     """How much more often an edge joins two nodes of one group than it would by chance.
 
-    It is 1 if every edge does, 0 if as many do as by chance, and nan if there is one group. The
-    arguments are as in `attribute_mixing`.
+    It is 1 if every edge does, 0 if as many do as by chance or if there are no edges, and nan if
+    there is one group. The arguments are as in `attribute_mixing`.
     """
     _, counts = attribute_mixing(G, groups, nodes)
     share = counts.apply(binary.truediv, right=max(counts.reduce_scalar().get(0), 1)).new()

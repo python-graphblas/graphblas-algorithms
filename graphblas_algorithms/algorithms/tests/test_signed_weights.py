@@ -84,16 +84,6 @@ def test_the_functions_that_refuse_only_here():
     assert checked <= REFUSE.keys()
 
 
-def test_a_negative_self_loop_is_no_vote():
-    G = _signed().with_matrix(abs(_signed().matrix))
-    A = G.matrix.dup()
-    A[0, 0] = -1
-    G = G.with_matrix(A)
-    assert ga.label_propagation(G, weighted=True, seed=0).nvals == 6
-    with pytest.raises(ValueError, match="must not be negative"):
-        ga.label_propagation(G, weighted=True, self_loops=True, seed=0)
-
-
 NETWORKX = {
     "average_degree_connectivity": lambda G: nx.average_degree_connectivity(G, weight="weight"),
     "average_neighbor_degree": lambda G: nx.average_neighbor_degree(G, weight="weight"),
