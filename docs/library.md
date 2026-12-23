@@ -77,7 +77,8 @@ graph has no weights either.
 The graph holds your matrix, not a copy, as `G.matrix`. Without weights it holds a matrix of ones
 instead. It also remembers what it learns about the matrix, such as degrees and triangular halves, so
 that the next algorithm need not find it again. If you change an entry of `G.matrix`, call
-`G.clear_cache()`.
+`G.clear_cache()`. A `ga.Graph` holds each edge twice, so change both entries, as
+[to close a road](#routes).
 
 ## Results
 
@@ -199,12 +200,74 @@ Leave `triu` out if the result is not symmetric, or it drops entries that you ne
 To look up a few values, `N.matrix_to_nodenodemap(truss)["cat"]["dan"]` does. If the result has a row for
 each seed or source, as from `ga.personalized_pagerank`, row `i` is for `seeds[i]`.
 
-A shortest path comes back as names. It is the shortest by weight, or by the number of edges with
-`weighted=False`:
+## Routes
+
+Here are some roads, with the minutes each takes. For roads that go one way, make a `ga.DiGraph`.
 
 ```pycon
->>> ga.shortest_path(G, "dan", "bob")
-['dan', 'cat', 'ann', 'bob']
+>>> start = ["home", "home", "park", "shop", "park"]
+>>> end = ["shop", "park", "shop", "lake", "lake"]
+>>> places = ["home", "park", "shop", "lake", "isle"]
+>>> roads = ga.Graph.from_edges(start, end, [4, 1, 2, 5, 9], nodes=places)
+```
+
+**From one place to another.** The shortest path is the one with the least sum of weights, or the fewest
+edges with `weighted=False`, as in all of these functions:
+
+```pycon
+>>> ga.shortest_path(roads, "home", "lake")
+['home', 'park', 'shop', 'lake']
+>>> ga.shortest_path_length(roads, "home", "lake")
+8
+```
+
+`ga.all_shortest_paths` gives every path that is as short.
+
+**From one place to all.** Starts go in a list, also if there is only one. The result is indexed by row
+number, and `vector_to_nodemap` gives it names. A place without a value cannot be reached:
+
+```pycon
+>>> minutes = roads.vector_to_nodemap(ga.distance_from(roads, ["home"]))
+>>> minutes["lake"]
+8
+>>> "isle" in minutes
+False
+```
+
+`ga.distance_to(roads, ["home"])` is the way back, which differs in a `ga.DiGraph`. For several starts, each
+with a row of its own, use `ga.shortest_path_lengths(roads, ["home", "lake"])`.
+
+**From the nearest of several places,** such as depots:
+
+```pycon
+>>> distance, depot = ga.nearest_source(roads, ["home", "lake"])
+>>> roads.vector_to_nodemap(distance)
+{'home': 0, 'park': 1, 'shop': 3, 'lake': 0}
+>>> roads.vector_to_nodemap(depot, values_are_keys=True)
+{'home': 'home', 'park': 'home', 'shop': 'home', 'lake': 'lake'}
+```
+
+**No route.** `ga.shortest_path` and `ga.shortest_path_length` raise `ga.exceptions.NoPath`, and `KeyError` for
+a name that is not in the graph:
+
+```pycon
+>>> try:
+...     ga.shortest_path(roads, "home", "isle")
+... except ga.exceptions.NoPath:
+...     print("no route")
+no route
+```
+
+**Close a road.** Delete its entry from the matrix, in both directions if it is a `ga.Graph`, and then clear
+what the graph remembers of the old one:
+
+```pycon
+>>> park, shop = roads.list_to_ids(["park", "shop"])
+>>> del roads.matrix[park, shop]
+>>> del roads.matrix[shop, park]
+>>> roads.clear_cache()
+>>> ga.shortest_path(roads, "home", "lake")
+['home', 'shop', 'lake']
 ```
 
 If you can estimate how far a node is from the end, as on a map, pass that as `heuristic`. The search then
