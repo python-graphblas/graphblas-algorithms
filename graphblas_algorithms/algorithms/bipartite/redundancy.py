@@ -4,8 +4,8 @@ from graphblas.dtypes import INT64
 from graphblas.semiring import plus_pair
 
 from .._helpers import as_graph, axb_options
-from ..cluster import _offdiag_transpose
-from .cluster import _shared_neighbors
+from ..cluster import offdiag_transpose
+from .cluster import shared_neighbors
 
 __all__ = ["node_redundancy"]
 
@@ -34,12 +34,12 @@ def node_redundancy(G, nodes=None):
     node_ids = node_ids[degrees[node_ids] > 1]
     degrees = degrees[node_ids]
     # A column for each node, with an entry for each of its neighbors
-    neighbors = _offdiag_transpose(G)[:, node_ids].new()
+    neighbors = offdiag_transpose(G)[:, node_ids].new()
     if G.is_directed():
         both_ways = binary.pair(neighbors & A[:, node_ids].new()).new()
     n_pairs = np.zeros(node_ids.size, np.int64)  # each pair is counted from both of its ends
     ends = np.unique(neighbors.to_coo(columns=False, values=False)[0]).astype(np.int64)
-    for ids, rows, cols, common in _shared_neighbors(G, ends):
+    for ids, rows, cols, common in shared_neighbors(G, ends):
         other = ids[rows] != cols
         if G.is_directed():
             n_pairs += _count_pairs(ids, rows[other], cols[other], neighbors)

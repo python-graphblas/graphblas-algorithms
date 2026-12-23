@@ -74,29 +74,34 @@ def _inside(A, S, weighted):
     return T.ewise_mult(S, binary.times).new().reduce_scalar().get(0)
 
 
-def _undirected_terms(G, S, weighted):
-    """2m, twice the weight inside communities, and the sum of each community's degree squared.
+def _modularity(G, S, resolution, weighted):
+    """The modularity of `S`, node by community, which holds each node's share of a community.
 
-    `S` holds each node's share of a community: 1 in a partition. A self-loop counts at both
-    ends of its node, as in NetworkX's degree.
+    A share is 1 in a partition.
     """
     A = G.get_property("A")
-    diag = G.get_property("diag")
-    if weighted:
-        k = A.reduce_rowwise(monoid.plus[float_type(A)]).new()
-        diag = diag.dup(dtype=float_type(A))
-    else:
-        k = G.get_property("row_degrees+").dup()
-        diag = unary.one[int](diag).new()
-    k(binary.plus) << diag
     inside = _inside(A, S, weighted)
-    if diag.nvals:
-        # the second end of each self-loop, inside every community its node is in
+    if weighted:
+        plus = monoid.plus[float_type(A)]
+        k_out = A.reduce_rowwise(plus).new()
+        k_in = A.reduce_columnwise(plus).new() if G.is_directed() else k_out
+    else:
+        k_out, k_in = G.get_properties("row_degrees+ column_degrees+")
+    if not G.is_directed() and G.get_property("has_self_edges"):
+        # A self-loop counts at both ends of its node, as in NetworkX's degree, and both are inside
+        # every community that the node is in
+        diag = G.get_property("diag")
+        diag = diag.dup(float_type(A)) if weighted else unary.one[int](diag).new()
+        k_out = k_in = binary.plus(k_out | diag).new()
         shares = S.ewise_mult(S, binary.times).new().reduce_rowwise(monoid.plus).new()
         inside += diag.ewise_mult(shares, binary.times).reduce().get(0)
-    K = plus_times(S.T @ k).new()
-    sum_K2 = K.ewise_mult(K, binary.times[float_type(K)]).reduce().get(0)
-    return k.reduce().get(0), inside, sum_K2
+    total = k_out.reduce().get(0)
+    if total == 0:
+        return 0
+    K_out = plus_times(S.T @ k_out).new()
+    K_in = plus_times(S.T @ k_in).new() if G.is_directed() else K_out
+    products = K_out.ewise_mult(K_in, binary.times[float_type(K_out)]).reduce().get(0)
+    return inside / total - resolution * products / total**2
 
 
 def _partition(G, S):
@@ -131,26 +136,7 @@ def modularity(G, S, *, resolution=1, weighted=True):
     0.45
     """
     G = as_graph(G)
-    S = _partition(G, S)
-    A = G.get_property("A")
-    if not G.is_directed():
-        two_m, inside, sum_K2 = _undirected_terms(G, S, weighted)
-        if two_m == 0:
-            return 0
-        return inside / two_m - resolution * sum_K2 / two_m**2
-    if weighted:
-        dtype = float_type(A)
-        k_out = A.reduce_rowwise(monoid.plus[dtype]).new()
-        k_in = A.reduce_columnwise(monoid.plus[dtype]).new()
-    else:
-        k_out, k_in = G.get_properties("row_degrees+ column_degrees+")
-    m = k_out.reduce().get(0)
-    if m == 0:
-        return 0
-    K_out = plus_times(S.T @ k_out).new()
-    K_in = plus_times(S.T @ k_in).new()
-    sum_K2 = K_out.ewise_mult(K_in, binary.times[float_type(K_out)]).reduce().get(0)
-    return _inside(A, S, weighted) / m - resolution * sum_K2 / m**2
+    return _modularity(G, _partition(G, S), resolution, weighted)
 
 
 def overlapping_modularity(G, S, *, resolution=1, weighted=True):
@@ -165,10 +151,8 @@ def overlapping_modularity(G, S, *, resolution=1, weighted=True):
     G = as_undirected_graph(G)
     S = as_memberships(G, S)
     shares = unary.minv(S.reduce_rowwise(monoid.plus[float]).new()).new()
-    two_m, inside, sum_K2 = _undirected_terms(G, any_first(shares.diag() @ S).new(), weighted)
-    if two_m == 0:
-        return 0.0
-    return inside / two_m - resolution * sum_K2 / two_m**2
+    # NetworkX's 0 is an integer in `modularity` and a float here
+    return _modularity(G, any_first(shares.diag() @ S).new(), resolution, weighted) or 0.0
 
 
 def partition_quality(G, S):
