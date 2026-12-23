@@ -17,6 +17,7 @@ is a short tour, and [the guides](index.md#next) show how to start.
 - closeness, harmonic, betweenness, load and group centrality;
 - connected, strongly connected and biconnected components, and bridges;
 - breadth-first and depth-first search, topological sorting, cycles and longest paths;
+- maximum flows and minimum cuts;
 - modularity, communities by label propagation, node classification, k-cores, spanning trees, matchings,
   colorings and bipartite graphs;
 - link prediction, assortativity, and products and unions of graphs.
@@ -35,6 +36,9 @@ directed graph.
 >>> G.vector_to_nodemap(ga.out_degree_centrality(G))
 {'ann': 1.0, 'bob': 0.5, 'cat': 0.5}
 ```
+
+**Put results side by side.** NetworkX's functions return a `dict` where NetworkX does, so
+`pd.DataFrame({"pagerank": nx.pagerank(G), "core": nx.core_number(U)})` and `json.dumps` take them as they are.
 
 **Ask what NetworkX cannot answer.** The library has functions of its own: PageRank around many seeds at once,
 the nodes most similar to each node, communities as a vector of labels, the graph between groups of nodes,

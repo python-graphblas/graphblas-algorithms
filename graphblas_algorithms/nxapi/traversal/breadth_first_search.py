@@ -28,7 +28,11 @@ def bfs_edges(G, source, reverse=False, depth_limit=None, sort_neighbors=None):
     G = to_graph(G)
     _check_source(G, source)
     yield from algorithms.bfs_edges(
-        G, source, reverse=reverse, depth_limit=depth_limit, sort_neighbors=sort_neighbors
+        G,
+        source,
+        direction="in" if reverse else "out",
+        depth_limit=depth_limit,
+        sort_neighbors=sort_neighbors,
     )
 
 
@@ -56,7 +60,11 @@ def bfs_tree(G, source, reverse=False, depth_limit=None, sort_neighbors=None):
     G = to_graph(G)
     _check_source(G, source)
     return algorithms.bfs_tree(
-        G, source, reverse=reverse, depth_limit=depth_limit, sort_neighbors=sort_neighbors
+        G,
+        source,
+        direction="in" if reverse else "out",
+        depth_limit=depth_limit,
+        sort_neighbors=sort_neighbors,
     )
 
 

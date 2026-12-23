@@ -1,3 +1,6 @@
+from collections.abc import Iterable
+from numbers import Real
+
 import graphblas as gb
 import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
@@ -7,9 +10,9 @@ from scipy.sparse import csr_array
 
 from graphblas_algorithms import DiGraph, Graph
 from graphblas_algorithms.classes._properties import check_real
-from graphblas_algorithms.classes._utils import drop_unrequested_values
+from graphblas_algorithms.classes._utils import check_pairs, drop_unrequested_values, has_label
 
-from .exceptions import NoPath
+from .exceptions import ConvergenceFailure, NoPath
 
 _ADVICE = (
     "which 64-bit integers cannot hold; NetworkX computes with Python integers. Convert the "
@@ -77,6 +80,10 @@ def normalize(x, how):
         denom = x.reduce().get(0)
     elif how == "l2":
         denom = (x @ x).get(0) ** 0.5
+        # The squares may be out of range, or so small that they lose digits, and the values not
+        if not 1e-140 < denom < np.inf:
+            x *= 1.0 / (unary.abs(x).new().reduce(monoid.max).get(0) or 1.0)
+            denom = (x @ x).get(0) ** 0.5
     elif how == "linf":
         denom = x.reduce(monoid.max).get(0)
     else:
@@ -86,6 +93,11 @@ def normalize(x, how):
     except ZeroDivisionError:  # pragma: no cover
         pass
     return x
+
+
+def length(x):
+    """The L2 norm of `x`, also where the squares are out of a float's range."""
+    return (x @ normalize(x.dup(), "L2")).get(0)
 
 
 def is_zero(x):
@@ -100,8 +112,8 @@ class TotalChange(float):
 def step_change(xprev, x, tol):
     """The sum of `abs(xprev - x)`, over that of `abs(x)` unless `tol` is a TotalChange.
 
-    The share means the same for a graph of any size, however the values are scaled. This modifies
-    `xprev`.
+    The share means the same for a graph of any size, however the values are scaled. It is NaN once
+    the values are too large to add up. This modifies `xprev`.
     """
     xprev << binary.minus(xprev | x)
     xprev << unary.abs(xprev)
@@ -110,7 +122,26 @@ def step_change(xprev, x, tol):
         return change
     xprev << unary.abs(x)
     total = xprev.reduce().get(0)
-    return change / total if total else float("inf")
+    if total == np.inf:
+        return np.nan
+    return change / total if total else np.inf
+
+
+def is_answer(x, change, tol):
+    """Whether an iteration may return `x`: the last `change` is below `tol`, and it is finite."""
+    if tol is not None and (change is None or not change < tol):
+        return False
+    total = x.reduce() if output_type(x) is Vector else x.reduce_scalar()
+    return bool(np.isfinite(total.new().get(0)))
+
+
+def failure(G, max_iter, change=None, result=None, hint=None, *, needs_positive=False):
+    """The ConvergenceFailure to raise, which says so if the edge weights can be the reason."""
+    if not np.isfinite(G._A.to_coo(rows=False, columns=False)[2]).all():
+        hint = "The edge weights must not be NaN or infinite"
+    elif needs_positive and G.get_property("has_negative_edges+"):
+        hint = "The edge weights must not be negative"
+    return ConvergenceFailure(max_iter, change, result, hint)
 
 
 def checked_sum_type(G, kind, *, count=1):
@@ -236,6 +267,43 @@ def check_size(G, x, name):
     what = "size" if output_type(x) is Vector else "ncols"
     if (n := getattr(x, what)) != len(G):
         raise ValueError(f"`{name}` has {what} {n}, but the graph has {len(G)} nodes")
+
+
+def check_not_option(nodes, name):
+    """Refuse a number for `nodes`, which now comes where the option `name` did."""
+    if isinstance(nodes, Real):
+        hint = f"For {name}, give {name}={nodes!r}"
+        raise TypeError(f"Expected a list of nodes; got {nodes!r}. {hint}")
+
+
+def as_labels(G, nodes):
+    """`nodes` as a list of labels, for what needs its length or a part of it."""
+    if nodes is None or isinstance(nodes, list):
+        return nodes
+    return G.list_to_keys(G.list_to_ids(nodes))
+
+
+def rows_of_pairs(G, u, v):
+    """The row numbers of pairs of nodes, `u[k]` and `v[k]`: two arrays, or two numbers.
+
+    One label is paired with each node of a list. If it is `u`, its row stays a number.
+    """
+    rows, others = _rows(G, u), _rows(G, v)
+    if np.ndim(rows) and np.ndim(others):
+        check_pairs(u=u, v=v)
+        if len(rows) != len(others):
+            raise ValueError(f"u has {len(rows)} nodes and v has {len(others)}")
+    elif np.ndim(rows):
+        others = np.full(len(rows), others)
+    return rows, others
+
+
+def _rows(G, nodes):
+    """The row of one label, which a tuple can be too, as in `nx.grid_2d_graph`, or an array."""
+    many = isinstance(nodes, Iterable) and not isinstance(nodes, str)
+    if many and not has_label(G._key_to_id, nodes):
+        return G.list_to_ids(nodes)
+    return G._key_to_id[nodes]
 
 
 def as_set(G, S, name="S"):

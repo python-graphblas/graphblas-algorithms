@@ -1,78 +1,126 @@
 """The dicts and sets returned for NetworkX's, built from GraphBLAS objects when first read."""
 
-from collections import UserDict
 from collections.abc import MutableSet
 from functools import cached_property
 from itertools import islice
+from threading import RLock
+
+_LOCK = RLock()  # one for all results: whoever builds one holds the GIL most of the time
 
 
-def _short_repr(data):
-    """`repr` of a dict or set, cut short past 1000 entries as numpy's is of an array."""
-    if len(data) <= 1000:
-        return repr(data)
-    first = islice(data.items() if isinstance(data, dict) else data, 3)
-    return f"{repr(type(data)(first))[:-1]}, ...}}"
+class _NotRead:
+    """The one value of a dict that is not built yet, for C code that looks past its methods.
+
+    It must not see an empty dict, or `json` would write `{}`. Nearly all that writes or converts a
+    dict raises an error for this value or its key, which names what to do.
+    """
+
+    __slots__ = ()
+    __hash__ = object.__hash__
+
+    def __eq__(self, other):
+        return self is other
+
+    def __repr__(self):
+        return "<not read yet: pass dict(result) instead>"
 
 
-class LazyDict(UserDict):
+class _NotReadKey(_NotRead, bytes):
+    """Its key: ujson and pandas write the `str` of any other kind of key. These bytes have none."""
+
+    __slots__ = ()
+
+
+_NOT_READ = _NotReadKey(b"\xff")
+_PLACEHOLDER = {_NOT_READ: _NotRead()}
+
+
+class _Unread:
+    """What makes the class of a `LazyDict` until it is read: each method builds it first."""
+
+    __slots__ = ()
+
+
+def _build_now(d):
+    """Build `d`, unless another thread has just done so. It may do that at any moment."""
+    with _LOCK:
+        if isinstance(d, _Unread):
+            dict.update(d, d._build())
+            dict.pop(d, _NOT_READ, None)  # now, so that it is never empty in between
+            d.__class__ = d._read  # last, as other threads do not wait after this
+            d._build = None  # which holds the graph
+
+
+class _BuildFirst:
+    """A dict's method, looked up on one that is not built yet."""
+
+    def __init__(self, name):
+        self.name = name
+
+    def __get__(self, obj, cls=None):
+        if obj is None:
+            return getattr(dict, self.name)
+        _build_now(obj)
+        return getattr(obj, self.name)
+
+
+# `object` has the others, such as `__repr__`, and those of `LazyDict` call one of these.
+for _name in (vars(dict).keys() - vars(object).keys() - {"__class_getitem__"}) | {"__eq__"}:
+    setattr(_Unread, _name, _BuildFirst(_name))
+
+
+def _lazy(cls):
+    """Give `cls` the subclass of its unread dicts."""
+    cls._unread = type(cls.__name__, (_Unread, cls), {"__slots__": (), "_read": cls})
+    return cls
+
+
+@_lazy
+class LazyDict(dict):
     """A dict that calls `build` for its contents the first time they are read.
 
     An algorithm's answer is a Vector or Matrix; a caller who passes it on to more GraphBLAS code
-    never pays for a dict of Python objects.
+    never pays for a dict of Python objects. Once built, it is as fast as any other dict.
     """
 
+    __slots__ = ("_build",)
+
+    def __new__(cls, *args):
+        return dict.__new__(cls._unread)
+
     def __init__(self, build):
+        dict.update(self, _PLACEHOLDER)
         self._build = build
 
-    @cached_property
-    def data(self):
-        return self._build()
-
-    # The dict's own, for speed: UserDict's views look up each key in turn.
-    def __getitem__(self, key):
-        return self.data[key]
-
-    def items(self):
-        return self.data.items()
-
-    def keys(self):
-        return self.data.keys()
-
-    def values(self):
-        return self.data.values()
-
     def __eq__(self, other):
-        return self.data == other
+        if isinstance(other, _Unread):  # `dict.__eq__` looks past the methods
+            _build_now(other)
+        return dict.__eq__(self, other)
 
-    # UserDict's would make another of this class, which needs more than the contents.
-    def __or__(self, other):
-        return self.data | other
-
-    def __ror__(self, other):
-        return other | self.data
+    __ne__ = object.__ne__  # the opposite of `__eq__`
+    __hash__ = None
 
     def __repr__(self):
-        return _short_repr(self.data)
+        """Cut short past 1000 entries, as numpy's is of an array."""
+        if len(self) <= 1000:
+            return dict.__repr__(self)
+        return f"{repr(dict(islice(self.items(), 3)))[:-1]}, ...}}"
 
-    def copy(self):
-        return dict(self.data)
+    def _repr_pretty_(self, p, cycle):
+        """In IPython and Jupyter, with a line for each entry, as any other dict."""
+        p.pretty(dict(self))
 
-    __copy__ = copy
+    def __reduce__(self):  # pickled and copied as a dict
+        return dict, (dict(self),)
 
-    def __reduce__(self):  # pickled and deep-copied as the dict it stands for
-        return dict, (self.data,)
-
-    def __array__(self, dtype=None, copy=None):
-        # NumPy, and pandas for a column, would iterate and take the nodes for the values.
-        raise TypeError(
-            "This is a mapping, not an array. For pandas use `pd.Series(result)`, or "
-            "`pd.DataFrame.from_dict(result, orient='index')` if its values are mappings too. "
-            "`list(result.values())` gives the values, and `list(result)` the nodes"
-        )
+    fromkeys = dict.fromkeys  # which would call this class for a new one
 
 
+@_lazy
 class NodeMap(LazyDict):
     """Node to value. `vector` holds the answer as computed, by node index."""
+
+    __slots__ = ("vector",)
 
     def __init__(self, vector, build):
         super().__init__(build)
@@ -80,8 +128,11 @@ class NodeMap(LazyDict):
         self.vector = vector
 
 
+@_lazy
 class NodeNodeMap(LazyDict):
     """Node to a dict for that row of `matrix`, which holds the answer as computed."""
+
+    __slots__ = ("matrix",)
 
     def __init__(self, matrix, build):
         super().__init__(build)
@@ -124,7 +175,9 @@ class NodeSet(MutableSet):
         self.data.discard(node)
 
     def __repr__(self):
-        return _short_repr(self.data)
+        if len(self) <= 1000:
+            return repr(self.data)
+        return f"{repr(set(islice(self, 3)))[:-1]}, ...}}"
 
     def __reduce__(self):
         return set, (self.data,)

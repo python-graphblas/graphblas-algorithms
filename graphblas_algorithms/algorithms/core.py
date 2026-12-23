@@ -21,7 +21,7 @@ __all__ = [
 def _peel(G):
     """Remove every node of degree at most k, round by round, raising k when none is left.
 
-    Returns two arrays by node id: the k at which each node goes, its core number, and the round
+    Returns two arrays by row number: the k at which each node goes, its core number, and the round
     in which it goes, from 1. Nodes without edges are round 1. Self-loops are ignored. A round
     reads only the edges of the nodes it removes, so many small rounds stay cheap.
     """
@@ -54,7 +54,19 @@ def _peel(G):
 
 
 def core_number(G):
-    """The largest k for which each node is in the k-core."""
+    """The largest k for which each node is in the k-core.
+
+    Examples
+    --------
+    Ann, Bob and Cat have at least two friends each among themselves. Dan has two friends too, but
+    is in no group where everybody has two:
+
+    >>> import graphblas_algorithms as ga
+    >>> one, other = ["ann", "ann", "bob", "cat", "dan"], ["bob", "cat", "cat", "dan", "eve"]
+    >>> friends = ga.Graph.from_edges(one, other)
+    >>> friends.vector_to_dict(ga.core_number(friends))
+    {'ann': 2, 'bob': 2, 'cat': 2, 'dan': 1, 'eve': 1}
+    """
     G = as_graph(G)
     core, _layer = _peel(G)
     return Vector.from_dense(core, name="core_number")

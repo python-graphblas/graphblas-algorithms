@@ -2,7 +2,6 @@ import functools
 import inspect
 from collections.abc import Sized
 from itertools import pairwise
-from math import ceil
 
 import numpy as np
 from graphblas import binary
@@ -24,13 +23,15 @@ def all_pairs_lengths(G, chunksize, **options):
     """
     n = len(G)
     row = largest_piece(G) * G._A.dtype.np_type.itemsize
-    chunksize = normalize_chunksize(chunksize, row, n) or n
+    chunksize = normalize_chunksize(chunksize, row, n) or max(n, 1)
     if chunksize == 1:
         for node in G:
             yield node, G.vector_to_nodemap(algorithms.distance_from(G, [node], **options))
         return
     names = G.keys_by_id()
-    for nodes in partition(chunksize, list(G)):
+    everyone = list(G)
+    for first in range(0, n, chunksize):
+        nodes = everyone[first : first + chunksize]
         ends, ids, lengths = algorithms.shortest_path_lengths(G, nodes, **options).to_csr()
         # Not `D[i, :]`: a call for each row takes longer than finding a short one
         for node, (start, stop) in zip(nodes, pairwise(ends.tolist()), strict=True):
@@ -38,44 +39,14 @@ def all_pairs_lengths(G, chunksize, **options):
             yield node, dict(zip(found, lengths[start:stop].tolist(), strict=True))
 
 
-def partition(chunksize, L, *, evenly=True):
-    """Partition a list into chunks"""
-    N = len(L)
-    if N == 0:
-        return
-    chunksize = int(chunksize)
-    if chunksize <= 0 or chunksize >= N:
-        yield L
-        return
-    if chunksize == 1:
-        yield from L
-        return
-    if evenly:
-        k = ceil(len(L) / chunksize)
-        if k * chunksize != N:
-            yield from split_evenly(k, L)
-            return
-    for start, stop in pairwise(range(0, N + chunksize, chunksize)):
-        yield L[start:stop]
-
-
-def split_evenly(k, L):
-    """Split a list into approximately-equal parts"""
-    N = len(L)
-    if N == 0:
-        return
-    k = int(k)
-    if k <= 1:
-        yield L
-        return
-    start = 0
-    for i in range(1, k):
-        stop = (N * i + k - 1) // k
-        if stop != start:
-            yield L[start:stop]
-            start = stop
-    if stop != N:
-        yield L[stop:]
+def direction_of(G, orientation):
+    """What the library calls the `orientation` of NetworkX's walks along edges."""
+    if not G.is_directed():
+        return "out"
+    try:
+        return {None: "out", "original": "out", "reverse": "in", "ignore": "both"}[orientation]
+    except KeyError:
+        raise NetworkXError("invalid orientation argument.") from None
 
 
 def can_run(hook):
@@ -97,10 +68,10 @@ def should_run(hook):
     """Give the decorated wrapper `hook` as its rule in `Dispatcher.should_run`.
 
     `hook(bound)` gets the arguments as `can_run`'s hook does. It returns why a conversion would
-    cost more than it saves, which leaves the call to NetworkX, or None to serve it. What serving
-    can lose is one conversion, which is then kept. What declining can lose should be no more than a
-    few, so a search that can go on for long is served. So is a call for which NetworkX's version
-    raises and ours does not.
+    cost more than it saves, which leaves the call to NetworkX, or None to serve it. Serving can
+    lose a conversion, which is then kept, and more on graphs where NetworkX's search is faster.
+    What declining can lose should be no more than a few conversions, so a search that can go on for
+    long is served. So is a call for which NetworkX's version raises and ours does not.
     """
 
     def decorator(func):

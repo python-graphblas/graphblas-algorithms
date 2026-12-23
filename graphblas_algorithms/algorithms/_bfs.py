@@ -5,6 +5,8 @@ from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring
 from graphblas.semiring import any_pair
 from scipy.sparse.csgraph import dijkstra
 
+from graphblas_algorithms.classes._utils import check_fits
+
 from ._helpers import scipy_graph
 
 # While a level has at most this many edges, a loop in Python takes less time than the calls to
@@ -51,10 +53,14 @@ def _adjacency(G, transpose=False):
     return G.get_property("offdiag")
 
 
-def _directions(G, direction):
-    """`(push, pull)` for each kind of edge to walk; `pull` is None if it would have to be built."""
+def check_direction(direction):
     if direction not in {"out", "in", "both"}:
         raise ValueError(f'direction must be "out", "in" or "both"; got {direction!r}')
+
+
+def _directions(G, direction):
+    """`(push, pull)` for each kind of edge to walk; `pull` is None if it would have to be built."""
+    check_direction(direction)
     A = G._A
     if not G.is_directed():
         return [(A, A)]
@@ -256,6 +262,7 @@ def walk_each(G, sources, *, max_level=None, with_parent=False, dtype=int):
         frontier(~level.S, replace) << step(frontier @ A)
         if frontier.nvals == 0:
             break
+        check_fits(np.array([depth]), level.dtype.np_type)
         level(frontier.S) << depth
         if with_parent:
             parent(frontier.S) << frontier

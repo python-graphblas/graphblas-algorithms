@@ -12,7 +12,7 @@ def node_redundancy(G, nodes=None):
     G = to_graph(G)
     nodes = list(G if nodes is None else nodes)
     ids = G.list_to_ids(nodes)
-    result = algorithms.bipartite.node_redundancy(G, ids)
+    result = algorithms.bipartite.node_redundancy(G, nodes)
     if result.nvals < np.unique(ids).size:
         raise NetworkXError(
             "Cannot compute redundancy coefficient for a node that has fewer than two neighbors."

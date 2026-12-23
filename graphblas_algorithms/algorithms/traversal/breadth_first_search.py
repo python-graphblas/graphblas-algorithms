@@ -2,12 +2,12 @@ from itertools import pairwise
 from typing import NamedTuple
 
 import numpy as np
-from graphblas import Matrix, Vector, select
+from graphblas import Matrix, Vector, monoid, select
 
 from graphblas_algorithms.classes.digraph import DiGraph
 
-from .._bfs import by_level, walk
-from .._helpers import as_graph
+from .._bfs import _directions, by_level, walk
+from .._helpers import as_graph, as_labels
 
 __all__ = [
     "bfs",
@@ -60,7 +60,7 @@ def bfs(G, source, *, depth_limit=None):
     ----------
     G : Graph, DiGraph or Matrix
         Edges are followed in their direction. Weights are not read.
-    source : node
+    source : label
     depth_limit : int, optional
         Go no further than this many edges.
 
@@ -75,25 +75,26 @@ def bfs(G, source, *, depth_limit=None):
     return BFS(*walk(G, [G._key_to_id[source]], max_level=depth_limit, with_parent=True))
 
 
-def _tree(G, source, depth_limit, sort_neighbors=None, *, reverse=False):
+def _tree(G, source, depth_limit, sort_neighbors=None, *, direction="out"):
     """`(nodes, parents)`: the ids a walk reaches, in its order, and where it reached each from.
 
     The source comes first, as its own parent.
     """
     index = G._key_to_id[source]
     if sort_neighbors is not None:
-        return _sorted_tree(G, index, depth_limit, sort_neighbors, reverse)
-    direction = "in" if reverse else "out"
+        return _sorted_tree(G, index, depth_limit, sort_neighbors, direction)
     level, parent = walk(G, [index], max_level=depth_limit, direction=direction, with_parent=True)
     _starts, nodes, parents = by_level(level, parent)
     return nodes, parents
 
 
-def _sorted_tree(G, index, depth_limit, sort_neighbors, reverse):
+def _sorted_tree(G, index, depth_limit, sort_neighbors, direction):
     # `sort_neighbors` is a Python function of one node's neighbors, so this walks a node at a time
     keys = G.keys_by_id()
     key_to_id = G._key_to_id
-    indptr, indices, _ = (G.get_property("AT") if reverse else G._A).to_csr()
+    matrices = [push for push, _pull in _directions(G, direction)]
+    A = matrices[0] if len(matrices) == 1 else monoid.any(matrices[0] | matrices[1]).new()
+    indptr, indices, _ = A.to_csr()
     seen = {index}
     nodes, parents = [index], [index]
     start = depth = 0
@@ -131,8 +132,10 @@ def _tree_graph(G, nodes, parents):
     return DiGraph(A, key_to_id=dict(zip(names, range(k), strict=True)))
 
 
-def bfs_edges(G, source, *, reverse=False, depth_limit=None, sort_neighbors=None):
-    """Yield the edges of a breadth-first tree from `source`, level by level.
+def bfs_edges(G, source, *, direction="out", depth_limit=None, sort_neighbors=None):
+    """Yield the edges of a breadth-first tree from `source`, level by level, as (parent, child).
+
+    `direction` is how a directed graph's edges are followed: "out", "in" or "both" ways.
 
     A node's parent is its neighbor on the level above that is first in node order; a level's
     edges come by child in node order. With `sort_neighbors`, a function that takes a node's
@@ -146,11 +149,11 @@ def bfs_edges(G, source, *, reverse=False, depth_limit=None, sort_neighbors=None
             G,
             [G._key_to_id[source]],
             depth_limit,
-            direction="in" if reverse else "out",
+            direction=direction,
             with_parent=True,
         )
     else:
-        nodes, parents = _tree(G, source, depth_limit, sort_neighbors, reverse=reverse)
+        nodes, parents = _tree(G, source, depth_limit, sort_neighbors, direction=direction)
         stages = [(None, nodes[1:], parents[1:])]
     for _starts, nodes, parents in stages:
         yield from zip(keys[parents].tolist(), keys[nodes].tolist(), strict=True)
@@ -176,22 +179,24 @@ def bfs_successors(G, source, *, depth_limit=None, sort_neighbors=None):
             yield node, children[start:stop]
 
 
-def bfs_tree(G, source, *, reverse=False, depth_limit=None, sort_neighbors=None):
+def bfs_tree(G, source, *, direction="out", depth_limit=None, sort_neighbors=None):
     """The tree of `bfs_edges` as a DiGraph, with its nodes in the order of the walk.
 
-    Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
+    An edge goes from parent to child, whatever the `direction`. Row `i` of its matrix is node
+    `list(result)[i]`, not row `i` of `G`.
     """
     G = as_graph(G)
-    return _tree_graph(G, *_tree(G, source, depth_limit, sort_neighbors, reverse=reverse))
+    return _tree_graph(G, *_tree(G, source, depth_limit, sort_neighbors, direction=direction))
 
 
 def bfs_labeled_edges(G, sources):
     """`(tails, heads, labels)`: the edges out of each node a search from `sources` reaches.
 
-    `sources` is a list of nodes. The first two arrays hold ids and the last strings: "tree" for
-    the edge a node was first reached by, "level" for an edge between nodes equally far from the
-    sources, "forward" for any other edge to a node farther away, and "reverse" for one to a
-    nearer node. An undirected graph's edges are given once, so none is "reverse".
+    `sources` is a list of labels or a Vector. The first two arrays hold row numbers;
+    `G.list_to_keys(tails)` gives the labels. The last holds strings: "tree" for the edge a node was
+    first reached by, "level" for an edge between nodes equally far from the sources, "forward" for
+    any other edge to a node farther away, and "reverse" for one to a nearer node. An undirected
+    graph's edges are given once, so none is "reverse".
     """
     G = as_graph(G)
     level, parent = walk(G, G.list_to_ids(sources), with_parent=True)
@@ -213,12 +218,12 @@ def bfs_labeled_edges(G, sources):
 def bfs_layers(G, sources):
     """Yield lists of nodes: the nodes of `sources`, then the nodes one edge away, and so on.
 
-    `sources` is a node or an iterable of them. Each list after the first is in node order.
+    `sources` is a label, a list of labels or a Vector. Each list after the first is in row order.
     """
     G = as_graph(G)
     if sources in G:
         sources = [sources]
-    layer = list(set(sources))
+    layer = list(set(as_labels(G, sources)))
     ids = G.list_to_ids(layer)
     if not layer:
         return

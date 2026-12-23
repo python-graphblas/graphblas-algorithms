@@ -25,9 +25,9 @@ def voterank(G, k=None):
 
     Returns
     -------
-    Vector
-        The row numbers of the nodes in the order of choice. Of several with the most votes, the
-        one with the smallest row number comes first.
+    list
+        The labels of the nodes in the order of choice. Of several with the most votes, the one with
+        the smallest row number comes first.
     """
     G = as_graph(G)
     n = len(G)
@@ -59,4 +59,4 @@ def voterank(G, k=None):
         ids, lost = plus_times(lost @ AT).new().to_coo()
         votes[ids] -= lost
         votes[i] = 0
-    return Vector.from_dense(np.array(chosen, np.int64), name="voterank")
+    return G.list_to_keys(chosen)

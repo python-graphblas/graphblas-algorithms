@@ -16,7 +16,9 @@ __all__ = [
 def _communities(G, weight, ties, seed=None):
     # Not later, when a set is read, so that NetworkX can still answer for its own graphs
     try:
-        labels = algorithms.label_propagation(G, weighted=weight is not None, ties=ties, seed=seed)
+        labels = algorithms.label_propagation(
+            G, weighted=weight is not None, self_loops=True, ties=ties, seed=seed
+        )
     except ValueError as e:
         raise NotImplementedError(str(e)) from e
     return node_sets(G, labels.to_dense())
@@ -33,8 +35,6 @@ def _undirected(bound):
 
 @can_run(_undirected)
 def asyn_lpa_communities(G, weight=None, seed=None):
-    if (reason := _undirected({"G": G})) is not None:
-        raise NotImplementedError(reason)
     G = to_undirected_graph(G, weight=weight)
     return _communities(G, weight, "stay", draw_seed(seed))
 

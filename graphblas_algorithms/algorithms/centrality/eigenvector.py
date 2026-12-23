@@ -1,12 +1,22 @@
 from graphblas import Vector, binary
 
-from .._helpers import as_graph, check_argument, check_real, is_zero, normalize, step_change
-from ..exceptions import ConvergenceFailure, GraphBlasAlgorithmException
+from .._helpers import (
+    as_graph,
+    check_argument,
+    check_real,
+    failure,
+    is_answer,
+    is_zero,
+    length,
+    normalize,
+    step_change,
+)
+from ..exceptions import GraphBlasAlgorithmException
 
 __all__ = ["eigenvector_centrality"]
 
 
-def eigenvector_centrality(G, max_iter=1000, tol=1e-6, nstart=None, name="eigenvector_centrality"):
+def eigenvector_centrality(G, *, max_iter=1000, tol=1e-6, nstart=None):
     """How central each node is, if edges from central nodes are what makes a node central.
 
     Each value is proportional to the sum of the values at the start of the node's incoming edges,
@@ -35,11 +45,23 @@ def eigenvector_centrality(G, max_iter=1000, tol=1e-6, nstart=None, name="eigenv
     ConvergenceFailure
         If `max_iter` steps were not enough, as is usual for a directed graph without cycles. Its
         `result` has the values so far. Also if negative weights cancel out until every value is 0.
+
+    Examples
+    --------
+    Bob and Eve have two friends each, but Bob's have more friends themselves:
+
+    >>> import graphblas_algorithms as ga
+    >>> one = ["ann", "ann", "bob", "cat", "dan", "eve"]
+    >>> other = ["bob", "cat", "cat", "dan", "eve", "fay"]
+    >>> friends = ga.Graph.from_edges(one, other)
+    >>> centrality = friends.vector_to_dict(ga.eigenvector_centrality(friends))
+    >>> {name: round(value, 2) for name, value in centrality.items()}
+    {'ann': 0.48, 'bob': 0.48, 'cat': 0.6, 'dan': 0.36, 'eve': 0.2, 'fay': 0.09}
     """
     G = as_graph(G)
     check_real(G._A, "The edge weights")
     N = len(G)
-    x = Vector(float, N, name=name)
+    x = Vector(float, N, name="eigenvector_centrality")
     if N == 0:
         return x
     if nstart is None:
@@ -57,15 +79,26 @@ def eigenvector_centrality(G, max_iter=1000, tol=1e-6, nstart=None, name="eigenv
     # `AT @ xprev` is many times faster than `xprev @ A`; see `pagerank`
     AT = G.get_property("AT")
     xprev = Vector(float, N, name="x_prev")
+    # A share of the values stays where it is, or they would never settle in a bipartite graph.
+    # The product's length nears the greatest eigenvalue, and a share of that size cancels the
+    # opposite one, however small the weights. If those are negative, the opposite one may be the
+    # answer, so the share is twice that.
+    times = 2.0 if G.get_property("has_negative_edges+") else 1.0
+    y = Vector(float, N, name="y")
+    normalize(x, "L2")
+    stay = 0.0
     change = None
     for _ in range(max_iter):
         xprev << x
-        x += AT @ xprev
+        y << AT @ xprev
+        stay = max(stay, min(1.0, times * length(y)))
+        x *= stay or 1.0
+        x += y
         normalize(x, "L2")
         if tol is not None:
             change = step_change(xprev, x, tol)
-            if change < tol:
+            if not change >= tol:  # or it is NaN
                 break
-    if (tol is None or change is not None and change < tol) and not is_zero(x):
+    if is_answer(x, change, tol) and not is_zero(x):
         return x
-    raise ConvergenceFailure(max_iter, change, x)
+    raise failure(G, max_iter, change, x)

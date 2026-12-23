@@ -155,16 +155,16 @@ node of `G`:
 
 Vectors are indexed by row number. These translate:
 
-| Method                       | Result                                                          |
-| ---------------------------- | --------------------------------------------------------------- |
-| `G.vector_to_nodemap(v)`     | A mapping from names to the values of `v`; it holds `v` itself. |
-| `G.vector_to_dict(v)`        | A dictionary from names to values.                              |
-| `G.vector_to_set(v)`         | The names of the nodes that have a value.                       |
-| `G.dict_to_vector(d)`        | A `Vector` of the values of `d`, whose keys are names.          |
-| `G.list_to_vector(nodes)`    | A `Vector` that is `True` at the nodes named.                   |
-| `G.list_to_ids(nodes)`       | An array of the rows of the nodes named.                        |
-| `G.list_to_keys(rows)`       | A list of the names of these rows.                              |
-| `G.matrix_to_nodenodemap(A)` | A mapping from two names to a value: `m["a"]["b"]`.             |
+| Method                       | Result                                                        |
+| ---------------------------- | ------------------------------------------------------------- |
+| `G.vector_to_dict(v)`        | A dictionary from names to values.                            |
+| `G.vector_to_nodemap(v)`     | The same, but filled in when first read; its `vector` is `v`. |
+| `G.vector_to_set(v)`         | The names of the nodes that have a value.                     |
+| `G.dict_to_vector(d)`        | A `Vector` of the values of `d`, whose keys are names.        |
+| `G.list_to_vector(nodes)`    | A `Vector` that is `True` at the nodes named.                 |
+| `G.list_to_ids(nodes)`       | An array of the rows of the nodes named.                      |
+| `G.list_to_keys(rows)`       | A list of the names of these rows.                            |
+| `G.matrix_to_nodenodemap(A)` | A dictionary from two names to a value: `d["a"]["b"]`.        |
 
 ```pycon
 >>> reached = ga.descendants(G, "a")

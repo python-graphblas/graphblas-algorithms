@@ -46,8 +46,8 @@ def test_against_the_definition(G, weighted, conductance):
     R = ga.all_pairs_effective_resistance(G, **options)
     assert R.to_dense(np.nan) == pytest.approx(expected, nan_ok=True, abs=1e-12)
     pairs = np.random.default_rng(0).integers(0, N, (300, 2))
-    r = ga.effective_resistance(G, pairs.tolist(), tol=1e-10, **options).to_dense(np.nan)
-    assert r == pytest.approx(expected[tuple(pairs.T)], nan_ok=True, rel=1e-9)
+    r = ga.effective_resistance(G, *pairs.T, tol=1e-10, **options)
+    assert r == pytest.approx(np.nan_to_num(expected[tuple(pairs.T)], nan=np.inf), rel=1e-9)
 
 
 @pytest.mark.parametrize("unit", [1e-12, 1e12])
@@ -81,7 +81,7 @@ def _barbell():
 def test_the_error_is_within_tol_and_below(G, tol):
     exact = ga.all_pairs_effective_resistance(G, weighted=True).to_dense()
     pairs = np.random.default_rng(1).choice(len(G), (40, 2), replace=False)
-    r = ga.effective_resistance(G, pairs.tolist(), weighted=True, tol=tol).to_dense()
+    r = ga.effective_resistance(G, *pairs.T, weighted=True, tol=tol)
     more = exact[tuple(pairs.T)] / r - 1
     assert more.min() >= -1e-10
     assert more.max() <= tol
@@ -89,79 +89,77 @@ def test_the_error_is_within_tol_and_below(G, tol):
 
 def test_resistors_in_series_and_in_parallel():
     path = ga.Graph.from_coo([0, 1, 2], [1, 2, 3], [1.0, 2.0, 4.0], id_to_key=["a", "b", "c", "d"])
-    r = ga.effective_resistance(path, [("a", "d"), ("d", "b"), ("c", "c")], weighted=True)
-    assert r.to_dense() == pytest.approx([7, 6, 0])
+    r = ga.effective_resistance(path, ["a", "d", "c"], ["d", "b", "c"], weighted=True)
+    assert r == pytest.approx([7, 6, 0])
+    assert ga.effective_resistance(path, "a", "d") == pytest.approx(7)
+    assert ga.effective_resistance(path, "a", ["c", "a"]) == pytest.approx([3, 0])
+    assert ga.effective_resistance(path, ["c", "a"], "a") == pytest.approx([3, 0])
     cycle = ga.Graph.from_coo([0, 1, 2, 3], [1, 2, 3, 0])
-    assert ga.effective_resistance(cycle, [(0, 2), (0, 1)]).to_dense() == pytest.approx([1, 3 / 4])
+    assert ga.effective_resistance(cycle, 0, [2, 1]) == pytest.approx([1, 3 / 4])
     with pytest.raises(KeyError, match="e"):
-        ga.effective_resistance(path, [("a", "e")])
+        ga.effective_resistance(path, "a", "e")
 
 
 def test_too_few_steps():
     G = _grid(30)
-    pairs = [(0, 1), (0, 0), (5, 899)]
-    exact = ga.effective_resistance(G, pairs, tol=1e-10)
+    pairs = [0, 0, 5], [1, 0, 899]
+    exact = ga.effective_resistance(G, *pairs, tol=1e-10)
     with pytest.raises(ConvergenceFailure) as info:
-        ga.effective_resistance(G, pairs, max_iter=20)
-    so_far = info.value.result.to_dense()
+        ga.effective_resistance(G, *pairs, max_iter=20)
+    so_far = info.value.result
     assert info.value.iterations == 20
     assert so_far[1] == 0
-    assert (so_far[[0, 2]] < exact.to_dense()[[0, 2]]).all()
-    assert ga.effective_resistance(G, pairs, max_iter=20, tol=None).isclose(info.value.result)
+    assert (so_far[[0, 2]] < exact[[0, 2]]).all()
+    assert ga.effective_resistance(G, *pairs, max_iter=20, tol=None) == pytest.approx(so_far)
+    with pytest.raises(ConvergenceFailure) as info:
+        ga.effective_resistance(G, 5, 899, max_iter=20)
+    assert info.value.result == pytest.approx(so_far[2])
 
 
 def test_nothing_to_do():
     G = _random()
-    assert ga.effective_resistance(G, []).size == 0
+    assert ga.effective_resistance(G, [], []).shape == (0,)
     empty = ga.Graph(Matrix(float, 0, 0))
     assert ga.all_pairs_effective_resistance(empty).shape == (0, 0)
     alone = ga.Graph(Matrix(float, 2, 2))
-    assert ga.effective_resistance(alone, [(0, 1), (1, 1)]).to_dense(-1).tolist() == [-1, 0]
+    assert ga.effective_resistance(alone, 1, [0, 1]).tolist() == [np.inf, 0]
+    assert ga.effective_resistance(alone, 0, 1) == np.inf
 
 
 @pytest.mark.parametrize("bad", [0.0, -1.0, np.inf, np.nan])
 def test_weights_that_are_no_resistance(bad):
     G = ga.Graph.from_coo([0, 1], [1, 2], [bad, 1.0])
     with pytest.raises(ValueError, match="positive and finite"):
-        ga.effective_resistance(G, [(0, 1)], weighted=True)
+        ga.effective_resistance(G, 0, 1, weighted=True)
     with pytest.raises(ValueError, match="positive and finite"):
         ga.all_pairs_effective_resistance(G, weighted=True, conductance=True)
-    r = ga.effective_resistance(G, [(0, 2)], weighted=False)
-    assert r.to_dense() == pytest.approx([2])
+    assert ga.effective_resistance(G, 0, 2, weighted=False) == pytest.approx(2)
 
 
 def test_a_directed_graph_is_refused():
     A = Matrix.from_coo([0], [1], 1, nrows=2, ncols=2)
     for G in [A, ga.DiGraph(A)]:
         with pytest.raises(TypeError, match="undirected"):
-            ga.effective_resistance(G, [(0, 1)])
+            ga.effective_resistance(G, 0, 1)
 
 
 @pytest.mark.parametrize("conductance", [False, True])
 def test_complex_weights_are_refused(conductance):
     G = ga.Graph.from_coo([0, 1], [1, 2], [1 + 1j, 2 + 5j])
     for call in [
-        lambda **kw: ga.effective_resistance(G, [(0, 2)], **kw),
+        lambda **kw: ga.effective_resistance(G, 0, 2, **kw),
         lambda **kw: ga.all_pairs_effective_resistance(G, **kw),
     ]:
         with pytest.raises(TypeError, match="not complex"):
             call(weighted=True, conductance=conductance)
 
 
-@pytest.mark.parametrize("pairs", [(0, 1), ("a", "b"), ("ab", "cd"), [(0, 1, 2)], [(0,)]])
-def test_one_pair_that_is_not_in_a_list(pairs):
-    with pytest.raises(ValueError, match="pairs must be a list such as"):
-        ga.effective_resistance(ga.Graph.from_coo([0, 1], [1, 2]), pairs)
+def test_lists_of_two_lengths():
+    with pytest.raises(ValueError, match="u has 1 nodes and v has 2"):
+        ga.effective_resistance(ga.Graph.from_coo([0, 1], [1, 2]), [0], [1, 2])
 
 
 def test_nodes_that_are_tuples():
     G = ga.Graph.from_edges([(0, 0), (0, 1)], [(0, 1), (1, 1)])
-    assert ga.effective_resistance(G, [((0, 0), (1, 1))]).to_dense() == pytest.approx([2])
-    with pytest.raises(ValueError, match="pairs must be a list such as"):
-        ga.effective_resistance(G, ((0, 0), (1, 1)))
-
-
-def test_pairs_as_an_array():
-    G = ga.Graph.from_coo([0, 1], [1, 2])
-    pairs = np.array([[0, 2], [0, 1]])
-    assert ga.effective_resistance(G, pairs).to_dense() == pytest.approx([2, 1])
+    assert ga.effective_resistance(G, (0, 0), (1, 1)) == pytest.approx(2)
+    assert ga.effective_resistance(G, (0, 0), [(1, 1), (0, 1)]) == pytest.approx([2, 1])

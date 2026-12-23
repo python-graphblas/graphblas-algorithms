@@ -201,14 +201,31 @@ def test_no_sources_and_no_nodes():
         assert ga.shortest_path_lengths(Matrix(float, 0, 0), weighted=weighted).shape == (0, 0)
 
 
-def test_the_type_to_add_in():
+def test_the_type_of_the_lengths():
     G = ga.DiGraph.from_coo([0, 1], [1, 2], [2**61, 2**61])
-    with pytest.raises(OverflowError):
-        ga.shortest_path_lengths(G)
+    for dtype in [None, int, "UINT64"]:
+        with pytest.raises(OverflowError):
+            ga.shortest_path_lengths(G, dtype=dtype)
     assert ga.shortest_path_lengths(G, dtype=float)[0, 2].get() == 2.0**62
     for weighted in [True, False]:
         lengths = ga.shortest_path_lengths(G, weighted=weighted, dtype="FP32")
         assert lengths.dtype == dtypes.FP32
+        for targets in [None, [2]]:
+            with pytest.raises(TypeError, match="integer or float `dtype`; got BOOL"):
+                ga.shortest_path_lengths(G, None, targets, weighted=weighted, dtype=bool)
+
+
+@pytest.mark.parametrize("targets", [None, [0, 100, 127, 128]])
+@pytest.mark.parametrize("weights", [None, [1] * 128, [1] * 127 + [1.5]])
+def test_an_integer_type_holds_every_length_or_raises(weights, targets):
+    path = ga.DiGraph.from_coo(range(128), range(1, 129), weights)
+    for weighted in [True, False]:
+        kwargs = {"weighted": weighted, "dtype": "INT8"}
+        lengths = ga.shortest_path_lengths(path, [1], targets, **kwargs)
+        assert lengths.dtype == dtypes.INT8
+        assert lengths[0, -1].get() == 127
+        with pytest.raises(OverflowError, match="128 out of bounds"):
+            ga.shortest_path_lengths(path, [0], targets, **kwargs)
 
 
 def test_complex_weights_have_no_order():

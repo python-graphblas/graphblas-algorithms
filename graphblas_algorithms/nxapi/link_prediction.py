@@ -73,7 +73,7 @@ def _non_edges(G, score):
 @not_implemented_for("multigraph")
 def resource_allocation_index(G, ebunch=None):
     G = to_undirected_graph(G)
-    return _predict(G, ebunch, algorithms.resource_allocation_index)
+    return _predict(G, ebunch, algorithms.resource_allocation_index.by_row)
 
 
 @should_run(few_given("ebunch", 10))
@@ -81,7 +81,7 @@ def resource_allocation_index(G, ebunch=None):
 @not_implemented_for("multigraph")
 def jaccard_coefficient(G, ebunch=None):
     G = to_undirected_graph(G)
-    return _predict(G, ebunch, algorithms.jaccard_coefficient)
+    return _predict(G, ebunch, algorithms.jaccard_coefficient.by_row)
 
 
 @should_run(few_given("ebunch", 10))
@@ -91,7 +91,7 @@ def adamic_adar_index(G, ebunch=None):
     G = to_undirected_graph(G)
 
     def score(G, u, v):
-        scores = algorithms.adamic_adar_index(G, u, v)
+        scores = algorithms.adamic_adar_index.by_row(G, u, v)
         if np.isinf(scores).any():
             # Only a node paired with itself has a common neighbor of degree 1.
             raise ZeroDivisionError("division by zero")
@@ -108,7 +108,7 @@ def common_neighbor_centrality(G, ebunch=None, alpha=0.8):
     def score(G, u, v):
         if np.any(u == v):
             raise NetworkXAlgorithmError("Self loops are not supported")
-        return algorithms.common_neighbor_centrality(G, u, v, alpha=alpha)
+        return algorithms.common_neighbor_centrality.by_row(G, u, v, alpha=alpha)
 
     return _predict(G, ebunch, score)
 
@@ -118,7 +118,7 @@ def common_neighbor_centrality(G, ebunch=None, alpha=0.8):
 @not_implemented_for("multigraph")
 def preferential_attachment(G, ebunch=None):
     G = to_undirected_graph(G)
-    return _predict(G, ebunch, algorithms.preferential_attachment)
+    return _predict(G, ebunch, algorithms.preferential_attachment.by_row)
 
 
 def _predict_within(G, ebunch, community, score_within):
@@ -154,7 +154,7 @@ def _predict_within(G, ebunch, community, score_within):
 @not_implemented_for("multigraph")
 def cn_soundarajan_hopcroft(G, ebunch=None, community="community"):
     G = to_undirected_graph(G, node_attrs=[community])
-    return _predict_within(G, ebunch, community, algorithms.cn_soundarajan_hopcroft)
+    return _predict_within(G, ebunch, community, algorithms.cn_soundarajan_hopcroft.by_row)
 
 
 @should_run(few_given("ebunch", 10))
@@ -162,7 +162,7 @@ def cn_soundarajan_hopcroft(G, ebunch=None, community="community"):
 @not_implemented_for("multigraph")
 def ra_index_soundarajan_hopcroft(G, ebunch=None, community="community"):
     G = to_undirected_graph(G, node_attrs=[community])
-    return _predict_within(G, ebunch, community, algorithms.ra_index_soundarajan_hopcroft)
+    return _predict_within(G, ebunch, community, algorithms.ra_index_soundarajan_hopcroft.by_row)
 
 
 @should_run(few_given("ebunch", 10))
@@ -172,5 +172,5 @@ def within_inter_cluster(G, ebunch=None, delta=0.001, community="community"):
     if delta <= 0:
         raise NetworkXAlgorithmError("Delta must be greater than zero")
     G = to_undirected_graph(G, node_attrs=[community])
-    score = partial(algorithms.within_inter_cluster, delta=delta)
+    score = partial(algorithms.within_inter_cluster.by_row, delta=delta)
     return _predict_within(G, ebunch, community, score)

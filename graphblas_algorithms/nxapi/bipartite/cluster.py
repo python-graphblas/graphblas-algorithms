@@ -39,14 +39,14 @@ def butterflies(G, nodes=None):
 
 
 def _latapy_clustering(G, nodes, mode):
-    ids = G.list_to_ids(nodes)
+    """The coefficients, and the row numbers of `nodes`, which is a list or None."""
     try:
-        result = algorithms.bipartite.latapy_clustering(G, ids, mode=mode)
+        result = algorithms.bipartite.latapy_clustering(G, nodes, mode=mode)
     except NotBipartite as e:
         raise NetworkXError(*e.args) from e
     except ValueError as e:
         raise NetworkXError("Mode for bipartite clustering must be: dot, min or max") from e
-    return result, ids
+    return result, G.list_to_ids(nodes)
 
 
 def latapy_clustering(G, nodes=None, mode="dot"):
@@ -63,6 +63,7 @@ clustering = latapy_clustering
 
 def average_clustering(G, nodes=None, mode="dot"):
     G = to_graph(G)
+    nodes = None if nodes is None else list(nodes)
     result, ids = _latapy_clustering(G, nodes, mode)
     values = result.to_dense(0)
     if nodes is not None:
