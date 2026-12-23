@@ -54,19 +54,19 @@ def test_rewire_leaves_out_weights_and_self_loops():
 
 
 @pytest.mark.parametrize(
-    ("G", "number"),
+    ("G", "number", "rounds"),
     [
-        (nx.Graph([(0, 1), (2, 3)]), 3),
-        (nx.path_graph(5), 7),
-        (nx.complement(nx.path_graph(5)), 7),
-        (nx.cycle_graph(5), 12),
-        (nx.disjoint_union(nx.cycle_graph(4), nx.empty_graph(1)), 3),
+        (nx.Graph([(0, 1), (2, 3)]), 3, 40),
+        (nx.path_graph(5), 7, 40),
+        (nx.complement(nx.path_graph(5)), 7, 40),
+        (nx.cycle_graph(5), 12, 40),
+        (nx.disjoint_union(nx.cycle_graph(4), nx.empty_graph(1)), 3, 100),
     ],
 )
-def test_rewire_makes_each_graph_equally_often(G, number):
+def test_rewire_makes_each_graph_equally_often(G, number, rounds):
     """`number` graphs have the degrees of `G`. Chance alone rarely takes chi2 above this bound."""
     H = ga.Graph.from_networkx(G, weight=None)
-    seen = Counter(edges_of(ga.rewire(H, seed=seed)) for seed in range(50 * number))
+    seen = Counter(edges_of(ga.rewire(H, rounds, seed=seed)) for seed in range(50 * number))
     assert len(seen) == number
     chi2 = sum((count - 50) ** 2 / 50 for count in seen.values())
     assert chi2 < number - 1 + 4 * (2 * (number - 1)) ** 0.5
