@@ -1,12 +1,13 @@
 ---
-title: "Make a graph: ga.Graph and ga.DiGraph"
-description: How to make a ga.Graph or ga.DiGraph from edges, names, a matrix or NetworkX, what you can read from it, and how to turn results into names.
+title: "ga.Graph and ga.DiGraph"
+description: Every argument of the ways to make a ga.Graph or ga.DiGraph, what you can read from it, and how to turn results into names.
 ---
 
 # Graphs
 
 `ga.Graph` is an undirected graph and `ga.DiGraph` a directed one. Both hold an adjacency
-`Matrix` and the names of the nodes.
+`Matrix` and the names of the nodes. [Make a graph](../make-a-graph.md) helps to choose a way to make one, and says
+what to look for in real data.
 
 ```pycon
 >>> import graphblas as gb
@@ -32,11 +33,11 @@ Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 
 `ga.Graph.from_edges(source, target, values=None, *, nodes=None, dup_op=None)`, and the same for
 `ga.DiGraph`, where `source` and `target` are names, or ids that are not row numbers. A label that is in both is one
-node; see [Two kinds of things in one table](../two-kinds.md) if that is not what you mean.
+node.
 
 - `nodes` lists every node, in the order of the rows. Without it, the nodes are those that have an edge,
   in the order they first appear.
-- `values` and `dup_op` are as for `from_coo`.
+- `values` and `dup_op` are as for `from_coo`. In all these ways, `weight="miles"` gives the values a name.
 
 ```pycon
 >>> U = ga.Graph.from_edges(["ann", "bob"], ["bob", "cat"], nodes=["ann", "bob", "cat", "dan"])
@@ -69,7 +70,7 @@ edge from `i` to `j`.
 
 `ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=..., assume_symmetric=False)` wraps a square
 `Matrix`. `A[i, j]` is the edge from `i` to `j`, whatever its value: a stored 0 is an edge too, and so is
-NaN. [From a table of correlations to a network](../correlations.md) shows how to leave some out.
+NaN.
 
 - For `ga.Graph` the matrix must be symmetric, or it is an error. The weights of the two directions may
   differ by rounding. The check takes about as long as transposing the matrix; `assume_symmetric=True`
@@ -174,6 +175,9 @@ Vectors are indexed by row number. These translate:
 >>> G.list_to_vector(["a", "c"]).to_dict()
 {0: True, 2: True}
 ```
+
+`vector_to_dict` leaves out the nodes without a value, unless you give a `fill_value`. With `nodes=`, it has only the
+nodes you name, in that order: `G.vector_to_dict(v, nodes=["c", "a"], fill_value=0)`.
 
 Some results hold row numbers as values, such as the node that stands for each component. With
 `values_are_keys=True`, `vector_to_dict` translates those as well:

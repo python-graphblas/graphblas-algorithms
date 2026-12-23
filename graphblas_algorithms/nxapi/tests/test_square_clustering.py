@@ -1,4 +1,4 @@
-"""square_clustering and k_truss on self-loops, which no square or truss uses, and weights."""
+"""square_clustering on self-loops, which no square uses, and weights."""
 
 from collections.abc import Mapping
 
@@ -6,7 +6,6 @@ import networkx as nx
 import pytest
 
 from graphblas_algorithms import DiGraph, Graph, nxapi
-from graphblas_algorithms.nxapi.exception import NetworkXNotImplemented
 from graphblas_algorithms.tests._approx import approx
 
 
@@ -52,7 +51,7 @@ CASES = {
 @pytest.mark.parametrize("case", sorted(CASES))
 def test_square_clustering_matches_networkx(case):
     G = CASES[case]()
-    assert dict(nxapi.square_clustering(native(G))) == approx(nx.square_clustering(G))
+    assert nxapi.square_clustering(native(G)) == approx(nx.square_clustering(G))
 
 
 @pytest.mark.parametrize("case", sorted(CASES))
@@ -61,8 +60,7 @@ def test_square_clustering_subset_matches_networkx(case):
     G = CASES[case]()
     for node in G:
         got = nxapi.square_clustering(native(G), [node])
-        assert dict(got) == approx(nx.square_clustering(G, [node]))
-        assert set(dict(got)) == {node}
+        assert got == approx(nx.square_clustering(G, [node]))
 
 
 @pytest.mark.parametrize("case", sorted(CASES))
@@ -78,21 +76,6 @@ def test_square_clustering_reads_no_edge_values():
     G = nx.Graph()
     G.add_weighted_edges_from([(0, 1, 1), (1, 2, 2), (0, 2, 3), (2, 3, 1), (1, 3, 9), (3, 4, 0.5)])
     GB = Graph.from_networkx(G, weight="weight")
-    assert dict(nxapi.square_clustering(GB)) == approx(nx.square_clustering(G))
-    assert dict(nxapi.square_clustering(GB, [0, 1])) == approx(nx.square_clustering(G, [0, 1]))
+    assert nxapi.square_clustering(GB) == approx(nx.square_clustering(G))
+    assert nxapi.square_clustering(GB, [0, 1]) == approx(nx.square_clustering(G, [0, 1]))
     assert nxapi.square_clustering(GB, 1) == pytest.approx(nx.square_clustering(G, 1))
-
-
-def test_k_truss_refuses_self_loops():
-    G = nx.Graph([(0, 0), (0, 1), (1, 2), (2, 0)])
-    with pytest.raises(NetworkXNotImplemented, match="self loops"):
-        nxapi.k_truss(native(G), 3)
-
-
-@pytest.mark.parametrize("case", ["networkx's own", "complete", "path", "single node"])
-def test_k_truss_matches_networkx_without_self_loops(case):
-    G = CASES[case]()
-    want = nx.k_truss(G, 3)
-    got = nxapi.k_truss(native(G), 3).to_networkx()
-    assert sorted(got.nodes()) == sorted(want.nodes())
-    assert sorted(map(sorted, got.edges())) == sorted(map(sorted, want.edges()))

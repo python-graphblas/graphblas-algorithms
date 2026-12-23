@@ -83,6 +83,13 @@ def test_unknown_property():
             G.get_property(name)
 
 
+def test_names_of_properties_in_a_list():
+    G = Graph(Matrix.from_dense(dense(False, True), missing_value=0))
+    degrees, loops = G.get_properties(["degrees+", "has_self_edges"])
+    assert degrees is G.get_property("degrees+")
+    assert loops is True
+
+
 def test_reciprocity_after_degree_centrality():
     """An answer does not depend on what was asked of the graph before."""
     nxG = nx.DiGraph([(0, 1), (1, 0), (1, 2), (2, 2)])

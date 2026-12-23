@@ -65,6 +65,7 @@ def test_it_does_not_take_as_many_rounds_as_nodes(monkeypatch):
 def test_a_negative_self_loop_is_named(func):
     for cls in (ga.Graph, ga.DiGraph):
         G = cls.from_edges("abb", "bba", [1, -1, 1], dup_op=None if cls is ga.DiGraph else "first")
+        assert ga.negative_edge_cycle(G)
         with pytest.raises(Unbounded, match="'b' has a negative edge to itself"):
             func(G)
 
@@ -74,3 +75,19 @@ def test_a_negative_cycle_of_a_directed_graph(func):
     G = ga.DiGraph.from_edges("abca", "bcaz", [1, 2, -4, 1])
     with pytest.raises(Unbounded, match=r"Each time round it, the way to '[abcz]' is shorter"):
         func(G)
+
+
+@pytest.mark.parametrize("name", [name for name in FROM_A if name != "distance_to"])
+def test_a_negative_cycle_that_is_not_through_the_source(name):
+    G = ga.DiGraph.from_edges("abca", "bcbz", [1, 2, -4, 1])
+    with pytest.raises(Unbounded, match=r"Each time round it, the way to '[bc]' is shorter"):
+        FROM_A[name](G)
+
+
+def test_negative_edges_without_a_cycle():
+    """On this path the last length gets shorter for as many rounds as there are edges."""
+    G = ga.DiGraph.from_edges("abcd", "bcde", [-1, -1, -1, -1])
+    assert not ga.negative_edge_cycle(G)
+    assert ga.distances(G).to_dense(0)[0].tolist() == [0, -1, -2, -3, -4]
+    G = ga.DiGraph.from_edges("abcde", "bcdea", [-1, -1, -1, -1, 3])
+    assert ga.negative_edge_cycle(G)

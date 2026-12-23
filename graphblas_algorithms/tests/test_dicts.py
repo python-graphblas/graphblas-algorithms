@@ -29,11 +29,21 @@ def test_a_vector_as_a_dict():
     G, v = graph(), vector()
     assert G.vector_to_dict(v) == {"a": 10, "c": 30}
     assert G.vector_to_dict(v, fill_value=0.5) == {"a": 10, "b": 0.5, "c": 30}
-    mask = G.list_to_mask(["a", "b"])
-    assert G.vector_to_dict(v, mask=mask, fill_value=0) == {"a": 10, "b": 0, "c": 30}
-    assert v.isequal(vector())
     rows = Vector.from_coo([0, 1], [1, 2], size=3)
     assert G.vector_to_dict(rows, values_are_keys=True) == {"a": "b", "b": "c"}
+
+
+def test_a_vector_as_a_dict_of_some_nodes():
+    G, v = graph(), vector()
+    result = G.vector_to_dict(v, nodes=["c", "b", "c", "a"], fill_value=0)
+    assert list(result.items()) == [("c", 30), ("b", 0), ("a", 10)]
+    assert G.vector_to_dict(v, nodes=["b", "c"]) == {"c": 30}
+    assert G.vector_to_dict(v, nodes=G.list_to_vector(["c"])) == {"c": 30}
+    assert G.vector_to_dict(v, nodes=[], fill_value=0) == {}
+    rows = Vector.from_coo([0, 1], [1, 2], size=3)
+    assert G.vector_to_dict(rows, nodes=["b"], values_are_keys=True) == {"b": "c"}
+    with pytest.raises(KeyError):
+        G.vector_to_dict(v, nodes=["a", "z"])
 
 
 def test_a_matrix_as_dicts():

@@ -1,7 +1,7 @@
 import numpy as np
 
 from ._helpers import as_graph, undirected_degrees
-from .components._labels import count_roots, weak_component_labels
+from .components._labels import count_roots, weak_labels
 from .exceptions import NoPath, PointlessConcept
 
 __all__ = [
@@ -22,13 +22,10 @@ def _imbalance(G):
 
 
 def _is_connected(G):
-    """Whether `G` is connected, along edges in either direction.
-
-    When every node's in-degree is its out-degree, this makes `G` strongly connected too.
-    """
+    """`is_weakly_connected`, but by the components, which takes half the time on a deep graph."""
     if len(G) == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
-    return count_roots(weak_component_labels(G._A, directed=G.is_directed())) == 1
+    return count_roots(weak_labels(G)) == 1
 
 
 def _path_ends(G, source):
@@ -56,8 +53,12 @@ def _path_ends(G, source):
 
 
 def is_eulerian(G):
-    """Whether a closed walk can take every edge once."""
+    """Whether a closed walk can take every edge once, and comes to every node.
+
+    Raises PointlessConcept if the graph has no nodes.
+    """
     G = as_graph(G)
+    # If as many edges lead into each node as out of it, a weakly connected graph is strongly so
     return not _imbalance(G).any() and _is_connected(G)
 
 

@@ -593,7 +593,7 @@ _additional_docs = {
     "topological_sort": "Among several valid orders, the one returned may differ from NetworkX's.",
     "transitive_closure": "Edge data, if any, must be one numeric attribute, present on every edge.\n\nIf the graph has edge data, added edges get the attribute, set to 1.",
     "transitive_closure_dag": "Edge data, if any, must be one numeric attribute, present on every edge.\n\nIf the graph has edge data, added edges get the attribute, set to 1.",
-    "tree_all_pairs_lowest_common_ancestor": "The order of the pairs, and of the two nodes in each, may differ from NetworkX's.",
+    "tree_all_pairs_lowest_common_ancestor": "The order of the pairs, and of the two nodes in each, may differ from NetworkX's.\n\nRaises ``NetworkXError`` if what ``root`` leads to is not a tree, which NetworkX does not check.",
     "triadic_census": "Self-loops are ignored. With ``nodelist``, they change some of NetworkX's counts.",
     "union": "Edge data, if any, must be one numeric attribute, present on every edge.\n\nIf any graph has edge data, edges without the attribute get it, set to 1.",
     "union_all": "Edge data, if any, must be one numeric attribute, present on every edge.\n\nIf any graph has edge data, edges without the attribute get it, set to 1.",

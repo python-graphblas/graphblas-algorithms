@@ -3,7 +3,7 @@ from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import Graph
 
-from .._utils import can_run, should_run
+from .._utils import can_run, changes_no_copy, data_at_hand, should_run
 from ..exception import NetworkXError
 
 __all__ = [
@@ -18,15 +18,7 @@ __all__ = [
 ]
 
 
-def _native_only(bound):
-    return None if isinstance(bound["G"], Graph) else "only a converted copy would be changed"
-
-
-def _at_hand(bound):
-    return "NetworkX reads the data where it is"
-
-
-@should_run(_at_hand)
+@should_run(data_at_hand)
 def get_edge_attributes(G, name, default=None):
     G = to_graph(G, weight=PRESERVE)
     if name is not None and name == G._weight:  # None: an unweighted graph
@@ -34,7 +26,7 @@ def get_edge_attributes(G, name, default=None):
     return {} if default is None else dict.fromkeys(G.edges(), default)
 
 
-@should_run(_at_hand)
+@should_run(data_at_hand)
 def get_node_attributes(G, name, default=None):
     column = G._node_attrs.get(name, {})
     if default is None:
@@ -42,7 +34,7 @@ def get_node_attributes(G, name, default=None):
     return {node: column.get(node, default) for node in G}
 
 
-@can_run(_native_only)
+@can_run(changes_no_copy)
 def set_node_attributes(G, values, name=None):
     if name is None:  # {node: {attribute: value}}
         for node, data in values.items():
@@ -57,7 +49,7 @@ def set_node_attributes(G, values, name=None):
     G._node_attrs.setdefault(name, {}).update(column)
 
 
-@can_run(_native_only)
+@can_run(changes_no_copy)
 def remove_node_attributes(G, *attr_names, nbunch=None):
     for name in attr_names:
         if nbunch is None:
@@ -73,12 +65,12 @@ def _check_edge(G, edge):
         raise NetworkXError(f"Edge {edge!r} does not exist.")
 
 
-@should_run(_at_hand)
+@should_run(data_at_hand)
 def is_empty(G):
     return not to_graph(G)._A.nvals
 
 
-@should_run(_at_hand)
+@should_run(data_at_hand)
 def is_weighted(G, edge=None, weight="weight"):
     if not isinstance(G, Graph):
         import networkx as nx
@@ -91,7 +83,7 @@ def is_weighted(G, edge=None, weight="weight"):
     return weight is not None and weight == G._weight
 
 
-@should_run(_at_hand)
+@should_run(data_at_hand)
 def is_negatively_weighted(G, edge=None, weight="weight"):
     G = to_graph(G, weight=weight)
     if edge is not None:

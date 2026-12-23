@@ -54,7 +54,7 @@ def test_few_nodes_and_pieces(func, scale, G):
     results = []
     for H, backend in [(G, "networkx"), (G, "graphblas"), (Graph.from_networkx(G), "graphblas")]:
         try:
-            results.append(dict(func(H, backend=backend, **scale)))
+            results.append(func(H, backend=backend, **scale))
         except (ZeroDivisionError, nx.NetworkXException) as exc:
             results.append(type(exc))
     assert results[0] == results[1] == results[2]

@@ -3,7 +3,6 @@ import numpy as np
 from graphblas_algorithms.linalg.graphmatrix import adjacency_matrix
 
 from .._helpers import as_graph
-from ..components.connected import is_connected
 from ..components.weakly_connected import is_weakly_connected
 from ..exceptions import PointlessConcept
 
@@ -26,7 +25,7 @@ def number_of_spanning_trees(G, *, root=None, weighted=False):
         raise PointlessConcept("Graph G must contain at least one node.")
     if G.is_directed() and root is None:
         raise ValueError("`root` must be provided when G is directed")
-    if not (is_weakly_connected(G) if G.is_directed() else is_connected(G)):
+    if not is_weakly_connected(G):
         return 0
     A = adjacency_matrix(G, weighted=weighted, dtype=float).to_dense(0)
     if weighted and not np.isfinite(A).all():  # the determinant could be anything, even 0

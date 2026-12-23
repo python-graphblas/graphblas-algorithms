@@ -92,16 +92,19 @@ If your graph has weights, look up which way a function reads them.
 ## In a large graph
 
 Closeness, harmonic and betweenness centrality search from every node, and take about a hundred times as long for a
-graph ten times as large. Estimate them:
+graph ten times as large. Ask for less, or for an estimate:
 
 - `ga.approximate_harmonic_centrality(G).centrality` says who is close to all, from 256 searches. The order is about
   right where most nodes are a few steps apart, as among people, and less so on a road map.
+- `ga.closeness_centrality(G, nodes=some)` and `ga.harmonic_centrality(G, nodes=some)` are exact, for the nodes that you
+  ask for.
 - `ga.betweenness_centrality(G, sources=some)`, with a random sample such as `some = random.sample(list(G), 100)`, is
-  right on average if you multiply it by `len(G) / 100`. With `targets` too it is no estimate, but the exact answer to
+  right on average if you multiply it by `len(G) / 100`, but rough for a single node. The same goes for
+  `ga.edge_betweenness_centrality`. With `targets` too it is no estimate, but the exact answer to
   who is on the way from these nodes to those. That takes a search for each source, or for each target if those are
   fewer and the edges have no weights.
 
-The others are quick; [Performance](performance.md#what-a-call-costs) has times. But `ga.eigenvector_centrality` and
+The others are quick; [How long does it take?](how-long.md) has times. But `ga.eigenvector_centrality` and
 `ga.hits` may find no answer where paths are long, as on a road map.
 
 Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)

@@ -69,9 +69,12 @@ def test_labels_of_other_sizes_are_unequal_without_a_look_at_each(monkeypatch):
         assert ids != other
         assert other != ids
     assert ids != [0, 1, 2]
+    assert ids.keys() != [0, 1, 2]
 
 
-@pytest.mark.parametrize("nodes", [[2, 0], [0, 0], [], [1.0, True], [np.int64(2)], [3, 1], [-1]])
+@pytest.mark.parametrize(
+    "nodes", [[2, 0], [0, 0], [], [1.0, True], [np.int64(2)], [3, 1], [-1], [2**70]]
+)
 @pytest.mark.parametrize("kind", [list, np.array])
 def test_nodes_are_found_in_a_graph_without_labels_as_with_them(nodes, kind):
     nodes = kind(nodes)
@@ -131,6 +134,13 @@ def test_values_of_nodes_need_an_order():
             G.list_to_vector(unordered(nodes), values=values)
     with pytest.raises(TypeError, match="nodes and values are read as pairs, in order"):
         G.list_to_vector(nodes, values=set(values))
+
+
+def test_none_in_place_of_nodes_stays_none():
+    G = Graph(Matrix(float, 3, 3))
+    for name in ["dict_to_vector", "list_to_ids", "list_to_keys", "list_to_mask", "list_to_vector"]:
+        assert getattr(G, name)(None) is None
+    assert G.set_to_vector(None) is None
 
 
 def test_a_vector_is_a_set_of_nodes_by_row():
@@ -556,6 +566,16 @@ def test_values_that_are_no_numbers_are_refused(cls):
 
 
 @each_class
+@pytest.mark.parametrize(("dtype", "stored"), [("<f2", "FP32"), (">f2", "FP32"), (">f8", "FP64")])
+@pytest.mark.parametrize("dup_op", [None, binary.plus])
+def test_values_of_a_type_that_graphblas_lacks(cls, dtype, stored, dup_op):
+    expected = cls.from_coo([0, 1], [1, 2], [2.5, 2.5]).matrix.dup(stored)
+    for values in [np.array(2.5, dtype), np.array([2.5, 2.5], dtype)]:
+        G = cls.from_coo([0, 1], [1, 2], values, dup_op=dup_op)
+        assert G.matrix.isequal(expected, check_dtype=True)
+
+
+@each_class
 def test_a_graph_says_that_it_cannot_be_changed(cls):
     G = cls.from_edges("ab", "bc")
     for name in ["add_node", "add_edges_from", "remove_node", "clear", "update"]:
@@ -578,6 +598,7 @@ def test_what_is_no_matrix_gets_the_way_in_for_it(cls):
     for data, hint in [
         (nx.path_graph(2), rf"use `ga.{cls.__name__}.from_networkx`"),
         (pd.DataFrame({"a": ["x"], "b": ["y"]}), r"use `ga.\w+.from_edges` for the columns"),
+        (pd.Series(["x"]), r"use `ga.\w+.from_edges` for the columns of a Series$"),
         (to_scipy_sparse(A), "use `graphblas.io.from_scipy_sparse`"),
         (np.eye(2), r"use `ga.\w+.from_dense` for an array"),
         (A.T, r"use `.new\(\)` to make one of a TransposedMatrix"),
@@ -586,6 +607,8 @@ def test_what_is_no_matrix_gets_the_way_in_for_it(cls):
     ]:
         with pytest.raises(TypeError, match="wraps a graphblas.Matrix; .*" + hint):
             cls(data)
+    with pytest.raises(ValueError, match="must be square; got 2 x 3"):
+        cls(Matrix(float, 2, 3))
 
 
 @each_class
@@ -633,6 +656,16 @@ def test_from_networkx_keeps_weights_and_node_attributes(cls):
     assert cls.from_networkx(N)["b"]["c"] == {"weight": 2}
     assert cls.from_networkx(N, weight="cost")["a"]["b"] == {"cost": 1}
     assert cls.from_networkx(N, weight=None)["a"]["b"] == {}
+
+
+@each_class
+def test_from_networkx_takes_float16_as_float32(cls):
+    N = nx.DiGraph([(0, 1, {"weight": np.float16(2.5)}), (1, 0, {"weight": np.float16(2.5)})])
+    N = N if cls is DiGraph else N.to_undirected()
+    G = cls.from_networkx(N)
+    assert G.matrix.isequal(cls.from_coo([0, 1], [1, 0], 2.5).matrix.dup("FP32"), check_dtype=True)
+    with pytest.raises(TypeError, match="no type for float16 numbers"):
+        cls.from_networkx(N, dtype=np.float16)
 
 
 @each_class

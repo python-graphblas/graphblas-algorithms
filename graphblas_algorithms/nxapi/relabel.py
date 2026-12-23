@@ -4,21 +4,14 @@ from graphblas import binary
 from graphblas_algorithms.classes._labels import IdLabels
 from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.classes.graph import Graph
 
-from ._utils import can_run
+from ._utils import can_run, changes_no_copy
 from .exception import NetworkXError
 
 __all__ = ["convert_node_labels_to_integers", "relabel_nodes"]
 
 
-def _makes_a_copy(bound):
-    if bound["copy"] or isinstance(bound["G"], Graph):
-        return None
-    return "only a converted copy would be changed"
-
-
-@can_run(_makes_a_copy)
+@can_run(changes_no_copy)
 def relabel_nodes(G, mapping, copy=True):
     if not copy:
         # As for a frozen graph. NetworkX would replace the text of a NotImplementedError.

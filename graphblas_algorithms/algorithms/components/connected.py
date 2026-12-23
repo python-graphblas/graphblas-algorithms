@@ -2,8 +2,8 @@ from graphblas import unary
 
 from .._bfs import walk
 from .._helpers import as_undirected_graph
-from ..exceptions import PointlessConcept
 from . import _labels
+from .weakly_connected import is_weakly_connected
 
 __all__ = [
     "connected_components",
@@ -18,10 +18,7 @@ def is_connected(G):
 
     Raises PointlessConcept if the graph has no nodes.
     """
-    G = as_undirected_graph(G)
-    if len(G) == 0:
-        raise PointlessConcept("Connectivity is undefined for the null graph.")
-    return walk(G, [0])[0].nvals == len(G)
+    return is_weakly_connected(as_undirected_graph(G))
 
 
 def node_connected_component(G, node):
@@ -51,7 +48,7 @@ def connected_components(G):
     Graph with 3 nodes and 2 edges
     """
     G = as_undirected_graph(G)
-    yield from _labels.node_sets(G, _labels.weak_component_labels(G._A))
+    yield from _labels.node_sets(G, _labels.weak_labels(G))
 
 
 def number_connected_components(G):
@@ -60,4 +57,4 @@ def number_connected_components(G):
     A node without edges is one by itself.
     """
     G = as_undirected_graph(G)
-    return _labels.count_roots(_labels.weak_component_labels(G._A))
+    return _labels.count_roots(_labels.weak_labels(G))
