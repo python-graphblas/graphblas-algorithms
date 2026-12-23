@@ -205,18 +205,16 @@ def k_truss(G, k):
     nodes = np.arange(len(G))
     if k > 2:
         least = math.ceil(min(k, len(G) + 2)) - 2
-        while True:
-            # An edge in `least` triangles joins nodes with more neighbors than that. Leave out the
-            # others only if they have an eighth of the edges: else it takes longer than it saves.
-            degrees = S.reduce_rowwise(agg.count).new().to_dense(0)
-            enough = np.flatnonzero(degrees > least)
-            if degrees[enough].sum() >= S.nvals * 7 / 8:
-                break
+        degrees = G.get_property("degrees-").to_dense(0)
+        # An edge in `least` triangles joins nodes with more neighbors than that. Leave out the
+        # others only if they have an eighth of the edges: else it takes longer than it saves.
+        while degrees[enough := np.flatnonzero(degrees > least)].sum() < S.nvals * 7 / 8:
             nodes = nodes[enough]
             S = S[enough, enough].new()
+            degrees = S.reduce_rowwise(agg.count).new().to_dense(0)
         triangles = _edges_in_triangles(S)
         while 0 < (left := new_sparse(select.valuege(triangles, least))).nvals < triangles.nvals:
-            if left.nvals < triangles.nvals / 2:
+            if left.nvals < triangles.nvals * 3 / 4:  # Quicker to count again
                 triangles = _edges_in_triangles(left)
             else:
                 weak = select.valuelt(triangles, least).new()

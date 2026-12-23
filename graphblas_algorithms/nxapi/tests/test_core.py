@@ -56,6 +56,9 @@ SHAPES = {
     "nested cores": lambda: nx.Graph(
         [(0, 1), (1, 2), (2, 0), (2, 3), (3, 4), (4, 5), (5, 3), (3, 6), (4, 6), (5, 6)]
     ),
+    "clique after a ring with leaves": lambda: nx.disjoint_union(
+        nx.Graph([(0, 1), (1, 2), (2, 0), *((i % 3, i) for i in range(3, 9))]), nx.complete_graph(5)
+    ),
     "mixed keys": _shape([("a", 1), (1, (2, "b")), ((2, "b"), "a"), ("a", 3.5)], "c"),
     "shuffled keys": lambda: nx.relabel_nodes(
         nx.barbell_graph(5, 3), {i: 100 - 7 * i for i in range(13)}
@@ -80,7 +83,7 @@ CALLS = {
     "k_shell": [{}, {"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 2.0}, {"k": 1.5}, {"k": -1}],
     "k_crust": [{}, {"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 1.5}, {"k": -1}],
     "k_corona": [{"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 1.5}, {"k": -1}],
-    "k_truss": [{"k": 0}, {"k": 2}, {"k": 2.5}, {"k": 3}, {"k": 3.5}, {"k": 4}, {"k": 9}],
+    "k_truss": [{"k": 0}, {"k": 2}, {"k": 2.5}, {"k": 3}, {"k": 3.5}, {"k": 4}, {"k": np.inf}],
 }
 _CASES = [(name, kwargs) for name, calls in CALLS.items() for kwargs in calls]
 
