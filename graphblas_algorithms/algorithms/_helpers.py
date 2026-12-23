@@ -164,7 +164,7 @@ def check_argument(G, x, name, kind=Vector):
 
 
 def check_size(G, x, name, axis="ncols"):
-    """Raises ValueError unless the Vector `x`, or this axis of the Matrix `x`, fits the nodes."""
+    """Raises ValueError unless `x`, along `axis` if it is a Matrix, has a place for each node."""
     what = "size" if output_type(x) is Vector else axis
     if (n := getattr(x, what)) != len(G):
         raise ValueError(f"`{name}` has {what} {n}, but the graph has {len(G)} nodes")
