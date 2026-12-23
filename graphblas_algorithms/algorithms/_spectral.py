@@ -10,6 +10,8 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, unary
 from graphblas.semiring import plus_times
 
+from ._helpers import new_sparse
+
 # Vectors to work on beyond those asked for, which make the others converge faster.
 _EXTRA = 4
 # What rounding may leave of an error of 0.
@@ -77,10 +79,9 @@ def smoothest(S, zero, k, tol, max_iter, rng):
         else:
             # Take out the vectors found, and see whether anything below `least` is left. If not,
             # `I - S` differs by at most `error` from a matrix that has just the values found and
-            # others above `least`, and no eigenvalue differs by more than that (Weyl). Of the
-            # values found at most `k` are below `least`, so no others are below 0.9 times the
-            # last. Taking out more than `k` leaves a wider gap from `least` to `top`, so fewer
-            # steps.
+            # others above `least`, and no eigenvalue differs by more than that (Weyl). So the
+            # eigenvalues below 0.9 times the last are, in order, those found below `least`.
+            # Taking out more than `k` leaves a wider gap from `least` to `top`, so fewer steps.
             num = min(int((error <= small).sum()), len(values) - 1)
             least = 0.9 * values[k - 1] + error[num - 1]
             top = min(max(0.99 * values[num], 1.05 * least), 1.9)
@@ -123,7 +124,7 @@ def _chebyshev(S, X, top, degree, found):
 
     From `top` to 2 it is within 1, and below `top` no polynomial that is grows faster.
     """
-    M = binary.times(4 / (2 - top), S).new()
+    M = new_sparse(binary.times(4 / (2 - top), S))
     M(binary.plus) << Vector.from_scalar(2 * top / (2 - top), S.nrows, float).diag()
     # Rounding brings `found` back, which grows faster than all else. Take it out in time.
     often = max(int(3 / _growth(top, 0)), 1)

@@ -165,14 +165,41 @@ def test_says_when_it_did_not_get_there():
     assert vectors.shape == (n, 2)
 
 
+def test_many_equal_values_take_fewer_products_with_a_larger_k():
+    G = _star_of_paths(20, 100)  # with 19 of them
+    with pytest.raises(ConvergenceFailure, match="a larger k takes fewer"):
+        ga.spectral_embedding(G, 1, max_iter=2000, seed=0)
+    values, _ = ga.spectral_embedding(G, 19, max_iter=2000, seed=0)
+    assert values.to_dense() == pytest.approx(np.full(19, values[0].value))
+
+
+@pytest.mark.parametrize("small", [1e-6, 1e-10, 1e-12])
+def test_parts_that_are_all_but_separate(iterate, small):
+    """The value is right to about 1e-14, however small it is."""
+    u, v = np.triu_indices(40, 1)
+    G = _graph(np.r_[u, u + 40, 0], np.r_[v, v + 40, 40], np.r_[np.ones(2 * len(u)), small])
+    values, vectors = ga.spectral_embedding(G, 1, weighted=True, seed=0)
+    assert values[0].value == pytest.approx(2 * small / (39 * 40), abs=2e-14)
+    x = vectors.to_dense()[:, 0]
+    assert x * np.sign(x[0]) == pytest.approx(np.repeat([1, -1], 40), abs=1e-3)
+
+
 def test_not_connected():
     edges = [0, 1, 2], [1, 2, 3]
     G = _graph(*edges, [1, 0, 1])
     assert ga.spectral_embedding(G, 1)[0].size == 1
-    with pytest.raises(NoPath, match="not connected"):
+    with pytest.raises(NoPath, match="weight 0 counts as none"):
         ga.spectral_embedding(G, 1, weighted=True)
     with pytest.raises(NoPath, match="not connected"):
         ga.spectral_embedding(ga.Graph(Matrix(bool, 3, 3)), 1)
+
+
+def test_a_weight_too_small_beside_the_others():
+    """It is 0 as a share of the greatest."""
+    with pytest.raises(NoPath, match="weight 0 counts as none"):
+        ga.spectral_embedding(
+            _graph([0, 1, 2], [1, 2, 3], [1e300, 1e-300, 1e300]), 1, weighted=True
+        )
 
 
 @pytest.mark.parametrize(
