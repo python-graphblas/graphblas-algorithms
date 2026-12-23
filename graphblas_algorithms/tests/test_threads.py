@@ -151,7 +151,6 @@ def test_operators_are_made_before_a_call():
 def test_results(capfd):
     G = ga.DiGraph(hypersparse())
     assert_finished(G.vector_to_nodemap(pending_vector()).vector, capfd, "a result")
-    assert_finished(G.vector_to_nodeset(pending_vector()).vector, capfd, "a set")
     assert_finished(G.matrix_to_nodenodemap(jumbled(10**6)).matrix, capfd, "a result of rows")
 
 
@@ -170,3 +169,21 @@ def test_clear_cache_while_a_property_is_computed():
         return 1
 
     assert G._cacheit("x", cleared) == 1
+
+
+def test_from_edges_while_another_thread_imports_pandas():
+    pytest.importorskip("pandas")
+    code = """if True:
+        import sys, threading
+        import graphblas_algorithms as ga
+        assert "pandas" not in sys.modules
+        thread = threading.Thread(target=__import__, args=["pandas"])
+        thread.start()
+        while "pandas" not in sys.modules:
+            pass
+        print(list(ga.Graph.from_edges(["a", "b"], ["b", "c"])))
+        thread.join()
+        """
+    command = [sys.executable, "-c", code]
+    done = subprocess.run(command, capture_output=True, text=True, check=False)  # noqa: S603
+    assert done.stdout == "['a', 'b', 'c']\n", done.stderr

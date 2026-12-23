@@ -1,7 +1,7 @@
 from graphblas import binary, dtypes, monoid, unary
 from graphblas.semiring import plus_times
 
-from ..algorithms._helpers import float_type
+from ..algorithms._helpers import as_graph, float_type
 from .graphmatrix import adjacency_matrix
 
 __all__ = [
@@ -11,12 +11,8 @@ __all__ = [
 
 
 def row_sums(A):
-    """The sum of each row, integers in INT64: a narrower type could overflow, or round if a float.
-
-    INT64 also has room for `D - A`, which is negative where an unsigned type cannot be.
-    """
-    dtype = dtypes.INT64 if A.dtype.np_type.kind in "biu" else float_type(A)
-    return A.reduce_rowwise(monoid.plus[dtype]).new(name="d")
+    """The sum of each row, for a result that is a float: integers could wrap at 2**63."""
+    return A.reduce_rowwise(monoid.plus[float_type(A)]).new(name="d")
 
 
 def _laplacian(d, A, name):
@@ -30,9 +26,25 @@ def laplacian_matrix(G, nodes=None, *, weighted=True):
     `A` is the `adjacency_matrix` for the same arguments, so the sums are of weights, or out-degrees
     if not `weighted`, and edges to nodes that are not among `nodes` do not count. A missing entry
     is 0. The type is INT64 if the weights are integers, and otherwise FP64, or FC64 if complex.
+
+    Raises OverflowError if the absolute values of the integers in a row add up to about 2**63.
     """
+    G = as_graph(G, weighted=weighted)
     A = adjacency_matrix(G, nodes, weighted=weighted)
-    return _laplacian(row_sums(A), A, "laplacian_matrix")
+    if A.dtype.np_type.kind not in "biu":
+        return _laplacian(row_sums(A), A, "laplacian_matrix")
+    ends = [] if G._weight is None else G.get_properties("min_element+ max_element+")
+    heaviest = max((abs(x.get(0)) for x in ends), default=1)
+    if A.ncols * heaviest >= 2**63:  # or else no row can reach it
+        # No entry of a row is greater than this sum, rounded by less than a thousandth of itself.
+        greatest = row_sums(unary.abs[dtypes.FP64](A).new()).reduce(monoid.max).get(0)
+        if greatest >= 0.999 * 2**63:
+            raise OverflowError(
+                f"The absolute values of the integers in one row add up to {greatest:.4g}, but the "
+                "result has 64-bit integers, which end at 2**63. Convert the weights to float."
+            )
+    d = A.reduce_rowwise(monoid.plus[dtypes.INT64]).new(name="d")
+    return _laplacian(d, A, "laplacian_matrix")
 
 
 def normalized_laplacian_matrix(G, nodes=None, *, weighted=True):

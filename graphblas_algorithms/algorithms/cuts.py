@@ -20,8 +20,9 @@ def cut_size(G, S, T=None, *, weighted=False):
     """The weight of the edges between sets S and T (both ways when directed), or their number.
 
     A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
-    set. T is by default every node not in S. Raises OverflowError if a sum of integer weights
-    could reach 2**63.
+    set. Group `k` of a Vector `labels` is `(labels == k).new()`; `labels` itself is every node. T
+    is by default every node not in S. Raises OverflowError if a sum of integer weights could reach
+    2**63.
     """
     G = as_graph(G)
     return _cut_size(G, S, T, checked_sum_type(G, "sum") if weighted else None)
@@ -53,18 +54,12 @@ def _cut_size(G, S, T, dtype):
     return rv
 
 
-def _number_of_edges(G):
-    if G.is_directed():
-        return G._A.nvals
-    # an undirected edge is stored twice and a self-loop once
-    return (G._A.nvals + G.get_property("diag").nvals) // 2
-
-
 def volume(G, S, *, weighted=False):
     """The sum of the degrees (out-degrees when directed) of the nodes in a set.
 
     A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
-    set. Raises OverflowError if a sum of integer weights could reach 2**63.
+    set. Group `k` of a Vector `labels` is `(labels == k).new()`; `labels` itself is every node.
+    Raises OverflowError if a sum of integer weights could reach 2**63.
     """
     G = as_graph(G)
     return _volume(G, _ones(G, S), weighted=weighted)
@@ -109,6 +104,20 @@ def _cut_and_volumes(G, S, T, weighted):
     )
 
 
+_NO_OTHER_SIDE = (
+    "`S` has every node, so there is no other side. If `S` holds the labels of groups, group `k` "
+    "is `(S == k).new()`"
+)
+
+
+def _no_volume(S, T, volume_S):
+    """Why one side of a cut has volume 0."""
+    if T is None and S.nvals == S.size:
+        return _NO_OTHER_SIDE
+    side = "in `S`" if volume_S == 0 else "not in `S`" if T is None else "in `T`"
+    return f"The degrees of the nodes {side} add up to 0"
+
+
 def normalized_cut_size(G, S, T=None, *, weighted=False):
     """The size of a cut relative to both its sides: `cut / volume(S) + cut / volume(T)`.
 
@@ -118,8 +127,12 @@ def normalized_cut_size(G, S, T=None, *, weighted=False):
     ZeroDivisionError if a volume is 0.
     """
     G = as_graph(G)
-    cut, volume_S, volume_T = _cut_and_volumes(G, _ones(G, S), _ones(G, T, "T"), weighted)
-    return cut * (1 / volume_S + 1 / volume_T)
+    S, T = _ones(G, S), _ones(G, T, "T")
+    cut, volume_S, volume_T = _cut_and_volumes(G, S, T, weighted)
+    try:
+        return cut * (1 / volume_S + 1 / volume_T)
+    except ZeroDivisionError:
+        raise ZeroDivisionError(_no_volume(S, T, volume_S)) from None
 
 
 def conductance(G, S, T=None, *, weighted=False):
@@ -134,8 +147,12 @@ def conductance(G, S, T=None, *, weighted=False):
     G = as_graph(G)
     if weighted:
         check_real(G._A, "The edge weights")
-    cut, volume_S, volume_T = _cut_and_volumes(G, _ones(G, S), _ones(G, T, "T"), weighted)
-    return cut / min(volume_S, volume_T)
+    S, T = _ones(G, S), _ones(G, T, "T")
+    cut, volume_S, volume_T = _cut_and_volumes(G, S, T, weighted)
+    try:
+        return cut / min(volume_S, volume_T)
+    except ZeroDivisionError:
+        raise ZeroDivisionError(_no_volume(S, T, volume_S)) from None
 
 
 def edge_expansion(G, S, T=None, *, weighted=False, s_size=None, t_size=None):
@@ -153,6 +170,8 @@ def edge_expansion(G, S, T=None, *, weighted=False, s_size=None, t_size=None):
         s_size = S.nvals
     if t_size is None:
         t_size = S.size - S.nvals if T is None else T.nvals
+        if t_size == 0 < S.size and T is None:
+            raise ZeroDivisionError(_NO_OTHER_SIDE)
     return num_cut_edges / min(s_size, t_size)
 
 
@@ -166,7 +185,7 @@ def mixing_expansion(G, S, T=None, *, weighted=False):
     """
     G = as_graph(G)
     num_cut_edges = _cut_size(G, S, T, float_type(G._A) if weighted else None)
-    return num_cut_edges / (2 * _number_of_edges(G))  # a count even when weighted, as in NetworkX
+    return num_cut_edges / (2 * G.number_of_edges())  # a count even when weighted, as in NetworkX
 
 
 def node_expansion(G, S, *, s_size=None):

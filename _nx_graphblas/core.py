@@ -84,6 +84,7 @@ _ONE_PATH = "Among several shortest paths, the one returned may differ from Netw
 _ONE_LABEL = "Among equally likely labels, the one a node gets may differ from NetworkX's."
 _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may differ from NetworkX's."
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
+_LOOPS = "Unlike in NetworkX, no current goes through a self-loop."
 _UNDIRECTED = "Directed graphs are not supported."
 _ONE_METHOD = (
     "``method`` makes no difference, and ``tol`` is relative to the eigenvalue. If some weights "
@@ -97,7 +98,7 @@ def _join(*notes):
     return "\n\n".join(notes)
 
 
-_CAPACITIES = "Every edge needs a capacity, which must be an integer or inf."
+_CAPACITIES = "Capacities must be integers or inf."
 _MAKES_A_GRAPH = (
     "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge "
     "values must be numbers."
@@ -121,6 +122,9 @@ _ADDITIONAL_DOCS = {
     "all_pairs_dijkstra": _join(_NEGATIVE, _ONE_PATH),
     "all_pairs_dijkstra_path": _join(_NEGATIVE, _ONE_PATH),
     "all_pairs_dijkstra_path_length": _NEGATIVE,
+    "all_pairs_lowest_common_ancestor": (
+        "Among several lowest common ancestors, the one returned may differ from NetworkX's."
+    ),
     "all_pairs_shortest_path": _ONE_PATH,
     "all_simple_edge_paths": _ORDER,
     "all_simple_paths": _ORDER,
@@ -186,6 +190,7 @@ _ADDITIONAL_DOCS = {
     ),
     "edge_bfs": _EDGE_ORDER,
     "edge_boundary": _join(_WITH_DATA, _ORDER),
+    "edge_current_flow_betweenness_centrality": _join(_NO_NEGATIVE, _LOOPS),
     "effective_size": f"If the graph is directed or weighted or has self-loops, {_NODES}",
     "ego_graph": _EDGE_DATA,
     "eulerian_circuit": (
@@ -193,6 +198,8 @@ _ADDITIONAL_DOCS = {
     ),
     "eulerian_path": "Among several Eulerian paths, the one returned may differ from NetworkX's.",
     "fast_label_propagation_communities": _join(_NO_NEGATIVE, _OTHER_SEED),
+    "current_flow_betweenness_centrality": _join(_NO_NEGATIVE, _LOOPS),
+    "current_flow_closeness_centrality": _NO_NEGATIVE,
     "cycle_basis": "The cycles, and their order, may differ from NetworkX's.",
     "fiedler_vector": _join(
         _ONE_METHOD,
@@ -212,8 +219,8 @@ _ADDITIONAL_DOCS = {
     "generic_bfs_edges": (
         "Without ``neighbors``, the tree and the order of its edges may differ from NetworkX's."
     ),
-    "generic_weighted_projected_graph": _join("``weight_function`` is not supported.", _EDGE_DATA),
-    "get_edge_attributes": _EDGE_DATA,
+    "generic_weighted_projected_graph": "``weight_function`` is not supported.",
+    "get_edge_attributes": "The attribute must be a number. Edges without it need a ``default``.",
     "global_reaching_centrality": _UNWEIGHTED,
     "greedy_color": _join(
         '``strategy`` must be ``"largest_first"`` or ``"random_sequential"``, and '
@@ -223,7 +230,6 @@ _ADDITIONAL_DOCS = {
     ),
     "harmonic_function": _join(_NO_WEIGHTED_NX, _NO_NEGATIVE, _ONE_LABEL),
     "incidence_matrix": "With a NetworkX graph, ``edgelist`` is required.",
-    "is_weighted": _EDGE_DATA,
     "isolates": _ORDER,
     "johnson": _ONE_PATH,
     "k_core": _EDGE_DATA,
@@ -241,6 +247,7 @@ _ADDITIONAL_DOCS = {
         "``alpha`` must be between 0 and 1.",
         _ONE_LABEL,
     ),
+    "line_graph": "``create_using`` must be directed if ``G`` is, and undirected if not.",
     "local_bridges": _ORDER,
     "local_reaching_centrality": _UNWEIGHTED,
     "maximal_independent_set": _OTHER_SEED,
@@ -301,6 +308,9 @@ _ADDITIONAL_DOCS = {
     "spectral_ordering": _join(
         _ONE_METHOD, "The nodes of a component may be in the reverse order, or another as good."
     ),
+    "steiner_tree": _join(
+        _EDGE_DATA, "The tree may differ from NetworkX's, and weigh a little less or more."
+    ),
     "strongly_connected_components": _ORDER,
     "symmetric_difference": "Both graphs must be directed, or both undirected.",
     "to_dict_of_lists": _ORDER,
@@ -313,6 +323,9 @@ _ADDITIONAL_DOCS = {
     "topological_sort": "Among several valid orders, the one returned may differ from NetworkX's.",
     "transitive_closure": _join(_EDGE_DATA, _ADDED_EDGES),
     "transitive_closure_dag": _join(_EDGE_DATA, _ADDED_EDGES),
+    "tree_all_pairs_lowest_common_ancestor": (
+        "The order of the pairs, and of the two nodes in each, may differ from NetworkX's."
+    ),
     "triadic_census": (
         "Self-loops are ignored. With ``nodelist``, they change some of NetworkX's counts."
     ),

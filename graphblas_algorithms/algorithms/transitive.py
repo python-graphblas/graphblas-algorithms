@@ -18,13 +18,13 @@ _PAIRS = 2**27
 
 
 def transitive_closure(G, *, reflexive=False):
-    """Which nodes a path leads to from each node, as a boolean Matrix.
+    """The graph with an edge from each node to every node that a path leads to, without weights.
 
-    In a directed graph, entry `[i, j]` is there when a path of one edge or more leads from i to
-    j, and so `[i, i]` is when i is on a cycle. In an undirected graph, `[i, j]` is there when i
-    and j are different nodes that a path joins. With `reflexive`, every `[i, i]` is there too.
+    In a directed graph, an edge goes from i to j when a path of one edge or more does, and so from
+    i to i when i is on a cycle. In an undirected graph, an edge joins i and j when they are
+    different nodes that a path joins. With `reflexive`, every node has an edge to itself too.
 
-    The result can have an entry for every pair of nodes.
+    The result can have an edge for every pair of nodes, so this is for small graphs.
     """
     G = as_graph(G)
     n = len(G)
@@ -34,6 +34,7 @@ def transitive_closure(G, *, reflexive=False):
     else:
         # Nodes of one strongly connected component reach the same nodes.
         C, component = condensation(G)
+        C = C._A
         component = component.to_dense()
         R = _reached(C)
         several = np.flatnonzero(np.bincount(component, minlength=C.nrows) > 1)
@@ -42,14 +43,14 @@ def transitive_closure(G, *, reflexive=False):
     if reflexive:
         R = _with_diagonal(R, np.arange(n))
     R.name = "transitive_closure"
-    return R
+    return G.subgraph_of(R, weight=None)
 
 
 def transitive_reduction(G):
-    """The fewest edges of a directed acyclic graph with the same paths, as a boolean Matrix.
+    """The graph with the fewest edges that has the same paths as a directed acyclic graph.
 
-    They are the edges whose ends no longer path joins. Raises Unbounded if the graph has a
-    cycle.
+    They are the edges whose ends no longer path joins, without their weights. Raises Unbounded if
+    the graph has a cycle.
     """
     G = as_graph(G)
     A = unary.one[bool](G._A).new(name="transitive_reduction")
@@ -57,15 +58,19 @@ def transitive_reduction(G):
         raise Unbounded("The graph has a cycle.")
     if A.nrows**2 <= _PAIRS:
         longer = any_pair[bool](A @ _reached_by_bits(A)).new(mask=A.S, **axb_options(A.S))
-        return A.dup(mask=~longer.S)
-    # Hold what is reached for a block of nodes at a time. A node's only edge always stays.
-    nodes = np.flatnonzero(G.get_property("row_degrees+").to_dense(fill_value=0) > 1)
-    for block in _blocks(nodes, A.nrows):
+        return G.subgraph_of(A.dup(mask=~longer.S), weight=None)
+    # Hold what is reached for a block of nodes at a time. An edge to the next generation always
+    # stays, as a longer path would pass through a generation between, and so does an only edge.
+    generation = topological_generations(G).to_dense()
+    rows, cols, _ = A.to_coo(values=False)
+    skips = generation[cols] - generation[rows] > 1
+    several = G.get_property("row_degrees+").to_dense(fill_value=0) > 1
+    for block in _blocks(np.unique(rows[skips & several[rows]]), A.nrows):
         E = A[block, :].new()
         rows, cols, _ = _walk(A, any_pair[bool](E @ A).new()).dup(mask=E.S).to_coo(values=False)
         longer = Matrix.from_coo(block[rows], cols, True, nrows=A.nrows, ncols=A.ncols)
         A = A.dup(mask=~longer.S)
-    return A
+    return G.subgraph_of(A, weight=None)
 
 
 def _with_diagonal(R, ids):

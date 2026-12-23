@@ -126,6 +126,11 @@ def test_common_neighbor_centrality_distances():
     rv = link_prediction.common_neighbor_centrality(G, u, v, alpha=0.5)
     # distances 2, 3, 1, none and 3; common neighbors 1, 0, 0, 0, 0
     np.testing.assert_array_equal(rv, [0.5 + 0.5 * n / 2, 0.5 * n / 3, 0.5 * n, 0.0, 0.5 * n / 3])
+    weighted = Graph((G._A * 10).new())
+    for one, many in [(u, v), (3, v[:3])]:
+        expected = link_prediction.common_neighbor_centrality(G, one, many)
+        got = link_prediction.common_neighbor_centrality(weighted, one, many)
+        np.testing.assert_array_equal(got, expected)
     counts = link_prediction.common_neighbor_centrality(G, u, v, alpha=1)
     np.testing.assert_array_equal(counts, [1, 0, 0, 0, 0])
     assert counts.dtype == np.int64

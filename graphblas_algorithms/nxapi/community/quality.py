@@ -78,4 +78,4 @@ def partition_quality(G, partition):
     S = _memberships(G, partition)
     if not _is_partition(G, partition, S):
         raise NetworkXError("`partition` is not a valid partition of the nodes of G")
-    return algorithms.partition_quality(G, S)
+    return tuple(algorithms.partition_quality(G, S))

@@ -100,12 +100,12 @@ For the gene with the strongest links within each module, see [The hub of each g
 
 ## A tree, and distances
 
-A spanning tree is the fewest links that still connect what is connected, and the strongest such. It is a matrix with
-a row for each gene. `with_matrix` makes a graph of it with the names of `G`:
+A spanning tree is the fewest links that still connect what is connected, and the strongest such. It is a graph of the
+same genes:
 
 ```pycon
 >>> tree = ga.maximum_spanning_forest(G)
->>> gene, other, size = G.with_matrix(tree).to_edges()
+>>> gene, other, size = tree.to_edges()
 >>> pd.DataFrame({"gene": gene, "with": other, "r": size})
    gene   with    r
 0  RPL3   RPL5  0.9
@@ -157,3 +157,4 @@ the sizes match there is no error.
 
 - [Use it as a library](library.md) has more on names, results and routes.
 - [Two kinds of things in one table](two-kinds.md) is for a table that is a list of pairs.
+- Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)

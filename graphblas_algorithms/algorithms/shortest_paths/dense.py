@@ -6,7 +6,7 @@ from graphblas import Matrix
 from .._helpers import as_graph
 from ._hop_counts import equal_weight
 from ._parents import find_parents
-from .distances import shortest_path_lengths
+from .distances_alg import distances
 
 __all__ = ["floyd_warshall_predecessor_and_distance"]
 
@@ -19,16 +19,18 @@ class PredecessorAndDistance(NamedTuple):
 def floyd_warshall_predecessor_and_distance(G, *, weighted=True):
     """The last step of a shortest path between every pair of nodes, and how long the path is.
 
-    `distance` is what `shortest_path_lengths(G, weighted=weighted)` returns. `predecessor` has the
+    `distance` is what `distances(G, weighted=weighted)` returns. `predecessor` has the
     row number of the node before `v` on a shortest path from `u` in row `u` and column `v`, and
     `G.matrix_to_nodenodemap(predecessor, values_are_keys=True)` gives the labels. As in NetworkX,
     the one for `u` and `u` is `u` itself if there is a self-loop, and missing otherwise.
+
+    This is for small graphs, as both have an entry for every pair of nodes.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
     G = as_graph(G)
-    D = shortest_path_lengths(G, weighted=weighted)
+    D = distances(G, weighted=weighted)
     n = D.nrows
     rows, cols, weights = G.get_property("offdiag").to_coo()
     is_counted = not weighted or equal_weight(G) is not None

@@ -19,7 +19,6 @@ ALONG_PATHS = {
     "approximate_diameter": (),
     "average_shortest_path_length": (),
     "betweenness_centrality": (),
-    "betweenness_centrality_subset": ([0, 1], [4, 5]),
     "center": (),
     "closeness_centrality": (),
     "closeness_vitality": (),
@@ -28,7 +27,6 @@ ALONG_PATHS = {
     "distance_to": ([0],),
     "eccentricity": (),
     "edge_betweenness_centrality": (),
-    "edge_betweenness_centrality_subset": ([0, 1], [4, 5]),
     "floyd_warshall_predecessor_and_distance": (),
     "global_efficiency": (),
     "group_closeness_centrality": ([0, 1],),
@@ -45,12 +43,19 @@ ALONG_PATHS = {
     "schultz_index": (),
     "shortest_path": (0, 5),
     "shortest_path_length": (0, 5),
-    "shortest_path_lengths": (),
+    "distances": (),
     "single_source_all_shortest_paths": (0,),
+    "steiner_tree": ([0, 5],),
     "wiener_index": (),
 }
 # A resistance is a length too, but has its own argument for strengths, `conductance`.
-RESISTANCES = {"all_pairs_effective_resistance": (), "effective_resistance": (0, 5)}
+RESISTANCES = {
+    "all_pairs_effective_resistance": (),
+    "current_flow_betweenness_centrality": (),
+    "current_flow_closeness_centrality": (),
+    "edge_current_flow_betweenness_centrality": (),
+    "effective_resistance": (0, 5),
+}
 # These read weights that are not lengths.
 OTHERS = {"modularity", "overlapping_modularity", *vars(ga.linalg)}
 
@@ -70,6 +75,8 @@ def test_every_function_along_paths_says_what_its_weights_are():
 
 
 def _plain(result):
+    if isinstance(result, ga.Graph):  # which keeps weights that were not read
+        return sorted(result.edges)
     if isinstance(result, (Matrix, Vector)):
         return [np.round(np.asarray(part, float), 9).tolist() for part in result.to_coo()]
     if isinstance(result, dict):
@@ -92,6 +99,7 @@ def test_weights_are_read_unless_told_not_to(name, directed):
         "gutman_index",
         "hyper_wiener_index",
         "schultz_index",
+        "steiner_tree",
     }:
         G, edges = G.to_directed(), edges.to_directed()
     func = getattr(ga, name)

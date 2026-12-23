@@ -109,7 +109,7 @@ These are gone or have another name:
 | `ga.MultiGraph`, `ga.MultiDiGraph`                                                                                 | Gone. They kept one edge between two nodes, so they were not multigraphs |
 | `nbunch`, `nbunch1`, `nbunch2` and `partition`, given by name                                                      | `S` and `T`                                                              |
 | `n=` in `ga.ego_graph`, `ga.is_isolate` and `ga.node_connected_component`, `idx=` in `ga.single_square_clustering` | `node=`                                                                  |
-| `undirected=True` in `ga.ego_graph`                                                                                | `direction="both"`                                                       |
+| `undirected=True` in `ga.ego_graph`                                                                                | `direction="both"`. By weight, the lighter of two edges counts           |
 | `is_weighted=`, in any function                                                                                    | `weighted=`                                                              |
 | `nodelist=` in the functions that make a matrix, such as `ga.laplacian_matrix`                                     | `nodes=`                                                                 |
 | `node_ids=` in `ga.square_clustering`                                                                              | `nodes=`                                                                 |
@@ -125,23 +125,24 @@ These are gone or have another name:
 | `ga.single_source_bellman_ford_path_length(G, a)`                                                                  | `ga.distance_from(G, [a])`                                               |
 | `ga.single_source_shortest_path_length(G, a)`                                                                      | `ga.distance_from(G, [a], weighted=False)`                               |
 | `ga.single_target_shortest_path_length(G, a)`                                                                      | `ga.distance_to(G, [a], weighted=False)`                                 |
-| `ga.bellman_ford_path_lengths(G)`, `ga.floyd_warshall(G, is_weighted=True)`                                        | `ga.shortest_path_lengths(G)`                                            |
-| `ga.all_pairs_shortest_path_length(G)`, `ga.floyd_warshall(G)`                                                     | `ga.shortest_path_lengths(G, weighted=False)`                            |
-| `nodes=` in `ga.bellman_ford_path_lengths` and `ga.all_pairs_shortest_path_length`                                 | `sources=` in `ga.shortest_path_lengths`                                 |
+| `ga.bellman_ford_path_lengths(G)`, `ga.floyd_warshall(G, is_weighted=True)`                                        | `ga.distances(G)`                                                        |
+| `ga.all_pairs_shortest_path_length(G)`, `ga.floyd_warshall(G)`                                                     | `ga.distances(G, weighted=False)`                                        |
+| `nodes=` in `ga.bellman_ford_path_lengths` and `ga.all_pairs_shortest_path_length`                                 | `sources=` in `ga.distances`                                             |
 | `expand_output=` in the same two                                                                                   | Gone. Row `i` is for `sources[i]`                                        |
 | `ga.bellman_ford_path_length`, `ga.bellman_ford_path`                                                              | `ga.shortest_path_length`, `ga.shortest_path`. No path raises `NoPath`   |
 | `is_weighted=` in `ga.floyd_warshall_predecessor_and_distance`                                                     | `weighted=`, which is `True` unless you say otherwise                    |
-| `compute_predecessors=` and `permutation=` in `ga.floyd_warshall_predecessor_and_distance`                         | Gone. `ga.shortest_path_lengths` gives only the distances                |
+| `compute_predecessors=` and `permutation=` in `ga.floyd_warshall_predecessor_and_distance`                         | Gone. `ga.distances` gives only the distances                            |
 | `G.matrix_to_dicts`, `G.matrix_to_vectornodemap`                                                                   | `G.matrix_to_nodenodemap`                                                |
+| `G.vector_to_nodeset`                                                                                              | `G.vector_to_set`                                                        |
 | `ga.PointlessConcept`                                                                                              | `PointlessConcept` in `graphblas_algorithms.algorithms.exceptions`       |
 
 These have the same name and do something else:
 
 - `ga.Graph.from_networkx(G)` reads the edge attribute `"weight"`. It left the weights out unless you named
   them, and then `ga.pagerank` ignored them. To leave them out, give `weight=None`.
-- `ga.triangles`, `ga.single_triangle`, `ga.k_truss`, `ga.is_connected`, `ga.modularity_matrix`,
-  `ga.bethe_hessian_matrix` and others that are about undirected graphs raise `TypeError` for a `DiGraph`. They
-  gave a wrong answer, or a `KeyError`.
+- `ga.triangles`, `ga.single_triangle`, `ga.k_truss`, `ga.is_connected`, `ga.bethe_hessian_matrix` and others
+  that are about undirected graphs raise `TypeError` for a `DiGraph`. They gave a wrong answer, or a `KeyError`.
+- `ga.modularity_matrix` takes a `DiGraph` too, as `ga.directed_modularity_matrix` does. It gave a wrong answer.
 - `ga.laplacian_matrix`, `ga.normalized_laplacian_matrix`, `ga.modularity_matrix`,
   `ga.directed_modularity_matrix` and `ga.adjacency_matrix` use the weights of the graph. They counted edges
   unless asked. For counts, give `weighted=False`.

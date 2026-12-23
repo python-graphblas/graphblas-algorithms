@@ -61,6 +61,16 @@ def test_dag(seed):
     assert not any(data for *_, data in reduction.edges(data=True))
 
 
+def test_an_edge_to_the_next_generation_stays(monkeypatch):
+    """In a grid every edge is one, so no path is followed."""
+    monkeypatch.setattr(transitive, "_PAIRS", 1)
+    monkeypatch.setattr(transitive, "_walk", None)
+    down, right = np.divmod(np.arange(90), 9)
+    ids = down * 10 + right
+    G = ga.DiGraph.from_coo(np.append(ids, ids), np.append(ids + 1, ids + 10))
+    assert ga.transitive_reduction(G).matrix.isequal(G.matrix)
+
+
 def test_errors():
     G = ga.DiGraph.from_networkx(nx.DiGraph([(0, 1), (1, 2), (2, 1)]))
     with pytest.raises(nx.NetworkXUnfeasible):
@@ -80,9 +90,9 @@ def test_errors():
 @pytest.mark.parametrize("n", [0, 1, 3])
 def test_no_edges(n):
     G = ga.DiGraph.from_networkx(nx.empty_graph(n, create_using=nx.DiGraph))
-    assert ga.algorithms.transitive_closure(G).nvals == 0
-    assert ga.algorithms.transitive_closure(G, reflexive=True).nvals == n
-    assert ga.algorithms.transitive_reduction(G).shape == (n, n)
+    assert ga.algorithms.transitive_closure(G).matrix.nvals == 0
+    assert ga.algorithms.transitive_closure(G, reflexive=True).matrix.nvals == n
+    assert ga.algorithms.transitive_reduction(G).matrix.shape == (n, n)
     assert len(nx.transitive_closure(G)) == n
 
 

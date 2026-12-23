@@ -1,21 +1,27 @@
 import numpy as np
-from graphblas import Matrix, binary, select
+from graphblas import Matrix, Vector, binary, select
+from graphblas.core.utils import output_type
 from graphblas.semiring import any_second
 from scipy.sparse import csr_array
 from scipy.sparse.csgraph import breadth_first_order, connected_components
 
 from .._helpers import as_set, as_undirected_graph, axb_options, check_argument, check_real
+from ..community.community_utils import as_memberships
 from ..components._labels import smallest_ids
 
-__all__ = ["maximum_spanning_forest", "minimum_spanning_forest", "minimum_spanning_forests"]
+__all__ = [
+    "maximum_spanning_forest",
+    "minimum_spanning_forest",
+    "minimum_spanning_forest_per_group",
+]
 
 
 def minimum_spanning_forest(G, *, ignore_nan=False):
     """The edges of least total weight that connect all that an undirected graph connects.
 
-    Returns a symmetric Matrix with the weights of those edges. It is a tree if the graph is
-    connected, and otherwise a tree for each component. Where weights tie there can be other
-    forests of the same total.
+    Returns the graph of those edges, with their weights and all nodes of `G`. It is a tree if the
+    graph is connected, and otherwise a tree for each component. Where weights tie there can be
+    other forests of the same total.
 
     Raises ValueError if a weight is NaN, unless `ignore_nan`, which leaves such edges out.
 
@@ -26,7 +32,7 @@ def minimum_spanning_forest(G, *, ignore_nan=False):
     >>> import graphblas_algorithms as ga
     >>> one, other, cost = ["home", "home", "shed"], ["barn", "shed", "barn"], [9, 2, 3]
     >>> cables = ga.Graph.from_edges(one, other, cost)
-    >>> forest = cables.with_matrix(ga.minimum_spanning_forest(cables))
+    >>> forest = ga.minimum_spanning_forest(cables)
     >>> for a, b, weight in zip(*forest.to_edges()):
     ...     print(a, b, weight)
     home shed 2
@@ -42,15 +48,17 @@ def maximum_spanning_forest(G, *, ignore_nan=False):
     return _spanning_forest(G, *_ranked_edges(G, ignore_nan, maximum=True))
 
 
-def minimum_spanning_forests(G, groups, *, ignore_nan=False):
+def minimum_spanning_forest_per_group(G, groups, *, ignore_nan=False):
     """A minimum spanning forest of each of many groups of an undirected graph's nodes.
 
     Parameters
     ----------
     G : Graph
-    groups : Matrix
+    groups : Matrix or Vector
         A row for each group and a column for each node, with an entry where the node is in the
-        group; in a BOOL Matrix, False means not in the group. Groups may overlap.
+        group; in a BOOL Matrix, False means not in the group. Groups may overlap. Or a Vector with
+        the label of each node's group, such as `label_propagation` or `component_labels` returns.
+        The groups are then in the order of their labels, as in `contract`.
     ignore_nan : bool
         Leave out edges whose weight is NaN, rather than raise ValueError.
 
@@ -65,6 +73,8 @@ def minimum_spanning_forests(G, groups, *, ignore_nan=False):
     """
     G = as_undirected_graph(G)
     n = len(G)
+    if output_type(groups) is Vector:
+        groups = as_memberships(G, groups).T.new()
     check_argument(G, groups, "groups", Matrix)
     rows, cols, rank = _ranked_edges(G, ignore_nan)
     R = _symmetric(n, rows, cols, rank)
@@ -103,7 +113,7 @@ def minimum_spanning_forests(G, groups, *, ignore_nan=False):
     us, vs = np.hstack(found) if found else np.empty((2, 0), np.int64)
     parent = node[_parents(us, vs, len(node))]
     return Matrix.from_coo(
-        group, node, parent, nrows=groups.nrows, ncols=n, name="minimum_spanning_forests"
+        group, node, parent, nrows=groups.nrows, ncols=n, name="minimum_spanning_forest_per_group"
     )
 
 
@@ -126,7 +136,7 @@ def _symmetric(n, rows, cols, values):
 def _spanning_forest(G, rows, cols, rank):
     chosen = _forest(rows, cols, rank, len(G))
     F = _symmetric(len(G), rows[chosen], cols[chosen], True)
-    return G._A.dup(mask=F.S, name="spanning_forest")
+    return G.subgraph_of(G._A.dup(mask=F.S, name="spanning_forest"))
 
 
 def _ranked_edges(G, ignore_nan, *, maximum=False):

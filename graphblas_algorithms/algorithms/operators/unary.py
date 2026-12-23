@@ -10,7 +10,7 @@ def complement(G):
     """The graph with an edge between two nodes wherever `G` has none, without weights.
 
     It has no self-loops. If `G` is directed, each direction counts by itself. If `G` has few edges,
-    this has almost `n**2`.
+    this has almost `n**2`, and is for small graphs.
     """
     G = as_graph(G)
     A = G._A

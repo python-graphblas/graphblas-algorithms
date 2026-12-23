@@ -44,8 +44,7 @@ CALLS = {
     "maximal_matching": (),
     "maximum_spanning_forest": (),
     "minimum_spanning_forest": (),
-    "minimum_spanning_forests": (Matrix.from_coo([0], [0], True, ncols=3),),
-    "modularity_matrix": (),
+    "minimum_spanning_forest_per_group": (Matrix.from_coo([0], [0], True, ncols=3),),
     "node_connected_component": (0,),
     "number_connected_components": (),
     "overlapping_modularity": (ONE_COMMUNITY,),
@@ -79,12 +78,15 @@ def test_undirected_only(name):
             call(G)
 
 
-def test_modularity_matrix_names_the_directed_one():
-    A = Matrix.from_coo([0, 1], [1, 0], 1)
-    for G in [A, A.T, DiGraph(A)]:
-        with pytest.raises(TypeError, match="there is directed_modularity_matrix"):
-            ga.modularity_matrix(G)
-        assert ga.directed_modularity_matrix(G).isclose(ga.modularity_matrix(Graph(A)))
+def test_a_modularity_matrix_of_either_kind_of_graph():
+    A = Matrix.from_coo([0, 1, 1, 2], [1, 0, 2, 1], [3, 3, 1, 1])
+    expected = np.array([[-9, 12, -3], [12, -16, 4], [-3, 4, -1]]) / 8
+    for G in [Graph(A), DiGraph(A), A]:
+        np.testing.assert_allclose(ga.modularity_matrix(G).to_dense(0), expected)
+    one_way = Matrix.from_coo([0, 0, 1], [1, 2, 2], [3, 1, 2], nrows=3, ncols=3)
+    expected = np.array([[0, 1, -1], [0, -1, 1], [0, 0, 0]])
+    for G in [DiGraph(one_way), one_way, one_way.T.new().T]:
+        np.testing.assert_allclose(ga.modularity_matrix(G).to_dense(0), expected, atol=1e-15)
 
 
 def test_a_directed_graph_where_the_answer_has_a_meaning():

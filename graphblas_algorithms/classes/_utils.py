@@ -309,12 +309,12 @@ def _sole_edge_attribute(G):
     if len(attrs) > 1:
         raise NotImplementedError(
             "A GraphBLAS matrix holds one value per edge, so it cannot carry the edge "
-            f"attributes {sorted(attrs, key=str)}"
+            f"attributes {sorted(attrs, key=str)}. `from_networkx` makes a graph with one of them"
         )
     if attrs and not all(data):
         raise NotImplementedError(
             f"Some edges carry {next(iter(attrs))!r} and some carry nothing; a GraphBLAS matrix "
-            "has no value that means 'no attribute here'"
+            "has no value that means 'no attribute here'. `from_networkx` makes it 1"
         )
     return next(iter(attrs), None)
 
@@ -329,7 +329,7 @@ def _is_undirected_view_of_directed(G):
     return False
 
 
-def _adjacency(G, key_to_id, weight, dtype):
+def _adjacency(G, key_to_id, weight, dtype, default=1):
     """The adjacency Matrix of the NetworkX graph `G`, read from its dicts a row at a time.
 
     `nx.to_scipy_sparse_array` is slower for most graphs, and stores an undirected self-loop of
@@ -346,20 +346,28 @@ def _adjacency(G, key_to_id, weight, dtype):
     else:
         # NumPy refuses NaN and inf where `dtype` is an integer type; `from_csr` would cast them
         np_type = None if dtype is None else dtypes.lookup_dtype(dtype).np_type
-        values = np.array([data.get(weight, 1) for row in rows for data in row.values()], np_type)
+        values = np.array(
+            [data.get(weight, default) for row in rows for data in row.values()], np_type
+        )
         if values.dtype.kind not in "biufc" or values.ndim > 1:
-            _raise_for_an_edge(G, weight)
+            _raise_for_an_edge(G, weight, default)
     A = Matrix.from_csr(indptr, cols, values, dtype, ncols=len(rows))
     if A.dtype._is_udt:
         raise TypeError(f"GraphBLAS has no type for numbers like {values.flat[0]!r}")
     return A
 
 
-def _raise_for_an_edge(G, weight):
+def _raise_for_an_edge(G, weight, default):
     """Name the first edge of the NetworkX graph `G` whose weight is not a number."""
-    for u, v, value in G.edges(data=weight, default=1):
+    for u, v, data in G.edges(data=True):
+        value = data.get(weight, default)
         array = np.asarray(value)
         if array.dtype.kind not in "biufc" or array.ndim:
+            if weight not in data:
+                raise TypeError(
+                    f"The edge ({u!r}, {v!r}) has no {weight!r}, and {default!r} in place of it is "
+                    "not a number"
+                )
             try:
                 float(value)  # so not for None, of which NumPy makes a NaN
                 fix = "give `dtype=float` to convert it"
@@ -403,10 +411,10 @@ def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True):
     return rv
 
 
-def convert_networkx(cls, G, weight, dtype=None, node_attrs=()):
+def convert_networkx(cls, G, weight, dtype=None, node_attrs=(), default=1):
     """`from_networkx` as NetworkX's functions read a graph: every edge is 1 if none has `weight`.
 
-    `weight` may be `PRESERVE`.
+    If only some lack it, `default` is their value. `weight` may be `PRESERVE`.
     """
     if G.is_multigraph():
         raise NotImplementedError("A GraphBLAS matrix holds one edge from a node to another")
@@ -424,7 +432,7 @@ def convert_networkx(cls, G, weight, dtype=None, node_attrs=()):
             "`G.to_undirected()`, which picks one"
         )
     key_to_id = {k: i for i, k in enumerate(G)}
-    rv = cls._of(_adjacency(G, key_to_id, weight, dtype), weight, key_to_id)
+    rv = cls._of(_adjacency(G, key_to_id, weight, dtype, default), weight, key_to_id)
     if G.is_directed() and not rv.is_directed():
         raise TypeError(
             f"{cls.__name__} is undirected and the given graph is directed: use "
@@ -607,10 +615,19 @@ def _is_missing(label):
 
 def _number_labels(labels):
     """The number of each label, and the labels in order: numbered as they first appear."""
-    if (pd := sys.modules.get("pandas")) is not None:
+    if sys.modules.get("pandas") is not None:
+        import pandas as pd  # which waits if another thread is still importing it
+
         # Faster than a dict: twice for strings, and 20 times for integers
-        ids, unique = pd.factorize(labels)
-        return ids, unique.tolist()  # the number of a missing label is -1
+        ids, unique = pd.factorize(labels)  # the number of a missing label is -1
+        names = unique.tolist()
+        if labels.dtype.kind not in "OSU":
+            return ids, names
+        # Before 3.1, pandas reads a string up to the first "\0", so two names can get one number.
+        # A long name with a lone surrogate can get two.
+        given = ids >= 0
+        if (unique[ids[given]] == labels[given]).all() and len(set(names)) == len(names):
+            return ids, names
     key_to_id = defaultdict(count().__next__)
     ids = np.fromiter(map(key_to_id.__getitem__, labels.tolist()), np.int64, len(labels))
     unique = list(key_to_id)
@@ -1024,21 +1041,9 @@ def vector_to_nodemap(self, v, *, mask=None, fill_value=None, values_are_keys=Fa
     return NodeMap(v, lambda: _node_dict(v, id_to_key, fill_value, values_are_keys))
 
 
-def vector_to_nodeset(self, v):
-    from .nodemap import NodeSet
-
-    _check_size(self, v)
-    id_to_key = self.id_to_key
-    return NodeSet(v, lambda: _node_set(v, id_to_key))
-
-
-def _node_set(v, id_to_key):
-    return {id_to_key[index] for index in v.to_coo(values=False, sort=False)[0].tolist()}
-
-
 def vector_to_set(self, v):
     _check_size(self, v)
-    return _node_set(v, self.id_to_key)
+    return set(self.list_to_keys(v.to_coo(values=False, sort=False)[0].tolist()))
 
 
 def matrix_to_nodenodemap(self, A, *, fill_value=None, values_are_keys=False):

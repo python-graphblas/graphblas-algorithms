@@ -44,6 +44,7 @@ ARGUMENTS = {
     "sources": [0],
     "target": 3,
     "targets": [3],
+    "terminals": [0, 3],
     "u": 0,
     "v": 3,
     "values": NUMBERS,
@@ -61,7 +62,7 @@ SPECIAL = {
     "is_cover": PARTITION,
     "is_partition": PARTITION,
     "jaccard_coefficient": PAIR,
-    "minimum_spanning_forests": {"groups": COMMUNITIES.T.new()},
+    "minimum_spanning_forest_per_group": {"groups": COMMUNITIES.T.new()},
     "modularity": PARTITION,
     "overlapping_modularity": PARTITION,
     "partition_quality": PARTITION,
@@ -145,6 +146,29 @@ def outcome(name, G, *messages):
         return "ZeroDivisionError"
 
 
+# Their time or memory grows with the square of the number of nodes, or faster.
+FOR_SMALL_GRAPHS = """
+adjacency_spectrum all_pairs_effective_resistance all_pairs_lengths_and_paths
+all_pairs_shortest_path average_shortest_path_length bethe_hessian_spectrum betweenness_centrality
+center closeness_centrality closeness_vitality complement diameter distances eccentricity
+edge_betweenness_centrality floyd_warshall_predecessor_and_distance global_efficiency
+global_reaching_centrality google_matrix gutman_index harmonic_centrality harmonic_diameter
+hyper_wiener_index laplacian_spectrum load_centrality lowest_common_ancestors modularity_matrix
+modularity_spectrum normalized_laplacian_spectrum number_of_spanning_trees number_of_walks periphery
+radius schultz_index simrank_similarity transitive_closure wiener_index
+"""
+
+
+def test_what_is_for_small_graphs_says_so():
+    """Anything else should finish on a graph of a million edges."""
+    says = set()
+    for name, func in FUNCTIONS.items():
+        first_lines = inspect.getdoc(func).split("\nParameters\n")[0]
+        if "small graph" in " ".join(first_lines.split()):
+            says.add(name)
+    assert says == set(FOR_SMALL_GRAPHS.split())
+
+
 def test_options_are_spelled_one_way():
     by_name = {"cutoff", "mask", "max_iter", "nstart", "seed", "tol", "weighted"}
     for name in FUNCTIONS:
@@ -158,7 +182,7 @@ NODES = [
     (name, p.name)
     for name in FUNCTIONS
     for p in parameters(name)[1]
-    if p.name in {"ends", "nodes", "sources", "targets"} and name != "is_simple_path"
+    if p.name in {"ends", "nodes", "sources", "targets", "terminals"} and name != "is_simple_path"
 ]
 
 
@@ -200,7 +224,7 @@ def test_one_node_is_not_a_list_of_nodes(name, parameter, cls, label):
     G = cls(matrix(edges, both_ways=cls is Graph), id_to_key=[0, "a", "b", 3, label, 5])
 
     def call(nodes):
-        lists = {"sources": ["a"], "targets": ["b"]}
+        lists = {"sources": ["a"], "targets": ["b"], "terminals": ["a"]}
         kwargs = {key: lists.get(key, value) for key, value in required(name).items()}
         return plain(FUNCTIONS[name](G, **{**kwargs, parameter: nodes}))
 

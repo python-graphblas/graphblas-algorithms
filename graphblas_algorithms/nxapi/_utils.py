@@ -1,5 +1,6 @@
 import functools
 import inspect
+import math
 from collections.abc import Sized
 from contextlib import contextmanager
 from itertools import pairwise
@@ -31,7 +32,7 @@ def networkx_errors(no_path=None, *, dijkstra=False):
 
 
 def all_pairs_lengths(G, chunksize, **options):
-    """Yield `(node, lengths)` for each node, by `shortest_path_lengths` with `options`.
+    """Yield `(node, lengths)` for each node, by `distances` with `options`.
 
     `chunksize` is how many nodes to start from at a time, or the memory for the lengths they find.
     """
@@ -46,11 +47,37 @@ def all_pairs_lengths(G, chunksize, **options):
     everyone = list(G)
     for first in range(0, n, chunksize):
         nodes = everyone[first : first + chunksize]
-        ends, ids, lengths = algorithms.shortest_path_lengths(G, nodes, **options).to_csr()
+        ends, ids, lengths = algorithms.distances(G, nodes, **options).to_csr()
         # Not `D[i, :]`: a call for each row takes longer than finding a short one
         for node, (start, stop) in zip(nodes, pairwise(ends.tolist()), strict=True):
             found = names[ids[start:stop]].tolist()
             yield node, dict(zip(found, lengths[start:stop].tolist(), strict=True))
+
+
+def convert_only(name, G, edge_attrs=None, *, node_attrs=False):
+    """Convert `G` for a call of `name` that reads less than NetworkX's declaration of it says.
+
+    `edge_attrs` is `{attribute: the value of an edge without it}`, and `node_attrs` whether to keep
+    the data of nodes. NetworkX remembers the conversion, and warns when it uses it again. A graph
+    of this backend stays as it is.
+    """
+    if isinstance(G, Graph):
+        return G
+    from networkx import config
+    from networkx.utils.backends import _restore_dispatchable
+
+    return _restore_dispatchable(name)._convert_graph(
+        "graphblas",
+        G,
+        edge_attrs=edge_attrs,
+        node_attrs=None,
+        preserve_edge_attrs=False,
+        preserve_node_attrs=node_attrs,
+        preserve_graph_attrs=False,
+        graph_name="G",
+        use_cache=config.cache_converted_graphs,
+        mutations=None,
+    )
 
 
 def direction_of(G, orientation):
@@ -120,6 +147,27 @@ def unsupported(*parameters):
         return can_run(hook)(inner)
 
     return decorator
+
+
+def needs_positive_weights(bound, *, zero=False):
+    """Decline a call whose weights are no resistances: NetworkX also has numbers for negative ones.
+
+    `zero` is whether a 0 may be there. It may in a graph of this backend. An edge of strength 0 is
+    as no edge, but NetworkX has numbers for its own graphs even if that disconnects them.
+    """
+    G, weight = bound["G"], bound["weight"]
+    if weight is None or isinstance(G, Graph) and G._weight != weight:
+        return None
+    if isinstance(G, Graph):
+        weights = G._A.to_coo(rows=False, columns=False)[2].tolist()
+        zero = True
+    else:
+        weights = [data.get(weight, 1) for *_, data in G.edges(data=True)]
+    try:
+        usable = all(0 < w < math.inf or zero and w == 0 for w in weights)
+    except TypeError:  # complex numbers have no order
+        usable = False
+    return None if usable else "the weights must be positive and finite"
 
 
 def draw_seed(seed):

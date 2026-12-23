@@ -22,10 +22,10 @@ from .._helpers import (
 )
 
 __all__ = [
+    "approximate_personalized_pagerank",
     "google_matrix",
     "pagerank",
     "personalized_pagerank",
-    "personalized_pagerank_push",
 ]
 
 
@@ -84,8 +84,9 @@ def pagerank(
         The chance of following an edge, from 0 up to but not including 1.
     personalization, dangling : Vector, optional
         Weights of the nodes to jump to, in row order; `G.dict_to_vector` makes one from a dict by
-        label. They need not sum to 1, and a missing entry is 0. `personalization` is every node
-        alike by default, and `dangling` is `personalization`.
+        label. They need not sum to 1, and a missing entry is 0. A greater value means more jumps
+        there, so do not give a distance; to jump to some nodes, give `G.list_to_vector(nodes)`.
+        `personalization` is every node alike by default, and `dangling` is `personalization`.
     max_iter : int
     tol : float or None
         Stop when the absolute changes of all nodes in a step add up to less than this share of the
@@ -193,7 +194,7 @@ def personalized_pagerank(G, seeds, alpha=0.85, *, max_iter=100, tol=1e-6):
 
     Row `i` of the result is `pagerank` with every jump, a dangling node's too, going back to
     `seeds[i]`: a measure of how near each node is to that seed. If the nodes nearest to each seed
-    are enough, `personalized_pagerank_push` finds most of them sooner.
+    are enough, `approximate_personalized_pagerank` finds most of them sooner.
 
     Parameters
     ----------
@@ -269,7 +270,7 @@ def personalized_pagerank(G, seeds, alpha=0.85, *, max_iter=100, tol=1e-6):
 
 
 def _push_flow(G):
-    """What `personalized_pagerank_push` reads of a graph, kept on it for the next call.
+    """What `approximate_personalized_pagerank` reads of a graph, kept on it for the next call.
 
     `(share, unit, ends)`: a diagonal of one over each node's sum of out-weights, the mean weight,
     and the nodes that send nothing, or None. `share` counts those as having one mean edge.
@@ -299,7 +300,7 @@ def _rows(A, which):
     return any_second[A.dtype](which.diag() @ A).new(name=A.name)
 
 
-def personalized_pagerank_push(G, seeds, epsilon=1e-6, *, alpha=0.85):
+def approximate_personalized_pagerank(G, seeds, epsilon=1e-6, *, alpha=0.85):
     """The nodes near each of many seeds in a large graph, ranked by an approximate PageRank.
 
     `personalized_pagerank` without the nodes that would get next to nothing. The time and memory
@@ -358,11 +359,11 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-6, *, alpha=0.85):
     P = _seed_columns(G, seeds).T.new(name="seeds")
     k, n = P.shape
     if k == 0 or n == 0:
-        return Matrix(float, k, n, name="personalized_pagerank_push")
+        return Matrix(float, k, n, name="approximate_personalized_pagerank")
     done = _push(G, P, epsilon, alpha)
     share = G._cacheit("push_flow", _push_flow, G)[0]
     return any_truediv[float](((1 - alpha) * done).new() @ share).new(
-        name="personalized_pagerank_push"
+        name="approximate_personalized_pagerank"
     )
 
 
@@ -373,7 +374,7 @@ def _check_push_weights(G):
 
 
 def _push(G, P, epsilon, alpha, start=None):
-    """The ranks of `personalized_pagerank_push`, over `1 - alpha` and each node's out-weights.
+    """The ranks of `approximate_personalized_pagerank` over `1 - alpha` and a node's out-weights.
 
     `P` has a row for each set of seeds, which sums to 1, and is overwritten. `start` is a Vector of
     the rank that each row has to give away, instead of 1. More reaches further, as a smaller
@@ -423,8 +424,8 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
 
     With probability `alpha` the walk follows an outgoing edge, each as likely as its weight says,
     and otherwise it starts again at a random node. The result is a float Matrix whose rows add up
-    to 1, and a missing entry is 0. It has all `n**2` entries unless `personalization` is given.
-    `pagerank` finds its answer without it.
+    to 1, and a missing entry is 0. It has all `n**2` entries unless `personalization` is given, so
+    it is for small graphs, or for few `nodes`. `pagerank` finds its answer without it.
 
     Parameters
     ----------

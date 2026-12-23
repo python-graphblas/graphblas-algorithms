@@ -8,6 +8,7 @@ from graphblas.semiring import plus_times
 from ._helpers import _ADVICE, as_graph, as_undirected_graph, undirected_degrees
 from .shortest_paths._distance_batches import distance_batches, every_pair_has_a_length
 from .shortest_paths._hop_counts import equal_weight, hop_counts, total_hops
+from .shortest_paths.weighted import without_nan
 
 __all__ = ["gutman_index", "hyper_wiener_index", "schultz_index", "wiener_index"]
 
@@ -17,6 +18,8 @@ def wiener_index(G, *, weighted=True):
 
     Infinite unless every node reaches every node. A directed graph's integer lengths have an
     integer sum, and OverflowError is raised rather than let it wrap at 2**63.
+
+    This is for small graphs, as it searches from every node.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
@@ -43,6 +46,8 @@ def hyper_wiener_index(G, *, weighted=True):
 
     Infinite unless the graph is connected.
 
+    This is for small graphs, as it searches from every node.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
@@ -61,6 +66,8 @@ def schultz_index(G, *, weighted=True):
     A degree counts edges, a self-loop twice, however the lengths are measured, as NetworkX
     counts it. Infinite unless the graph is connected.
 
+    This is for small graphs, as it searches from every node.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
@@ -68,7 +75,7 @@ def schultz_index(G, *, weighted=True):
     if not every_pair_has_a_length(G):
         return math.inf
     # The lengths are symmetric, so each of the two terms sums to the same.
-    degrees = undirected_degrees(G)
+    degrees = undirected_degrees(without_nan(G))
     return _total(G, lambda ids, D: plus_times(D @ degrees).new().reduce(monoid.plus).get(0.0))
 
 
@@ -77,13 +84,15 @@ def gutman_index(G, *, weighted=True):
 
     Degrees as for `schultz_index`. Infinite unless the graph is connected.
 
+    This is for small graphs, as it searches from every node.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
     G = as_undirected_graph(G, weighted=weighted)
     if not every_pair_has_a_length(G):
         return math.inf
-    degrees = undirected_degrees(G)
+    degrees = undirected_degrees(without_nan(G))
 
     def term(ids, D):
         return plus_times(degrees[ids].new() @ plus_times(D @ degrees).new()).get(0.0)

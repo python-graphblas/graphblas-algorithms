@@ -21,7 +21,7 @@ def is_isolate(G, n):
 def isolates(G):
     G = to_graph(G)
     result = algorithms.isolates(G)
-    return iter(G.vector_to_nodeset(result))  # NetworkX returns an iterator, for `next`
+    return iter(G.vector_to_list(result))  # NetworkX returns an iterator, for `next`
 
 
 @should_run(only_degrees)
