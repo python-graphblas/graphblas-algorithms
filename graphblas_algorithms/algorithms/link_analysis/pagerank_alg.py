@@ -329,13 +329,32 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-6, *, alpha=0.85):
     if not 0 <= alpha < 1:
         raise ValueError(f"alpha must be at least 0 and less than 1; got {alpha}")
     G = as_graph(G)
-    check_real(G._A, "The edge weights")
-    if G.get_property("has_negative_edges+"):
-        raise ValueError("The weights must not be negative")
+    _check_push_weights(G)
     P = _seed_columns(G, seeds).T.new(name="seeds")
     k, n = P.shape
     if k == 0 or n == 0:
         return Matrix(float, k, n, name="personalized_pagerank_push")
+    done = _push(G, P, epsilon, alpha)
+    share = G._cacheit("push_flow", _push_flow, G)[0]
+    return any_truediv[float](((1 - alpha) * done).new() @ share).new(
+        name="personalized_pagerank_push"
+    )
+
+
+def _check_push_weights(G):
+    check_real(G._A, "The edge weights")
+    if G.get_property("has_negative_edges+"):
+        raise ValueError("The weights must not be negative")
+
+
+def _push(G, P, epsilon, alpha, start=None):
+    """The ranks of `personalized_pagerank_push`, over `1 - alpha` and each node's out-weights.
+
+    `P` has a row for each set of seeds, which sums to 1, and is overwritten. `start` is a Vector of
+    the rank that each row has to give away, instead of 1. More reaches further, as a smaller
+    `epsilon` does.
+    """
+    k, n = P.shape
     share, unit, ends = G._cacheit("push_flow", _push_flow, G)
     semiring = plus_first[float] if G.get_property("iso_value") else plus_times[float]
     threshold = epsilon / unit
@@ -346,7 +365,7 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-6, *, alpha=0.85):
     # Ranks are held over the node's sum of out-weights, so that one threshold serves all nodes
     # and an edge carries its weight times what its node holds.
     P << any_times(P @ share)
-    left = P.dup(name="left")
+    left = P.dup(name="left") if start is None else any_times(start.diag() @ P).new(name="left")
     done = Matrix(float, k, n)
     active = k
     while True:
@@ -370,9 +389,7 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-6, *, alpha=0.85):
             back << unit * back
             left(binary.plus) << any_times(back.diag() @ P)
     done(binary.plus) << left
-    return any_truediv[float](((1 - alpha) * done).new() @ share).new(
-        name="personalized_pagerank_push"
-    )
+    return done
 
 
 def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=None):

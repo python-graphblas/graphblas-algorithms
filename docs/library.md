@@ -419,6 +419,7 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.component_labels`](reference/components.md#components)                                              | The component of each node                                       |
 | [`ga.label_propagation`](reference/clustering.md#communities)                                            | Communities, quickly                                             |
 | [`ga.maximal_matching(G, weighted=True)`](reference/structure.md#matchings)                              | Pairs of nodes along the heaviest edges                          |
+| [`ga.local_cluster`](reference/clustering.md#communities)                                                | The group around each of some nodes, and how well it stands out  |
 | [`ga.classify_nodes`](reference/clustering.md#labels-for-nodes)                                          | A label for each node, from the labels of a few                  |
 | [`ga.fast_random_projection`](reference/links.md#vectors-for-nodes)                                      | A vector for each node, to compare, search or learn from         |
 | [`ga.graphlet_counts`](reference/structure.md#small-subgraphs)                                           | How many small subgraphs of each kind each node is in            |
