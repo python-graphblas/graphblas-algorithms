@@ -7,6 +7,7 @@ import pytest
 from graphblas import Matrix
 
 import graphblas_algorithms as ga
+from graphblas_algorithms.interface import Dispatcher
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
@@ -270,3 +271,29 @@ def test_complex_weights_have_no_order(m):
     G.add_edge(0, 1, weight=1j)
     with pytest.raises(TypeError, match="must be real numbers"):
         getattr(nx, f"{m}_spanning_tree")(G, backend="graphblas")
+
+
+@pytest.mark.parametrize("bad", [math.nan, math.inf, -math.inf])
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+def test_no_count_of_spanning_trees_for_a_weight_that_is_not_finite(cls, bad):
+    """Its determinant can be 0, as if the graph was not connected."""
+    G = cls()
+    G.add_weighted_edges_from([(3, 1, 2.0), (1, 0, 1.0), (0, 3, 4.0), (1, 2, bad)])
+    root = {"root": 3} if G.is_directed() else {}
+    options = {"weight": "weight", **root}
+    H = (ga.DiGraph if root else ga.Graph).from_networkx(G)
+    with pytest.raises(ValueError, match="must be finite"):
+        ga.number_of_spanning_trees(H, weighted=True, **root)
+    with pytest.raises(ValueError, match="must be finite"):
+        nx.number_of_spanning_trees(H, **options)
+    with pytest.raises(ValueError, match="must be finite"):
+        nx.number_of_spanning_trees(G, backend="graphblas", **options)
+    assert Dispatcher.should_run("number_of_spanning_trees", (G,), options) is not True
+    assert Dispatcher.should_run("number_of_spanning_trees", (G,), root) is True
+    expected = nx.number_of_spanning_trees(G, backend="networkx", **root)
+    assert ga.number_of_spanning_trees(H, **root) == pytest.approx(expected)
+    # Without that edge node 2 is out of reach, and no tree is a tree of all the nodes
+    G.remove_edge(1, 2)
+    H = type(H).from_networkx(G)
+    assert ga.number_of_spanning_trees(H, weighted=True, **root) == 0
+    assert Dispatcher.should_run("number_of_spanning_trees", (G,), options) is True

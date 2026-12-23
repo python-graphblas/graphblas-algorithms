@@ -1,3 +1,5 @@
+import math
+
 from graphblas import select
 
 from graphblas_algorithms import algorithms
@@ -6,7 +8,7 @@ from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import can_run
+from .._utils import can_run, should_run
 from ..exception import NetworkXError, NetworkXPointlessConcept
 
 __all__ = [
@@ -125,6 +127,19 @@ def maximum_spanning_tree(G, weight="weight", algorithm="kruskal", ignore_nan=Fa
     return _tree(algorithms.maximum_spanning_forest, G, weight, ignore_nan)
 
 
+def _not_finite(bound):
+    """The `should_run` rule: NetworkX answers for a weight for which ours raises ValueError."""
+    if (weight := bound["weight"]) is None:
+        return None
+    try:
+        if all(abs(w) < math.inf for *_, w in bound["G"].edges(data=weight, default=1)):
+            return None
+    except TypeError:  # not a number, which either refuses
+        return None
+    return "NetworkX has a number for weights that are NaN or infinite"
+
+
+@should_run(_not_finite)
 def number_of_spanning_trees(G, *, root=None, weight=None):
     G = to_graph(G, weight=weight)
     if len(G) == 0:
