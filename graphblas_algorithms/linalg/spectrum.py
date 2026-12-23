@@ -57,8 +57,11 @@ def modularity_spectrum(G, *, weighted=True):
     is not finite. The cost is that of `adjacency_spectrum`.
     """
     G = as_graph(G)
-    matrix = directed_modularity_matrix if G.is_directed() else modularity_matrix
-    return _eigenvalues(sp.linalg.eigvals, matrix(G, weighted=weighted))
+    if G.is_directed():
+        B = directed_modularity_matrix(G, weighted=weighted)
+    else:
+        B = modularity_matrix(G, weighted=weighted)
+    return _eigenvalues(sp.linalg.eigvals, B)
 
 
 def bethe_hessian_spectrum(G, *, r=None, weighted=True):

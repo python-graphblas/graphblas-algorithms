@@ -11,7 +11,7 @@ def harmonic_centrality(G, nbunch=None, distance=None, sources=None):
     keys = nbunch_keys(G, nbunch, unique=True)
     sources = nbunch_keys(G, sources, unique=True)
     try:
-        result = algorithms.harmonic_centrality(G, keys, sources)
+        result = algorithms.harmonic_centrality(G, keys, sources, weighted=True)
     except algorithms.exceptions.Unbounded as e:
         # What NetworkX's Dijkstra raises on a negative cycle.
         raise ValueError("Contradictory paths found:", "negative weights?") from e

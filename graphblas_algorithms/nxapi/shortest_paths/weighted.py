@@ -42,7 +42,7 @@ _CONTRADICTORY = ("Contradictory paths found:", "negative weights?")
 def all_pairs_bellman_ford_path_length(G, weight="weight", *, chunksize="10 MiB"):
     G = without_nan_and_inf(to_graph(G, weight=weight))
     try:
-        yield from all_pairs_lengths(G, chunksize)
+        yield from all_pairs_lengths(G, chunksize, weighted=True)
     except algorithms.exceptions.Unbounded as e:
         raise NetworkXUnbounded(*e.args) from e
 
@@ -50,7 +50,7 @@ def all_pairs_bellman_ford_path_length(G, weight="weight", *, chunksize="10 MiB"
 def all_pairs_dijkstra_path_length(G, cutoff=None, weight="weight", *, chunksize="10 MiB"):
     G = to_graph(G, weight=weight)
     try:
-        yield from all_pairs_lengths(G, chunksize, cutoff=cutoff)
+        yield from all_pairs_lengths(G, chunksize, weighted=True, cutoff=cutoff)
     except algorithms.exceptions.Unbounded as e:
         raise ValueError(*_CONTRADICTORY) from e
 
@@ -72,7 +72,7 @@ def multi_source_dijkstra(G, sources, target=None, cutoff=None, weight="weight")
         return 0, [target]
     try:
         if target is None:
-            lengths, paths = algorithms.lengths_and_paths(G, sources, cutoff=cutoff)
+            lengths, paths = algorithms.lengths_and_paths(G, sources, weighted=True, cutoff=cutoff)
             return G.vector_to_nodemap(lengths), paths
         if target in G:
             return length_and_path(G, sources, target, cutoff=cutoff)
@@ -124,7 +124,7 @@ def dijkstra_predecessor_and_distance(G, source, cutoff=None, weight="weight"):
     if source not in G:
         raise NodeNotFound(f"Node {source} is not found in the graph")
     try:
-        return algorithms.predecessor_and_length(G, source, cutoff=cutoff)
+        return algorithms.predecessor_and_length(G, source, weighted=True, cutoff=cutoff)
     except algorithms.exceptions.Unbounded as e:
         raise ValueError(*_CONTRADICTORY) from e
 
@@ -132,7 +132,7 @@ def dijkstra_predecessor_and_distance(G, source, cutoff=None, weight="weight"):
 def all_pairs_dijkstra(G, cutoff=None, weight="weight"):
     G = to_graph(G, weight=weight)
     try:
-        found = algorithms.all_pairs_lengths_and_paths(G, cutoff=cutoff)
+        found = algorithms.all_pairs_lengths_and_paths(G, weighted=True, cutoff=cutoff)
         for source, (lengths, paths) in found:
             yield source, (G.vector_to_nodemap(lengths), paths)
     except algorithms.exceptions.Unbounded as e:
@@ -149,7 +149,7 @@ def multi_source_dijkstra_path_length(G, sources, cutoff=None, weight="weight"):
     G = to_graph(G, weight=weight)
     sources = _check_sources(G, sources)
     try:
-        d = algorithms.distance_from(G, sources, cutoff=cutoff)
+        d = algorithms.distance_from(G, sources, weighted=True, cutoff=cutoff)
     except algorithms.exceptions.Unbounded as e:
         raise ValueError(*_CONTRADICTORY) from e
     return G.vector_to_nodemap(d)
@@ -169,7 +169,7 @@ def dijkstra_path_length(G, source, target, weight="weight"):
     if target not in G:
         raise NetworkXNoPath(f"Node {target} not reachable from {source}")
     try:
-        return algorithms.shortest_path_length(G, source, target)
+        return algorithms.shortest_path_length(G, source, target, weighted=True)
     except algorithms.exceptions.NoPath as e:
         raise NetworkXNoPath(f"Node {target} not reachable from {source}") from e
     except algorithms.exceptions.Unbounded as e:
@@ -187,7 +187,7 @@ def single_source_bellman_ford_path_length(G, source, weight="weight"):
     G = without_nan_and_inf(to_graph(G, weight=weight))
     _check_source(G, source)
     try:
-        d = algorithms.distance_from(G, [source])
+        d = algorithms.distance_from(G, [source], weighted=True)
     except algorithms.exceptions.Unbounded as e:
         raise NetworkXUnbounded(*e.args) from e
     return G.vector_to_nodemap(d)
@@ -202,11 +202,11 @@ def single_source_bellman_ford(G, source, target=None, weight="weight"):
     _check_source(G, source)
     try:
         if target is None:
-            lengths, paths = algorithms.lengths_and_paths(G, [source])
+            lengths, paths = algorithms.lengths_and_paths(G, [source], weighted=True)
             return G.vector_to_nodemap(lengths), paths
         if target not in G:
             # NetworkX walks before it looks for the target: a negative cycle on the walk wins.
-            algorithms.distance_from(G, [source])
+            algorithms.distance_from(G, [source], weighted=True)
             raise NetworkXNoPath(f"Target {target} cannot be reached from given sources")
         return length_and_path(G, [source], target)
     except algorithms.exceptions.Unbounded as e:
@@ -223,7 +223,7 @@ def bellman_ford_predecessor_and_distance(G, source, target=None, weight="weight
     if G.get_property("has_negative_diagonal"):
         raise NetworkXUnbounded("Negative cycle detected.")  # also where `source` does not reach it
     try:
-        return algorithms.predecessor_and_length(G, source)
+        return algorithms.predecessor_and_length(G, source, weighted=True)
     except algorithms.exceptions.Unbounded as e:
         raise NetworkXUnbounded(*e.args) from e
 
@@ -244,7 +244,7 @@ def johnson(G, weight="weight"):
 
 def _all_pairs_paths(G):
     try:
-        for source, (_, paths) in algorithms.all_pairs_lengths_and_paths(G):
+        for source, (_, paths) in algorithms.all_pairs_lengths_and_paths(G, weighted=True):
             yield source, paths
     except algorithms.exceptions.Unbounded as e:
         raise NetworkXUnbounded(*e.args) from e
@@ -256,7 +256,7 @@ def bellman_ford_path(G, source, target, weight="weight"):
     if source == target or source not in G or target not in G:
         return single_source_bellman_ford(G, source, target, weight)[1]
     try:
-        return algorithms.shortest_path(G, source, target)
+        return algorithms.shortest_path(G, source, target, weighted=True)
     except algorithms.exceptions.Unbounded as e:
         raise NetworkXUnbounded(*e.args) from e
     except algorithms.exceptions.NoPath as e:
@@ -273,9 +273,9 @@ def bellman_ford_path_length(G, source, target, weight="weight"):
     try:
         if target not in G:
             # NetworkX walks before it looks for the target: a negative cycle on the walk wins.
-            algorithms.distance_from(G, [source])
+            algorithms.distance_from(G, [source], weighted=True)
             raise NetworkXNoPath(f"node {target} not reachable from {source}")
-        return algorithms.shortest_path_length(G, source, target)
+        return algorithms.shortest_path_length(G, source, target, weighted=True)
     except algorithms.exceptions.Unbounded as e:
         raise NetworkXUnbounded(*e.args) from e
     except algorithms.exceptions.NoPath as e:

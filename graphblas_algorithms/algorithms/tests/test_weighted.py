@@ -1,6 +1,9 @@
 """One rule for `weighted`: what is measured along paths reads the weights as lengths."""
 
+import ast
+import importlib
 import inspect
+import pathlib
 
 import numpy as np
 import pytest
@@ -67,6 +70,42 @@ def test_every_function_along_paths_says_what_its_weights_are():
     docs = {name: " ".join((func.__doc__ or "").split()) for name, func in functions.items()}
     says_so = {name for name, doc in docs.items() if SENTENCE in doc}
     assert says_so == ALONG_PATHS.keys()
+
+
+def test_our_own_calls_say_weighted():
+    """So that a change of a default changes no other function, and none of NetworkX's."""
+    public = {
+        func
+        for space in (ga, ga.algorithms, ga.linalg)
+        for func in vars(space).values()
+        if inspect.isfunction(func) and _default(func) is not None
+    }
+    root = pathlib.Path(ga.__file__).parent
+    said, unsaid = set(), set()
+    for path in root.rglob("*.py"):
+        if "tests" in path.parts:
+            continue
+        names = [ga.__name__, *path.relative_to(root).with_suffix("").parts]
+        module = importlib.import_module(".".join(names).removesuffix(".__init__"))
+        tree = ast.parse(path.read_text())
+        # A function may be called, or given to a helper that calls it
+        told = {
+            id(node)
+            for call in ast.walk(tree)
+            if isinstance(call, ast.Call) and any(word.arg == "weighted" for word in call.keywords)
+            for node in [call.func, *call.args]
+        }
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Name, ast.Attribute)):
+                first, *rest = ast.unparse(node).split(".")
+                func = vars(module).get(first)
+                for name in rest:
+                    func = getattr(func, name, None)
+                if inspect.isfunction(func) and func in public:
+                    where = said if id(node) in told else unsaid
+                    where.add(f"{path.relative_to(root)}:{node.lineno} {func.__name__}")
+    assert not unsaid
+    assert len(said) > 80
 
 
 def _plain(result):

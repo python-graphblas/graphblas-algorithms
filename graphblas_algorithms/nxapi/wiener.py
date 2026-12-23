@@ -7,10 +7,10 @@ from .exception import NetworkXPointlessConcept
 __all__ = ["gutman_index", "hyper_wiener_index", "schultz_index", "wiener_index"]
 
 
-def _answer(kernel, G):
-    """`kernel(G)`, raising what NetworkX raises for the null graph and a negative cycle."""
+def _answer(kernel, *args, **kwargs):
+    """`kernel(*args, **kwargs)`, raising NetworkX's errors for no nodes and a negative cycle."""
     try:
-        return kernel(G)
+        return kernel(*args, **kwargs)
     except algorithms.exceptions.PointlessConcept as e:
         raise NetworkXPointlessConcept(*e.args) from e
     except algorithms.exceptions.Unbounded as e:
@@ -20,25 +20,25 @@ def _answer(kernel, G):
 
 def wiener_index(G, weight=None):
     G = to_graph(G, weight=weight)
-    return _answer(algorithms.wiener_index, G)
+    return _answer(algorithms.wiener_index, G, weighted=True)
 
 
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 def schultz_index(G, weight=None):
     G = to_graph(G, weight=weight)
-    return _answer(algorithms.schultz_index, G)
+    return _answer(algorithms.schultz_index, G, weighted=True)
 
 
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 def gutman_index(G, weight=None):
     G = to_graph(G, weight=weight)
-    return _answer(algorithms.gutman_index, G)
+    return _answer(algorithms.gutman_index, G, weighted=True)
 
 
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 def hyper_wiener_index(G, weight=None):
     G = to_graph(G, weight=weight)
-    return _answer(algorithms.hyper_wiener_index, G)
+    return _answer(algorithms.hyper_wiener_index, G, weighted=True)

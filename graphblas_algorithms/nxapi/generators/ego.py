@@ -27,7 +27,8 @@ def ego_graph(G, n, radius=1, center=True, undirected=False, distance=None):
         if weighted and undirected and G.is_directed():
             # NetworkX searches `G.to_undirected()`, which keeps the weight of one direction. The
             # library's function takes the lighter of the two.
-            distances = algorithms.distance_from(G.to_undirected(), [n], cutoff=radius)
+            U = G.to_undirected()
+            distances = algorithms.distance_from(U, [n], weighted=True, cutoff=radius)
             return _subgraph_near(G, n, distances, center)
         return generators.ego_graph(
             G,

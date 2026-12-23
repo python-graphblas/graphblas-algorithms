@@ -25,7 +25,7 @@ def closeness_centrality(G, u=None, distance=None, wf_improved=True, *, sp=None)
         raise NodeNotFound(f"Node {u} not found in graph")
     try:
         result = algorithms.closeness_centrality(
-            G, None if u is None else [u], wf_improved=wf_improved
+            G, None if u is None else [u], weighted=True, wf_improved=wf_improved
         )
     except algorithms.exceptions.Unbounded as e:
         # What NetworkX's Dijkstra raises on a negative cycle.

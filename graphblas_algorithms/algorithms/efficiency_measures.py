@@ -39,7 +39,8 @@ def global_efficiency(G, *, weighted=True):
     n = len(G)
     if n < 2:
         return 0
-    return harmonic_centrality(G).reduce(monoid.plus).get(0) / (n * (n - 1))
+    total = harmonic_centrality(G, weighted=True).reduce(monoid.plus).get(0)
+    return total / (n * (n - 1))
 
 
 def local_efficiency(G):

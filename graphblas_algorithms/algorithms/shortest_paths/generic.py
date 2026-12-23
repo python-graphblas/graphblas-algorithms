@@ -50,6 +50,12 @@ def average_shortest_path_length(G, *, weighted=True):
     return total / (n * (n - 1))
 
 
+def _predecessors(G, source, weighted):
+    if weighted:
+        return predecessor_and_length(G, source, weighted=True)[0]
+    return predecessor(G, source)[0]
+
+
 def all_shortest_paths(G, source, target, *, weighted=True):
     """Yield each shortest path from `source` to `target`, as a list of nodes.
 
@@ -59,7 +65,7 @@ def all_shortest_paths(G, source, target, *, weighted=True):
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
-    preds, _ = (predecessor_and_length if weighted else predecessor)(G, source)
+    preds = _predecessors(G, source, weighted)
     if target not in preds:
         raise NoPath(f"Target {target} cannot be reached from given sources")
     yield from paths_back(preds, source, target)
@@ -73,7 +79,7 @@ def single_source_all_shortest_paths(G, source, *, weighted=True):
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
-    preds, _ = (predecessor_and_length if weighted else predecessor)(G, source)
+    preds = _predecessors(G, source, weighted)
     for node in preds:
         yield node, list(paths_back(preds, source, node))
 

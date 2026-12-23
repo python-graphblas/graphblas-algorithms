@@ -11,7 +11,7 @@ __all__ = ["floyd_warshall", "floyd_warshall_numpy", "floyd_warshall_predecessor
 def floyd_warshall(G, weight="weight"):
     G = without_nan_and_inf(to_graph(G, weight=weight))
     try:
-        D = algorithms.shortest_path_lengths(G)
+        D = algorithms.shortest_path_lengths(G, weighted=True)
     except algorithms.exceptions.Unbounded as e:
         raise NetworkXUnbounded(*e.args) from e
     # Every pair is present, inf when unreachable, as in NetworkX's defaultdict.
@@ -21,7 +21,7 @@ def floyd_warshall(G, weight="weight"):
 def floyd_warshall_predecessor_and_distance(G, weight="weight"):
     G = without_nan_and_inf(to_graph(G, weight=weight))
     try:
-        P, D = algorithms.floyd_warshall_predecessor_and_distance(G)
+        P, D = algorithms.floyd_warshall_predecessor_and_distance(G, weighted=True)
     except algorithms.exceptions.Unbounded as e:
         raise NetworkXUnbounded(*e.args) from e
     return (
@@ -39,7 +39,7 @@ def floyd_warshall_numpy(G, nodelist=None, weight="weight"):
     try:
         # In floats, as NetworkX's array is: integer distances could pass 2**63, and an integer
         # array cannot hold `inf` for unreachable pairs.
-        D = algorithms.shortest_path_lengths(G, dtype=float)
+        D = algorithms.shortest_path_lengths(G, weighted=True, dtype=float)
     except algorithms.exceptions.Unbounded as e:
         raise NetworkXUnbounded(*e.args) from e
     if nodelist is not None:
