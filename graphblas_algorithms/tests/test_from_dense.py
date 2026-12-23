@@ -74,6 +74,9 @@ def test_bools_say_which_edges_exist(cls):
     assert G._weight is None
     assert set(_entries(G)) == {(0, 0), (0, 1), (1, 0), (2, 2)}
     assert set(_entries(G).values()) == {1}
+    G = cls.from_dense(np.array([[None, True], [True, False]], object))
+    assert G._weight is None
+    assert set(_entries(G)) == {(0, 1), (1, 0)}
 
 
 @each_class
@@ -112,6 +115,7 @@ def test_a_dataframe_that_names_no_graph(cls):
         (df.iloc[:1], "got 1 rows and 3 columns$"),
         (df.set_axis(["x", "y", "y"]), "'y' is given to more than one node"),
         (df.set_axis(["x", "y", "y"], axis=1), "'y' is given to more than one node"),
+        (df.set_axis(["x", "y", None], axis=1), "a column without a name"),
     ]:
         with pytest.raises(ValueError, match=message):
             cls.from_dense(table)
@@ -153,9 +157,30 @@ def test_a_table_that_is_not_symmetric():
         ga.Graph.from_dense(np.triu(np.ones((3, 3))))
     with pytest.raises(ValueError, match=r"or `table \| table.T` for an edge"):
         ga.Graph.from_dense(np.array([[0, 1, 1], [1, 0, 0], [0, 1, 0]], bool))
-    # The same but for rounding, and the same edges where the numbers are no weights
-    assert ga.Graph.from_dense([[0, 0.1 + 0.2], [0.3, 0]]).number_of_edges() == 1
+    # The same edges, where the numbers are no weights
     assert ga.Graph.from_dense(A, weight=None).number_of_edges() == 3
+
+
+@pytest.mark.parametrize("dtype", [np.float32, float, complex])
+def test_a_table_that_is_symmetric_up_to_rounding(dtype):
+    """Rounding goes with the numbers that were added, so an entry near 0 may be far off."""
+    rng = np.random.default_rng(0)
+    Z = rng.standard_normal((300, 80)).astype(dtype)
+    table = (Z * rng.random(80).astype(dtype)) @ Z.T
+    table[0, 1] = table[1, 0] = np.inf
+    table[2, 3], table[3, 2] = 0, np.finfo(dtype).eps  # may be an edge or not, but both ways
+    table[4, 5] = table[5, 4] * (1 + 4 * np.finfo(dtype).eps)
+    before = table.copy()
+    A = ga.Graph.from_dense(table).matrix
+    assert A.isequal(A.T.new(), check_dtype=True)
+    np.testing.assert_allclose(A.to_dense(fill_value=0), table, rtol=1e-4, atol=1e-4)
+    np.testing.assert_array_equal(table, before)
+    table[6, 7] = table[7, 6] + 1e-3
+    with pytest.raises(ValueError, match=r"table\[6, 7\] is .* greatest difference, 0.001"):
+        ga.Graph.from_dense(table)
+    whole = np.array([[0, 10**15], [10**15 + 1, 0]])
+    with pytest.raises(ValueError, match=r"greatest difference, 1\."):
+        ga.Graph.from_dense(whole)
 
 
 @each_class
