@@ -68,9 +68,7 @@ def test_the_chunked_names_answer_a_graph_with_no_edges(name, cls, nodes):
     G.add_nodes_from(nodes)
     expected = getattr(nx, name)(G)
     got = getattr(nx, name)(G, backend="graphblas")
-    assert dict(expected) == {
-        k: dict(v) if hasattr(v, "items") else v for k, v in dict(got).items()
-    }
+    assert dict(got) == dict(expected)  # some are iterators
 
 
 def test_nbunch_keys_keeps_a_repeat_once_when_asked():

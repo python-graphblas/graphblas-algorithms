@@ -46,23 +46,45 @@ def _adjacency(G, key_to_id, weight, dtype, default=1):
     weight `w` as `w + w - w`, which is NaN for inf.
     """
     rows = [G._adj[u] for u in key_to_id]
-    indptr = np.cumsum([0, *map(len, rows)], dtype=np.uint64)
-    nnz = int(indptr[-1])
-    if nnz == 0:
-        return Matrix(float if dtype is None else dtype, len(rows), len(rows))
-    cols = np.fromiter(map(key_to_id.__getitem__, chain.from_iterable(rows)), np.uint64, nnz)
-    if weight is None:
-        values = 1
-    else:
-        # NumPy refuses NaN and inf where `dtype` is an integer type; `from_csr` would cast them
-        np_type = None if dtype is None else dtypes.lookup_dtype(dtype).np_type
-        values = np.array(
-            [data.get(weight, default) for row in rows for data in row.values()], np_type
-        )
-        if values.dtype.kind not in "biufc" or values.ndim > 1:
-            _raise_for_an_edge(G, weight, default)
-        values = as_stored(values)
-    A = Matrix.from_csr(indptr, cols, values, dtype, ncols=len(rows))
+    is_view = bool(rows) and not isinstance(rows[0], dict)
+    dicts = rows
+    if is_view:
+        # It calls Python for each neighbor, so read it once, and take the sizes of the dicts behind
+        # it: `_atlas` of a part of a graph, `_succ` of a directed graph without its directions
+        dicts = [getattr(row, "_atlas", getattr(row, "_succ", row)) for row in rows]
+    sizes = [0, *map(len, dicts)]
+    values = 1
+    try:
+        if is_view:
+            rows = [dict.fromkeys(row) if weight is None else dict(row.items()) for row in rows]
+        indptr = np.cumsum([0, *map(len, rows)] if is_view else sizes, dtype=np.uint64)
+        nnz = int(indptr[-1])
+        if nnz == 0:
+            return Matrix(float if dtype is None else dtype, len(rows), len(rows))
+        cols = np.fromiter(map(key_to_id.__getitem__, chain.from_iterable(rows)), np.uint64, nnz)
+        if weight is not None:
+            # NumPy refuses NaN and inf where `dtype` is an integer type; SuiteSparse casts them
+            np_type = None if dtype is None else dtypes.lookup_dtype(dtype).np_type
+            values = np.array(
+                [data.get(weight, default) for row in rows for data in row.values()], np_type
+            )
+            if values.dtype.kind not in "biufc" or values.ndim > 1:
+                _raise_for_an_edge(G, weight, default)
+            values = as_stored(values)
+    finally:
+        # If another thread adds or removes an edge, the rows after it are read one place off
+        if len(G._adj) != len(rows) or [0, *map(len, dicts)] != sizes:
+            raise RuntimeError("The graph changed while it was read")
+    # Unlike `from_csr`, this does not look for a node that is twice in a row; a dict has none
+    A = Matrix.ss.import_csr(
+        nrows=len(rows),
+        ncols=len(rows),
+        indptr=indptr,
+        col_indices=cols,
+        values=values,
+        is_iso=weight is None,
+        dtype=dtype,
+    )
     if A.dtype._is_udt:
         raise TypeError(f"GraphBLAS has no type for {A.dtype.np_type} numbers")
     return A
