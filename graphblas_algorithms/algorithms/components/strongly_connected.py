@@ -1,4 +1,5 @@
 from itertools import compress
+from typing import NamedTuple
 
 import numpy as np
 from graphblas import Matrix, Vector, binary, monoid
@@ -64,6 +65,11 @@ def strongly_connected_components(G):
     yield from _labels.node_sets(G, _labels.strong_component_labels(G._A))
 
 
+class Condensation(NamedTuple):
+    graph: DiGraph
+    component: Vector
+
+
 def _edges_between(G, number):
     """The component numbers at the two ends of each edge that joins two components."""
     rows, cols, _ = G._A.to_coo(values=False)
@@ -75,11 +81,20 @@ def _edges_between(G, number):
 def condensation(G, number=None):
     """The graph of the strongly connected components, and the component of each node.
 
-    Returns a Matrix and a Vector. The components are numbered from 0 by their first node, and
-    the Vector holds each node's. Entry `[i, j]` of the Matrix is the number of edges from
-    component i to component j; the diagonal is empty, and the graph it describes has no cycle.
+    Parameters
+    ----------
+    G : DiGraph or Matrix
+    number : array, optional
+        The number of each node's component, to give them other numbers than from 0 in the order of
+        their first nodes.
 
-    `number`, an array of each node's component, gives them other numbers.
+    Returns
+    -------
+    graph : DiGraph
+        The nodes are the numbers of the components, and the weight of an edge is how many edges go
+        from one component to the other. It has no cycle.
+    component : Vector
+        The number of each node's component.
     """
     G = as_graph(G)
     if number is None:
@@ -89,7 +104,7 @@ def condensation(G, number=None):
     tails, heads = _edges_between(G, number)
     ones = np.ones(len(tails), np.int64)
     C = Matrix.from_coo(tails, heads, ones, nrows=count, ncols=count, dup_op=binary.plus)
-    return C, Vector.from_dense(number, name="component")
+    return Condensation(DiGraph(C), Vector.from_dense(number, name="component"))
 
 
 def is_semiconnected(G):
@@ -99,8 +114,8 @@ def is_semiconnected(G):
         raise PointlessConcept("Connectivity is undefined for the null graph.")
     C, _ = condensation(G)
     # True when one path passes through every component, which gives each its own generation.
-    generation = topological_generations(DiGraph(C))
-    return generation.reduce(monoid.max).get() == C.nrows - 1
+    generation = topological_generations(C)
+    return generation.reduce(monoid.max).get() == len(C) - 1
 
 
 def _is_attracting(G, labels):
