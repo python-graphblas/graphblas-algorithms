@@ -65,7 +65,8 @@ def graphlet_counts(G):
     Notes
     -----
     The subgraphs have every edge that `G` has between their nodes: a triangle is not also three
-    paths. For one column by name, use `G.vector_to_nodemap(counts[:, 4].new())`.
+    paths. For one column by name, use `G.vector_to_nodemap(counts[:, 4].new())`, and for a table of
+    all, `pd.DataFrame(counts.to_dense(), index=list(G))`.
 
     The counts can range widely, so compare their logarithms, and leave out column 0, which is the
     same for all. This finds the ten nodes with the most similar roles to each:
@@ -74,6 +75,9 @@ def graphlet_counts(G):
         ga.node_similarity(logs, "cosine", top_k=10)
 
     That compares every two nodes. In a large graph, pass the rows of a few as `nodes`.
+
+    A graph of millions of edges takes seconds, but a dense one is slow: 150 s for a complete graph
+    of 2,000 nodes.
 
     Columns 1 to 15 are the graphlet degrees of a node. The orbits 0 to 14 of the literature on
     those are the columns 1 to 8, 12, 9 to 11, and 13 to 15.
