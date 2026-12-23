@@ -78,7 +78,9 @@ def test_against_networkx(kind):
             value,
             {u: dict(row) for u, row in H.matrix_to_nodenodemap(flow).items()},
         )
-        assert ga.minimum_cut(H, source, target) == (value, expected[1][0])
+        cut = ga.minimum_cut(H, source, target)
+        assert (cut.value, H.vector_to_set(cut.source_side)) == (value, expected[1][0])
+        assert cut.source_side.dtype == bool
         assert value == expected[0]
         answers["flow" if value else "none"] += 1
     assert answers["flow"] > 10
@@ -136,16 +138,18 @@ def test_the_edges_of_the_cut():
         ga.Graph.from_edges(*turned, capacities),
     ):
         value, side = ga.minimum_cut(G, "spring", "town")
-        cut = ga.edge_boundary(G, G.list_to_vector(side))
+        cut = ga.edge_boundary(G, side)
         assert G.matrix_to_nodenodemap(cut) == {"mill": {"town": 1}, "farm": {"town": 1}}
         assert G.matrix.dup(mask=cut.S).reduce_scalar().get() == value == 12
+        assert ga.cut_size(G, side, weighted=True) == value
 
 
 def test_a_large_capacity_where_little_can_flow():
     for large in (2**40, 2**62, 1e300, INF):
         G = ga.DiGraph.from_edges("saab", "abct", [5, large, large, 7])
         assert ga.maximum_flow(G, "s", "t").value == 5
-        assert ga.minimum_cut(G, "s", "t") == (5, {"s", "c"})
+        value, side = ga.minimum_cut(G, "s", "t")
+        assert (value, G.vector_to_set(side)) == (5, {"s", "c"})
 
 
 def test_a_fraction():
@@ -162,7 +166,8 @@ def test_the_other_inputs():
     assert value == 3
     assert flow.isequal(Matrix.from_coo([0, 0, 1, 2], [1, 2, 3, 3], [2, 1, 2, 1], nrows=4, ncols=4))
     assert ga.maximum_flow(A.T, 3, 0).value == 3
-    assert ga.minimum_cut(A, 3, 0) == (0, {1, 2, 3})
+    value, side = ga.minimum_cut(A, 3, 0)
+    assert (value, side.to_dict()) == (0, {1: True, 2: True, 3: True})
     for G in (ga.DiGraph(A, weight=None), ga.Graph.from_coo([0, 0, 1, 2], [1, 2, 3, 3])):
         assert ga.maximum_flow(G, 0, 3).value == 2  # each edge carries 1
     with pytest.raises(ValueError, match="source and target are the same node: 1"):
@@ -192,7 +197,6 @@ def test_it_searches_from_the_end_with_less_capacity(monkeypatch, cls):
         assert value == 3
         assert flow[source, 1].new() == 2
         assert flow[2, target].new() == 1
-        assert ga.minimum_cut(graph, source, target).source_side == {source} | (
-            {1, 2} if source == 0 else set()
-        )
+        side = ga.minimum_cut(graph, source, target).source_side
+        assert set(side) == ({0, 1, 2} if source == 0 else {3})
     assert starts == [3] * 4
