@@ -45,12 +45,13 @@ _MOST_SOLUTIONS = 10_000
 
 
 def usable_weights(A):
-    """`A` as floats of at most 1, without entries that are 0, and what to multiply them by."""
+    """`A` as floats of at most 1, without entries that are 0, and what to multiply them by.
+
+    `A` must have no negative entry.
+    """
     A = A.dup(float)
     if not unary.isfinite(A).reduce_scalar(monoid.land).get(True):
         raise ValueError("The weights must be finite")
-    if A.reduce_scalar(monoid.min).get(0) < 0:
-        raise ValueError("The weights must not be negative")
     greatest = A.reduce_scalar(monoid.max).get(0) or 1.0
     A << A / greatest  # so that no sum is infinite
     A << select.valuegt(A, 0)

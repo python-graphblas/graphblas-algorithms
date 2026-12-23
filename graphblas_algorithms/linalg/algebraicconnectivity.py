@@ -3,7 +3,7 @@ from itertools import pairwise
 import numpy as np
 from graphblas import Vector, binary, select
 
-from ..algorithms._helpers import as_graph, as_undirected_graph, check_real
+from ..algorithms._helpers import as_graph, as_undirected_graph, check_not_negative
 from ..algorithms._spectral import in_parts, smallest, usable_weights
 from ..algorithms.components._labels import weak_component_labels
 from ..algorithms.exceptions import ConvergenceFailure, PointlessConcept
@@ -151,7 +151,7 @@ def spectral_ordering(G, *, weighted=True, normalized=False, tol=1e-4, max_iter=
 
 
 def _affinities(G):
-    check_real(G._A, "The edge weights")
+    check_not_negative(G, "-")
     return usable_weights(select.offdiag(G._A).new())
 
 

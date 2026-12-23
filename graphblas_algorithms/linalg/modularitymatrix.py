@@ -1,12 +1,13 @@
 from graphblas import Matrix, binary, monoid
 
-from ..algorithms._helpers import as_graph, float_type
+from ..algorithms._helpers import as_graph, no_negative_weights
 from .graphmatrix import adjacency_matrix
 from .laplacianmatrix import row_sums
 
 __all__ = ["directed_modularity_matrix", "modularity_matrix"]
 
 
+@no_negative_weights
 def modularity_matrix(G, nodes=None, *, weighted=True):
     """How many more edges go from each node to each other than their degrees make likely.
 
@@ -18,7 +19,7 @@ def modularity_matrix(G, nodes=None, *, weighted=True):
     The result is a float Matrix with an entry wherever `i` has outgoing edges and `j` incoming
     ones, in an undirected graph for every two nodes that have edges: up to `n**2` in all. A missing
     entry is 0. It is empty if there are no edges. If there are, but `k_out` adds up to 0, all is
-    infinite or NaN.
+    infinite or NaN. ValueError is raised if a weight is negative.
 
     This is for small graphs, or for few `nodes`.
     """
@@ -27,19 +28,19 @@ def modularity_matrix(G, nodes=None, *, weighted=True):
     k_out = k_in = row_sums(A)
     if G.is_directed():
         k_in = A.reduce_columnwise(monoid.plus[k_out.dtype]).new(name="k_in")
-    dtype = float_type(A)
     if A.nvals == 0:
-        return Matrix(dtype, A.nrows, A.ncols, name="modularity_matrix")
+        return Matrix(k_out.dtype, A.nrows, A.ncols, name="modularity_matrix")
     total = k_out.reduce().get(0)
     if total == 0:  # then a node without edges matters too: its 0 / 0 is NaN
         k_out(~k_out.S) << 0
         k_in(~k_in.S) << 0
-    X = k_out.outer(k_in, binary.times[dtype]).new(name="modularity_matrix")
+    X = k_out.outer(k_in, binary.times[k_out.dtype]).new(name="modularity_matrix")
     X /= total
     X << A - X
     return X
 
 
+@no_negative_weights
 def directed_modularity_matrix(G, nodes=None, *, weighted=True):
     """What `modularity_matrix` gives, which takes directed graphs too."""
-    return modularity_matrix(G, nodes, weighted=weighted)
+    return modularity_matrix.unchecked(G, nodes, weighted=weighted)

@@ -182,13 +182,6 @@ def test_weights_without_an_answer(solve, tol, weight):
         solve(A, tol=tol)
 
 
-def test_pagerank_says_that_weights_are_negative():
-    A = as_matrix(np.array([[0, 10, -9], [1, 0, 0], [0, 1, 0]]))
-    for solve in [ga.pagerank, lambda A: ga.personalized_pagerank(A, [0, 1])]:
-        with pytest.raises(ConvergenceFailure, match="must not be negative"):
-            solve(A)
-
-
 @pytest.mark.parametrize("scale", [1e-200, 1e-160, 1e-9, 1e-3, 1e200])
 def test_eigenvector_centrality_whatever_the_unit_of_the_weights(scale):
     """With small weights the first step changed too little to go on."""

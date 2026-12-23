@@ -141,6 +141,8 @@ These have the same name and do something else:
   graph and are more accurate, because `tol` no longer grows with the number of nodes. They stop when a step
   changes the values by less than `tol` times their sum. `ga.hits` and `ga.eigenvector_centrality` may take 1,000
   steps before they give up, not 100, and `tol` of `ga.hits` is 1e-6, not 1e-8.
+- `ga.pagerank`, `ga.google_matrix`, `ga.modularity_matrix`, `ga.normalized_laplacian_matrix`, `ga.conductance` and
+  others that read a weight as a share of a sum raise `ValueError` if one is negative. They gave a number.
 - Lengths of paths and Laplacian matrices are FP64 if the weights are FP32. They were FP32 too.
 - `ga.complement`, `ga.intersection` and `ga.difference` give graphs whose matrix holds the integer 1. It was FP64.
 - `G.to_networkx()` gives edges without a `"weight"` if the graph has no weights. It was `True` or 1.

@@ -16,7 +16,9 @@ def eigenvector_centrality(G, max_iter=100, tol=1.0e-6, nstart=None, weight=None
     x = G.dict_to_vector(nstart, dtype=float, name="nstart")
     tol = TotalChange(len(G) * tol)  # NetworkX's `tol` is per node
     try:
-        result = algorithms.eigenvector_centrality(G, max_iter=max_iter, tol=tol, nstart=x)
+        result = algorithms.eigenvector_centrality(
+            G, weighted=True, max_iter=max_iter, tol=tol, nstart=x
+        )
     except algorithms.exceptions.ConvergenceFailure as e:
         if e.change is None or not e.change < tol:
             raise

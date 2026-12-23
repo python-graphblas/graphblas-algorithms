@@ -84,9 +84,9 @@ The [API reference](reference/index.md) has every function, with examples of tho
 True
 ```
 
-Algorithms that are about weights use them, such as `ga.pagerank`, the matrices in `ga.linalg` and
-[everything along paths](routes.md#lengths-or-strengths). Others count edges unless you ask, with
-`weighted=True`: `ga.clustering(U, weighted=True)`.
+Algorithms that are about weights, such as `ga.pagerank`, the matrices in `ga.linalg` and
+[everything along paths](routes.md#lengths-or-strengths), use them unless you say `weighted=False`. Others count
+edges unless you ask, with `weighted=True`: `ga.clustering(U, weighted=True)`.
 
 `G.matrix` is the adjacency matrix. The graph also [remembers](performance.md#what-a-graph-remembers) what it
 learns about it, such as degrees, so that the next algorithm need not find it again. To add or remove edges,

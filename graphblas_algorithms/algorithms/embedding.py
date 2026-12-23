@@ -12,7 +12,7 @@ from graphblas.semiring import (
 )
 
 from ..classes import Graph
-from ._helpers import as_graph, as_undirected_graph, check_real, new_sparse
+from ._helpers import as_graph, as_undirected_graph, check_not_negative, new_sparse
 from ._spectral import in_parts, smallest, usable_weights
 from .components import is_connected
 from .exceptions import ConvergenceFailure
@@ -24,7 +24,7 @@ __all__ = ["fast_random_projection", "spectral_embedding"]
 _ROUNDING = 1e-5
 
 
-def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=None):
+def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, weighted=True, seed=None):
     """A short vector for each node, such that nodes with similar surroundings get similar ones.
 
     Parameters
@@ -39,6 +39,8 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=Non
     step_weights : sequence of float
         How much the nodes 1, 2, 3 and more steps away count; as many steps are taken. More of
         them bring out larger groups of nodes, and each takes as long as the others.
+    weighted : bool
+        `weighted=False` leaves out the weights, so each edge counts as 1.
     seed : int, numpy.random.Generator or None
 
     Returns
@@ -74,16 +76,14 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=Non
     H. Chen et al., "Fast and Accurate Network Embeddings via Very Sparse Random Projection",
     CIKM 2019.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     dim = index(dim)
     if dim < 1:
         raise ValueError(f"dim must be at least 1; got {dim}")
     step_weights = np.fromiter(step_weights, float)
     if not np.isfinite(step_weights).all():
         raise ValueError("step_weights must be finite")
-    check_real(G._A, "The edge weights")
-    if G.get_property("has_negative_edges+"):
-        raise ValueError("The weights must not be negative")
+    check_not_negative(G)
     n = len(G)
     result = Matrix("FP32", n, dim, name="fast_random_projection")
     result[:, :] = 0
@@ -163,9 +163,9 @@ def spectral_embedding(G, k, *, weighted=True, tol=1e-4, max_iter=10_000, seed=N
         At least 1, and less than the number of nodes. If it is more than a third of that number,
         all are computed from a dense matrix, which is for small graphs only.
     weighted : bool
-        Whether an edge counts as much as its weight, or 1. A weight is a strength here, not a
-        length: larger for a stronger connection. The weights must be finite and not negative. An
-        edge of weight 0 counts as none. A self-loop counts in the degree of its node.
+        `weighted=False` leaves out the weights, so each edge counts as 1. A weight is a strength
+        here, not a length: larger for a stronger connection. The weights must be finite and not
+        negative. An edge of weight 0 counts as none. A self-loop counts in the degree of its node.
     tol : float
         How exact a vector must be: the error in its equation (see Notes), relative to its value.
         What rounding leaves is allowed: 1e-14, and more if a node has thousands of edges.
@@ -237,7 +237,7 @@ def spectral_embedding(G, k, *, weighted=True, tol=1e-4, max_iter=10_000, seed=N
     n = len(G)
     if not 1 <= k < n:
         raise ValueError(f"k must be at least 1 and less than the number of nodes, {n}; got {k}")
-    check_real(G._A, "The edge weights")
+    check_not_negative(G)
     A, _ = usable_weights(G._A)
     if not is_connected(Graph(A)):
         raise in_parts(G)
