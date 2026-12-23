@@ -188,6 +188,7 @@ def test_a_cutoff_that_is_a_length(weight):
             want = {node: length for node, length in enumerate(sums) if length <= cutoff}
             for i, got in enumerate(within(G, cutoff)):
                 assert got == (set(want) if isinstance(got, set) else want), i
+                assert isinstance(got, set) or {*map(type, got.values())} == {float}, i
             found = []
             for func in (nx.single_source_dijkstra, nx.multi_source_dijkstra, nx.astar_path_length):
                 start = [0] if func is nx.multi_source_dijkstra else 0

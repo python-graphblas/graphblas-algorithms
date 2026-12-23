@@ -449,7 +449,7 @@ def predecessor_and_length(G, source, *, weighted=True, cutoff=None):
     if (weight := equal_weight(G)) is not None:
         most = _most_edges(_limit(cutoff), weight, len(G))
         preds, levels = predecessor(G, source, cutoff=most)
-        lengths = list(accumulate(repeat(weight, max(levels.values())), initial=0))
+        lengths = list(accumulate(repeat(weight, max(levels.values())), initial=0 * weight))
         return preds, {node: lengths[level] for node, level in levels.items()}
     src_id = node_id(G, source)
     lengths, parents = _search(G, np.array([src_id]), cutoff)
