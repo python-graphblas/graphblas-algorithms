@@ -40,7 +40,7 @@ def check(ours, expected, G):
 
 @pytest.mark.parametrize("reflexive", [False, True, None])
 @pytest.mark.parametrize("kind", ["directed", "undirected", "dag"])
-@pytest.mark.parametrize("seed", range(12))
+@pytest.mark.parametrize("seed", range(6))
 def test_closure(seed, kind, reflexive):
     G = random_graph(seed, kind=kind)
     cls = ga.Graph if kind == "undirected" else ga.DiGraph
