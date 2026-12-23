@@ -7,6 +7,8 @@ log of `wait` says whether there was anything left.
 """
 
 import pickle
+import subprocess
+import sys
 
 import graphblas as gb
 import networkx as nx
@@ -113,6 +115,31 @@ def test_changed_matrix(capfd):
     G.matrix[5, 6] = 1
     G.clear_cache()
     assert_finished(G, capfd, "after clear_cache")
+
+
+def test_full_join(capfd):  # which adds edges to a graph that is made already
+    G, H = (ga.DiGraph.from_coo(ids, ids + 1) for ids in (np.arange(1000), np.arange(1001, 1004)))
+    H = ga.DiGraph(H.matrix[1001:, 1001:].new(), id_to_key=range(1001, 1005))
+    assert_finished(ga.full_join(G, H), capfd, "the joined graph")
+
+
+def test_operators_are_made_before_a_call():
+    """python-graphblas makes some on first use, and other threads do not find them meanwhile."""
+    code = """if True:
+        import re
+        from pathlib import Path
+        import graphblas as gb
+        import graphblas_algorithms as ga
+
+        for path in Path(ga.__file__).parent.rglob("*.py"):
+            names = re.findall(r"\\b(binary|monoid|semiring|unary)\\.(\\w+)", path.read_text())
+            for module, name in names:
+                if name in getattr(gb, module)._delayed and "tests" not in path.parts:
+                    print(f"{path.name}: import {name} from graphblas.{module} at the top")
+        """
+    command = [sys.executable, "-c", code]
+    done = subprocess.run(command, capture_output=True, text=True, check=True)  # noqa: S603
+    assert done.stdout == ""
 
 
 def test_results(capfd):

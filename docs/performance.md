@@ -35,8 +35,9 @@ SuiteSparse uses all the threads OpenMP gives it, and fewer for small work. To l
 ```
 
 Threads may share a graph and call algorithms on it at the same time, and may read the same
-result. A Matrix or Vector of your own is not safe that way until you have called its `wait()`,
-since SuiteSparse finishes some work when it is first read. Do not change a graph's Matrix while
+result of a NetworkX function. A Matrix or Vector, whether your own or the result of a function in `ga`,
+is not safe that way until you have called its `wait()`, since SuiteSparse finishes some work when it is
+first read. Do not change a graph's Matrix while
 another thread uses the graph. `with nx.config(...)` changes the settings of every thread, so set
 them once at the start, or pass `backend=`.
 
