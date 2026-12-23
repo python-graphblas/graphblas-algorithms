@@ -1,3 +1,4 @@
+import graphblas as gb
 import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
 from graphblas.core.matrix import TransposedMatrix
@@ -172,18 +173,22 @@ def float_type(x):
     return dtypes.FC64 if x.dtype.np_type.kind == "c" else dtypes.FP64
 
 
-def axb_options(mask):
-    """Options for `(B @ A).new(mask=mask, **options)`, which without them may never return.
+def axb_options(mask, method="gustavson"):
+    """Options for every product under a mask: `(B @ A).new(mask=mask, **axb_options(mask))`.
 
-    SuiteSparse 10.5 can loop forever if `B` and `A` are sparse, the mask is stored as a bitmap and
-    is not complemented, and a row of `A` has more than 256 entries. Gustavson's method does not.
-    `A @ x`, `B @ A.T` and a mask that is `B` itself are safe, so they do not need this.
-    The mask has to be a finished result, since pending changes to it can change how it is stored.
+    SuiteSparse can loop forever if the mask is stored as a bitmap and is not complemented, and a
+    row of `B` or `A` has more than 256 entries (seen in 9.3 to 10.5, also for vectors, transposed
+    matrices and `C(mask) << B @ A`). It is the hash method that does, so take another one.
+
+    Pass "dot" for `A @ x`, and where `A` or `B` is about as full as the mask, or is the mask. There
+    Gustavson's method is slower than SuiteSparse's own choice, and "dot" is slower where both are
+    much sparser than the mask. The mask must not have pending changes, as they can turn it into a
+    bitmap.
     """
-    if mask.complement:
+    if mask.complement or gb.backend != "suitesparse":
         return {}
     is_sparse = mask.parent.ss.format.startswith(("sparse", "csr", "csc", "hyper"))
-    return {} if is_sparse else {"axb_method": "gustavson"}
+    return {} if is_sparse else {"axb_method": method}
 
 
 def as_set(S):

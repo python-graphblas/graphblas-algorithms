@@ -199,8 +199,8 @@ own matrix. Use `.dup()`.
   only in `w` keeps its sign; `v - w` negates it.
 - `w(mask) << expr` keeps what `w` had outside the mask; `w(mask, replace=True) << expr` drops it. A
   BFS frontier needs `replace`.
-- A product `B @ A` with a mask that is not complemented can hang in SuiteSparse. Give it
-  `**axb_options(mask)`, from `algorithms/_helpers.py`, unless the mask is `B` itself.
+- Give every product with a mask that is not complemented `**axb_options(mask)`, from
+  `algorithms/_helpers.py`. Without it SuiteSparse can loop forever on a graph with a hub.
 - Integers wrap silently, small types sooner. Do sums and products of weights or counts in floats, or
   use `checked_sum_type` and `float_type` from `algorithms/_helpers.py`.
 - A Python loop over nodes is slow, since each GraphBLAS call has a fixed cost. Work on whole vectors,

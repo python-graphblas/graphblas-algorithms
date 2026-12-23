@@ -115,6 +115,7 @@ skip = ["graphblas_algorithms/nxapi/__init__.py", "scripts/bench.py"]
 minversion = "6.0"
 testpaths = "graphblas_algorithms"
 xfail_strict = false
+faulthandler_timeout = 300 # Show where a test hangs
 addopts = [
   "--strict-config",  # Force error if config is misspelled
   "--strict-markers", # Force error if a marker is misspelled or otherwise unregistered
