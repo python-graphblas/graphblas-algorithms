@@ -256,6 +256,37 @@ def test_weights_that_are_far_apart(size, ratio):
         assert ratio <= 1e10
 
 
+def _two_halves(leaves, length, weight):
+    """Two hubs with an edge of this weight between them, each with leaves and a path."""
+    half = 1 + leaves + length
+    path = np.r_[0, np.arange(leaves + 1, half)]
+    rows, cols = np.r_[np.zeros(leaves, int), path[:-1]], np.r_[1 : leaves + 1, path[1:]]
+    rows, cols = np.r_[rows, rows + half, 0], np.r_[cols, cols + half, half]
+    weights = np.r_[np.ones(len(rows) - 1), weight]
+    return ga.Graph(Matrix.from_coo(np.r_[rows, cols], np.r_[cols, rows], np.r_[weights, weights]))
+
+
+@pytest.mark.parametrize("normalized", [False, True])
+def test_a_weak_edge_between_hubs_with_long_paths(normalized):
+    """Too many products, and a value that is far below the rounding of the hubs' degree."""
+    size, weight = 1200, 1e-7
+    G = _two_halves(size, size, weight)
+    value = ga.algebraic_connectivity(G, weighted=True, normalized=normalized, seed=0)
+    # Its vector is 1 on one half and -1 on the other, but for a part of about `weight * size`
+    assert value == pytest.approx(2 * weight / (4 * size if normalized else 2 * size + 1), rel=1e-3)
+
+
+@pytest.mark.parametrize("normalized", [False, True])
+def test_the_sum_over_the_edges_of_a_hub_is_rounded(normalized):
+    """It adds up to some hundred times the rounding of one number, if it goes one way."""
+    size = 30_000
+    options = {"weighted": True, "normalized": normalized, "seed": 0}
+    value = ga.algebraic_connectivity(_two_halves(size, 0, 1e-5), **options)
+    assert value == pytest.approx(2e-5 / (2 * size if normalized else size + 1), rel=1e-4)
+    with pytest.raises(ValueError, match="so weak beside the others"):
+        ga.algebraic_connectivity(_two_halves(size, 0, 1e-8), **options)
+
+
 def test_a_long_path():
     """It would take 200,000 products."""
     n = 50_000

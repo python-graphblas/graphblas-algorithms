@@ -92,7 +92,7 @@ def smallest(A, k, tol, max_iter, seed, *, normalized=True):
             result = _by_solving(H, zero, k, tol, _Search(n, _MOST_SOLUTIONS, rng))
             if not result[2] and n > _AFFORDABLE:
                 # It cannot tell values apart that differ by too many orders of magnitude
-                search.other_way = None
+                search = _Search(n, max_iter - search.steps, rng)
                 result = by_products()
         if result[2] or n > _AFFORDABLE:
             return result
@@ -121,7 +121,7 @@ def smoothest(H, S, zero, k, tol, search):
         X = _orthonormal(X, zero)
         values, X, errors = _rotate(X, X - search.product(S, X))
         H.check_size(values[0])
-        excess = (errors[:k] / np.maximum(tol * values[:k], search.rounding)).max()
+        excess = (errors[:k] / np.maximum(tol * values[:k], H.rounding + search.rounding)).max()
         gap = 0.1 * values[k - 1]
         try:
             missed = search.look(S, X, values, errors, k - 1, gap, excess, 0, zero)
@@ -158,9 +158,9 @@ def second_smallest(H, S, tol, search):
         # any `x` of length 1 in the space of their vectors, `x @ (D - A) @ x < 0.9 * t`
         gap = 0.1 * t / H.greatest(t)
         excess = max(
-            error / max(tol * t / (y @ y), search.rounding),
+            error / max(tol * t / (y @ y), H.rounding + search.rounding),
             # The second value is 0, unless there is a better `t`
-            -values[1] / max(0.01 * gap, search.rounding),
+            -values[1] / max(0.01 * gap, H.rounding + search.rounding),
         )
         gap = max(gap + values[1], 0.01 * gap)  # as `look` counts it from that value
         x = (y / np.sqrt(d))[:, None]
@@ -184,23 +184,29 @@ def _by_solving(H, zero, k, tol, search):
     X = search.random(k + _EXTRA)
     while True:
         X = _orthonormal(X, zero)
-        values, X, errors = _rotate(X, H.reordered @ X, H.diagonal**-0.5)
-        found = values[:k], X[np.argsort(H.order), :k]
-        H.check_size(values[0])
-        sizes = H.diagonal @ X[:, :k] ** 2
-        errors = errors[:k] * np.sqrt(sizes)
-        excess = (errors / np.maximum(tol * values[:k], search.rounding * sizes)).max()
-        S = _Solutions(H, zero, values[k - 1])
+        # Not turned by `H`: to make up for the rounding of a solution, that adds a little of the
+        # vectors beyond `k`, which may be far from right
+        S = _Solutions(H, zero, 1)
         values, X, errors = _rotate(X, X - search.product(S, X))
+        x = X[:, :k]
+        Hx = H.reordered @ x
+        found = (x * Hx).sum(axis=0)
+        H.check_size(found.min())
+        sizes = H.diagonal @ x**2
+        off = np.linalg.norm((Hx - x * found).T * H.diagonal**-0.5, axis=1) * np.sqrt(sizes)
+        excess = (off / np.maximum(tol * found, (H.rounding + search.rounding) * sizes)).max()
+        S.r = r = found[-1]
+        values, errors = 2 - r * (2 - values), r * errors
         # Not above 0 if the last value is still so far off that the true one is below 0.9 times it
-        gap = max(values[k - 1] - S.value(0.9 * found[0][-1]), 1e-9)
-        excess = max(excess, 0.1 / gap)
+        gap = max(values[k - 1] - S.value(0.9 * r), 1e-9)
+        excess = max(excess, (S.value(r) - S.value(0.9 * r)) / 2 / gap)
+        x = x[np.argsort(H.order)]
         try:
             missed = search.look(S, X, values, errors, k - 1, gap, excess, values[0])
         except _NotInTime:
-            return *found, False
+            return found, x, False
         if missed is None:
-            return *found, True
+            return found, x, True
         X = missed
 
 
@@ -319,13 +325,31 @@ class _Laplacian:
         dense = self._densest
         return min(dense + (t**0.5 + dense**0.5) ** 2, self.d.max())
 
+    @cached_property
+    def _in_a_sum(self):
+        """The rounding in the longest sum, that over the edges of the largest hub.
+
+        Equal terms are rounded the same way, so it grows with their number, not with its root. The
+        most that was off in values known to 40 digits is twice this, for 30,000 edges.
+        """
+        most = self.A.reduce_rowwise("count").reduce("max").get(0)
+        return np.finfo(float).eps + 3e-18 * most
+
+    @property
+    def rounding(self):
+        """What may be left of an error of 0."""
+        return 1e-14 + 4 * self._in_a_sum
+
     def check_size(self, value, *, dense=False):
-        """Raise if rounding leaves less than three digits of this eigenvalue.
+        """Raise if rounding leaves less than about three digits of this eigenvalue.
 
         In a dense matrix, all of them get the rounding of the greatest.
         """
-        greatest = self.d.max() if dense and not self.normalized else self.greatest(max(value, 0))
-        if value < 1000 * np.finfo(float).eps * greatest:
+        if dense:
+            rounding = np.finfo(float).eps * (1 if self.normalized else self.d.max())
+        else:
+            rounding = self._in_a_sum * self.greatest(max(value, 0))
+        if value < 1000 * rounding:
             raise ValueError(
                 "Some edges are so weak beside the others, or some paths so long, that rounding "
                 "hides how the graph hangs together. Leave out the weakest edges, and take each "
@@ -376,8 +400,12 @@ class _Laplacian:
 
     @cached_property
     def shift(self):
-        """What to add to the diagonal, as the matrix has no inverse."""
-        return 1e-12 * self.diagonal.max()
+        """What to add to the diagonal, as the matrix has no inverse.
+
+        On average a node has at most `_densest` in edges that are counted there, and each edge is
+        in two degrees. So this is below `1e-12 * greatest`, which the greatest degree may not be.
+        """
+        return 1e-12 * self.diagonal.mean()
 
     @cached_property
     def solve(self):
@@ -405,7 +433,7 @@ class _Search:
         self._past = False
         self._best = inf  # `excess` so far, and the rounds since then
         self._rounds = 0
-        self.rounding = 1e-14  # what may be left of an error of 0
+        self.rounding = 0  # what the last steps may add to that of the matrix
 
     def random(self, num):
         return self.rng.standard_normal((self.n, min(num, self.n - 1)))
@@ -482,7 +510,7 @@ class _Search:
         )
         degree = min(ceil(degree), max(self.max_iter - self.steps, 0))
         X = self._chebyshev(S, X, top, degree, lowest, zero)
-        self.rounding = 1e-14 + 2e-16 * degree
+        self.rounding = 2e-16 * degree
         return X
 
     def _can_solve(self):
