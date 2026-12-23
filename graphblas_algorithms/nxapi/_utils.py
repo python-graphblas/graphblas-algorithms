@@ -148,6 +148,17 @@ def unsupported(*parameters):
     return decorator
 
 
+def no_node_data(bound):
+    """Decline a graph, the first argument, whose nodes have data that the result should keep.
+
+    NetworkX does not say that the function keeps it, and so does not hand it over.
+    """
+    G = next(iter(bound.values()))
+    if not isinstance(G, Graph) and any(data for _node, data in G.nodes(data=True)):
+        return "NetworkX does not hand over the node data that the result keeps"
+    return None
+
+
 def draw_seed(seed):
     """A seed for the library, from `seed` as NetworkX takes it: None reads Python's `random`."""
     from networkx.utils import create_py_random_state

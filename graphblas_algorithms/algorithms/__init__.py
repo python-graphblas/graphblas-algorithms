@@ -41,6 +41,7 @@ from .selfloops import *
 from .shortest_paths import *
 from .similarity import *
 from .simple_paths import *
+from .smallworld import *
 from .smetric import *
 from .structuralholes import *
 from .swap import *

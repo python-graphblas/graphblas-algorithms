@@ -3,12 +3,14 @@ from graphblas import Matrix
 
 from graphblas_algorithms import Graph
 
+from ._bfs import walk
 from ._helpers import as_undirected_graph
+from .components import _labels
 
 __all__ = ["rewire"]
 
 
-def rewire(G, rounds=100, *, seed=None):
+def rewire(G, rounds=100, *, connected=False, seed=None):
     """A random graph in which every node has as many neighbors as in `G`.
 
     It shows what the degrees alone explain: if `G` has more triangles than such graphs do, there is
@@ -26,6 +28,11 @@ def rewire(G, rounds=100, *, seed=None):
     G : Graph
         Undirected. Self-loops are ignored.
     rounds : int
+    connected : bool
+        Keep each component of `G` in one piece, and apart from the others. Every such graph is
+        equally likely. This is for measures of paths, such as `average_shortest_path_length`. A
+        round takes a few times as long, as it takes a search of the graph. If the graph has nearly
+        all possible edges, few of them can swap, and more rounds are needed.
     seed : int or numpy.random.Generator, optional
         As for `numpy.random.default_rng`.
 
@@ -40,10 +47,11 @@ def rewire(G, rounds=100, *, seed=None):
     n = len(G)
     rows, cols, _ = G.get_property("U-").to_coo(values=False)
     # To swap in a graph is to swap in its complement, and the fewer edges, the fewer swaps fail
-    dense = rows.size > n * (n - 1) // 4
+    dense = not connected and rows.size > n * (n - 1) // 4
     if dense:
         rows, cols = _complement(rows, cols, n)
-    rows, cols = _swap_edges(rows, cols, rounds, np.random.default_rng(seed))
+    label = _labels.component_labels(G._A) if connected else None
+    rows, cols = _swap_edges(rows, cols, rounds, np.random.default_rng(seed), label)
     if dense:
         rows, cols = _complement(rows, cols, n)
     rows, cols = np.concatenate([rows, cols]), np.concatenate([cols, rows])
@@ -58,8 +66,10 @@ def _complement(rows, cols, n):
     return tuple(ends.astype(np.uint64) for ends in np.nonzero(absent))
 
 
-def _swap_edges(rows, cols, rounds, rng):
+def _swap_edges(rows, cols, rounds, rng, label=None):
     """Swap the ends of random pairs of edges; each edge is given once, with `row < col`.
+
+    With `label`, the component of each node, only swaps that `_pair_by_level` finds.
 
     A pair swaps only if none of its two edges and the two that would replace them is also an edge
     of another pair, or would be. That treats old and new edges alike, so a round is as likely to
@@ -68,17 +78,21 @@ def _swap_edges(rows, cols, rounds, rng):
     half, low = np.uint64(32), np.uint64(2**32 - 1)
     edges = rows << half | cols
     k = edges.size // 2
-    pairs = np.arange(k, dtype=np.uint64)
-    # An odd edge out is a pair of its own, number k
-    owners = np.concatenate([pairs, pairs, pairs, pairs, np.full(edges.size % 2, k, np.uint64)])
     owner_bits = np.uint64(2 ** k.bit_length() - 1)
     for _ in range(rounds):
         rng.shuffle(edges)
+        if label is not None:
+            edges, k, level = _pair_by_level(edges, label, rng)
         first, second = edges[:k], edges[k : 2 * k]
         u, v = first >> half, first & low
         x, y = second >> half, second & low
         coins = rng.integers(16, size=k, dtype=np.uint8)
         turned = coins % 2 == 1
+        if label is not None:
+            # `u` and `x` are to be joined. If both edges lead down a level, one of the two has to
+            # be an upper end and the other a lower end.
+            up = level[u] - level[v], level[x] - level[y]
+            turned = np.where((up[0] == 0) | (up[1] == 0), turned, up[0] == up[1])
         x, y = np.where(turned, y, x), np.where(turned, x, y)
         new_first = np.minimum(u, x) << half | np.maximum(u, x)
         new_second = np.minimum(v, y) << half | np.maximum(v, y)
@@ -94,6 +108,11 @@ def _swap_edges(rows, cols, rounds, rng):
         # multiplier.
         words = np.concatenate([first, second, new_first, new_second, edges[2 * k :]])
         words *= rng.integers(2**63, dtype=np.uint64) * np.uint64(2) + np.uint64(1)
+        pairs = np.arange(k, dtype=np.uint64)
+        # The edges that are in no pair have the number k
+        owners = np.concatenate(
+            [pairs, pairs, pairs, pairs, np.full(edges.size - 2 * k, k, np.uint64)]
+        )
         words = words & ~owner_bits | owners
         words.sort()
         equal = (words[1:] ^ words[:-1]) <= owner_bits
@@ -102,3 +121,40 @@ def _swap_edges(rows, cols, rounds, rng):
         np.copyto(first, new_first, where=swap[:k])
         np.copyto(second, new_second, where=swap[:k])
     return edges >> half, edges & low
+
+
+def _pair_by_level(edges, label, rng):
+    """Pair edges that can swap without cutting a component in two.
+
+    Take the levels of a breadth-first search from a random node of each component, or from both
+    ends of a random edge. An edge leads to the next level, or to a node on the same level. Two
+    edges are paired if their upper ends are on the same level. When they swap, each lower end gets
+    another neighbor on the level above, so all levels stay as they are, and all nodes are reached.
+    The new graph has the same levels from the same nodes, so the way back is as likely as the way
+    there. From a node alone, two neighbors in a path could never swap places.
+
+    Returns the edges in another order, first and second edges of the pairs before the others, the
+    number of pairs, and the level of each node.
+    """
+    half, low = np.uint64(32), np.uint64(2**32 - 1)
+    n = label.size
+    rows, cols = edges >> half, edges & low
+    if rng.integers(2):
+        nodes = rng.permutation(n)
+        roots = nodes[np.unique(label[nodes], return_index=True)[1]]
+    else:
+        chosen = np.unique(label[rows], return_index=True)[1]
+        roots = np.concatenate([rows[chosen], cols[chosen]])
+    A = Matrix.from_coo(np.append(rows, cols), np.append(cols, rows), True, nrows=n, ncols=n)
+    level = walk(Graph._of(A, None, None), roots.astype(np.uint64))[0].to_dense(0, dtype=np.int64)
+    # The edges of a component with an upper end on one level have a number of their own
+    kind = label[rows] * (level.max(initial=0) + 1) + np.minimum(level[rows], level[cols])
+    order = np.argsort(kind)
+    kind = kind[order]
+    new = np.append(True, kind[1:] != kind[:-1])[: kind.size]
+    place = np.arange(kind.size) - np.flatnonzero(new)[np.cumsum(new) - 1]
+    first = np.flatnonzero(place[1:] % 2 == 1)
+    single = np.ones(kind.size, bool)
+    single[first] = single[first + 1] = False
+    order = order[np.concatenate([first, first + 1, np.flatnonzero(single)])]
+    return edges[order], first.size, level
