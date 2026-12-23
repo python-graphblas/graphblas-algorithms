@@ -4,9 +4,9 @@
 def dispatcher_functions(*, every=False):
     """The algorithms the `Dispatcher` offers the running NetworkX, without the protocol hooks.
 
-    A name this NetworkX predates (`_ADDED_IN`) is left out, since it has nothing to compare
-    with; `_nx_graphblas.core.get_functions` has every name. So are the few that take no graph and
-    make one, unless `every` is true.
+    A name this NetworkX predates is left out, since it has nothing to compare with;
+    `_nx_graphblas.core.get_functions` has every name. So are the few that take no graph and make
+    one, unless `every` is true.
     """
     from networkx.utils.backends import _registered_algorithms
 

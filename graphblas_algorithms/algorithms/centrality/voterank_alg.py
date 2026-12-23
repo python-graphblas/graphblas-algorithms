@@ -3,7 +3,7 @@ from heapq import heapify, heappop, heappush
 import numpy as np
 from graphblas import binary, monoid, unary
 
-from .._helpers import as_graph, as_sparse
+from .._helpers import as_graph
 
 __all__ = ["voterank"]
 
@@ -32,21 +32,19 @@ def voterank(G, k=None):
     G = as_graph(G)
     n = len(G)
     A = unary.one[int](G._A).new()
-    if G.is_directed():
-        AT = unary.one[int](G.get_property("AT")).new()
-    else:
+    if not G.is_directed():
         A(binary.plus) << unary.one[int](G.get_property("diag").diag())  # a self-loop has two ends
-        AT = A
-    AT = as_sparse(AT)
     votes = A.reduce_rowwise(monoid.plus).new().to_dense(0)
     total = int(votes.sum())
     # Count in units of 1 / total, where all numbers are integers: a vote loses n / total at a time
     votes = votes * total
     worth = np.full(n, total)
-    starts, neighbors, _ = A.to_csr()
+    starts, neighbors, times = A.to_csr()
     neighbors = neighbors.astype(np.int64)
-    starts_in, voters, times = AT.to_csr() if G.is_directed() else A.to_csr()
-    voters = voters.astype(np.int64)
+    starts_in, voters = starts, neighbors
+    if G.is_directed():  # where each of `times` is 1
+        starts_in, voters, _ = G.get_property("AT").to_csr()
+        voters = voters.astype(np.int64)
     chosen = []
     # Votes only fall, so the first of the heap has the most if its own have not since it went in
     heap = [(-count, i) for i, count in enumerate(votes.tolist()) if count]
