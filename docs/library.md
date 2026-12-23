@@ -372,6 +372,7 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.label_propagation`](reference/clustering.md#communities)                                            | Communities, quickly                                             |
 | [`ga.classify_nodes`](reference/clustering.md#labels-for-nodes)                                          | A label for each node, from the labels of a few                  |
 | [`ga.fast_random_projection`](reference/links.md#vectors-for-nodes)                                      | A vector for each node, to compare, search or learn from         |
+| [`ga.spectral_embedding`](reference/links.md#vectors-for-nodes)                                          | The smoothest numbers for the nodes, to draw a graph or cut it   |
 | [`ga.bfs`](reference/components.md#searches)                                                             | The level and the parent of each node in a breadth-first search  |
 | [`ga.nearest_source`](reference/paths.md#shortest-paths)                                                 | Which of several nodes each node is nearest to, and how far away |
 | [`ga.effective_resistance`](reference/paths.md#effective-resistance)                                     | How far apart two nodes are when every path between them counts  |

@@ -11,13 +11,20 @@ from graphblas.semiring import (
     plus_times,
 )
 
-from ._helpers import as_graph, check_real
+from ..classes import Graph
+from ._helpers import as_graph, as_undirected_graph, check_real
+from ._spectral import smoothest
+from .components import is_connected
+from .exceptions import ConvergenceFailure, NoPath
 from .link_analysis.pagerank_alg import nonzero_out_weight_sums
 
-__all__ = ["fast_random_projection"]
+__all__ = ["fast_random_projection", "spectral_embedding"]
 
 # A sum of 32-bit floats that is this much smaller than its terms is what rounding left of 0.
 _ROUNDING = 1e-5
+
+# Up to this many nodes, all eigenvalues of the dense matrix take milliseconds.
+_SMALL = 300
 
 
 def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=None):
@@ -141,3 +148,97 @@ def _lengths(X, least):
     """The length of each row of `X`, with no entry for a row that is not longer than `least`."""
     lengths = unary.sqrt(binary.times(X & X).new().reduce_rowwise(monoid.plus).new()).new()
     return lengths.dup(mask=binary.gt(lengths & least).new().V)
+
+
+def spectral_embedding(G, k, *, weighted=False, tol=1e-4, max_iter=10_000, seed=None):
+    """The `k` ways to give each node a number that change least along the edges.
+
+    With two of them as coordinates, a drawing of the graph has short edges. Where the first is
+    below 0 and where it is above are two parts of the graph with few edges between them. All of
+    them are features of the nodes, to group or to learn from.
+
+    Parameters
+    ----------
+    G : Graph
+        It must be connected.
+    k : int
+        At least 1, and less than the number of nodes.
+    weighted : bool
+        Whether an edge counts as much as its weight, larger for a stronger connection, or 1. The
+        weights must be finite and not negative. An edge of weight 0 counts as none.
+    tol : float
+        How far off a vector may be: the error in its equation (see Notes), relative to its value.
+    max_iter : int
+        The most products with the graph's matrix to take.
+    seed : int, numpy.random.Generator or None
+
+    Returns
+    -------
+    values : Vector
+        How much each vector changes along the edges, the least first. It is above 0, which would be
+        not at all, and at most 2. If it is near 0, few edges join two parts of the graph.
+    vectors : Matrix
+        A row for each node and a column for each vector, as floats. Over the ends of all edges, the
+        mean of a column is 0 and the mean of its squares is 1.
+
+    Raises
+    ------
+    NoPath
+        If the graph is not connected. Embed each part by itself.
+    ConvergenceFailure
+        If `max_iter` products do not give an answer that is known to be right. Its `result` has the
+        values and the vectors so far, which can be far off.
+
+    Notes
+    -----
+    A vector `y` solves `(D - A) @ y = value * D @ y`, where `D` has the degrees of the nodes on its
+    diagonal. In other words, it is an eigenvector of the normalized Laplacian, each entry divided
+    by the square root of the node's degree. The one with the value 0, which is the same number for
+    all nodes, is left out.
+
+    Solvers of such problems can miss a vector and not know it, above all one of two with the same
+    value, as a square grid has. So the answer is checked: except with a probability of 1e-9, there
+    is no other vector whose value is below 0.9 times the last.
+
+    The sign of a vector is arbitrary. If several have the same value, any mix of them is as good,
+    and `seed` decides which are returned. If the values are only close, `tol` may leave some mix.
+
+    The number of products grows as one over the square root of the values. It is some hundreds for
+    most networks in which a few steps lead anywhere, and more for long and thin graphs: about 2,000
+    for a path of 1,000 nodes, and 200,000 for a path of 100,000.
+    """
+    G = as_undirected_graph(G, weighted=weighted)
+    k = index(k)
+    n = len(G)
+    if not 1 <= k < n:
+        raise ValueError(f"k must be at least 1 and less than the number of nodes, {n}; got {k}")
+    check_real(G._A, "The edge weights")
+    A = G._A.dup(float)
+    if not unary.isfinite(A).reduce_scalar(monoid.land).get(True):
+        raise ValueError("The weights must be finite")
+    if G.get_property("has_negative_edges+"):
+        raise ValueError("The weights must not be negative")
+    A << select.valuegt(A, 0)
+    A << A / A.reduce_scalar(monoid.max).get(1)  # so that no sum is infinite
+    if not is_connected(Graph(A)):
+        raise NoPath("The graph is not connected. ga.connected_components gives its parts")
+    degrees = A.reduce_rowwise(monoid.plus).new().to_dense()
+    total = degrees.sum()
+    scale = Vector.from_dense(degrees**-0.5).diag()
+    S = plus_times(plus_times(scale @ A).new() @ scale).new()
+    zero = np.sqrt(degrees / total)
+    if n <= _SMALL or 3 * k > n:
+        # Making the eigenvalue 0 a 3 takes it out of the way, as the others are at most 2
+        L = np.eye(n) - S.to_dense(0) + 3 * np.outer(zero, zero)
+        values, X = np.linalg.eigh(L)
+        values, X, done = np.maximum(values[:k], 0), X[:, :k], True
+    else:
+        values, X, done = smoothest(S, zero, k, tol, max_iter, np.random.default_rng(seed))
+    result = (
+        Vector.from_dense(values, name="values"),
+        Matrix.from_dense(X / zero[:, None], name="spectral_embedding"),
+    )
+    if not done:
+        hint = "Long paths bring the values near 0, and then it takes more: raise max_iter"
+        raise ConvergenceFailure(max_iter, result=result, hint=hint)
+    return result

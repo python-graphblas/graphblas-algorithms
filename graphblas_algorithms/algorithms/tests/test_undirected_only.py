@@ -52,6 +52,7 @@ CALLS = {
     "robins_alexander_clustering": (),
     "schultz_index": (),
     "single_triangle": (0,),
+    "spectral_embedding": (1,),
     "total_triangles": (),
     "triangle_centrality": (),
     "triangles": (),
