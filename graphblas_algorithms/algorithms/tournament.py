@@ -15,9 +15,7 @@ def is_tournament(G):
     A = G._A
     if A.nvals != A.nrows * (A.ncols - 1) // 2 or G.get_property("has_self_edges"):
         return False
-    # Alternative: do `select.triu(A.T).new(mask=A.S)` and don't check "has_self_edges"
-    val = select.triu(A.T, 1).new(mask=A.S)
-    return val.nvals == 0
+    return select.triu(A.T, 1).new(mask=A.S).nvals == 0
 
 
 def score_sequence(G):
@@ -25,13 +23,7 @@ def score_sequence(G):
 
     An integer NumPy array, not a Vector, as the places in it are not those of the nodes.
     """
-    G = as_graph(G)
-    degrees = G.get_property("row_degrees+")
-    _, values = degrees.to_coo(indices=False, sort=False)
-    values.sort()
-    if degrees.nvals != degrees.size:
-        values = np.pad(values, (degrees.size - degrees.nvals, 0))
-    return values
+    return np.sort(as_graph(G).get_property("row_degrees+").to_dense(0))
 
 
 def tournament_matrix(G):

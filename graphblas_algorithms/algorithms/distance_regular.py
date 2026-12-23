@@ -3,17 +3,13 @@ from graphblas import Matrix, dtypes, monoid
 from graphblas.semiring import plus_pair
 
 from ._helpers import as_undirected_graph
-from .exceptions import GraphBlasAlgorithmException
+from .exceptions import NotDistanceRegular
 from .regular import is_regular
 
 __all__ = ["intersection_array", "is_distance_regular", "is_strongly_regular"]
 
 # Entries that one level of a block of walks may hold.
 _BUDGET = 2**22
-
-
-class NotDistanceRegular(GraphBlasAlgorithmException):
-    pass
 
 
 def _common_value(counts, size):
@@ -55,7 +51,8 @@ def intersection_array(G):
     and how many are at distance `i - 1`, which is `c[i - 1]`. Self-loops are ignored if every
     node has one.
 
-    Raises NotDistanceRegular if `G` is not distance-regular. This walks from every node.
+    Raises NotDistanceRegular if `G` is not distance-regular, and PointlessConcept if it has no
+    nodes. This walks from every node.
     """
     G = as_undirected_graph(G)
     if not is_regular(G):
@@ -79,7 +76,6 @@ def intersection_array(G):
 
 def is_distance_regular(G):
     """Whether `G` is distance-regular; see `intersection_array`."""
-    G = as_undirected_graph(G)
     try:
         intersection_array(G)
     except NotDistanceRegular:
@@ -89,7 +85,6 @@ def is_distance_regular(G):
 
 def is_strongly_regular(G):
     """Whether `G` is distance-regular with a diameter of 2."""
-    G = as_undirected_graph(G)
     try:
         b, _ = intersection_array(G)
     except NotDistanceRegular:
