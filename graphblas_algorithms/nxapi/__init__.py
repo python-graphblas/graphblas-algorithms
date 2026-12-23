@@ -1,3 +1,9 @@
+"""The functions that NetworkX calls in place of its own, under its names.
+
+NetworkX asks `Dispatcher.can_run` before each call, so a function does not check again what its
+rule declines. To call this library yourself, use the functions of `graphblas_algorithms`.
+"""
+
 from .assortativity import *
 from .bipartite import is_bipartite, projected_graph
 from .boundary import *

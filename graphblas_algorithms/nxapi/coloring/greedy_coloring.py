@@ -25,9 +25,6 @@ def _one_of_two_strategies(bound):
 @can_run(_one_of_two_strategies)
 @should_run(lambda bound: "NetworkX colors a graph in one pass, before it would be converted")
 def greedy_color(G, strategy="largest_first", interchange=False):
-    bound = {"strategy": strategy, "interchange": interchange}
-    if (reason := _one_of_two_strategies(bound)) is not None:
-        raise NotImplementedError(reason)
     G = to_graph(G)
     strategy = STRATEGIES.get(strategy, strategy)
     if not callable(strategy) and len(G) > 0:

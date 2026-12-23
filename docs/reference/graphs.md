@@ -37,7 +37,7 @@ node.
 
 - `nodes` lists every node, in the order of the rows. Without it, the nodes are those that have an edge,
   in the order they first appear.
-- `values` and `dup_op` are as for `from_coo`.
+- `values` and `dup_op` are as for `from_coo`. In all these ways, `weight="miles"` gives the values a name.
 
 ```pycon
 >>> U = ga.Graph.from_edges(["ann", "bob"], ["bob", "cat"], nodes=["ann", "bob", "cat", "dan"])
@@ -175,6 +175,9 @@ Vectors are indexed by row number. These translate:
 >>> G.list_to_vector(["a", "c"]).to_dict()
 {0: True, 2: True}
 ```
+
+`vector_to_dict` leaves out the nodes without a value, unless you give a `fill_value`. With `nodes=`, it has only the
+nodes you name, in that order: `G.vector_to_dict(v, nodes=["c", "a"], fill_value=0)`.
 
 Some results hold row numbers as values, such as the node that stands for each component. With
 `values_are_keys=True`, `vector_to_dict` translates those as well:

@@ -49,5 +49,4 @@ def degree_assortativity_coefficient(G, x="out", y="in", weight=None, nodes=None
 
 # NetworkX computes the same number in two ways
 def degree_pearson_correlation_coefficient(G, x="out", y="in", weight=None, nodes=None):
-    G = to_graph(G, weight=weight)
     return degree_assortativity_coefficient(G, x, y, weight, nodes)

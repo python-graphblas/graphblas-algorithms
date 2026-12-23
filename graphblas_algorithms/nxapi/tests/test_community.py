@@ -440,11 +440,6 @@ def test_overlapping_modularity_refuses_what_does_not_cover_the_graph():
         nxapi.community.overlapping_modularity(nx.path_graph(4), [{0, 1}, {2, "absent"}])
 
 
-def test_overlapping_modularity_refuses_a_directed_graph():
-    with pytest.raises(nx.NetworkXNotImplemented):
-        nxapi.community.overlapping_modularity(nx.DiGraph([(0, 1)]), [{0, 1}])
-
-
 @needs_networkx_37
 @pytest.mark.parametrize(
     "communities", [[{0, 1}], [], [{0, 1}, {"a"}]], ids=["short", "none", "absent"]

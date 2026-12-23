@@ -2,7 +2,6 @@ import networkx as nx
 import numpy as np
 import pytest
 
-import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
 
 
@@ -92,7 +91,5 @@ def test_no_weight_and_not_normalized_is_zero():
 def test_a_directed_graph_is_declined():
     G = nx.DiGraph([(0, 1)])
     assert Dispatcher.can_run("laplacian_centrality", (G,), {}) == (
-        "a directed graph is not supported"
+        "directed graphs are not supported"
     )
-    with pytest.raises(TypeError, match="Expected an undirected graph"):
-        ga.nxapi.laplacian_centrality(G)

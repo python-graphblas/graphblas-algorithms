@@ -22,12 +22,12 @@ def _census(A):
     M = new_sparse(binary.pair[dtypes.INT64](A & A.T))
     S = as_sparse(unary.one[dtypes.INT64](A).new(mask=~M.S))
 
-    # Triads in which every two nodes are joined
     def closed(X, Y, Z):
         """How many entries of X and Y make a path from the row to the column of an entry of Z."""
         paths = plus_pair[dtypes.INT64](X @ Y).new(mask=Z.S, **axb_options(Z.S))
         return paths.reduce_scalar(monoid.plus).get(0)
 
+    # Triads in which every two nodes are joined
     t030T = closed(S, S, S)
     t030C = closed(S.T, S.T, S) // 3
     t120D = closed(S.T, S, M) // 2
@@ -92,7 +92,8 @@ def triadic_census(G, nodes=None):
 
     Returns a dict from each pattern's usual name to its count. A name such as "120C" gives the
     number of mutual, one-way and absent pairs, then a letter if several patterns have those
-    numbers. Self-loops are ignored. With `nodes`, count only the sets that have one of them.
+    numbers. Self-loops are ignored, and an undirected edge is a mutual pair. With `nodes`, count
+    only the sets that have one of them.
     """
     G = as_graph(G)
     A = G.get_property("offdiag")

@@ -329,7 +329,8 @@ class Dispatcher:
             test = f"{item.path.name}:{'.'.join(names)}"
             # `test_foo[bar]` is marked by an entry naming it, or one naming `test_foo`.
             if reason := xfail.get(test) or xfail.get(test.partition("[")[0]):
-                item.add_marker(pytest.mark.xfail(reason=reason))
+                # Strict: a test that passes after all fails the suite, and its entry can go
+                item.add_marker(pytest.mark.xfail(reason=reason, strict=True))
 
 
 def _algorithms():

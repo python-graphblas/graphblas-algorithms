@@ -62,7 +62,7 @@ def test_katz_centrality_needs_a_beta_for_exactly_the_nodes(nodes):
 def test_katz_centrality_gives_every_node_its_beta(make, kwargs):
     kwargs = {"alpha": 0.05, "max_iter": 20000, "tol": 1e-10, **kwargs}
     expected = nx.katz_centrality(make(), **kwargs)
-    got = dict(nx.katz_centrality(make(), backend="graphblas", **kwargs))
+    got = nx.katz_centrality(make(), backend="graphblas", **kwargs)
     assert got.keys() == expected.keys()
     assert got == pytest.approx(expected, abs=1e-8)
 
@@ -84,4 +84,4 @@ def test_the_library_gives_an_empty_katz_centrality_without_nodes():
 )
 def test_degree_centrality_counts_a_self_loop_at_both_ends(make):
     expected = nx.degree_centrality(make())
-    assert dict(nx.degree_centrality(make(), backend="graphblas")) == pytest.approx(expected)
+    assert nx.degree_centrality(make(), backend="graphblas") == pytest.approx(expected)

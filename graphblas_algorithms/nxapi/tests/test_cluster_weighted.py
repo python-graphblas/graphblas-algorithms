@@ -47,9 +47,6 @@ def test_weighted_clustering_matches_networkx(name, label):
     func = getattr(nx, name)
     expected = func(GRAPHS[label](), weight="weight")
     got = func(GRAPHS[label](), weight="weight", backend="graphblas")
-    if isinstance(expected, dict):
-        got = dict(got)
-        assert got.keys() == expected.keys()
     assert got == pytest.approx(expected)
 
 

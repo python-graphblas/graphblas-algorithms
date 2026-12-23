@@ -1,5 +1,6 @@
 from graphblas import select
 
+from .._chunks import check_memory
 from .._helpers import as_graph
 from ..exceptions import GraphBlasAlgorithmException
 
@@ -10,11 +11,13 @@ def complement(G):
     """The graph with an edge between two nodes wherever `G` has none, without weights.
 
     It has no self-loops. If `G` is directed, each direction counts by itself. If `G` has few edges,
-    this has almost `n**2`, and is for small graphs.
+    this has almost `n**2`, and is for small graphs. If it cannot fit in memory, this raises
+    MemoryError before it begins.
     """
     G = as_graph(G)
-    A = G._A
-    R = (~A.S).new(A.dtype, name="complement")
+    n = len(G)
+    check_memory("complement", n, n * n - G._A.nvals)
+    R = (~G._A.S).new(int, name="complement")
     R << select.offdiag(R)
     # Edges the input did not have, so bare, as NetworkX's.
     return G._of(R, None, G._key_to_id)

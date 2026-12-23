@@ -38,8 +38,6 @@ def _multigraph(bound):
 
 @can_run(_multigraph)
 def projected_graph(B, nodes, multigraph=False):
-    if (reason := _multigraph({"multigraph": multigraph})) is not None:
-        raise NotImplementedError(reason)
     return _project(to_graph(B), nodes)
 
 

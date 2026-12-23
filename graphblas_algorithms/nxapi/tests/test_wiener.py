@@ -117,7 +117,7 @@ def test_a_negative_cycle_raises_as_networkxs_dijkstra_does(name):
 def test_a_directed_negative_edge_without_a_negative_cycle_is_answered():
     G = nx.DiGraph()
     G.add_weighted_edges_from([(0, 1, 4), (1, 2, -2), (2, 0, 5), (0, 2, 1)])
-    lengths = dict(nx.floyd_warshall(G, weight="weight"))
+    lengths = nx.floyd_warshall(G, weight="weight")
     expected = sum(d for row in lengths.values() for d in row.values())
     assert nx.wiener_index(G, weight="weight", backend="graphblas") == expected
 
