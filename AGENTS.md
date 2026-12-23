@@ -130,7 +130,7 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   `np.random.default_rng`. In a power iteration, `tol` bounds the change of a step as a share of
   the sum of the values (`step_change` in `_helpers.py`), and `max_iter` the steps.
 - List it in its module's `__all__`. If NetworkX lacks it, test it in `algorithms/tests/` against the
-  definition, written out in NumPy or Python, and add a row to the table in `docs/library.md`.
+  definition, written out in NumPy or Python, and add a row to the table in `docs/reference/index.md`.
 - `algorithms/tests/test_every_function.py` calls it by itself, with a Matrix, complex weights, and no
   edges or nodes. If a required parameter has a new name, add a value for it to `ARGUMENTS` there. If
   an optional one takes a Vector or a Matrix, add its name to `OPTIONAL`.

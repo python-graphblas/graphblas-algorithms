@@ -34,6 +34,9 @@ node of them, without an error. A pair is a good name:
 
 - `dup_op` adds up the amounts if someone bought a product twice.
 - Drop the rows with a missing id or amount first, `df.dropna()`. Inside a pair, nothing notices a missing id.
+- If some rows are returns, with an amount below 0, add up first and leave out what comes to 0 or less:
+  `df.groupby(["buyer", "product"], as_index=False)["amount"].sum().query("amount > 0")`. Otherwise PageRank can fail
+  with `ConvergenceFailure`, and a product that was sent back counts as bought.
 - Use `ga.Graph`, though buying seems to have a direction. In a `ga.DiGraph` nothing leads from a product back
   to its buyers, so products have nothing in common.
 

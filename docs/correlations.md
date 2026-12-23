@@ -126,7 +126,7 @@ For shortest paths, a strong link must be a short one. Take `1 - |r|`:
 If no chain of links joins the two, as is usual between modules, this raises `ga.exceptions.NoPath`.
 
 `ga.closeness_centrality` and `ga.betweenness_centrality` read the weights as lengths too, so give them `far` and
-not `G`. [Weights: lengths or strengths](library.md#weights-lengths-or-strengths) has more on this.
+not `G`. [Lengths or strengths](routes.md#lengths-or-strengths) has more on this.
 
 An `r` that rounding left a little above 1 would give a negative length, which is an error. pandas makes none;
 for another source, start with `df.clip(-1, 1)`.
