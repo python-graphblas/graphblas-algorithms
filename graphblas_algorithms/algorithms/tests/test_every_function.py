@@ -350,9 +350,10 @@ def test_complex_weights(name, cls, edges):
 # What is about the weights themselves, and what returns a graph with the weights that it was given
 @pytest.mark.filterwarnings("error::RuntimeWarning")
 @pytest.mark.parametrize("name", FUNCTIONS)
-def test_infinite_weights_give_no_warning(name):
+def test_infinite_and_nan_weights_give_no_warning(name):
     """NumPy warns of inf - inf and inf / inf, which tells a user nothing they can do."""
-    for weights in [[-np.inf, 1, np.inf, 1, 1, np.inf], [1, np.inf, 1, 1, np.inf, 1]]:
+    inf, nan = np.inf, np.nan
+    for weights in [[-inf, 1, inf, 1, 1, inf], [1, inf, 1, 1, inf, 1], [nan] * 6]:
         rows, cols = ACYCLIC
         for cls in [Graph, DiGraph]:
             both_ways = [rows + cols, cols + rows, 2 * weights]

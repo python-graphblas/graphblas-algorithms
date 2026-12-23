@@ -313,6 +313,18 @@ def test_a_path_with_an_edge_of_inf_is_inf_long():
     assert nx.johnson(H)["a"] == paths
 
 
+def test_no_path_takes_an_edge_of_nan_unless_edges_are_counted():
+    """Beside one of inf, it looked as good as that."""
+    nan = float("nan")
+    G = ga.DiGraph.from_coo([0, 0, 2, 1], [1, 2, 1, 3], [INF, 1.0, nan, nan])
+    predecessor, distance = ga.floyd_warshall_predecessor_and_distance(G)
+    assert G.vector_to_dict(predecessor[0, :].new()) == {1: 0, 2: 0}
+    assert G.vector_to_dict(distance[0, :].new()) == {0: 0, 1: INF, 2: 1}
+    predecessor, distance = ga.floyd_warshall_predecessor_and_distance(G, weighted=False)
+    assert G.vector_to_dict(predecessor[0, :].new()) == {1: 0, 2: 0, 3: 1}
+    assert G.vector_to_dict(distance[0, :].new()) == {0: 0, 1: 1, 2: 1, 3: 2}
+
+
 def test_a_cycle_that_rounding_makes_shorter_than_nothing():
     """0.1 + 0.2 - 0.3 is more than 0, and -0.3 + 0.1 + 0.2 is not."""
     G = nx.DiGraph()

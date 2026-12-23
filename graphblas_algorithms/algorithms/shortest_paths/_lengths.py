@@ -43,7 +43,8 @@ def length_dtype(G, A, dtype=None):
 def add_weights(lengths, weights):
     """The lengths of paths that go one edge on.
 
-    With an edge of inf a path is inf long, also if another is -inf, where NumPy gives NaN.
+    With an edge of inf a path is inf long, also if another is -inf, where NumPy gives NaN. No
+    weight may be NaN, as it would count as inf: see `without_nan`.
     """
     with np.errstate(invalid="ignore"):
         lengths = lengths + weights
