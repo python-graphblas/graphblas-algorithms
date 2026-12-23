@@ -176,7 +176,7 @@ def _squares(A):
     lesser degree. That of `A @ A` is the sum of the squares of the degrees.
     """
     A, order = _by_degree(A)
-    A = as_sparse(A)  # `_cliques` would take longer so
+    A = as_sparse(A)  # only here: `_cliques` is faster with a bitmap
     count = np.zeros(A.nrows, np.uint64)
     L = select.tril(A).new()
     for start, stop in split_by_cost(_times(L, _row_sums(A)), _PAIRS_PER_CHUNK):
