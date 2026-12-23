@@ -55,6 +55,9 @@ def test_against_the_definition(kind, monkeypatch):
         result = ga.lowest_common_ancestors(G, [names[i] for i in u], [names[i] for i in v])
         assert (result.size, result.dtype) == (30, "INT64")
         check(want, zip(u, v, strict=True), result.to_dense(-1))
+        for pair in zip(u, v, strict=True):
+            found = ga.lowest_common_ancestor(G, *(names[i] for i in pair))
+            check(want, [pair], [-1 if found is None else names.index(found)])
         for args in [("n0", names), (names, "n0")]:
             check(
                 want, [(0, i) for i in range(n)], ga.lowest_common_ancestors(G, *args).to_dense(-1)

@@ -24,7 +24,10 @@ __all__ = [
 
 
 def is_strongly_connected(G):
-    """Whether every node of this directed graph reaches every other."""
+    """Whether every node of this directed graph reaches every other.
+
+    Raises PointlessConcept if the graph has no nodes.
+    """
     G = as_graph(G)
     n = len(G)
     if n == 0:
@@ -105,7 +108,10 @@ def _condensed(G, number):
 
 
 def is_semiconnected(G):
-    """Whether of every two nodes at least one reaches the other."""
+    """Whether of every two nodes at least one reaches the other.
+
+    Raises PointlessConcept if the graph has no nodes.
+    """
     G = as_graph(G)
     if len(G) == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")

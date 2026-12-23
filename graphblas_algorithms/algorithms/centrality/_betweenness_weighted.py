@@ -77,7 +77,7 @@ def _shortest_path_edges(G, batches, tails, heads, weights):
     same order.
     """
     for batch in batches:
-        D = bellman_ford_path_lengths(G, G.list_to_keys(batch.tolist()))
+        D = bellman_ford_path_lengths(G, batch)
         none = np.inf if D.dtype.np_type.kind == "f" else np.iinfo(np.int64).max
         lengths = np.ascontiguousarray(D.to_dense(fill_value=none).T)
         todo = [(batch, lengths)]
@@ -158,7 +158,7 @@ def _count_paths_by_solving(starts, tail, head, lengths):
     size = len(lengths)
     place = np.empty(size, np.int64)
     place[np.argsort(lengths)] = np.arange(size)
-    # With the ones on the diagonal: SciPy 1.11 skips the entry in their place without a look
+    # With the ones on the diagonal: SciPy 1.13 skips the entry in their place without a look
     values = np.r_[np.full(len(tail), -1.0), np.ones(size)]
     rows, cols = np.r_[place[tail], place], np.r_[place[head], place]
     A = sp.sparse.csr_array((values, (rows, cols)), shape=(size, size))

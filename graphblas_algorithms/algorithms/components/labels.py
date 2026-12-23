@@ -41,5 +41,5 @@ def component_labels(G, *, strong=False):
     if strong and G.is_directed():
         labels = _labels.strong_component_labels(G._A)
     else:
-        labels = _labels.weak_component_labels(G._A, directed=G.is_directed())
+        labels = _labels.weak_labels(G)
     return Vector.from_dense(labels, name="component_labels")

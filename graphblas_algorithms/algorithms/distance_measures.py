@@ -38,7 +38,7 @@ def eccentricity(G, nodes=None, *, weighted=True):
     if n == 0:
         raise PointlessConcept("Cannot compute eccentricity of a null graph.")
     result = None
-    for ids, D in distance_batches(G, nodes):
+    for ids, D in distance_batches(G, G.list_to_ids(nodes)):
         # A row holds `n` entries when its source reaches every node.
         if D.nvals != D.nrows * n:
             raise not_connected(G)
@@ -86,7 +86,7 @@ def _bounded_eccentricity(G, *, greatest, ties):
         by_upper = candidates[np.lexsort((-degrees[candidates], -upper[candidates]))]
         picks = np.concatenate([by_lower[: (size + 1) // 2], by_upper[:size]])
         _, first = np.unique(picks, return_index=True)
-        for ids, D in distance_batches(G, G.list_to_keys(picks[np.sort(first)][:size])):
+        for ids, D in distance_batches(G, picks[np.sort(first)][:size]):
             if D.nvals != D.nrows * n:
                 raise not_connected(G)
             dtype = D.dtype
