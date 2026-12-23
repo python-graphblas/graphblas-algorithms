@@ -1,11 +1,11 @@
 import numpy as np
 import scipy as sp
 
-from ..algorithms._helpers import as_graph, float_type
+from ..algorithms._helpers import float_type
 from .bethehessianmatrix import bethe_hessian_matrix
 from .graphmatrix import adjacency_matrix
 from .laplacianmatrix import _laplacian, normalized_laplacian_matrix, row_sums
-from .modularitymatrix import directed_modularity_matrix, modularity_matrix
+from .modularitymatrix import modularity_matrix
 
 __all__ = [
     "adjacency_spectrum",
@@ -52,14 +52,12 @@ def normalized_laplacian_spectrum(G, *, weighted=True):
 
 
 def modularity_spectrum(G, *, weighted=True):
-    """The eigenvalues of the modularity matrix, a NumPy array of complex numbers in no set order.
+    """The eigenvalues of `modularity_matrix`, a NumPy array of complex numbers in no set order.
 
-    A directed graph takes `directed_modularity_matrix`. SciPy raises ValueError where the matrix
-    is not finite. The cost is that of `adjacency_spectrum`.
+    SciPy raises ValueError where the matrix is not finite. The cost is that of
+    `adjacency_spectrum`.
     """
-    G = as_graph(G)
-    matrix = directed_modularity_matrix if G.is_directed() else modularity_matrix
-    return _eigenvalues(sp.linalg.eigvals, matrix(G, weighted=weighted))
+    return _eigenvalues(sp.linalg.eigvals, modularity_matrix(G, weighted=weighted))
 
 
 def bethe_hessian_spectrum(G, *, r=None, weighted=True):

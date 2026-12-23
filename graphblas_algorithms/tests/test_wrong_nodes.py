@@ -70,7 +70,7 @@ def test_a_number_is_not_a_list_of_nodes(call, hint):
     [
         ga.distance_from,
         ga.distance_to,
-        ga.shortest_path_lengths,
+        ga.distances,
         ga.nearest_source,
         ga.personalized_pagerank,
         ga.project,
