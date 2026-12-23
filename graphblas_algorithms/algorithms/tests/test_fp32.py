@@ -24,7 +24,10 @@ def _plain(x):
         ga.floyd_warshall_predecessor_and_distance,
         ga.center,
         ga.periphery,
-        lambda G: ga.modularity_matrix(G, is_weighted=True),
+        ga.modularity_matrix,
+        ga.laplacian_matrix,
+        ga.normalized_laplacian_matrix,
+        ga.bethe_hessian_matrix,
         lambda G: ga.nearest_source(G, [0, 1]),
     ],
 )
@@ -47,7 +50,7 @@ def test_fp32_weights_give_what_the_same_weights_give_in_fp64(func):
         # 0 -> 1 -> 2 is longer than 0 -> 2 by 1, which FP32 does not see beside 2**25
         (ga.dag_longest_path, {(0, 1): 2**25, (1, 2): 1, (0, 2): 2**25}),
         (
-            lambda G: ga.directed_modularity_matrix(G, is_weighted=True),
+            ga.directed_modularity_matrix,
             {(0, 1): 2**25, (0, 2): 1, (1, 2): 1, (2, 0): 3},
         ),
         # The sum of all lengths less that without node 0

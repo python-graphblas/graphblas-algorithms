@@ -1,60 +1,39 @@
 from graphblas import binary, dtypes, monoid, select
 
-import graphblas_algorithms as ga
-
 from . import _utils
 from ._adjacency import Adjacency
 from .graph import Graph, _from_networkx, _set_by_a_view
 
 
-def to_directed_graph(G, weight=None, dtype=None):
-    # We should do some sanity checks here to ensure we're returning a valid directed graph
-    if isinstance(G, DiGraph):
-        return _utils.drop_unrequested_values(G, weight)
-    try:
-        return _utils.drop_unrequested_values(DiGraph(G), weight)
-    except TypeError:
-        pass
-
-    try:
-        import networkx as nx
-
-        if isinstance(G, nx.DiGraph):
-            return DiGraph.from_networkx(G, weight=weight, dtype=dtype)
-    except ImportError:
-        pass
-    raise TypeError
-
-
 def to_graph(G, weight=None, dtype=None, node_attrs=()):
-    if isinstance(G, (DiGraph, ga.Graph)):
-        G = _utils.drop_unrequested_values(G, weight)
-        if (
-            dtype is not None
-            and G._A.dtype.np_type.kind == "c"
-            and dtypes.lookup_dtype(dtype).np_type.kind in "iuf"
-        ):
-            # GraphBLAS would drop the imaginary parts without a word
-            raise TypeError("The edge weights must be real numbers, not complex")
-        return G
-    try:
-        # Should we check if it can be undirected?
-        G = DiGraph(G)
-    except TypeError:
-        pass
-    else:
-        return to_graph(G, weight, dtype)
+    """`G` as the functions of `nxapi` read it: with its values only if `weight` names them.
 
-    try:
+    `G` is a graph of this package or of NetworkX, or the Matrix of a directed graph.
+    """
+    if not isinstance(G, Graph):
         import networkx as nx
 
-        if isinstance(G, nx.DiGraph):
-            return DiGraph.from_networkx(G, weight=weight, dtype=dtype, node_attrs=node_attrs)
         if isinstance(G, nx.Graph):
-            return ga.Graph.from_networkx(G, weight=weight, dtype=dtype, node_attrs=node_attrs)
-    except ImportError:
-        pass
-    raise TypeError
+            cls = DiGraph if G.is_directed() else Graph
+            return cls.from_networkx(G, weight=weight, dtype=dtype, node_attrs=node_attrs)
+        G = DiGraph(G)
+    G = _utils.drop_unrequested_values(G, weight)
+    if (
+        dtype is not None
+        and G._A.dtype.np_type.kind == "c"
+        and dtypes.lookup_dtype(dtype).np_type.kind in "iuf"
+    ):
+        # GraphBLAS would drop the imaginary parts without a word
+        raise TypeError("The edge weights must be real numbers, not complex")
+    return G
+
+
+def to_directed_graph(G, weight=None, dtype=None):
+    """`to_graph` for a directed graph."""
+    G = to_graph(G, weight, dtype)
+    if not G.is_directed():
+        raise TypeError("Expected a directed graph")
+    return G
 
 
 class DiGraph(Graph):

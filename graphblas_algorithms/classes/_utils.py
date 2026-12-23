@@ -1,6 +1,6 @@
 import sys
 from collections import defaultdict
-from collections.abc import ItemsView, KeysView, Mapping, Set
+from collections.abc import ItemsView, Iterable, KeysView, Mapping, Set
 from itertools import chain, count
 from numbers import Integral
 
@@ -354,7 +354,7 @@ def from_networkx(cls, G, weight=None, dtype=None, node_attrs=()):
     """Convert a NetworkX graph.
 
     `weight` names the edge attribute to read as the values, of type `dtype` if it is given.
-    Without it every edge counts 1.
+    Without it every edge counts 1. The graph has no other edge attribute.
     `node_attrs` names the node attributes to keep, and True keeps them all.
     """
     if G.is_multigraph():
@@ -675,6 +675,8 @@ def list_to_ids(self, nodes):
     """The row number of each of `nodes`, which are labels."""
     if nodes is None:
         return None
+    if not isinstance(nodes, Iterable):
+        raise TypeError(f"Expected a list of nodes; got {nodes!r}")
     if isinstance(self._key_to_id, IdLabels):
         nodes = list(nodes)
         ids = self._key_to_id.ids_of(nodes)
