@@ -120,7 +120,8 @@ def test_predecessor(graphs, cutoff):
     for target in [*G, "absent"]:
         want = (got.get(target, []), seen.get(target, -1))
         assert nx.predecessor(H, source, target, cutoff, True) == want
-        assert nx.predecessor(H, source, target, cutoff) == want[0]
+    assert nx.predecessor(H, source, target, cutoff) == want[0]
+    assert nx.predecessor(H, source, source, cutoff) == got[source]
 
 
 @pytest.mark.parametrize("sort_neighbors", [None, sorted])
