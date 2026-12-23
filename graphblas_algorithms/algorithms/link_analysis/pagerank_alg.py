@@ -106,6 +106,17 @@ def pagerank(
         `2 * alpha**(k - 1)`, so the defaults always are.
     ZeroDivisionError
         If the weights in `personalization`, `dangling` or `nstart` sum to 0.
+
+    Examples
+    --------
+    An edge gives rank to the node it points to. To see who has the most, look at the ranks by name:
+
+    >>> import graphblas_algorithms as ga
+    >>> source, target = ["ann", "bob", "cat", "dan", "dan"], ["cat", "cat", "dan", "cat", "ann"]
+    >>> links = ga.DiGraph.from_edges(source, target)
+    >>> ranks = links.vector_to_dict(ga.pagerank(links))
+    >>> sorted(ranks, key=ranks.get, reverse=True)
+    ['cat', 'dan', 'ann', 'bob']
     """
     G = as_graph(G)
     n = len(G)
@@ -208,6 +219,19 @@ def personalized_pagerank(G, seeds, alpha=0.85, *, max_iter=100, tol=1e-6):
         If `max_iter` steps were not enough for every row.
     ZeroDivisionError
         If a row of a `seeds` Matrix sums to 0.
+
+    Examples
+    --------
+    The three nodes nearest to Ann, who is one of them. Row 0 is Ann's, the first of the seeds:
+
+    >>> import graphblas_algorithms as ga
+    >>> one = ["ann", "ann", "bob", "cat", "dan", "dan", "eve"]
+    >>> other = ["bob", "cat", "cat", "dan", "eve", "fay", "fay"]
+    >>> friends = ga.Graph.from_edges(one, other)
+    >>> ranks = ga.personalized_pagerank(friends, ["ann", "fay"])
+    >>> near_ann = friends.vector_to_dict(ranks[0, :])
+    >>> sorted(near_ann, key=near_ann.get, reverse=True)[:3]
+    ['ann', 'cat', 'bob']
     """
     G = as_graph(G)
     n = len(G)

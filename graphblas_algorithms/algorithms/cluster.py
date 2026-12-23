@@ -58,6 +58,15 @@ def triangles(G, *, weighted=False, mask=None):
     triangle counts as the cube root of the product of its weights, each divided by the greatest in
     the graph. `mask`, such as `v.S`, says which nodes to look at; by default all. Self-loops are
     ignored.
+
+    Examples
+    --------
+    Dan is in no triangle, so the Vector has no entry for Dan; `fill_value` puts a 0 there:
+
+    >>> import graphblas_algorithms as ga
+    >>> friends = ga.Graph.from_edges(["ann", "ann", "bob", "cat"], ["bob", "cat", "cat", "dan"])
+    >>> friends.vector_to_dict(ga.triangles(friends), fill_value=0)
+    {'ann': 1, 'bob': 1, 'cat': 1, 'dan': 0}
     """
     G = as_undirected_graph(G)
     L, U = G.get_properties("L- U-")
@@ -142,6 +151,15 @@ def clustering(G, *, weighted=False, mask=None):
     both, and each choice of directions makes a triangle. With `weighted`, a triangle counts as the
     cube root of the product of its weights, each divided by the greatest in the graph. `mask`,
     such as `v.S`, says which nodes to look at; by default all. Self-loops are ignored.
+
+    Examples
+    --------
+    Ann's two friends know each other. Of the three pairs of Cat's friends, one does:
+
+    >>> import graphblas_algorithms as ga
+    >>> friends = ga.Graph.from_edges(["ann", "ann", "bob", "cat"], ["bob", "cat", "cat", "dan"])
+    >>> friends.vector_to_dict(ga.clustering(friends), fill_value=0.0)
+    {'ann': 1.0, 'bob': 1.0, 'cat': 0.3333333333333333, 'dan': 0.0}
     """
     G = as_graph(G)
     if not G.is_directed():

@@ -69,6 +69,20 @@ def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
     squares of the numbers of nodes that have each neighbor. A few neighbors that a large share of
     the nodes has can take most of it, and say little about which nodes are alike. If it takes too
     long, leave them out first.
+
+    Examples
+    --------
+    For each customer, the one who bought the most similar things. The edges go from customers to
+    products, so only customers are compared, and `top_k` keeps the result small. If both have
+    numbers, tell them apart, as in `("customer", 1)`, or customer 1 and product 1 are one node:
+
+    >>> import graphblas_algorithms as ga
+    >>> customer = ["ann", "ann", "bob", "bob", "bob", "cat", "cat"]
+    >>> product = ["tea", "jam", "tea", "jam", "rye", "rye", "oil"]
+    >>> bought = ga.DiGraph.from_edges(customer, product)
+    >>> similar = ga.node_similarity(bought, top_k=1)
+    >>> bought.matrix_to_nodenodemap(similar)
+    {'ann': {'bob': 0.6666666666666666}, 'bob': {'ann': 0.6666666666666666}, 'cat': {'bob': 0.25}}
     """
     if method not in _METHODS:
         raise ValueError(f"method must be one of {', '.join(_METHODS)}; got {method!r}")
@@ -159,6 +173,21 @@ def project(G, nodes, method=None, *, top_k=None):
 
     A few popular nodes can share a neighbor with nearly every other and so join all communities
     into one. If `label_propagation` finds a single one, try `top_k=10`.
+
+    Examples
+    --------
+    How many things did two customers both buy? In a `ga.DiGraph` no edge would lead back from a
+    product to a customer. If both have numbers, tell them apart, as in `("customer", 1)`:
+
+    >>> import graphblas_algorithms as ga
+    >>> customer, product = ["ann", "ann", "bob", "bob", "cat"], ["tea", "jam", "tea", "jam", "jam"]
+    >>> bought = ga.Graph.from_edges(customer, product)
+    >>> customers = ga.project(bought, ["ann", "bob", "cat"], "shared")
+    >>> for a, b, number in zip(*customers.to_edges()):
+    ...     print(a, b, number)
+    ann bob 2
+    ann cat 1
+    bob cat 1
     """
     if method not in {None, "shared", "jaccard", "overlap", "collaboration"}:
         raise ValueError(
