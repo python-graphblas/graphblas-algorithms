@@ -42,7 +42,7 @@ def _forest(kernel, G, weight, ignore_nan):
 
 def _edges(kernel, G, weight, data, ignore_nan):
     us, vs, values = select.triu(_forest(kernel, G, weight, ignore_nan)).new().to_coo()
-    edges = zip(G.list_to_keys(us.tolist()), G.list_to_keys(vs.tolist()), strict=True)
+    edges = zip(G.list_to_keys(us), G.list_to_keys(vs), strict=True)
     if not data:
         yield from edges
     elif G._weight is None:
