@@ -22,17 +22,7 @@ _NOT_EXTRA = {
     ("rich_club_coefficient", "n_samples"),
 }
 
-# Dispatched names newer than the oldest supported NetworkX, with the release that added each.
-# The generated files list them on every version, so they do not depend on which NetworkX ran
-# the generators; an older NetworkX never asks this backend for a name it does not have.
-_ADDED_IN = {
-    "butterflies": "3.7",
-    "is_cover": "3.7",
-    "overlapping_modularity": "3.7",
-}
-
-# Docs for parameters beyond NetworkX's signature, keyed by ("function", "parameter") or by
-# "parameter" alone; the specific key wins. The generator appends the live default.
+# Docs for our parameters that NetworkX does not have. The generator appends the default.
 _PARAM_DOCS = {
     "chunksize": (
         "chunksize : int or str, optional",
@@ -370,22 +360,11 @@ def dq_repr(s):
     return rs
 
 
-def _format_default(value):
-    return f'"{value}"' if isinstance(value, str) else repr(value)
-
-
-def get_extra_parameters(functions=None):
-    """Parameters our signature accepts that the NetworkX signature does not.
-
-    Returns the table, the parameters with no entry in `_PARAM_DOCS`, and the names NetworkX
-    does not dispatch (left out of the table).
-    """
+def get_extra_parameters(functions):
+    """Our parameters that NetworkX does not have, and the functions that this NetworkX lacks."""
     from networkx.utils.backends import _registered_algorithms
 
-    if functions is None:
-        functions = get_functions()
     rv = {}
-    undocumented = []
     unregistered = []
     for name, func in functions.items():
         if name not in _registered_algorithms:
@@ -397,46 +376,28 @@ def get_extra_parameters(functions=None):
         for pname in sorted(set(our_sig.parameters) - nx_params):
             if (name, pname) in _NOT_EXTRA:
                 continue
-            param = our_sig.parameters[pname]
-            if param.kind in (param.VAR_KEYWORD, param.VAR_POSITIONAL):
-                continue
-            doc = _PARAM_DOCS.get((name, pname)) or _PARAM_DOCS.get(pname)
-            if doc is None:
-                header, prose = f"{pname} : optional", ""
-                undocumented.append(f"{name}({pname})")
-            else:
-                header, prose = doc
-            if param.default is inspect.Parameter.empty:
-                params[header] = prose
-            else:
-                default = _format_default(param.default)
-                params[header] = f"{prose} Default ``{default}``.".lstrip()
+            header, prose = _PARAM_DOCS[pname]
+            default = our_sig.parameters[pname].default
+            if isinstance(default, str):
+                default = f'"{default}"'
+            params[header] = f"{prose} Default ``{default}``."
         if params:
             rv[name] = params
-    return rv, undocumented, unregistered
+    return rv, unregistered
 
 
-def get_additional_docs(functions=None):
+def get_additional_docs(functions):
     """The `_ADDITIONAL_DOCS` entries for dispatched names, and the keys that are not one."""
-    if functions is None:
-        functions = get_functions()
     rv = {name: doc for name, doc in _ADDITIONAL_DOCS.items() if name in functions}
     return rv, sorted(_ADDITIONAL_DOCS.keys() - functions.keys())
 
 
-def update_text(text, lines_to_add, target, indent=" " * 4):
-    begin = f"# BEGIN: {target}\n"
-    end = f"# END: {target}\n"
-    for marker in (begin, end):
-        # `index` below raises on a missing marker; a duplicate would splice into the wrong block.
-        if text.count(marker) != 1:
-            raise ValueError(
-                f"expected {marker.strip()!r} exactly once, found {text.count(marker)}"
-            )
-    start = text.index(begin)
-    stop = text.index(end)
-    to_add = "\n".join(f"{indent}{line}" for line in lines_to_add)
-    return f"{text[:start]}{begin}{to_add}\n{indent}{text[stop:]}"
+def update_text(text, lines, target):
+    """`text` with `lines` between the two comments for `target`, each of which is there once."""
+    before, rest = text.split(f"    # BEGIN: {target}\n")
+    _old, after = rest.split(f"    # END: {target}\n")
+    block = [f"# BEGIN: {target}", *lines, f"# END: {target}"]
+    return before + "".join(f"    {line}\n" for line in block) + after
 
 
 def main(filepath=None):
@@ -446,7 +407,7 @@ def main(filepath=None):
     functions = get_functions()
     text = update_text(orig_text, [f'"{name}",' for name in sorted(functions)], "functions")
 
-    extra_params, undocumented, unregistered = get_extra_parameters(functions)
+    extra_params, unregistered = get_extra_parameters(functions)
     lines = []
     for name in sorted(extra_params):
         params = extra_params[name]
@@ -461,8 +422,6 @@ def main(filepath=None):
 
     if undispatched:
         print("In _ADDITIONAL_DOCS but not dispatched: " + ", ".join(undispatched))
-    if undocumented:
-        print("No description in _PARAM_DOCS for: " + ", ".join(sorted(undocumented)))
     if unregistered:
         print("Not dispatchable in this NetworkX, so not documented: " + ", ".join(unregistered))
     if text != orig_text:

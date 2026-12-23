@@ -158,7 +158,7 @@ def _count_paths_by_solving(starts, tail, head, lengths):
     size = len(lengths)
     place = np.empty(size, np.int64)
     place[np.argsort(lengths)] = np.arange(size)
-    # With the ones on the diagonal: SciPy 1.11 skips the entry in their place without a look
+    # With the ones on the diagonal: SciPy 1.13 skips the entry in their place without a look
     values = np.r_[np.full(len(tail), -1.0), np.ones(size)]
     rows, cols = np.r_[place[tail], place], np.r_[place[head], place]
     A = sp.sparse.csr_array((values, (rows, cols)), shape=(size, size))

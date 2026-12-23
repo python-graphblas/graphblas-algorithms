@@ -6,7 +6,7 @@ import numpy as np
 from graphblas import Vector, binary
 from graphblas.dtypes import INT64
 from graphblas.semiring import min_second
-from scipy.sparse.csgraph import connected_components
+from scipy.sparse.csgraph import breadth_first_order, connected_components
 
 from .._helpers import as_sparse, scipy_graph
 
@@ -97,6 +97,19 @@ def smallest_ids(count, number):
     smallest = np.empty(count, np.int64)
     smallest[number[::-1]] = ids[::-1]  # the last assignment to a place is the one that stays
     return smallest
+
+
+def spanning_walk(indptr, indices):
+    """Walk a whole undirected graph breadth first: its nodes in order, and the one before each.
+
+    It starts from an extra node, numbered after the others, that is joined to the first node of
+    each component.
+    """
+    count, number = connected_components(scipy_graph(indptr, indices), directed=False)
+    joined = scipy_graph(
+        np.append(indptr, len(indices) + count), np.append(indices, smallest_ids(count, number))
+    )
+    return breadth_first_order(joined, len(indptr) - 1)
 
 
 def component_numbers(labels):

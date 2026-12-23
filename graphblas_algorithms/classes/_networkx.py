@@ -8,7 +8,7 @@ from numbers import Real
 import numpy as np
 from graphblas import Matrix, dtypes
 
-from ._values import AUTO, PRESERVE
+from ._values import AUTO, PRESERVE, as_stored
 
 
 def _sole_edge_attribute(G):
@@ -70,6 +70,7 @@ def _adjacency(G, key_to_id, weight, dtype, default=1):
             )
             if values.dtype.kind not in "biufc" or values.ndim > 1:
                 _raise_for_an_edge(G, weight, default)
+            values = as_stored(values)
     finally:
         # If another thread adds or removes an edge, the rows after it are read one place off
         if len(G._adj) != len(rows) or [0, *map(len, dicts)] != sizes:
@@ -85,7 +86,7 @@ def _adjacency(G, key_to_id, weight, dtype, default=1):
         dtype=dtype,
     )
     if A.dtype._is_udt:
-        raise TypeError(f"GraphBLAS has no type for numbers like {values.flat[0]!r}")
+        raise TypeError(f"GraphBLAS has no type for {A.dtype.np_type} numbers")
     return A
 
 
@@ -179,7 +180,15 @@ def convert_networkx(cls, G, weight, dtype=None, node_attrs=(), default=1):
     If only some lack it, `default` is their value. `weight` may be `PRESERVE`.
     """
     if G.is_multigraph():
-        raise NotImplementedError("A GraphBLAS matrix holds one edge from a node to another")
+        raise NotImplementedError(
+            "graphblas-algorithms does not support multigraphs: a GraphBLAS matrix holds one value "
+            "per node pair, so parallel edges would be combined"
+        )
+    if G.is_directed() and not cls.is_directed(None):
+        raise TypeError(
+            f"{cls.__name__} is undirected and the given graph is directed: use "
+            "DiGraph.from_networkx, or pass nx.Graph(G) to ignore the directions"
+        )
     if weight is PRESERVE:
         weight = _sole_edge_attribute(G)
     elif weight is not None and not any(
@@ -195,11 +204,6 @@ def convert_networkx(cls, G, weight, dtype=None, node_attrs=(), default=1):
         )
     key_to_id = {k: i for i, k in enumerate(G)}
     rv = cls._of(_adjacency(G, key_to_id, weight, dtype, default), weight, key_to_id)
-    if G.is_directed() and not rv.is_directed():
-        raise TypeError(
-            f"{cls.__name__} is undirected and the given graph is directed: use "
-            "DiGraph.from_networkx, or pass nx.Graph(G) to ignore the directions"
-        )
     if node_attrs:
         rv._node_attrs = _read_node_attrs(G, node_attrs)
     rv.graph.update(G.graph)

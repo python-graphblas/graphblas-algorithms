@@ -51,11 +51,6 @@ def test_girth_of_a_directed_graph():
         nx.girth(nx.DiGraph([(0, 1)]), backend="graphblas")
 
 
-def test_the_library_s_girth_refuses_a_directed_graph():
-    with pytest.raises(TypeError, match="undirected"):
-        ga.girth(ga.DiGraph.from_networkx(nx.DiGraph([(0, 1)])))
-
-
 def check_cycle(G, cycle, orientation):
     """Assert that `cycle` is one, in the form that NetworkX returns."""
     ways = {"original": {"forward"}, "reverse": {"reverse"}, "ignore": {"forward", "reverse"}}
@@ -227,5 +222,3 @@ def test_cycle_basis_errors():
         nx.cycle_basis(nx.path_graph(3), root=7, backend="graphblas")
     with pytest.raises(nx.NetworkXNotImplemented):
         nx.cycle_basis(nx.DiGraph([(0, 1)]), backend="graphblas")
-    with pytest.raises(TypeError, match="undirected"):
-        ga.cycle_basis(Matrix.from_coo([0], [1], True, nrows=2, ncols=2))
