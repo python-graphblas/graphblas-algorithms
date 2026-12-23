@@ -17,6 +17,7 @@ CALLS = {
     "biconnected_component_edges": (),
     "biconnected_components": (),
     "bridges": (),
+    "butterflies": (),
     "common_neighbor_centrality": PAIR,
     "connected_components": (),
     "edge_triangles": (),
@@ -46,6 +47,7 @@ CALLS = {
     "ra_index_soundarajan_hopcroft": (*PAIR, Matrix(bool, 3, 3)),
     "resource_allocation_index": PAIR,
     "rich_club_coefficient": (),
+    "robins_alexander_clustering": (),
     "schultz_index": (),
     "single_triangle": (0,),
     "total_triangles": (),
@@ -58,7 +60,8 @@ CALLS = {
 @pytest.mark.parametrize("name", CALLS)
 def test_undirected_only(name):
     def call(G):
-        result = getattr(ga, name)(G, *CALLS[name])
+        func = getattr(ga, name, None) or getattr(algorithms.bipartite, name)
+        result = func(G, *CALLS[name])
         return list(result) if name == "connected_components" else result
 
     A = Matrix.from_coo([0, 0, 1, 1, 2, 2], [1, 2, 0, 2, 0, 1], 1)
