@@ -1,4 +1,4 @@
-from graphblas import Vector, binary, monoid, unary
+from graphblas import Vector, binary
 
 from .._helpers import (
     as_graph,
@@ -7,6 +7,7 @@ from .._helpers import (
     failure,
     is_answer,
     is_zero,
+    length,
     normalize,
     step_change,
 )
@@ -66,16 +67,21 @@ def eigenvector_centrality(G, max_iter=1000, tol=1e-6, nstart=None, name="eigenv
     # `AT @ xprev` is many times faster than `xprev @ A`; see `pagerank`
     AT = G.get_property("AT")
     xprev = Vector(float, N, name="x_prev")
-    # A share of the values stays where it is, or they would never settle in a bipartite graph. If
-    # the weights are small so is the share, or a step would change too little to tell. But it is
-    # not below the greatest eigenvalue, which no row's sum of absolute weights is below.
-    sums = unary.abs(AT).new().reduce_rowwise(monoid.plus[float]).new()
-    stay = min(1.0, sums.reduce(monoid.max).get(0)) or 1.0
+    # A share of the values stays where it is, or they would never settle in a bipartite graph.
+    # The product's length nears the greatest eigenvalue, and a share of that size cancels the
+    # opposite one, however small the weights. If those are negative, the opposite one may be the
+    # answer, so the share is twice that.
+    times = 2.0 if G.get_property("has_negative_edges+") else 1.0
+    y = Vector(float, N, name="y")
+    normalize(x, "L2")
+    stay = 0.0
     change = None
     for _ in range(max_iter):
         xprev << x
-        x *= stay
-        x += AT @ xprev
+        y << AT @ xprev
+        stay = max(stay, min(1.0, times * length(y)))
+        x *= stay or 1.0
+        x += y
         normalize(x, "L2")
         if tol is not None:
             change = step_change(xprev, x, tol)

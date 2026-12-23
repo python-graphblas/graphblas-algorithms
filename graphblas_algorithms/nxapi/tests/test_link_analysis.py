@@ -316,3 +316,15 @@ def test_complex_weights_are_refused(name, kwargs, native):
         G = DiGraph.from_networkx(G, weight="weight")
     with pytest.raises(TypeError, match="must be real numbers"):
         getattr(nx, name)(G, backend="graphblas", **kwargs)
+
+
+def test_eigenvector_centrality_in_as_many_steps_as_networkx():
+    """The default is 100 steps at most, and nodes without edges must not make them small."""
+    star = nx.star_graph(100)
+    star.add_nodes_from(range(101, 20_000))
+    cycle = nx.cycle_graph(7)
+    nx.set_edge_attributes(cycle, -0.3, "weight")
+    for G in [star, cycle]:
+        got = nx.eigenvector_centrality(ga.Graph.from_networkx(G, weight="weight"), weight="weight")
+        want = nx.eigenvector_centrality(G, weight="weight", backend="networkx")
+        assert dict(got) == pytest.approx(want, abs=1e-4)

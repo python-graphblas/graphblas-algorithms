@@ -8,6 +8,7 @@ from .._helpers import (
     check_real,
     failure,
     is_answer,
+    length,
     normalize,
     step_change,
 )
@@ -112,7 +113,7 @@ def katz_centrality(
     xprev << 1.0
     for _ in range(20):
         xprev << semiring(AT @ normalize(xprev, "L2"))
-    growth = abs(unit) * (xprev @ normalize(xprev.dup(), "L2")).get(0)
+    growth = abs(unit) * length(xprev)
     hint = None
     if abs(alpha) * growth >= 1:
         hint = (

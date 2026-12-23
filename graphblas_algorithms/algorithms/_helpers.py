@@ -72,6 +72,11 @@ def normalize(x, how):
     return x
 
 
+def length(x):
+    """The L2 norm of `x`, also where the squares are out of a float's range."""
+    return (x @ normalize(x.dup(), "L2")).get(0)
+
+
 def is_zero(x):
     """Whether `x` has no value but 0."""
     return (x @ x).get(0) == 0

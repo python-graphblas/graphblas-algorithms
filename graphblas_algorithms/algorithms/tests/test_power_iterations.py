@@ -197,7 +197,30 @@ def test_eigenvector_centrality_whatever_the_unit_of_the_weights(scale):
 
 @pytest.mark.parametrize("weight", [1, 0.01])
 def test_nodes_without_edges_do_not_slow_eigenvector_centrality(weight):
+    """NetworkX takes 100 steps at most, and 22 for this one."""
     G = ga.Graph.from_coo([0] * 10, range(1, 11), [weight] * 10, n=10_000)
     x = values(ga.eigenvector_centrality(G, max_iter=100))
     assert x[:11] == pytest.approx([0.5**0.5] + [0.05**0.5] * 10, abs=1e-4)
     assert x[11:].max() < 1e-6
+
+
+def test_eigenvector_centrality_of_a_large_star_with_tiny_weights():
+    G = ga.Graph.from_coo([0] * 100_000, range(1, 100_001), [1e-6] * 100_000)
+    x = values(ga.eigenvector_centrality(G, max_iter=10))
+    assert x[0] == pytest.approx(0.5**0.5)
+    assert x[1:] == pytest.approx(200_000**-0.5)
+
+
+@pytest.mark.parametrize("weight", [-0.3, -1e-3])
+def test_eigenvector_centrality_does_not_cancel_the_answer(weight):
+    """All nodes are alike here, and the eigenvalue of that is negative."""
+    G = ga.Graph.from_coo(range(7), [1, 2, 3, 4, 5, 6, 0], [weight] * 7)
+    assert values(ga.eigenvector_centrality(G)) == pytest.approx(7**-0.5)
+
+
+@pytest.mark.parametrize("weight", [1, 0.1, 1e-200])
+def test_eigenvector_centrality_without_a_cycle(weight):
+    """No eigenvalue but 0, so the values shrink for ever. NetworkX gives up too."""
+    path = ga.DiGraph.from_coo(range(20), range(1, 21), [weight] * 20)
+    with pytest.raises(ConvergenceFailure):
+        ga.eigenvector_centrality(path)
