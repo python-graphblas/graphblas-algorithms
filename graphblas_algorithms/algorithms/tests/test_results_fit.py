@@ -190,11 +190,10 @@ def test_a_matrix_of_pairs_has_the_rows_of_the_graph(func):
     both_ways = binary.any(one_way | one_way.T).new()
     for pairs in (one_way, one_way.T, both_ways):
         assert func(G, pairs)
-    D = DiGraph(one_way, key_to_id=G._key_to_id)  # row 3 to row 1 is below the diagonal
-    assert func(D, D.matrix)
-    if func is not ga.is_edge_cover:  # as with pairs of labels
-        assert not func(D, one_way.T)
-        assert not func(DiGraph(both_ways), both_ways)
+    # Of a directed graph too, whose edges are one way: row 3 to row 1 is below the diagonal
+    D = DiGraph(one_way, key_to_id=G._key_to_id)
+    for pairs in (D.matrix, D.matrix.T, both_ways):
+        assert func(D, pairs)
     lone = Matrix.from_coo([0], [3], True, nrows=4, ncols=4)  # 3-1, which is not an edge
     assert not func(G, lone)
     with pytest.raises(ValueError, match=r"is \(5, 5\), but the graph has 4 nodes"):
