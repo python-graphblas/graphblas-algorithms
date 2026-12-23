@@ -110,6 +110,7 @@ These are gone or have another name:
 | `ga.bethe_hessian_matrix(G, r)`, `ga.google_matrix(G, alpha)`                                                  | `r=` and `alpha=`, by name. The second argument is `nodes`               |
 | A list of Vectors in `ga.inter_community_edges` and `ga.intra_community_edges`                                 | A Matrix with a row for each node and a column for each community        |
 | `name=` in any function, `row_degrees=` in `ga.pagerank`, `with_authority=` in `ga.hits`                       | Gone. To name a result, set its `name`                                   |
+| `copy=` in `ga.reverse`                                                                                        | Gone. The result is always a new graph                                   |
 | Options given by position, such as `ga.volume(G, S, True)` or `ga.hits(G, 50)`                                 | By name: `weighted=True`, `max_iter=50`                                  |
 | `ga.single_source_bellman_ford_path_length(G, a)`                                                              | `ga.distance_from(G, [a])`                                               |
 | `ga.single_source_shortest_path_length(G, a)`                                                                  | `ga.distance_from(G, [a], weighted=False)`                               |
