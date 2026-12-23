@@ -4,7 +4,6 @@ import graphblas as gb
 import networkx as nx
 import numpy as np
 import pytest
-import scipy as sp
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms.shortest_paths import _hop_counts
@@ -64,15 +63,12 @@ def test_counts_are_those_of_networkx_lengths(name, sources, walk):
 
 @pytest.fixture
 def searches(monkeypatch):
-    """The numbers of sources that SciPy is given."""
+    """The sources that SciPy is given."""
     given = []
-    dijkstra = sp.sparse.csgraph.dijkstra
-
-    def spy(A, *, indices, **kwargs):
-        given.append(len(indices))
-        return dijkstra(A, indices=indices, **kwargs)
-
-    monkeypatch.setattr(sp.sparse.csgraph, "dijkstra", spy)
+    search = _hop_counts.scipy_levels
+    monkeypatch.setattr(
+        _hop_counts, "scipy_levels", lambda graph, i: given.append(i) or search(graph, i)
+    )
     return given
 
 
@@ -81,7 +77,7 @@ def test_a_long_path_is_left_to_scipy(searches):
     G = nx.compose(nx.barabasi_albert_graph(200, 4, seed=1), nx.path_graph(range(199, 3000)))
     got = nx.harmonic_centrality(G, sources=[0, 2999], backend="graphblas")
     assert got == pytest.approx(nx.harmonic_centrality(G, sources=[0, 2999]))
-    assert searches == [2]
+    assert searches == [0, 2999]
 
 
 @pytest.fixture
@@ -116,7 +112,7 @@ def test_a_deep_graph_is_walked_once_before_scipy(monkeypatch, walks, searches):
     G = ga.Graph.from_networkx(nx.path_graph(300))
     assert _hop_counts.total_hops(G) == 301 * 300 * 299 // 3
     assert walks == [(100, 300)]
-    assert searches == [100] * 3
+    assert searches == [*range(300)]
 
 
 @pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])

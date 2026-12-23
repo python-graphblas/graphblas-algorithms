@@ -8,23 +8,19 @@ from .exceptions import ConvergenceFailure
 
 
 def normalize(x, how):
-    how = how.lower()
-    if how == "l1":
+    """Divide `x` by its sum ("L1"), its length ("L2") or its greatest value ("Linf") if not 0."""
+    if how == "L1":
         denom = x.reduce().get(0)
-    elif how == "l2":
+    elif how == "Linf":
+        denom = x.reduce(monoid.max).get(0)
+    else:
         denom = (x @ x).get(0) ** 0.5
         # The squares may be out of range, or so small that they lose digits, and the values not
         if not 1e-140 < denom < np.inf:
             x *= 1.0 / (unary.abs(x).new().reduce(monoid.max).get(0) or 1.0)
             denom = (x @ x).get(0) ** 0.5
-    elif how == "linf":
-        denom = x.reduce(monoid.max).get(0)
-    else:
-        raise ValueError(f"Unknown normalization method: {how}")
-    try:
+    if denom != 0:
         x *= 1.0 / denom
-    except ZeroDivisionError:  # pragma: no cover
-        pass
     return x
 
 
