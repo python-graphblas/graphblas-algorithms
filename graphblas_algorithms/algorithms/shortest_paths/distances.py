@@ -70,8 +70,9 @@ def distance_to(G, targets, *, weighted=True, cutoff=None):
     errors are the same.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ return
-    _distances(reverse(as_graph(G)), targets, weighted, cutoff, "distance_to")
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    return _distances(reverse(as_graph(G)), targets, weighted, cutoff, "distance_to")
 
 
 def _distances(G, sources, weighted, cutoff, name):
@@ -134,8 +135,10 @@ def shortest_path_length(G, source, target, *, weighted=True):
     Without a path it raises NoPath. The other errors are as for `distance_from`.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G) if
-    not weighted:
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G)
+    if not weighted:
         return len(bidirectional_shortest_path(G, source, target)) - 1
     check_real(G._A, "The edge weights")
     G = without_nan(G)

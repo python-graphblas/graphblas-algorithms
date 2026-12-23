@@ -81,8 +81,10 @@ def edge_betweenness_centrality(G, sources=None, *, weighted=True, chunksize="25
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. What
-    `betweenness_centrality` says of weights holds here too. """ G = as_graph(G) if weighted and
-    equal_weight(G) is None:
+    `betweenness_centrality` says of weights holds here too.
+    """
+    G = as_graph(G)
+    if weighted and equal_weight(G) is None:
         batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
         result = weighted_betweenness(G, batches, edges=True)
     else:

@@ -33,8 +33,11 @@ def global_efficiency(G, *, weighted=True):
     graph a path follows the edges, so the two orders of a pair can have different lengths.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G,
-    weighted=weighted) n = len(G) if n < 2:
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G, weighted=weighted)
+    n = len(G)
+    if n < 2:
         return 0
     return harmonic_centrality(G).reduce(monoid.plus).get(0) / (n * (n - 1))
 

@@ -27,8 +27,11 @@ def eccentricity(G, nodes=None, *, weighted=True):
     them does not reach every node, and Unbounded on a negative cycle.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G,
-    weighted=weighted) n = len(G) if n == 0:
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G, weighted=weighted)
+    n = len(G)
+    if n == 0:
         raise PointlessConcept("Cannot compute eccentricity of a null graph.")
     result = None
     for ids, D in distance_batches(G, nodes):
@@ -106,8 +109,10 @@ def diameter(G, *, weighted=True):
     """The greatest eccentricity.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G,
-    weighted=weighted) return _eccentricities(G, greatest=True, ties=False).reduce(monoid.max).get()
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G, weighted=weighted)
+    return _eccentricities(G, greatest=True, ties=False).reduce(monoid.max).get()
 
 
 def approximate_diameter(G, source=None, *, weighted=True):
@@ -118,8 +123,10 @@ def approximate_diameter(G, source=None, *, weighted=True):
     to it. So it takes two searches, or four. Raises as `eccentricity` does.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G,
-    weighted=weighted) if len(G) == 0:
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G, weighted=weighted)
+    if len(G) == 0:
         raise PointlessConcept("Cannot compute the diameter of a null graph.")
     if source is None:
         source = next(iter(G))
@@ -143,27 +150,32 @@ def radius(G, *, weighted=True):
     """The least eccentricity.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G,
-    weighted=weighted) return _eccentricities(G, greatest=False,
-    ties=False).reduce(monoid.min).get()
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G, weighted=weighted)
+    return _eccentricities(G, greatest=False, ties=False).reduce(monoid.min).get()
 
 
 def periphery(G, *, weighted=True):
     """The eccentricity of each node whose eccentricity is the diameter, by node id.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G,
-    weighted=weighted) ecc = _eccentricities(G, greatest=True, ties=True) return select.valueeq(ecc,
-    ecc.reduce(monoid.max).get()).new(name="periphery")
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G, weighted=weighted)
+    ecc = _eccentricities(G, greatest=True, ties=True)
+    return select.valueeq(ecc, ecc.reduce(monoid.max).get()).new(name="periphery")
 
 
 def center(G, *, weighted=True):
     """The eccentricity of each node whose eccentricity is the radius, by node id.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G,
-    weighted=weighted) ecc = _eccentricities(G, greatest=False, ties=True) return
-    select.valueeq(ecc, ecc.reduce(monoid.min).get()).new(name="center")
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G, weighted=weighted)
+    ecc = _eccentricities(G, greatest=False, ties=True)
+    return select.valueeq(ecc, ecc.reduce(monoid.min).get()).new(name="center")
 
 
 def harmonic_diameter(G, *, weighted=True):
@@ -172,8 +184,10 @@ def harmonic_diameter(G, *, weighted=True):
     Infinite when there is no such length, NaN for a graph of fewer than two nodes.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G,
-    weighted=weighted) n = len(G) if (total := harmonic_centrality(G).reduce(monoid.plus).get(0)) !=
-    0:
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G, weighted=weighted)
+    n = len(G)
+    if (total := harmonic_centrality(G).reduce(monoid.plus).get(0)) != 0:
         return n * (n - 1) / total
     return math.inf if n > 1 else math.nan

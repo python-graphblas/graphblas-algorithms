@@ -28,9 +28,12 @@ def closeness_vitality(G, nodes=None, *, weighted=True, wiener_index=None):
     each node that can go without disconnecting the rest.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G,
-    weighted=weighted) n = len(G) ids = np.arange(n) if nodes is None else
-    np.asarray(G.list_to_ids(nodes), np.int64) if wiener_index is None:
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G, weighted=weighted)
+    n = len(G)
+    ids = np.arange(n) if nodes is None else np.asarray(G.list_to_ids(nodes), np.int64)
+    if wiener_index is None:
         wiener_index = _wiener_index(G)
     if n == 1 and len(ids) > 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")

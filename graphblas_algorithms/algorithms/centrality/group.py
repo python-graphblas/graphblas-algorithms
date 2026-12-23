@@ -60,9 +60,13 @@ def group_closeness_centrality(G, S, *, weighted=True):
     a collection of node keys, or a Vector with an entry for each.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G)
-    members = list(set(_keys(G, S))) outside = len(G) - len(members) # Toward the group is against
-    the edges. if (weight := equal_weight(G) if weighted else 1) is not None:
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G)
+    members = list(set(_keys(G, S)))
+    outside = len(G) - len(members)
+    # Toward the group is against the edges.
+    if (weight := equal_weight(G) if weighted else 1) is not None:
         distances, _ = walk(G, G.list_to_ids(members), direction="in")
         total = distances.reduce().get(0) * weight
     else:

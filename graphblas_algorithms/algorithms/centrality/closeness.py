@@ -17,10 +17,14 @@ def closeness_centrality(G, nodes=None, *, weighted=True, wf_improved=True):
     node whose lengths do not sum to a positive number has no entry.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G,
-    weighted=weighted) n = len(G) totals = Vector(float, n, name="totals") reached = Vector(float,
-    n, name="reached") # Lengths in floats, as the score is: integer lengths, and their totals, can
-    pass 2**63. if nodes is None and (weight := equal_weight(G)) is not None:
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G, weighted=weighted)
+    n = len(G)
+    totals = Vector(float, n, name="totals")
+    reached = Vector(float, n, name="reached")
+    # Lengths in floats, as the score is: integer lengths, and their totals, can pass 2**63.
+    if nodes is None and (weight := equal_weight(G)) is not None:
         hops = np.zeros(n)
         found = np.ones(n)
         for d, where, counts in hop_counts(G):

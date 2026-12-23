@@ -25,10 +25,13 @@ def harmonic_centrality(G, nodes=None, sources=None, *, weighted=True):
     reaches at a nonzero length; other entries may be present for nodes outside `nodes`.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G,
-    weighted=weighted) n = len(G) result = Vector(float, n, name="harmonic_centrality") # Lengths in
-    floats, as the answer is: integer ones could pass 2**63. if nodes is not None and len(nodes) <
-    (n if sources is None else len(sources)):
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    """
+    G = as_graph(G, weighted=weighted)
+    n = len(G)
+    result = Vector(float, n, name="harmonic_centrality")
+    # Lengths in floats, as the answer is: integer ones could pass 2**63.
+    if nodes is not None and len(nodes) < (n if sources is None else len(sources)):
         # Fewer targets than sources: walk from each target against the edges, as NetworkX does.
         among = None if sources is None else G.set_to_vector(sources)
         for ids, D in distance_batches(reverse(G), nodes, dtype=float):
