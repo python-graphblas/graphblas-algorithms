@@ -86,6 +86,20 @@ def test_walks_from_no_nodes():
     assert [part.size for part in ga.edge_bfs(PATH, [])] == [0, 0, 0]
 
 
+@pytest.mark.parametrize(
+    ("weights", "total"),
+    [
+        ([2, 2, 2, 2], 2 + 4 + 2),
+        ([1, 9, 2, 3], 1 + 5 + 3),
+        ([1, 9, -2, 3], 1 + 1 + 3),
+        ([2**62, 1, 2**62, 2**61], 6 * 2**61),  # past the largest integer
+    ],
+)
+def test_group_closeness_adds_weights(weights, total):
+    G = ga.DiGraph.from_edges("abcd", "bcde", weights, nodes="ecadb")
+    assert ga.group_closeness_centrality(G, ["b", "e"]) == 3 / total
+
+
 def test_a_group_is_a_vector_or_labels():
     S = Vector.from_coo([1], True, size=3)
     for name in ["group_degree_centrality", "group_closeness_centrality"]:
