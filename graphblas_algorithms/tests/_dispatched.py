@@ -210,6 +210,7 @@ CALLS = {
     "fast_could_be_isomorphic": ("undirected", (SECOND,)),
     "fast_label_propagation_communities": ("directed", ()),
     "faster_could_be_isomorphic": ("undirected", (SECOND,)),
+    "cycle_basis": ("undirected", ()),
     "find_cycle": ("cycle", ()),
     "flow_hierarchy": ("directed", ("weight",)),
     "floyd_warshall": ("undirected", ()),
