@@ -51,8 +51,13 @@
   }
 }
 
-/* The copy button takes the code of a Python session, without its prompts and output. */
-[data-md-copying] :is(.gp, .go, .gt, .gr) {
+/* The copy button takes the code of a Python session: the lines with a prompt, without the prompt.
+   Two rules, as a browser that does not know `:has` leaves out all of the second. */
+[data-md-copying] .gp {
+  display: none;
+}
+
+.language-pycon [data-md-copying] > span:not(:has(> .gp)) {
   display: none;
 }
 

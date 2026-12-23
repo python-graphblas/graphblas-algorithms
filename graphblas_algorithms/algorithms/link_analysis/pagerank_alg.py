@@ -11,7 +11,14 @@ from graphblas.semiring import (
     plus_times,
 )
 
-from .._helpers import as_graph, check_argument, check_real, failure, is_answer
+from .._helpers import (
+    as_graph,
+    check_argument,
+    check_not_option,
+    check_real,
+    failure,
+    is_answer,
+)
 
 __all__ = [
     "google_matrix",
@@ -58,7 +65,7 @@ def _distribution(G, v, name):
 
 
 def pagerank(
-    G, alpha=0.85, personalization=None, max_iter=100, tol=1e-6, nstart=None, dangling=None
+    G, alpha=0.85, personalization=None, *, max_iter=100, tol=1e-6, nstart=None, dangling=None
 ):
     """The PageRank of each node: the share of its time a random surfer spends there.
 
@@ -169,7 +176,7 @@ def _seed_columns(G, seeds):
     )
 
 
-def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
+def personalized_pagerank(G, seeds, alpha=0.85, *, max_iter=100, tol=1e-6):
     """The PageRank around each of many seeds, computed together.
 
     Row `i` of the result is `pagerank` with every jump, a dangling node's too, going back to
@@ -180,7 +187,7 @@ def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
     ----------
     G : Graph, DiGraph or Matrix
         As for `pagerank`.
-    seeds : list of nodes, or Matrix
+    seeds : list of labels, or Matrix
         A Matrix has a row for each set of seeds and a column for each node of `G`. Its values
         weigh the seeds in a row; they must not be negative, and need not sum to 1.
     alpha : float
@@ -281,7 +288,7 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-6, *, alpha=0.85):
     ----------
     G : Graph, DiGraph or Matrix
         As for `pagerank`, with no weight that is negative or not finite.
-    seeds : list of nodes, or Matrix
+    seeds : list of labels, or Matrix
         As for `personalized_pagerank`.
     epsilon : float
         A node passes its rank on until less than `epsilon` for each of its out-edges is left. A
@@ -379,9 +386,9 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     Parameters
     ----------
     G : Graph, DiGraph or Matrix
-    nodes : list, optional
-        The labels of the nodes to take, in the order of the rows. Edges to other nodes are left
-        out. By default it is all nodes, in row order.
+    nodes : list of labels or Vector, optional
+        The nodes to take, in the order of the rows; those of a Vector are in row order. Edges to
+        other nodes are left out. By default it is all nodes, in row order.
     alpha : float
     personalization : Vector, optional
         How likely each node of `G` is as a place to start again, in row order, also with `nodes`.
@@ -397,6 +404,7 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     """
     G = as_graph(G)
     check_real(G._A, "The edge weights")
+    check_not_option(nodes, "alpha")
     ids = G.list_to_ids(nodes)
     if ids is not None:
         A = G._A[ids, ids].new(float, name="google_matrix")

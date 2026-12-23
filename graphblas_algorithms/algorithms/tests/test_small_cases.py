@@ -24,7 +24,7 @@ def test_efficiency_is_zero_without_a_path():
 def test_eulerian_path_of_a_directed_graph_starts_where_more_edges_leave():
     # The start has the greater number
     G = ga.DiGraph.from_coo([2, 1], [1, 0])
-    assert ga.eulerian_path(G).to_dense().tolist() == [2, 1, 0]
+    assert ga.eulerian_path(G) == [2, 1, 0]
 
 
 def test_negative_edge_counts_only_for_the_sources_that_reach_it():
@@ -55,6 +55,30 @@ def test_vector_to_nodemap_fills_the_nodes_of_any_mask(kind, filled):
     expected = dict.fromkeys(filled, 0) | {2: 7, 3: 8}
     assert G.vector_to_nodemap(v, mask=mask, fill_value=0) == expected
     assert v.nvals == 2
+
+
+def test_integer_labels_are_not_read_as_row_numbers():
+    rows, cols = [0, 1, 2, 3, 4, 5, 6], [1, 2, 3, 0, 5, 6, 7]  # a square and a path
+    A = ga.Graph.from_coo(rows, cols).matrix
+    G = ga.Graph(A, id_to_key=range(7, -1, -1))
+    for func in [
+        ga.square_clustering,
+        ga.bipartite.latapy_clustering,
+        ga.bipartite.node_redundancy,
+    ]:
+        assert G.vector_to_dict(func(G, [7, 6])) == {7: 1, 6: 1}
+        with pytest.raises(KeyError, match="8 is not a node of the graph"):
+            func(G, [8])
+    assert ga.single_square_clustering(G, 7) == 1
+    assert ga.single_square_clustering(G, 0) == 0
+
+
+def test_an_eulerian_walk_is_a_list_of_labels():
+    G = ga.Graph.from_edges(["d", "c", "b", "a"], ["c", "b", "a", "d"])  # a square
+    walk = ga.eulerian_circuit(G, "b")
+    assert walk in (["b", "a", "d", "c", "b"], ["b", "c", "d", "a", "b"])
+    H = ga.DiGraph.from_edges(["z", "x"], ["x", "y"])
+    assert ga.eulerian_path(H) == ga.eulerian_path(H, "z") == ["z", "x", "y"]
 
 
 def test_walks_from_no_nodes():

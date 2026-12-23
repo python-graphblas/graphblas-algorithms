@@ -1,5 +1,4 @@
 import numpy as np
-from graphblas import Vector
 
 from ._helpers import as_graph, undirected_degrees
 from .components._labels import component_labels, count_roots
@@ -76,7 +75,7 @@ def is_semieulerian(G):
 
 
 def eulerian_circuit(G, source=None):
-    """A closed walk that takes every edge once, as the row numbers of its nodes in order.
+    """A closed walk that takes every edge once, as a list of the labels of its nodes.
 
     It starts and ends at `source`, or at any node if None. Raises NoPath if there is none.
     """
@@ -84,11 +83,11 @@ def eulerian_circuit(G, source=None):
     if not is_eulerian(G):
         raise NoPath("G is not Eulerian.")
     end = 0 if source is None else G._key_to_id[source]
-    return Vector.from_dense(_walk_to(G, end), name="eulerian_circuit")
+    return G.list_to_keys(_walk_to(G, end))
 
 
 def eulerian_path(G, source=None):
-    """A walk that takes every edge once, as the row numbers of its nodes in order.
+    """A walk that takes every edge once, as a list of the labels of its nodes.
 
     It starts at `source` if given. Raises NoPath if there is none.
     """
@@ -96,11 +95,11 @@ def eulerian_path(G, source=None):
     ends = _path_ends(G, source)
     if ends is None:
         raise NoPath("Graph has no Eulerian paths.")
-    return Vector.from_dense(_walk_to(G, ends[1]), name="eulerian_path")
+    return G.list_to_keys(_walk_to(G, ends[1]))
 
 
 def _walk_to(G, end):
-    """The nodes of an Eulerian walk that ends at the id `end`, by Hierholzer's algorithm.
+    """The ids of an Eulerian walk's nodes, which ends at the id `end`, by Hierholzer's algorithm.
 
     Walk backwards from `end` along unused edges. When a node has none left, it is the next node
     of the answer, and the walk goes on from the node before it.
@@ -131,4 +130,4 @@ def _walk_to(G, end):
             if not directed:
                 used[twin[k]] = 1
             stack.append(neighbors[k])
-    return np.array(walk)
+    return walk

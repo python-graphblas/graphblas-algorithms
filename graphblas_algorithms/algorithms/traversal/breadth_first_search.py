@@ -7,7 +7,7 @@ from graphblas import Matrix, Vector, select
 from graphblas_algorithms.classes.digraph import DiGraph
 
 from .._bfs import by_level, walk
-from .._helpers import as_graph
+from .._helpers import as_graph, as_labels
 
 __all__ = [
     "bfs",
@@ -188,10 +188,11 @@ def bfs_tree(G, source, *, reverse=False, depth_limit=None, sort_neighbors=None)
 def bfs_labeled_edges(G, sources):
     """`(tails, heads, labels)`: the edges out of each node a search from `sources` reaches.
 
-    `sources` is a list of nodes. The first two arrays hold ids and the last strings: "tree" for
-    the edge a node was first reached by, "level" for an edge between nodes equally far from the
-    sources, "forward" for any other edge to a node farther away, and "reverse" for one to a
-    nearer node. An undirected graph's edges are given once, so none is "reverse".
+    `sources` is a list of labels or a Vector. The first two arrays hold row numbers;
+    `G.list_to_keys(tails)` gives the labels. The last holds strings: "tree" for the edge a node was
+    first reached by, "level" for an edge between nodes equally far from the sources, "forward" for
+    any other edge to a node farther away, and "reverse" for one to a nearer node. An undirected
+    graph's edges are given once, so none is "reverse".
     """
     G = as_graph(G)
     level, parent = walk(G, G.list_to_ids(sources), with_parent=True)
@@ -213,12 +214,12 @@ def bfs_labeled_edges(G, sources):
 def bfs_layers(G, sources):
     """Yield lists of nodes: the nodes of `sources`, then the nodes one edge away, and so on.
 
-    `sources` is a node or an iterable of them. Each list after the first is in node order.
+    `sources` is a label, a list of labels or a Vector. Each list after the first is in row order.
     """
     G = as_graph(G)
     if sources in G:
         sources = [sources]
-    layer = list(set(sources))
+    layer = list(set(as_labels(G, sources)))
     ids = G.list_to_ids(layer)
     if not layer:
         return

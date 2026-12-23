@@ -21,10 +21,10 @@ __all__ = [
 
 
 def eccentricity(G, nodes=None, *, weighted=True):
-    """The greatest length from each node of `nodes` to any node, by node id.
+    """The greatest length from each node of `nodes` to any node, by row number.
 
-    `nodes` is a list of distinct node keys, or None for every node. Raises NoPath when one of
-    them does not reach every node, and Unbounded on a negative cycle.
+    `nodes` is a list of distinct labels or a Vector, by default all nodes. Raises NoPath when one
+    of them does not reach every node, and Unbounded on a negative cycle.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
@@ -157,7 +157,7 @@ def radius(G, *, weighted=True):
 
 
 def periphery(G, *, weighted=True):
-    """The eccentricity of each node whose eccentricity is the diameter, by node id.
+    """The eccentricity of each node whose eccentricity is the diameter, by row number.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
@@ -168,7 +168,7 @@ def periphery(G, *, weighted=True):
 
 
 def center(G, *, weighted=True):
-    """The eccentricity of each node whose eccentricity is the radius, by node id.
+    """The eccentricity of each node whose eccentricity is the radius, by row number.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.

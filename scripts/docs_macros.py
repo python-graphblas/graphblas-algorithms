@@ -48,6 +48,7 @@ REFERENCE = {
     "paths": {
         "shortest_paths": "Shortest paths",
         "distance_measures": "Distance measures",
+        "flow": "Flows and cuts",
         "resistance": "Effective resistance",
         "efficiency_measures": "Efficiency",
         "wiener": "Wiener index",
@@ -92,6 +93,7 @@ REFERENCE = {
         "tournament": "Tournaments",
         "tree": "Trees",
         "triads": "Triads",
+        "graphlets": "Small subgraphs",
     },
 }
 

@@ -214,6 +214,8 @@ COMMUNITY_CALLS = [
 @pytest.mark.parametrize(("func", "kwargs"), COMMUNITY_CALLS)
 def test_communities_follow_networkx(func, kwargs):
     G, pairs = _random_case(3)
+    names = dict(zip(G, reversed(list(G)), strict=True))  # so that no label is its row number
+    G, pairs = nx.relabel_nodes(G, names), [(names[u], names[v]) for u, v in pairs]
     nx.set_node_attributes(G, {node: "abc"[node % 3] for node in G}, "side")
     H = ga.Graph.from_networkx(G, node_attrs="side")
     expected = list(func(G, pairs, community="side", **kwargs))

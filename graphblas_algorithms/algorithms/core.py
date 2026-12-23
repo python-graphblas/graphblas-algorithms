@@ -21,7 +21,7 @@ __all__ = [
 def _peel(G):
     """Remove every node of degree at most k, round by round, raising k when none is left.
 
-    Returns two arrays by node id: the k at which each node goes, its core number, and the round
+    Returns two arrays by row number: the k at which each node goes, its core number, and the round
     in which it goes, from 1. Nodes without edges are round 1. Self-loops are ignored. A round
     reads only the edges of the nodes it removes, so many small rounds stay cheap.
     """

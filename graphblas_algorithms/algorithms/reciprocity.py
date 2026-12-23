@@ -6,7 +6,7 @@ from .exceptions import EmptyGraphError
 __all__ = ["overall_reciprocity", "reciprocity"]
 
 
-def reciprocity(G, mask=None):
+def reciprocity(G, *, mask=None):
     """The share of each node's edges, in and out, that have an edge the other way.
 
     A float Vector with no entry for a node without edges. `mask`, such as `v.S`, says which nodes
