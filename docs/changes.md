@@ -39,6 +39,9 @@ change it, [make a new graph of it](library.md#changing-a-graph) with `G.with_ed
 {'ann': 1.0, 'bob': 0.5, 'cat': 0.5}
 ```
 
+**Put results side by side.** NetworkX's functions return a `dict` where NetworkX does, so
+`pd.DataFrame({"pagerank": nx.pagerank(G), "core": nx.core_number(U)})` and `json.dumps` take them as they are.
+
 **Ask what NetworkX cannot answer.** The library has functions of its own: PageRank around many seeds at once,
 the nodes most similar to each node, communities as a vector of labels, the graph between groups of nodes,
 effective resistance, how many small subgraphs of each kind a node is in, pairs of nodes along the heaviest edges,

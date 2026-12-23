@@ -552,6 +552,6 @@ again. And [limit the threads](performance.md#threads) of each process.
 
 The same graph objects work in NetworkX calls: see
 [Without a NetworkX graph](networkx.md#without-a-networkx-graph). The functions often differ in
-what they take and return. `nx.pagerank(G)` takes names and gives a mapping, and
+what they take and return. `nx.pagerank(G)` takes names and gives a dictionary, and
 `ga.pagerank(G)` takes vectors and gives a vector. The [API reference](reference/index.md) has the
 library's functions.
