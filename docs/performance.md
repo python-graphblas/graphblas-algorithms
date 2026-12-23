@@ -5,8 +5,44 @@ description: "What decides how fast a graph algorithm runs: the conversion from 
 
 # Performance
 
-Four things decide how fast a call is: whether a graph is converted first, how many threads run,
-whether SuiteSparse may compile kernels, and what the graph already remembers.
+How fast a call is depends most on whether a graph is converted first, and on how many threads run. For some
+functions it also matters what the graph already remembers, and whether SuiteSparse may compile kernels.
+
+## What will I gain?
+
+Seconds for a call of NetworkX's own code, and of the same function here. Two graphs of about a million edges each: one
+with hubs, which are nodes with very many edges, as among people and web pages (R-MAT, 131,072 nodes), and one like a
+road map (a grid of 490,000 places). The weights are whole numbers from 1 to 100.
+
+**"Here" starts from a `ga.Graph`,** which you can [make without NetworkX](networkx.md#without-a-networkx-graph), as from
+a table. If you have an `nx.Graph`, the first call converts it. That takes 0.1 to 0.25 seconds for these two graphs, and
+the copy is kept for later calls. With the conversion, a first PageRank or Dijkstra takes about half as long as in
+NetworkX. Of the functions in the table, only `nx.connected_components` is then no faster.
+
+**These are large graphs.** With a thousand edges, two of three functions are faster in NetworkX, counting the
+conversion. Those that search from every node, such as closeness, gain even there. With a hundred thousand edges, three
+of five are faster here, counting the conversion.
+
+| Function                                | Hubs: NetworkX | Hubs: here | Roads: NetworkX | Roads: here |
+| --------------------------------------- | -------------- | ---------- | --------------- | ----------- |
+| `nx.pagerank`                           | 0.48           | 0.0096     | 0.46            | 0.021       |
+| `nx.connected_components`               | 0.10           | 0.014      | 0.10            | 0.030       |
+| `nx.single_source_dijkstra_path_length` | 0.49           | 0.020      | 0.64            | 0.073       |
+| `nx.minimum_spanning_edges`             | 0.96           | 0.16       | 1.2             | 0.23        |
+| `nx.core_number`                        | 2.4            | 0.059      | 0.48            | 0.091       |
+| `nx.clustering`                         | 47             | 0.29       | 1.2             | 0.021       |
+| `nx.square_clustering`                  | Over 60        | 3.4        | 1.1             | 0.041       |
+| `nx.betweenness_centrality` with `k=16` | 4.2            | 0.077      | 11              | 0.54        |
+
+They are medians of up to five calls on a quiet machine, an Apple M5 Pro, in December 2026, with four threads and
+NetworkX 3.7. Making the graph is in neither. A second call on the same graph saved a sixth at most.
+[The JIT](#the-jit) was on, but you get nearly the same times without it. Only PageRank then took longer: 1.7 times as
+long with hubs, and 1.1 times on the road map.
+
+Other libraries can be faster still. Next to the times here, igraph took less than a quarter for core numbers, and two
+fifths for clustering with hubs. On the road map, SciPy took a quarter for connected components, and a fifth for a
+breadth-first search, which is not in the table. If you have one such question about one graph, you may be better off
+there. This package is for you if you want NetworkX's functions and names, or have many questions about one graph.
 
 ## Skip the conversion
 
@@ -91,9 +127,11 @@ GraphBLAS.
 
 ## The JIT
 
-SuiteSparse ships with fast kernels for common operations and data types. For the rest it can
-compile one with your C compiler, or run a generic kernel, which is slower. It does not compile unless
-you ask:
+SuiteSparse ships with fast kernels for common operations and data types. For the rest it can compile one with your C
+compiler, or run a generic kernel, which is slower. We timed twelve functions on the two graphs
+[above](#what-will-i-gain), and nine took as long without compiling, to within a few percent. Breadth-first search
+took up to 1.1 times as long, PageRank 1.7 and eigenvector centrality 1.8. SuiteSparse does not compile unless you
+ask:
 
 ```python
 import graphblas as gb
@@ -121,14 +159,15 @@ The python-graphblas guide has
 ## What a graph remembers
 
 An algorithm often needs something derived from the matrix: its degrees, its upper triangle,
-whether it has self-loops. The graph keeps these once computed, so the second call on a graph can be
-much cheaper than the first, and the graph takes more memory than its matrix. Reuse the graph object
-to benefit. `G.clear_cache()` frees the memory and keeps the graph.
+whether it has self-loops. The graph keeps these once computed, so it takes more memory than its matrix, and
+a second call on it is often a little faster, and a short search much faster, as said below. Reuse the graph
+object to benefit. `G.clear_cache()` frees the memory and keeps the graph.
 
 One of these is a copy of the edges as arrays, for reading them one node at a time. It takes 16 bytes
 for each entry of the matrix, which has two for an undirected edge, or 8 without weights. The graph
 makes it when you read edges as in NetworkX, with `G[node]` or `G.edges`, and for some searches between
-two nodes: a shortest path or its length by weight, A* and all simple paths.
+two nodes: a shortest path or its length by weight, A* and all simple paths. With 400,000 edges that took 0.2
+seconds, and a path between two near nodes then took less than a millisecond.
 
 Another is for a dense graph, such as one made from a table of similarities. Its matrix is stored with a
 place for every pair of nodes, which is slow to multiply by. So PageRank, betweenness, lengths from many
@@ -154,10 +193,10 @@ take it, and each default.
 
 ## What a call costs
 
-Most functions are quick: some 180 of 270 took less than a second on each of three graphs with 400,000 to a million
-edges. Here are seconds for those used most, with four threads on a busy machine, so read them as a rough guide.
-The road map is a grid of 250,000 places. The people are as many, with 2.5 million links, and a few of them have
-very many. Only the paths use weights, and where it says so:
+Most functions are quick: two thirds of the library's took less than a second on each of three graphs with 400,000 to
+a million edges. Here are seconds for those used most, with four threads on a busy machine, so read them as a rough
+guide. The road map is a grid of 250,000 places. The people are as many, with 2.5 million links, and a few of them
+have very many. Only the paths use weights, and where it says so:
 
 | Function                                                   | Road map                    | People |
 | ---------------------------------------------------------- | --------------------------- | ------ |
