@@ -59,7 +59,8 @@ def eccentricity(G, v=None, sp=None, weight=None):
     G = to_graph(G, weight=weight)
     keys = nbunch_keys(G, v, unique=True)
     if sp is None or len(G) == 0:
-        ecc = G.vector_to_dict(_answer(G, algorithms.eccentricity, keys, weighted=True))
+        result = _answer(G, algorithms.eccentricity, keys, weighted=True)
+        ecc = G.vector_to_dict(result, nodes=keys)
     else:
         ecc = {key: _greatest_length(G, sp, key) for key in (G if keys is None else keys)}
     return ecc[v] if v in G else ecc

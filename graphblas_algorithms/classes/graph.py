@@ -5,7 +5,7 @@ from itertools import pairwise
 
 import graphblas as gb
 import numpy as np
-from graphblas import Matrix, Scalar, Vector, binary, monoid, select
+from graphblas import Matrix, Scalar, Vector, monoid, select
 from graphblas.core.utils import output_type
 
 import graphblas_algorithms as ga
@@ -111,15 +111,18 @@ def _finish(value):
             _finish(item)
 
 
-def _by_node(others, ids, values, id_to_key, values_are_keys):
-    """A copy of the dict `others` with `values` at the nodes of `ids`, which are in order."""
+def _by_node(others, places, values, nodes, names=None):
+    """A copy of the dict `others` with `values` at the `nodes` in these `places`, in order.
+
+    With `names`, a value is a place in them, and gives the name there.
+    """
     values = values.tolist()  # Python's numbers, as `json` refuses NumPy's
-    if values_are_keys:
-        values = [id_to_key[value] for value in values]
-    if len(ids) == len(id_to_key):
-        return dict(zip(id_to_key, values, strict=True))
+    if names is not None:
+        values = [names[value] for value in values]
+    if len(places) == len(nodes):
+        return dict(zip(nodes, values, strict=True))
     rv = others.copy()
-    rv.update(zip(map(id_to_key.__getitem__, ids.tolist()), values, strict=True))
+    rv.update(zip(map(nodes.__getitem__, places.tolist()), values, strict=True))
     return rv
 
 
@@ -346,23 +349,25 @@ class Graph:
             ids = self.list_to_ids(nodes)
         return Vector.from_coo(ids, True, size=len(self))
 
-    def vector_to_dict(self, v, *, mask=None, fill_value=None, values_are_keys=False):
-        """`v` as a dict by node, with `fill_value` at the nodes (of `mask`, if given) it lacks.
+    def vector_to_dict(self, v, *, nodes=None, fill_value=None, values_are_keys=False):
+        """`v` as a dict by node, with `fill_value` at the nodes it lacks.
 
-        If the values are row numbers, `values_are_keys=True` gives the nodes of those rows.
+        `nodes`, a list of labels or a Vector, says which nodes to have in it, in that order; by
+        default all. If the values are row numbers, `values_are_keys=True` gives the nodes of those
+        rows.
         """
         _check_size(self, v)
-        if mask is not None:
-            if fill_value is not None:
-                v = v.dup()  # not into the caller's
-                v(mask, binary.first) << fill_value
-            fill_value = None
-        ids, values = v.to_coo()
-        if fill_value is None or len(ids) == len(self):
-            others = {}
+        id_to_key = self.id_to_key
+        if nodes is None:
+            nodes = id_to_key
         else:
-            others = dict.fromkeys(self.id_to_key, fill_value)
-        return _by_node(others, ids, values, self.id_to_key, values_are_keys)
+            ids = self.list_to_ids(nodes)
+            nodes = self.list_to_keys(ids)
+            v = v[ids].new()
+        places, values = v.to_coo()
+        full = len(places) == len(nodes)
+        others = {} if full or fill_value is None else dict.fromkeys(nodes, fill_value)
+        return _by_node(others, places, values, nodes, id_to_key if values_are_keys else None)
 
     def matrix_to_dicts(self, A, *, fill_value=None, values_are_keys=False):
         """`A` as a dict of dicts by node, as `vector_to_dict` makes one of each row.
@@ -378,9 +383,10 @@ class Graph:
             )
         id_to_key = list(self)  # so that all rows have the same objects as keys, also for a range
         others = {} if fill_value is None else dict.fromkeys(id_to_key, fill_value)
+        names = id_to_key if values_are_keys else None
         indptr, ids, values = A.to_csr()
         return {
-            node: _by_node(others, ids[i:j], values[i:j], id_to_key, values_are_keys)
+            node: _by_node(others, ids[i:j], values[i:j], id_to_key, names)
             for node, (i, j) in zip(id_to_key, pairwise(indptr.tolist()), strict=True)
             if i < j or fill_value is not None
         }

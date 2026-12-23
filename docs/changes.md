@@ -133,6 +133,7 @@ These are gone or have another name:
 | `is_weighted=` in `ga.floyd_warshall_predecessor_and_distance`                                                     | `weighted=`, which is `True` unless you say otherwise                    |
 | `compute_predecessors=` and `permutation=` in `ga.floyd_warshall_predecessor_and_distance`                         | Gone. `ga.distances` gives only the distances                            |
 | `G.vector_to_nodemap`                                                                                              | `G.vector_to_dict`                                                       |
+| `G.vector_to_nodemap(v, mask=mask)`                                                                                | `G.vector_to_dict(v, nodes=nodes)`, with a list of nodes                 |
 | `G.matrix_to_nodenodemap`, `G.matrix_to_vectornodemap`                                                             | `G.matrix_to_dicts`                                                      |
 | `use_row_index=` and `use_column_index=` in `G.matrix_to_dicts`                                                    | Gone. For row numbers, use `A.to_dicts()`                                |
 | `G.vector_to_nodeset`                                                                                              | `G.vector_to_set`                                                        |

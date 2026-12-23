@@ -31,29 +31,21 @@ def robins_alexander_clustering(G):
 def butterflies(G, nodes=None):
     G = to_undirected_graph(G)
     result = algorithms.bipartite.butterflies(G)
-    if nodes is None:
-        return G.vector_to_dict(result)
-    keys = nbunch_keys(G, nodes)
-    return dict(zip(keys, result.to_dense()[G.list_to_ids(keys)].tolist(), strict=True))
+    return G.vector_to_dict(result, nodes=nbunch_keys(G, nodes))
 
 
 @networkx_errors()
 def _latapy_clustering(G, nodes, mode):
-    """The coefficients, and the row numbers of `nodes`, which is a list or None."""
     try:
-        result = algorithms.bipartite.latapy_clustering(G, nodes, mode=mode)
+        return algorithms.bipartite.latapy_clustering(G, nodes, mode=mode)
     except ValueError as e:
         raise NetworkXError("Mode for bipartite clustering must be: dot, min or max") from e
-    return result, G.list_to_ids(nodes)
 
 
 def latapy_clustering(G, nodes=None, mode="dot"):
     G = to_graph(G)
     nodes = None if nodes is None else list(nodes)
-    result, ids = _latapy_clustering(G, nodes, mode)
-    if nodes is None:
-        return G.vector_to_dict(result)
-    return dict(zip(nodes, result.to_dense(0)[ids].tolist(), strict=True))
+    return G.vector_to_dict(_latapy_clustering(G, nodes, mode), nodes=nodes)
 
 
 clustering = latapy_clustering
@@ -62,10 +54,9 @@ clustering = latapy_clustering
 def average_clustering(G, nodes=None, mode="dot"):
     G = to_graph(G)
     nodes = None if nodes is None else list(nodes)
-    result, ids = _latapy_clustering(G, nodes, mode)
-    values = result.to_dense(0)
+    values = _latapy_clustering(G, nodes, mode).to_dense(0)
     if nodes is not None:
-        values = values[ids]
+        values = values[G.list_to_ids(nodes)]
     return float(values.sum()) / values.size
 
 
