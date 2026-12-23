@@ -11,6 +11,9 @@ def to_graph(G, weight=None, dtype=None, node_attrs=()):
     `G` is a graph of this package or of NetworkX.
     """
     if not isinstance(G, Graph):
+        if not hasattr(G, "is_directed"):  # NetworkX does not look at the graphs in a list
+            text = "Expected a graph; got {}. Pass a Matrix as ga.Graph or ga.DiGraph"
+            raise TypeError(text.format(type(G).__name__))
         cls = DiGraph if G.is_directed() else Graph
         return cls.from_networkx(G, weight=weight, dtype=dtype, node_attrs=node_attrs)
     G = _utils.drop_unrequested_values(G, weight)
