@@ -7,8 +7,6 @@ import pytest
 import graphblas_algorithms as ga
 from graphblas_algorithms import nxapi
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 # Each name with the arguments after `ebunch` it is called with.
 CALLS = {
     "jaccard_coefficient": {},

@@ -8,8 +8,6 @@ import pytest
 
 import graphblas_algorithms as ga
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 INF = float("inf")
 WEIGHTS = {
     "none": None,
