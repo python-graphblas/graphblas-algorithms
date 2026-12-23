@@ -25,7 +25,8 @@ Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 ## From edges between names
 
 `ga.Graph.from_edges(source, target, values=None, *, nodes=None, dup_op=None)`, and the same for
-`ga.DiGraph`, where `source` and `target` are names, or ids that are not row numbers.
+`ga.DiGraph`, where `source` and `target` are names, or ids that are not row numbers. A label that is in both is one
+node; see [Two kinds of things in one table](../two-kinds.md) if that is not what you mean.
 
 - `nodes` lists every node, in the order of the rows. Without it, the nodes are those that have an edge,
   in the order they first appear.
@@ -61,7 +62,8 @@ edge from `i` to `j`.
 ## From a matrix
 
 `ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=..., assume_symmetric=False)` wraps a square
-`Matrix`. `A[i, j]` is the edge from `i` to `j`, whatever its value: a stored 0 is an edge too.
+`Matrix`. `A[i, j]` is the edge from `i` to `j`, whatever its value: a stored 0 is an edge too, and so is
+NaN. [From a table of correlations to a network](../correlations.md) shows how to leave some out.
 
 - For `ga.Graph` the matrix must be symmetric, or it is an error. The weights of the two directions may
   differ by rounding. The check takes about as long as transposing the matrix; `assume_symmetric=True`

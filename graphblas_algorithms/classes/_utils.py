@@ -587,7 +587,8 @@ def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **k
     """Build a graph from edges between labeled nodes, edge `k` joining `source[k]` and `target[k]`.
 
     The labels may be names or numbers, such as two columns of a DataFrame. If they are row
-    numbers already, `from_coo` is faster.
+    numbers already, `from_coo` is faster. A label in both is one node, so make them differ if
+    they are ids of different things: `("buyer", 5)` and `("product", 5)`.
 
     Parameters
     ----------
