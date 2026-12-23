@@ -96,7 +96,10 @@ def module_exists(info):
 def test_dispatched_funcs_in_nxapi():
     """Are graphblas_algorithms functions in the correct locations in nxapi?"""
     nx_names_to_info, gb_names_to_info = _where_nx_has_names(), _where_we_have_names()
-    assert dispatcher_functions().keys() <= gb_names_to_info.keys()
+    # Else a name that is not found on one side would not be compared
+    names = dispatcher_functions(every=True).keys()
+    assert names <= nx_names_to_info.keys()
+    assert names <= gb_names_to_info.keys()
     failing = False
     for name in nx_names_to_info.keys() & gb_names_to_info.keys():
         nx_paths = {
@@ -166,7 +169,8 @@ def test_plugin_info_matches_dispatcher():
         f"Only in _nx_graphblas: {sorted(set(advertised) - set(functions))}; "
         f"only in Dispatcher: {sorted(set(functions) - set(advertised))}"
     )
-    fresh, _undocumented, _unregistered = get_extra_parameters(functions)
+    fresh, undocumented, _unregistered = get_extra_parameters(functions)
+    assert not undocumented, f"no description in `_PARAM_DOCS` for: {undocumented}"
     docs, undispatched = get_additional_docs(functions)
     assert not undispatched, f"additional docs for names not dispatched: {undispatched}"
     expected = {name: {} for name in functions}
