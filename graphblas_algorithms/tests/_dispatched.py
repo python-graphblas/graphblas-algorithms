@@ -307,6 +307,8 @@ CALLS = {
     "local_efficiency": ("undirected", ()),
     "local_reaching_centrality": ("directed", (0,)),
     "lowest_common_ancestor": ("dag", (1, 2)),
+    "all_pairs_lowest_common_ancestor": ("dag", ()),
+    "tree_all_pairs_lowest_common_ancestor": ("dag", (1,)),
     "maximal_independent_set": ("undirected", ([0],)),
     "maximal_matching": ("undirected", ()),
     "maximum_flow": ("directed", (0, 2, "weight")),
