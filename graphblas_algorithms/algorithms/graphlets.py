@@ -51,7 +51,8 @@ def graphlet_counts(G):
         | 4 | a triangle | any |
         | 5, 6 | a path of 4 nodes | 5: an end, 6: between the ends |
         | 7, 8 | a star of 4 nodes | 7: a leaf, 8: the center |
-        | 9, 10, 11 | a triangle and an edge from it | 9: its far end, 10: only in the triangle, 11: on both |
+        | 9 | a triangle and an edge from it | the far end of that edge |
+        | 10, 11 | the same | 10: only in the triangle, 11: where the edge starts |
         | 12 | a square | any |
         | 13, 14 | a square with one diagonal | 13: not on the diagonal, 14: on it |
         | 15 | a clique of 4 nodes | any |
