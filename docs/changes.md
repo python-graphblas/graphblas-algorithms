@@ -27,7 +27,7 @@ is a short tour, and [the guides](index.md#next) show how to start.
 
 **Leave `nx.Graph` out.** NetworkX's `nx.from_pandas_edgelist`, `nx.from_pandas_adjacency`,
 `nx.from_scipy_sparse_array` and `nx.from_numpy_array` make our graph
-[if you add `backend="graphblas"`](networkx.md#from-a-table). Or build one from arrays, with names if you have
+[if you add `backend="graphblas"`](make-a-graph.md#from-a-table-of-edges). Or build one from arrays, with names if you have
 them. Use it as you would use one of NetworkX's: `G.edges`, `G.degree`, `G["ann"]` and the like read it. To
 change it, [make a new graph of it](change.md) with `G.with_edges`, `G.without_edges` or
 `G.without_nodes`. The functions of the library take a plain GraphBLAS `Matrix` as well, as a directed graph.
@@ -71,7 +71,7 @@ on, which [makes little difference](performance.md#the-jit) for most functions:
 | `inter_community_edges`, 100 groups      | 500,000 links between people (soc-Epinions1)    | 0.56      | 0.011  |
 | `square_clustering`                      | 200,000 nodes, about 400,000 edges              | 1.2       | 0.054  |
 
-Later calls on the same graph can be faster still, because it
+Later calls on the same graph are often a little faster, as it
 [remembers](performance.md#what-a-graph-remembers) what it has worked out. Triangles, and clustering of
 undirected graphs, take about as long as before.
 

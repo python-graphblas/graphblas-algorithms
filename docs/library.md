@@ -44,13 +44,8 @@ If the nodes in your file are already numbered from 0, use `from_coo`, which is 
 ```
 
 `from_edges` also takes the columns of a pandas `DataFrame`:
-`ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])`. Its labels may be names, or ids that
-are not row numbers. A row with a missing weight is still an edge, of weight NaN, so drop such rows first, with
-`df.dropna()`. If some nodes have no edge, list all of the nodes with `nodes=`. If you know
-`nx.from_pandas_edgelist`, it can make [the same graph](networkx.md#from-a-table).
-
-A label that is in both columns is one node. If the columns are ids of different things, such as buyers and
-products, see [Two kinds of things in one table](two-kinds.md).
+`ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])`. [Make a graph](make-a-graph.md) shows the
+other ways, and [what to look for](make-a-graph.md#what-to-look-for) in real data, such as missing weights.
 
 ## What do you want to know?
 
@@ -76,12 +71,9 @@ The [API reference](reference/index.md) has every function, with examples of tho
 
 ## Graphs
 
-`ga.DiGraph` is a directed graph and `ga.Graph` an undirected one. With `from_coo`, give each
-undirected edge once, in either direction. A third array gives the weights. If an edge appears more
-than once with different weights, say what to do with them, such as `dup_op=gb.binary.plus`.
+`ga.DiGraph` is a directed graph and `ga.Graph` an undirected one. The third array has the weights:
 
 ```pycon
->>> import graphblas as gb
 >>> source = [0, 0, 1, 2, 3]
 >>> target = [1, 2, 2, 0, 2]
 >>> G = ga.DiGraph.from_coo(source, target, [5.0, 1.0, 2.0, 4.0, 3.0])
@@ -90,41 +82,13 @@ than once with different weights, say what to do with them, such as `dup_op=gb.b
 True
 ```
 
-A table with a row and a column for each node, such as distances or trade between countries, is a graph too. 0
-and NaN mean no edge. The columns of a `DataFrame` name the nodes; for a NumPy array, give `id_to_key=names`:
+Algorithms that are about weights use them, such as `ga.pagerank`, the matrices in `ga.linalg` and
+[everything along paths](routes.md#lengths-or-strengths). Others count edges unless you ask, with
+`weighted=True`: `ga.clustering(U, weighted=True)`.
 
-```pycon
->>> import pandas as pd
->>> places = ["home", "shop", "lake"]
->>> km = pd.DataFrame([[0, 2, 9], [2, 0, 4], [9, 4, 0]], index=places, columns=places)
->>> ga.shortest_path(ga.Graph.from_dense(km), "home", "lake")
-['home', 'shop', 'lake']
-```
-
-If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` to `j` wherever
-`A[i, j]` has a value, whatever that value is: a stored 0 is an edge, and so is NaN.
-`A.select("<=", np.inf)` leaves out the NaN.
-
-```pycon
->>> A = gb.Matrix.from_coo(source, target, [5.0, 1.0, 2.0, 4.0, 3.0], nrows=4, ncols=4)
->>> G = ga.DiGraph(A)
-```
-
-`ga.Graph(A)` refuses a matrix that is not symmetric. If yours lists each edge once,
-`ga.DiGraph(A).to_undirected()` makes an undirected graph of it. If it has edges in both directions, that
-keeps one of the two weights, and [`dup_op=gb.binary.plus`](change.md#both-directions-as-one-edge) adds them. If it
-says how alike each two nodes are, see [From a table of correlations to a network](correlations.md).
-
-The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank`, the
-matrices in `ga.linalg` and [everything along paths](routes.md#lengths-or-strengths). Others count edges
-unless you ask, with `weighted=True`: `ga.clustering(U, weighted=True)`. If your values mean something
-else, say `ga.DiGraph(A, weight=None)`: then each edge counts 1. A bool matrix only says which edges
-exist, so its graph has no weights either.
-
-The graph holds your matrix, not a copy, as `G.matrix`. Without weights it holds a matrix of ones
-instead. It also remembers what it learns about the matrix, such as degrees and triangular halves, so
-that the next algorithm need not find it again. To add or remove edges, [make a new graph](change.md)
-of it.
+`G.matrix` is the adjacency matrix. The graph also [remembers](performance.md#what-a-graph-remembers) what it
+learns about it, such as degrees, so that the next algorithm need not find it again. To add or remove edges,
+[make a new graph](change.md) of it.
 
 ## Results
 
@@ -153,17 +117,18 @@ Results are ordinary GraphBLAS objects, so they go straight into the next step. 
 PageRank above 0.3, and the edges between them:
 
 ```pycon
+>>> import graphblas as gb
 >>> top = gb.select.valuegt(ga.pagerank(G), 0.3).new()
 >>> nodes, _ = top.to_coo(values=False)
 >>> nodes
 array([0, 2], dtype=uint64)
->>> A[nodes, nodes].new().to_coo()
+>>> G.matrix[nodes, nodes].new().to_coo()
 (array([0, 1], dtype=uint64), array([1, 0], dtype=uint64), array([1., 4.]))
 ```
 
-An algorithm that takes a set of nodes takes a vector with a value for each node in the set. A
-comparison is such a set too, because `False` means that a node is not in it. The number of edges that
-leave the 2-core:
+Wherever an algorithm takes a list or a set of nodes, it takes a vector too, with an entry for each node in
+the set. A comparison is such a set, because `False` means that a node is not in it. The number of edges
+that leave the 2-core:
 
 ```pycon
 >>> ga.cut_size(U, ga.core_number(U) >= 2)
@@ -200,17 +165,17 @@ graph it came from.
 ## Names for nodes
 
 `from_edges` makes a graph with names. With `from_coo` or a matrix, list them in node order as
-`id_to_key`. An argument such as a source node is then a name:
+`id_to_key`. An argument such as a source node is then a name, and the result still goes by number:
 
 ```pycon
->>> G = ga.DiGraph(A, id_to_key=["ann", "bob", "cat", "dan"])
+>>> G = ga.DiGraph(G.matrix, id_to_key=["ann", "bob", "cat", "dan"])
 >>> lengths = ga.distance_from(G, ["ann"], weighted=False)
 >>> lengths.to_dict()
 {0: 0, 1: 1, 2: 1}
 ```
 
-A name that is not in the graph raises `KeyError`. The result is still a vector indexed by node number.
-The graph translates it, and translates names into a vector for an algorithm that takes one:
+A name that is not in the graph raises `KeyError`. The graph translates results, and translates names into a
+vector for an algorithm that takes one:
 
 ```pycon
 >>> G.vector_to_dict(lengths)
@@ -219,11 +184,9 @@ The graph translates it, and translates names into a vector for an algorithm tha
 {0: 1.0, 3: 3.0}
 ```
 
-Wherever a list of nodes goes, so does a set of them in a `Vector`, as `ga.descendants`, `ga.isolates`
-and others return it. It has an entry for each node in the set; in a `bool` vector, `False` is for a node
-that is not. Where the order of your list is that of the result, as in `ga.distances`, the
-nodes of a vector are in row order. Where two lists are read as pairs, as in `ga.jaccard_coefficient`, a
-vector or a set is an error, as it has no order to pair by.
+A set of nodes that a function returns, as `ga.descendants` does, can go straight into the next call. Its
+nodes are in row order, which matters where a result has the order of your list, as in `ga.distances`. Where
+two lists are read as pairs, as in `ga.jaccard_coefficient`, a set or a vector is an error.
 
 ```pycon
 >>> reached = ga.descendants(G, "ann")
@@ -247,8 +210,5 @@ shows how to make a table with names of it.
 
 ## With NetworkX
 
-The same graph objects work in NetworkX calls: see
-[Without a NetworkX graph](networkx.md#without-a-networkx-graph). The functions often differ in
-what they take and return. `nx.pagerank(G)` takes names and gives a dictionary, and
-`ga.pagerank(G)` takes vectors and gives a vector. The [API reference](reference/index.md) has the
-library's functions.
+The same graphs work in [NetworkX calls](networkx.md#without-a-networkx-graph), which take names and give
+dictionaries: `nx.pagerank(G)` gives a `dict`, where `ga.pagerank(G)` gives a `Vector`.

@@ -280,6 +280,9 @@ def test_a_large_graph_is_walked_a_few_levels_at_a_time(monkeypatch, depth_limit
     limits.clear()
     next(nx.bfs_edges(G, 4))
     assert limits == [2]
+    limits.clear()
+    assert list(nx.bfs_layers(G, [4, 90])) == layers
+    assert limits == [2, 16, len(G)]
 
 
 @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
