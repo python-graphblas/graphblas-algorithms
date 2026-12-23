@@ -2,9 +2,9 @@ import numpy as np
 from graphblas.semiring import any_pair
 
 from ._helpers import as_graph, as_set, as_undirected_graph
+from ._turns import degree_steps, first_independent_set, turns
 from .components._labels import weak_component_labels
 from .exceptions import PointlessConcept
-from .independent_set import _degree_steps, _first_independent_set, _turns
 
 __all__ = ["dominating_set", "is_connected_dominating_set", "is_dominating_set"]
 
@@ -30,12 +30,12 @@ def dominating_set(G, nodes=(), *, seed=None):
     """
     G = as_graph(G)
     degrees = G.get_property("row_degrees+").to_dense(0)
-    turn = _turns(np.random.default_rng(seed).random(len(G)) - _degree_steps(degrees + 1))
+    turn = turns(np.random.default_rng(seed).random(len(G)) - degree_steps(degrees + 1))
     given = G.list_to_vector(nodes)
     reached = any_pair[bool](given @ G._A).new()
     turn = turn.dup(mask=~(given | reached).new().S)
     AT = G.get_property("AT") if G.is_directed() else G._A  # no value is read: a bitmap is good
-    chosen = _first_independent_set(AT, turn, "dominating_set")
+    chosen = first_independent_set(AT, turn, "dominating_set")
     chosen(given.S) << True
     return chosen
 
