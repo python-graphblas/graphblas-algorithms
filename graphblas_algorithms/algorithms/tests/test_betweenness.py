@@ -103,6 +103,6 @@ def test_what_sources_and_targets_can_be(func, weights):
 
 @pytest.mark.parametrize("weighted", [False, True])
 def test_every_node_has_an_entry(weighted):
-    G = ga.DiGraph.from_edges("abd", "bce", [1, 2, 3])
-    result = ga.betweenness_centrality(G, ["a"], weighted=weighted)
+    G = ga.DiGraph.from_coo([0, 1, 3], [1, 2, 4], [1, 2, 3])
+    result = ga.betweenness_centrality(G, [0], weighted=weighted)
     assert result.to_dense().tolist() == [0, 1, 0, 0, 0]
