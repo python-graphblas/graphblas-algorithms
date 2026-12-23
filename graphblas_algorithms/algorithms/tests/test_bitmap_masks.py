@@ -112,13 +112,12 @@ def test_axb_options(sparsity, complement):
 def products_without_options(source):
     """The lines of products under a mask that may not be complemented, without `axb_options`."""
     tree = ast.parse(source)
-    complements = {
-        target.id
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Assign) and is_complement(node.value)
-        for target in node.targets
-        if isinstance(target, ast.Name)
-    }
+    complements = {}  # whether a variable is one wherever it is set
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    complements.setdefault(target.id, []).append(is_complement(node.value))
     for node in ast.walk(tree):
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.LShift):
             call, product = node.left, node.right
@@ -130,13 +129,20 @@ def products_without_options(source):
         else:
             continue
         masks += [keyword.value for keyword in call.keywords if keyword.arg == "mask"]
-        if not masks or is_complement(masks[0]) or getattr(masks[0], "id", None) in complements:
+        if not masks or not any(map(is_product, ast.walk(product))):
             continue
-        if not any(isinstance(getattr(x, "op", None), ast.MatMult) for x in ast.walk(product)):
+        if is_complement(masks[0]) or all(complements.get(getattr(masks[0], "id", None), [False])):
             continue
         options = [ast.unparse(k.value) for k in call.keywords if k.arg in {None, "axb_method"}]
         if not any(x.startswith(("axb_options(", "options", "'dot'")) for x in options):
             yield call.lineno
+
+
+def is_product(node):
+    methods = {"mxm", "mxv", "vxm"}
+    return (
+        isinstance(getattr(node, "op", None), ast.MatMult) or getattr(node, "attr", None) in methods
+    )
 
 
 def is_complement(node):
@@ -169,6 +175,8 @@ def test_every_product_under_a_mask_has_options():
         ("C = plus_pair(A @ B).new(mask=M.S, **axb_options(M.S))", 0),
         ("C = plus_pair(A @ B).new(mask=~M.S)", 0),
         ("mask = ~M.S\nC = plus_pair(A @ B).new(mask=mask)", 0),
+        ("mask = ~M.S\nmask = mask & N.S\nC = plus_pair(A @ B).new(mask=mask)", 1),
+        ("C = A.mxm(B, plus_pair).new(mask=M.S)", 1),
         ("C(binary.plus) << A @ B", 0),
         ("C(M.S) << A", 0),
     ],
