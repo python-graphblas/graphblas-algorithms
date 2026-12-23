@@ -34,7 +34,7 @@ def descendants(G, source):
     except KeyError as e:
         raise NetworkXError(*e.args) from e
     else:
-        return G.vector_to_nodeset(result)
+        return G.vector_to_set(result)
 
 
 def ancestors(G, source):
@@ -44,7 +44,7 @@ def ancestors(G, source):
     except KeyError as e:
         raise NetworkXError(*e.args) from e
     else:
-        return G.vector_to_nodeset(result)
+        return G.vector_to_set(result)
 
 
 def is_directed_acyclic_graph(G):

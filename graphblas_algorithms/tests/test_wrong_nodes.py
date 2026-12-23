@@ -121,7 +121,7 @@ def test_results_of_another_size_get_no_labels(cls):
 def test_what_is_not_a_vector():
     G = ga.Graph.from_edges("ab", "bc")
     S = ga.node_similarity(G)
-    for name in ["dict", "list", "nodemap", "nodeset", "set"]:
+    for name in ["dict", "list", "nodemap", "set"]:
         convert = getattr(G, f"vector_to_{name}")
         with pytest.raises(TypeError, match=r"got Matrix. Take one row of it, as in `S\[i, :\]`"):
             convert(S)

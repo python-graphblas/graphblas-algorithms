@@ -159,12 +159,16 @@ def to_pandas_edgelist(
         if has_data and name == G._weight:
             raise NetworkXError(f"{which} name {name!r} is an edge attr name")
     rows, cols, values = A.to_coo(values=has_data, sort=True)
-    labels = pd.Series(G.id_to_key)
-    # Labels of several types may have edges in only one.
-    columns = {
-        name: labels.take(ids).reset_index(drop=True).infer_objects()
-        for name, ids in [(source, rows), (target, cols)]
-    }
+    ends = [(source, rows), (target, cols)]
+    if dtype is None:
+        labels = pd.Series(G.id_to_key)
+        # Labels of several types may have edges in only one.
+        columns = {
+            name: labels.take(ids).reset_index(drop=True).infer_objects() for name, ids in ends
+        }
+    else:
+        # Lists, as in NetworkX: `dtype` does not make 1 of the label 1.5, and leaves tuples alone.
+        columns = {name: G.list_to_keys(ids.tolist()) for name, ids in ends}
     if has_data:
         columns[G._weight] = values
     return pd.DataFrame(columns, dtype=dtype)

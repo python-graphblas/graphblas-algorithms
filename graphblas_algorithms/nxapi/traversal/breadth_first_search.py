@@ -97,4 +97,4 @@ def descendants_at_distance(G, source, distance):
         v = algorithms.descendants_at_distance(G, source, distance)
     except KeyError as e:
         raise NetworkXError(f"The node {e.args[0]} is not in the graph.") from e
-    return G.vector_to_nodeset(v)
+    return G.vector_to_set(v)

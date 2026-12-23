@@ -9,21 +9,15 @@ from .exception import NodeNotFound
 __all__ = ["all_simple_edge_paths", "all_simple_paths", "is_simple_path"]
 
 
-def _any_or_few_edges(bound):
-    """The `should_run` rule: a search for longer paths can go over the graph many times.
-
-    Without a `cutoff` it can take for ever to find the first path, or no time, depending on which
-    neighbors it tries first. A call that NetworkX's order answers must not hang in ours.
-    """
+def _few_edges(bound):
+    """The `should_run` rule: NetworkX can take for ever to find longer paths."""
     cutoff = bound.get("cutoff")
-    if cutoff is None:
-        return "without a cutoff, NetworkX may find the first paths much sooner, or much later"
-    if cutoff < 4:
+    if cutoff is not None and cutoff < 4:
         return "NetworkX finds paths of so few edges faster than the graph is converted"
     return None
 
 
-@should_run(_any_or_few_edges)
+@should_run(_few_edges)
 def all_simple_paths(G, source, target, cutoff=None):
     G = to_graph(G)
     if source not in G:
@@ -39,7 +33,7 @@ def all_simple_paths(G, source, target, cutoff=None):
         yield from algorithms.all_simple_paths(G, source, targets, cutoff=cutoff)
 
 
-@should_run(_any_or_few_edges)
+@should_run(_few_edges)
 def all_simple_edge_paths(G, source, target, cutoff=None):
     G = to_graph(G)
     for path in all_simple_paths(G, source, target, cutoff):
