@@ -20,7 +20,7 @@ __all__ = [
 ]
 
 
-# With fewer entries, all rows of a matrix take about as long as to choose some
+# With fewer entries, all rows of a matrix take a millisecond or two, and to choose saves little
 _SMALL = 20_000
 
 
@@ -42,9 +42,12 @@ def _sides(G, weighted, *matrices):
     return tuple(unary.one[int](matrix).new() for matrix in matrices)
 
 
-def _rows(nodes, A):
-    """The rows of `A` for which the Vector `nodes` has an entry, as a Matrix of the same shape."""
-    return binary.second(nodes & A).new(A.dtype)
+def _rows(nodes, A, *, weighted=True):
+    """The rows of `A` for which the Vector `nodes` has an entry, as a Matrix of the same shape.
+
+    If not `weighted`, the values are 1, and those of `A` can be of any type.
+    """
+    return (binary.second[A.dtype] if weighted else binary.pair)(nodes & A).new()
 
 
 def _rows_to_scale(nodes, A):
@@ -119,7 +122,7 @@ def triangles(G, *, weighted=False, mask=None):
 def _undirected_triangles(G, nodes, *, weighted, mask):
     """`triangles`, where `nodes` is what `_few` returns."""
     if nodes is not None:
-        B, L = _rows(nodes, G.get_property("offdiag")), G.get_property("L-")
+        B, L = _rows(nodes, G.get_property("offdiag"), weighted=weighted), G.get_property("L-")
         if weighted:
             L = _rows_to_scale(B.reduce_columnwise(monoid.any).new(), L)
             B, L = _scaled(G, B, L)
@@ -245,11 +248,9 @@ def clustering(G, *, weighted=False, mask=None):
 
 def _rows_both_ways(G, nodes, weighted):
     """The rows of `A + A.T`, as `clustering` has it, and any self-loops."""
-    A, AT = G.get_properties("offdiag AT")
+    out, into = (_rows(nodes, A, weighted=weighted) for A in G.get_properties("offdiag AT"))
     if weighted:
-        out, into = _scaled(G, _rows(nodes, A), _rows(nodes, AT))
-    else:
-        out, into = binary.pair[int](nodes & A), binary.pair[int](nodes & AT)
+        out, into = _scaled(G, out, into)
     return binary.plus(out | into).new()
 
 

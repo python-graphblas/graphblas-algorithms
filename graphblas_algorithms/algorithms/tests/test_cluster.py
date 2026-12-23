@@ -90,13 +90,23 @@ def test_a_few_nodes_are_looked_at_by_themselves(directed, weight):
         assert got == pytest.approx(expected[node])
 
 
-@pytest.mark.parametrize("dtype", ["float32", "int8", "int64"])
-def test_a_few_nodes_have_the_type_that_all_have(dtype):
+@pytest.mark.parametrize("dtype", ["FP32", "UINT64", "FC64", "S2"])
+@pytest.mark.parametrize("directed", [False, True])
+def test_a_few_nodes_with_weights_of_any_type(directed, dtype):
+    G = _with_a_hub(directed)
+    rows, cols, _ = G.matrix.to_coo(values=False)
+    values = np.full(rows.size, "ab") if dtype == "S2" else rows % 5 + cols % 5 + 1
+    options = {} if dtype == "S2" else {"dtype": dtype}
+    H = type(G)(gb.Matrix.from_coo(rows, cols, values, nrows=4000, ncols=4000, **options))
     mask = gb.Vector.from_coo([0, 3], True, size=4000).S
-    G = _with_a_hub(directed=False, dtype=dtype)
-    assert cluster._few(G, mask) is not None
-    for weighted in [False, True]:
-        few, every = (ga.triangles(G, weighted=weighted, mask=m) for m in [mask, None])
+    assert cluster._few(H, mask).nvals == 2
+    assert ga.clustering(H, mask=mask).isequal(ga.clustering(G, mask=mask), check_dtype=True)
+    func = ga.clustering if directed else ga.triangles
+    if dtype == "FC64":
+        with pytest.raises(TypeError, match="must be real numbers"):
+            func(H, weighted=True, mask=mask)
+    elif dtype != "S2":
+        few, every = (func(H, weighted=True, mask=m) for m in [mask, None])
         assert few.isclose(every.dup(mask=mask), rel_tol=1e-5, check_dtype=True)
 
 
