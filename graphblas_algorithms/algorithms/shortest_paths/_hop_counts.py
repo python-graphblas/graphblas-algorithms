@@ -9,6 +9,7 @@ from graphblas import Matrix, monoid
 from graphblas.semiring import bor_band
 
 from .._bfs import _adjacency, walk_each
+from .._helpers import as_sparse
 from ..components._labels import by_pieces, scipy_graph
 
 _ALL_BITS = np.uint64(2**64 - 1)
@@ -98,7 +99,7 @@ def _with_diagonal(A):
     P = Matrix("UINT64", A.nrows, A.ncols, name="steps")
     P(A.S) << _ALL_BITS
     P.setdiag(_ALL_BITS)
-    return P
+    return as_sparse(P)
 
 
 def _bit_levels(P, ids):

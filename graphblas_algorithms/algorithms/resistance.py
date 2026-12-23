@@ -1,3 +1,5 @@
+from math import inf
+
 import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, unary
 from graphblas.semiring import plus_times
@@ -5,15 +7,15 @@ from scipy.sparse import csc_array
 from scipy.sparse.linalg import splu
 
 from ._bfs import by_level, walk
-from ._helpers import as_undirected_graph, check_real
+from ._helpers import as_undirected_graph, check_real, rows_of_pairs
 from .components import _labels
 from .exceptions import ConvergenceFailure
 
 __all__ = ["all_pairs_effective_resistance", "effective_resistance"]
 
 
-def effective_resistance(G, pairs, *, weighted=True, conductance=False, tol=1e-6, max_iter=10_000):
-    """How far apart two nodes are when every path between them counts, for each of many pairs.
+def effective_resistance(G, u, v, *, weighted=True, conductance=False, tol=1e-6, max_iter=10_000):
+    """How far apart two nodes are when every path between them counts.
 
     It is the electrical resistance between the nodes if each edge is a resistor. More paths, and
     shorter ones, make it smaller. It is at most the length of the shortest path, and equal to it
@@ -23,8 +25,9 @@ def effective_resistance(G, pairs, *, weighted=True, conductance=False, tol=1e-6
     ----------
     G : Graph
         Self-loops are ignored.
-    pairs : list of pairs of nodes
-        For one pair, `[(u, v)]`.
+    u, v : label, or list or array of labels
+        The two nodes of each pair. One label is paired with each node of a list, or of a Vector in
+        row order.
     weighted : bool
         Whether an edge's resistance is its weight, which must be positive, or 1.
     conductance : bool
@@ -37,14 +40,14 @@ def effective_resistance(G, pairs, *, weighted=True, conductance=False, tol=1e-6
 
     Returns
     -------
-    Vector
-        A float for each pair, in their order, with no entry where no path joins the two nodes.
+    float or array
+        A number for two labels, and else one for each pair. It is inf if no path joins them.
 
     Raises
     ------
     ConvergenceFailure
-        If a pair needs more than `max_iter` steps. Its `result` has every pair's value so far,
-        which is below the true one.
+        If a pair needs more than `max_iter` steps. Its `result` is what would be returned, with
+        the values so far, which are below the true ones.
 
     Notes
     -----
@@ -57,29 +60,23 @@ def effective_resistance(G, pairs, *, weighted=True, conductance=False, tol=1e-6
     G = as_undirected_graph(G)
     C = _conductances(G, weighted, conductance)
     L, inverse = _laplacian(C)
-    pairs = list(pairs)
-    for pair in pairs:
-        is_pair = hasattr(pair, "__len__") and len(pair) == 2 and not isinstance(pair, str)
-        # A node may be a tuple itself, as in a grid
-        if not is_pair or isinstance(pair, tuple) and pair in G and pair[0] not in G:
-            raise ValueError(f"pairs must be a list such as [(u, v)], but {pair!r} is not a pair")
-    sources = G.list_to_ids([u for u, _ in pairs])
-    targets = G.list_to_ids([v for _, v in pairs])
+    pairs = np.broadcast_arrays(*rows_of_pairs(G, u, v))
+    result = np.full(pairs[0].shape, inf)
+    sources, targets = (ids.ravel() for ids in pairs)
+    result.flat[sources == targets] = 0
     label = _labels.component_labels(G._A)
-    result = Vector(float, len(pairs), name="effective_resistance")
-    result[np.flatnonzero(sources == targets)] = 0
     joined = np.flatnonzero((sources != targets) & (label[sources] == label[targets]))
     if joined.size == 0:
-        return result
+        return result[()]  # a number if `u` and `v` are one label each
     energy = _routing_energy(G, C, np.unique(label[sources[joined]]))
     in_time = True
     for i in joined.tolist():
         ends = int(sources[i]), int(targets[i])
-        result[i], done = _between(L, inverse, energy, *ends, tol, max_iter)
+        result.flat[i], done = _between(L, inverse, energy, *ends, tol, max_iter)
         in_time &= done
     if not in_time:
-        raise ConvergenceFailure(max_iter, result=result)
-    return result
+        raise ConvergenceFailure(max_iter, result=result[()])
+    return result[()]
 
 
 def all_pairs_effective_resistance(G, *, weighted=True, conductance=False):

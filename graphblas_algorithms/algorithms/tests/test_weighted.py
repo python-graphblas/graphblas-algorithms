@@ -34,7 +34,7 @@ ALONG_PATHS = {
     "group_closeness_centrality": ([0, 1],),
     "gutman_index": (),
     "harmonic_centrality": (),
-    "harmonic_centrality_approx": (),
+    "approximate_harmonic_centrality": (),
     "harmonic_diameter": (),
     "hyper_wiener_index": (),
     "lengths_and_paths": ([0],),
@@ -50,7 +50,7 @@ ALONG_PATHS = {
     "wiener_index": (),
 }
 # A resistance is a length too, but has its own argument for strengths, `conductance`.
-RESISTANCES = {"all_pairs_effective_resistance": (), "effective_resistance": ([(0, 5)],)}
+RESISTANCES = {"all_pairs_effective_resistance": (), "effective_resistance": (0, 5)}
 # These read weights that are not lengths.
 OTHERS = {"modularity", "overlapping_modularity", *vars(ga.linalg)}
 

@@ -71,8 +71,7 @@ def spectral_ordering(
     G = to_graph(G, weight=weight)
     if len(G) == 0:
         raise NetworkXError("graph is empty.")
-    order = _call(linalg.spectral_ordering, G, normalized, tol, method, seed)
-    return G.list_to_keys(order.to_dense())
+    return _call(linalg.spectral_ordering, G, normalized, tol, method, seed)
 
 
 @not_implemented_for("directed")

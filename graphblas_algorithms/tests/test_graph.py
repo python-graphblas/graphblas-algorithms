@@ -2,6 +2,7 @@
 
 import copy
 import sys
+from decimal import Decimal
 
 import networkx as nx
 import numpy as np
@@ -59,7 +60,9 @@ def test_the_labels_of_a_graph_without_labels_are_read_as_a_dicts():
 
 
 @pytest.mark.parametrize("nodes", [[2, 0], [0, 0], [], [1.0, True], [np.int64(2)], [3, 1], [-1]])
-def test_nodes_are_found_in_a_graph_without_labels_as_with_them(nodes):
+@pytest.mark.parametrize("kind", [list, np.array])
+def test_nodes_are_found_in_a_graph_without_labels_as_with_them(nodes, kind):
+    nodes = kind(nodes)
     A = Matrix(float, 3, 3)
     G, H = DiGraph(A), DiGraph(A, key_to_id={0: 0, 1: 1, 2: 2})
     v = G.set_to_vector(nodes, ignore_extra=True)
@@ -69,6 +72,66 @@ def test_nodes_are_found_in_a_graph_without_labels_as_with_them(nodes):
     else:
         with pytest.raises(KeyError):
             G.list_to_ids(nodes)
+
+
+def test_an_array_of_labels():
+    A = Matrix(float, 3, 3)
+    numbered = Graph(A, id_to_key=[2, 0, 1])
+    assert numbered.list_to_ids(np.array([0, 1, 2], np.uint8)).tolist() == [1, 2, 0]
+    named = Graph(A, id_to_key=["ann", "bo", "cy"])
+    assert named.list_to_ids(np.array(["cy", "ann"])).tolist() == [2, 0]
+    assert Graph(A).list_to_ids(np.array([], int)).tolist() == []
+    for missing, message in [([0, 3], "3 is not"), (["ann"], "'ann' is not")]:
+        with pytest.raises(KeyError, match=message):
+            Graph(A).list_to_ids(np.array(missing))
+    with pytest.raises(TypeError):
+        Graph(A).list_to_ids(np.array([[0, 1], [1, 2]]))  # two arrays are not two labels
+
+
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+def test_the_ends_of_edges_need_an_order(cls):
+    """Sets would make or remove other edges."""
+    G = cls.from_edges([3, 0, 1, 2], [0, 1, 2, 3])
+    source, target = [3, 1], [0, 2]
+    assert G.without_edges(source, target).number_of_edges() == 2
+    calls = [cls.from_edges, cls.from_coo, G.with_edges, G.without_edges]
+    pairs = dict(zip(source, target, strict=True))
+    for call in [cls.from_edges, G.with_edges, G.without_edges]:
+        assert call(pairs.keys(), pairs.values()).edges == call(source, target).edges
+    nodes = G.vector_to_nodeset  # what NetworkX's functions return here for a set
+    for unordered in (set, frozenset, G.list_to_vector, lambda x: nodes(G.list_to_vector(x))):
+        for call in calls:
+            for ends in [(unordered(source), target), (source, unordered(target))]:
+                with pytest.raises(
+                    TypeError, match="source and target are read as pairs, in order"
+                ):
+                    call(*ends)
+
+
+def test_values_of_nodes_need_an_order():
+    G = Graph.from_edges([3, 0, 1], [0, 1, 2])
+    nodes, values = [3, 1], [30, 10]
+    expected = {3: 30, 1: 10}
+    assert G.vector_to_dict(G.list_to_vector(nodes, values=values)) == expected
+    assert G.vector_to_dict(G.list_to_vector(expected.keys(), values=values)) == expected
+    for unordered in (set, frozenset, G.list_to_vector):
+        assert G.vector_to_dict(G.list_to_vector(unordered(nodes), values=5)) == {3: 5, 1: 5}
+        with pytest.raises(TypeError, match="nodes and values are read as pairs, in order"):
+            G.list_to_vector(unordered(nodes), values=values)
+    with pytest.raises(TypeError, match="nodes and values are read as pairs, in order"):
+        G.list_to_vector(nodes, values=set(values))
+
+
+def test_a_vector_is_a_set_of_nodes_by_row():
+    G = Graph(Matrix(float, 3, 3), id_to_key=[2, 0, 1])
+    for v in [Vector.from_coo([1, 2], 0, size=3), Vector.from_dense([False, True, True])]:
+        assert G.list_to_ids(v).tolist() == [1, 2]
+        assert list(G.subgraph(v)) == [0, 1]
+        for method in (G.set_to_vector, G.list_to_vector):
+            assert method(v).to_dict() == {1: True, 2: True}
+        assert G.set_to_vector(v, ignore_extra=True).to_dict() == {1: True, 2: True}
+    with pytest.raises(ValueError, match="The Vector has size 2, but the graph has 3 nodes"):
+        G.subgraph(Vector(bool, 2))
 
 
 @each_class
@@ -427,7 +490,7 @@ def test_labels_that_are_no_sequence_are_refused(cls):
     pd = pytest.importorskip("pandas")
     df = pd.DataFrame({"a": ["x"], "b": ["y"]})
     for labels in [{"x": 0}, {"x"}]:
-        with pytest.raises(TypeError, match="source must be a sequence of labels"):
+        with pytest.raises(TypeError, match=r"source (must be a sequence|and target are read as)"):
             cls.from_edges(labels, ["y"])
         with pytest.raises(TypeError, match="nodes must be a sequence of labels"):
             cls.from_edges(["x"], ["x"], nodes=labels)
@@ -526,6 +589,52 @@ def test_without_self_loops(cls):
 
 
 @each_class
+def test_from_networkx_keeps_weights_and_node_attributes(cls):
+    N = (nx.DiGraph if cls is DiGraph else nx.Graph)([("a", "b"), ("b", "c")])
+    N.add_node("a", size=3)
+    assert nx.utils.graphs_equal(cls.from_networkx(N).to_networkx(), N)
+    N["a"]["b"]["weight"] = 0.5
+    # An edge without a weight counts as 1, as in NetworkX's own functions
+    G = cls.from_networkx(N)
+    assert G["b"]["c"] == {"weight": 1}
+    assert nx.pagerank(G) == pytest.approx(nx.pagerank(N, backend="networkx"))
+    N["b"]["c"].update(weight=2, cost=7)
+    assert cls.from_networkx(N)["b"]["c"] == {"weight": 2}
+    assert cls.from_networkx(N, weight="cost")["a"]["b"] == {"cost": 1}
+    assert cls.from_networkx(N, weight=None)["a"]["b"] == {}
+
+
+@each_class
+def test_from_networkx_refuses_a_weight_that_no_edge_has(cls):
+    N = (nx.DiGraph if cls is DiGraph else nx.Graph)([("a", "b", {"cost": 2, "distance": 5})])
+    with pytest.raises(ValueError, match=r"'length'\. They have 'cost', 'distance'"):
+        cls.from_networkx(N, weight="length")
+    assert cls.from_networkx(N).to_edges()[2] is None
+    N["a"]["b"].clear()
+    with pytest.raises(ValueError, match=r"'distance'\. They have none"):
+        cls.from_networkx(N, weight="distance")
+    N.remove_edge("a", "b")
+    assert cls.from_networkx(N, weight="distance").number_of_edges() == 0
+
+
+@each_class
+@pytest.mark.parametrize("weight", ["heavy", None, Decimal("1.5"), "1.5", 2**70])
+def test_from_networkx_names_an_edge_whose_weight_is_no_number(cls, weight):
+    N = (nx.DiGraph if cls is DiGraph else nx.Graph)()
+    N.add_weighted_edges_from([("a", "b", 1), ("b", "c", weight)])
+    with pytest.raises(
+        TypeError, match=r"'weight' of the edge \('b', 'c'\) is .*weight=None"
+    ) as exc:
+        cls.from_networkx(N)
+    assert cls.from_networkx(N, weight=None).number_of_edges() == 2
+    if weight in {"heavy", None}:
+        assert "give the edge a number" in str(exc.value)
+    else:
+        assert "dtype=float" in str(exc.value)
+        assert cls.from_networkx(N, dtype=float)["b"]["c"] == {"weight": float(weight)}
+
+
+@each_class
 @pytest.mark.parametrize("weight", [None, "cost"])
 @pytest.mark.parametrize("names", ["cadbfe", range(6)])
 def test_new_graphs_with_changes(cls, weight, names):
@@ -535,7 +644,7 @@ def test_new_graphs_with_changes(cls, weight, names):
     N = (nx.DiGraph if cls is DiGraph else nx.Graph)(name="G")
     N.add_nodes_from(names, size=3)
     N.add_edge(names[0], names[1], **({weight: 7} if weight else {}))
-    G = cls.from_networkx(N, weight=weight, node_attrs=True)
+    G = cls.from_networkx(N, weight=weight)
     for step in range(40):
         before, old = N.copy(), G
         k = int(rng.integers(0, 5))

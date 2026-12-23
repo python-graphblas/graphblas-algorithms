@@ -11,7 +11,9 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, select, unary
 from graphblas.semiring import plus_times
 
-from .exceptions import ConvergenceFailure
+from ._helpers import new_sparse, not_connected
+from .components import is_connected
+from .exceptions import ConvergenceFailure, NoPath
 
 # Up to this many nodes, all eigenvalues of the dense matrix take milliseconds.
 SMALL = 300
@@ -30,10 +32,17 @@ def usable_weights(A):
         raise ValueError("The weights must be finite")
     if A.reduce_scalar(monoid.min).get(0) < 0:
         raise ValueError("The weights must not be negative")
-    A << select.valuegt(A, 0)
-    greatest = A.reduce_scalar(monoid.max).get(1.0)
+    greatest = A.reduce_scalar(monoid.max).get(0) or 1.0
     A << A / greatest  # so that no sum is infinite
+    A << select.valuegt(A, 0)
     return A, greatest
+
+
+def in_parts(G):
+    """The error to raise if `G` is not connected by what `usable_weights` leaves."""
+    if is_connected(G):
+        return NoPath("An edge of weight 0 counts as none, and the others leave separate parts")
+    return not_connected(G)
 
 
 def smallest(A, k, tol, max_iter, seed, *, normalized=True):
@@ -61,8 +70,10 @@ def smallest(A, k, tol, max_iter, seed, *, normalized=True):
     return np.array([value]), x[:, None], done
 
 
-def not_in_time(max_iter, result):
+def not_in_time(max_iter, result, *, several=False):
     hint = "Long paths bring the values near 0, and then it takes more: raise max_iter"
+    if several:
+        hint += ". If many values are the same, a larger k takes fewer"
     return ConvergenceFailure(max_iter, result=result, hint=hint)
 
 
@@ -209,9 +220,9 @@ class _Search:
 
         # Take out the vectors found, and see whether anything below `least` is left. If not,
         # `I - S` differs by at most `error` from a matrix that has just the values found and others
-        # above `least`, and no eigenvalue differs by more than that (Weyl). Of the values found
-        # none after `last` is below `least`, so no others are below `values[last] - gap`. Taking
-        # out more than those leaves a wider gap from `least` to `top`, so fewer steps.
+        # above `least`, and no eigenvalue differs by more than that (Weyl). So the eigenvalues
+        # below `values[last] - gap` are, in order, those found below `least`. Taking out more than
+        # up to `last` leaves a wider gap from `least` to `top`, so fewer steps.
         num = min(int((error <= gap / 2).sum()), len(values) - 1)
         least = values[last] - gap + error[num - 1]
         top = min(max(values[num] - max(gap / 10, errors[num]), least + gap / 2), 1.9)
@@ -289,7 +300,7 @@ def _chebyshev(S, X, top, degree, lowest, found):
 
     From `top` to 2 it is within 1, and below `top` no polynomial that is grows faster.
     """
-    M = binary.times(4 / (2 - top), S).new()
+    M = new_sparse(binary.times(4 / (2 - top), S))
     M(binary.plus) << Vector.from_scalar(2 * top / (2 - top), S.nrows, float).diag()
     # Rounding brings `found` back, which grows faster than all else. Take it out in time.
     often = max(int(3 / _growth(top, lowest)), 1)

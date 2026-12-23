@@ -260,11 +260,11 @@ def star(weights, create_using=nx.DiGraph):
 SUMS = {
     "cut_size": (
         lambda f, G, **kw: f(G, [0], [1, 2], weight="weight", **kw),
-        lambda G: ga.cut_size(G, G.set_to_vector({0}), G.set_to_vector({1, 2}), is_weighted=True),
+        lambda G: ga.cut_size(G, G.set_to_vector({0}), G.set_to_vector({1, 2}), weighted=True),
     ),
     "volume": (
         lambda f, G, **kw: f(G, [0], weight="weight", **kw),
-        lambda G: ga.volume(G, G.set_to_vector({0}, dtype=int), weighted=True),
+        lambda G: ga.volume(G, G.list_to_vector([0], values=1), weighted=True),
     ),
 }
 BELOW_SUMS = {

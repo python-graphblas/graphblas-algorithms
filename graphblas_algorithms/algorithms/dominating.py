@@ -18,7 +18,7 @@ def dominating_set(G, nodes=(), *, seed=None):
     ----------
     G : Graph, DiGraph or Matrix
         Weights are ignored.
-    nodes : list, optional
+    nodes : list of labels or Vector, optional
         Nodes that the set must have.
     seed : int or numpy.random.Generator, optional
         The same seed gives the same set.
@@ -34,7 +34,8 @@ def dominating_set(G, nodes=(), *, seed=None):
     given = G.list_to_vector(nodes)
     reached = any_pair[bool](given @ G._A).new()
     turn = turn.dup(mask=~(given | reached).new().S)
-    chosen = _first_independent_set(G.get_property("AT"), turn, "dominating_set")
+    AT = G.get_property("AT") if G.is_directed() else G._A  # no value is read: a bitmap is good
+    chosen = _first_independent_set(AT, turn, "dominating_set")
     chosen(given.S) << True
     return chosen
 

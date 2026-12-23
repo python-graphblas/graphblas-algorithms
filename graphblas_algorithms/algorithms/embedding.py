@@ -12,10 +12,9 @@ from graphblas.semiring import (
 )
 
 from ..classes import Graph
-from ._helpers import as_graph, as_undirected_graph, check_real
-from ._spectral import not_in_time, smallest, usable_weights
+from ._helpers import as_graph, as_undirected_graph, check_real, new_sparse
+from ._spectral import in_parts, not_in_time, smallest, usable_weights
 from .components import is_connected
-from .exceptions import NoPath
 from .link_analysis.pagerank_alg import nonzero_out_weight_sums
 
 __all__ = ["fast_random_projection", "spectral_embedding"]
@@ -100,10 +99,10 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, seed=Non
     step_weights /= np.abs(step_weights).max()
 
     if equal_weights:
-        flow, semiring, share = G._A, plus_second["FP32"], (1 / sums).new("FP32")
+        flow, semiring, share = G.get_property("A"), plus_second["FP32"], (1 / sums).new("FP32")
     else:
         # Divided in 64 bits: a weight may be too large or too small for 32, a share is not
-        flow = any_rtruediv[float](sums.diag() @ G._A).new("FP32", name="flow")
+        flow = new_sparse(any_rtruediv[float](sums.diag() @ G._A), "FP32", name="flow")
         semiring, share = plus_times["FP32"], unary.one(sums).new("FP32")
     part = (sums / total).new(float)
 
@@ -151,8 +150,9 @@ def spectral_embedding(G, k, *, weighted=False, tol=1e-4, max_iter=10_000, seed=
     """The `k` ways to give each node a number that change least along the edges.
 
     With two of them as coordinates, a drawing of the graph has short edges. Where the first is
-    below 0 and where it is above are two parts of the graph with few edges between them. All of
-    them are features of the nodes, to group or to learn from.
+    below 0 and where it is above are two parts of the graph with few edges between them. To find
+    `g` groups, give `g - 1` of them to a method such as k-means. If you do not know `g`, take more
+    and look at `values`: after the first `g - 1` they jump.
 
     Parameters
     ----------
@@ -162,9 +162,11 @@ def spectral_embedding(G, k, *, weighted=False, tol=1e-4, max_iter=10_000, seed=
         At least 1, and less than the number of nodes.
     weighted : bool
         Whether an edge counts as much as its weight, larger for a stronger connection, or 1. The
-        weights must be finite and not negative. An edge of weight 0 counts as none.
+        weights must be finite and not negative. An edge of weight 0 counts as none. A self-loop
+        counts in the degree of its node.
     tol : float
-        How far off a vector may be: the error in its equation (see Notes), relative to its value.
+        How far off a vector may be: the error in its equation (see Notes), relative to its value,
+        or 1e-14 if that is more.
     max_iter : int
         The most products with the graph's matrix to take.
     seed : int, numpy.random.Generator or None
@@ -194,8 +196,10 @@ def spectral_embedding(G, k, *, weighted=False, tol=1e-4, max_iter=10_000, seed=
     all nodes, is left out.
 
     Solvers of such problems can miss a vector and not know it, above all one of two with the same
-    value, as a square grid has. So the answer is checked: except with a probability of 1e-9, there
-    is no other vector whose value is below 0.9 times the last.
+    value, as a square grid has. So the answer is checked: except with a probability of about 1e-9,
+    there is no other vector whose value is below 0.9 times the last. This does not hold for values
+    below about 1e-14, which are what rounding leaves and may be 0. They mean that parts of the
+    graph are all but separate.
 
     The sign of a vector is arbitrary. If several have the same value, any mix of them is as good,
     and `seed` decides which are returned. If the values are only close, `tol` may leave some mix.
@@ -203,6 +207,21 @@ def spectral_embedding(G, k, *, weighted=False, tol=1e-4, max_iter=10_000, seed=
     The number of products grows as one over the square root of the values. It is some hundreds for
     most networks in which a few steps lead anywhere, and more for long and thin graphs: about 2,000
     for a path of 1,000 nodes, and 200,000 for a path of 100,000.
+
+    Examples
+    --------
+    Two groups of three friends, with one friendship between them. The rows of `vectors` are in the
+    order of the nodes. Which side is below 0 is arbitrary, so compare with a node:
+
+    >>> import graphblas_algorithms as ga
+    >>> one = ["ann", "ann", "bob", "cat", "dan", "dan", "eve"]
+    >>> other = ["bob", "cat", "cat", "dan", "eve", "fay", "fay"]
+    >>> friends = ga.Graph.from_edges(one, other)
+    >>> values, vectors = ga.spectral_embedding(friends, 2)
+    >>> x, y = vectors.to_dense().T  # to draw the graph
+    >>> where = dict(zip(friends, x.tolist()))
+    >>> [name for name in friends if where[name] * where["ann"] > 0]
+    ['ann', 'bob', 'cat']
     """
     G = as_undirected_graph(G, weighted=weighted)
     k = index(k)
@@ -212,7 +231,7 @@ def spectral_embedding(G, k, *, weighted=False, tol=1e-4, max_iter=10_000, seed=
     check_real(G._A, "The edge weights")
     A, _ = usable_weights(G._A)
     if not is_connected(Graph(A)):
-        raise NoPath("The graph is not connected. ga.connected_components gives its parts")
+        raise in_parts(G)
     values, X, done = smallest(A, k, tol, max_iter, seed)
     degrees = A.reduce_rowwise(monoid.plus).new().to_dense()
     result = (
@@ -220,5 +239,5 @@ def spectral_embedding(G, k, *, weighted=False, tol=1e-4, max_iter=10_000, seed=
         Matrix.from_dense(X / np.sqrt(degrees / degrees.sum())[:, None], name="spectral_embedding"),
     )
     if not done:
-        raise not_in_time(max_iter, result)
+        raise not_in_time(max_iter, result, several=True)
     return result

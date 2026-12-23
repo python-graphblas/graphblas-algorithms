@@ -12,7 +12,8 @@ instead, and the notes under [Algorithms](../algorithms.md).
 Every function takes a [`ga.Graph` or `ga.DiGraph`](graphs.md) first; those that list `Matrix` for
 `G` also take a plain adjacency matrix, as a directed graph. Values for nodes are a
 `Vector` indexed by node number, and values for pairs of nodes are a `Matrix`; an entry that is
-missing means there is no value for that node or pair.
+missing means there is no value for that node or pair. For pairs that you name, as in
+`ga.jaccard_coefficient(G, u, v)`, you get a number, or an array if `u` and `v` are lists.
 [Use it as a library](../library.md) explains both with examples.
 
 - [Graphs](graphs.md)
@@ -24,3 +25,34 @@ missing means there is no value for that node or pair.
 - [Bipartite graphs](bipartite.md)
 - [Graph matrices](linalg.md)
 - [Operators and structure](structure.md)
+
+## Only in the library
+
+NetworkX has no function like these, or one that takes or returns something else.
+
+| Function                                                                                       | What it finds                                                    |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| [`ga.personalized_pagerank`, `ga.personalized_pagerank_push`](centrality.md#link-analysis)     | The PageRank around each of many seeds; `_push` is approximate   |
+| [`ga.node_similarity`](links.md#similar-nodes)                                                 | The nodes most like each node, by the neighbors they share       |
+| [`ga.project`](links.md#similar-nodes)                                                         | Which nodes on one side share a neighbor, as a graph             |
+| [`ga.approximate_harmonic_centrality`](centrality.md#centrality)                               | How close each node is to the others, estimated from a sample    |
+| [`ga.component_labels`](components.md#components)                                              | The component of each node                                       |
+| [`ga.label_propagation`](clustering.md#communities)                                            | Communities, quickly                                             |
+| [`ga.local_cluster`](clustering.md#communities)                                                | The group around each of some nodes, and how well it stands out  |
+| [`ga.maximal_matching(G, weighted=True)`](structure.md#matchings)                              | Pairs of nodes along the heaviest edges                          |
+| [`ga.classify_nodes`](clustering.md#labels-for-nodes)                                          | A label for each node, from the labels of a few                  |
+| [`ga.fast_random_projection`](links.md#vectors-for-nodes)                                      | A vector for each node, to compare, search or learn from         |
+| [`ga.spectral_embedding`](links.md#vectors-for-nodes)                                          | The smoothest numbers for the nodes, to draw a graph or cut it   |
+| [`ga.graphlet_counts`](structure.md#small-subgraphs)                                           | How many small subgraphs of each kind each node is in            |
+| [`ga.bfs`](components.md#searches)                                                             | The level and the parent of each node in a breadth-first search  |
+| [`ga.nearest_source`](paths.md#shortest-paths)                                                 | Which of several nodes each node is nearest to, and how far away |
+| [`ga.effective_resistance`](paths.md#effective-resistance)                                     | How far apart two nodes are when every path between them counts  |
+| [`ga.approximate_diameter`](paths.md#distance-measures)                                        | A lower bound of the diameter, from two or four searches         |
+| [`ga.strongest_neighbors`](structure.md#subgraphs)                                             | The graph of the strongest edges of each node                    |
+| [`ga.contract`](structure.md#contraction)                                                      | The graph between groups of nodes                                |
+| [`ga.rewire`](structure.md#random-graphs)                                                      | A random graph with the same degrees, to compare with            |
+| [`ga.truss_number`](clustering.md#cores-and-trusses)                                           | The largest k-truss that holds each edge                         |
+| [`ga.maximal_independent_set`, `ga.greedy_color`](structure.md#independent-sets-and-colorings) | Nodes with no edge between them                                  |
+
+They take a plain `Matrix` too, and read it as a directed graph; one that needs an undirected graph asks
+for `ga.Graph(A)`.

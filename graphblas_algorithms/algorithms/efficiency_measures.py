@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, unary
 from graphblas.semiring import any_pair, plus_first
 
-from ._helpers import as_graph, as_undirected_graph
+from ._helpers import as_graph, as_undirected_graph, offdiag_as_stored
 from .centrality.harmonic import harmonic_centrality
 from .exceptions import NoPath
 from .shortest_paths.unweighted import bidirectional_shortest_path
@@ -56,7 +56,7 @@ def local_efficiency(G):
     totals = np.zeros(n)
     # A walk from each neighbor of each node; its mask holds that node's neighbors.
     for lo, hi in _chunks(sizes[owners]):
-        _add_inverse_lengths(totals, owners[lo:hi], starts[lo:hi], A, G.get_property("offdiag"))
+        _add_inverse_lengths(totals, owners[lo:hi], starts[lo:hi], A, offdiag_as_stored(G))
     pairs = np.maximum(sizes * (sizes - 1), 1)  # a node of degree 0 or 1 adds 0
     return float((totals / pairs).sum()) / n
 

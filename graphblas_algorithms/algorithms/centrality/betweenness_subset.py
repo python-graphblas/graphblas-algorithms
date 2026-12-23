@@ -2,6 +2,7 @@
 
 from graphblas import Matrix, Vector, binary
 
+from ...classes._utils import check_many
 from .._bfs import _adjacency
 from .._helpers import as_graph
 from ..shortest_paths._hop_counts import equal_weight
@@ -24,10 +25,10 @@ __all__ = ["betweenness_centrality_subset", "edge_betweenness_centrality_subset"
 def betweenness_centrality_subset(G, sources, targets, *, weighted=True, chunksize="256 MiB"):
     """Unnormalized betweenness over the paths from `sources` to `targets`.
 
-    For each node `v`, the sum over sources `s` and targets `t` of the fraction of shortest
-    `s`-`t` paths that pass through `v`. `sources` is a list of node keys, a source listed
-    twice counting twice; `targets` is a collection of node keys, keys `G` does not have
-    ignored. `chunksize` is as for `betweenness_centrality`, and so is what it says of weights.
+    For each node `v`, the sum over sources `s` and targets `t` of the fraction of shortest `s`-`t`
+    paths that pass through `v`. `sources` and `targets` are each a list of labels or a Vector. A
+    source listed twice counts twice, and a target that `G` does not have is ignored. `chunksize` is
+    as for `betweenness_centrality`, and so is what it says of weights.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
@@ -74,6 +75,7 @@ def edge_betweenness_centrality_subset(G, sources, targets, *, weighted=True, ch
 
 def _indicator(G, nodes):
     """1.0 at each of `nodes` that `G` has, 0.0 elsewhere."""
+    check_many(G._key_to_id, nodes)
     result = Vector(float, len(G))
     result << 0.0
     result(G.set_to_vector(nodes, ignore_extra=True).S) << 1.0

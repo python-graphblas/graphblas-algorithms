@@ -3,7 +3,8 @@ from copy import deepcopy
 
 import graphblas as gb
 import numpy as np
-from graphblas import Matrix, monoid, select
+from graphblas import Matrix, Vector, monoid, select
+from graphblas.core.utils import output_type
 
 import graphblas_algorithms as ga
 
@@ -230,7 +231,6 @@ class Graph:
     vector_to_nodeset = _utils.vector_to_nodeset
     vector_to_set = _utils.vector_to_set
     _cacheit = _utils._cacheit
-    renumber_key_to_id = _utils.renumber_key_to_id
     subgraph_of = _utils.subgraph_of
     _relabeled = _utils._relabeled
 
@@ -319,10 +319,12 @@ class Graph:
     def subgraph(self, nodes):
         """A new graph of the given nodes and the edges between them; NetworkX returns a view.
 
-        `nodes` may be a single node, and those not in the graph are ignored.
+        `nodes` may be a single node or a Vector, and those not in the graph are ignored.
         """
         if nodes is None:
             nodes = self
+        elif output_type(nodes) is Vector:
+            nodes = self.list_to_keys(self.list_to_ids(nodes))
         elif nodes in self:
             nodes = [nodes]
         try:
@@ -412,7 +414,9 @@ class Graph:
         _check_lists(self, source, target)
         weight = {} if values is None or self._weight is None else {"weight": self._weight}
         edges = self.from_edges(source, target, values, dup_op=dup_op, **weight)
-        return ga.compose(self, edges, name=self._A.name)
+        rv = ga.compose(self, edges)
+        rv._A.name = self._A.name
+        return rv
 
     def without_edges(self, source, target):
         """A new graph with the same nodes, and no edge between `source[k]` and `target[k]`.
@@ -420,6 +424,7 @@ class Graph:
         It is no error if there was none, but it is a KeyError if a name is not in the graph.
         """
         _check_lists(self, source, target)
+        _utils.check_pairs(source=source, target=target)
         rows, cols = self.list_to_ids(source), self.list_to_ids(target)
         if len(rows) != len(cols):
             raise ValueError(f"There are {len(rows)} sources and {len(cols)} targets")

@@ -94,6 +94,7 @@ def _join(*notes):
     return "\n\n".join(notes)
 
 
+_CAPACITIES = "Every edge needs a capacity, which must be an integer or inf."
 _MAKES_A_GRAPH = (
     "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge "
     "values must be numbers."
@@ -189,6 +190,7 @@ _ADDITIONAL_DOCS = {
     ),
     "eulerian_path": "Among several Eulerian paths, the one returned may differ from NetworkX's.",
     "fast_label_propagation_communities": _join(_NO_NEGATIVE, _OTHER_SEED),
+    "cycle_basis": "The cycles, and their order, may differ from NetworkX's.",
     "fiedler_vector": _join(
         _ONE_METHOD,
         "The sign may differ from NetworkX's. If several vectors have the same eigenvalue, the one "
@@ -245,8 +247,14 @@ _ADDITIONAL_DOCS = {
         _UNDIRECTED, "``partition`` is not supported.", _WITH_DATA, _ONE_MINIMUM, _ORDER
     ),
     "prim_mst_edges": _join(_UNDIRECTED, _WITH_DATA, _ONE_MINIMUM, _ORDER),
+    "maximum_flow": _join(
+        _CAPACITIES, "Among several maximum flows, the one returned may differ from NetworkX's."
+    ),
+    "maximum_flow_value": _CAPACITIES,
     "maximum_spanning_edges": _join(_WITH_DATA, _ONE_MAXIMUM, _ORDER),
     "maximum_spanning_tree": _join(_EDGE_DATA, _ONE_MAXIMUM),
+    "minimum_cut": _CAPACITIES,
+    "minimum_cut_value": _CAPACITIES,
     "minimum_spanning_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER),
     "minimum_spanning_tree": _join(_EDGE_DATA, _ONE_MINIMUM),
     "moral_graph": "NetworkX graphs with node or edge data are not supported.",

@@ -210,13 +210,27 @@ def test_graphs_in_parts():
     for func in (ga.fiedler_vector, ga.spectral_bisection):
         with pytest.raises(NoPath, match="not connected"):
             func(G)
-    order = ga.spectral_ordering(G).to_dense().tolist()
+    order = ga.spectral_ordering(G)
     assert order in ([0, 1, 2, 3, 4, 5, 6], [0, 3, 2, 1, 4, 5, 6])
-    assert ga.spectral_ordering(ga.Graph(Matrix(bool, 0, 0))).size == 0
+    assert ga.spectral_ordering(ga.Graph(Matrix(bool, 0, 0))) == []
     for func in (ga.algebraic_connectivity, ga.fiedler_vector, ga.spectral_bisection):
         for n in (0, 1):
             with pytest.raises(PointlessConcept, match="at least two nodes"):
                 func(ga.Graph(Matrix(bool, n, n)))
+
+
+def test_ordering_has_labels():
+    G = ga.Graph.from_edges(["bob", "ann", "cat"], ["cat", "bob", "dan"])
+    assert ga.spectral_ordering(G) in (["ann", "bob", "cat", "dan"], ["dan", "cat", "bob", "ann"])
+
+
+def test_edges_of_weight_0_do_not_connect():
+    rows, cols = [0, 1, 1, 2, 2, 3], [1, 0, 2, 1, 3, 2]
+    G = ga.Graph(Matrix.from_coo(rows, cols, [1.0, 1, 0, 0, 1, 1]))
+    assert ga.algebraic_connectivity(G) > 0
+    assert ga.algebraic_connectivity(G, weighted=True) == 0
+    with pytest.raises(NoPath, match="weight 0 counts as none"):
+        ga.fiedler_vector(G, weighted=True)
 
 
 def test_ordering_adds_both_directions():
@@ -227,10 +241,10 @@ def test_ordering_adds_both_directions():
         A[(u, v) if i % 2 else (v, u)] = 1
     A[names[0], names[-1]] = A[names[-1], names[0]] = 1e-3
     G = ga.DiGraph(Matrix.from_dense(A, missing_value=0))
-    order = ga.spectral_ordering(G, weighted=True).to_dense().tolist()
+    order = ga.spectral_ordering(G, weighted=True)
     assert order in (names, names[::-1])
     both = ga.Graph(Matrix.from_dense(A + A.T, missing_value=0))
-    assert ga.spectral_ordering(both, weighted=True).to_dense().tolist() == order
+    assert ga.spectral_ordering(both, weighted=True) == order
 
 
 def test_bisection():

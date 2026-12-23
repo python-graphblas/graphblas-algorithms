@@ -1,3 +1,6 @@
+from collections.abc import Iterable
+from numbers import Real
+
 import graphblas as gb
 import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
@@ -6,8 +9,8 @@ from graphblas.core.utils import output_type
 from scipy.sparse import csr_array
 
 from graphblas_algorithms import DiGraph, Graph
-from graphblas_algorithms.classes._properties import check_real
-from graphblas_algorithms.classes._utils import drop_unrequested_values
+from graphblas_algorithms.classes._properties import as_sparse, check_real, new_sparse  # noqa: F401
+from graphblas_algorithms.classes._utils import check_pairs, drop_unrequested_values, has_label
 
 from .exceptions import ConvergenceFailure, NoPath
 
@@ -264,6 +267,52 @@ def check_size(G, x, name):
     what = "size" if output_type(x) is Vector else "ncols"
     if (n := getattr(x, what)) != len(G):
         raise ValueError(f"`{name}` has {what} {n}, but the graph has {len(G)} nodes")
+
+
+def offdiag_as_stored(G):
+    """The property "offdiag", but a bitmap if the graph is so full that it is stored as one.
+
+    For `plus_pair` and `any_pair` as dot products. They read no value, and on a complete graph they
+    are up to 8 times as fast with bitmaps.
+    """
+    return G.get_property("offdiag") if G.get_property("has_self_edges") else G._A
+
+
+def check_not_option(nodes, name):
+    """Refuse a number for `nodes`, which now comes where the option `name` did."""
+    if isinstance(nodes, Real):
+        hint = f"For {name}, give {name}={nodes!r}"
+        raise TypeError(f"Expected a list of nodes; got {nodes!r}. {hint}")
+
+
+def as_labels(G, nodes):
+    """`nodes` as a list of labels, for what needs its length or a part of it."""
+    if nodes is None or isinstance(nodes, list):
+        return nodes
+    return G.list_to_keys(G.list_to_ids(nodes))
+
+
+def rows_of_pairs(G, u, v):
+    """The row numbers of pairs of nodes, `u[k]` and `v[k]`: two arrays, or two numbers.
+
+    One label is paired with each node of a list. If it is `u`, its row stays a number.
+    """
+    rows, others = _rows(G, u), _rows(G, v)
+    if np.ndim(rows) and np.ndim(others):
+        check_pairs(u=u, v=v)
+        if len(rows) != len(others):
+            raise ValueError(f"u has {len(rows)} nodes and v has {len(others)}")
+    elif np.ndim(rows):
+        others = np.full(len(rows), others)
+    return rows, others
+
+
+def _rows(G, nodes):
+    """The row of one label, which a tuple can be too, as in `nx.grid_2d_graph`, or an array."""
+    many = isinstance(nodes, Iterable) and not isinstance(nodes, str)
+    if many and not has_label(G._key_to_id, nodes):
+        return G.list_to_ids(nodes)
+    return G._key_to_id[nodes]
 
 
 def as_set(G, S, name="S"):

@@ -4,9 +4,9 @@ import numpy as np
 from graphblas import Vector, binary, select
 
 from ..algorithms._helpers import as_graph, as_undirected_graph, check_real
-from ..algorithms._spectral import not_in_time, smallest, usable_weights
+from ..algorithms._spectral import in_parts, not_in_time, smallest, usable_weights
 from ..algorithms.components._labels import component_labels
-from ..algorithms.exceptions import NoPath, PointlessConcept
+from ..algorithms.exceptions import PointlessConcept
 
 __all__ = [
     "algebraic_connectivity",
@@ -22,6 +22,7 @@ def algebraic_connectivity(
     """How well connected a graph is: the second smallest eigenvalue of its Laplacian.
 
     A float: 0 if the graph is not connected, and near 0 if few edges hold two large parts together.
+    `ga.laplacian_spectrum(G, weighted=False)` has all eigenvalues, for a small graph.
     The arguments and the exceptions are those of `fiedler_vector`, but for `NoPath`. The value is
     far more exact than the vector.
     """
@@ -54,7 +55,8 @@ def fiedler_vector(G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10
         and by the plain one with about as many nodes. The plain one can put a few nodes at the end
         of a long path against all others.
     tol : float
-        How far off the vector may be: the error in its equation, relative to the eigenvalue.
+        How far off the vector may be: the error in its equation, relative to the eigenvalue, or
+        1e-14 if that is more.
     max_iter : int
         The most products with the graph's matrix to take.
     seed : int, numpy.random.Generator or None
@@ -78,15 +80,17 @@ def fiedler_vector(G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10
 
     Notes
     -----
-    The answer is checked, as that of `spectral_embedding`: except with a probability of 1e-9, no
-    eigenvalue but 0 is below 0.9 times the one of this vector.
+    The answer is checked, as that of `spectral_embedding`: except with a probability of about 1e-9,
+    no eigenvalue but 0 is below 0.9 times the one of this vector. This does not hold for one below
+    about 1e-14 times the greatest degree, which is what rounding leaves.
 
     Nodes of very high degree do not make it slower, but long paths do: a path of 1,000 nodes takes
     about 2,500 products, and one of 10,000 nodes ten times as many.
     """
-    A, _ = _affinities(as_undirected_graph(G, weighted=weighted))
+    G = as_undirected_graph(G, weighted=weighted)
+    A, _ = _affinities(G)
     if component_labels(A).any():
-        raise NoPath("The graph is not connected. ga.connected_components gives its parts")
+        raise in_parts(G)
     _, x, done = _second(A, normalized, tol, max_iter, seed)
     result = Vector.from_dense(x, name="fiedler_vector")
     if not done:
@@ -112,7 +116,7 @@ def spectral_bisection(
 def spectral_ordering(G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10_000, seed=None):
     """The nodes in an order in which most edges join nodes that are near each other.
 
-    An INT64 Vector of row numbers. The nodes of a component come one after the other, sorted by the
+    A list of their labels. The nodes of a component come one after the other, sorted by the
     component's `fiedler_vector`. The arguments and exceptions are the same but for these: the graph
     may have any number of nodes and components, and may be directed or a Matrix, in which case the
     weights of the two directions are added.
@@ -133,7 +137,7 @@ def spectral_ordering(G, *, weighted=False, normalized=False, tol=1e-4, max_iter
             if not done:
                 raise not_in_time(max_iter, None)
             order[start:stop] = order[start:stop][np.argsort(x, kind="stable")]
-    return Vector.from_dense(order, name="spectral_ordering")
+    return G.list_to_keys(order)
 
 
 def _affinities(G):
