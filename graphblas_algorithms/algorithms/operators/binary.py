@@ -210,12 +210,13 @@ def compose(G, H):
     A = _weighed(G, (G, H), weight)
     B = _weighed(H, (G, H), weight)
     # G's nodes keep their ids, and H's other nodes follow
-    key_to_id = G._key_to_id.copy()
-    for key in H._key_to_id:
-        key_to_id.setdefault(key, len(key_to_id))
+    key_to_id = G._key_to_id
+    if new := [key for key in H._key_to_id if key not in key_to_id]:
+        key_to_id = key_to_id.copy()
+        key_to_id.update(zip(new, range(len(G), len(G) + len(new)), strict=True))
     n = len(key_to_id)
-    C = Matrix(_result_dtype(A, B), n, n, name="compose")
-    C[: A.nrows, : A.ncols] = A
+    C = A.dup(_result_dtype(A, B), name="compose")
+    C.resize(n, n)  # many times faster than writing A into a larger Matrix
     if len(H):  # an empty id list has no dtype, and there is nothing to write
         h_ids = [key_to_id[key] for key in H]
         # An edge in both graphs takes H's value, as in NetworkX, unless H's edge is bare.

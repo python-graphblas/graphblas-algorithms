@@ -862,7 +862,7 @@ def ids_of(key_to_id, nodes):
             nodes = select.valuene(nodes, False).new()
         return nodes.to_coo(values=False)[0]
     if not isinstance(nodes, Iterable):
-        hint = f". For one node, give [{nodes!r}]" if _has_label(key_to_id, nodes) else ""
+        hint = f". For one node, give [{nodes!r}]" if has_label(key_to_id, nodes) else ""
         raise TypeError(f"Expected a list of nodes; got {nodes!r}{hint}")
     if isinstance(nodes, np.ndarray) and nodes.ndim == 1 and nodes.dtype.kind in "iuU":
         are_ids = isinstance(key_to_id, IdLabels) and nodes.dtype.kind != "U"
@@ -877,12 +877,12 @@ def ids_of(key_to_id, nodes):
     try:
         return np.fromiter(map(key_to_id.__getitem__, nodes), np.uint64)
     except NodeKeyError as e:
-        if _has_label(key_to_id, nodes):  # a tuple or a string, which has items too
+        if has_label(key_to_id, nodes):  # a tuple or a string, which has items too
             e.hint = f", but {nodes!r} is. For one node, give [{nodes!r}]"
         raise
 
 
-def _has_label(key_to_id, label):
+def has_label(key_to_id, label):
     try:
         return label in key_to_id
     except TypeError:  # unhashable

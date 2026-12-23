@@ -494,7 +494,7 @@ def test_a_graph_says_that_it_cannot_be_changed(cls):
     G = cls.from_edges("ab", "bc")
     for name in ["add_node", "add_edges_from", "remove_node", "clear", "update"]:
         assert not hasattr(G, name)
-        with pytest.raises(AttributeError, match=f"cannot be changed, so it has no `{name}`"):
+        with pytest.raises(AttributeError, match=f"so it has no `{name}`.*`with_edges`"):
             getattr(G, name)
     with pytest.raises(AttributeError, match="has no attribute 'colour_of'"):
         G.colour_of  # noqa: B018
@@ -551,6 +551,78 @@ def test_without_self_loops(cls):
     with pytest.raises(nx.NetworkXNotImplemented, match="without_self_loops"):
         nx.core_number(G)
     assert nx.core_number(H) == {"b": 1, "a": 1, "c": 0, "d": 0}
+
+
+@each_class
+@pytest.mark.parametrize("weight", [None, "cost"])
+@pytest.mark.parametrize("names", ["cadbfe", range(6)])
+def test_new_graphs_with_changes(cls, weight, names):
+    """As NetworkX's methods change a graph, but for the old graph, which stays as it is."""
+    rng = np.random.default_rng(5)
+    names, more = list(names), [*names, "x", 77, ("y", 1)]
+    N = (nx.DiGraph if cls is DiGraph else nx.Graph)(name="G")
+    N.add_nodes_from(names, size=3)
+    N.add_edge(names[0], names[1], **({weight: 7} if weight else {}))
+    G = cls.from_networkx(N, weight=weight, node_attrs=True)
+    for step in range(40):
+        before, old = N.copy(), G
+        k = int(rng.integers(0, 5))
+        among = more if step % 4 == 0 else list(N)
+        u, v = ([among[i] for i in rng.integers(0, len(among), k)] for _ in range(2))
+        if step % 4 < 2:
+            values = None if weight is None or step % 3 == 0 else rng.integers(1, 9, k) / 2
+            G = G.with_edges(u, v, values, dup_op=binary.second)
+            for i in range(k):
+                data = N.get_edge_data(u[i], v[i], {weight: 1}) if values is None else None
+                N.add_edge(u[i], v[i], **(data or {weight: values[i]}) if weight else {})
+        elif step % 4 == 2:
+            G = G.without_edges(u, v)
+            N.remove_edges_from(zip(u, v, strict=True))
+        else:
+            G = G.without_nodes(u[:1])
+            N.remove_nodes_from(u[:1])
+        assert type(G) is cls
+        for H, want in [(G, N), (old, before)]:
+            assert (list(H), H.name) == (list(want), "G")
+            assert nx.utils.graphs_equal(H.to_networkx(), want)
+
+
+@each_class
+def test_changes_to_weights(cls):
+    G = cls.from_edges("ab", "bc")
+    H = G.with_edges(["c"], ["d"], 2.5)
+    assert {frozenset(e): w for *e, w in H.edges(data="weight")} == {
+        frozenset("ab"): 1,
+        frozenset("bc"): 1,
+        frozenset("cd"): 2.5,
+    }
+    assert H.with_edges(["c"], ["d"])["c"]["d"]["weight"] == 2.5
+    H = H.with_edges(["a", "a"], ["b", "b"], [1, 2], dup_op=binary.plus)
+    assert H["a"]["b"]["weight"] == 3
+    with pytest.raises(ValueError, match="more than once with different values"):
+        H.with_edges(["a", "a"], ["b", "b"], [1, 2])
+
+
+@each_class
+def test_changes_that_are_refused(cls):
+    G = cls.from_edges(["ann", "bob"], ["bob", "cat"])
+    for source, target in [("ann", "bob"), (["ann"], "b"), (1, 2)]:
+        for change in [G.with_edges, G.without_edges]:
+            with pytest.raises(TypeError, match="Expected a list of nodes; got"):
+                change(source, target)
+    for change in [lambda: G.without_edges(["ann"], ["bo"]), lambda: G.without_nodes(["bo"])]:
+        with pytest.raises(KeyError, match="'bo' is not a node of the graph"):
+            change()
+    with pytest.raises(TypeError, match=r"give \['ann'\]"):
+        G.without_nodes("ann")
+    with pytest.raises(ValueError, match="2 sources and 1 targets"):
+        G.without_edges(["ann", "bob"], ["cat"])
+    pairs = cls.from_edges([("buyer", 1)], [("product", 5)])
+    for change in [pairs.with_edges, pairs.without_edges]:
+        with pytest.raises(TypeError, match=r"give \[\('buyer', 1\)\]"):
+            change(("buyer", 1), ("product", 5))
+    assert len(G.without_nodes(list(G))) == 0
+    assert list(cls().with_edges(["b"], ["a"])) == ["b", "a"]
 
 
 @pytest.mark.parametrize("values", [[7, 7, 0, 0], [0.5, 0.5, 2.0, 2.0], [True, True, False, False]])
