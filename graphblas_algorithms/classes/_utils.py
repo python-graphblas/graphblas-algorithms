@@ -3,7 +3,8 @@ import warnings
 from collections import defaultdict
 from collections.abc import ItemsView, Iterable, KeysView, Mapping, MutableSet, Set
 from contextlib import suppress
-from itertools import chain, count
+from decimal import Decimal
+from itertools import chain, count, islice
 from numbers import Integral, Real
 
 import numpy as np
@@ -315,7 +316,8 @@ def _sole_edge_attribute(G):
     if attrs and not all(data):
         raise NotImplementedError(
             f"Some edges carry {next(iter(attrs))!r} and some carry nothing; a GraphBLAS matrix "
-            "has no value that means 'no attribute here'. `from_networkx` makes it 1"
+            "has no value that means 'no attribute here'. `from_networkx` makes it 1, or the "
+            "`default` you give"
         )
     return next(iter(attrs), None)
 
@@ -415,13 +417,16 @@ def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True, *, defau
         attrs = set().union(*(data for _, _, data in G.edges(data=True)))
         found = f"They have {', '.join(sorted(map(repr, attrs)))}" if attrs else "They have none"
         raise ValueError(f"No edge has the attribute {weight!r}. {found}")
-    data = next((data for _, _, data in G.edges(data=True) if data), {})
-    numbers = [k for k, x in data.items() if isinstance(x, Real) and not isinstance(x, bool)]
+    numbers = {}  # the names, in order
+    for _, _, data in islice(G.edges(data=True), 1000):  # of a large graph, that says enough
+        for name, value in data.items():
+            if isinstance(value, (Real, Decimal)) and not isinstance(value, bool):
+                numbers[name] = True
     if numbers:
+        names = ", ".join(map(repr, islice(numbers, 3)))
         warnings.warn(
             "No edge has the attribute 'weight', so each edge counts 1. There are numbers under "
-            f"{', '.join(map(repr, numbers[:3]))}. To use one, give its name as `weight`; to count "
-            "edges, give `weight=None`",
+            f"{names}. To use one, give its name as `weight`; to count edges, give `weight=None`",
             stacklevel=2,
         )
     return rv
@@ -430,7 +435,7 @@ def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True, *, defau
 def _check_default(default, weight, dtype):
     array = np.asarray(default)
     if array.ndim or array.dtype.kind not in "biufc":
-        raise TypeError(f"default must be a number; got {default!r}")
+        raise TypeError(f"default must be a number of a type GraphBLAS has; got {default!r}")
     if weight is None and default != 1:
         raise ValueError("default is for edges without the attribute `weight`, but that is None")
     if dtype is None or dtypes.lookup_dtype(dtype).np_type.kind not in "iu":

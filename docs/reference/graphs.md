@@ -84,7 +84,8 @@ each edge, usually in a matrix of its own, so do not count on a later change to 
 
 ## From NetworkX
 
-`ga.Graph.from_networkx(G, weight="weight", dtype=None, node_attrs=True, default=1)` converts a NetworkX graph.
+`ga.Graph.from_networkx(G, weight="weight", dtype=None, node_attrs=True, *, default=1)` converts a NetworkX
+graph.
 
 - `weight` is the edge attribute to read as the weights. All others are left out. With `weight=None`, or if no
   edge has a `"weight"`, the graph has no weights, and each edge counts 1. There is a warning if the edges have

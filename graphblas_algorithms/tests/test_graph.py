@@ -654,8 +654,18 @@ def test_from_networkx_says_when_it_leaves_numbers_out(cls):
     N["b"]["c"].update(road="A1", toll=True, lanes=np.int64(2), speed=np.float32(80), age=3)
     with pytest.warns(UserWarning, match=r"numbers under 'length', 'lanes', 'speed'\. To"):
         cls.from_networkx(N)
+    road = type(N)([("a", "b", {"name": "x"}), ("b", "c", {"length": Decimal("2.5")})])
+    with pytest.warns(UserWarning, match="numbers under 'length'"):
+        cls.from_networkx(road)
+    long = nx.path_graph(3000, create_using=type(N))
+    long.edges[900, 901]["length"] = 2
+    with pytest.warns(UserWarning, match="numbers under 'length'"):
+        cls.from_networkx(long)
+    del long.edges[900, 901]["length"]
+    long.edges[2000, 2001]["length"] = 2  # farther than it looks, which would take long
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+        cls.from_networkx(long)
         cls.from_networkx(N, weight=None)
         cls.from_networkx(N, weight="length")
         nx.pagerank(N, backend="graphblas")  # NetworkX says what it asks for
@@ -676,7 +686,8 @@ def test_from_networkx_with_a_default(cls):
     assert G["a"]["b"] == {"capacity": 5}
     assert G["b"]["c"] == {"capacity": np.inf}
     assert G.matrix.dtype == float
-    assert ga.maximum_flow(G, "a", "c").value == nx.maximum_flow_value(N, "a", "c") == 5
+    assert ga.maximum_flow(G, "a", "c").value == 5
+    assert nx.maximum_flow(G, "a", "c") == nx.maximum_flow(N, "a", "c", backend="networkx")
     G = cls.from_networkx(N, weight="capacity", default=np.inf, dtype="FP32")
     assert G.matrix.dtype == "FP32"
     assert cls.from_networkx(N, "capacity", int, default=0)["b"]["c"] == {"capacity": 0}
