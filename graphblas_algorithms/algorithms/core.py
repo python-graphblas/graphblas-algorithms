@@ -102,14 +102,17 @@ def _induced(G, ids):
     return G.subgraph_of(G._A[ids, ids].new(name="core_subgraph"), ids.tolist())
 
 
-def _compared(G, core, compare, k):
-    """The subgraph of nodes whose core number compares so with `k`, by default the largest."""
+def _compared(G, core, compare, k, less=0):
+    """The subgraph of nodes whose core number compares so with `k`.
+
+    By default `k` is the largest core number, `less` this much.
+    """
     G = as_graph(G)
     ids, numbers = _numbers(G, core)
     if k is None:
         if len(numbers) == 0:
             raise ValueError("Without nodes there is no largest core number. Give a `k`")
-        k = numbers.max()
+        k = numbers.max().item() - less
     return _induced(G, ids[compare(numbers, k)])
 
 
@@ -132,12 +135,12 @@ def k_shell(G, k=None, core=None):
 
 
 def k_crust(G, k=None, core=None):
-    """The subgraph of nodes with core number at most `k`, by default all but the largest.
+    """The subgraph of nodes with core number at most `k`, by default 1 less than the largest.
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     `core` is the result of `core_number(G)`, if you have it already.
     """
-    return _compared(G, core, np.less if k is None else np.less_equal, k)
+    return _compared(G, core, np.less_equal, k, less=1)
 
 
 def k_corona(G, k, core=None):
