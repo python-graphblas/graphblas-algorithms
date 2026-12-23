@@ -29,6 +29,8 @@ def average_shortest_path_length(G, *, weighted=True):
 
     Raises NoPath, before any length is found, unless every node reaches every node.
 
+    This is for small graphs, as it searches from every node.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
@@ -69,6 +71,9 @@ def single_source_all_shortest_paths(G, source, *, weighted=True):
     """Yield `(node, paths)` for each node that `source` reaches, the nearest first.
 
     `paths` is the list of what `all_shortest_paths` yields.
+
+    There can be too many to list. On a grid whose edges are equally long, a node 20 steps away can
+    have 184,756 of them.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
