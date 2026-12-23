@@ -518,7 +518,8 @@ class _Search:
         if too_many or (steps > _FEW and self._can_solve() and steps > self.other_way.steps):
             raise _GaveUp(
                 "Long paths, or many parts with few edges between them, bring the values near 0, "
-                "and then it takes more: raise max_iter"
+                "and then it takes more: raise max_iter, or leave out the weakest edges and take "
+                "each part by itself"
             )
 
     def _chebyshev(self, S, X, top, degree, lowest, found):

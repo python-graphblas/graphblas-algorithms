@@ -164,13 +164,13 @@ def spectral_embedding(G, k, *, weighted=True, tol=1e-4, max_iter=10_000, seed=N
     weighted : bool
         Whether an edge counts as much as its weight, or 1. A weight is a strength here, not a
         length: larger for a stronger connection. The weights must be finite and not negative. An
-        edge of weight 0 counts as none. A self-loop
-        counts in the degree of its node.
+        edge of weight 0 counts as none. A self-loop counts in the degree of its node.
     tol : float
-        How far off a vector may be: the error in its equation (see Notes), relative to its value,
-        or 1e-14 if that is more.
+        How exact a vector must be: the error in its equation (see Notes), relative to its value.
+        What rounding leaves is allowed: 1e-14, and more if a node has thousands of edges.
     max_iter : int
-        The most products with the graph's matrix to take.
+        The most products with the graph's matrix to take. One may be by 128 vectors at once, so
+        this does not bound the time.
     seed : int, numpy.random.Generator or None
 
     Returns
@@ -179,8 +179,8 @@ def spectral_embedding(G, k, *, weighted=True, tol=1e-4, max_iter=10_000, seed=N
         How much each vector changes along the edges, the least first. It is above 0, which would be
         not at all, and at most 2. If it is near 0, few edges join two parts of the graph.
     vectors : Matrix
-        A row for each node and a column for each vector, as floats. Over the ends of all edges, the
-        mean of a column is 0 and the mean of its squares is 1.
+        A row for each node and a column for each vector, as floats. With each node counted as often
+        as its degree, the mean of a column is 0 and the mean of its squares is 1.
 
     Raises
     ------

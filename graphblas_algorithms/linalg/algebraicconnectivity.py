@@ -56,11 +56,11 @@ def fiedler_vector(G, *, weighted=True, normalized=False, tol=1e-4, max_iter=10_
         and by the plain one with about as many nodes. The plain one can put a few nodes at the end
         of a long path against all others.
     tol : float
-        How far off the vector may be: the error in its equation, relative to the eigenvalue. In
-        the plain equation, a node of high degree counts less. The error may be 1e-14 times the
-        greatest degree if that is more.
+        How exact the vector must be, relative to the eigenvalue. The default is enough to cut or
+        order a graph.
     max_iter : int
-        The most products with the graph's matrix to take.
+        The most products with the graph's matrix to take. One may be by 128 vectors at once, so
+        this does not bound the time.
     seed : int, numpy.random.Generator or None
 
     Returns
@@ -89,6 +89,10 @@ def fiedler_vector(G, *, weighted=True, normalized=False, tol=1e-4, max_iter=10_
     -----
     The answer is checked, as that of `spectral_embedding`: except with a probability of about 1e-9,
     no eigenvalue but 0 is below 0.9 times the one of this vector.
+
+    `tol` bounds the error in the vector's equation, in which a node of high degree counts less if
+    it is the plain one. What rounding leaves is allowed: 1e-14 times the greatest degree, and more
+    if a node has thousands of edges.
 
     Nodes of very high degree do not make it slower. It takes many products if the eigenvalue is
     near 0 and the graph is large and wide: 3,000 for a grid of 300 by 300 nodes, and 9,000 for one
