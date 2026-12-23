@@ -425,6 +425,7 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.graphlet_counts`](reference/structure.md#small-subgraphs)                                           | How many small subgraphs of each kind each node is in            |
 | [`ga.bfs`](reference/components.md#searches)                                                             | The level and the parent of each node in a breadth-first search  |
 | [`ga.nearest_source`](reference/paths.md#shortest-paths)                                                 | Which of several nodes each node is nearest to, and how far away |
+| [`ga.lowest_common_ancestors`](reference/components.md#lowest-common-ancestors)                          | The nearest ancestor that two nodes share, for many pairs        |
 | [`ga.effective_resistance`](reference/paths.md#effective-resistance)                                     | How far apart two nodes are when every path between them counts  |
 | [`ga.approximate_diameter`](reference/paths.md#distance-measures)                                        | A lower bound of the diameter, from two or four searches         |
 | [`ga.strongest_neighbors`](reference/structure.md#subgraphs)                                             | The graph of the strongest edges of each node                    |
