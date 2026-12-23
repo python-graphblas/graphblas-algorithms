@@ -2,7 +2,7 @@ from math import isfinite
 
 
 class GraphBlasAlgorithmException(Exception):
-    """What the other exceptions here are too, so `except` with this one catches them all."""
+    """The base of the exceptions here: `except` with it catches them all."""
 
 
 class ConvergenceFailure(GraphBlasAlgorithmException):
