@@ -24,6 +24,7 @@ nav = [
     { "Install" = "install.md" },
     { "Use it with NetworkX" = "networkx.md" },
     { "Use it as a library" = "library.md" },
+    { "Make a graph" = "make-a-graph.md" },
   ] },
   { "Questions" = [
     { "Important nodes" = "important.md" },
@@ -37,6 +38,7 @@ nav = [
   { "Background" = [
     { "Differences from NetworkX" = "differences.md" },
     { "Performance" = "performance.md" },
+    { "How long does it take?" = "how-long.md" },
     { "What is new" = "changes.md" },
     { "Algorithms" = "algorithms.md" },
     { "Contributing" = "contributing.md" },

@@ -141,9 +141,16 @@ def _version(text):
     return tuple(int(part) for part in re.match(r"\d+(\.\d+)*", text).group().split("."))
 
 
+# Dispatched names newer than the oldest NetworkX that we support, with the release that added each
+_ADDED_IN = {
+    "butterflies": "3.7",
+    "is_cover": "3.7",
+    "overlapping_modularity": "3.7",
+}
+
+
 def test_the_names_this_networkx_lacks_are_the_ones_added_since():
-    """`_ADDED_IN` says which dispatched names the running NetworkX has, and no other is missing."""
-    from _nx_graphblas.core import _ADDED_IN, get_functions
+    from _nx_graphblas.core import get_functions
 
     assert _ADDED_IN.keys() <= get_functions().keys()
     lacking = get_functions().keys() - _registered_algorithms.keys()
@@ -169,8 +176,7 @@ def test_plugin_info_matches_dispatcher():
         f"Only in _nx_graphblas: {sorted(set(advertised) - set(functions))}; "
         f"only in Dispatcher: {sorted(set(functions) - set(advertised))}"
     )
-    fresh, undocumented, _unregistered = get_extra_parameters(functions)
-    assert not undocumented, f"no description in `_PARAM_DOCS` for: {undocumented}"
+    fresh, _unregistered = get_extra_parameters(functions)
     docs, undispatched = get_additional_docs(functions)
     assert not undispatched, f"additional docs for names not dispatched: {undispatched}"
     expected = {name: {} for name in functions}

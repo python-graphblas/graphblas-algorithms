@@ -24,7 +24,7 @@ _WALKED_AT_ONCE = 2**13
 
 
 def _in_stages(G, sources, max_level=None, **kwargs):
-    """Yield `by_level` of the nodes past the sources, for a few more levels each time.
+    """Yield `by_level` of the nodes past the sources: of 2 levels, of 14 more, and of the rest.
 
     So a caller who stops early does not wait for the whole walk.
     """
@@ -45,7 +45,8 @@ def _in_stages(G, sources, max_level=None, **kwargs):
         done = len(starts) - 2
         if done < stop:
             return
-        stop *= 8
+        # Most walks are over by level 16. A deeper one is much faster in one piece.
+        stop = 16 if stop == 2 else max_level
 
 
 class BFS(NamedTuple):

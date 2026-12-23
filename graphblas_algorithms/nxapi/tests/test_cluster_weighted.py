@@ -60,9 +60,10 @@ def test_weighted_clustering_of_one_node_matches_networkx(label):
 @pytest.mark.parametrize("directed", [False, True])
 def test_a_weight_of_zero_makes_a_zero_for_count_zeros(directed):
     G = weighted([*DIRECTED_TRIANGLE, (2, 3, 1.0), (3, 0, 0.0), (0, 2, 1.0)], directed)
-    expected = nx.average_clustering(G, weight="weight", count_zeros=False)
-    got = nx.average_clustering(G, weight="weight", count_zeros=False, backend="graphblas")
-    assert got == pytest.approx(expected)
+    for nodes in [None, [0, 3]]:
+        args = {"nodes": nodes, "weight": "weight", "count_zeros": False}
+        expected = nx.average_clustering(G, **args)
+        assert nx.average_clustering(G, **args, backend="graphblas") == pytest.approx(expected)
 
 
 @pytest.mark.parametrize("first", [None, "weight"])

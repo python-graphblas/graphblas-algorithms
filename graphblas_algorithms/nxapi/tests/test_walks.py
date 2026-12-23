@@ -54,6 +54,14 @@ def test_a_length_that_is_not_an_integer(length):
             nx.number_of_walks(nx.empty_graph(2), length, backend=backend)
 
 
+@pytest.mark.parametrize("n", [0, 3])
+def test_the_library_refuses_a_negative_length(n):
+    G = ga.Graph.from_networkx(nx.path_graph(n))
+    with pytest.raises(ValueError, match="length must not be negative; got -1"):
+        ga.number_of_walks(G, -1)
+    assert ga.number_of_walks(G, 0).nvals == ga.number_of_walks(G, 1).nrows == n
+
+
 def test_the_library_returns_a_matrix_of_the_walks_there_are():
     G = ga.DiGraph.from_networkx(GRAPHS["no cycle"])
     assert ga.number_of_walks(G, 2).nvals == 1

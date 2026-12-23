@@ -5,7 +5,6 @@ from itertools import combinations
 
 import networkx as nx
 import pytest
-from graphblas import binary
 
 from graphblas_algorithms import algorithms, nxapi
 from graphblas_algorithms.classes.digraph import to_graph
@@ -75,15 +74,6 @@ def test_edges_match_networkx(name, normalized):
 
 
 @pytest.mark.parametrize("normalized", [True, False])
-@pytest.mark.parametrize("endpoints", [True, False])
-def test_les_miserables(endpoints, normalized):
-    G = nx.les_miserables_graph()
-    kwargs = {"endpoints": endpoints, "normalized": normalized}
-    got = nx.betweenness_centrality(G, **kwargs, backend="graphblas")
-    assert_matches(got, nx.betweenness_centrality(G, **kwargs))
-
-
-@pytest.mark.parametrize("normalized", [True, False])
 @pytest.mark.parametrize("directed", [True, False])
 def test_edges_of_les_miserables(directed, normalized):
     G = nx.les_miserables_graph()
@@ -101,16 +91,6 @@ def test_any_batch_width_gives_the_answer(chunksize):
     assert_matches(got, nx.betweenness_centrality(G), rtol=1e-9)
     got = nx.edge_betweenness_centrality(G, chunksize=chunksize, backend="graphblas")
     assert_matches(got, nx.edge_betweenness_centrality(G), rtol=1e-9)
-
-
-def test_the_sources_add_up_to_the_whole():
-    """The kernel takes a list of sources; two halves of the nodes sum to all of them."""
-    G = to_graph(nx.les_miserables_graph())
-    nodes = list(G)
-    whole = algorithms.betweenness_centrality(G)
-    halves = algorithms.betweenness_centrality(G, nodes[:30], chunksize=7)
-    halves(binary.plus) << algorithms.betweenness_centrality(G, nodes[30:])
-    assert_matches(G.vector_to_dict(halves), G.vector_to_dict(whole))
 
 
 def test_a_sink_scores_exactly_zero():

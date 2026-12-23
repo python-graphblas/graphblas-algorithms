@@ -158,12 +158,12 @@ def test_batched_lengths_are_the_same_to_the_last_bit(monkeypatch, dtype, cutoff
     for seed in range(20):
         _, H = random_graph(seed, [1, 2, 3] if dtype == "INT64" else [0.1, 0.2, 0.3, 0.7])
         H = type(H)(H._A.dup(dtype), key_to_id=H._key_to_id, weight="weight")
-        sources = [*H][::-2] * 2
-        for nodes in (None, sources):
+        sources = H.list_to_ids([*H][::-2] * 2)
+        for ids in (None, sources):
             results = []
             for rounds in (1, 1000):
                 monkeypatch.setattr(module, "_MOST_ROUNDS", rounds)
-                results.append(module.bellman_ford_path_lengths(H, nodes, cutoff=cutoff))
+                results.append(module.bellman_ford_path_lengths(H, ids, cutoff=cutoff))
             assert results[0].isequal(results[1], check_dtype=True)
 
 

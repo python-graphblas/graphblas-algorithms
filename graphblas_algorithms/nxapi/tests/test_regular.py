@@ -8,6 +8,7 @@ def _graph(edges=(), nodes=(), create_using=nx.Graph):
     return G
 
 
+UNEVEN = [(0, 1), (0, 2), (0, 3), (1, 0), (1, 2), (1, 3), (2, 0), (3, 1)]
 UNDIRECTED = {
     "one node": lambda: _graph(nodes=[0]),
     "isolated nodes": lambda: _graph(nodes=[0, 1, 2]),
@@ -24,6 +25,8 @@ DIRECTED = {
     "isolated nodes, directed": lambda: _graph(nodes=[0, 1], create_using=nx.DiGraph),
     "directed cycle": lambda: _graph([(0, 1), (1, 2), (2, 0)], create_using=nx.DiGraph),
     "directed path": lambda: _graph([(0, 1), (1, 2)], create_using=nx.DiGraph),
+    "only the out-degrees differ": lambda: _graph(UNEVEN, create_using=nx.DiGraph),
+    "only the in-degrees differ": lambda: _graph(UNEVEN, create_using=nx.DiGraph).reverse(),
     "directed cycle and a self-loop": lambda: _graph(
         [(0, 1), (1, 0), (0, 0)], create_using=nx.DiGraph
     ),

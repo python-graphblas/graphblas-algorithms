@@ -297,7 +297,7 @@ def test_sums_just_below_the_bound_are_networkx_s(name, graph):
 @pytest.mark.parametrize("graph", sorted(AT_SUMS))
 def test_sums_at_the_bound_raise(name, graph):
     """Every absolute value counts, so a negative weight cannot cancel a positive one."""
-    with pytest.raises(OverflowError, match="could make a sum of them reach 2\\*\\*63"):
+    with pytest.raises(OverflowError, match=r"reach 2\*\*63, .*Convert the weights to float\.$"):
         sum_of(name, AT_SUMS[graph](), backend="graphblas")
     with graphblas_first():  # left to NetworkX, as so few nodes are given
         assert sum_of(name, AT_SUMS[graph]()) == sum_of(name, AT_SUMS[graph](), backend="networkx")
