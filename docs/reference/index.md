@@ -1,3 +1,8 @@
+---
+title: API reference
+description: "The functions of the Python library graphblas_algorithms by topic: centrality, communities, components, paths, links, bipartite graphs, matrices and trees."
+---
+
 # API reference
 
 The functions of the library, `import graphblas_algorithms as ga`. If you call algorithms through

@@ -1,3 +1,8 @@
+---
+title: "Make a graph: ga.Graph and ga.DiGraph"
+description: How to make a ga.Graph or ga.DiGraph from edges, names, a matrix or NetworkX, what you can read from it, and how to turn results into names.
+---
+
 # Graphs
 
 `ga.Graph` is an undirected graph and `ga.DiGraph` a directed one. Both hold an adjacency
