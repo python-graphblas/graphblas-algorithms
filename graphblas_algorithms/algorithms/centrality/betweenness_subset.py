@@ -2,6 +2,7 @@
 
 from graphblas import Matrix, Vector, binary
 
+from ...classes._utils import check_many
 from .._bfs import _adjacency
 from .._helpers import as_graph
 from ..shortest_paths._hop_counts import equal_weight
@@ -74,6 +75,7 @@ def edge_betweenness_centrality_subset(G, sources, targets, *, weighted=True, ch
 
 def _indicator(G, nodes):
     """1.0 at each of `nodes` that `G` has, 0.0 elsewhere."""
+    check_many(G._key_to_id, nodes)
     result = Vector(float, len(G))
     result << 0.0
     result(G.set_to_vector(nodes, ignore_extra=True).S) << 1.0

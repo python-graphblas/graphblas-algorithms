@@ -87,6 +87,22 @@ def test_an_array_of_labels():
         Graph(A).list_to_ids(np.array([[0, 1], [1, 2]]))  # two arrays are not two labels
 
 
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+def test_the_ends_of_edges_need_an_order(cls):
+    """Sets would make or remove other edges."""
+    G = cls.from_edges([3, 0, 1, 2], [0, 1, 2, 3])
+    source, target = [3, 1], [0, 2]
+    assert G.without_edges(source, target).number_of_edges() == 2
+    calls = [cls.from_edges, cls.from_coo, G.with_edges, G.without_edges]
+    for unordered in (set, frozenset, lambda x: dict.fromkeys(x).keys(), G.list_to_vector):
+        for call in calls:
+            for ends in [(unordered(source), target), (source, unordered(target))]:
+                with pytest.raises(
+                    TypeError, match="source and target are read as pairs, in order"
+                ):
+                    call(*ends)
+
+
 def test_a_vector_is_a_set_of_nodes_by_row():
     G = Graph(Matrix(float, 3, 3), id_to_key=[2, 0, 1])
     for v in [Vector.from_coo([1, 2], 0, size=3), Vector.from_dense([False, True, True])]:
@@ -455,7 +471,7 @@ def test_labels_that_are_no_sequence_are_refused(cls):
     pd = pytest.importorskip("pandas")
     df = pd.DataFrame({"a": ["x"], "b": ["y"]})
     for labels in [{"x": 0}, {"x"}]:
-        with pytest.raises(TypeError, match="source must be a sequence of labels"):
+        with pytest.raises(TypeError, match=r"source (must be a sequence|and target are read as)"):
             cls.from_edges(labels, ["y"])
         with pytest.raises(TypeError, match="nodes must be a sequence of labels"):
             cls.from_edges(["x"], ["x"], nodes=labels)

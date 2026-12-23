@@ -58,9 +58,10 @@ def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
     -------
     Matrix
         A row and a column for each node of `G`; with `nodes`, only the rows, row `i` for
-        `nodes[i]`. An entry for each two nodes that share a neighbor; a missing entry is 0, and
-        that of a node and itself is left out. The values are integers for "shared" and floats
-        otherwise. For row `i` by name, use `G.vector_to_nodemap(S[i, :].new())`.
+        `nodes[i]`, or for the `i`-th entry of a Vector. An entry for each two nodes that share a
+        neighbor; a missing entry is 0, and that of a node and itself is left out. The values are
+        integers for "shared" and floats otherwise. For row `i` by name, use
+        `G.vector_to_nodemap(S[i, :].new())`.
 
     Notes
     -----

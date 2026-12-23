@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from functools import wraps
 from math import inf
 
@@ -5,6 +6,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary
 from graphblas.semiring import any_first, any_second, plus_first, plus_pair
 
+from ..classes._utils import check_pairs, has_label
 from ._bfs import walk
 from ._helpers import as_graph, as_undirected_graph, axb_options, check_argument
 from .shortest_paths._distance_batches import distance_batches
@@ -34,22 +36,23 @@ def _of_pairs(score):
     @wraps(score)
     def by_label(G, u, v, *args, **kwargs):
         G = as_graph(G)
-        u, v = _rows(G, u), _rows(G, v)
-        if np.ndim(u) and not np.ndim(v):
-            v = np.full(len(u), v)
-        return score(G, u, v, *args, **kwargs)
+        rows, others = _rows(G, u), _rows(G, v)
+        if np.ndim(rows) and np.ndim(others):
+            check_pairs(u=u, v=v)
+        elif np.ndim(rows):
+            others = np.full(len(rows), others)
+        return score(G, rows, others, *args, **kwargs)
 
     by_label.by_row = score
     return by_label
 
 
 def _rows(G, nodes):
-    if not isinstance(nodes, Vector):
-        try:
-            return G._key_to_id[nodes]  # one label, which a tuple is too, as in `nx.grid_2d_graph`
-        except TypeError:  # unhashable, so a list, an array or a column of a table
-            pass
-    return G.list_to_ids(nodes)
+    """The row of one label, which a tuple can be too, as in `nx.grid_2d_graph`, or an array."""
+    many = isinstance(nodes, Iterable) and not isinstance(nodes, str)
+    if many and not has_label(G._key_to_id, nodes):
+        return G.list_to_ids(nodes)
+    return G._key_to_id[nodes]
 
 
 def _row_sizes(G):
@@ -168,8 +171,9 @@ def jaccard_coefficient(G, u, v):
     ----------
     G : Graph, DiGraph or Matrix
     u, v : label, or list or array of labels
-        The two nodes of each pair. One label is scored with each node of a list. For nodes known by
-        row number, such as those of a Matrix, pass `G.list_to_keys(rows)`.
+        The two nodes of each pair. One label is scored with each node of a list, or of a Vector in
+        row order. For nodes known by row number, such as those of a Matrix, pass
+        `G.list_to_keys(rows)`.
 
     Returns
     -------

@@ -11,7 +11,14 @@ from graphblas.semiring import (
     plus_times,
 )
 
-from .._helpers import as_graph, check_argument, check_real, failure, is_answer
+from .._helpers import (
+    as_graph,
+    check_argument,
+    check_not_option,
+    check_real,
+    failure,
+    is_answer,
+)
 
 __all__ = [
     "google_matrix",
@@ -380,8 +387,8 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     ----------
     G : Graph, DiGraph or Matrix
     nodes : list of labels or Vector, optional
-        The nodes to take, in the order of the rows. Edges to other nodes are left
-        out. By default it is all nodes, in row order.
+        The nodes to take, in the order of the rows; those of a Vector are in row order. Edges to
+        other nodes are left out. By default it is all nodes, in row order.
     alpha : float
     personalization : Vector, optional
         How likely each node of `G` is as a place to start again, in row order, also with `nodes`.
@@ -397,6 +404,7 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     """
     G = as_graph(G)
     check_real(G._A, "The edge weights")
+    check_not_option(nodes, "alpha")
     ids = G.list_to_ids(nodes)
     if ids is not None:
         A = G._A[ids, ids].new(float, name="google_matrix")

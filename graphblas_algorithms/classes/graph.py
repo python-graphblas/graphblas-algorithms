@@ -425,6 +425,7 @@ class Graph:
         It is no error if there was none, but it is a KeyError if a name is not in the graph.
         """
         _check_lists(self, source, target)
+        _utils.check_pairs(source=source, target=target)
         rows, cols = self.list_to_ids(source), self.list_to_ids(target)
         if len(rows) != len(cols):
             raise ValueError(f"There are {len(rows)} sources and {len(cols)} targets")

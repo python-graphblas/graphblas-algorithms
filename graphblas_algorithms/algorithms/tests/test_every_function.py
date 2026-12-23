@@ -185,6 +185,65 @@ def test_nodes_are_labels_or_a_vector_by_row(name, parameter, cls):
         answer(Vector.from_coo(rows, True, size=N - 1))
 
 
+@pytest.mark.parametrize("label", ["ab", ("a", "b"), frozenset("ab")], ids=type)
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+@pytest.mark.parametrize(
+    ("name", "parameter"),
+    [*NODES, *((name, "S") for name in FUNCTIONS if name.startswith("group_"))],
+)
+def test_one_node_is_not_a_list_of_nodes(name, parameter, cls, label):
+    """Its items are nodes too, which would be used without an error."""
+    if name == "bfs_layers":
+        pytest.skip("takes one node as well")
+    edges = ACYCLIC if cls is DiGraph or name in vars(algorithms.bipartite) else CIRCUITS
+    G = cls(matrix(edges, both_ways=cls is Graph), id_to_key=[0, "a", "b", 3, label, 5])
+
+    def call(nodes):
+        lists = {"sources": ["a"], "targets": ["b"]}
+        kwargs = {key: lists.get(key, value) for key, value in required(name).items()}
+        return plain(FUNCTIONS[name](G, **{**kwargs, parameter: nodes}))
+
+    try:
+        call(["a", "b"])
+    except (GraphBlasAlgorithmException, TypeError) as exc:
+        pytest.skip(str(exc))  # the other kind of graph has an answer
+    message = f"Expected a list of nodes; got {label!r}. For one node, give [{label!r}]"
+    with pytest.raises(TypeError, match=re.escape(message)):
+        call(label)
+
+
+ENDS = [("u", "v"), ("source", "target")]
+TWO_NODES = [
+    (name, ends) for name in FUNCTIONS for ends in ENDS if required(name).keys() >= set(ends)
+]
+
+
+@pytest.mark.parametrize(("name", "ends"), TWO_NODES)
+def test_pairs_need_an_order(name, ends):
+    """A set of nodes would be paired in the order of the rows, or in no order at all."""
+    G = Graph(matrix(CIRCUITS, both_ways=True), id_to_key=[3, 0, 1, 2, 4, 5])
+
+    def answer(*nodes):
+        kwargs = required(name) | dict(zip(ends, nodes, strict=True))
+        return plain(FUNCTIONS[name](G, **kwargs))
+
+    u, v = [4, 3], [0, 2]
+    try:
+        expected = answer(u, v)
+    except TypeError:
+        assert name not in SPECIAL
+        pytest.skip("takes one pair")
+    assert answer(np.array(u), tuple(v)) == expected
+    message = f"{ends[0]} and {ends[1]} are read as pairs, in order: give lists"
+    for unordered in (set, frozenset, lambda x: dict.fromkeys(x).keys(), G.list_to_vector):
+        for pair in [(unordered(u), v), (u, unordered(v)), (unordered(u), unordered(v))]:
+            with pytest.raises(TypeError, match=message):
+                answer(*pair)
+    if name in SPECIAL:  # one label has a score with each node of a set
+        assert answer(5, G.list_to_vector([2, 3])) == answer(5, [3, 2])
+        assert answer(G.list_to_vector([2, 3]), 5) == answer([3, 2], 5)
+
+
 CIRCUITS = ([0, 1, 2, 2, 3, 4, 5], [1, 2, 0, 3, 4, 5, 2])
 ACYCLIC = ([0, 0, 1, 2, 3, 3], [1, 2, 3, 3, 4, 5])
 

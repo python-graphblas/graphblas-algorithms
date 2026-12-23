@@ -1,3 +1,5 @@
+from numbers import Real
+
 import graphblas as gb
 import numpy as np
 from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
@@ -264,6 +266,13 @@ def check_size(G, x, name):
     what = "size" if output_type(x) is Vector else "ncols"
     if (n := getattr(x, what)) != len(G):
         raise ValueError(f"`{name}` has {what} {n}, but the graph has {len(G)} nodes")
+
+
+def check_not_option(nodes, name):
+    """Refuse a number for `nodes`, which now comes where the option `name` did."""
+    if isinstance(nodes, Real):
+        hint = f"For {name}, give {name}={nodes!r}"
+        raise TypeError(f"Expected a list of nodes; got {nodes!r}. {hint}")
 
 
 def as_labels(G, nodes):

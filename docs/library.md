@@ -199,7 +199,9 @@ The graph translates it, and translates names into a vector for an algorithm tha
 
 Wherever a list of nodes goes, so does a set of them in a `Vector`, as `ga.descendants`, `ga.isolates`
 and others return it. It has an entry for each node in the set; in a `bool` vector, `False` is for a node
-that is not:
+that is not. Where the order of your list is that of the result, as in `ga.shortest_path_lengths`, the
+nodes of a vector are in row order. Two lists that are read as pairs, as in `ga.jaccard_coefficient`,
+have to be lists.
 
 ```pycon
 >>> reached = ga.descendants(G, "ann")
