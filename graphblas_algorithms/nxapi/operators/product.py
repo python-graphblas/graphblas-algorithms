@@ -45,6 +45,14 @@ def _small(bound):
     return None
 
 
+def _small_lexicographic(bound):
+    G, H = bound["G"], bound["H"]
+    # An edge of G joins each node of one copy of H to each of another, though H may have no edges
+    if len(G) * len(H) < 300 <= G.number_of_edges() * len(H) ** 2:
+        return None
+    return _small(bound)
+
+
 def _few_nodes(bound):
     if len(bound["G"]) < 20:
         return "NetworkX searches a small graph sooner than it is converted"
@@ -60,7 +68,7 @@ def cartesian_product(G, H):
     return algorithms.cartesian_product(G, H)
 
 
-@should_run(_small)
+@should_run(_small_lexicographic)
 @can_run(_without_nx_data)
 @networkx_error()
 def lexicographic_product(G, H):

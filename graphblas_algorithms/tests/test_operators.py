@@ -174,6 +174,25 @@ def test_a_small_product_is_left_to_networkx():
     assert Dispatcher.should_run("strong_product", (path, complete), {}) is True
 
 
+def test_a_small_lexicographic_product_can_have_many_edges():
+    pair, isolated = nx.path_graph(2), nx.empty_graph(30)  # 900 edges
+    assert isinstance(Dispatcher.should_run("strong_product", (pair, isolated), {}), str)
+    assert Dispatcher.should_run("lexicographic_product", (pair, isolated), {}) is True
+
+
+@pytest.mark.parametrize("name", ["tensor_product", "compose", "compose_all"])
+def test_a_graph_of_ours_is_not_converted_back(name, backend_priority):
+    """These two graphs are left to NetworkX if both are its own, for their size or their data."""
+    G, H = nx.path_graph(3), nx.Graph([(0, 1, {"weight": 2.0})])
+    if name == "tensor_product":
+        H = nx.path_graph(3)
+    for pair in [(G, H), (convert(G, name), H), (G, convert(H, name))]:
+        args = (list(pair),) if name == "compose_all" else pair
+        with backend_priority(name):
+            result = getattr(nx, name)(*args)
+        assert isinstance(result, nx.Graph) == all(isinstance(g, nx.Graph) for g in pair)
+
+
 def test_a_rename_that_merges_two_nodes_is_declined():
     G, H = nx.Graph([(1, "1")]), nx.Graph([(5, 6)])
     with pytest.raises(NotImplementedError, match="same name"):
