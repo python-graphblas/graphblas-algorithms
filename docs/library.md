@@ -41,6 +41,9 @@ If the nodes in your file are already numbered from 0, use `from_coo`, which is 
 are not row numbers. If some nodes have no edge, list all of the nodes with `nodes=`. If you know
 `nx.from_pandas_edgelist`, it can make [the same graph](networkx.md#from-a-table).
 
+A label that is in both columns is one node. If the columns are ids of different things, such as buyers and
+products, see [Two kinds of things in one table](two-kinds.md).
+
 ## Graphs
 
 `ga.DiGraph` is a directed graph and `ga.Graph` an undirected one. With `from_coo`, give each
@@ -196,8 +199,10 @@ For pandas, that is `pd.DataFrame({"a": N.list_to_keys(rows), "b": N.list_to_key
 Leave `triu` out if the result is not symmetric, or it drops entries that you need. With `top_k`,
 `ga.node_similarity` gives each node a row with the nodes most like it, and `a` can be in the row of `b` without
 `b` in the row of `a`.
-To look up a few values, `N.matrix_to_nodenodemap(truss)["cat"]["dan"]` does. If the result has a row for
-each seed or source, as from `ga.personalized_pagerank`, row `i` is for `seeds[i]`.
+To look up a few values, `N.matrix_to_nodenodemap(truss)["cat"]["dan"]` does.
+
+If you gave a list of `nodes`, `seeds` or sources, row `i` of the result is for the node `nodes[i]`, not for row
+`i` of the graph. The names of the rows are then `[nodes[i] for i in rows]`, and `list_to_keys` is for the columns.
 
 A shortest path comes back as names. It is the shortest by weight, or by the number of edges with
 `weighted=False`:

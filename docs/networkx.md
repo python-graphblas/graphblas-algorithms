@@ -81,7 +81,7 @@ cat      7          1
 The graph is the one NetworkX would make. The names are in the columns `source` and `target` unless you say
 which: `nx.from_pandas_edgelist(df, "from", "to")`. It is undirected unless you add `create_using=nx.DiGraph`,
 and if an edge is in the table twice, the last row counts. It can have one column of values, which must be
-numbers. Two things to look for in real data:
+numbers. Three things to look for in real data:
 
 - A missing weight is NaN. Paths [avoid such an edge](differences.md#nan-and-infinite-weights), but
   PageRank fails and sums are NaN. If pandas shows it as `<NA>` or `None`, it is an error that
@@ -89,6 +89,8 @@ numbers. Two things to look for in real data:
   `df.dropna(subset=["source", "target", "miles"])`, or fill them.
 - A row with the same name twice is a self-loop, which some functions refuse, such as `nx.core_number`.
   `T.without_self_loops()` is the graph without them.
+- An id that is in both columns is one node. If the columns are different things, such as buyers and products
+  that are both numbered from 1, see [Two kinds of things in one table](two-kinds.md).
 
 From a table of a million rows with names to a table of PageRank and triangles took 0.7 seconds this way, and
 more than 7 with an `nx.Graph` in between.
