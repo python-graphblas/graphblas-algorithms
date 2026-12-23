@@ -116,8 +116,6 @@ def test_butterflies_of_some_nodes():
     G = native(nx.complete_bipartite_graph(2, 3))
     assert nxapi.bipartite.butterflies(G, [4, 0, "absent"]) == {4: 2, 0: 3}
     assert nxapi.bipartite.butterflies(G, 1) == {1: 3}
-    with pytest.raises(nx.NetworkXNotImplemented):
-        nxapi.bipartite.butterflies(native(nx.DiGraph([(0, 1)])))
 
 
 OVERLAPPING = {

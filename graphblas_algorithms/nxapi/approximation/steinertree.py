@@ -5,7 +5,6 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.shortest_paths.weighted import without_nan
 from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
 from .._utils import networkx_errors
 from ..exception import NetworkXError
@@ -14,7 +13,6 @@ from ..shortest_paths.weighted import _check_sources
 __all__ = ["steiner_tree"]
 
 
-@not_implemented_for("directed")
 def steiner_tree(G, terminal_nodes, weight="weight", method=None):
     if method not in {None, "mehlhorn", "kou"}:
         raise ValueError(f"{method} is not a valid choice for an algorithm.")

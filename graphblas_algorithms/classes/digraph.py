@@ -31,10 +31,10 @@ def to_graph(G, weight=None, dtype=None, node_attrs=()):
 
 
 def to_directed_graph(G, weight=None, dtype=None):
-    """`to_graph` for a directed graph."""
+    """`to_graph` for a function that has no meaning on undirected graphs."""
     G = to_graph(G, weight, dtype)
     if not G.is_directed():
-        raise TypeError("Expected a directed graph")
+        raise NotImplementedError("Expected a directed graph")
     return G
 
 

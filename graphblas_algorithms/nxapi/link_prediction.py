@@ -7,7 +7,6 @@ from graphblas import Vector
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.link_prediction import _pair_sums
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
 from ._utils import few_given, should_run
 from .exception import NetworkXAlgorithmError, NodeNotFound
@@ -69,24 +68,18 @@ def _non_edges(G, score):
 
 
 @should_run(few_given("ebunch", 10))
-@not_implemented_for("directed")
-@not_implemented_for("multigraph")
 def resource_allocation_index(G, ebunch=None):
     G = to_undirected_graph(G)
     return _predict(G, ebunch, algorithms.resource_allocation_index.by_row)
 
 
 @should_run(few_given("ebunch", 10))
-@not_implemented_for("directed")
-@not_implemented_for("multigraph")
 def jaccard_coefficient(G, ebunch=None):
     G = to_undirected_graph(G)
     return _predict(G, ebunch, algorithms.jaccard_coefficient.by_row)
 
 
 @should_run(few_given("ebunch", 10))
-@not_implemented_for("directed")
-@not_implemented_for("multigraph")
 def adamic_adar_index(G, ebunch=None):
     G = to_undirected_graph(G)
 
@@ -100,8 +93,6 @@ def adamic_adar_index(G, ebunch=None):
     return _predict(G, ebunch, score)
 
 
-@not_implemented_for("directed")
-@not_implemented_for("multigraph")
 def common_neighbor_centrality(G, ebunch=None, alpha=0.8):
     G = to_undirected_graph(G)
 
@@ -114,8 +105,6 @@ def common_neighbor_centrality(G, ebunch=None, alpha=0.8):
 
 
 @should_run(few_given("ebunch", 10))
-@not_implemented_for("directed")
-@not_implemented_for("multigraph")
 def preferential_attachment(G, ebunch=None):
     G = to_undirected_graph(G)
     return _predict(G, ebunch, algorithms.preferential_attachment.by_row)
@@ -150,24 +139,18 @@ def _predict_within(G, ebunch, community, score_within):
 
 
 @should_run(few_given("ebunch", 10))
-@not_implemented_for("directed")
-@not_implemented_for("multigraph")
 def cn_soundarajan_hopcroft(G, ebunch=None, community="community"):
     G = to_undirected_graph(G, node_attrs=[community])
     return _predict_within(G, ebunch, community, algorithms.cn_soundarajan_hopcroft.by_row)
 
 
 @should_run(few_given("ebunch", 10))
-@not_implemented_for("directed")
-@not_implemented_for("multigraph")
 def ra_index_soundarajan_hopcroft(G, ebunch=None, community="community"):
     G = to_undirected_graph(G, node_attrs=[community])
     return _predict_within(G, ebunch, community, algorithms.ra_index_soundarajan_hopcroft.by_row)
 
 
 @should_run(few_given("ebunch", 10))
-@not_implemented_for("directed")
-@not_implemented_for("multigraph")
 def within_inter_cluster(G, ebunch=None, delta=0.001, community="community"):
     if delta <= 0:
         raise NetworkXAlgorithmError("Delta must be greater than zero")

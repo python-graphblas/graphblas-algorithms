@@ -4,7 +4,6 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms._bfs import walk
 from graphblas_algorithms.algorithms.lowest_common_ancestors import common_ancestor_finder
 from graphblas_algorithms.classes.digraph import to_directed_graph
-from graphblas_algorithms.utils import not_implemented_for
 
 from .exception import NetworkXError, NetworkXPointlessConcept, NodeNotFound
 
@@ -15,7 +14,6 @@ __all__ = [
 ]
 
 
-@not_implemented_for("undirected")
 def lowest_common_ancestor(G, node1, node2, default=None):
     G = to_directed_graph(G)
     _check(G, [(node1, node2)])
@@ -34,7 +32,6 @@ def _check(G, pairs):
             raise NodeNotFound(f"Node(s) {missing} from pair {pair} not in G.")
 
 
-@not_implemented_for("undirected")
 def all_pairs_lowest_common_ancestor(G, pairs=None):
     G = to_directed_graph(G)
     if pairs is not None:
@@ -65,7 +62,6 @@ def _answers(G, ids, part, pairs):
         yield from zip(zip(u, v, strict=True), found, strict=True)
 
 
-@not_implemented_for("undirected")
 def tree_all_pairs_lowest_common_ancestor(G, root=None, pairs=None):
     G = to_directed_graph(G)
     if len(G) == 0:

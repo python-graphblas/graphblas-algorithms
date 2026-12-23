@@ -1,6 +1,5 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_directed_graph
-from graphblas_algorithms.utils import not_implemented_for
 
 from .._utils import few_nodes, networkx_errors, should_run
 
@@ -12,7 +11,6 @@ __all__ = [
 
 
 @should_run(few_nodes)
-@not_implemented_for("undirected")
 @networkx_errors()
 def is_weakly_connected(G):
     G = to_directed_graph(G)
@@ -20,14 +18,12 @@ def is_weakly_connected(G):
 
 
 @should_run(few_nodes)
-@not_implemented_for("undirected")
 def weakly_connected_components(G):
     G = to_directed_graph(G)
     yield from algorithms.weakly_connected_components(G)
 
 
 @should_run(few_nodes)
-@not_implemented_for("undirected")
 def number_weakly_connected_components(G):
     G = to_directed_graph(G)
     return algorithms.number_weakly_connected_components(G)

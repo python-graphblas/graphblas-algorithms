@@ -8,7 +8,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.cluster import square_clustering_of
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import normalize_chunksize, not_implemented_for
+from graphblas_algorithms.utils import normalize_chunksize
 
 from ._utils import nbunch_keys
 
@@ -22,7 +22,6 @@ __all__ = [
 ]
 
 
-@not_implemented_for("directed")
 def triangles(G, nodes=None):
     G = to_undirected_graph(G)
     if nodes in G:
@@ -107,7 +106,6 @@ def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
     return G.vector_to_dict(result, nodes=keys, fill_value=0)
 
 
-@not_implemented_for("directed")
 def generalized_degree(G, nodes=None):
     G = to_undirected_graph(G)
     if nodes in G:

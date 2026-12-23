@@ -4,7 +4,6 @@ from math import isqrt
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
 from ._utils import direction_of, nbunch_keys, should_run
 from .exception import NetworkXNoCycle
@@ -39,8 +38,6 @@ def _meets_a_cycle(bound):
     return None
 
 
-@not_implemented_for("directed")
-@not_implemented_for("multigraph")
 def cycle_basis(G, root=None):
     G = to_undirected_graph(G)
     return algorithms.cycle_basis(G, root)
@@ -68,8 +65,6 @@ def find_cycle(G, source=None, orientation=None):
     ]
 
 
-@not_implemented_for("directed")
-@not_implemented_for("multigraph")
 def girth(G):
     G = to_undirected_graph(G)
     return algorithms.girth(G)

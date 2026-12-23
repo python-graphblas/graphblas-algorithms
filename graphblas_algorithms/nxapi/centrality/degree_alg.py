@@ -1,6 +1,5 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
-from graphblas_algorithms.utils import not_implemented_for
 
 from .._utils import only_degrees, should_run
 
@@ -15,7 +14,6 @@ def degree_centrality(G):
 
 
 @should_run(only_degrees)
-@not_implemented_for("undirected")
 def in_degree_centrality(G):
     G = to_directed_graph(G)
     result = algorithms.in_degree_centrality(G)
@@ -23,7 +21,6 @@ def in_degree_centrality(G):
 
 
 @should_run(only_degrees)
-@not_implemented_for("undirected")
 def out_degree_centrality(G):
     G = to_directed_graph(G)
     result = algorithms.out_degree_centrality(G)

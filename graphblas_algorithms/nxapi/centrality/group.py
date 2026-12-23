@@ -1,6 +1,5 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
-from graphblas_algorithms.utils import not_implemented_for
 
 from .._utils import check_node, few_given, networkx_errors, should_run
 from ..exception import NodeNotFound
@@ -34,7 +33,6 @@ def group_degree_centrality(G, S):
     return algorithms.group_degree_centrality(G, S)
 
 
-@not_implemented_for("undirected")
 def group_in_degree_centrality(G, S):
     G = to_directed_graph(G)
     for node in S:
@@ -43,7 +41,6 @@ def group_in_degree_centrality(G, S):
 
 
 @should_run(few_given("S"))
-@not_implemented_for("undirected")
 def group_out_degree_centrality(G, S):
     G = to_directed_graph(G)
     for node in S:

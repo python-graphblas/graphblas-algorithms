@@ -1,7 +1,6 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
 from ._utils import no_other_edges, often_stops_early, one_pass, should_run
 from .exception import NetworkXError
@@ -9,8 +8,6 @@ from .exception import NetworkXError
 __all__ = ["is_matching", "is_maximal_matching", "is_perfect_matching", "maximal_matching"]
 
 
-@not_implemented_for("multigraph")
-@not_implemented_for("directed")
 @should_run(one_pass)
 def maximal_matching(G):
     G = to_undirected_graph(G)

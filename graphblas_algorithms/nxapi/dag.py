@@ -6,7 +6,6 @@ from graphblas import binary, monoid, select, unary
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
-from graphblas_algorithms.utils import not_implemented_for
 
 from ._utils import adds_bare_edges, check_node, few_nodes, networkx_errors, should_run
 from .exception import NetworkXError, NetworkXUnfeasible
@@ -95,14 +94,12 @@ def _longest(kernel, G, weight, default_weight, **kwargs):
         raise NetworkXUnfeasible(*e.args) from e
 
 
-@not_implemented_for("undirected")
 def dag_longest_path(G, weight="weight", default_weight=1, topo_order=None):
     # `topo_order` saves NetworkX a sort, and the first of its nodes with a longest path wins.
     G = to_directed_graph(G, weight=weight)
     return _longest(algorithms.dag_longest_path, G, weight, default_weight, ends=topo_order)
 
 
-@not_implemented_for("undirected")
 def dag_longest_path_length(G, weight="weight", default_weight=1):
     G = to_directed_graph(G, weight=weight)
     lengths = _longest(algorithms.dag_longest_path_lengths, G, weight, default_weight)
@@ -137,7 +134,6 @@ def transitive_closure(G, reflexive=False):
 
 
 @should_run(adds_bare_edges)
-@not_implemented_for("undirected")
 def transitive_closure_dag(G, topo_order=None):
     # `topo_order` saves NetworkX a sort.
     G = to_directed_graph(G, weight=PRESERVE)
@@ -146,7 +142,6 @@ def transitive_closure_dag(G, topo_order=None):
     return _with_closure(G, algorithms.transitive_closure(G)._A)
 
 
-@not_implemented_for("undirected")
 def transitive_reduction(G):
     G = to_directed_graph(G)
     try:

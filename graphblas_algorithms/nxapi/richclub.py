@@ -4,7 +4,6 @@ import numpy as np
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
 from ._utils import draw_seed
 from .exception import NetworkXError
@@ -12,8 +11,6 @@ from .exception import NetworkXError
 __all__ = ["rich_club_coefficient"]
 
 
-@not_implemented_for("directed")
-@not_implemented_for("multigraph")
 def rich_club_coefficient(G, normalized=True, Q=100, seed=None, *, n_samples=1):
     G = to_undirected_graph(G)
     if G.get_property("has_self_edges"):

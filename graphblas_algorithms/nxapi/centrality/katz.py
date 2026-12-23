@@ -1,7 +1,6 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms._helpers import TotalChange
 from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.utils import not_implemented_for
 
 from .._utils import networkx_errors
 from ..exception import NetworkXError
@@ -9,7 +8,6 @@ from ..exception import NetworkXError
 __all__ = ["katz_centrality"]
 
 
-@not_implemented_for("multigraph")
 @networkx_errors()
 def katz_centrality(
     G,

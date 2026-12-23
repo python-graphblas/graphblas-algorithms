@@ -3,8 +3,6 @@
 import networkx as nx
 import pytest
 
-from graphblas_algorithms import nxapi
-
 from .test_wiener import GRAPHS, assert_same
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
@@ -21,11 +19,6 @@ def test_global_efficiency_of_fewer_than_two_nodes_is_the_integer_0():
         got = nx.global_efficiency(G, backend="graphblas")
         assert got == 0
         assert type(got) is int
-
-
-def test_global_efficiency_refuses_a_directed_graph():
-    with pytest.raises(nx.NetworkXNotImplemented):
-        nxapi.global_efficiency(nx.DiGraph([(0, 1)]))
 
 
 LOCAL = {
@@ -57,8 +50,3 @@ def test_local_efficiency_in_chunks_of_one_node(monkeypatch):
 def test_local_efficiency_of_the_null_graph_divides_by_zero():
     with pytest.raises(ZeroDivisionError):
         nx.local_efficiency(nx.Graph(), backend="graphblas")
-
-
-def test_local_efficiency_refuses_a_directed_graph():
-    with pytest.raises(nx.NetworkXNotImplemented):
-        nxapi.local_efficiency(nx.DiGraph([(0, 1)]))

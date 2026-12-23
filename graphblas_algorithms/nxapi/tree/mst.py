@@ -90,7 +90,6 @@ def _tree(kernel, G, weight, ignore_nan):
 
 
 @can_run(_data_is_a_bool)
-@not_implemented_for("directed")
 def minimum_spanning_edges(
     G, algorithm="kruskal", weight="weight", keys=True, data=True, ignore_nan=False
 ):
@@ -100,7 +99,6 @@ def minimum_spanning_edges(
 
 
 @can_run(_data_is_a_bool)
-@not_implemented_for("directed")
 def maximum_spanning_edges(
     G, algorithm="kruskal", weight="weight", keys=True, data=True, ignore_nan=False
 ):

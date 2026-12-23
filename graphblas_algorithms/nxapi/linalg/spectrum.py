@@ -42,7 +42,6 @@ def modularity_spectrum(G):
 
 @can_run(undeclared_weight)
 @not_implemented_for("directed")
-@not_implemented_for("multigraph")
 def bethe_hessian_spectrum(G, r=None):
     # As `bethe_hessian_matrix`, which NetworkX calls here
     G = to_undirected_graph(G, weight="weight")

@@ -2,7 +2,6 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.components._labels import node_sets
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
 from .._utils import can_run, draw_seed, undirected_only
 
@@ -35,7 +34,6 @@ def fast_label_propagation_communities(G, *, weight=None, seed=None):
     return _communities(G, weight, "random", draw_seed(seed))
 
 
-@not_implemented_for("directed")
 def label_propagation_communities(G):
     G = to_undirected_graph(G)
     return list(_communities(G, None, "largest"))

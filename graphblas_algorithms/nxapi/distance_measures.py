@@ -5,7 +5,6 @@ from graphblas import select
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
 from ._utils import can_run, nbunch_keys, needs_positive_weights, networkx_errors
 from .exception import NetworkXError
@@ -110,7 +109,6 @@ def _resistances(bound):
 
 
 @can_run(_resistances)
-@not_implemented_for("directed")
 def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=True):
     G = to_undirected_graph(G, weight=weight)
     if len(G) == 0:
