@@ -26,7 +26,7 @@ def betweenness_centrality_subset(
         chunksize=chunksize,
     )
     # NetworkX rescales as for every source and target, without endpoints.
-    return G.vector_to_nodemap(_rescale(G, result, normalized, False), fill_value=0.0)
+    return G.vector_to_dict(_rescale(G, result, normalized, False), fill_value=0.0)
 
 
 def edge_betweenness_centrality_subset(

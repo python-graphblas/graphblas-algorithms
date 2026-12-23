@@ -37,7 +37,7 @@ def simrank_similarity(
             f"simrank did not converge after {max_iterations} iterations."
         ) from e
     if source is None:
-        return G.matrix_to_nodenodemap(S, fill_value=0.0)
+        return G.matrix_to_dicts(S, fill_value=0.0)
     if target is None:
-        return G.vector_to_nodemap(S[G._key_to_id[source], :].new(), fill_value=0.0)
+        return G.vector_to_dict(S[G._key_to_id[source], :], fill_value=0.0)
     return S.get(G._key_to_id[source], G._key_to_id[target], 0.0)

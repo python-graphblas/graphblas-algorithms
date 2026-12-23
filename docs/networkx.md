@@ -176,18 +176,16 @@ Edges in a text file? See [From a file to an answer](library.md#from-a-file-to-a
 
 ## What you get back
 
-A result with a value for each node is a `dict`, as in NetworkX. It also has the GraphBLAS vector the
-values come from, and is not filled in until you read it, so code that only wants the vector never pays
-for a dictionary:
+A result with a value for each node is a plain `dict`, as in NetworkX. For a million nodes it takes up to half a
+second to fill, often longer than the computation. If you don't need the dictionary, call the
+library's function instead, which gives a GraphBLAS vector:
 
 ```pycon
 >>> centrality = nx.degree_centrality(U)
 >>> centrality["bob"]
 0.5
->>> type(centrality.vector)
+>>> type(ga.degree_centrality(U))
 <class 'graphblas.core.vector.Vector'>
->>> isinstance(centrality, dict)
-True
 ```
 
 Several of them make a table, with a row for each node:
@@ -199,11 +197,9 @@ Several of them make a table, with a row for each node:
 [0.5, 2.0]
 ```
 
-Some libraries written in C read a dictionary without its methods, so they do not fill it in: ujson, orjson,
-msgspec, pyarrow and polars, and `to_json` of pandas for a dictionary inside a table. Give them
-`dict(centrality)`, and for a result of dictionaries, such as that of `nx.floyd_warshall`,
-`{u: dict(row) for u, row in lengths.items()}`. Most of them raise an error if you forget, but
-`msgspec.convert`, and pyarrow with a struct type, return a wrong result.
+A result with a value for each pair of nodes, such as that of `nx.floyd_warshall`, is a dictionary of
+dictionaries. That takes about 60 bytes for each pair, or 6 GB for 10,000 nodes. `ga.distances(U)` gives a
+matrix.
 
 A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX graph:
 

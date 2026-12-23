@@ -8,7 +8,6 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.cluster import square_clustering_of
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.classes.nodemap import NodeNodeMap
 from graphblas_algorithms.utils import normalize_chunksize, not_implemented_for
 
 from ._utils import nbunch_keys
@@ -33,7 +32,7 @@ def triangles(G, nodes=None):
         return {}
     mask = G.list_to_mask(keys)
     result = algorithms.triangles(G, mask=mask)
-    return G.vector_to_nodemap(result, mask=mask, fill_value=0)
+    return G.vector_to_dict(result, mask=mask, fill_value=0)
 
 
 def transitivity(G):
@@ -53,7 +52,7 @@ def clustering(G, nodes=None, weight=None):
         return {}
     mask = G.list_to_mask(keys)
     result = algorithms.clustering(G, weighted=weighted, mask=mask)
-    return G.vector_to_nodemap(result, mask=mask, fill_value=0.0)
+    return G.vector_to_dict(result, mask=mask, fill_value=0.0)
 
 
 def average_clustering(G, nodes=None, weight=None, count_zeros=True):
@@ -108,10 +107,10 @@ def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
     else:
         result = _square_clustering_split(G, ids, chunksize=chunksize)
     if keys is None:
-        return G.vector_to_nodemap(result, fill_value=0)
+        return G.vector_to_dict(result, fill_value=0)
     # The kernel has no entry for a node without squares; NetworkX answers 0 for it.
     requested = Vector.from_coo(ids, True, size=len(G), name="requested")
-    return G.vector_to_nodemap(result, mask=requested.S, fill_value=0)
+    return G.vector_to_dict(result, mask=requested.S, fill_value=0)
 
 
 @not_implemented_for("directed")
@@ -125,12 +124,8 @@ def generalized_degree(G, nodes=None):
         return {}
     result = algorithms.generalized_degree(G, mask=G.list_to_mask(keys))
     id_to_key = G.id_to_key
-
-    def counts():
-        rv = {key: Counter() for key in (id_to_key if keys is None else keys)}
-        columns = (array.tolist() for array in result.to_coo())
-        for index, count, value in zip(*columns, strict=True):
-            rv[id_to_key[index]][count] = value
-        return rv
-
-    return NodeNodeMap(result, counts)
+    rv = {key: Counter() for key in (id_to_key if keys is None else keys)}
+    columns = (array.tolist() for array in result.to_coo())
+    for index, count, value in zip(*columns, strict=True):
+        rv[id_to_key[index]][count] = value
+    return rv

@@ -43,4 +43,4 @@ def katz_centrality(
         raise PowerIterationFailedConvergence(e.iterations) from e
     except algorithms.exceptions.GraphBlasAlgorithmException as e:
         raise NetworkXError(*e.args) from e
-    return G.vector_to_nodemap(result)
+    return G.vector_to_dict(result)

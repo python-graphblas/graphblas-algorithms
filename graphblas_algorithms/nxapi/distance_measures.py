@@ -162,8 +162,6 @@ def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=Tr
     if nodeA is not None and nodeB is not None:
         return R.get(*G.list_to_ids([nodeA, nodeB]))
     if nodeA is None and nodeB is None:
-        keys = G.id_to_key
-        rows = R.to_dense().tolist()
-        return {key: dict(zip(keys, row, strict=True)) for key, row in zip(keys, rows, strict=True)}
+        return G.matrix_to_dicts(R)
     node = nodeB if nodeA is None else nodeA
-    return G.vector_to_dict(R[G._key_to_id[node], :].new())
+    return G.vector_to_dict(R[G._key_to_id[node], :])

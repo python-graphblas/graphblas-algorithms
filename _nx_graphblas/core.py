@@ -93,6 +93,13 @@ def _join(*notes):
     return "\n\n".join(notes)
 
 
+def _every_pair(library_function, size=60):
+    return (
+        f"The result takes about {size} bytes for each pair of nodes, or {size // 10} GB for "
+        f"10,000 nodes. ``graphblas_algorithms.{library_function}`` returns a matrix instead."
+    )
+
+
 _CAPACITIES = "Capacities must be integers or inf."
 _MAKES_A_GRAPH = (
     "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge "
@@ -193,8 +200,10 @@ _ADDITIONAL_DOCS = {
     "fast_label_propagation_communities": _join(_NO_NEGATIVE, _OTHER_SEED),
     "cycle_basis": "The cycles, and their order, may differ from NetworkX's.",
     "find_cycle": "Among several cycles, the one returned may differ from NetworkX's.",
-    "floyd_warshall_predecessor_and_distance": (
-        "Among several shortest paths, the one the predecessors follow may differ from NetworkX's."
+    "floyd_warshall": _every_pair("distances"),
+    "floyd_warshall_predecessor_and_distance": _join(
+        "Among several shortest paths, the one the predecessors follow may differ from NetworkX's.",
+        _every_pair("floyd_warshall_predecessor_and_distance", 100).replace("a matrix", "matrices"),
     ),
     "from_biadjacency_matrix": _MAKES_A_GRAPH,
     "from_numpy_array": _MAKES_A_GRAPH,
@@ -259,6 +268,7 @@ _ADDITIONAL_DOCS = {
     "newman_betweenness_centrality": _UNWEIGHTED,
     "node_attribute_xy": _ORDER,
     "node_degree_xy": _ORDER,
+    "number_of_walks": _every_pair("number_of_walks"),
     "overlap_weighted_projected_graph": _NO_NODE_DATA,
     "predecessor": _PREDECESSORS,
     "projected_graph": "``multigraph=True`` is not supported.",
@@ -279,7 +289,7 @@ _ADDITIONAL_DOCS = {
     "set_node_attributes": _ONLY_OURS,
     "shortest_path": _join(_NEGATIVE, _ONE_PATH),
     "shortest_path_length": _NEGATIVE,
-    "simrank_similarity": _NO_WEIGHTED_NX,
+    "simrank_similarity": _join(_NO_WEIGHTED_NX, _every_pair("simrank_similarity")),
     "single_source_bellman_ford": _ONE_PATH,
     "single_source_bellman_ford_path": _ONE_PATH,
     "single_source_dijkstra": _join(_NEGATIVE, _ONE_PATH),
