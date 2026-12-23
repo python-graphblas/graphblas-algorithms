@@ -40,7 +40,7 @@ cat  0.366...          1
 dan  0.141...          0
 ```
 
-[More on tables](networkx.md#from-a-table){ .md-button }
+[Make a graph](make-a-graph.md){ .md-button }
 
 </div>
 

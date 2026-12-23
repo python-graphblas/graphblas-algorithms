@@ -20,14 +20,10 @@ Add `backend="graphblas"`:
 0.5706...
 ```
 
-NetworkX converts `G` to a GraphBLAS graph and keeps the converted copy on `G`, so the next call
-does not convert it again. Methods such as `G.add_edge` clear that copy. Editing an edge's
-dictionary in place (`G[0][1]["weight"] = 5`) does not, so call `G.__networkx_cache__.clear()`
-after you do. NetworkX warns about this the first time it reuses a copy;
-`nx.config.warnings_to_ignore.add("cache")` turns the warning off.
-
-A pickle of `G` has the copy in it, and then cannot be read where this package is not installed. Call
-`G.__networkx_cache__.clear()` first, or set `nx.config.cache_converted_graphs = False` to keep no copies.
+NetworkX converts `G` to a GraphBLAS graph and [keeps the copy](#the-converted-copy) on `G`, so the next call
+does not convert it again. If you edit an edge's dictionary in place, as in `G[0][1]["weight"] = 5`, call
+`G.__networkx_cache__.clear()`, or you get answers about the old weight. Methods such as `G.add_edge` do that
+for you.
 
 ## Every call
 
@@ -62,19 +58,15 @@ A call that this backend does not support runs in NetworkX as before. Two things
 If your edges are in a table, arrays, a file or a sparse matrix, you can skip `nx.Graph`, which stores
 each edge in Python dictionaries. Make a GraphBLAS graph and pass it to the same functions.
 NetworkX sees what it is and calls this backend; no `backend=`, no configuration, no conversion.
-
-### From a table
-
-NetworkX's functions that read a table or a matrix make a GraphBLAS graph if you add
-`backend="graphblas"`. Results go back into a table by name, each as a `Series`:
+Results go back into a table by name, each as a `Series`:
 
 ```pycon
 >>> import pandas as pd
 >>> trips = pd.DataFrame(
 ...     {
-...         "source": ["ann", "bob", "ann"],
-...         "target": ["bob", "cat", "cat"],
-...         "miles": [5, 2, 9],
+...         "source": ["ann", "bob", "ann", "cat"],
+...         "target": ["bob", "cat", "cat", "dan"],
+...         "miles": [5, 2, 9, 4],
 ...     }
 ... )
 >>> T = nx.from_pandas_edgelist(trips, edge_attr="miles", backend="graphblas")
@@ -84,94 +76,14 @@ NetworkX's functions that read a table or a matrix make a GraphBLAS graph if you
 ann      0          1
 bob      5          1
 cat      7          1
+dan     11          0
 ```
-
-The graph is the one NetworkX would make. The names are in the columns `source` and `target` unless you say
-which: `nx.from_pandas_edgelist(df, "from", "to")`. It is undirected unless you add `create_using=nx.DiGraph`,
-and if an edge is in the table twice, the last row counts. It can have one column of values, which must be
-numbers. Three things to look for in real data:
-
-- A missing weight is NaN. Paths [avoid such an edge](differences.md#nan-and-infinite-weights), but
-  PageRank fails and sums are NaN. If pandas shows it as `<NA>` or `None`, it is an error that
-  [names the row](#when-something-is-not-supported), and so is a missing name. Drop those rows first,
-  `df.dropna(subset=["source", "target", "miles"])`, or fill them.
-- A row with the same name twice is a self-loop, which some functions refuse, such as `nx.core_number`.
-  `T.without_self_loops()` is the graph without them.
-- An id that is in both columns is one node. If the columns are different things, such as buyers and products
-  that are both numbered from 1, see [Two kinds of things in one table](two-kinds.md).
 
 From a table of a million rows with names to a table of PageRank and triangles took 0.22 seconds this way,
 and 2.2 with an `nx.Graph` in between.
 
-`nx.from_pandas_adjacency`, `nx.from_numpy_array`, `nx.from_scipy_sparse_array` and
-`nx.bipartite.from_biadjacency_matrix` can do this too, each with its own `backend="graphblas"`.
-
-### From arrays
-
-```pycon
->>> import graphblas as gb
->>> import graphblas_algorithms as ga
->>> source = [0, 0, 1, 2, 3]
->>> target = [1, 2, 2, 0, 2]
->>> D = ga.DiGraph.from_coo(source, target, [5.0, 1.0, 2.0, 4.0, 3.0])
->>> nx.pagerank(D)
-{0: 0.335..., 1: 0.275..., 2: 0.351..., 3: 0.037...}
->>> nx.single_source_bellman_ford_path_length(D, 3)
-{0: 7.0, 1: 12.0, 2: 3.0, 3: 0.0}
-```
-
-To NetworkX the values are the edge attribute `"weight"`, which many functions read by default. Pass
-`weight=None` to a function to ignore them. If your values are something else, `miles` say, name them
-with `ga.DiGraph(A, weight="miles")`; a function then uses them only when you ask for `weight="miles"`.
-
-For an undirected graph, use `ga.Graph.from_coo` and give each edge once. **Nodes are numbered from
-0** unless you name them:
-
-```pycon
->>> names = ["ann", "bob", "cat", "dan", "eve"]
->>> U = ga.Graph.from_coo([0, 1, 3], [1, 2, 4], id_to_key=names)
->>> nx.degree_centrality(U)
-{'ann': 0.25, 'bob': 0.5, 'cat': 0.25, 'dan': 0.25, 'eve': 0.25}
-```
-
-You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` is symmetric. See
-[Graphs](library.md#graphs).
-
-### Which way to make a graph
-
-| You have                                      | Use                                                                                                     |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| a pandas table of edges                       | `nx.from_pandas_edgelist(df, backend="graphblas")`; for a directed graph, add `create_using=nx.DiGraph` |
-| the same, with repeated edges to add up       | `ga.DiGraph.from_edges(df["source"], df["target"], df["n"], dup_op=gb.binary.plus)`                     |
-| the same, and nodes without edges             | `ga.DiGraph.from_edges(df["source"], df["target"], nodes=names)`                                        |
-| names of nodes, without pandas or NetworkX    | `ga.DiGraph.from_edges(source, target)`                                                                 |
-| nodes that are numbered from 0                | `ga.DiGraph.from_coo(source, target)`, the fastest                                                      |
-| a table with a row and a column for each node | `ga.DiGraph.from_dense(df)`, or `nx.from_pandas_adjacency(df, backend="graphblas")`                     |
-| a SciPy sparse array                          | `nx.from_scipy_sparse_array(S, create_using=nx.DiGraph, backend="graphblas")`                           |
-| a Matrix Market file                          | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                                                 |
-| an `nx.Graph`                                 | `ga.Graph.from_networkx(G)`, or `ga.DiGraph` for an `nx.DiGraph`                                        |
-
-`from_networkx` keeps the attributes of the graph and of its nodes, but only one edge attribute: `"weight"`,
-or the one you name, as in `from_networkx(G, weight="distance")`. If your edges have no `"weight"` but other numbers,
-and you name none, it warns you, as each edge then counts 1. Functions that need more, such as flows with both a
-capacity and a cost, need the `nx.Graph`.
-
-An edge without the attribute gets a 1, or the `default` that you give. For [flows](flows.md) that should be infinity,
-because NetworkX takes an edge without a capacity for no limit:
-
-```pycon
->>> pipes = nx.DiGraph()
->>> pipes.add_edge("spring", "mill", capacity=5)
->>> pipes.add_edge("mill", "town")
->>> P = ga.DiGraph.from_networkx(pipes, weight="capacity", default=float("inf"))
->>> ga.maximum_flow(P, "spring", "town").value
-5
-```
-
-All of them make the same kind of graph, for NetworkX's functions and the library's. `ga.Graph` and `ga.DiGraph`
-have the same methods, for undirected and directed graphs.
-
-Edges in a text file? See [From a file to an answer](library.md#from-a-file-to-an-answer).
+[Make a graph](make-a-graph.md) shows the other ways, from arrays, a matrix or an `nx.Graph`, and what to look
+for in real data, such as missing weights.
 
 ## What you get back
 
@@ -180,36 +92,36 @@ tenths of a second to fill, often longer than the computation, and less if the n
 the dictionary, call the library's function instead, which gives a GraphBLAS vector:
 
 ```pycon
->>> centrality = nx.degree_centrality(U)
->>> centrality["bob"]
-0.5
->>> type(ga.degree_centrality(U))
+>>> import graphblas_algorithms as ga
+>>> centrality = nx.degree_centrality(T)
+>>> centrality["cat"]
+1.0
+>>> type(ga.degree_centrality(T))
 <class 'graphblas.core.vector.Vector'>
 ```
 
 Several of them make a table, with a row for each node:
 
 ```pycon
->>> import pandas as pd
->>> table = pd.DataFrame({"degree": centrality, "harmonic": nx.harmonic_centrality(U)})
->>> table.loc["bob"].tolist()
-[0.5, 2.0]
+>>> table = pd.DataFrame({"degree": centrality, "harmonic": nx.harmonic_centrality(T)})
+>>> table.loc["cat"].tolist()
+[1.0, 3.0]
 ```
 
 A result with a value for each pair of nodes, such as that of `nx.floyd_warshall`, is a dictionary of
-dictionaries. That needs up to 110 bytes for each pair, or 11 GB for 10,000 nodes. `ga.distances(U)` gives a
+dictionaries. That needs up to 110 bytes for each pair, or 11 GB for 10,000 nodes. `ga.distances(T)` gives a
 matrix.
 
 A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX graph:
 
 ```pycon
->>> C = nx.complement(U)
+>>> C = nx.complement(T)
 >>> C
 <graphblas_algorithms.classes.graph.Graph object at ...>
 >>> C.number_of_edges()
-7
->>> list(C["bob"])
-['dan', 'eve']
+2
+>>> list(C["dan"])
+['ann', 'bob']
 ```
 
 Where NetworkX returns a view, such as from `nx.induced_subgraph(C, nodes)` or `nx.to_undirected(C)`, you
@@ -245,16 +157,16 @@ An error for a GraphBLAS graph is deliberate: converting it to an `nx.Graph` can
 than the call you made. If you want that anyway, say so for one call, or for all of them:
 
 ```pycon
->>> nx.is_planar(U)
+>>> nx.is_planar(T)
 Traceback (most recent call last):
 NotImplementedError: 'is_planar' is not implemented by ['graphblas'] backends. ...
 ```
 
 ```pycon
->>> nx.is_planar(U, backend="networkx")
+>>> nx.is_planar(T, backend="networkx")
 True
 >>> nx.config.fallback_to_nx = True
->>> nx.is_planar(U)
+>>> nx.is_planar(T)
 True
 ```
 
@@ -263,10 +175,12 @@ attributes, or node data that you did not keep, can give a wrong answer without 
 `nx.min_cost_flow_cost` reads `weight` and `capacity`, and takes a missing capacity as infinite. Call such
 functions on your `nx.Graph`.
 
-NetworkX writes the last line of the error, without the reason. If that line says
-`'graphblas' backend raised NotImplementedError`, the reason is higher up, just above the last "The above
-exception was the direct cause". If it says `is not implemented by`, NetworkX's log has the reason, unless the
-function is not supported at all:
+[Algorithms](algorithms.md) lists what is supported, and which arguments are not. Multigraphs are
+not: a matrix has one value for each pair of nodes.
+
+The last line of an error does not give the reason. If it says `'graphblas' backend raised NotImplementedError`,
+the reason is higher up, just above the last "The above exception was the direct cause". If it says
+`is not implemented by`, and Algorithms has the function, NetworkX's log has the reason:
 
 ```python
 import logging
@@ -275,5 +189,10 @@ logging.basicConfig()
 logging.getLogger("networkx").setLevel(logging.DEBUG)
 ```
 
-[Algorithms](algorithms.md) lists what is supported, and which arguments are not. Multigraphs are
-not: a matrix has one value for each pair of nodes.
+## The converted copy
+
+NetworkX warns about the copy on `G` the first time it reuses one, as an edit in place does not reach it.
+`nx.config.warnings_to_ignore.add("cache")` turns the warning off.
+
+A pickle of `G` has the copy in it, and then cannot be read where this package is not installed. Call
+`G.__networkx_cache__.clear()` first, or set `nx.config.cache_converted_graphs = False` to keep no copies.
