@@ -124,7 +124,10 @@ def test_full_join(capfd):  # which adds edges to a graph that is made already
 
 
 def test_operators_are_made_before_a_call():
-    """python-graphblas makes some on first use, and other threads do not find them meanwhile."""
+    """python-graphblas makes some on first use, and other threads do not find them meanwhile.
+
+    To import one at the top is no way out: `floordiv` takes a second to compile.
+    """
     code = """if True:
         import re
         from pathlib import Path
@@ -135,7 +138,7 @@ def test_operators_are_made_before_a_call():
             names = re.findall(r"\\b(binary|monoid|semiring|unary)\\.(\\w+)", path.read_text())
             for module, name in names:
                 if name in getattr(gb, module)._delayed and "tests" not in path.parts:
-                    print(f"{path.name}: import {name} from graphblas.{module} at the top")
+                    print(f"{path.name}: use another operator than {module}.{name}")
         """
     command = [sys.executable, "-c", code]
     done = subprocess.run(command, capture_output=True, text=True, check=True)  # noqa: S603
