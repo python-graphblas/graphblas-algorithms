@@ -248,6 +248,7 @@ def test_projections_keep_or_refuse_the_data_of_a_networkx_graph():
     """NetworkX says that two of the five keep it, and converts without it for the others."""
     G = nx.davis_southern_women_graph()
     women = G.graph["top"]
+    nx.set_edge_attributes(G, {edge: {"year": 1939, "at": "x"} for edge in G.edges})  # not read
     for name, kwargs in PROJECTIONS:
         project = getattr(bipartite, name)
         if name in {"projected_graph", "generic_weighted_projected_graph"}:

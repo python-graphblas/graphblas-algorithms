@@ -53,6 +53,32 @@ def all_pairs_lengths(G, chunksize, **options):
             yield node, dict(zip(found, lengths[start:stop].tolist(), strict=True))
 
 
+def convert_only(name, G, edge_attrs=None, *, node_attrs=False):
+    """Convert `G` for a call of `name` that reads less than NetworkX's declaration of it says.
+
+    `edge_attrs` is `{attribute: the value of an edge without it}`, and `node_attrs` whether to keep
+    the data of nodes. NetworkX remembers the conversion, and warns when it uses it again. A graph
+    of this backend stays as it is.
+    """
+    if isinstance(G, Graph):
+        return G
+    from networkx import config
+    from networkx.utils.backends import _restore_dispatchable
+
+    return _restore_dispatchable(name)._convert_graph(
+        "graphblas",
+        G,
+        edge_attrs=edge_attrs,
+        node_attrs=None,
+        preserve_edge_attrs=False,
+        preserve_node_attrs=node_attrs,
+        preserve_graph_attrs=False,
+        graph_name="G",
+        use_cache=config.cache_converted_graphs,
+        mutations=None,
+    )
+
+
 def direction_of(G, orientation):
     """What the library calls the `orientation` of NetworkX's walks along edges."""
     if not G.is_directed():
