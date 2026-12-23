@@ -9,9 +9,9 @@ __all__ = ["classify_nodes"]
 def classify_nodes(G, labels, *, alpha=None, max_iter=30):
     """The label each node is likely to have, given the labels of a few of them.
 
-    Neighbors tend to have the same label. So each node has a score for each label, which starts as
-    1 for the label it is known to have and as 0 for any other, and the scores spread along the
-    edges. In the end, a node gets the label with its highest score.
+    Neighbors tend to have the same label. So each node has a score for each label. Scores come from
+    the nodes whose label is known and spread along the edges. In the end, a node gets the label
+    with its highest score.
 
     Parameters
     ----------
@@ -26,10 +26,11 @@ def classify_nodes(G, labels, *, alpha=None, max_iter=30):
         Lafferty, 2003).
 
         With a number between 0 and 1, a known label can be outvoted, which helps if some are
-        wrong. In each step, a node's scores become `alpha` times the sum of its neighbors'
-        scores, plus `1 - alpha` times its scores at the start. In the sum, the score that comes
-        along an edge is divided by the square root of the degrees of both nodes, so neighbors
-        with many edges count for less (label spreading, Zhou et al., 2004).
+        wrong. All scores start as 0. In each step, a node's scores become `alpha` times the sum of
+        its neighbors' scores, and the one for the label it is known to have gets `1 - alpha` more.
+        In the sum, the score that comes along an edge is divided by the square root of the degrees
+        of both nodes, so neighbors with many edges count for less (label spreading, Zhou et al.,
+        2004).
     max_iter : int
         How many steps to take. A label gets at most `max_iter - 1` edges away from where it is
         known.
