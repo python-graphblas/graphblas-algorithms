@@ -130,7 +130,7 @@ def test_library_functions_take_matrices(name):
 @pytest.mark.parametrize("name", PRODUCTS)
 def test_too_large_a_product_is_refused(name):
     A = Matrix(bool, 2**40, 2**40)
-    with pytest.raises(MemoryError, match="needs about"):
+    with pytest.raises(MemoryError, match="needs at least"):
         getattr(ga, name)(A, A)
 
 

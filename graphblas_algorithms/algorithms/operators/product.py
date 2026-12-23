@@ -82,7 +82,8 @@ def strong_product(G, H):
     G, H, _ = _factors(G, H, "strong_product", values=False)
     n, m = len(G), len(H)
     nvals = G._A.nvals * m + n * H._A.nvals + G._A.nvals * H._A.nvals
-    check_memory("strong_product", n * m, nvals)
+    # Of complete graphs it is a bitmap, with 1 byte for an entry
+    check_memory("strong_product", n * m, nvals, entry_bytes=1)
     A, B = unary.one[bool](G._A).new(), unary.one[bool](H._A).new()
     # A self-loop at each node of both is for staying. Of those in the product, the ones that come
     # from a self-loop of G or H are edges.

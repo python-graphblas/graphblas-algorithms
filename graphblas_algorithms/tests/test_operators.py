@@ -7,6 +7,7 @@ import pytest
 from graphblas import Matrix, unary
 
 import graphblas_algorithms as ga
+from graphblas_algorithms.algorithms import _chunks
 from graphblas_algorithms.classes import Graph
 from graphblas_algorithms.interface import Dispatcher
 
@@ -399,6 +400,19 @@ def test_what_cannot_fit_in_memory_is_refused(cls):
         ga.complement(G)
     with pytest.raises(MemoryError, match="full_join would have"):
         ga.full_join(G, cls.from_edges("a", "b"))
+
+
+def test_what_may_fit_in_memory_is_not_refused(monkeypatch):
+    monkeypatch.setattr(_chunks, "_memory", lambda: 10**7)
+    small, large = (ga.Graph(Matrix(int, n, n)) for n in (1500, 1600))
+    G = ga.complement(small)
+    assert G.number_of_edges() == 1500 * 1499 // 2
+    with pytest.raises(MemoryError, match="complement would have 1600 nodes"):
+        ga.complement(large)
+    K = ga.complement(ga.Graph(Matrix(int, 45, 45)))
+    assert len(ga.strong_product(K, K)) == 45**2
+    with pytest.raises(MemoryError, match="tensor_product would have 2025 nodes"):
+        ga.tensor_product(K, K)
 
 
 @pytest.mark.parametrize("weights", [None, [2.0, 3.0]])
