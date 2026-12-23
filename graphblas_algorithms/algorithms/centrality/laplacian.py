@@ -9,8 +9,9 @@ __all__ = ["laplacian_centrality"]
 def laplacian_centrality(G, *, normalized=True):
     """How much the Laplacian energy of an undirected graph drops when each node is removed.
 
-    The energy is the sum of the squared eigenvalues of the Laplacian `D - A`. With `normalized`,
-    each drop is a fraction of the energy, NaN where the energy is 0. Self-loops do not count.
+    The energy is the sum of the squared eigenvalues of the Laplacian `D - A`, where `A` has the
+    weights, or 1 for each edge of a graph without them. With `normalized`, each drop is a fraction
+    of the energy, NaN where the energy is 0. Self-loops do not count.
     """
     G = as_undirected_graph(G)
     check_real(G._A, "The edge weights")

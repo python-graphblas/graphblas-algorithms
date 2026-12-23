@@ -257,3 +257,72 @@ def test_projections_keep_or_refuse_the_data_of_a_networkx_graph():
         else:
             with pytest.raises(NotImplementedError):
                 project(G, women, backend="graphblas", **kwargs)
+
+
+CENTRALITIES = [
+    ("degree_centrality", {}),
+    ("betweenness_centrality", {}),
+    ("closeness_centrality", {}),
+    ("closeness_centrality", {"normalized": False}),
+]
+# Edges from the side "abc" to the side "wxyz"
+EDGES = [("a", "w"), ("a", "x"), ("b", "x"), ("b", "y"), ("c", "y"), ("c", "z"), ("a", "y")]
+ONE_SIDE = {
+    "connected": (nx.Graph(EDGES), "abc"),
+    "the smaller side is the other": (nx.Graph(EDGES), "wxyz"),
+    "in pieces": (nx.Graph({"a": "wx", "b": "x", "c": "yz", "d": ""}), "abcd"),
+    "directed": (nx.DiGraph(EDGES), "abc"),
+    "directed both ways": (nx.DiGraph([*EDGES, ("x", "c"), ("w", "b")]), "abc"),
+    "an edge within a side and a self-loop": (nx.Graph([*EDGES, ("a", "b"), ("x", "x")]), "abc"),
+    "a directed self-loop": (nx.DiGraph([*EDGES, ("x", "x")]), "abc"),
+    "a node named twice": (nx.Graph(EDGES), "abca"),
+    "a node of the other side": (nx.Graph(EDGES), "abw"),
+}
+
+
+@pytest.mark.parametrize(("name", "kwargs"), CENTRALITIES)
+@pytest.mark.parametrize("case", ONE_SIDE)
+def test_centralities(case, name, kwargs):
+    G, side = ONE_SIDE[case]
+    G = G.copy()
+    nx.set_edge_attributes(G, {edge: 2 + i for i, edge in enumerate(G.edges)}, "weight")
+    func = getattr(bipartite, name)
+    expected = func(G, side, **kwargs)
+    for result in [
+        func(native(G), side, **kwargs),
+        func(G, list(side), **kwargs, backend="graphblas"),
+    ]:
+        assert result == pytest.approx(expected, rel=1e-12)
+        assert {type(value) for value in result.values()} == {float}
+
+
+def test_closeness_follows_the_edges_out_of_a_node():
+    """NetworkX's other `closeness_centrality` sums the lengths into a node."""
+    G = nx.DiGraph([("a", "x"), ("a", "y"), ("b", "y")])
+    result = bipartite.closeness_centrality(native(G), "ab")
+    assert {node for node, value in result.items() if value > 0} == {"a", "b"}
+
+
+@pytest.mark.parametrize(("name", "kwargs"), CENTRALITIES)
+@pytest.mark.parametrize(
+    ("G", "side"),
+    [
+        (nx.Graph(), ""),
+        (nx.Graph(EDGES), ""),
+        (nx.Graph(EDGES), "abcwxyz"),
+        (nx.empty_graph(1), [0]),
+        (nx.star_graph(3), [0]),  # no path can pass through a leaf
+        (nx.path_graph(2), [0]),
+        (nx.Graph(EDGES), ["a", "b", "absent"]),
+    ],
+    ids=["null", "no side", "one side", "one node", "star", "one edge", "an absent node"],
+)
+def test_centralities_where_networkx_may_raise(G, side, name, kwargs):
+    func = getattr(bipartite, name)
+    try:
+        expected = func(G, side, **kwargs)
+    except (KeyError, ZeroDivisionError, nx.NodeNotFound) as exc:
+        with pytest.raises(type(exc)):
+            func(native(G), side, **kwargs)
+    else:
+        assert func(native(G), side, **kwargs) == pytest.approx(expected, rel=1e-12)

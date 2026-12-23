@@ -61,6 +61,16 @@ def test_dag(seed):
     assert not any(data for *_, data in reduction.edges(data=True))
 
 
+def test_an_edge_to_the_next_generation_stays(monkeypatch):
+    """In a grid every edge is one, so no path is followed."""
+    monkeypatch.setattr(transitive, "_PAIRS", 1)
+    monkeypatch.setattr(transitive, "_walk", None)
+    down, right = np.divmod(np.arange(90), 9)
+    ids = down * 10 + right
+    G = ga.DiGraph.from_coo(np.append(ids, ids), np.append(ids + 1, ids + 10))
+    assert ga.transitive_reduction(G).matrix.isequal(G.matrix)
+
+
 def test_errors():
     G = ga.DiGraph.from_networkx(nx.DiGraph([(0, 1), (1, 2), (2, 1)]))
     with pytest.raises(nx.NetworkXUnfeasible):

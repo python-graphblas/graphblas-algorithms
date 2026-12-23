@@ -45,8 +45,8 @@ def _ties(G, mask):
 def constraint(G, *, mask=None):
     """How much each node's ties are concentrated in a few nodes that are tied to each other.
 
-    This is Burt's constraint. The direction of an edge does not matter. An entry is missing for a
-    node with no ties to others.
+    This is Burt's constraint. A weight is the strength of a tie. The direction of an edge does not
+    matter. An entry is missing for a node with no ties to others.
     """
     G = as_graph(G)
     _, shares, rows = _ties(G, mask)
@@ -59,8 +59,8 @@ def effective_size(G, *, mask=None):
     """How many neighbors each node has, less how much they are tied to each other.
 
     This is Burt's effective size: the number of neighbors if no two of them are tied, and 1 if they
-    all are, without weights. The direction of an edge does not matter. An entry is missing for a
-    node with no ties to others.
+    all are, without weights. A weight is the strength of a tie. The direction of an edge does not
+    matter. An entry is missing for a node with no ties to others.
     """
     G = as_graph(G)
     ties, _, rows = _ties(G, mask)

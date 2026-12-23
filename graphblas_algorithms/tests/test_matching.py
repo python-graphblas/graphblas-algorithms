@@ -99,12 +99,12 @@ def test_the_result_of_maximal_matching():
         ([0, 1, 2], [1, 0, 1]),  # 1 is in two pairs
         ([0], [1]),  # 1 has no entry
         ([0, 1, 2], [1, 2, 0]),
-        ([2], [2]),
+        ([2], [2]),  # a self-loop
         ([0, 2], [2, 0]),  # not an edge
     ],
 )
 def test_other_vectors_are_not_matchings(ids, ends):
-    G = ga.Graph.from_networkx(nx.path_graph(4))
+    G = ga.Graph.from_networkx(nx.Graph([(0, 1), (1, 2), (2, 2), (2, 3)]))
     ends = Vector.from_coo(ids, ends, size=4)
     assert not ga.is_matching(G, ends)
     assert not ga.is_maximal_matching(G, ends)

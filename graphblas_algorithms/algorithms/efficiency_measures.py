@@ -33,6 +33,8 @@ def global_efficiency(G, *, weighted=True):
     A pair with no path adds 0; the integer 0 for a graph of fewer than two nodes. In a directed
     graph a path follows the edges, so the two orders of a pair can have different lengths.
 
+    This is for small graphs, as it searches from every node.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
@@ -40,7 +42,8 @@ def global_efficiency(G, *, weighted=True):
     n = len(G)
     if n < 2:
         return 0
-    return harmonic_centrality(G).reduce(monoid.plus).get(0) / (n * (n - 1))
+    total = harmonic_centrality(G, weighted=True).reduce(monoid.plus).get(0)
+    return total / (n * (n - 1))
 
 
 def local_efficiency(G):
