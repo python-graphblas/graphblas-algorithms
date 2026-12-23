@@ -24,19 +24,16 @@ def group_degree_centrality(G, S):
     entry for each member. A key listed twice counts once as a member and twice in the denominator,
     as NetworkX counts it.
     """
-    G = as_graph(G)
     return _group_degree(G, S, inward=False)
 
 
 def group_in_degree_centrality(G, S):
     """As `group_degree_centrality`, with the nodes that have an edge into the group."""
-    G = as_graph(G)
     return _group_degree(G, S, inward=True)
 
 
 def group_out_degree_centrality(G, S):
     """`group_degree_centrality`, which on a directed graph counts the edges out."""
-    G = as_graph(G)
     return group_degree_centrality(G, S)
 
 
@@ -46,6 +43,7 @@ def _keys(G, S):
 
 
 def _group_degree(G, S, *, inward):
+    G = as_graph(G)
     S = _keys(G, S)
     A = G.get_property("A")
     members = G.set_to_vector(S)

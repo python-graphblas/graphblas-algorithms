@@ -160,7 +160,6 @@ def degree_assortativity_coefficient(G, x="out", y="in", *, weighted=False, node
     It is positive if nodes tend to be joined to nodes of a similar degree, and nan if all edges
     start, or all end, at nodes of one degree. The arguments are as in `degree_mixing`.
     """
-    G = as_graph(G)
     degrees, counts = degree_mixing(G, x, y, weighted=weighted, nodes=nodes)
     # Sums of weights that should be equal may differ by rounding
     return _correlation(degrees, counts, rounding=1e-12 if weighted else 0)
@@ -190,7 +189,6 @@ def attribute_assortativity_coefficient(G, groups, nodes=None):
     It is 1 if every edge does, 0 if as many do as by chance, and nan if there is one group. The
     arguments are as in `attribute_mixing`.
     """
-    G = as_graph(G)
     _, counts = attribute_mixing(G, groups, nodes)
     share = counts.apply(binary.truediv, right=max(counts.reduce_scalar().get(0), 1)).new()
     same = share.diag().reduce().get(0.0)
@@ -205,5 +203,4 @@ def numeric_assortativity_coefficient(G, values, nodes=None):
     or all end, at nodes with one value. With `nodes`, count only the edges that start at one of
     them. An edge of a node with no value is not counted.
     """
-    G = as_graph(G)
     return _correlation(*attribute_mixing(G, values, nodes))

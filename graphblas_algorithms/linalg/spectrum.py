@@ -28,7 +28,6 @@ def adjacency_spectrum(G, *, weighted=True):
     The matrix is made dense and the solver takes cubic time, so this suits graphs of a few
     thousand nodes at most.
     """
-    G = as_graph(G)
     return _eigenvalues(sp.linalg.eigvals, adjacency_matrix(G, weighted=weighted))
 
 
@@ -39,7 +38,6 @@ def laplacian_spectrum(G, *, weighted=True):
     directed graph these are not the eigenvalues of its Laplacian. The cost is that of
     `adjacency_spectrum`.
     """
-    G = as_graph(G)
     return _eigenvalues(sp.linalg.eigvalsh, laplacian_matrix(G, weighted=weighted))
 
 
@@ -49,7 +47,6 @@ def normalized_laplacian_spectrum(G, *, weighted=True):
     Only the lower triangle is read, as in `laplacian_spectrum`. The cost is that of
     `adjacency_spectrum`.
     """
-    G = as_graph(G)
     return _eigenvalues(sp.linalg.eigvalsh, normalized_laplacian_matrix(G, weighted=weighted))
 
 
@@ -69,5 +66,4 @@ def bethe_hessian_spectrum(G, *, r=None, weighted=True):
 
     The cost is that of `adjacency_spectrum`.
     """
-    G = as_graph(G)
     return _eigenvalues(sp.linalg.eigvalsh, bethe_hessian_matrix(G, r=r, weighted=weighted))

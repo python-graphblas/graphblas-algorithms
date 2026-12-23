@@ -37,7 +37,7 @@ def compute_property(G, name):
         return _PROPERTIES[name](G)
     if name.endswith("_diagonal"):
         opname = name.removesuffix("_diagonal")
-        _check_order(G)
+        check_real(G._A, "The edge weights")
         return G.get_property("diag").reduce(_operator(opname)).new(name=name)
     base, sign = name[:-1], name[-1]
     if sign not in "+-":
@@ -52,8 +52,8 @@ def compute_property(G, name):
 def _reduction(G, base, sign):
     """`base` is an operator and what to reduce with it, as in "plus_rowwise"."""
     opname, _, over = base.rpartition("_")
-    if opname in {"min", "max"}:
-        _check_order(G)
+    if opname in {"min", "max"}:  # what a shortest path asks for first
+        check_real(G._A, "The edge weights")
     A = G.get_property("A" if sign == "+" else "offdiag")
     if over == "rowwise":
         expr = A.reduce_rowwise(_operator(opname))
@@ -68,10 +68,10 @@ def _reduction(G, base, sign):
     return expr.new(name=f"{base}{sign}")
 
 
-def _check_order(G):
-    """What needs the least or the greatest weight, such as a shortest path, starts here."""
-    if G._A.dtype.name.startswith("FC"):
-        raise TypeError("The edge weights must be real numbers, not complex")
+def check_real(x, name):
+    """GraphBLAS makes complex values real by dropping the imaginary parts, without a word."""
+    if x.dtype.np_type.kind == "c":
+        raise TypeError(f"{name} must be real numbers, not complex")
 
 
 def _iso_value(G):

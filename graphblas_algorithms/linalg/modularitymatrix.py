@@ -1,6 +1,6 @@
 from graphblas import Matrix, binary, monoid
 
-from ..algorithms._helpers import as_graph, as_undirected_graph, float_type
+from ..algorithms._helpers import as_undirected_graph, float_type
 from .graphmatrix import adjacency_matrix
 from .laplacianmatrix import row_sums
 
@@ -50,7 +50,6 @@ def directed_modularity_matrix(G, nodes=None, *, weighted=True):
     ones, and a missing entry is 0. Without edges, or if `k_out` adds up to 0, it is as for
     `modularity_matrix`.
     """
-    G = as_graph(G)
     A = adjacency_matrix(G, nodes, weighted=weighted)
     k_out = row_sums(A)
     k_in = A.reduce_columnwise(monoid.plus[k_out.dtype]).new(name="k_in")

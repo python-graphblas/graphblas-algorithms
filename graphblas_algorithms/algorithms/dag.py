@@ -183,7 +183,6 @@ def is_aperiodic(G):
     Raises PointlessConcept if there are no nodes, and GraphBlasAlgorithmException if the graph is
     not strongly connected.
     """
-    G = as_graph(G)
     G = as_directed_graph(G)
     if len(G) == 0:
         raise PointlessConcept("Graph has no nodes.")

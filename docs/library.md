@@ -230,8 +230,8 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.maximal_independent_set`, `ga.greedy_color`](reference/structure.md#independent-sets-and-colorings) | Nodes with no edge between them                                  |
 
 They take a plain `Matrix` too, and read it as a directed graph; one that needs an undirected graph asks
-for `ga.Graph(A)`. To estimate
-`ga.betweenness_centrality` on a large graph, give it a sample of the nodes as `sources`.
+for `ga.Graph(A)`. To estimate `ga.betweenness_centrality` on a large graph, give it a sample of the nodes
+as `sources`.
 
 They fit together. Find communities, see how good they are, and how they connect:
 

@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, replace, select, unary
 from graphblas.semiring import any_pair, plus_first, plus_pair, plus_second, plus_times
 
-from ._helpers import as_graph, as_ids, as_undirected_graph, axb_options
+from ._helpers import as_graph, as_undirected_graph, axb_options
 
 __all__ = [
     "average_clustering",
@@ -207,7 +207,6 @@ def average_clustering(G, *, count_zeros=True, weighted=False, mask=None):
     `count_zeros=False` leaves out the nodes where it is 0. `weighted` and `mask` are as for
     `clustering`. Raises ZeroDivisionError if no node is left to take the mean of.
     """
-    G = as_graph(G)
     c = clustering(G, weighted=weighted, mask=mask)
     val = c.reduce().get(0)
     if not count_zeros:
@@ -286,7 +285,7 @@ def square_clustering(G, node_ids=None):
     A, degrees = G.get_properties("offdiag degrees-")  # a square has four distinct nodes
     # P2 from https://arxiv.org/pdf/2007.11111.pdf; we'll also use it as scratch
     if node_ids is not None:
-        v = Vector.from_coo(as_ids(node_ids), True, size=degrees.size)
+        v = Vector.from_coo(node_ids, True, size=degrees.size)
         Asubset = binary.second(v & A).new(name="A_subset")
         AT = _offdiag_transpose(G)
     else:

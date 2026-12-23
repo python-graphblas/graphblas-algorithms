@@ -17,7 +17,6 @@ __all__ = [
 
 def has_path(G, source, target):
     """Whether `target` can be reached from `source`, both labels. A node reaches itself."""
-    G = as_graph(G)
     try:
         bidirectional_shortest_path(G, source, target)
     except NoPath:
@@ -54,7 +53,6 @@ def all_shortest_paths(G, source, target, *, weighted=False):
     No path has a node twice, which matters only where edges of weight 0 make a cycle. Raises
     NoPath if there is no path.
     """
-    G = as_graph(G)
     preds, _ = (predecessor_and_length if weighted else predecessor)(G, source)
     if target not in preds:
         raise NoPath(f"Target {target} cannot be reached from given sources")
@@ -66,7 +64,6 @@ def single_source_all_shortest_paths(G, source, *, weighted=False):
 
     `paths` is the list of what `all_shortest_paths` yields.
     """
-    G = as_graph(G)
     preds, _ = (predecessor_and_length if weighted else predecessor)(G, source)
     for node in preds:
         yield node, list(paths_back(preds, source, node))

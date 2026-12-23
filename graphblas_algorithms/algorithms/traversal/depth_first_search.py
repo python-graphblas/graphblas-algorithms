@@ -133,14 +133,12 @@ def dfs_tree(G, source=None, *, depth_limit=None, sort_neighbors=None):
 
 def dfs_predecessors(G, source=None, *, depth_limit=None, sort_neighbors=None):
     """A dict from each node that `dfs_edges` reaches to the node it is reached from."""
-    G = as_graph(G)
     edges = dfs_edges(G, source, depth_limit=depth_limit, sort_neighbors=sort_neighbors)
     return {child: node for node, child in edges}
 
 
 def dfs_successors(G, source=None, *, depth_limit=None, sort_neighbors=None):
     """A dict from each node that `dfs_edges` goes on from to a list of the nodes it reaches."""
-    G = as_graph(G)
     rv = defaultdict(list)
     for node, child in dfs_edges(G, source, depth_limit=depth_limit, sort_neighbors=sort_neighbors):
         rv[node].append(child)

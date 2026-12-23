@@ -692,8 +692,7 @@ def list_to_ids(self, nodes):
         ids = self._key_to_id.ids_of(nodes)
         if ids is not None and len(ids) == len(nodes):
             return ids
-    # By way of a list, which is faster than `np.fromiter`
-    return np.array(list(map(self._key_to_id.__getitem__, nodes)), np.uint64)
+    return np.fromiter(map(self._key_to_id.__getitem__, nodes), np.uint64)
 
 
 def keys_by_id(self):

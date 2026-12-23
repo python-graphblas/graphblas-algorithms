@@ -3,7 +3,7 @@ from graphblas.semiring import any_pair
 
 from graphblas_algorithms.classes import Graph
 
-from ._helpers import as_directed_graph, as_graph
+from ._helpers import as_directed_graph
 
 __all__ = ["moral_graph"]
 
@@ -14,7 +14,6 @@ def moral_graph(G):
     An edge keeps its weight, and one added between two parents has a weight of 1. Where edges
     go both ways between two nodes, the weight is that of the edge from the later one.
     """
-    G = as_graph(G)
     G = as_directed_graph(G)
     A = G._A
     AT = G.get_property("AT")

@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 from graphblas import Matrix, Vector
 
-from graphblas_algorithms import DiGraph, Graph, algorithms, linalg
+from graphblas_algorithms import DiGraph, Graph, algorithms, generators, linalg
 from graphblas_algorithms.algorithms.exceptions import GraphBlasAlgorithmException
 
 N = 6
@@ -28,7 +28,6 @@ ARGUMENTS = {
     "cover": EDGES,
     "distance": 1,
     "groups": NUMBERS,
-    "idx": 0,
     "k": 2,
     "labels": NUMBERS,
     "length": 3,
@@ -50,7 +49,7 @@ ARGUMENTS = {
     "values": NUMBERS,
     "within": EDGES,
 }
-PAIR = {"u": [0], "v": [3]}
+PAIR = {"u": np.array([0]), "v": np.array([3])}
 PARTITION = {"S": COMMUNITIES}
 SPECIAL = {
     "adamic_adar_index": PAIR,
@@ -81,7 +80,7 @@ MESSAGES = [
 
 FUNCTIONS = {
     name: func
-    for module in [linalg, algorithms.bipartite, algorithms]
+    for module in [linalg, generators, algorithms.bipartite, algorithms]
     for name, func in sorted(vars(module).items())
     if inspect.isfunction(func) and not name.startswith("_")
 }

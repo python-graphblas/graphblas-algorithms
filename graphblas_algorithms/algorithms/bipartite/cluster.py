@@ -3,7 +3,7 @@ from graphblas import Vector, binary, monoid, select
 from graphblas.dtypes import FP64, INT64
 from graphblas.semiring import plus_first, plus_pair, plus_second
 
-from .._helpers import as_graph, as_ids, axb_options
+from .._helpers import as_graph, axb_options
 from ..cluster import _offdiag_transpose, total_triangles
 from ..exceptions import NotBipartite
 from .basic import is_bipartite
@@ -128,7 +128,7 @@ def latapy_clustering(G, node_ids=None, *, mode="dot"):
         raise NotBipartite("Graph is not bipartite")
     if mode not in {"dot", "min", "max"}:
         raise ValueError(f'`mode` must be "dot", "min" or "max", not {mode!r}')
-    node_ids = np.unique(as_ids(range(len(G)) if node_ids is None else node_ids)).astype(np.int64)
+    node_ids = np.arange(len(G)) if node_ids is None else np.unique(node_ids).astype(np.int64)
     degrees = G.get_property("degrees-").to_dense(0)
     result = [np.empty(0)]
     for ids, rows, cols, common in _shared_neighbors(G, node_ids, near=True):

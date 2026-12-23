@@ -6,6 +6,7 @@ from graphblas.core.utils import output_type
 from scipy.sparse import csr_array
 
 from graphblas_algorithms import DiGraph, Graph
+from graphblas_algorithms.classes._properties import check_real  # noqa: F401
 from graphblas_algorithms.classes._utils import drop_unrequested_values
 
 _ADVICE = (
@@ -49,12 +50,6 @@ def as_directed_graph(G):
     if not G.is_directed():
         raise TypeError("Expected a directed graph: a DiGraph or a graphblas Matrix")
     return G
-
-
-def check_real(x, name):
-    """GraphBLAS makes complex values real by dropping the imaginary parts, without a word."""
-    if x.dtype.np_type.kind == "c":
-        raise TypeError(f"{name} must be real numbers, not complex")
 
 
 def normalize(x, how):
@@ -179,16 +174,6 @@ def float_type(x):
     keep their imaginary parts in FC64.
     """
     return dtypes.FC64 if x.dtype.np_type.kind == "c" else dtypes.FP64
-
-
-def as_ids(ids):
-    """`ids`, the row number of a node or of several, as an array. Raises TypeError for labels."""
-    rv = np.asarray(ids)
-    if rv.size == 0:
-        return rv.astype(np.uint64)
-    if rv.dtype.kind not in "iu":
-        raise TypeError(f"Expected row numbers, as from G.list_to_ids(nodes); got {rv.item(0)!r}")
-    return rv
 
 
 def axb_options(mask, method="gustavson"):

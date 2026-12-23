@@ -45,7 +45,6 @@ def label_propagation(G, *, weighted=False, ties="random", max_iter=None, seed=N
         An integer for every node: the smallest row number in its community. A node without
         neighbors is one of its own.
     """
-    G = as_graph(G)
     if ties not in {"random", "stay", "largest"}:
         raise ValueError(f'ties must be "random", "stay" or "largest"; got {ties!r}')
     votes = _votes(G, weighted)
