@@ -14,7 +14,7 @@ Run these from the repository root, on a branch, in a virtual environment. Pytho
 ```bash
 python -m pip install -e ".[test]" pre-commit
 
-python -m pytest -n 4                                            # our tests, under a minute
+python -m pytest -n 4                                            # our tests, a minute or two
 python -m pytest graphblas_algorithms/nxapi/tests/test_core.py   # one file
 ./run_nx_tests.sh -k test_core                                   # some of NetworkX's own tests
 ./run_nx_tests.sh -n 4                                           # all of them, several minutes

@@ -125,7 +125,6 @@ CALLS = {
     "average_shortest_path_length": ("tournament", ()),
     "bellman_ford_path": ("undirected", (0, 2)),
     "bellman_ford_path_length": ("undirected", (0, 2)),
-    # Unweighted: the backend declines a weighted graph here (see its `can_run` hook).
     "bellman_ford_predecessor_and_distance": ("undirected", (0,)),
     "bethe_hessian_matrix": ("plain", ()),
     "betweenness_centrality": ("undirected", ()),
@@ -147,8 +146,6 @@ CALLS = {
     "boundary_expansion": ("undirected", ([0, 1],)),
     "bridge_components": ("undirected", ()),
     "bridges": ("undirected", ()),
-    # The tournament is the kind without an isolated node: eccentricity, and the names read
-    # off it, raise on a graph in pieces.
     "butterflies": ("cycle", ()),
     "center": ("tournament", ()),
     "closeness_centrality": ("undirected", ()),
@@ -158,8 +155,7 @@ CALLS = {
     "collaboration_weighted_projected_graph": ("plain", ([0, 2],)),
     "color": ("cycle", ()),
     "common_neighbor_centrality": ("undirected", ([(0, 1), (0, 4)],)),
-    # Unweighted: the complement's new edges would have no weight to carry.
-    "complement": ("plain", ()),
+    "complement": ("undirected", ()),
     "compose": ("undirected", (SECOND,)),
     "cartesian_product": ("plain", (SECOND,)),
     "compose_all": ("undirected", (BOTH,)),
@@ -227,8 +223,7 @@ CALLS = {
     "floyd_warshall": ("undirected", ()),
     "floyd_warshall_numpy": ("undirected", ()),
     "floyd_warshall_predecessor_and_distance": ("undirected", ()),
-    # Unweighted: the backend declines a full_join with edge data (NetworkX builds it).
-    "full_join": ("plain", (SECOND_DISJOINT,)),
+    "full_join": ("undirected", (SECOND_DISJOINT,)),
     "generalized_degree": ("undirected", ()),
     "generic_bfs_edges": ("undirected", (0,)),
     "generic_weighted_projected_graph": ("plain", ([0, 2],)),
