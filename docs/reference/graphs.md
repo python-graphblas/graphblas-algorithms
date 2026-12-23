@@ -37,7 +37,7 @@ node.
 
 - `nodes` lists every node, in the order of the rows. Without it, the nodes are those that have an edge,
   in the order they first appear.
-- `values` and `dup_op` are as for `from_coo`.
+- `values` and `dup_op` are as for `from_coo`. In all these ways, `weight="miles"` gives the values a name.
 
 ```pycon
 >>> U = ga.Graph.from_edges(["ann", "bob"], ["bob", "cat"], nodes=["ann", "bob", "cat", "dan"])

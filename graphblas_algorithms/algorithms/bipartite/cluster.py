@@ -4,7 +4,7 @@ from graphblas.dtypes import FP64, INT64
 from graphblas.semiring import plus_first, plus_pair, plus_second
 
 from .._helpers import as_graph, as_undirected_graph, axb_options
-from ..cluster import _offdiag_transpose, total_triangles
+from ..cluster import offdiag_transpose, total_triangles
 from ..exceptions import NotBipartite
 from .basic import is_bipartite
 
@@ -88,7 +88,7 @@ def robins_alexander_clustering(G):
     return 4 * n_cycles / n_paths
 
 
-def _shared_neighbors(G, node_ids, *, near=False):
+def shared_neighbors(G, node_ids, *, near=False):
     """Count the neighbors that each of the nodes shares with every node, itself included.
 
     Yields `(ids, rows, cols, counts)` for blocks of the nodes, where `ids[rows]` and `cols` are
@@ -96,7 +96,7 @@ def _shared_neighbors(G, node_ids, *, near=False):
     steps apart, which is the same unless the graph is directed; a count can then be 0. The
     neighbors in a directed graph are the successors.
     """
-    A, AT = G.get_property("offdiag"), _offdiag_transpose(G)
+    A, AT = G.get_property("offdiag"), offdiag_transpose(G)
     near = near and G.is_directed()
     degrees = G.get_property("total_degrees-" if near else "column_degrees-")
     n_paths = plus_second[INT64](A @ degrees).new().to_dense(0)
@@ -132,7 +132,7 @@ def latapy_clustering(G, nodes=None, *, mode="dot"):
     node_ids = node_ids.astype(np.int64)
     degrees = G.get_property("degrees-").to_dense(0)
     result = [np.empty(0)]
-    for ids, rows, cols, common in _shared_neighbors(G, node_ids, near=True):
+    for ids, rows, cols, common in shared_neighbors(G, node_ids, near=True):
         other = ids[rows] != cols
         rows, cols, common = rows[other], cols[other], common[other]
         d1, d2 = degrees[ids[rows]], degrees[cols]
