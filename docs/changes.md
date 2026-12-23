@@ -12,6 +12,7 @@ is a short tour, and [the guides](index.md#next) show how to start.
 - closeness, harmonic, betweenness, load and group centrality;
 - connected, strongly connected and biconnected components, and bridges;
 - breadth-first and depth-first search, topological sorting, cycles and longest paths;
+- maximum flows and minimum cuts;
 - modularity, communities by label propagation, node classification, k-cores, spanning trees, matchings,
   colorings and bipartite graphs;
 - link prediction, assortativity, and products and unions of graphs.

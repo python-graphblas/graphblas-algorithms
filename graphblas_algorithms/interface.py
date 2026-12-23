@@ -50,8 +50,9 @@ def _bound_args(name, args, kwargs):
     signature = _declared(name).signature
     if signature is None:
         return None
-    # A keyword NetworkX does not declare is this backend's own, such as `chunksize`.
-    kwargs = {key: val for key, val in kwargs.items() if key in signature.parameters}
+    if not any(param.kind is param.VAR_KEYWORD for param in signature.parameters.values()):
+        # A keyword NetworkX does not declare is this backend's own, such as `chunksize`.
+        kwargs = {key: val for key, val in kwargs.items() if key in signature.parameters}
     try:
         bound = signature.bind_partial(*args, **kwargs)
     except TypeError:
@@ -125,7 +126,12 @@ class Dispatcher:
                 )
             [[weight, default]] = edge_attrs.items()
             if default is not None and default != 1:
-                raise NotImplementedError(f"edge default != 1 is not implemented; got {default}")
+                for u, v, value in graph.edges(data=weight):
+                    if value is None:
+                        raise NotImplementedError(
+                            f"The edge from {u!r} to {v!r} has no {weight!r}, which counts as "
+                            f"{default}. Only a default of 1 is implemented"
+                        )
 
         # Ask the graph, not its class: `PlanarEmbedding` subclasses `DiGraph` but is undirected.
         cls = DiGraph if graph.is_directed() else Graph

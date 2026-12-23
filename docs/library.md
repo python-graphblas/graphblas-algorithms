@@ -280,6 +280,34 @@ what the graph remembers of the old one:
 ['home', 'shop', 'lake']
 ```
 
+## Flows and cuts
+
+How much water gets from the spring to the town? Here are some pipes, with the liters per second each can
+carry. Water runs one way in a `ga.DiGraph`, and either way in a `ga.Graph`.
+
+```pycon
+>>> start = ["spring", "spring", "mill", "mill", "farm"]
+>>> end = ["mill", "farm", "farm", "town", "town"]
+>>> pipes = ga.DiGraph.from_edges(start, end, [9, 4, 3, 5, 7])
+>>> value, flow = ga.maximum_flow(pipes, "spring", "town")
+>>> value
+12
+>>> pipes.matrix_to_nodenodemap(flow)["mill"]
+{'farm': 3, 'town': 5}
+```
+
+What holds it back? The pipes from the nodes on the side of the spring to the others. For more water, at least
+one of them must be wider, and closing them all cuts the town off.
+
+```pycon
+>>> value, side = ga.minimum_cut(pipes, "spring", "town")
+>>> [(u, v) for u, v in zip(start, end) if u in side and v not in side]
+[('mill', 'town'), ('farm', 'town')]
+```
+
+A capacity must be an integer, or `np.inf` for no limit. For liters like 2.5, multiply all of them first, as in
+`ga.DiGraph(gb.unary.round(1000 * G.matrix), id_to_key=G.id_to_key)`, and divide the answer by as much.
+
 ## Only in the library
 
 NetworkX has no function like these, or one that takes or returns something else.
