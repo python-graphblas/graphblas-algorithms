@@ -19,6 +19,8 @@ def modularity_matrix(G, nodes=None, *, weighted=True):
     ones, in an undirected graph for every two nodes that have edges: up to `n**2` in all. A missing
     entry is 0. It is empty if there are no edges. If there are, but `k_out` adds up to 0, all is
     infinite or NaN.
+
+    This is for small graphs, or for few `nodes`.
     """
     G = as_graph(G)
     A = adjacency_matrix(G, nodes, weighted=weighted)

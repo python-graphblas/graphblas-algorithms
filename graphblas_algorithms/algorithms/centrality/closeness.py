@@ -16,6 +16,9 @@ def closeness_centrality(G, nodes=None, *, weighted=True, wf_improved=True):
     `(r - 1) / (n - 1)`, the Wasserman and Faust correction for a graph in several pieces. A node
     whose lengths do not sum to a positive number has no entry.
 
+    This is for small graphs, or for few `nodes`, as it searches from each.
+    `approximate_harmonic_centrality` scores every node of a large graph.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
 

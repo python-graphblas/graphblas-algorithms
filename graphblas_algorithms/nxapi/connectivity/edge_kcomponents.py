@@ -17,7 +17,7 @@ def bridge_components(G):
 
 
 def _small_k(bound):
-    """Above that, NetworkX computes maximum flows, which this package does not have."""
+    """Above that, NetworkX computes a maximum flow for each node, which is not done here."""
     if bound["k"] > (1 if bound["G"].is_directed() else 2):
         return "`k` can be at most 2, or 1 in a directed graph"
     return None
