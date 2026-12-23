@@ -375,6 +375,37 @@ each country:
 [('us', 'cn', 100), ('cn', 'us', 400), ('de', 'cn', 50)]
 ```
 
+## Flows and cuts
+
+How much water gets from the spring to the town? Here are some pipes, with the liters per second each can
+carry. Water runs one way in a `ga.DiGraph`, and either way in a `ga.Graph`.
+
+```pycon
+>>> start = ["spring", "spring", "mill", "mill", "farm"]
+>>> end = ["mill", "farm", "farm", "town", "town"]
+>>> pipes = ga.DiGraph.from_edges(start, end, [9, 4, 3, 5, 7])
+>>> value, flow = ga.maximum_flow(pipes, "spring", "town")
+>>> value
+12
+>>> pipes.matrix_to_nodenodemap(flow)["mill"]
+{'farm': 3, 'town': 5}
+```
+
+What holds it back? The pipes from the nodes on the side of the spring to the others. For more water, at least
+one of them must be wider, and closing them all cuts the town off.
+
+```pycon
+>>> value, side = ga.minimum_cut(pipes, "spring", "town")
+>>> cut = ga.edge_boundary(pipes, pipes.list_to_vector(side))
+>>> pipes.matrix_to_nodenodemap(cut)
+{'mill': {'town': 1}, 'farm': {'town': 1}}
+```
+
+Those are the pipes from the mill to the town and from the farm to the town. The 1 only marks a pipe.
+
+A capacity must be an integer, or `np.inf` for no limit. For liters like 2.5, multiply all of them first, as in
+`pipes.with_matrix(gb.unary.round(1000 * pipes.matrix))`, and divide the answer by as much.
+
 ## Only in the library
 
 NetworkX has no function like these, or one that takes or returns something else.
@@ -387,6 +418,7 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.approximate_harmonic_centrality`](reference/centrality.md#centrality)                               | How close each node is to the others, estimated from a sample    |
 | [`ga.component_labels`](reference/components.md#components)                                              | The component of each node                                       |
 | [`ga.label_propagation`](reference/clustering.md#communities)                                            | Communities, quickly                                             |
+| [`ga.maximal_matching(G, weighted=True)`](reference/structure.md#matchings)                              | Pairs of nodes along the heaviest edges                          |
 | [`ga.classify_nodes`](reference/clustering.md#labels-for-nodes)                                          | A label for each node, from the labels of a few                  |
 | [`ga.fast_random_projection`](reference/links.md#vectors-for-nodes)                                      | A vector for each node, to compare, search or learn from         |
 | [`ga.bfs`](reference/components.md#searches)                                                             | The level and the parent of each node in a breadth-first search  |

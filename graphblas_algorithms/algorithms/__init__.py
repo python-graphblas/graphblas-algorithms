@@ -19,6 +19,7 @@ from .dominating import *
 from .efficiency_measures import *
 from .embedding import *
 from .euler import *
+from .flow import *
 from .hierarchy import *
 from .independent_set import *
 from .isolate import *
