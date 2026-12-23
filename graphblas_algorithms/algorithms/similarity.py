@@ -8,6 +8,7 @@ from graphblas.core.matrix import TransposedMatrix
 from graphblas.core.utils import output_type
 from graphblas.semiring import any_pair, plus_pair, plus_second, plus_times
 
+from ..classes import DiGraph
 from ..classes._labels import IdLabels, ids_of
 from ._chunks import split_by_cost
 from ._helpers import as_graph, check_real, new_sparse
@@ -225,7 +226,7 @@ def project_ids(G, ids, method, others=(), *, top_k=None):
         P,
         ids_and_others.tolist(),
         weight=None if method is None else "weight",
-        cls=None if top_k is None else G.to_directed_class(),
+        cls=None if top_k is None else DiGraph,
     )
 
 

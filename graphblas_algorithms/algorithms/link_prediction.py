@@ -6,7 +6,14 @@ from graphblas import Matrix, Vector, binary
 from graphblas.semiring import any_first, any_second, plus_first, plus_pair
 
 from ._bfs import walk
-from ._helpers import as_graph, as_undirected_graph, axb_options, check_argument, rows_of_pairs
+from ._helpers import (
+    as_graph,
+    as_undirected_graph,
+    axb_options,
+    check_argument,
+    rows_of_pairs,
+    undirected_degrees,
+)
 from .shortest_paths._distance_batches import distance_batches
 
 __all__ = [
@@ -26,9 +33,10 @@ __all__ = [
 
 
 def _of_pairs(score):
-    """`score` for labels. `score` itself, which takes row numbers, is the attribute `by_row`.
+    """`score` for labels, and for a Matrix too. `score` itself is the attribute `by_row`.
 
-    Those are two arrays of one length, or `u` is a single number to score with every one in `v`.
+    That takes a Graph and row numbers: two arrays of one length, or a single number as `u`, to
+    score with every one in `v`.
     """
 
     @wraps(score)
@@ -47,14 +55,7 @@ def _row_sizes(G):
 
 def _degrees(G):
     """Each node's degree, a self-loop counted twice."""
-
-    def compute():
-        rv = _row_sizes(G).copy()
-        if G.get_property("has_self_edges"):
-            rv[G.get_property("diag").to_coo(values=False)[0]] += 1
-        return rv
-
-    return G._cacheit("nx_degrees", compute)
+    return G._cacheit("nx_degrees", lambda: undirected_degrees(G).to_dense(fill_value=0))
 
 
 def _inverse(G, name, func):
@@ -67,6 +68,24 @@ def _inverse(G, name, func):
             return Vector.from_coo(ids, 1 / func(degrees[ids]), float, size=len(G))
 
     return G._cacheit(name, compute)
+
+
+def _at_pairs(X, u, v, missing):
+    """The entry of `X` in each row `u[k]` and column `v[k]`, or `missing` where it has none.
+
+    `X` is a Matrix, or a product of two, of which nothing else is computed.
+    """
+    size = np.uint64(X.ncols)
+    pairs = u.astype(np.uint64) * size + v.astype(np.uint64)
+    distinct, inverse = np.unique(pairs, return_inverse=True)
+    rows, cols = np.divmod(distinct, size)
+    P = Matrix.from_coo(rows, cols, True, nrows=X.nrows, ncols=X.ncols, name="pairs")
+    C = Matrix(X.dtype, X.nrows, X.ncols)
+    C(P.S, **axb_options(P.S)) << X
+    rows, cols, values = C.to_coo()
+    rv = np.full(len(distinct), missing)
+    rv[np.searchsorted(distinct, rows * size + cols)] = values
+    return rv[inverse]
 
 
 def _pair_sums(G, u, v, weights=None, *, A=None):
@@ -92,23 +111,10 @@ def _pair_sums(G, u, v, weights=None, *, A=None):
         return dense[v]
     if len(u) == 0:
         return np.zeros(0, np.int64 if weights is None else np.float64)
-    # One product masked by the distinct pairs, so no other entry of A @ A.T is formed.
-    size = np.uint64(n)
-    keys = u.astype(np.uint64) * size + v.astype(np.uint64)
-    distinct, inverse = np.unique(keys, return_inverse=True)
-    rows, cols = np.divmod(distinct, size)
-    P = Matrix.from_coo(rows, cols, True, nrows=n, ncols=n, name="pairs")
     if weights is None:
-        C = Matrix(np.int64, n, n)
-        C(P.S, **axb_options(P.S)) << plus_pair(A @ A.T)
-    else:
-        L = any_second(A @ weights.diag()).new()  # each neighbor's weight in its column
-        C = Matrix(np.float64, n, n)
-        C(P.S, **axb_options(P.S)) << plus_first(L @ A.T)
-    rows, cols, values = C.to_coo()
-    rv = np.zeros(len(distinct), values.dtype)
-    rv[np.searchsorted(distinct, rows * size + cols)] = values
-    return rv[inverse]
+        return _at_pairs(plus_pair[int](A @ A.T), u, v, 0)
+    L = any_second(A @ weights.diag()).new()  # each neighbor's weight in its column
+    return _at_pairs(plus_first[float](L @ A.T), u, v, 0.0)
 
 
 def _pair_distances(G, u, v):
@@ -120,28 +126,16 @@ def _pair_distances(G, u, v):
         row[ids] = levels
         return row[v]
     rv = np.full(len(u), inf)
-    if len(u) == 0:
-        return rv
     # A breadth-first search from each distinct node at the end with fewer of them.
     if len(np.unique(v)) < len(np.unique(u)):
         u, v = v, u
     sources, source_index = np.unique(u, return_inverse=True)
-    size = np.uint64(n)
     start = 0
     for _ids, D in distance_batches(G, sources):
         stop = start + D.nrows
         selected = np.flatnonzero((source_index >= start) & (source_index < stop))
-        rows = (source_index[selected] - start).astype(np.uint64)
-        keys = rows * size + v[selected].astype(np.uint64)
-        distinct, inverse = np.unique(keys, return_inverse=True)
-        rows, cols = np.divmod(distinct, size)
-        P = Matrix.from_coo(rows, cols, True, nrows=D.nrows, ncols=n, name="pairs")
-        E = Matrix(D.dtype, D.nrows, n)
-        E(P.S) << D
-        rows, cols, lengths = E.to_coo()
-        found = np.full(len(distinct), inf)
-        found[np.searchsorted(distinct, rows * size + cols)] = lengths
-        rv[selected] = found[inverse]
+        rows = source_index[selected] - start
+        rv[selected] = _at_pairs(D, rows, v[selected], inf)
         start = stop
     return rv
 
@@ -176,7 +170,6 @@ def jaccard_coefficient(G, u, v):
     >>> dict(zip(others, ga.jaccard_coefficient(friends, "ann", others).tolist()))
     {'bob': 1.0, 'eve': 0.5}
     """
-    G = as_graph(G)
     shared = _pair_sums(G, u, v)
     if G.get_property("has_self_edges"):
         # A self-loop makes a node its own neighbor, which the union counts.
@@ -264,7 +257,6 @@ def cn_soundarajan_hopcroft(G, u, v, within):
     In a directed graph the neighbors are the successors. `u` and `v` are as for
     `jaccard_coefficient`, and `within` is `edges_within` of the communities.
     """
-    G = as_graph(G)
     _check_within(G, within)
     return _pair_sums(G, u, v) + _pair_sums(G, u, v, A=within)
 
@@ -287,7 +279,6 @@ def within_inter_cluster(G, u, v, within, delta=0.001):
     In a directed graph the neighbors are the successors. `u` and `v` are as for
     `jaccard_coefficient`, and `within` is `edges_within` of the communities.
     """
-    G = as_graph(G)
     _check_within(G, within)
     inside = _pair_sums(G, u, v, A=within)
     return inside / (_pair_sums(G, u, v) - inside + delta)
