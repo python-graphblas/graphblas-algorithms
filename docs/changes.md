@@ -12,8 +12,8 @@ is a short tour, and [the guides](index.md#next) show how to start.
 - closeness, harmonic, betweenness, load and group centrality;
 - connected, strongly connected and biconnected components, and bridges;
 - breadth-first and depth-first search, topological sorting, cycles and longest paths;
-- modularity, communities by label propagation, k-cores, spanning trees, matchings, colorings and bipartite
-  graphs;
+- modularity, communities by label propagation, node classification, k-cores, spanning trees, matchings,
+  colorings and bipartite graphs;
 - link prediction, assortativity, and products and unions of graphs.
 
 [Algorithms](algorithms.md) lists them all, with what each does not support.

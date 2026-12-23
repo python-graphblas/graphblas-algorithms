@@ -8,7 +8,13 @@ from ..exceptions import NoPath
 from ._distance_batches import lengths_between, reverse
 from ._hop_counts import equal_weight
 from .unweighted import bidirectional_shortest_path
-from .weighted import _bellman_ford_path_length, bellman_ford_path_lengths, length_and_path
+from .weighted import (
+    _bellman_ford_path_length,
+    _search_by_node,
+    bellman_ford_path_lengths,
+    length_and_path,
+    without_nan,
+)
 
 __all__ = [
     "distance_from",
@@ -36,9 +42,9 @@ def distance_from(G, sources, *, weighted=True, cutoff=None):
     Returns
     -------
     Vector
-        The distances, 0 for a source, with no entry for a node that is not reached. They are
-        integers if `weighted` is False, the weights are integers or no edge joins two nodes, and
-        FP64 otherwise.
+        The distances by row number, 0 for a source, with no entry for a node that is not reached.
+        `G.vector_to_nodemap` gives them by label. They are integers if `weighted` is False, the
+        weights are integers or no edge joins two nodes, and FP64 otherwise.
 
     Raises
     ------
@@ -132,21 +138,32 @@ def shortest_path_length(G, source, target, *, weighted=True):
     if not weighted:
         return len(bidirectional_shortest_path(G, source, target)) - 1
     check_real(G._A, "The edge weights")
+    G = without_nan(G)
+    if equal_weight(G) is None:
+        found = _search_by_node(G, [G._key_to_id[source]], target)
+        if found is not None:
+            return found[0]
     lengths = _bellman_ford_path_length(G, [source], target, name="lengths")
     length = lengths.get(G._key_to_id[target])
     if length is None:
-        raise NoPath(f"node {target} not reachable from {source}")
+        raise NoPath(f"Target {target} cannot be reached from given sources")
     return length
 
 
-def shortest_path(G, source, target, *, weighted=True):
+def shortest_path(G, source, target, *, weighted=True, heuristic=None):
     """A shortest path from `source` to `target`, both labels, as a list of labels.
 
     Without a path it raises NoPath. Otherwise `weighted` and the errors are as for `distance_from`.
+
+    `heuristic(node, target)`, if given, estimates how long the path from a node to `target` is, and
+    nodes that seem nearer to it are searched first (A*). That can save time in a large graph if the
+    two are not far apart. If it is ever more than the length, the path may not be the shortest.
     """
     G = as_graph(G)
     if weighted:
         check_real(G._A, "The edge weights")
-        if equal_weight(G) is None:
-            return length_and_path(G, [source], target)[1]
+    elif heuristic is not None:
+        G = drop_unrequested_values(G, None)
+    if heuristic is not None or (weighted and equal_weight(G) is None):
+        return length_and_path(G, [source], target, heuristic=heuristic)[1]
     return bidirectional_shortest_path(G, source, target)
