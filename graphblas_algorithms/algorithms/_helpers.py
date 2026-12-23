@@ -13,7 +13,7 @@ from graphblas_algorithms.classes._labels import check_pairs, has_label
 from graphblas_algorithms.classes._properties import as_sparse, check_real, new_sparse  # noqa: F401
 from graphblas_algorithms.classes._values import drop_unrequested_values
 
-from .exceptions import ConvergenceFailure, NoPath
+from .exceptions import ConvergenceFailure
 
 _ADVICE = (
     "which 64-bit integers cannot hold; NetworkX computes with Python integers. Convert the "
@@ -53,22 +53,6 @@ def as_directed_graph(G):
     if not G.is_directed():
         raise TypeError("Expected a directed graph: a DiGraph or a graphblas Matrix")
     return G
-
-
-def not_connected(G):
-    """The error of a measure that needs a path from every node to every other, and found none."""
-    from .components import is_connected, is_strongly_connected
-
-    if (is_strongly_connected if G.is_directed() else is_connected)(G):
-        return NoPath(
-            "A weight is NaN. Such an edge is not used, and the others do not connect the graph"
-        )
-    if G.is_directed():
-        return NoPath(
-            "Some node cannot reach some other. ga.strongly_connected_components gives the parts "
-            "of the graph in which each node reaches all the others"
-        )
-    return NoPath("The graph is not connected. ga.connected_components gives its parts")
 
 
 def normalize(x, how):

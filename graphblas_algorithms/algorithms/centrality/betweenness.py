@@ -13,7 +13,7 @@ from graphblas_algorithms.utils import normalize_chunksize
 
 from .._bfs import _adjacency
 from .._helpers import as_graph, axb_options, check_argument, check_real
-from ..shortest_paths._hop_counts import equal_weight
+from ..shortest_paths._lengths import equal_weight
 from ._betweenness_weighted import weighted_betweenness
 
 __all__ = ["betweenness_centrality", "edge_betweenness_centrality"]

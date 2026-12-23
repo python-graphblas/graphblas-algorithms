@@ -3,10 +3,11 @@ import math
 import numpy as np
 from graphblas import Vector, monoid, select
 
-from ._helpers import as_graph, not_connected
+from ._helpers import as_graph
 from .centrality.harmonic import harmonic_centrality
 from .exceptions import PointlessConcept
-from .shortest_paths._distance_batches import _batch_size, distance_batches, reverse
+from .shortest_paths._distance_batches import _batch_size, distance_batches
+from .shortest_paths._lengths import not_connected, reverse
 from .shortest_paths.distances_alg import distance_from
 
 __all__ = [

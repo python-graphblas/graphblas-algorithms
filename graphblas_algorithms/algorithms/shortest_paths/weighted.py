@@ -8,10 +8,10 @@ from graphblas import Matrix, Vector, binary, dtypes, monoid, replace, select, u
 from graphblas.semiring import min_plus
 
 from .._bfs import walk, walk_each
-from .._helpers import as_graph, checked_sum_type
+from .._helpers import as_graph
 from ..components._labels import component_numbers, strong_component_labels, weak_labels
 from ..exceptions import NoPath, Unbounded
-from ._hop_counts import equal_weight
+from ._lengths import equal_weight, length_dtype, without_nan, without_nan_and_inf
 from ._parents import find_parents, in_tree_order
 from .unweighted import (
     by_nearest,
@@ -41,45 +41,6 @@ _MOST_LENGTHS = 2**22
 _FIRST_EDGES = 64
 _EDGES_FOR_AN_EDGE = 256
 _LEAST_NODES = 256  # that Dijkstra searches at a time: many components at once if they are small
-
-
-def _length_dtype(G, A, dtype=None):
-    """`dtype`, a float type, or else the lengths' dtype over `A`: `G` without self-loops.
-
-    A graph with no edge between two nodes has only zero lengths, NetworkX's integer 0. Other
-    lengths are added as `checked_sum_type` says, which raises OverflowError where integer ones
-    could reach 2**63.
-    """
-    if dtype is not None:
-        return dtype
-    return int if A.nvals == 0 else checked_sum_type(G, "path")
-
-
-def without_nan(G):
-    """`G`, or a copy without the edges whose weight is NaN: no path is shorter for taking one."""
-    return _keep_edges(G, "without_nan", select.valuele)
-
-
-def without_nan_and_inf(G):
-    """`G`, or a copy without the edges whose weight is NaN or inf.
-
-    With them gone, a node that only an infinite path reaches counts as not reached.
-    """
-    return _keep_edges(G, "without_nan_and_inf", select.valuelt)
-
-
-def _keep_edges(G, name, compare):
-    if G._A.dtype.np_type.kind != "f":
-        return G
-
-    def compute():
-        A = compare(G._A, np.inf).new()  # false for NaN, whichever way it compares
-        if A.nvals == G._A.nvals:
-            return None
-        return G._of(A, G._weight, G._key_to_id)
-
-    H = G._cacheit(name, compute)
-    return G if H is None else H
 
 
 def _most_edges(cutoff, weight, n):
@@ -252,7 +213,7 @@ def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
     dst_id = None if target is None else G._key_to_id[target]
 
     if (weight := equal_weight(G)) is not None:
-        dtype = _length_dtype(G, G.get_property("offdiag"))
+        dtype = length_dtype(G, G.get_property("offdiag"))
         d, _ = walk(G, src_ids, target=dst_id, max_level=_most_edges(cutoff, weight, len(G)))
         d = d.dup(dtype, name=name)
         if weight != 1:
@@ -266,7 +227,7 @@ def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
     )
     # A path may pass `cutoff` and come back under it by a negative edge: then drop at the end.
     final_cutoff, cutoff = (cutoff, None) if is_negative else (None, cutoff)
-    dtype = _length_dtype(G, A)
+    dtype = length_dtype(G, A)
     n = A.nrows
     d = Vector.from_coo(src_ids, 0, dtype, size=n, name=name)
     cur = d.dup(name="cur")
@@ -332,13 +293,13 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
         cutoff = None
     if (weight := equal_weight(G)) is not None:
         ids = G.list_to_ids(nodes)
-        dtype = _length_dtype(G, G.get_property("offdiag"), dtype)
+        dtype = length_dtype(G, G.get_property("offdiag"), dtype)
         D, _ = walk_each(G, ids, max_level=_most_edges(cutoff, weight, len(G)), dtype=dtype)
         if weight != 1:
             D *= weight
         return D
     A, has_negative_diagonal = G.get_properties("offdiag has_negative_diagonal")
-    dtype = _length_dtype(G, A, dtype)
+    dtype = length_dtype(G, A, dtype)
     n = A.nrows
     if nodes is None:
         ids = np.arange(n)
@@ -617,7 +578,7 @@ def _limit(cutoff):
 
 
 def _numpy_dtype(G):
-    return dtypes.lookup_dtype(_length_dtype(G, G.get_property("offdiag"))).np_type
+    return dtypes.lookup_dtype(length_dtype(G, G.get_property("offdiag"))).np_type
 
 
 def _from_dijkstra(lengths, parents, src_ids, dtype):
@@ -661,7 +622,7 @@ def negative_edge_cycle(G):
         if len(_tails_of_minus_inf(G)):
             return True
         return negative_edge_cycle(G._of(select.valuegt(A, -np.inf).new(), G._weight))
-    dtype = _length_dtype(G, A)
+    dtype = length_dtype(G, A)
     n = A.nrows
     # Begin from every node that has edges
     d = Vector(dtype, n, name="negative_edge_cycle")

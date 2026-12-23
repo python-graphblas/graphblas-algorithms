@@ -10,7 +10,7 @@ from graphblas import Vector, select
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms._helpers import undirected_degrees
 from graphblas_algorithms.algorithms.centrality.closeness import lengths_into
-from graphblas_algorithms.algorithms.shortest_paths._distance_batches import reverse
+from graphblas_algorithms.algorithms.shortest_paths._lengths import reverse
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import only_degrees, should_run

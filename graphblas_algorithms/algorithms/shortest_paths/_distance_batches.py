@@ -5,8 +5,8 @@ from graphblas import Matrix
 from .._bfs import walk
 from .._helpers import as_labels
 from ..components._labels import largest_piece
-from ..exceptions import PointlessConcept
-from .weighted import _length_dtype, bellman_ford_path_lengths, without_nan
+from ._lengths import length_dtype, reverse, without_nan
+from .weighted import bellman_ford_path_lengths
 
 # A batch holds a length for every pair it reaches, for each source at most the nodes of the
 # largest component. Memory is about 64 bytes a pair at a breadth-first batch's peak.
@@ -44,7 +44,7 @@ def lengths_between(G, sources, targets, *, cutoff=None, dtype=None):
     G = without_nan(G)
     src = np.arange(len(G)) if sources is None else G.list_to_ids(sources)
     dst = G.list_to_ids(targets)
-    dtype = _length_dtype(G, G.get_property("offdiag"), dtype)  # a part may have no edges
+    dtype = length_dtype(G, G.get_property("offdiag"), dtype)  # a part may have no edges
     # With negative weights, a search tells if its sources reach a negative cycle: keep to those
     turned = len(dst) < len(src) and not G.get_property("has_negative_edges+")
     if turned:
@@ -91,26 +91,3 @@ def _part_between(G, src, dst):
     if 2 * len(ids) > len(G):
         return whole
     return G._of(G._A[ids, ids].new(), G._weight), *(np.searchsorted(ids, x) for x in (src, dst))
-
-
-def every_pair_has_a_length(G):
-    """Whether every node reaches every node: one reaches all, and all reach it."""
-    n = len(G)
-    if n == 0:
-        raise PointlessConcept("Connectivity is undefined for the null graph.")
-    G = without_nan(G)  # no path takes an edge of NaN
-    directions = ("out", "in") if G.is_directed() else ("out",)
-    return all(walk(G, [0], direction=direction)[0].nvals == n for direction in directions)
-
-
-def reverse(G):
-    """`G` with every edge turned round, over its cached transpose; an undirected `G` itself."""
-    if not G.is_directed():
-        return G
-
-    def compute():
-        rv = G._of(G.get_property("AT"), G._weight, G._key_to_id)
-        rv._cache["AT"] = G.get_property("A")
-        return rv
-
-    return G._cacheit("reverse", compute)
