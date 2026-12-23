@@ -233,9 +233,10 @@ def test_pairs_need_an_order(name, ends):
     except TypeError:
         assert name not in SPECIAL
         pytest.skip("takes one pair")
-    assert answer(np.array(u), tuple(v)) == expected
+    pairs = dict(zip(u, v, strict=True))
+    assert answer(np.array(u), tuple(v)) == answer(pairs.keys(), pairs.values()) == expected
     message = f"{ends[0]} and {ends[1]} are read as pairs, in order: give lists"
-    for unordered in (set, frozenset, lambda x: dict.fromkeys(x).keys(), G.list_to_vector):
+    for unordered in (set, frozenset, G.list_to_vector):
         for pair in [(unordered(u), v), (u, unordered(v)), (unordered(u), unordered(v))]:
             with pytest.raises(TypeError, match=message):
                 answer(*pair)

@@ -1,6 +1,6 @@
 import sys
 from collections import defaultdict
-from collections.abc import ItemsView, Iterable, KeysView, Mapping, MappingView, Set
+from collections.abc import ItemsView, Iterable, KeysView, Mapping, MutableSet, Set
 from contextlib import suppress
 from itertools import chain, count
 from numbers import Integral
@@ -884,9 +884,9 @@ def check_many(key_to_id, nodes):
 
 
 def check_pairs(**lists):
-    """Refuse a set where lists are read together, entry by entry."""
+    """Refuse a set where lists are read together, entry by entry. A view of a dict has an order."""
     for nodes in lists.values():
-        if isinstance(nodes, Set | MappingView) or output_type(nodes) is Vector:
+        if isinstance(nodes, MutableSet | frozenset) or output_type(nodes) is Vector:
             names = " and ".join(lists)
             kind = type(nodes).__name__
             raise TypeError(f"{names} are read as pairs, in order: give lists, not {kind}")

@@ -94,7 +94,11 @@ def test_the_ends_of_edges_need_an_order(cls):
     source, target = [3, 1], [0, 2]
     assert G.without_edges(source, target).number_of_edges() == 2
     calls = [cls.from_edges, cls.from_coo, G.with_edges, G.without_edges]
-    for unordered in (set, frozenset, lambda x: dict.fromkeys(x).keys(), G.list_to_vector):
+    pairs = dict(zip(source, target, strict=True))
+    for call in [cls.from_edges, G.with_edges, G.without_edges]:
+        assert call(pairs.keys(), pairs.values()).edges == call(source, target).edges
+    nodes = G.vector_to_nodeset  # what NetworkX's functions return here for a set
+    for unordered in (set, frozenset, G.list_to_vector, lambda x: nodes(G.list_to_vector(x))):
         for call in calls:
             for ends in [(unordered(source), target), (source, unordered(target))]:
                 with pytest.raises(
