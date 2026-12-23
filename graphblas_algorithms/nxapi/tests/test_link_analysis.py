@@ -144,6 +144,11 @@ def test_pagerank_without_edges_is_the_restart_distribution(cls, kwargs, expecte
     assert got == pytest.approx(dict(enumerate(expected)))
 
 
+def test_pagerank_of_one_node_or_none():
+    assert nx.pagerank(nx.empty_graph(1), backend="graphblas") == {0: 1.0}
+    assert nx.pagerank(nx.Graph(), backend="graphblas") == {}
+
+
 @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
 def test_pagerank_without_edges_can_fail_to_converge(cls):
     """The first round moves a uniform start to the personalization, so one round is too few."""

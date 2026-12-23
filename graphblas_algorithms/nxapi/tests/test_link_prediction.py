@@ -6,6 +6,7 @@ import pytest
 
 import graphblas_algorithms as ga
 from graphblas_algorithms import nxapi
+from graphblas_algorithms.algorithms.shortest_paths import _distance_batches
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
@@ -180,6 +181,13 @@ def test_ccpa_reads_distances_from_the_end_with_fewer_nodes():
     fans = [(u, 4) for u in range(7)] + [(6, 0), (2, 6)]
     for ebunch in (fans, [(v, u) for u, v in fans]):
         assert_same("common_neighbor_centrality", G, ebunch)
+
+
+def test_ccpa_with_one_search_at_a_time(monkeypatch):
+    """As in a large graph, where the lengths from all nodes would take too much memory."""
+    monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", 1)
+    pairs = [(0, 3), (1, 4), (2, 5), (0, 4), (5, 1)]
+    assert_same("common_neighbor_centrality", nx.path_graph(6), pairs)
 
 
 @pytest.mark.parametrize("call", CALLS)

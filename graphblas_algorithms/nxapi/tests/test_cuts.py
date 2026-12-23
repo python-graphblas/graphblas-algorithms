@@ -203,6 +203,17 @@ def test_an_omitted_second_set_follows_networkx(make, name):
     assert _outcome(func, make(), [0], backend="graphblas", **kwargs) == pytest.approx(expected)
 
 
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+@pytest.mark.parametrize(
+    "name", ["cut_size", "normalized_cut_size", "conductance", "mixing_expansion"]
+)
+def test_absent_nodes_are_skipped(name, cls):
+    func = getattr(nx, name)
+    G = nx.path_graph(4, create_using=cls)
+    for S, T in [([0, 1, "absent"], [2, 3]), ([0, 1], [2, 3, "absent"])]:
+        assert func(G, S, T, backend="graphblas") == pytest.approx(func(G, S, T))
+
+
 def test_cut_size_of_a_digraph_with_an_omitted_second_set():
     """The complement of S, as NetworkX documents; NetworkX itself raises TypeError."""
     G = DIRECTED["cycle"]()
