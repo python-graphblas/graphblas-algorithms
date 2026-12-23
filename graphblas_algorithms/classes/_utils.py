@@ -924,7 +924,7 @@ def set_to_vector(self, nodes, dtype=bool, *, ignore_extra=False, size=None, nam
 
 
 def vector_to_dict(self, v, *, mask=None, fill_value=None):
-    return self.vector_to_nodemap(v, mask=mask, fill_value=fill_value).data
+    return self.vector_to_nodemap(v, mask=mask, fill_value=fill_value)._build()
 
 
 def vector_to_list(self, v, *, values_are_keys=False):
