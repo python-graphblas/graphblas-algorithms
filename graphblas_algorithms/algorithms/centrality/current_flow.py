@@ -64,7 +64,9 @@ def current_flow_betweenness_centrality(G, *, weighted=True, conductance=False):
     equal. Newman's betweenness by random walks is the same.
 
     The parameters and errors are those of `current_flow_closeness_centrality`. Here time grows
-    with the number of edges times the number of nodes too.
+    with the number of edges times the number of nodes too. Rounding errors are those of a
+    difference, so where weights are far apart, a value much smaller than the largest has fewer
+    right digits.
 
     Returns
     -------
@@ -102,6 +104,9 @@ def edge_current_flow_betweenness_centrality(G, *, weighted=True, conductance=Fa
     The sum over every two nodes of the current in the edge, as for
     `current_flow_betweenness_centrality`. A pair counts twice, once from either end, and in a tree
     it is the same as `edge_betweenness_centrality`.
+
+    The parameters and errors are those of `current_flow_closeness_centrality`: a weight is a
+    resistance unless `conductance` is set, and the graph may have up to 10,000 nodes or so.
 
     Returns
     -------
