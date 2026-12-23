@@ -2,6 +2,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, unary
 from graphblas.semiring import any_pair, plus_first
 
+from ._chunks import split_by_cost
 from ._helpers import as_graph, as_undirected_graph, offdiag_as_stored
 from .centrality.harmonic import harmonic_centrality
 from .exceptions import NoPath
@@ -57,21 +58,10 @@ def local_efficiency(G):
     sizes = unary.one[int](A).reduce_rowwise(monoid.plus).new().to_dense(fill_value=0)
     totals = np.zeros(n)
     # A walk from each neighbor of each node; its mask holds that node's neighbors.
-    for lo, hi in _chunks(sizes[owners]):
+    for lo, hi in split_by_cost(sizes[owners], _PAIRS_PER_CHUNK):
         _add_inverse_lengths(totals, owners[lo:hi], starts[lo:hi], A, offdiag_as_stored(G))
     pairs = np.maximum(sizes * (sizes - 1), 1)  # a node of degree 0 or 1 adds 0
     return float((totals / pairs).sum()) / n
-
-
-def _chunks(costs):
-    """`(lo, hi)` ranges, one item at least, whose costs sum to `_PAIRS_PER_CHUNK` or less."""
-    ends = np.cumsum(costs)
-    lo = 0
-    while lo < len(costs):
-        base = ends[lo - 1] if lo else 0
-        hi = max(lo + 1, int(np.searchsorted(ends, base + _PAIRS_PER_CHUNK, side="right")))
-        yield lo, hi
-        lo = hi
 
 
 def _add_inverse_lengths(totals, owners, starts, A, offdiag):

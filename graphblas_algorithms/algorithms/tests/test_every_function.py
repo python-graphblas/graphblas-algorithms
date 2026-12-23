@@ -44,6 +44,7 @@ ARGUMENTS = {
     "sources": [0],
     "target": 3,
     "targets": [3],
+    "terminals": [0, 3],
     "u": 0,
     "v": 3,
     "values": NUMBERS,
@@ -181,7 +182,7 @@ NODES = [
     (name, p.name)
     for name in FUNCTIONS
     for p in parameters(name)[1]
-    if p.name in {"ends", "nodes", "sources", "targets"} and name != "is_simple_path"
+    if p.name in {"ends", "nodes", "sources", "targets", "terminals"} and name != "is_simple_path"
 ]
 
 
@@ -223,7 +224,7 @@ def test_one_node_is_not_a_list_of_nodes(name, parameter, cls, label):
     G = cls(matrix(edges, both_ways=cls is Graph), id_to_key=[0, "a", "b", 3, label, 5])
 
     def call(nodes):
-        lists = {"sources": ["a"], "targets": ["b"]}
+        lists = {"sources": ["a"], "targets": ["b"], "terminals": ["a"]}
         kwargs = {key: lists.get(key, value) for key, value in required(name).items()}
         return plain(FUNCTIONS[name](G, **{**kwargs, parameter: nodes}))
 

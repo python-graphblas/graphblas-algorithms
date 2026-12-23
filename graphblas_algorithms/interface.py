@@ -279,6 +279,10 @@ class Dispatcher:
             "test_dfs.py:TestDFS.test_dfs_labeled_edges": (
                 "takes neighbors in node order, not in the order their edges were added"
             ),
+            "test_steinertree.py:TestSteinerTree.test_steiner_tree[mehlhorn]": (
+                "finds another tree of the same weight, which the test accepts, but this mode "
+                "compares it with NetworkX's"
+            ),
             "test_gml.py:TestGraph.test_special_float_label": (
                 "`relabel_nodes` keeps NaN weights, but this mode compares graphs with `==`"
             ),
