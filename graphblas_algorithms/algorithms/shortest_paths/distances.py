@@ -35,7 +35,8 @@ def distance_from(G, sources, *, weighted=True, cutoff=None):
     sources : list
         Labels of nodes. For one node, give a list of one.
     weighted : bool
-        Whether a path is as long as the sum of its weights, or as the number of its edges.
+        The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
+        link, pass `G.with_matrix(1 / G.matrix)`.
     cutoff : number, optional
         Leave out the nodes that are farther than this.
 
@@ -67,6 +68,9 @@ def distance_to(G, targets, *, weighted=True, cutoff=None):
 
     This is `distance_from` with every edge turned round, and the arguments, the result and the
     errors are the same.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`.
     """
     return _distances(reverse(as_graph(G)), targets, weighted, cutoff, "distance_to")
 
@@ -96,7 +100,8 @@ def shortest_path_lengths(G, nodes=None, *, weighted=True, cutoff=None, dtype=No
         The labels of the nodes to start from, in the order of the rows. By default it is all
         nodes, in row order.
     weighted : bool
-        Whether a path is as long as the sum of its weights, or as the number of its edges.
+        The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
+        link, pass `G.with_matrix(1 / G.matrix)`.
     cutoff : number, optional
         Leave out the lengths greater than this. Without it, a connected graph fills the matrix:
         `n**2` lengths if `nodes` is not given.
@@ -127,7 +132,10 @@ def shortest_path_lengths(G, nodes=None, *, weighted=True, cutoff=None, dtype=No
 def shortest_path_length(G, source, target, *, weighted=True):
     """How long a shortest path from `source` to `target` is, as a number. Both are labels.
 
-    Without a path it raises NoPath. Otherwise `weighted` and the errors are as for `distance_from`.
+    Without a path it raises NoPath. The other errors are as for `distance_from`.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`.
     """
     G = as_graph(G)
     if not weighted:
@@ -148,7 +156,10 @@ def shortest_path_length(G, source, target, *, weighted=True):
 def shortest_path(G, source, target, *, weighted=True, heuristic=None):
     """A shortest path from `source` to `target`, both labels, as a list of labels.
 
-    Without a path it raises NoPath. Otherwise `weighted` and the errors are as for `distance_from`.
+    Without a path it raises NoPath. The other errors are as for `distance_from`.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`.
 
     `heuristic(node, target)`, if given, estimates how long the path from a node to `target` is, and
     nodes that seem nearer to it are searched first (A*). That can save time in a large graph if the

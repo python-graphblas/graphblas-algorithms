@@ -475,6 +475,14 @@ def _check_items(items, array, name):
         )
 
 
+def picks_one(dup_op):
+    """Whether the result is one of the values that `dup_op` combines, which their type can hold.
+
+    A sum may not fit: as int8, 100 + 100 is -56.
+    """
+    return getattr(dup_op, "name", dup_op) in {"any", "first", "second", "min", "max"}
+
+
 def _edges_to_matrix(source, target, values, n, dup_op):
     def build(values, dup_op):
         return Matrix.from_coo(source, target, values, nrows=n, ncols=n, dup_op=dup_op)
@@ -489,8 +497,8 @@ def _edges_to_matrix(source, target, values, n, dup_op):
     if values.shape != source.shape:
         raise ValueError(f"There are {len(values)} values for {len(source)} edges")
     if dup_op is not None:
-        if values.dtype.kind in "iu" and values.dtype.itemsize < 8:
-            values = values.astype(np.int64)  # as int8, 100 + 100 is -56
+        if values.dtype.kind in "iu" and values.dtype.itemsize < 8 and not picks_one(dup_op):
+            values = values.astype(np.int64)
         return build(values, dup_op)
     A = build(values, binary.any)
     if A.nvals == source.size:

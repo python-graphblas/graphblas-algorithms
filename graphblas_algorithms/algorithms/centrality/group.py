@@ -52,13 +52,15 @@ def _group_degree(G, S, *, inward):
     return neighbors.nvals / (len(G) - len(S))
 
 
-def group_closeness_centrality(G, S, *, weighted=False):
+def group_closeness_centrality(G, S, *, weighted=True):
     """The nodes outside `S` over the sum of their distances to the nearest member.
 
     On a directed graph, the distance along the edges toward the group. A node that cannot
     reach the group adds nothing to the sum, and a sum of 0 gives 0, as NetworkX has it. `S` is
-    a collection of node keys, or a Vector with an entry for each. With `weighted`, a distance is a
-    sum of weights, else a number of edges.
+    a collection of node keys, or a Vector with an entry for each.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`.
     """
     G = as_graph(G)
     members = list(set(_keys(G, S)))

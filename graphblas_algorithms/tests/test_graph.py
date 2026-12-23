@@ -627,6 +627,7 @@ def test_to_undirected_with_dup_op():
     big = DiGraph.from_coo([0, 1], [1, 0], [2**62, 2**62])
     with pytest.raises(OverflowError, match=r"add up to, 2\*\*63"):
         big.to_undirected(dup_op=binary.plus)
+    assert big.to_undirected(dup_op=binary.max)[0][1] == {"weight": 2**62}
     G = DiGraph.from_coo([0, 1], [1, 0], [1, 2])
     with pytest.raises(NotImplementedError, match="`dup_op` to combine them"):
         G.to_undirected(as_view=True)
@@ -640,6 +641,8 @@ def test_from_coo_adds_small_integers_in_64_bits():
     values = np.array([100, 100, 100], np.int8)
     assert DiGraph.from_coo([0, 0, 1], [1, 1, 0], values, dup_op=binary.plus)[0][1]["weight"] == 200
     assert Graph.from_coo([0, 0, 1], [1, 1, 0], values, dup_op=binary.plus)[0][1]["weight"] == 300
+    G = DiGraph.from_coo([0, 0, 1], [1, 1, 0], values, dup_op=binary.max)  # one of them fits
+    assert G.matrix.dtype == G.to_undirected(dup_op=binary.max).matrix.dtype == np.int8
 
 
 @pytest.mark.parametrize("cls", [Graph, DiGraph])

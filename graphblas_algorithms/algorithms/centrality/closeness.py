@@ -8,15 +8,18 @@ from ..shortest_paths._hop_counts import equal_weight, hop_counts
 __all__ = ["closeness_centrality"]
 
 
-def closeness_centrality(G, nodes=None, *, wf_improved=True):
+def closeness_centrality(G, nodes=None, *, weighted=True, wf_improved=True):
     """`(r - 1) / s` for each node `u`, `s` the sum of the lengths into `u` from the `r` nodes.
 
     The `r` nodes are those that reach `u`, `u` included. `nodes` is a list of distinct node
     keys to score, or None for every node. With `wf_improved`, each score is scaled by
     `(r - 1) / (n - 1)`, the Wasserman and Faust correction for a graph in several pieces. A
     node whose lengths do not sum to a positive number has no entry.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     n = len(G)
     totals = Vector(float, n, name="totals")
     reached = Vector(float, n, name="reached")

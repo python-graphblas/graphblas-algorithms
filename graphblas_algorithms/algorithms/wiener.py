@@ -12,13 +12,16 @@ from .shortest_paths._hop_counts import equal_weight, hop_counts, total_hops
 __all__ = ["gutman_index", "hyper_wiener_index", "schultz_index", "wiener_index"]
 
 
-def wiener_index(G):
+def wiener_index(G, *, weighted=True):
     """The sum of the lengths over ordered pairs of nodes, halved on an undirected graph.
 
     Infinite unless every node reaches every node. A directed graph's integer lengths have an
     integer sum, and OverflowError is raised rather than let it wrap at 2**63.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     if not every_pair_has_a_length(G):
         return math.inf
     if (weight := equal_weight(G)) is not None:
@@ -35,12 +38,15 @@ def wiener_index(G):
     return total
 
 
-def hyper_wiener_index(G):
+def hyper_wiener_index(G, *, weighted=True):
     """Half the sum of `d + d**2` over the lengths `d` between ordered pairs of nodes.
 
     Infinite unless the graph is connected.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`.
     """
-    G = as_undirected_graph(G)
+    G = as_undirected_graph(G, weighted=weighted)
     if not every_pair_has_a_length(G):
         return math.inf
     if (weight := equal_weight(G)) is not None:
@@ -49,13 +55,16 @@ def hyper_wiener_index(G):
     return _total(G, lambda ids, D: _sum(D) + _sum(binary.times(D & D).new())) / 2
 
 
-def schultz_index(G):
+def schultz_index(G, *, weighted=True):
     """Half the sum of `d(u, v) * (deg(u) + deg(v))` over ordered pairs of nodes.
 
     A degree counts edges, a self-loop twice, however the lengths are measured, as NetworkX
     counts it. Infinite unless the graph is connected.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`.
     """
-    G = as_undirected_graph(G)
+    G = as_undirected_graph(G, weighted=weighted)
     if not every_pair_has_a_length(G):
         return math.inf
     # The lengths are symmetric, so each of the two terms sums to the same.
@@ -63,12 +72,15 @@ def schultz_index(G):
     return _total(G, lambda ids, D: plus_times(D @ degrees).new().reduce(monoid.plus).get(0.0))
 
 
-def gutman_index(G):
+def gutman_index(G, *, weighted=True):
     """Half the sum of `d(u, v) * deg(u) * deg(v)` over ordered pairs of nodes.
 
     Degrees as for `schultz_index`. Infinite unless the graph is connected.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`.
     """
-    G = as_undirected_graph(G)
+    G = as_undirected_graph(G, weighted=weighted)
     if not every_pair_has_a_length(G):
         return math.inf
     degrees = undirected_degrees(G)

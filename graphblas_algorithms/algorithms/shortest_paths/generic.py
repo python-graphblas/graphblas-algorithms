@@ -1,6 +1,6 @@
 from graphblas import monoid
 
-from .._helpers import as_graph
+from .._helpers import as_graph, not_connected
 from ..exceptions import NoPath, PointlessConcept
 from ._distance_batches import distance_batches, every_pair_has_a_length
 from ._hop_counts import equal_weight, total_hops
@@ -24,12 +24,15 @@ def has_path(G, source, target):
     return True
 
 
-def average_shortest_path_length(G):
+def average_shortest_path_length(G, *, weighted=True):
     """The mean length over ordered pairs of distinct nodes; 0 for one node.
 
     Raises NoPath, before any length is found, unless every node reaches every node.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     n = len(G)
     if n == 0:
         raise PointlessConcept(
@@ -38,7 +41,7 @@ def average_shortest_path_length(G):
     if n == 1:
         return 0
     if not every_pair_has_a_length(G):
-        raise NoPath("Graph is not connected.")
+        raise not_connected(G)
     if (weight := equal_weight(G)) is not None:
         return total_hops(G) * weight / (n * (n - 1))
     # Lengths in floats, as the mean is: integer lengths, and their sum, can pass 2**63.
@@ -50,8 +53,11 @@ def average_shortest_path_length(G):
 def all_shortest_paths(G, source, target, *, weighted=True):
     """Yield each shortest path from `source` to `target`, as a list of nodes.
 
-    `weighted` is as for `distance_from`. No path has a node twice, which matters only where edges
-    of weight 0 make a cycle. Raises NoPath if there is no path.
+    No path has a node twice, which matters only where edges of weight 0 make a cycle. Raises NoPath
+    if there is no path.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`.
     """
     preds, _ = (predecessor_and_length if weighted else predecessor)(G, source)
     if target not in preds:
@@ -62,7 +68,10 @@ def all_shortest_paths(G, source, target, *, weighted=True):
 def single_source_all_shortest_paths(G, source, *, weighted=True):
     """Yield `(node, paths)` for each node that `source` reaches, the nearest first.
 
-    `paths` is the list of what `all_shortest_paths` yields, and `weighted` is as there.
+    `paths` is the list of what `all_shortest_paths` yields.
+
+    The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
+    pass `G.with_matrix(1 / G.matrix)`.
     """
     preds, _ = (predecessor_and_length if weighted else predecessor)(G, source)
     for node in preds:

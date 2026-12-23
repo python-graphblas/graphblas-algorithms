@@ -96,7 +96,7 @@ class DiGraph(Graph):
         A = self._A
         if self._weight is None:
             dup_op = None  # each edge counts 1
-        elif dup_op is not None:
+        elif dup_op is not None and not _utils.picks_one(dup_op):
             A = A.dup(ga.algorithms._helpers.checked_sum_type(self, "pair"))
         L = select.tril(A).new()
         U = select.triu(A).new()

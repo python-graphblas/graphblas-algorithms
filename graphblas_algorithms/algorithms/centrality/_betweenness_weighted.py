@@ -39,12 +39,13 @@ def weighted_betweenness(G, batches, *, targets=None, endpoints=False, edges=Fal
         if counted is None and weights.min() > 0:
             raise NotImplementedError(
                 "shortest paths cannot be counted: a weight is so small beside the others that "
-                "adding it does not change the length of a path"
+                "adding it does not change the length of a path. `weighted=False` counts edges"
             )
         if counted is None:
             raise NotImplementedError(
                 "shortest paths over a cycle of weight 0 cannot be counted: weights must be above "
-                "0, and an undirected edge of weight 0 is such a cycle"
+                "0, and an undirected edge of weight 0 is such a cycle. "
+                "`weighted=False` counts edges"
             )
         paths, pass_back = counted
         reached = paths > 0
