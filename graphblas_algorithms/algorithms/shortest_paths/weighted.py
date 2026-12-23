@@ -22,7 +22,6 @@ from .unweighted import (
 
 __all__ = [
     "all_pairs_lengths_and_paths",
-    "length_and_path",
     "lengths_and_paths",
     "negative_edge_cycle",
     "predecessor_and_length",
@@ -470,18 +469,14 @@ def _without_negative_weights(G):
 def length_and_path(G, sources, target, *, cutoff=None, heuristic=None):
     """`(length, path)` to `target` from the nearest of `sources`. Raises NoPath if none.
 
-    `heuristic(node, target)`, if given, estimates the length from a node to `target`, and nodes
-    that seem nearer to it are searched first (A*). It saves time in a large graph. If it is ever
-    more than the length, the path may not be the shortest.
+    `heuristic` is as for `shortest_path`.
     """
     G = as_graph(G)
     G = without_nan(G)
     src_ids = np.unique(G.list_to_ids(sources))
     dst_id = G._key_to_id[target]
     # With equal weights `_search` walks breadth first and stops at the target, which is fast too
-    if (heuristic is not None or equal_weight(G) is None) and not G.get_property(
-        "has_negative_edges+"
-    ):
+    if heuristic is not None or equal_weight(G) is None:
         found = _search_by_node(G, src_ids.tolist(), target, cutoff, heuristic)
         if found is not None:
             return found
@@ -551,11 +546,13 @@ def _search(G, src_ids, cutoff=None, *, target=None):
     return lengths, find_parents(edges, lengths, reached, src_ids)
 
 
-def _search_by_node(G, src_ids, target, cutoff, heuristic):
+def _search_by_node(G, src_ids, target, cutoff=None, heuristic=None):
     """`length_and_path` in Python, or None if `target` is not near enough for that to be fast.
 
-    No weight may be negative or NaN.
+    It is None too if a weight is negative. No weight may be NaN.
     """
+    if G.get_property("has_negative_edges+"):
+        return None
     adj = G._adj
     starts, cols = memoryview(adj._indptr), memoryview(adj._cols)
     weights = None if adj._values is None else memoryview(adj._values)
