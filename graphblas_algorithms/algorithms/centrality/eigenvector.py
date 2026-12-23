@@ -91,8 +91,9 @@ def eigenvector_centrality(G, *, max_iter=1000, tol=1e-6, nstart=None):
     for _ in range(max_iter):
         xprev << x
         y << AT @ xprev
-        stay = max(stay, min(1.0, times * length(y)))
-        x *= stay or 1.0
+        if stay < 1.0:
+            stay = max(stay, min(1.0, times * length(y)))
+            x *= stay or 1.0
         x += y
         normalize(x, "L2")
         if tol is not None:
