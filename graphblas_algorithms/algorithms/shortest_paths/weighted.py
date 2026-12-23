@@ -1,4 +1,5 @@
-from itertools import pairwise
+from heapq import heappop, heappush
+from itertools import pairwise, repeat
 
 import graphblas as gb
 import numpy as np
@@ -34,6 +35,10 @@ __all__ = [
 _MOST_ROUNDS = 32
 # How many lengths Dijkstra finds at a time: 32 MiB, as it gives one for every node, reached or not
 _MOST_LENGTHS = 2**22
+# SciPy copies and searches the whole graph even if the target is near, so Python searches first.
+# It looks at these edges and one more for so many nodes and edges, about a tenth of SciPy's time.
+_FIRST_EDGES = 64
+_EDGES_FOR_AN_EDGE = 256
 _LEAST_NODES = 256  # that Dijkstra searches at a time: many components at once if they are small
 
 
@@ -439,12 +444,24 @@ def _without_negative_weights(G):
     return type(G)(A, key_to_id=G._key_to_id, weight=G._weight), heights
 
 
-def length_and_path(G, sources, target, *, cutoff=None):
-    """`(length, path)` to `target` from the nearest of `sources`. Raises NoPath if none."""
+def length_and_path(G, sources, target, *, cutoff=None, heuristic=None):
+    """`(length, path)` to `target` from the nearest of `sources`. Raises NoPath if none.
+
+    `heuristic(node, target)`, if given, estimates the length from a node to `target`, and nodes
+    that seem nearer to it are searched first (A*). It saves time in a large graph. If it is ever
+    more than the length, the path may not be the shortest.
+    """
     G = as_graph(G)
     G = without_nan(G)
     src_ids = np.unique(G.list_to_ids(sources))
     dst_id = G._key_to_id[target]
+    # With equal weights `_search` walks breadth first and stops at the target, which is fast too
+    if (heuristic is not None or equal_weight(G) is None) and not G.get_property(
+        "has_negative_edges+"
+    ):
+        found = _search_by_node(G, src_ids.tolist(), target, cutoff, heuristic)
+        if found is not None:
+            return found
     lengths, parents = _search(G, src_ids, cutoff, target=dst_id)
     length = lengths[dst_id].item()
     if parents[dst_id] < 0 or (cutoff is not None and length > cutoff and dst_id not in src_ids):
@@ -509,6 +526,52 @@ def _search(G, src_ids, cutoff=None, *, target=None):
     tails, heads, weights = G.get_property("offdiag").to_coo()
     edges = tails, heads, weights.astype(dtype)
     return lengths, find_parents(edges, lengths, reached, src_ids)
+
+
+def _search_by_node(G, src_ids, target, cutoff, heuristic):
+    """`length_and_path` in Python, or None if `target` is not near enough for that to be fast.
+
+    No weight may be negative or NaN.
+    """
+    adj = G._adj
+    starts, cols = memoryview(adj._indptr), memoryview(adj._cols)
+    weights = None if adj._values is None else memoryview(adj._values)
+    label = G.id_to_key.__getitem__
+    dst_id = G._key_to_id[target]
+    if cutoff is None:
+        cutoff = np.inf
+    patience = _FIRST_EDGES + (len(G) + len(cols)) // _EDGES_FOR_AN_EDGE
+
+    lengths = dict.fromkeys(src_ids, 0)
+    parents = dict(zip(src_ids, src_ids, strict=True))
+    estimates = {}
+    queue = [(0, 0, node, 0) for node in src_ids]  # sorted, so a heap
+    while queue:
+        _, _, node, length = heappop(queue)
+        if node == dst_id:
+            return length, G.list_to_keys(reversed(follow(parents.__getitem__, node)))
+        if length > lengths[node]:
+            continue
+        start, stop = starts[node], starts[node + 1]
+        patience -= stop - start
+        if patience < 0:
+            return None
+        row = repeat(1) if weights is None else weights[start:stop].tolist()
+        for other, weight in zip(cols[start:stop].tolist(), row, strict=False):
+            total = length + weight
+            if other in lengths and lengths[other] <= total:
+                continue
+            if heuristic is None:
+                estimate = 0
+            elif (estimate := estimates.get(other)) is None:
+                estimate = estimates[other] = heuristic(label(other), target)
+            if total + estimate > cutoff:
+                continue
+            lengths[other] = total
+            parents[other] = node
+            # Of nodes that seem as good, the one nearest to the target goes first
+            heappush(queue, (total + estimate, estimate, other, total))
+    raise NoPath(f"Target {target} cannot be reached from given sources")
 
 
 def _limit(cutoff):

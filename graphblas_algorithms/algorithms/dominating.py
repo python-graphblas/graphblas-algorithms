@@ -1,10 +1,42 @@
+import numpy as np
 from graphblas.semiring import any_pair
 
 from ._helpers import as_graph, as_set, as_undirected_graph
 from .components._labels import component_labels
 from .exceptions import PointlessConcept
+from .independent_set import _degree_steps, _first_independent_set, _turns
 
-__all__ = ["is_connected_dominating_set", "is_dominating_set"]
+__all__ = ["dominating_set", "is_connected_dominating_set", "is_dominating_set"]
+
+
+def dominating_set(G, nodes=(), *, seed=None):
+    """A set of nodes such that every other node has an edge from one of them.
+
+    It is small, as nodes with many edges are taken first, but there may be smaller ones.
+
+    Parameters
+    ----------
+    G : Graph, DiGraph or Matrix
+        Weights are ignored.
+    nodes : list, optional
+        Nodes that the set must have.
+    seed : int or numpy.random.Generator, optional
+        The same seed gives the same set.
+
+    Returns
+    -------
+    Vector
+        True at the nodes of the set, with no entry elsewhere.
+    """
+    G = as_graph(G, values=False)
+    degrees = G.get_property("row_degrees+").to_dense(0)
+    turn = _turns(np.random.default_rng(seed).random(len(G)) - _degree_steps(degrees + 1))
+    given = G.list_to_vector(nodes)
+    reached = any_pair[bool](given @ G._A).new()
+    turn = turn.dup(mask=~(given | reached).new().S)
+    chosen = _first_independent_set(G.get_property("AT"), turn, "dominating_set")
+    chosen(given.S) << True
+    return chosen
 
 
 def is_dominating_set(G, S):

@@ -91,8 +91,19 @@ def _turns(order):
     return Vector.from_dense(turn, name="turn")
 
 
+def _degree_steps(degrees):
+    """Degrees rounded down to steps of about a fifth, as small integers that sort like them.
+
+    For taking nodes or edges by degree, in random order within a step. By exact degree, each may
+    have to wait for the one before it, and there would be as many rounds as degrees.
+    """
+    return (4 * np.log2(degrees)).astype(np.uint8)
+
+
 def _first_independent_set(A, turn, name=None):
     """The set that the nodes of `turn` make by joining, in turn, unless a neighbor has joined.
+
+    The neighbors of a node are in its row of `A`, which need not be symmetric.
 
     A node can join as soon as every neighbor whose turn is earlier has been turned away, so in
     each round many do (Blelloch, Fineman and Shun, 2012).
