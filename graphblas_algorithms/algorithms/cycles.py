@@ -1,4 +1,5 @@
 import math
+from itertools import pairwise
 
 import numpy as np
 from graphblas import Matrix, binary, dtypes, monoid, select
@@ -10,7 +11,7 @@ from .cluster import total_triangles
 from .components import _labels
 from .traversal.depth_first_search import _walk_all
 
-__all__ = ["find_cycle", "girth"]
+__all__ = ["cycle_basis", "find_cycle", "girth"]
 
 # Entries that one level of a block of walks should hold, at about 16 bytes each.
 _BUDGET = 2**24
@@ -81,6 +82,77 @@ def girth(G):
             start += size
         depth *= 2
     return best
+
+
+def cycle_basis(G, root=None):
+    """The cycles of a basis: every cycle of an undirected graph is a sum of some of them.
+
+    Each is a list of labels, each node joined to the next and the last to the first. Sums are of
+    edges, an edge used twice dropping out. There is one cycle for each edge that a breadth-first
+    spanning forest leaves out: as many as the edges, less the nodes, plus the components. A
+    self-loop is a cycle of one node. Which cycles they are may differ from NetworkX's. Their total
+    length, and so the memory, can be far more than the graph: near the number of edges times the
+    diameter.
+
+    Parameters
+    ----------
+    G : Graph
+        Weights are not read.
+    root : node, optional
+        The label of the node where the spanning tree of its component starts.
+    """
+    G = as_undirected_graph(G)
+    A = G._A
+    n = A.nrows
+    labels = _labels.component_labels(A)
+    roots = np.flatnonzero(labels == np.arange(n))
+    if root is not None:
+        roots[roots == labels[G._key_to_id[root]]] = G._key_to_id[root]
+    level, parent = walk(G, roots, with_parent=True)
+    depth, parent = level.to_dense(), parent.to_dense()
+    tails, heads, _ = select.triu(A).new().to_coo(values=False)
+    # A self-loop is never in the forest, though a root is its own parent.
+    out = (tails == heads) | (parent[tails] != heads) & (parent[heads] != tails)
+    nodes, ends = _close(parent, depth, tails[out].astype(np.int64), heads[out].astype(np.int64))
+    keys = G.keys_by_id()[nodes].tolist()
+    return [keys[start:stop] for start, stop in pairwise(ends.tolist())]
+
+
+def _close(parent, depth, tails, heads):
+    """The cycle that each edge `(tails[i], heads[i])` closes in a forest.
+
+    Returns their ids one cycle after the other, each going up from the tail and down to the head,
+    and where each starts and ends.
+    """
+    # `up[k][node]` is the node `2**k` levels above `node`, or its root.
+    up = [parent]
+    for _ in range(1, int(depth.max(initial=0)).bit_length()):
+        up.append(up[-1][up[-1]])
+
+    # The lowest node above both ends: climb from the deeper one to the level of the other, then
+    # from both for as long as they stay apart.
+    deeper = depth[tails] - depth[heads]
+    x, y = tails.copy(), heads.copy()
+    for k, above in enumerate(up):
+        x = np.where((deeper > 0) & (deeper >> k & 1 == 1), above[x], x)
+        y = np.where((deeper < 0) & (-deeper >> k & 1 == 1), above[y], y)
+    for above in reversed(up):
+        apart = above[x] != above[y]
+        x, y = np.where(apart, above[x], x), np.where(apart, above[y], y)
+    top = depth[np.where(x == y, x, parent[x])]
+
+    from_tail = depth[tails] - top + 1  # with the top
+    lengths = from_tail + depth[heads] - top
+    ends = np.concatenate(([0], np.cumsum(lengths)))
+    cycle = np.repeat(np.arange(len(lengths)), lengths)
+    place = np.arange(ends[-1]) - ends[cycle]
+    first = place < from_tail[cycle]
+    nodes = np.where(first, tails[cycle], heads[cycle])
+    steps = np.where(first, place, lengths[cycle] - 1 - place)
+    for k, above in enumerate(up):
+        climbs = steps >> k & 1 == 1
+        nodes[climbs] = above[nodes[climbs]]
+    return nodes, ends
 
 
 def find_cycle(G, sources=None, *, direction="out"):
