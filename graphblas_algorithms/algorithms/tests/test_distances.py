@@ -82,9 +82,9 @@ def test_the_distances(cls, weights, weighted, cutoff):
             assert _as_dict(got) == expected
         if _is_unbounded(D, ids):
             with pytest.raises(Unbounded):
-                ga.shortest_path_lengths(G, nodes, weighted=weighted, cutoff=cutoff)
+                ga.distances(G, nodes, weighted=weighted, cutoff=cutoff)
             continue
-        got = ga.shortest_path_lengths(G, nodes, weighted=weighted, cutoff=cutoff)
+        got = ga.distances(G, nodes, weighted=weighted, cutoff=cutoff)
         assert got.shape == (2, len(G))
         for row, i in enumerate(ids):
             assert _as_dict(got[row, :].new()) == {
@@ -167,10 +167,10 @@ def test_a_matrix_and_every_node(weighted):
     names = list(G)
     ids = list(range(len(G)))
     options = {"weighted": weighted}
-    everywhere = ga.shortest_path_lengths(G, **options)
-    assert everywhere.isequal(ga.shortest_path_lengths(G, names, **options))
-    assert everywhere.isequal(ga.shortest_path_lengths(A, **options))
-    assert everywhere.T.isequal(ga.shortest_path_lengths(A.T, **options))
+    everywhere = ga.distances(G, **options)
+    assert everywhere.isequal(ga.distances(G, names, **options))
+    assert everywhere.isequal(ga.distances(A, **options))
+    assert everywhere.T.isequal(ga.distances(A.T, **options))
     assert ga.distance_from(A, ids[:2], **options).isequal(
         ga.distance_from(G, names[:2], **options)
     )
@@ -197,22 +197,22 @@ def test_no_sources_and_no_nodes():
     G = ga.Graph.from_coo([0], [1], [2.0], n=3)
     for weighted in [True, False]:
         assert ga.distance_from(G, [], weighted=weighted).nvals == 0
-        assert ga.shortest_path_lengths(G, [], weighted=weighted).shape == (0, 3)
-        assert ga.shortest_path_lengths(Matrix(float, 0, 0), weighted=weighted).shape == (0, 0)
+        assert ga.distances(G, [], weighted=weighted).shape == (0, 3)
+        assert ga.distances(Matrix(float, 0, 0), weighted=weighted).shape == (0, 0)
 
 
 def test_the_type_of_the_lengths():
     G = ga.DiGraph.from_coo([0, 1], [1, 2], [2**61, 2**61])
     for dtype in [None, int, "UINT64"]:
         with pytest.raises(OverflowError):
-            ga.shortest_path_lengths(G, dtype=dtype)
-    assert ga.shortest_path_lengths(G, dtype=float)[0, 2].get() == 2.0**62
+            ga.distances(G, dtype=dtype)
+    assert ga.distances(G, dtype=float)[0, 2].get() == 2.0**62
     for weighted in [True, False]:
-        lengths = ga.shortest_path_lengths(G, weighted=weighted, dtype="FP32")
+        lengths = ga.distances(G, weighted=weighted, dtype="FP32")
         assert lengths.dtype == dtypes.FP32
         for targets in [None, [2]]:
             with pytest.raises(TypeError, match="integer or float `dtype`; got BOOL"):
-                ga.shortest_path_lengths(G, None, targets, weighted=weighted, dtype=bool)
+                ga.distances(G, None, targets, weighted=weighted, dtype=bool)
 
 
 @pytest.mark.parametrize("targets", [None, [0, 100, 127, 128]])
@@ -221,11 +221,11 @@ def test_an_integer_type_holds_every_length_or_raises(weights, targets):
     path = ga.DiGraph.from_coo(range(128), range(1, 129), weights)
     for weighted in [True, False]:
         kwargs = {"weighted": weighted, "dtype": "INT8"}
-        lengths = ga.shortest_path_lengths(path, [1], targets, **kwargs)
+        lengths = ga.distances(path, [1], targets, **kwargs)
         assert lengths.dtype == dtypes.INT8
         assert lengths[0, -1].get() == 127
         with pytest.raises(OverflowError, match="128 out of bounds"):
-            ga.shortest_path_lengths(path, [0], targets, **kwargs)
+            ga.distances(path, [0], targets, **kwargs)
 
 
 def test_complex_weights_have_no_order():
@@ -233,7 +233,7 @@ def test_complex_weights_have_no_order():
     calls = [
         lambda **kw: ga.distance_from(A, [0], **kw),
         lambda **kw: ga.distance_to(A, [0], **kw),
-        lambda **kw: ga.shortest_path_lengths(A, **kw),
+        lambda **kw: ga.distances(A, **kw),
         lambda **kw: ga.shortest_path_length(A, 0, 1, **kw),
         lambda **kw: ga.shortest_path(A, 0, 1, **kw),
     ]

@@ -26,6 +26,9 @@ dictionary in place (`G[0][1]["weight"] = 5`) does not, so call `G.__networkx_ca
 after you do. NetworkX warns about this the first time it reuses a copy;
 `nx.config.warnings_to_ignore.add("cache")` turns the warning off.
 
+A pickle of `G` has the copy in it, and then cannot be read where this package is not installed. Call
+`G.__networkx_cache__.clear()` first, or set `nx.config.cache_converted_graphs = False` to keep no copies.
+
 ## Every call
 
 Give NetworkX a list of backends to try before its own code. For a block:
@@ -150,8 +153,21 @@ You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` 
 | an `nx.Graph`                                 | `ga.Graph.from_networkx(G)`, or `ga.DiGraph` for an `nx.DiGraph`                                        |
 
 `from_networkx` keeps the attributes of the graph and of its nodes, but only one edge attribute: `"weight"`,
-or the one you name, as in `from_networkx(G, weight="distance")`. Functions that need more, such as flows with
-both a capacity and a cost, need the `nx.Graph`.
+or the one you name, as in `from_networkx(G, weight="distance")`. An edge without it gets a 1. Functions that need
+more, such as flows with both a capacity and a cost, need the `nx.Graph`.
+
+For [flows](flows.md), call `from_networkx(G, weight="capacity")`. NetworkX takes an edge without a capacity for no
+limit, so set those to infinity first, or they get a 1 as well:
+
+```pycon
+>>> pipes = nx.DiGraph()
+>>> pipes.add_edge("spring", "mill", capacity=5)
+>>> pipes.add_edge("mill", "town")
+>>> for u, v, data in pipes.edges(data=True):
+...     _ = data.setdefault("capacity", float("inf"))
+>>> ga.maximum_flow(ga.DiGraph.from_networkx(pipes, weight="capacity"), "spring", "town").value
+5
+```
 
 All of them make the same kind of graph, for NetworkX's functions and the library's. `ga.Graph` and `ga.DiGraph`
 have the same methods, for undirected and directed graphs.

@@ -93,7 +93,7 @@ def _join(*notes):
     return "\n\n".join(notes)
 
 
-_CAPACITIES = "Every edge needs a capacity, which must be an integer or inf."
+_CAPACITIES = "Capacities must be integers or inf."
 _MAKES_A_GRAPH = (
     "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge "
     "values must be numbers."
@@ -116,6 +116,9 @@ _ADDITIONAL_DOCS = {
     "all_pairs_dijkstra": _join(_NEGATIVE, _ONE_PATH),
     "all_pairs_dijkstra_path": _join(_NEGATIVE, _ONE_PATH),
     "all_pairs_dijkstra_path_length": _NEGATIVE,
+    "all_pairs_lowest_common_ancestor": (
+        "Among several lowest common ancestors, the one returned may differ from NetworkX's."
+    ),
     "all_pairs_shortest_path": _ONE_PATH,
     "all_simple_edge_paths": _ORDER,
     "all_simple_paths": _ORDER,
@@ -202,8 +205,8 @@ _ADDITIONAL_DOCS = {
     "generic_bfs_edges": (
         "Without ``neighbors``, the tree and the order of its edges may differ from NetworkX's."
     ),
-    "generic_weighted_projected_graph": _join("``weight_function`` is not supported.", _EDGE_DATA),
-    "get_edge_attributes": _EDGE_DATA,
+    "generic_weighted_projected_graph": "``weight_function`` is not supported.",
+    "get_edge_attributes": "The attribute must be a number. Edges without it need a ``default``.",
     "global_reaching_centrality": _UNWEIGHTED,
     "greedy_color": _join(
         '``strategy`` must be ``"largest_first"`` or ``"random_sequential"``, and '
@@ -213,7 +216,6 @@ _ADDITIONAL_DOCS = {
     ),
     "harmonic_function": _join(_NO_WEIGHTED_NX, _NO_NEGATIVE, _ONE_LABEL),
     "incidence_matrix": "With a NetworkX graph, ``edgelist`` is required.",
-    "is_weighted": _EDGE_DATA,
     "isolates": _ORDER,
     "johnson": _ONE_PATH,
     "k_core": _EDGE_DATA,
@@ -285,6 +287,9 @@ _ADDITIONAL_DOCS = {
     "single_source_dijkstra_path_length": _NEGATIVE,
     "single_source_shortest_path": _ONE_PATH,
     "single_target_shortest_path": _ONE_PATH,
+    "steiner_tree": _join(
+        _EDGE_DATA, "The tree may differ from NetworkX's, and weigh a little less or more."
+    ),
     "strongly_connected_components": _ORDER,
     "symmetric_difference": "Both graphs must be directed, or both undirected.",
     "to_dict_of_lists": _ORDER,
@@ -297,6 +302,9 @@ _ADDITIONAL_DOCS = {
     "topological_sort": "Among several valid orders, the one returned may differ from NetworkX's.",
     "transitive_closure": _join(_EDGE_DATA, _ADDED_EDGES),
     "transitive_closure_dag": _join(_EDGE_DATA, _ADDED_EDGES),
+    "tree_all_pairs_lowest_common_ancestor": (
+        "The order of the pairs, and of the two nodes in each, may differ from NetworkX's."
+    ),
     "triadic_census": (
         "Self-loops are ignored. With ``nodelist``, they change some of NetworkX's counts."
     ),

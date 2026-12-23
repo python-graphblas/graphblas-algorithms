@@ -13,11 +13,12 @@ from graphblas_algorithms.linalg import (
     normalized_laplacian_matrix,
 )
 
-UNDIRECTED = [modularity_matrix, bethe_hessian_matrix]
+UNDIRECTED = [bethe_hessian_matrix]
 EITHER = [
     adjacency_matrix,
     laplacian_matrix,
     normalized_laplacian_matrix,
+    modularity_matrix,
     directed_modularity_matrix,
 ]
 NAMES = pytest.mark.parametrize("func", [*EITHER, *UNDIRECTED])

@@ -29,7 +29,7 @@ is a short tour, and [the guides](index.md#next) show how to start.
 `nx.from_scipy_sparse_array` and `nx.from_numpy_array` make our graph
 [if you add `backend="graphblas"`](networkx.md#from-a-table). Or build one from arrays, with names if you have
 them. Use it as you would use one of NetworkX's: `G.edges`, `G.degree`, `G["ann"]` and the like read it. To
-change it, [make a new graph of it](library.md#changing-a-graph) with `G.with_edges`, `G.without_edges` or
+change it, [make a new graph of it](change.md) with `G.with_edges`, `G.without_edges` or
 `G.without_nodes`. The functions of the library take a plain GraphBLAS `Matrix` as well, as a directed graph.
 
 ```pycon
@@ -45,7 +45,7 @@ change it, [make a new graph of it](library.md#changing-a-graph) with `G.with_ed
 **Ask what NetworkX cannot answer.** The library has functions of its own: PageRank around many seeds at once,
 the nodes most similar to each node, communities as a vector of labels, the graph between groups of nodes,
 effective resistance, how many small subgraphs of each kind a node is in, pairs of nodes along the heaviest edges,
-and more. See [Only in the library](library.md#only-in-the-library).
+and more. See [Only in the library](reference/index.md#only-in-the-library).
 
 **Decide how much memory a call may take,** with `chunksize="256 MiB"`, in betweenness centrality and other
 functions that search from every node.
@@ -109,7 +109,7 @@ These are gone or have another name:
 | `ga.MultiGraph`, `ga.MultiDiGraph`                                                                                 | Gone. They kept one edge between two nodes, so they were not multigraphs |
 | `nbunch`, `nbunch1`, `nbunch2` and `partition`, given by name                                                      | `S` and `T`                                                              |
 | `n=` in `ga.ego_graph`, `ga.is_isolate` and `ga.node_connected_component`, `idx=` in `ga.single_square_clustering` | `node=`                                                                  |
-| `undirected=True` in `ga.ego_graph`                                                                                | `direction="both"`                                                       |
+| `undirected=True` in `ga.ego_graph`                                                                                | `direction="both"`. By weight, the lighter of two edges counts           |
 | `is_weighted=`, in any function                                                                                    | `weighted=`                                                              |
 | `nodelist=` in the functions that make a matrix, such as `ga.laplacian_matrix`                                     | `nodes=`                                                                 |
 | `node_ids=` in `ga.square_clustering`                                                                              | `nodes=`                                                                 |
@@ -117,27 +117,32 @@ These are gone or have another name:
 | A list of Vectors in `ga.inter_community_edges` and `ga.intra_community_edges`                                     | A Matrix with a row for each node and a column for each community        |
 | `name=` in any function, `row_degrees=` in `ga.pagerank`, `with_authority=` in `ga.hits`                           | Gone. To name a result, set its `name`                                   |
 | `copy=` in `ga.reverse`                                                                                            | Gone. The result is always a new graph                                   |
+| `size=` in methods that make a Vector, such as `G.list_to_vector`                                                  | Gone. The size is `len(G)`                                               |
+| `dtype=` and `name=` in `G.list_to_vector` and `G.set_to_vector`                                                   | Gone. For another type, `G.list_to_vector(nodes, values=1)`              |
+| `mask=` in `G.vector_to_dict`, `values_are_keys=` in `G.vector_to_list`                                            | Gone. `G.vector_to_nodemap` has both                                     |
+| `G.renumber_key_to_id`                                                                                             | Gone                                                                     |
 | Options given by position, such as `ga.hits(G, 50)` or `ga.eigenvector_centrality(G, 50)`                          | By name: `max_iter=50`                                                   |
 | `ga.single_source_bellman_ford_path_length(G, a)`                                                                  | `ga.distance_from(G, [a])`                                               |
 | `ga.single_source_shortest_path_length(G, a)`                                                                      | `ga.distance_from(G, [a], weighted=False)`                               |
 | `ga.single_target_shortest_path_length(G, a)`                                                                      | `ga.distance_to(G, [a], weighted=False)`                                 |
-| `ga.bellman_ford_path_lengths(G)`, `ga.floyd_warshall(G, is_weighted=True)`                                        | `ga.shortest_path_lengths(G)`                                            |
-| `ga.all_pairs_shortest_path_length(G)`, `ga.floyd_warshall(G)`                                                     | `ga.shortest_path_lengths(G, weighted=False)`                            |
-| `nodes=` in `ga.bellman_ford_path_lengths` and `ga.all_pairs_shortest_path_length`                                 | `sources=` in `ga.shortest_path_lengths`                                 |
+| `ga.bellman_ford_path_lengths(G)`, `ga.floyd_warshall(G, is_weighted=True)`                                        | `ga.distances(G)`                                                        |
+| `ga.all_pairs_shortest_path_length(G)`, `ga.floyd_warshall(G)`                                                     | `ga.distances(G, weighted=False)`                                        |
+| `nodes=` in `ga.bellman_ford_path_lengths` and `ga.all_pairs_shortest_path_length`                                 | `sources=` in `ga.distances`                                             |
 | `expand_output=` in the same two                                                                                   | Gone. Row `i` is for `sources[i]`                                        |
 | `ga.bellman_ford_path_length`, `ga.bellman_ford_path`                                                              | `ga.shortest_path_length`, `ga.shortest_path`. No path raises `NoPath`   |
 | `is_weighted=` in `ga.floyd_warshall_predecessor_and_distance`                                                     | `weighted=`, which is `True` unless you say otherwise                    |
-| `compute_predecessors=` and `permutation=` in `ga.floyd_warshall_predecessor_and_distance`                         | Gone. `ga.shortest_path_lengths` gives only the distances                |
+| `compute_predecessors=` and `permutation=` in `ga.floyd_warshall_predecessor_and_distance`                         | Gone. `ga.distances` gives only the distances                            |
 | `G.matrix_to_dicts`, `G.matrix_to_vectornodemap`                                                                   | `G.matrix_to_nodenodemap`                                                |
+| `G.vector_to_nodeset`                                                                                              | `G.vector_to_set`                                                        |
 | `ga.PointlessConcept`                                                                                              | `PointlessConcept` in `graphblas_algorithms.algorithms.exceptions`       |
 
 These have the same name and do something else:
 
 - `ga.Graph.from_networkx(G)` reads the edge attribute `"weight"`. It left the weights out unless you named
   them, and then `ga.pagerank` ignored them. To leave them out, give `weight=None`.
-- `ga.triangles`, `ga.single_triangle`, `ga.k_truss`, `ga.is_connected`, `ga.modularity_matrix`,
-  `ga.bethe_hessian_matrix` and others that are about undirected graphs raise `TypeError` for a `DiGraph`. They
-  gave a wrong answer, or a `KeyError`.
+- `ga.triangles`, `ga.single_triangle`, `ga.k_truss`, `ga.is_connected`, `ga.bethe_hessian_matrix` and others
+  that are about undirected graphs raise `TypeError` for a `DiGraph`. They gave a wrong answer, or a `KeyError`.
+- `ga.modularity_matrix` takes a `DiGraph` too, as `ga.directed_modularity_matrix` does. It gave a wrong answer.
 - `ga.laplacian_matrix`, `ga.normalized_laplacian_matrix`, `ga.modularity_matrix`,
   `ga.directed_modularity_matrix` and `ga.adjacency_matrix` use the weights of the graph. They counted edges
   unless asked. For counts, give `weighted=False`.
@@ -189,8 +194,9 @@ If you have kept results, these may differ now:
   the predecessors of `floyd_warshall_predecessor_and_distance`;
 - **after `to_undirected()` of a `ga.DiGraph`:** results that read weights, if the two directions of an edge had
   different ones. The matrix of the new graph was not symmetric;
-- **on directed graphs:** `ga.transitivity` and `ga.single_clustering`, which were 0; `s_metric`, `square_clustering`, `volume` with weights, `edge_boundary` with one set,
-  and `mixing_expansion`, which was twice too large;
+- **on directed graphs:** `ga.transitivity` and `ga.single_clustering`, which were 0, `s_metric`,
+  `square_clustering`, `volume` with weights, `edge_boundary` with one set, and `mixing_expansion`, which was twice
+  too large;
 - **with weights:** `conductance`, `normalized_cut_size`, `edge_expansion`, `mixing_expansion` and
   `tournament_matrix`, which ignored them, and `square_clustering`, which used them;
 - **where the two sets overlap:** `edge_boundary`, which gave some edges twice;

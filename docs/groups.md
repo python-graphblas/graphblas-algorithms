@@ -1,0 +1,144 @@
+---
+title: Communities and components in Python
+description: "Find out what belongs together in a graph: separate pieces, communities, tight cores, and how good the groups are, with names and in pandas."
+---
+
+# Groups
+
+What belongs together? If you have a table of correlations, start with
+[From a table of correlations to a network](correlations.md). Here are two circles of friends with one friendship
+between them, and how often they write to each other:
+
+```pycon
+>>> import graphblas_algorithms as ga
+>>> import pandas as pd
+>>> one = ["ann", "ann", "bob", "cat", "dan", "dan", "eve"]
+>>> other = ["bob", "cat", "cat", "dan", "eve", "fay", "fay"]
+>>> friends = ga.Graph.from_edges(one, other, [3, 2, 4, 1, 2, 5, 3])
+```
+
+| What do you want to know?                                           | Call                                                                |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Is it all one piece? If not, which nodes have any way to each other | `ga.is_connected`, `ga.connected_components`, `ga.component_labels` |
+| The same for one-way edges, there and back                          | `ga.strongly_connected_components`                                  |
+| Which nodes have many edges among themselves, and few to others     | `ga.label_propagation`                                              |
+| Only the [group around one node](#the-group-around-one-node)        | `ga.local_cluster(friends, ["ann"], size=6)`                        |
+| How good the groups are                                             | `ga.modularity(friends, labels)`                                    |
+| Who is the [hub of each group](#the-hub-of-each-group)              | `friends.subgraph(members)` and its degrees                         |
+| How the groups are linked                                           | `ga.contract`                                                       |
+| Which nodes have `k` links or more among themselves                 | `ga.k_core(friends, k)`, `ga.core_number`, `ga.k_truss`             |
+| Whether my friends know each other                                  | `ga.clustering`, `ga.triangles`                                     |
+| The group of each node, if I know that of a few                     | `ga.classify_nodes`                                                 |
+| Which nodes are most like one of them                               | `ga.node_similarity`                                                |
+
+## Groups with many edges inside
+
+The result has a number for each node, the same for all of a group. In pandas, by name:
+
+```pycon
+>>> labels = ga.label_propagation(friends, weighted=True, ties="largest")
+>>> group = pd.Series(friends.vector_to_dict(labels))
+>>> group.to_dict()
+{'ann': 0, 'bob': 0, 'cat': 0, 'dan': 3, 'eve': 3, 'fay': 3}
+>>> group.index[group == group["ann"]].tolist()
+['ann', 'bob', 'cat']
+```
+
+The number is the row of one of the nodes, so `friends.vector_to_nodemap(labels, values_are_keys=True)` names each
+group after a node in it.
+
+Without `weighted=True` each friendship counts the same. Modularity says how good the groups are, and 0 is no better
+than chance. It counts the weights unless you say `weighted=False`:
+
+```pycon
+>>> round(ga.modularity(friends, labels), 2)
+0.45
+```
+
+If groups stand out little, as in many social networks, one group can take most of the nodes, and the modularity is
+near 0. Then try these:
+
+- `ga.label_propagation(friends, weighted=True, seed=0)`, which breaks ties at random. Try a few seeds,
+  and keep the groups of the greatest modularity.
+- `ga.label_propagation(ga.strongest_neighbors(friends, 10), weighted=True)`, if nearly everything is
+  linked, as in a [table of correlations](correlations.md#modules).
+- `nx.community.louvain_communities(friends.to_networkx())`, which is slower.
+
+## The group around one node
+
+`ga.local_cluster` finds it without looking at the rest, so it takes milliseconds in a large graph. Two to four times
+the size you expect is a good `size`:
+
+```pycon
+>>> members, conductance = ga.local_cluster(friends, ["ann"], size=6)
+>>> sorted(friends.vector_to_set(members[0, :]))
+['ann', 'bob', 'cat']
+>>> round(conductance[0].new().get(), 2)
+0.05
+```
+
+Always look at the conductance, the share of the group's edges that lead out of it. Near 0 the group stands out, and
+above 0.5 it hardly is one. A node without links has no conductance.
+
+## The hub of each group
+
+Who has the most mail within the group?
+
+```pycon
+>>> for _, members in group.groupby(group):
+...     inside = friends.subgraph(list(members.index))
+...     mail = pd.Series(dict(inside.degree(weight="weight")))
+...     print(list(members.index), mail.idxmax())
+['ann', 'bob', 'cat'] bob
+['dan', 'eve', 'fay'] fay
+```
+
+## How the groups are linked
+
+`ga.contract` makes a graph of the groups, with the sum of the weights between two, or inside one:
+
+```pycon
+>>> names = list(friends)
+>>> between = ga.contract(friends, labels)
+>>> for a, b, number in zip(*between.to_edges()):
+...     print(names[a], names[b], number)
+ann ann 9
+ann dan 1
+dan dan 10
+```
+
+## Separate pieces
+
+`ga.is_connected(friends)` says whether it is all one piece. If not, here is the largest, and a graph of it:
+
+```pycon
+>>> G = ga.Graph.from_edges(["ann", "cat", "dan"], ["bob", "dan", "eve"])
+>>> largest = max(ga.connected_components(G), key=len)
+>>> sorted(largest)
+['cat', 'dan', 'eve']
+>>> print(G.subgraph(largest))
+Graph with 3 nodes and 2 edges
+```
+
+`ga.component_labels(G)` gives a number for each node, the same for all of a piece. It is quicker if there are many
+pieces, and `pd.Series(G.vector_to_dict(ga.component_labels(G))).value_counts()` has their sizes.
+
+## The tight core
+
+In the 2-core, everyone has at least two friends who are in it too:
+
+```pycon
+>>> one = ["ann", "ann", "bob", "cat", "dan"]
+>>> other = ["bob", "cat", "cat", "dan", "eve"]
+>>> G = ga.Graph.from_edges(one, other)
+>>> list(ga.k_core(G, 2))
+['ann', 'bob', 'cat']
+>>> G.vector_to_dict(ga.core_number(G))
+{'ann': 2, 'bob': 2, 'cat': 2, 'dan': 1, 'eve': 1}
+```
+
+`ga.k_truss` asks for more: each link of its graph is part of `k - 2` triangles.
+
+[Performance](performance.md#what-a-call-costs) says how long these take in a large graph.
+
+Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)

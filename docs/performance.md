@@ -83,29 +83,34 @@ them once at the start, or pass `backend=`.
 
 If you run several processes at once, limit each one. Otherwise they compete for the same cores.
 
+On macOS, conda-forge's OpenBLAS 0.3.31 to 0.3.33 gives wrong numbers, without an error, when several
+Python threads call `np.linalg.inv` or `np.linalg.solve` at once. `ga.all_pairs_effective_resistance` and
+`nx.resistance_distance` do so, and other dense algebra that runs beside them can go wrong too.
+`conda list openblas` shows your version; 0.3.34 is right. If you cannot upgrade, set `OMP_NUM_THREADS=1`
+before Python starts (`OPENBLAS_NUM_THREADS=1` does not help), then raise `gb.ss.config["nthreads"]` for
+GraphBLAS.
+
 ## The JIT
 
 SuiteSparse ships with fast kernels for common operations and data types. For the rest it can
 compile one with your C compiler, or run a generic kernel, which is slower. It does not compile unless
 you ask:
 
-```pycon
->>> gb.ss.config["jit_c_control"] = "on"
+```python
+import graphblas as gb
+
+gb.ss.fix_jit_config()
 ```
 
-or, without touching the code:
-
-```bash
-GRAPHBLAS_JIT_C_CONTROL=on python my_script.py
-```
-
-Then:
+This tries the compiler and returns `True` if it works. If not, nothing is compiled and everything runs as before.
 
 - The first use of a kernel is slow, because it is compiled. Kernels are kept on disk, so later
   runs load them.
 - You need a build that can do it. The conda packages can, once a C compiler is there
-  (`conda install c-compiler`). The PyPI wheels cannot. Read the setting back to see what you got:
-  where the JIT cannot work it says `"run"`, not `"on"`.
+  (`conda install c-compiler`). The PyPI wheels cannot.
+- `GRAPHBLAS_JIT_C_CONTROL=on python my_script.py` does the same without touching the code.
+- Setting `gb.ss.config["jit_c_control"] = "on"` does not try the compiler. If it does not work, the first call
+  that needs it raises `JitError`.
 - Do not let several processes compile into the same cache at once; that can give wrong results,
   raise `JitError` or hang.
   With multiprocessing, dask or pytest-xdist, leave the JIT off or give each process its own
@@ -126,6 +131,14 @@ for each entry of the matrix, which has two for an undirected edge, or 8 without
 makes it when you read edges as in NetworkX, with `G[node]` or `G.edges`, and for some searches between
 two nodes: a shortest path or its length by weight, A* and all simple paths.
 
+Another is for a dense graph, such as one made from a table of similarities. Its matrix is stored with a
+place for every pair of nodes, which is slow to multiply by. So PageRank, betweenness, lengths from many
+nodes and others make a copy that has only the edges, and are often ten times as fast with it. A copy takes 4
+bytes for each entry, or 12 with weights. Without weights that is up to four times as much as the matrix: 3.6
+GB beside 0.9 GB for 30,000 nodes that are all joined. A directed graph can keep two copies, one for each
+direction of its edges, and so can an undirected one with self-loops, one of them without the loops. If a
+graph has weights, calls that do not read them can add copies without weights.
+
 ## Memory and `chunksize`
 
 Some algorithms search from many nodes at once, which is fast and needs memory. Those have a
@@ -139,6 +152,41 @@ Some algorithms search from many nodes at once, which is fast and needs memory. 
 Raise it if you have memory to spare, and lower it if you run out. NetworkX passes `chunksize` on to
 this backend; its own functions do not have it. [Algorithms](algorithms.md) shows which functions
 take it, and each default.
+
+## What a call costs
+
+Seconds with four threads on a busy machine, so read them as a rough guide. The road map is a grid of 250,000 places. The
+people are as many, with 2.5 million links, and a few of them have very many. Only the paths use weights, and
+where it says so:
+
+| Function                                                   | Road map                    | People |
+| ---------------------------------------------------------- | --------------------------- | ------ |
+| `ga.shortest_path`                                         | 0.04                        | 0.2    |
+| The same with `weighted=False`                             | 0.05                        | 0.002  |
+| `ga.distance_from` one place, to all                       | 0.04                        | 0.1    |
+| `ga.distances` from 20 places                              | 0.8                         | 1.6    |
+| `ga.pagerank`, `ga.component_labels`                       | 0.03                        | 0.03   |
+| `ga.core_number`, `ga.clustering`                          | 0.07                        | 0.4    |
+| `ga.approximate_harmonic_centrality`                       | 6                           | 0.5    |
+| `ga.k_truss(G, 4)`                                         | 0.01                        | 1.2    |
+| `ga.local_cluster` around one node                         | 0.01                        | 0.003  |
+| `ga.label_propagation`                                     | 0.3                         | 2      |
+| `ga.eigenvector_centrality`, `ga.hits`                     | No answer after 1,000 steps | 3      |
+| `ga.betweenness_centrality` with 100 nodes as `sources`    | 3                           | 4      |
+| The same with weights, or `ga.edge_betweenness_centrality` | 26                          | 35     |
+
+- **From every node.** With 10,000 people and 100,000 links, `ga.closeness_centrality` and `ga.harmonic_centrality` took
+  half a second, and `ga.betweenness_centrality` 6. A graph ten times as large takes about a hundred times as long.
+- **Ends of a path.** `targets` in `ga.distances` saves memory. It saves time only where they are near the
+  starts.
+- **Flows.** `ga.maximum_flow` between two nodes of a graph with a million edges took 0.2 seconds if the edges are
+  random, and 3 in a road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds.
+- **Every path.** `ga.all_simple_paths` can go on forever: 12 places that are all linked have 10 million paths between
+  any two. Give it a `cutoff`, the most edges a path may have.
+- **When to stop.** `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` stop when a step
+  changes the values by less than `tol` times their sum, so `tol` means the same for a graph of any size. NetworkX
+  multiplies `tol` by the number of nodes for all but `hits`, so on a large graph it stops sooner, with less accurate
+  values. `tol=None` takes exactly `max_iter` steps.
 
 ## Timing it yourself
 

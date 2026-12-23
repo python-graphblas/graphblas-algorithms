@@ -26,7 +26,7 @@ def is_connected(G):
 def node_connected_component(G, n):
     G = to_undirected_graph(G)
     rv = algorithms.node_connected_component(G, n)
-    return G.vector_to_nodeset(rv)
+    return G.vector_to_set(rv)
 
 
 @not_implemented_for("directed")

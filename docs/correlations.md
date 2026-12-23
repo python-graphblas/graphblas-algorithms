@@ -96,14 +96,16 @@ the table has no clear modules.
 Start from `G`, which has only the links above 0.5. In the graph of all correlations every gene has ten strongest
 ones too, and where these are weak, it is chance that puts the gene in a module.
 
+For the gene with the strongest links within each module, see [The hub of each group](groups.md#the-hub-of-each-group).
+
 ## A tree, and distances
 
-A spanning tree is the fewest links that still connect what is connected, and the strongest such. It is a matrix with
-a row for each gene. `with_matrix` makes a graph of it with the names of `G`:
+A spanning tree is the fewest links that still connect what is connected, and the strongest such. It is a graph of the
+same genes:
 
 ```pycon
 >>> tree = ga.maximum_spanning_forest(G)
->>> gene, other, size = G.with_matrix(tree).to_edges()
+>>> gene, other, size = tree.to_edges()
 >>> pd.DataFrame({"gene": gene, "with": other, "r": size})
    gene   with    r
 0  RPL3   RPL5  0.9
@@ -126,7 +128,7 @@ For shortest paths, a strong link must be a short one. Take `1 - |r|`:
 If no chain of links joins the two, as is usual between modules, this raises `ga.exceptions.NoPath`.
 
 `ga.closeness_centrality` and `ga.betweenness_centrality` read the weights as lengths too, so give them `far` and
-not `G`. [Weights: lengths or strengths](library.md#weights-lengths-or-strengths) has more on this.
+not `G`. [Lengths or strengths](routes.md#lengths-or-strengths) has more on this.
 
 An `r` that rounding left a little above 1 would give a negative length, which is an error. pandas makes none;
 for another source, start with `df.clip(-1, 1)`.
@@ -155,3 +157,4 @@ the sizes match there is no error.
 
 - [Use it as a library](library.md) has more on names, results and routes.
 - [Two kinds of things in one table](two-kinds.md) is for a table that is a list of pairs.
+- Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)

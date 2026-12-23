@@ -2,7 +2,7 @@ from typing import NamedTuple
 
 import numpy as np
 import scipy as sp
-from graphblas import Matrix
+from graphblas import Matrix, Vector
 
 from ._helpers import as_graph, check_real
 from .exceptions import Unbounded
@@ -17,7 +17,7 @@ class MaximumFlow(NamedTuple):
 
 class MinimumCut(NamedTuple):
     value: int
-    source_side: set
+    source_side: Vector
 
 
 def maximum_flow(G, source, target):
@@ -31,7 +31,9 @@ def maximum_flow(G, source, target):
     G : Graph, DiGraph or Matrix
         A weight is the capacity of its edge: an integer, or inf for no limit. An edge of an
         undirected graph can carry that much in either direction. Without weights each edge
-        carries 1. An edge whose weight is negative or NaN carries nothing.
+        carries 1. An edge whose weight is negative or NaN carries nothing. For the capacities of a
+        NetworkX graph, call `ga.DiGraph.from_networkx(G, weight="capacity")`. An edge without one
+        gets 1 there, but NetworkX takes it for no limit: set those to inf first.
     source, target : label
 
     Returns
@@ -53,7 +55,23 @@ def maximum_flow(G, source, target):
     -----
     The time depends on how much flows how far, more than on the size of the graph. Between two
     nodes of a graph with a million edges it was 0.2 seconds if the edges are random, and 3 in a
-    road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds.
+    road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds. A
+    path of 32,000 nodes that each have an edge to `target` took 28 seconds.
+
+    Examples
+    --------
+    How many liters a second get from the spring to the town, and through which pipes? Rows with the
+    same ends are one pipe, so for pipes side by side say `dup_op=gb.binary.plus` to `from_edges`:
+
+    >>> import graphblas_algorithms as ga
+    >>> start = ["spring", "spring", "mill", "mill", "farm"]
+    >>> end = ["mill", "farm", "farm", "town", "town"]
+    >>> pipes = ga.DiGraph.from_edges(start, end, [9, 4, 3, 5, 9])
+    >>> value, flow = ga.maximum_flow(pipes, "spring", "town")
+    >>> value
+    12
+    >>> pipes.matrix_to_nodenodemap(flow)
+    {'spring': {'mill': 8, 'farm': 4}, 'mill': {'farm': 3, 'town': 5}, 'farm': {'town': 7}}
     """
     G = as_graph(G)
     value, unit, _, flow = _solve(G, *_end_ids(G, source, target))
@@ -69,22 +87,23 @@ def maximum_flow(G, source, target):
 def minimum_cut(G, source, target):
     """The least capacity to take away so that nothing flows from `source` to `target`.
 
-    `G` and the errors are as for `maximum_flow`, and so is `value`.
+    `G`, `value` and the errors are as for `maximum_flow`. So are the edges without a capacity in a
+    NetworkX graph: set them to inf first.
 
     Returns
     -------
     value : int
-    source_side : set of labels
-        The edges to cut are those from these nodes to the others, which
-        `edge_boundary(G, G.list_to_vector(source_side))` gives. Where several cuts are as small,
+    source_side : Vector
+        True for each node on the side of `source`. The edges to cut are those from these nodes to
+        the others, which `edge_boundary(G, source_side)` gives. Where several cuts are as small,
         this is the one that leaves the fewest nodes on the side of `target`.
     """
     G = as_graph(G)
     source_id, target_id = _end_ids(G, source, target)
     value, _, capacities, flow = _solve(G, source_id, target_id)
     left = (capacities - flow).T.tocsr()
-    target_side = _reached(left, target_id)
-    return MinimumCut(value, set(G.keys_by_id()[~target_side].tolist()))
+    ids = np.flatnonzero(~_reached(left, target_id))
+    return MinimumCut(value, Vector.from_coo(ids, True, size=len(G), name="source_side"))
 
 
 def _end_ids(G, source, target):

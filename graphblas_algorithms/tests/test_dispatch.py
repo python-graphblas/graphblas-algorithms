@@ -78,6 +78,30 @@ def test_networkx_answers_a_weight_a_matrix_cannot_hold(value, backend_priority)
         assert nx.volume(G, [0, 1], weight="weight") == expected
 
 
+@pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+def test_edges_without_the_attribute_that_a_call_reads():
+    """They count as NetworkX says for that call, or the graph is refused."""
+    G = nx.DiGraph([("s", "a", {"w": 3, "c": "x"}), ("a", "t", {}), ("s", "t", {"w": 5})])
+    for func, args in [
+        (nx.dag_longest_path_length, ("w", 9)),
+        (nx.dag_longest_path, ("w", 9)),
+        (nx.get_edge_attributes, ("w", 7)),
+        (nx.is_weighted, (None, "w")),
+        (nx.is_weighted, (("s", "a"), "w")),
+    ]:
+        assert func(G, *args, backend="graphblas") == func(G, *args)
+    boundary = [{"s", "a"}, {"a", "t"}, "w", False, 7]
+    ours = nx.edge_boundary(G, *boundary, backend="graphblas")
+    assert sorted(ours) == sorted(nx.edge_boundary(G, *boundary))
+    with pytest.raises(
+        NotImplementedError, match=r"edge \('a', 't'\) has no 'w', and None in place"
+    ):
+        Dispatcher.convert_from_nx(G, edge_attrs={"w": None})
+    for func, args in [(nx.get_edge_attributes, ["w"]), (nx.edge_boundary, boundary[:3])]:
+        with pytest.raises(NotImplementedError):  # it was 1
+            func(G, *args, backend="graphblas")
+
+
 def test_a_non_graph_first_argument_is_declined_and_refused():
     nodes = nx.path_graph(3).nodes()
     assert isinstance(Dispatcher.can_run("is_simple_path", (nodes, [0, 1]), {}), str)
@@ -224,13 +248,13 @@ def test_the_attribute_parameters_are_the_ones_the_signatures_name():
 
     Two parameters are spelled like one and are not: `descendants_at_distance` counts hops, and
     `edge_boundary`'s `data` is a real bool. `ego_graph`'s `distance` is one NetworkX does not
-    declare. The spanning trees keep all the data, and read a `weight` that names none of it as 1,
-    and `is_weighted` asks what all the data is.
+    declare. The spanning trees and the Steiner tree keep all the data, and read a `weight` that
+    names none of it as 1, and `is_weighted` asks what all the data is.
     """
     expected = _attribute_parameters_by_signature()
     del expected["descendants_at_distance"], expected["edge_boundary"]
     del expected["maximum_spanning_tree"], expected["minimum_spanning_tree"]
-    del expected["is_weighted"]
+    del expected["is_weighted"], expected["steiner_tree"]
     expected["get_edge_attributes"] = ("name",)
     # `partition` names an edge attribute too, and no signature name says so.
     expected["kruskal_mst_edges"] = ("weight", "partition")
@@ -356,6 +380,8 @@ def operands(name, build):
         return (G, build())
     if name == "power":
         return (G, 2)
+    if name == "steiner_tree":
+        return (G, [0, 1])
     if name.endswith("_all"):  # the same two graphs, in a list
         return (list(operands(name.removesuffix("_all"), build)),)
     if name in {"k_corona", "k_truss"}:
