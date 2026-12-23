@@ -390,13 +390,30 @@ def test_graphs_made_of_a_symmetric_one_are_not_checked_again(monkeypatch):
     assert DiGraph.from_networkx(nx.DiGraph(G)).to_undirected().to_networkx().size() == 3
 
 
-@pytest.fixture(params=["with pandas", "without pandas"])
+@pytest.fixture(params=["with pandas", "blocked pandas", "without pandas"])
 def numbering(request, monkeypatch):
     """`from_edges` numbers labels with pandas if the caller has it loaded."""
     if request.param == "with pandas":
         pytest.importorskip("pandas")
+    elif request.param == "blocked pandas":
+        monkeypatch.setitem(sys.modules, "pandas", None)
     else:
         monkeypatch.delitem(sys.modules, "pandas", raising=False)
+
+
+def test_one_name_gets_one_number(monkeypatch):
+    """A long name with a lone surrogate can get two from pandas, depending on the memory."""
+    pd = pytest.importorskip("pandas")
+    factorize = pd.factorize
+
+    def split_the_last(labels):
+        ids, unique = factorize(labels)
+        return np.append(ids[:-1], len(unique)), np.append(unique, labels[-1:])
+
+    monkeypatch.setattr(pd, "factorize", split_the_last)
+    G = Graph.from_edges(["a", "b"], ["b", "a"])
+    assert list(G) == ["a", "b"]
+    assert G.number_of_edges() == 1
 
 
 @pytest.mark.usefixtures("numbering")
@@ -409,6 +426,9 @@ def numbering(request, monkeypatch):
         [1, "a", 1.0, (0, 1), "b", True],
         [0.5, float("inf"), 0.5, -1.0, 2, 3],
         ["a", b"a", frozenset([1]), 2**80, "a", 1j],
+        ["a\0", "a", "b\0c", "b\0d", "a\0", "b"],
+        np.array(["b\0c", "b\0d", "a", "b\0c", "b", "\0a"]),
+        ["\udce9", "\udce8", "a\udce9", "a", "\udce8", "a\udce8"],  # file names that are not UTF-8
     ],
 )
 def test_labels_are_numbered_as_a_dict_would(labels):

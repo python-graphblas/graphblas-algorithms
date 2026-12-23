@@ -64,7 +64,7 @@ products, see [Two kinds of things in one table](two-kinds.md).
 | What hurts most if it is closed, or fails?                                                                         | [Close one at a time](routes.md#what-hurts-most-if-it-is-closed)                                                |
 | What is most like this one? What should I recommend?                                                               | [Two kinds of things in one table](two-kinds.md)                                                                |
 | What goes together, in a table of correlations?                                                                    | [From a table of correlations to a network](correlations.md)                                                    |
-| What is the cheapest way to connect everything?                                                                    | [`ga.minimum_spanning_forest`](reference/structure.md#trees)                                                    |
+| What is the cheapest way to connect everything, or only some of it?                                                | [`ga.minimum_spanning_forest` or `ga.steiner_tree`](reference/structure.md#trees)                               |
 | In what order can I do things that wait for each other?                                                            | [`ga.topological_generations`](reference/components.md#directed-acyclic-graphs)                                 |
 | Who goes with whom, if each gets only one?                                                                         | [`ga.maximal_matching`](reference/structure.md#matchings)                                                       |
 | Is what I see more than chance?                                                                                    | [`ga.rewire`](reference/structure.md#random-graphs), as [here](correlations.md#compare-with-a-measured-network) |
@@ -221,7 +221,7 @@ The graph translates it, and translates names into a vector for an algorithm tha
 
 Wherever a list of nodes goes, so does a set of them in a `Vector`, as `ga.descendants`, `ga.isolates`
 and others return it. It has an entry for each node in the set; in a `bool` vector, `False` is for a node
-that is not. Where the order of your list is that of the result, as in `ga.shortest_path_lengths`, the
+that is not. Where the order of your list is that of the result, as in `ga.distances`, the
 nodes of a vector are in row order. Where two lists are read as pairs, as in `ga.jaccard_coefficient`, a
 vector or a set is an error, as it has no order to pair by.
 

@@ -26,15 +26,16 @@ minutes each takes. If some of yours go one way, see [One-way roads](#one-way-ro
 | How far every place is from one                                     | `ga.distance_from(roads, ["home"])`                                        |
 | Everywhere within 10 minutes                                        | `ga.distance_from(roads, ["home"], cutoff=10)`                             |
 | The same for the way back, on roads that go one way                 | `ga.distance_to(roads, ["home"])`                                          |
-| A table of distances, from some places to others                    | `ga.shortest_path_lengths(roads, sources, targets)`                        |
+| A table of distances, from some places to others                    | `ga.distances(roads, sources, targets)`                                    |
 | Which of several places is the nearest, for every place             | `ga.nearest_source(roads, ["home", "lake"])`                               |
 | The longest of all shortest ways, in a graph of one piece           | `ga.diameter`, or `ga.approximate_diameter`                                |
 | [What hurts most if it is closed](#what-hurts-most-if-it-is-closed) | `ga.distance_from` on `roads.without_edges(...)`                           |
 | Whether there is a way at all, or where one can get to              | `ga.has_path`, `ga.descendants`                                            |
-| Which roads cut others off if closed, and which places              | `roads.matrix_to_nodenodemap(ga.bridges(roads))`, `ga.articulation_points` |
+| Which roads cut others off if closed (bridges), and which places    | `roads.matrix_to_nodenodemap(ga.bridges(roads))`, `ga.articulation_points` |
 | Every way that visits no place twice                                | `ga.all_simple_paths(roads, "home", ["lake"])`                             |
 
-All but the last three rows take `weighted=False`, to count roads instead of minutes.
+All but the last three rows take `weighted=False`, to count roads instead of minutes, as on an
+unweighted graph.
 
 ## From one place to another
 
@@ -118,8 +119,14 @@ A `ga.DiGraph` has a road only in the direction you give. So give each two-way r
 without an error. Drop the rows without a time first, with `table.dropna()`, or they are roads of NaN minutes:
 
 ```pycon
->>> rows = [("home", "shop", 1, "yes"), ("shop", "park", 2, "no"), ("park", "home", 1, "no")]
->>> table = pd.DataFrame(rows, columns=["from", "to", "minutes", "oneway"])
+>>> table = pd.DataFrame(
+...     {
+...         "from": ["home", "shop", "park"],
+...         "to": ["shop", "park", "home"],
+...         "minutes": [1, 2, 1],
+...         "oneway": ["yes", "no", "no"],
+...     }
+... )
 >>> back = table[table["oneway"] == "no"].rename(columns={"from": "to", "to": "from"})
 >>> both = pd.concat([table, back])
 >>> town = ga.DiGraph.from_edges(both["from"], both["to"], both["minutes"])
@@ -161,3 +168,5 @@ Keep both graphs, and use `lengths` only for what goes along paths. `ga.pagerank
 Each start is a search of its own, and one search finds the distances to all places. So do not ask once for each end,
 nor for every pair: 10,000 places have 100 million distances, or 0.8 GB. [Performance](performance.md#what-a-call-costs)
 has times.
+
+Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)

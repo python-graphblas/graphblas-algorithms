@@ -9,6 +9,7 @@ from graphblas.core.utils import output_type
 from graphblas.semiring import any_pair, plus_pair, plus_second, plus_times
 
 from ..classes._utils import IdLabels, ids_of
+from ._chunks import split_by_cost
 from ._helpers import as_graph, check_real
 
 __all__ = ["node_similarity", "project"]
@@ -253,7 +254,7 @@ def _compare(B, BT, ids, sizes, method, top_k=None, *, name):
     # A row is compared with one column for each node that shares each of its neighbors.
     pairs = plus_second[int](B @ _count_rows(BT)).new()
     chunks = []
-    for start, stop in _chunks(np.minimum(pairs.to_dense(0), n)):
+    for start, stop in split_by_cost(np.minimum(pairs.to_dense(0), n), _PAIRS_PER_CHUNK):
         not_itself = ~itself[start:stop, :].new().S
         C = semiring(B[start:stop, :].new() @ BT)
         if method in {"jaccard", "overlap"}:
@@ -272,17 +273,6 @@ def _count_rows(A):
     counts = A.reduce_rowwise(agg.count).new(int)
     counts(~counts.S) << 0
     return counts
-
-
-def _chunks(pairs):
-    """Yield `(start, stop)` for runs of rows, each with few enough `pairs` or a single row."""
-    totals = np.cumsum(pairs)
-    start = done = 0
-    while start < len(pairs):
-        stop = max(start + 1, int(np.searchsorted(totals, done + _PAIRS_PER_CHUNK, side="right")))
-        yield start, stop
-        start = stop
-        done = totals[stop - 1]
 
 
 def _relative(shared, row_sizes, column_sizes, method):
