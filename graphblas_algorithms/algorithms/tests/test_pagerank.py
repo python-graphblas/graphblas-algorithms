@@ -204,6 +204,21 @@ def test_weights_of_nodes_may_be_of_any_dtype(dtype):
     assert ranks[0, :].new().to_dense() == pytest.approx(expected)
 
 
+@pytest.mark.parametrize("dtype", [bool, "INT8"])
+@pytest.mark.parametrize("nodes", [None, [3, 1, 0]])
+@pytest.mark.parametrize(
+    "names", [["personalization"], ["dangling"], ["personalization", "dangling"]]
+)
+def test_google_matrix_takes_weights_of_nodes_of_any_dtype(dtype, nodes, names):
+    """Node 3 has no edge, so its row is where the walk goes from a dangling node."""
+    v = gb.Vector.from_coo([0, 1, 2], [1 if dtype is bool else 100] * 3, size=4, dtype=dtype)
+    got = ga.google_matrix(WEIGHTED, nodes, **dict.fromkeys(names, v))
+    assert got.reduce_rowwise().new().to_dense() == pytest.approx(np.ones(got.nrows))
+    assert got.isclose(ga.google_matrix(WEIGHTED, nodes, **dict.fromkeys(names, v.dup(float))))
+    with pytest.raises(TypeError, match="not complex"):
+        ga.google_matrix(WEIGHTED, nodes, **dict.fromkeys(names, v.dup(complex)))
+
+
 def test_networkx_is_not_imported():
     code = (
         "import sys, graphblas as gb, graphblas_algorithms as ga\n"
