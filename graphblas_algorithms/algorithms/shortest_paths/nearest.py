@@ -44,7 +44,6 @@ def nearest_source(G, sources, *, weighted=True):
         If a negative cycle can be reached.
     """
     G = as_graph(G)
-    sources = list(sources)  # which may be an iterator
     ids = np.unique(G.list_to_ids(sources))
     if not weighted:
         distance, parent = walk(G, ids, with_parent=True)
@@ -61,7 +60,7 @@ def nearest_source(G, sources, *, weighted=True):
         distance = Vector.from_coo(reached, lengths[reached], size=len(G), name="distance")
         parent = Vector.from_coo(reached, parents[reached], size=len(G))
     else:
-        distance = _bellman_ford_path_length(G, sources, name="distance")
+        distance = _bellman_ford_path_length(G, G.list_to_keys(ids), name="distance")
         _, parent = walk(_last_edges(G, distance), ids, with_parent=True)
     return NearestSource(distance, _roots(parent))
 
