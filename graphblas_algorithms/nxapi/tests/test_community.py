@@ -10,8 +10,6 @@ import graphblas_algorithms as ga
 from graphblas_algorithms import algorithms, nxapi
 from graphblas_algorithms.tests._approx import outcome
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 SHAPES = {
     "path": lambda: nx.path_graph(4),
     "a self-loop": lambda: nx.Graph([(0, 0), (0, 1), (1, 2), (2, 3)]),

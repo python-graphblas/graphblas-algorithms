@@ -10,7 +10,6 @@ over a wrapper's arguments to read.
 
 import inspect
 import math
-import warnings
 
 import networkx as nx
 import numpy as np
@@ -27,16 +26,6 @@ from graphblas_algorithms.tests._dispatched import CALLS, call_args, dispatcher_
 
 # `edge_boundary` says "no edge data" with `data`, not with `weight`.
 _NO_DATA_ARGS = {"edge_boundary": ([0, 1], [2, 3], False)}
-
-
-@pytest.fixture(autouse=True)
-def _quiet_cache_warning():
-    """NetworkX warns whenever a cached conversion is used, and using one is the point here."""
-    with warnings.catch_warnings():
-        warnings.filterwarnings(
-            "ignore", message="Note: conversions to backend graphs are saved to cache"
-        )
-        yield
 
 
 def _registered(name):

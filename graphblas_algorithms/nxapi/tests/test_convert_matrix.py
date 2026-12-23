@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 import graphblas_algorithms as ga
+from graphblas_algorithms.tests._graphs import native
 
 NAN = float("nan")
 
@@ -33,8 +34,7 @@ each_graph = pytest.mark.parametrize("G", GRAPHS.values(), ids=GRAPHS)
 
 def _native(G):
     weight = next((name for *_, data in G.edges(data=True) for name in data), None)
-    cls = ga.DiGraph if G.is_directed() else ga.Graph
-    return cls.from_networkx(G, weight=weight)
+    return native(G, weight=weight)
 
 
 @each_graph

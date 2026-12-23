@@ -8,6 +8,7 @@ import pytest
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms.shortest_paths import _hop_counts
 from graphblas_algorithms.algorithms.shortest_paths._hop_counts import hop_counts
+from graphblas_algorithms.tests._graphs import native
 
 # Each has more than 64 nodes, so more than one batch of a word of bits.
 GRAPHS = {
@@ -50,10 +51,9 @@ def test_counts_are_those_of_networkx_lengths(name, sources, walk):
         for v, d in nx.single_source_shortest_path_length(G, source).items()
         if d > 0
     )
-    cls = ga.DiGraph if G.is_directed() else ga.Graph
     ids = None if sources is None else np.array(sources, np.uint64)
     got = collections.Counter()
-    for d, where, counts in hop_counts(cls.from_networkx(G), ids):
+    for d, where, counts in hop_counts(native(G), ids):
         nodes = np.arange(len(G))[where]
         steps = np.broadcast_to(d, counts.shape)
         found = zip(nodes.tolist(), steps.tolist(), counts.tolist(), strict=True)

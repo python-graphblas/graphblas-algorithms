@@ -4,7 +4,7 @@ from itertools import pairwise
 import networkx as nx
 import pytest
 
-import graphblas_algorithms as ga
+from graphblas_algorithms.tests._graphs import native
 
 GRAPHS = {
     "a bowtie with a self-loop": nx.Graph([(0, 1), (1, 2), (2, 0), (2, 3), (3, 4), (4, 2), (3, 3)]),
@@ -19,10 +19,6 @@ GRAPHS = {
     "two directed cycles": nx.DiGraph([(0, 1), (1, 0), (2, 3), (3, 2)]),
     "one node": nx.empty_graph(1),
 }
-
-
-def native(G):
-    return (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G)
 
 
 def check_walk(G, edges, source):

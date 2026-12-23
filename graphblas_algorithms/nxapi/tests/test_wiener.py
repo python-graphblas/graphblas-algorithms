@@ -5,8 +5,6 @@ import math
 import networkx as nx
 import pytest
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 UNDIRECTED = ["schultz_index", "gutman_index", "hyper_wiener_index"]
 WEIGHTED = ["wiener_index", *UNDIRECTED]
 
