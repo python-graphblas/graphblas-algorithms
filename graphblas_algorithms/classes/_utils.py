@@ -347,10 +347,29 @@ def _adjacency(G, key_to_id, weight, dtype):
         # NumPy refuses NaN and inf where `dtype` is an integer type; `from_csr` would cast them
         np_type = None if dtype is None else dtypes.lookup_dtype(dtype).np_type
         values = np.array([data.get(weight, 1) for row in rows for data in row.values()], np_type)
+        if values.dtype.kind not in "biufc" or values.ndim > 1:
+            _raise_for_an_edge(G, weight)
     A = Matrix.from_csr(indptr, cols, values, dtype, ncols=len(rows))
     if A.dtype._is_udt:
         raise TypeError(f"GraphBLAS has no type for numbers like {values.flat[0]!r}")
     return A
+
+
+def _raise_for_an_edge(G, weight):
+    """Name the first edge of the NetworkX graph `G` whose weight is not a number."""
+    for u, v, value in G.edges(data=weight, default=1):
+        array = np.asarray(value)
+        if array.dtype.kind not in "biufc" or array.ndim:
+            try:
+                float(value)  # so not for None, of which NumPy makes a NaN
+                fix = "give `dtype=float` to convert it"
+            except (TypeError, ValueError, OverflowError):
+                fix = "give the edge a number"
+            raise TypeError(
+                f"The {weight!r} of the edge ({u!r}, {v!r}) is {value!r}, which is not a number "
+                f"that GraphBLAS has a type for. For `from_networkx`, {fix}, or `weight=None` to "
+                "leave the weights out"
+            )
 
 
 def _read_node_attrs(G, names):
@@ -365,13 +384,29 @@ def _read_node_attrs(G, names):
     return node_attrs
 
 
-def from_networkx(cls, G, weight=None, dtype=None, node_attrs=()):
+def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True):
     """Convert a NetworkX graph.
 
-    `weight` names the edge attribute to read as the values, of type `dtype` if it is given.
-    Without it every edge counts 1. The graph has no other edge attribute.
-    `node_attrs` names the node attributes to keep, and True keeps them all. The attributes of the
-    graph itself, such as its name, are always kept.
+    `weight` names the edge attribute to read as the weights, of type `dtype` if it is given. As in
+    NetworkX, an edge without it weighs 1. With `weight=None`, or if no edge has a "weight", the
+    graph has no weights. Other edge attributes are left out without a word, so name yours if it is
+    called something else. It is an error if no edge has the one you name.
+
+    `node_attrs` names the node attributes to keep: all of them by default, and `()` for none. The
+    attributes of the graph itself, such as its name, are always kept.
+    """
+    rv = convert_networkx(cls, G, weight, dtype, node_attrs)
+    if weight not in {None, "weight"} and rv._weight is None and rv._A.nvals:
+        attrs = set().union(*(data for _, _, data in G.edges(data=True)))
+        found = f"They have {', '.join(sorted(map(repr, attrs)))}" if attrs else "They have none"
+        raise ValueError(f"No edge has the attribute {weight!r}. {found}")
+    return rv
+
+
+def convert_networkx(cls, G, weight, dtype=None, node_attrs=()):
+    """`from_networkx` as NetworkX's functions read a graph: every edge is 1 if none has `weight`.
+
+    `weight` may be `PRESERVE`.
     """
     if G.is_multigraph():
         raise NotImplementedError("A GraphBLAS matrix holds one edge from a node to another")
@@ -952,7 +987,7 @@ def set_to_vector(self, nodes, dtype=bool, *, ignore_extra=False, size=None, nam
 
 
 def vector_to_dict(self, v, *, mask=None, fill_value=None):
-    return self.vector_to_nodemap(v, mask=mask, fill_value=fill_value).data
+    return self.vector_to_nodemap(v, mask=mask, fill_value=fill_value)._build()
 
 
 def vector_to_list(self, v, *, values_are_keys=False):

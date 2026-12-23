@@ -34,7 +34,7 @@ def intra_community_edges(G, S):
     """
     G = as_graph(G)
     S = as_memberships(G, S)
-    count = _entries_inside(G._A, S)
+    count = _entries_inside(G.get_property("A"), S)
     if not G.is_directed():
         # An undirected edge is stored twice and a self-loop once, so count the loops again
         loops = binary.pair(G.get_property("diag") & S).new().nvals
@@ -52,9 +52,10 @@ def inter_community_edges(G, S):
     G = as_graph(G)
     S = as_memberships(G, S)
     covered = S.reduce_rowwise(monoid.any).new()
-    ends = plus_pair(G._A @ covered).new(mask=covered.S, **axb_options(covered.S, "dot"))
+    A = G.get_property("A")
+    ends = plus_pair(A @ covered).new(mask=covered.S, **axb_options(covered.S, "dot"))
     count = ends.reduce().get(0)
-    count -= _entries_inside(G._A, S)
+    count -= _entries_inside(A, S)
     return count if G.is_directed() else count // 2
 
 
@@ -74,7 +75,7 @@ def _undirected_terms(G, S, weighted):
     `S` holds each node's share of a community: 1 in a partition. A self-loop counts at both
     ends of its node, as in NetworkX's degree.
     """
-    A = G._A
+    A = G.get_property("A")
     diag = G.get_property("diag")
     if weighted:
         k = A.reduce_rowwise(monoid.plus[float_type(A)]).new()
@@ -126,7 +127,7 @@ def modularity(G, S, *, resolution=1, weighted=True):
     """
     G = as_graph(G)
     S = _partition(G, S)
-    A = G._A
+    A = G.get_property("A")
     if not G.is_directed():
         two_m, inside, sum_K2 = _undirected_terms(G, S, weighted)
         if two_m == 0:
@@ -181,7 +182,7 @@ def partition_quality(G, S):
     """
     G = as_graph(G)
     S = _partition(G, S)
-    A = G._A
+    A = G.get_property("A")
     n = len(G)
     inside = _entries_inside(A, S)
     edges = A.nvals

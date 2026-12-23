@@ -27,6 +27,41 @@ If your edges have no weights, give `ga.Graph.from_coo` no values, or build a ma
 `1` and not an array of ones: `gb.Matrix.from_coo(source, target, 1)`. GraphBLAS then stores the value
 once.
 
+## Many small graphs: put them in one
+
+A call takes about a tenth of a millisecond or more, however small the graph is. So a graph for each of many
+molecules, families or sentences is slow. Put them all in one graph, with pairs as names, so that atom 0 of
+one is not atom 0 of another:
+
+```pycon
+>>> import pandas as pd
+>>> bonds = pd.DataFrame(
+...     {
+...         "molecule": ["propane", "propane", "cyclopropane", "cyclopropane", "cyclopropane"],
+...         "a": [0, 1, 0, 1, 2],
+...         "b": [1, 2, 1, 2, 0],
+...     }
+... )
+>>> a, b = zip(bonds["molecule"], bonds["a"]), zip(bonds["molecule"], bonds["b"])
+>>> G = ga.Graph.from_edges(list(a), list(b))
+```
+
+One call then answers for all of them, and pandas groups the answer. A molecule has as many rings as it has
+bonds, less its atoms, plus the pieces it is in:
+
+```pycon
+>>> atoms = pd.Series(G.vector_to_dict(ga.component_labels(G))).groupby(level=0)
+>>> rings = bonds.groupby("molecule").size() - atoms.size() + atoms.nunique()
+>>> rings.to_dict()
+{'cyclopropane': 1, 'propane': 0}
+```
+
+For 20,000 molecules, components and spanning trees took 20 seconds with a graph for each, 4 in NetworkX, and
+0.8 in one graph, most of it to make the graph. This works for what each part has to itself: components,
+spanning forests, bridges, triangles, degrees. It does not for what depends on the size of the whole graph,
+such as `ga.pagerank`, or needs a connected one, such as `ga.diameter`. If you do not know which nodes belong
+together, group by the labels: each component has one of its own.
+
 ## Threads
 
 SuiteSparse uses all the threads OpenMP gives it, and fewer for small work. To limit it, set
@@ -91,6 +126,14 @@ for each entry of the matrix, which has two for an undirected edge, or 8 without
 makes it when you read edges as in NetworkX, with `G[node]` or `G.edges`, and for some searches between
 two nodes: a shortest path or its length by weight, A* and all simple paths.
 
+Another is for a dense graph, such as one made from a table of similarities. Its matrix is stored with a
+place for every pair of nodes, which is slow to multiply by. So PageRank, betweenness, lengths from many
+nodes and others make a copy that has only the edges, and are often ten times as fast with it. A copy takes 4
+bytes for each entry, or 12 with weights. Without weights that is up to four times as much as the matrix: 3.6
+GB beside 0.9 GB for 30,000 nodes that are all joined. A directed graph can keep two copies, one for each
+direction of its edges, and so can an undirected one with self-loops, one of them without the loops. If a
+graph has weights, calls that do not read them can add copies without weights.
+
 ## Memory and `chunksize`
 
 Some algorithms search from many nodes at once, which is fast and needs memory. Those have a
@@ -105,8 +148,44 @@ Raise it if you have memory to spare, and lower it if you run out. NetworkX pass
 this backend; its own functions do not have it. [Algorithms](algorithms.md) shows which functions
 take it, and each default.
 
+## What a call costs
+
+Seconds with four threads on a busy machine, so read them as a rough guide. The road map is a grid of 250,000 places. The
+people are as many, with 2.5 million links, and a few of them have very many. Only the paths use weights, and
+where it says so:
+
+| Function                                                   | Road map                    | People |
+| ---------------------------------------------------------- | --------------------------- | ------ |
+| `ga.shortest_path`                                         | 0.04                        | 0.2    |
+| The same with `weighted=False`                             | 0.05                        | 0.002  |
+| `ga.distance_from` one place, to all                       | 0.04                        | 0.1    |
+| `ga.shortest_path_lengths` from 20 places                  | 0.8                         | 1.6    |
+| `ga.pagerank`, `ga.component_labels`                       | 0.03                        | 0.03   |
+| `ga.core_number`, `ga.clustering`                          | 0.07                        | 0.4    |
+| `ga.approximate_harmonic_centrality`                       | 6                           | 0.5    |
+| `ga.k_truss(G, 4)`                                         | 0.01                        | 1.2    |
+| `ga.local_cluster` around one node                         | 0.01                        | 0.003  |
+| `ga.label_propagation`                                     | 0.3                         | 2      |
+| `ga.eigenvector_centrality`, `ga.hits`                     | No answer after 1,000 steps | 3      |
+| `ga.betweenness_centrality` with 100 nodes as `sources`    | 3                           | 4      |
+| The same with weights, or `ga.edge_betweenness_centrality` | 26                          | 35     |
+
+- **From every node.** With 10,000 people and 100,000 links, `ga.closeness_centrality` and `ga.harmonic_centrality` took
+  half a second, and `ga.betweenness_centrality` 6. A graph ten times as large takes about a hundred times as long.
+- **Ends of a path.** `targets` in `ga.shortest_path_lengths` saves memory. It saves time only where they are near the
+  starts.
+- **Flows.** `ga.maximum_flow` between two nodes of a graph with a million edges took 0.2 seconds if the edges are
+  random, and 3 in a road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds.
+- **Every path.** `ga.all_simple_paths` can go on forever: 12 places that are all linked have 10 million paths between
+  any two. Give it a `cutoff`, the most edges a path may have.
+- **When to stop.** `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` stop when a step
+  changes the values by less than `tol` times their sum, so `tol` means the same for a graph of any size. NetworkX
+  multiplies `tol` by the number of nodes for all but `hits`, so on a large graph it stops sooner, with less accurate
+  values. `tol=None` takes exactly `max_iter` steps.
+
 ## Timing it yourself
 
 Run the call twice and time the second one. The first includes compiling kernels and filling in what
 the graph remembers. Then compare with NetworkX on a graph of the size you care about: on a graph
-with a few dozen nodes NetworkX often wins.
+with a few dozen nodes NetworkX often wins. If you have many of those, [put them in
+one](#many-small-graphs-put-them-in-one).
