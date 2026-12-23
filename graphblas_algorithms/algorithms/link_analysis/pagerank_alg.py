@@ -272,10 +272,11 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-6, *, alpha=0.85):
     """The nodes near each of many seeds in a large graph, ranked by an approximate PageRank.
 
     `personalized_pagerank` without the nodes that would get next to nothing. The time and memory
-    for a seed depend on `epsilon` and little on the size of the graph. In tests with up to 100
-    seeds on graphs of 0.3 to 69 million edges, it was 1 to 25 times faster, the most on the
-    largest graph, and found at least 90% of the ten nodes nearest to a seed, on average. With
-    `epsilon=1e-5` it was 5 to 85 times faster and found 65 to 100%.
+    for a seed depend on `epsilon` and little on the size of the graph. In tests on
+    graphs of 0.3 to 69 million edges, it was 1 to 25 times faster, the most on the largest graph,
+    and found 88 to 100% of the ten nodes nearest to a seed, on average. Where it found the least,
+    `epsilon=1e-7` found 99%, in about twice the time. `epsilon=1e-5` was 5 to 85 times faster than
+    `personalized_pagerank`, and found 60 to 100%.
 
     Parameters
     ----------
