@@ -111,7 +111,8 @@ two-way road twice.
 
 On a large map, try only the roads that cut others off, `ga.bridges(roads)`, and the busiest.
 `ga.edge_betweenness_centrality(roads, sources=some)` says how many shortest paths go along each road, from a random
-sample such as `some = random.sample(list(roads), 100)`.
+sample such as `some = random.sample(list(roads), 100)`. Or say how many people live at each place, with
+`source_values=roads.dict_to_vector(people)`, to have each path count once for everyone who sets out on it.
 
 ## One-way roads
 

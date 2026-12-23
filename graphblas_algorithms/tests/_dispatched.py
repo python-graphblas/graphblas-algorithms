@@ -370,6 +370,7 @@ CALLS = {
     "overlapping_modularity": ("undirected", ([{0, 1, 2}, {2, 3, 4}],)),
     "pagerank": ("undirected", ()),
     "partition_quality": ("undirected", ([{0, 1}, {2, 3, 4}],)),
+    "percolation_centrality": ("undirected", ()),
     "periphery": ("tournament", ()),
     "predecessor": ("undirected", (0,)),
     "preferential_attachment": ("undirected", ([(0, 1), (0, 4)],)),

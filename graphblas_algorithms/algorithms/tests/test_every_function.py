@@ -321,7 +321,7 @@ def test_no_nodes(name, cls):
 
 
 # Each parameter with a Vector or a Matrix for the nodes of the graph
-OPTIONAL = {"T", "core", "dangling", "nstart", "personalization"}
+OPTIONAL = {"T", "core", "dangling", "nstart", "personalization", "source_values"}
 GRAPHS_AND_EDGES = {"G2", "H", "cover", "matching"}
 SIZED = [
     (name, p.name)
