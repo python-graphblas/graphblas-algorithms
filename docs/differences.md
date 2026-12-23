@@ -110,6 +110,10 @@ nan
 That is also the answer of a plain call if `backend_priority` chooses this backend. A NaN does not send the call
 back to NetworkX.
 
+Functions that pick edges by weight raise `ValueError` for a NaN, as in NetworkX: spanning trees, unless you say
+`ignore_nan=True`, and `nx.approximation.steiner_tree`. The library's `ga.steiner_tree` leaves the edge out, as paths
+do.
+
 An edge of infinite weight makes every path through it infinitely long, as in NetworkX. Betweenness
 centrality does not count such paths, and NetworkX does.
 
