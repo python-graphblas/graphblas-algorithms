@@ -89,23 +89,20 @@ SuiteSparse ships with fast kernels for common operations and data types. For th
 compile one with your C compiler, or run a generic kernel, which is slower. It does not compile unless
 you ask:
 
-```pycon
->>> gb.ss.config["jit_c_control"] = "on"
+```python
+import graphblas as gb
+
+gb.ss.fix_jit_config()
 ```
 
-or, without touching the code:
-
-```bash
-GRAPHBLAS_JIT_C_CONTROL=on python my_script.py
-```
-
-Then:
+This tries the compiler and returns `True` if it works. If not, nothing is compiled and everything runs as before.
 
 - The first use of a kernel is slow, because it is compiled. Kernels are kept on disk, so later
   runs load them.
 - You need a build that can do it. The conda packages can, once a C compiler is there
-  (`conda install c-compiler`). The PyPI wheels cannot. Read the setting back to see what you got:
-  where the JIT cannot work it says `"run"`, not `"on"`.
+  (`conda install c-compiler`). The PyPI wheels cannot.
+- If you know that it works, `GRAPHBLAS_JIT_C_CONTROL=on python my_script.py` turns it on without touching the code.
+  Nothing tries the compiler then, and if it does not work, the first call that needs it raises `JitError`.
 - Do not let several processes compile into the same cache at once; that can give wrong results,
   raise `JitError` or hang.
   With multiprocessing, dask or pytest-xdist, leave the JIT off or give each process its own
