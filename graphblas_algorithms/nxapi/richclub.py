@@ -4,9 +4,8 @@ import numpy as np
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import draw_seed
+from ._utils import draw_seed, not_implemented_for
 from .exception import NetworkXError
 
 __all__ = ["rich_club_coefficient"]

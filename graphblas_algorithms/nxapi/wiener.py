@@ -1,8 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import networkx_errors
+from ._utils import networkx_errors, not_implemented_for
 
 __all__ = ["gutman_index", "hyper_wiener_index", "schultz_index", "wiener_index"]
 

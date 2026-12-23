@@ -7,8 +7,8 @@ from graphblas_algorithms.classes.digraph import DiGraph
 
 from .._bfs import walk
 from .._helpers import as_graph, check_real
-from ._hop_counts import equal_weight
-from .weighted import _bellman_ford_path_length, _length_dtype, _search, without_nan
+from ._lengths import equal_weight, length_dtype, without_nan
+from .weighted import _bellman_ford_path_length, _search
 
 __all__ = ["nearest_source"]
 
@@ -61,7 +61,7 @@ def nearest_and_parents(G, ids, weighted):
     check_real(G._A, "The edge weights")
     G = without_nan(G)
     if (weight := equal_weight(G)) is not None:
-        dtype = _length_dtype(G, G.get_property("offdiag"))
+        dtype = length_dtype(G, G.get_property("offdiag"))
         level, parent = walk(G, ids, with_parent=True)
         distance = binary.times[dtype](level, weight).new(name="distance")
     elif G.get_property("has_negative_edges-"):

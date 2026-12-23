@@ -4,9 +4,9 @@ import networkx as nx
 import pytest
 
 from graphblas_algorithms import Graph, nxapi
+from graphblas_algorithms.algorithms._chunks import normalize_chunksize
 from graphblas_algorithms.interface import Dispatcher
 from graphblas_algorithms.nxapi._utils import nbunch_keys
-from graphblas_algorithms.utils import normalize_chunksize
 
 
 def test_normalize_chunksize():

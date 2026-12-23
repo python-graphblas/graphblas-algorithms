@@ -5,8 +5,14 @@ from graphblas.semiring import any_second
 from scipy.sparse import csr_array
 from scipy.sparse.csgraph import breadth_first_order, connected_components
 
-from .._helpers import as_set, as_undirected_graph, axb_options, check_argument, check_real
-from ..community.community_utils import as_memberships
+from .._helpers import (
+    as_memberships,
+    as_set,
+    as_undirected_graph,
+    axb_options,
+    check_argument,
+    check_real,
+)
 from ..components._labels import smallest_ids
 
 __all__ = [

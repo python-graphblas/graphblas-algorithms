@@ -10,7 +10,8 @@ import scipy as sp
 from graphblas import Matrix, Vector
 from graphblas.semiring import plus_first, plus_pair
 
-from ..shortest_paths.weighted import bellman_ford_path_lengths, without_nan_and_inf
+from ..shortest_paths._lengths import without_nan_and_inf
+from ..shortest_paths.weighted import bellman_ford_path_lengths
 
 _BLOCK = 2**20  # pairs of an edge and a source to compare at once
 _MOST_LEVELS = 64  # to take one at a time, before two triangular solves do the rest at once

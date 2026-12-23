@@ -6,9 +6,8 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import can_run, should_run, undirected_only
+from .._utils import can_run, not_implemented_for, should_run, undirected_only
 from ..exception import NetworkXError, NetworkXPointlessConcept
 
 __all__ = [

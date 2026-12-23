@@ -1,9 +1,8 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import few_given, networkx_errors, one_pass, should_run
+from ._utils import few_given, networkx_errors, not_implemented_for, one_pass, should_run
 from .exception import NetworkXError
 
 __all__ = ["dominating_set", "is_connected_dominating_set", "is_dominating_set"]
