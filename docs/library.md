@@ -61,7 +61,8 @@ True
 ```
 
 If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` to `j` wherever
-`A[i, j]` has a value, whatever that value is: a stored 0 is an edge.
+`A[i, j]` has a value, whatever that value is: a stored 0 is an edge, and so is NaN.
+`A.select("<=", np.inf)` leaves out the NaN.
 
 ```pycon
 >>> A = gb.Matrix.from_coo(source, target, [5.0, 1.0, 2.0, 4.0, 3.0], nrows=4, ncols=4)
@@ -70,7 +71,8 @@ If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` t
 
 `ga.Graph(A)` refuses a matrix that is not symmetric. If yours lists each edge once,
 `ga.DiGraph(A).to_undirected()` makes an undirected graph of it. If it has edges in both directions, that
-keeps one of the two weights, and [`dup_op=gb.binary.plus`](#weights-lengths-or-strengths) adds them.
+keeps one of the two weights, and [`dup_op=gb.binary.plus`](#weights-lengths-or-strengths) adds them. If it
+says how alike each two nodes are, see [From a table of correlations to a network](correlations.md).
 
 The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank`, the
 matrices in `ga.linalg` and [everything along paths](#weights-lengths-or-strengths). Others count edges
@@ -319,7 +321,8 @@ two smallest sales, because they are the shortest:
 
 `with_matrix` makes a graph with the same names and another matrix. A strength of 0 would become an edge of
 infinite length, so leave those out first, with `trade.matrix.select("!=", 0)`. For correlations,
-`1 - abs(G.matrix)` is another way to make lengths.
+`1 - abs(G.matrix)` is another way to make lengths, as in
+[From a table of correlations to a network](correlations.md#a-tree-and-distances).
 
 **Both directions as one edge.** As in NetworkX, `to_undirected` keeps one of the two weights, here the greater
 by chance. To add them, say so:
