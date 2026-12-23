@@ -332,6 +332,8 @@ class Graph:
         if indices is None:
             return None
         if isinstance(indices, np.ndarray):
+            if indices.dtype == bool:  # else rows 0 and 1
+                raise TypeError("Expected row numbers; np.flatnonzero gives those of a bool array")
             indices = indices.tolist()  # Python's integers are the faster index
         id_to_key = self.id_to_key
         return [id_to_key[idx] for idx in indices]
