@@ -695,5 +695,6 @@ def test_with_matrix_refuses_another_size():
         G.with_matrix(Matrix(float, 2, 2))
     with pytest.raises(ValueError, match="must be symmetric"):
         G.with_matrix(select.triu(G.matrix))
-    with pytest.raises(TypeError, match="wraps a graphblas"):
-        G.with_matrix(np.ones((3, 3)))
+    for A in [np.ones((3, 3)), Vector(float, 3)]:
+        with pytest.raises(TypeError, match="wraps a graphblas"):
+            G.with_matrix(A)

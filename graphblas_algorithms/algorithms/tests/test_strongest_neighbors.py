@@ -38,7 +38,7 @@ def test_against_the_definition(dtype, directed):
     for seed in range(8):
         dense, G = _random(seed, dtype, directed=directed)
         for k in [1, 2, 5, 20]:
-            H = ga.strongest_links(G, k)
+            H = ga.strongest_neighbors(G, k)
             assert type(H) is type(G)
             assert list(H) == list(G)
             edges = (array.tolist() for array in H.matrix.to_coo())
@@ -49,8 +49,8 @@ def test_against_the_definition(dtype, directed):
 
 def test_nan_and_inf():
     G = ga.DiGraph.from_coo([0, 0, 0, 0], [1, 2, 3, 4], [math.nan, 1.0, math.inf, -math.inf])
-    assert ga.strongest_links(G, 1).matrix[0, :].new().to_dict() == {3: math.inf}
-    assert ga.strongest_links(G, 9).matrix[0, :].new().to_dict() == {
+    assert ga.strongest_neighbors(G, 1).matrix[0, :].new().to_dict() == {3: math.inf}
+    assert ga.strongest_neighbors(G, 9).matrix[0, :].new().to_dict() == {
         2: 1.0,
         3: math.inf,
         4: -math.inf,
@@ -59,13 +59,13 @@ def test_nan_and_inf():
 
 def test_what_it_takes():
     A = Matrix.from_coo([0, 0, 1], [1, 2, 2], [1.0, 2.0, 3.0], nrows=3, ncols=3)
-    assert ga.strongest_links(A, 1).is_directed()
-    assert sorted(ga.strongest_links(ga.DiGraph(A, weight=None), 1).edges) == [(0, 1), (1, 2)]
-    assert len(ga.strongest_links(ga.Graph(), 1)) == 0
+    assert ga.strongest_neighbors(A, 1).is_directed()
+    assert sorted(ga.strongest_neighbors(ga.DiGraph(A, weight=None), 1).edges) == [(0, 1), (1, 2)]
+    assert len(ga.strongest_neighbors(ga.Graph(), 1)) == 0
     G = ga.DiGraph(A)
     with pytest.raises(ValueError, match="k must be at least 1; got 0"):
-        ga.strongest_links(G, 0)
+        ga.strongest_neighbors(G, 0)
     with pytest.raises(TypeError, match="integer"):
-        ga.strongest_links(G, 1.5)
+        ga.strongest_neighbors(G, 1.5)
     with pytest.raises(TypeError, match="not complex"):
-        ga.strongest_links(Matrix.from_coo([0], [1], [1j], nrows=2, ncols=2), 1)
+        ga.strongest_neighbors(Matrix.from_coo([0], [1], [1j], nrows=2, ncols=2), 1)

@@ -132,6 +132,15 @@ def test_a_graph_in_pieces():
                     func(G, weighted=weighted)
 
 
+def test_nan_keeps_a_graph_from_being_connected():
+    U = ga.Graph.from_coo([0, 1], [1, 2], [2.0, np.nan])
+    for G in [U, U.to_directed()]:
+        for func in [ga.diameter, ga.eccentricity, ga.average_shortest_path_length]:
+            with pytest.raises(ga.exceptions.NoPath, match="A weight is NaN"):
+                func(G)
+            func(G, weighted=False)
+
+
 @pytest.mark.parametrize("weights", [[1.0, 0.0], [1e-300, 1e300]])
 def test_betweenness_names_the_way_without_weights(weights):
     G = ga.Graph.from_coo([0, 1, 1], [1, 2, 3], [*weights, 1.0])

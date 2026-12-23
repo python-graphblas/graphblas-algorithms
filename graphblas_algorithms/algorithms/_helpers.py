@@ -56,7 +56,13 @@ def as_directed_graph(G):
 
 
 def not_connected(G):
-    """The error of a measure that needs a path from every node to every other."""
+    """The error of a measure that needs a path from every node to every other, and found none."""
+    from .components import is_connected, is_strongly_connected
+
+    if (is_strongly_connected if G.is_directed() else is_connected)(G):
+        return NoPath(
+            "A weight is NaN. Such an edge is not used, and the others do not connect the graph"
+        )
     if G.is_directed():
         return NoPath(
             "Some node cannot reach some other. ga.strongly_connected_components gives the parts "

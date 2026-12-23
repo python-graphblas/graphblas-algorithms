@@ -311,9 +311,9 @@ what the graph remembers of the old one:
 
 ## Weights: lengths or strengths
 
-Whatever is measured along paths reads the weights as lengths: shortest paths and distances,
+Everything along paths that takes `weighted=` reads the weights as lengths: shortest paths and distances,
 `ga.diameter`, `ga.closeness_centrality`, `ga.betweenness_centrality` and others. Say `weighted=False` to
-count edges.
+count edges. `ga.bfs` and `ga.efficiency`, among others, do not take it and count edges.
 
 For trade, messages or correlations, a greater weight means closer. Then the answer is wrong, without an
 error, unless you turn strengths into lengths. Here is what each country sells to another. The path takes the
@@ -330,10 +330,14 @@ two smallest sales, because they are the shortest:
 ['us', 'cn']
 ```
 
-`with_matrix` makes a graph with the same names and another matrix. A strength of 0 would become an edge of
-infinite length, so leave those out first, with `trade.matrix.select("!=", 0)`. For correlations,
-`1 - abs(G.matrix)` is another way to make lengths, as in
+`with_matrix` makes a graph with the same names and another matrix. The strengths must be above 0, because 0
+would become an edge of infinite length, and a negative one a negative length. `trade.matrix.select(">", 0)`
+has only those. For correlations, `1 - abs(G.matrix)` is another way to make lengths, as in
 [From a table of correlations to a network](correlations.md#a-tree-and-distances).
+
+Keep both graphs, and use `lengths` only for what goes along paths. `ga.pagerank`, `ga.label_propagation`,
+`ga.maximum_spanning_forest` and `ga.strongest_neighbors` want the strengths, and would read `lengths` backward.
+`ga.effective_resistance` takes either: `lengths`, or the strengths with `conductance=True`, but not both.
 
 **Both directions as one edge.** As in NetworkX, `to_undirected` keeps one of the two weights, here the greater
 by chance. To add them, say so:
@@ -349,7 +353,7 @@ by chance. To add them, say so:
 each country:
 
 ```pycon
->>> best = ga.strongest_links(trade, 1)
+>>> best = ga.strongest_neighbors(trade, 1)
 >>> list(best.edges(data="weight"))
 [('us', 'cn', 100), ('cn', 'us', 400), ('de', 'cn', 50)]
 ```
@@ -372,7 +376,7 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.nearest_source`](reference/paths.md#shortest-paths)                                                 | Which of several nodes each node is nearest to, and how far away |
 | [`ga.effective_resistance`](reference/paths.md#effective-resistance)                                     | How far apart two nodes are when every path between them counts  |
 | [`ga.approximate_diameter`](reference/paths.md#distance-measures)                                        | A lower bound of the diameter, from two or four searches         |
-| [`ga.strongest_links`](reference/structure.md#subgraphs)                                                 | The graph of the strongest edges of each node                    |
+| [`ga.strongest_neighbors`](reference/structure.md#subgraphs)                                             | The graph of the strongest edges of each node                    |
 | [`ga.contract`](reference/structure.md#contraction)                                                      | The graph between groups of nodes                                |
 | [`ga.rewire`](reference/structure.md#random-graphs)                                                      | A random graph with the same degrees, to compare with            |
 | [`ga.truss_number`](reference/clustering.md#cores-and-trusses)                                           | The largest k-truss that holds each edge                         |

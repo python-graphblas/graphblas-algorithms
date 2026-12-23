@@ -380,11 +380,10 @@ class Graph:
         To keep the edges above 0.5, pass `G.matrix.select(">", 0.5)`. `G.matrix > 0.5` has an entry
         for every edge, True or False, and each entry is an edge.
         """
-        A = A.new() if hasattr(A, "new") else A  # an expression, or `A.T`
-        n = len(self)
-        if getattr(A, "shape", (n, n)) != (n, n):
-            raise ValueError(f"The graph has {n} nodes, and the matrix is {A.nrows} x {A.ncols}")
-        G = type(self)(A)
+        G = type(self)(A.new() if hasattr(A, "new") else A)  # an expression, or `A.T`
+        n = len(G)
+        if n != len(self):
+            raise ValueError(f"The graph has {len(self)} nodes, and the matrix is {n} x {n}")
         weight = None if G._weight is None else self._weight or G._weight
         return self.subgraph_of(G._A, weight=weight)
 
