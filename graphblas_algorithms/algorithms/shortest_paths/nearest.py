@@ -57,7 +57,9 @@ def nearest_and_parents(G, ids, weighted):
     One of `ids` is its own parent, unless negative weights make another nearer.
     """
     if not weighted:
-        return walk(G, ids, with_parent=True)
+        distance, parent = walk(G, ids, with_parent=True)
+        distance.name = "distance"
+        return distance, parent
     check_real(G._A, "The edge weights")
     G = without_nan(G)
     if (weight := equal_weight(G)) is not None:

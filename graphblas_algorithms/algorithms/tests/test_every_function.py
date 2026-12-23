@@ -107,13 +107,16 @@ GRAPH_ONLY = [name for name in FUNCTIONS if not any(map(is_required, parameters(
 
 
 def plain(x):
-    """`x` in a form that `==` compares, but for the rounding of floats."""
+    """`x` in a form that `==` compares, but for the rounding of floats.
+
+    A Vector or Matrix must have a name that says what it is, as it is printed with it: not "M_12",
+    which is what python-graphblas calls one without a name, or "h_prev".
+    """
     if isinstance(x, Graph):
-        return type(x).__name__, list(x), plain(x.matrix)
-    if isinstance(x, Matrix):
+        return type(x).__name__, list(x), plain(x.matrix.dup(name="matrix"))
+    if isinstance(x, Vector | Matrix):
+        assert not re.match("[A-Za-z](_|$)", x.name), x.name
         return x.shape, [plain(part) for part in x.to_coo()]
-    if isinstance(x, Vector):
-        return x.size, [plain(part) for part in x.to_coo()]
     if isinstance(x, dict):
         return {key: plain(value) for key, value in x.items()}
     if isinstance(x, np.ndarray | np.generic):
@@ -126,11 +129,7 @@ def plain(x):
 
 
 def outcome(name, G, *messages, weighted=True):
-    """What the function returns for `G`, or the error it raises if that is one to expect.
-
-    A Vector or Matrix must have a name that says what it is, as it is printed with it: not "M_12",
-    which is what python-graphblas calls one without a name, or "h_prev".
-    """
+    """What the function returns for `G`, or the error it raises if that is one to expect."""
     first, rest = parameters(name)
     kwargs = required(name)
     for p in rest:
@@ -139,11 +138,7 @@ def outcome(name, G, *messages, weighted=True):
         elif p.name == "seed":
             kwargs[p.name] = 0
     try:
-        result = FUNCTIONS[name]([G] if first.name == "graphs" else G, **kwargs)
-        for x in result if isinstance(result, tuple) else [result]:
-            if isinstance(x, Vector | Matrix):
-                assert not re.match("[A-Za-z](_|$)", x.name), x.name
-        return plain(result)
+        return plain(FUNCTIONS[name]([G] if first.name == "graphs" else G, **kwargs))
     except GraphBlasAlgorithmException as exc:
         return type(exc).__name__, str(exc)
     except (TypeError, ValueError) as exc:
