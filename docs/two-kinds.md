@@ -63,7 +63,14 @@ they have in common; `"cosine"` compares the amounts as well:
 dtype: float64
 ```
 
-Buyers are alike in the same way: ask for `nodes=[("buyer", 1)]`.
+Buyers are alike in the same way: ask for `nodes=[("buyer", 1)]`. In a large table, first leave out the products
+that very many people bought. They say little about who is alike, and take most of the time. For 4,000 users and
+the machines they log in to, 93 seconds became 1 without the machines of more than 100 users. Make the graph from
+these rows:
+
+```pycon
+>>> some = df[df.groupby("product")["buyer"].transform("nunique") <= 100]
+```
 
 For several nodes, row `i` of the result is for `nodes[i]`, and its columns are the nodes of `G`. This makes a
 table of it:
@@ -118,8 +125,8 @@ dtype: float64
 ```
 
 The result has a row for each buyer that you ask for, with a number for every node, so ask for a thousand or so at
-a time. `ga.personalized_pagerank_push(G, some_buyers, epsilon=1e-6)` takes less time and memory, and finds nearly
-the same products. With the default `epsilon` it misses more of them.
+a time. `ga.personalized_pagerank_push(G, some_buyers)` takes less time and memory, and finds nearly the same
+products.
 
 ## More
 

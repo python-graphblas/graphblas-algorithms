@@ -267,14 +267,14 @@ def _rows(A, which):
     return any_second[A.dtype](which.diag() @ A).new(name=A.name)
 
 
-def personalized_pagerank_push(G, seeds, epsilon=1e-5, *, alpha=0.85):
+def personalized_pagerank_push(G, seeds, epsilon=1e-6, *, alpha=0.85):
     """The nodes near each of many seeds in a large graph, ranked by an approximate PageRank.
 
     `personalized_pagerank` without the nodes that would get next to nothing. The time and memory
     for a seed depend on `epsilon` and little on the size of the graph. In tests with up to 100
-    seeds on graphs of 0.3 to 5 million edges, it was 5 to 35 times faster and found 65 to 100% of
-    the ten nodes nearest to a seed, on average. With `epsilon=1e-6` it was 1 to 20 times faster
-    and found at least 90%.
+    seeds on graphs of 0.3 to 69 million edges, it was 1 to 25 times faster, the most on the
+    largest graph, and found at least 90% of the ten nodes nearest to a seed, on average. With
+    `epsilon=1e-5` it was 5 to 85 times faster and found 65 to 100%.
 
     Parameters
     ----------
@@ -294,12 +294,13 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-5, *, alpha=0.85):
     Matrix
         A row for each seed and a column for each node. No entry is above its exact value, and a
         missing one is a node that was not reached. About 40 bytes for each entry are in
-        use while it is computed, so pass many seeds in parts.
+        use while it is computed, so pass many seeds in parts: on a social network of 69 million
+        edges a seed had 70,000 entries, so a thousand need about 3 GB.
 
     Notes
     -----
-    What the sum of a row lacks of 1 is the total error of the row. On a social network that is
-    often a half, though most of the nodes nearest to the seed are found.
+    What the sum of a row lacks of 1 is the total error of the row. On a social network that can
+    be a third, though most of the nodes nearest to the seed are found.
 
     On an undirected graph where every seed has an edge, each entry is short by less than
     `epsilon` times the degree of its node. On a directed graph no such bound holds: a node that
