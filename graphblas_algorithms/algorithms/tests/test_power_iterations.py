@@ -1,10 +1,12 @@
 """hits, eigenvector_centrality and katz_centrality against the equations they solve."""
 
+import graphblas as gb
 import numpy as np
 import pytest
 from graphblas import Matrix, Vector, unary
 
 import graphblas_algorithms as ga
+from graphblas_algorithms.algorithms._iteration import for_products
 from graphblas_algorithms.algorithms.exceptions import (
     ConvergenceFailure,
     GraphBlasAlgorithmException,
@@ -240,3 +242,41 @@ def test_eigenvector_centrality_where_squares_lose_digits():
     """The squares of weights near 1e-160 have fewer digits than other floats."""
     pair = ga.Graph.from_coo([0], [1], [1e-160])
     assert values(ga.eigenvector_centrality(pair)) == pytest.approx(0.5**0.5)
+
+
+@each_solver
+@pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
+@pytest.mark.parametrize("dtype", ["INT64", "FP32", None], ids=["INT64", "FP32", "no weights"])
+def test_no_step_takes_a_slow_kernel(solve, cls, dtype, monkeypatch, capfd):
+    """SuiteSparse logs "generic" where it has no kernel for the types, which takes far longer.
+
+    It may do so before the first step, but as often for five steps as for two.
+    """
+    monkeypatch.setitem(gb.ss.config, "jit_c_control", "off")
+    A = as_matrix(dense_graph(3) + dense_graph(3).T)
+    A = (4 * A).new(dtype) if dtype else unary.one(A).new(int)
+    options = {"alpha": 1e-3} if solve is ga.katz_centrality else {}
+    logged = []
+    for steps in (2, 5):
+        capfd.readouterr()
+        monkeypatch.setitem(gb.ss.config, "burble", True)
+        solve(cls(A), max_iter=steps, tol=None, **options)
+        monkeypatch.setitem(gb.ss.config, "burble", False)
+        log = capfd.readouterr().out
+        assert "mxv" in log
+        logged.append(log.count("generic"))
+    assert logged[0] == logged[1]
+
+
+def test_for_products(monkeypatch):
+    """The copy is as sparse as the matrix, and is not made where it would only take time."""
+    A = Matrix.from_dense(np.arange(1, 10).reshape(3, 3))
+    A.ss.config["sparsity_control"] = "sparse"
+    monkeypatch.setitem(gb.ss.config, "jit_c_control", "run")
+    B = for_products(A)
+    assert B.isequal(A.dup(float), check_dtype=True)
+    assert B.ss.format == "csr"
+    assert for_products(B) is B
+    monkeypatch.setitem(gb.ss.config, "jit_c_control", "on")
+    # A build that cannot compile, as from PyPI, does not take that setting
+    assert (for_products(A) is A) == (gb.ss.config["jit_c_control"] == "on")

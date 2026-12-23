@@ -30,7 +30,7 @@ coordinates to draw or group the nodes by, and more. See [Only in the library](r
 functions that search from every node.
 
 **Share a graph between threads.** They can all call algorithms on it at the same time.
-[Threads](performance.md#threads) says what else is safe.
+[A graph in a service](service.md#threads) says what else is safe.
 
 ## What is faster
 

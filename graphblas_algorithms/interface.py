@@ -260,6 +260,13 @@ class Dispatcher:
                 "finds another tree of the same weight, which the test accepts, but this mode "
                 "compares it with NetworkX's"
             ),
+            **{
+                f"test_smallworld.py:{name}": (
+                    "makes another random graph than NetworkX does with the same seed, and this "
+                    "mode compares the two"
+                )
+                for name in ["test_random_reference", "test_omega"]
+            },
             "test_gml.py:TestGraph.test_special_float_label": (
                 "`relabel_nodes` keeps NaN weights, but this mode compares graphs with `==`"
             ),

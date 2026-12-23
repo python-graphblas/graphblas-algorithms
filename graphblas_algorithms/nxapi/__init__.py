@@ -57,6 +57,7 @@ from .richclub import *
 from .shortest_paths import *
 from .simple_paths import *
 from .similarity import *
+from .smallworld import *
 from .smetric import *
 from .structuralholes import *
 from .traversal import *

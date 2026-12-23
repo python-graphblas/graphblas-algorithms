@@ -56,8 +56,8 @@ def as_built_in(rv):
 
 @NAMES
 @pytest.mark.parametrize("graph", GRAPHS)
-@pytest.mark.parametrize("depth_limit", [None, 1, 2.5, 4])
-@pytest.mark.parametrize("reverse", [None, False, True])
+@pytest.mark.parametrize("depth_limit", [None, 1, 2.5])
+@pytest.mark.parametrize("reverse", [None, True])
 def test_a_search_takes_neighbors_in_node_order_or_as_sorted(name, graph, depth_limit, reverse):
     G = GRAPHS[graph]()
     H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G)

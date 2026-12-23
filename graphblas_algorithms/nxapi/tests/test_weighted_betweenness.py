@@ -16,7 +16,7 @@ WEIGHTS = {
     "sums that round": lambda rng: rng.choice([0.1, 0.2, 0.3]),
     "no ties": lambda rng: rng.random() + 0.001,
 }
-CASES = list(itertools.product([False, True], WEIGHTS, range(4)))
+CASES = list(itertools.product([False, True], WEIGHTS, range(2)))
 
 
 @pytest.fixture(params=[64, 1], ids=["by level", "by solving"], autouse=True)

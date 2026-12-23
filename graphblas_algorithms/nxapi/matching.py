@@ -1,6 +1,7 @@
+from networkx.algorithms.matching import matching_dict_to_set
+
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_graph, to_undirected_graph
 
 from ._utils import no_other_edges, often_stops_early, one_pass, should_run
 from .exception import NetworkXError
@@ -19,8 +20,6 @@ def maximal_matching(G):
 
 def _check(func, G, matching):
     if isinstance(matching, dict):
-        from networkx.algorithms.matching import matching_dict_to_set
-
         matching = matching_dict_to_set(matching)
     try:
         return func(G, matching)

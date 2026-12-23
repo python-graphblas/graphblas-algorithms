@@ -1,3 +1,5 @@
+import networkx as nx
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
@@ -17,7 +19,6 @@ __all__ = [
 
 @should_run(few_nodes)
 def bfs_edges(G, source, reverse=False, depth_limit=None, sort_neighbors=None):
-    """A breadth-first tree that may differ from NetworkX's (see the backend's notes)."""
     G = to_graph(G)
     check_node(G, source)
     yield from algorithms.bfs_edges(
@@ -34,15 +35,12 @@ def generic_bfs_edges(G, source, neighbors=None, depth_limit=None):
     G = to_graph(G)
     if neighbors is None:
         return bfs_edges(G, source, depth_limit=depth_limit)
-    import networkx as nx
-
     # It walks by what `neighbors` returns, not by the edges.
     return nx.generic_bfs_edges.orig_func(G, source, neighbors, depth_limit)
 
 
 @should_run(few_nodes)
 def bfs_successors(G, source, depth_limit=None, sort_neighbors=None):
-    """The children in `bfs_edges`'s tree, which may differ from NetworkX's."""
     G = to_graph(G)
     check_node(G, source)
     yield from algorithms.bfs_successors(
@@ -88,8 +86,6 @@ def bfs_layers(G, sources):
 @should_run(few_steps("distance"))
 def descendants_at_distance(G, source, distance):
     G = to_graph(G)
-    try:
-        v = algorithms.descendants_at_distance(G, source, distance)
-    except KeyError as e:
-        raise NetworkXError(f"The node {e.args[0]} is not in the graph.") from e
-    return G.vector_to_set(v)
+    if source not in G:
+        raise NetworkXError(f"The node {source} is not in the graph.")
+    return G.vector_to_set(algorithms.descendants_at_distance(G, source, distance))
