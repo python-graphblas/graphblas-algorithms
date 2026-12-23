@@ -174,9 +174,9 @@ nx.pagerank(cls.from_networkx(G, weight="weight"))
   from `nxapi/_utils.py` (`nxapi/cluster.py` has examples).
 - A correct function that is slower than NetworkX on some graphs is still welcome. Say which graphs.
   Speed is never a reason for `can_run` to decline.
-- `@should_run(...)`, which backend graphs skip, leaves a call to NetworkX where that never takes much
-  longer than converting the graph, as when it reads only the edges of a few given nodes. The rules are in
-  `nxapi/_utils.py`. If it depends on the graph, serve the call: that wastes one conversion at worst.
+- If NetworkX never takes much longer than converting the graph, as when it reads only the edges of a few
+  given nodes, leave the call to it with `@should_run(...)`, which backend graphs skip. The rules are in
+  `nxapi/_utils.py`. If it depends on the graph, serve the call.
 - Leave conversion from NetworkX out of benchmarks. Read lazy results too, as with `dict(result)`.
 
 ## Graph properties

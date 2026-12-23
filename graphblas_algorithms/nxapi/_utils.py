@@ -97,10 +97,10 @@ def should_run(hook):
     """Give the decorated wrapper `hook` as its rule in `Dispatcher.should_run`.
 
     `hook(bound)` gets the arguments as `can_run`'s hook does. It returns why a conversion would
-    cost more than it saves, which leaves the call to NetworkX, or None to serve it. What serving
-    can lose is one conversion, which is then kept. What declining can lose should be no more than a
-    few, so a search that can go on for long is served. So is a call for which NetworkX's version
-    raises and ours does not.
+    cost more than it saves, which leaves the call to NetworkX, or None to serve it. Serving can
+    lose a conversion, which is then kept, and more on graphs where NetworkX's search is the faster
+    one. What declining can lose should be no more than a few conversions, so a search that can go on
+    for long is served. So is a call for which NetworkX's version raises and ours does not.
     """
 
     def decorator(func):
