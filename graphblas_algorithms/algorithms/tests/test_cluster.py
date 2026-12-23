@@ -17,6 +17,8 @@ def test_a_complete_graph(has_self_loops):
     assert ga.single_triangle(G, 1) == 6
     assert ga.total_triangles(G) == 10
     assert ga.single_clustering(G, 0) == ga.average_clustering(G) == ga.transitivity(G) == 1
+    counts = gb.Matrix.from_coo(range(5), [3] * 5, 4, ncols=4)
+    assert ga.generalized_degree(G).isequal(counts)
 
 
 @pytest.mark.parametrize("directed", [False, True])
@@ -26,8 +28,8 @@ def test_one_name_takes_both_kinds_of_graph(directed, weight):
     for u, v in G.edges:
         G[u][v]["weight"] = 1 + (3 * u + v) % 5
     G.add_edge(0, 0, weight=9)
-    H = (ga.DiGraph if directed else ga.Graph).from_networkx(G, weight=weight)
-    weighted = weight is not None
+    H = (ga.DiGraph if directed else ga.Graph).from_networkx(G)
+    weighted = weight is not None  # else the weights that `H` has are not read
     expected = nx.clustering(G, weight=weight)
     mask = gb.Vector.from_coo([1, 2, 5], True, size=12)
 
