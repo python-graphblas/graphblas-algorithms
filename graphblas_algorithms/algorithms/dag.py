@@ -1,11 +1,11 @@
 import numpy as np
-from graphblas import Vector
+from graphblas import Vector, unary
 from graphblas.semiring import max_plus, plus_pair
 
+from . import components
 from ._bfs import walk
-from ._helpers import checked_sum_type
-from .exceptions import Unbounded
-from .shortest_paths.unweighted import single_source_shortest_path_length
+from ._helpers import as_directed_graph, as_graph, checked_sum_type
+from .exceptions import GraphBlasAlgorithmException, PointlessConcept, Unbounded
 
 __all__ = [
     "ancestors",
@@ -21,25 +21,26 @@ __all__ = [
 def descendants(G, source):
     """The nodes that can be reached from the node labeled `source`, itself left out.
 
-    An integer Vector with an entry for each of them: the fewest edges on a path to it. The graph
-    may have cycles.
+    The result is a set: a Vector with True at each of them, and no entry elsewhere. The graph may
+    have cycles. `distance_from` says how far away they are.
     """
-    index = G._key_to_id[source]
-    rv, _ = walk(G, [index])
-    del rv[index]
-    return rv
+    return _reached(as_graph(G), source, "out", "descendants")
 
 
 def ancestors(G, source):
     """The nodes from which the node labeled `source` can be reached, itself left out.
 
-    An integer Vector with an entry for each of them: the fewest edges on a path from it. The graph
-    may have cycles.
+    The result is a set: a Vector with True at each of them, and no entry elsewhere. The graph may
+    have cycles. `distance_to` says how far away they are.
     """
+    return _reached(as_graph(G), source, "in", "ancestors")
+
+
+def _reached(G, source, direction, name):
     index = G._key_to_id[source]
-    rv, _ = walk(G, [index], direction="in")
-    del rv[index]
-    return rv
+    level, _ = walk(G, [index], direction=direction)
+    del level[index]
+    return unary.one[bool](level).new(name=name)
 
 
 # A round of `_peel` with fewer edges than this runs in Python, where it costs less than the calls
@@ -147,22 +148,24 @@ def dag_longest_path_lengths(G):
     return Vector.from_dense(length, name="dag_longest_path_lengths")
 
 
-def dag_longest_path(G):
+def dag_longest_path(G, ends=None):
     """The keys of the nodes on a path of greatest total weight, which may be a single node.
 
-    Raises Unbounded if the graph has a cycle.
+    The path ends at one of `ends`, a list of labels, or by default at any node. If several of
+    them end such a path, the first one is taken. Raises Unbounded if the graph has a cycle.
     """
     length = dag_longest_path_lengths(G).to_dense()
     if len(length) == 0:
         return []
     tails, heads, weights = G._A.to_coo()
-    ends = length[heads]
+    to_head = length[heads]
     # The edges that end a greatest path to their head. Any one of them per node will do.
-    last = (ends > 0) & (length[tails] + weights == ends)
+    last = (to_head > 0) & (length[tails] + weights == to_head)
     before = np.full(len(length), -1, np.int64)
     before[heads[last]] = tails[last]
     before = memoryview(before)
-    i = int(length.argmax())
+    ids = np.arange(len(length)) if ends is None else G.list_to_ids(ends)
+    i = int(ids[length[ids].argmax()])
     path = []
     while i >= 0:
         path.append(i)
@@ -171,10 +174,19 @@ def dag_longest_path(G):
 
 
 def is_aperiodic(G):
-    """Whether no number above 1 divides the length of every cycle of a strongly connected graph."""
+    """Whether no number above 1 divides the length of every cycle of a strongly connected graph.
+
+    Raises PointlessConcept if there are no nodes, and GraphBlasAlgorithmException if the graph is
+    not strongly connected.
+    """
+    G = as_directed_graph(G)
+    if len(G) == 0:
+        raise PointlessConcept("Graph has no nodes.")
+    if not components.is_strongly_connected(G):
+        raise GraphBlasAlgorithmException("Graph is not strongly connected.")
     # All walks between two nodes have the same length modulo the period. So the period is what
     # divides, for every edge, the difference between a walk along it and the shortest one.
-    level = single_source_shortest_path_length(G, next(iter(G))).to_dense()
+    level = walk(G, [0])[0].to_dense()
     rows, cols, _ = G._A.to_coo(values=False)
     period = np.gcd.reduce(level[rows] + 1 - level[cols])  # 0 for a node with no cycle
     return period.item() == 1

@@ -30,6 +30,17 @@ The latest release, 2023.10.0, is much older than this page. To get what it desc
 pip install git+https://github.com/python-graphblas/graphblas-algorithms
 ```
 
+## From a table to a table
+
+```python
+import networkx as nx
+import pandas as pd
+
+friends = pd.DataFrame({"source": ["ann", "ann", "bob"], "target": ["bob", "cat", "cat"]})
+G = nx.from_pandas_edgelist(friends, backend="graphblas")  # no nx.Graph is made
+result = pd.DataFrame({"rank": pd.Series(nx.pagerank(G)), "triangles": pd.Series(nx.triangles(G))})
+```
+
 ## From NetworkX
 
 ```python
@@ -43,16 +54,6 @@ Or run a whole program with the environment variable `NETWORKX_BACKEND_PRIORITY=
 change no code. See
 [Use it with NetworkX](https://python-graphblas.github.io/graphblas-algorithms/networkx/) and the
 [list of algorithms](https://python-graphblas.github.io/graphblas-algorithms/algorithms/).
-
-## From a table of edges
-
-```python
-import pandas as pd
-
-friends = pd.DataFrame({"source": ["ann", "ann", "bob"], "target": ["bob", "cat", "cat"]})
-G = nx.from_pandas_edgelist(friends, backend="graphblas")  # no nx.Graph is made
-ranks = pd.Series(nx.pagerank(G))
-```
 
 ## From arrays of edges
 

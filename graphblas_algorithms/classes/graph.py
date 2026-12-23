@@ -11,26 +11,16 @@ from ._adjacency import Adjacency, Nodes
 
 
 def to_undirected_graph(G, weight=None, dtype=None, node_attrs=()):
-    # We should do some sanity checks here to ensure we're returning a valid undirected graph
-    if isinstance(G, Graph):
-        return _utils.drop_unrequested_values(G, weight)
-    try:
-        return _utils.drop_unrequested_values(Graph(G), weight)
-    except TypeError:
-        pass
+    """`to_graph` for an undirected graph."""
+    from .digraph import to_graph
 
-    try:
-        import networkx as nx
-
-        if isinstance(G, nx.Graph):
-            return Graph.from_networkx(G, weight=weight, dtype=dtype, node_attrs=node_attrs)
-    except ImportError:
-        pass
-
-    raise TypeError
+    G = to_graph(G, weight, dtype, node_attrs)
+    if G.is_directed():
+        raise TypeError("Expected an undirected graph")
+    return G
 
 
-# The methods of a NetworkX graph that change it, or make a copy to change
+# The methods of a NetworkX graph that change it
 _CHANGES = {
     "add_edge",
     "add_edges_from",
@@ -39,7 +29,6 @@ _CHANGES = {
     "add_weighted_edges_from",
     "clear",
     "clear_edges",
-    "copy",
     "remove_edge",
     "remove_edges_from",
     "remove_node",
@@ -349,6 +338,14 @@ class Graph:
         if not G.is_directed():
             mask = monoid.any(mask | mask.T).new()
         return G.subgraph_of(G._A.dup(mask=mask.S))
+
+    def copy(self, as_view=False):
+        """A new graph with a Matrix of its own, for a change to its values, and this one's data.
+
+        As in NetworkX, the dicts of attributes are new and the values in them are not copied.
+        `as_view=True` gives a new graph too, as for `to_directed`.
+        """
+        return self.subgraph_of(self._A.dup())
 
     def to_directed(self, as_view=False):
         """A new directed graph, with an edge in both directions for each undirected one.

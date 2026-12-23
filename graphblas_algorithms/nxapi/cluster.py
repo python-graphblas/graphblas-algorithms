@@ -93,7 +93,7 @@ def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
     # that stay near `chunksize`.
     G = to_graph(G)
     if nodes in G:
-        return algorithms.single_square_clustering(G, G._key_to_id[nodes])
+        return algorithms.single_square_clustering(G, nodes)
     keys = nbunch_keys(G, nodes, unique=True)  # no chunk computes a repeat
     if len(G) == 0:
         return {}

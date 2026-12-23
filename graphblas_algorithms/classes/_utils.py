@@ -1,6 +1,6 @@
 import sys
 from collections import defaultdict
-from collections.abc import ItemsView, KeysView, Mapping, Set
+from collections.abc import ItemsView, Iterable, KeysView, Mapping, Set
 from itertools import chain, count
 from numbers import Integral
 
@@ -202,17 +202,25 @@ def edge_values(A, weight):
     """
     if weight is AUTO:
         weight = None if A.dtype == dtypes.BOOL else "weight"
-    if weight is None:
-        return A if _holds_ones(A) else unary.one(A).new(dtypes.INT64), None
-    if A.dtype == dtypes.BOOL:
+    if weight is None and not _holds_ones(A):
+        A = unary.one(A).new(dtypes.INT64)
+    elif A.dtype == dtypes.BOOL:
         # NetworkX adds bools as 0 and 1; GraphBLAS has no sum of them.
         A = A.dup(dtypes.INT64)
+    if A.nrows == 0:
+        # SuiteSparse 10.5 cannot add up the rows of some matrices that have none.
+        A = Matrix(A.dtype, 0, 0)
     return A, weight
 
 
 def _holds_ones(A):
-    """Whether `A` has no entries, or SuiteSparse knows that all of them are the integer 1."""
-    return not A.nvals or A.dtype == dtypes.INT64 and A.ss.is_iso and A.ss.iso_value == 1
+    """Whether `A` has no entries, or SuiteSparse knows that all of them are the integer 1.
+
+    Not if it is BOOL, even without entries: GraphBLAS cannot add or multiply those.
+    """
+    if not A.nvals:
+        return A.dtype != dtypes.BOOL
+    return A.dtype == dtypes.INT64 and A.ss.is_iso and A.ss.iso_value == 1
 
 
 def check_fits(values, dtype):
@@ -354,8 +362,9 @@ def from_networkx(cls, G, weight=None, dtype=None, node_attrs=()):
     """Convert a NetworkX graph.
 
     `weight` names the edge attribute to read as the values, of type `dtype` if it is given.
-    Without it every edge counts 1.
-    `node_attrs` names the node attributes to keep, and True keeps them all.
+    Without it every edge counts 1. The graph has no other edge attribute.
+    `node_attrs` names the node attributes to keep, and True keeps them all. The attributes of the
+    graph itself, such as its name, are always kept.
     """
     if G.is_multigraph():
         raise NotImplementedError("A GraphBLAS matrix holds one edge from a node to another")
@@ -381,6 +390,7 @@ def from_networkx(cls, G, weight=None, dtype=None, node_attrs=()):
         )
     if node_attrs:
         rv._node_attrs = _read_node_attrs(G, node_attrs)
+    rv.graph.update(G.graph)
     return rv
 
 
@@ -675,6 +685,8 @@ def list_to_ids(self, nodes):
     """The row number of each of `nodes`, which are labels."""
     if nodes is None:
         return None
+    if not isinstance(nodes, Iterable):
+        raise TypeError(f"Expected a list of nodes; got {nodes!r}")
     if isinstance(self._key_to_id, IdLabels):
         nodes = list(nodes)
         ids = self._key_to_id.ids_of(nodes)

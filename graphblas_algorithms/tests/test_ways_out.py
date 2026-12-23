@@ -61,6 +61,33 @@ def test_with_and_without_directions(cls):
         assert H.nodes["a"] == {"colour": "red"}
 
 
+@each_class
+def test_copy(cls):
+    G, H = _graphs(cls)
+    G.graph["list"] = H.graph["list"] = [1]
+    H.get_property("AT")
+    assert H._cache
+    for copy, expected in [
+        (H.copy(), G.copy()),
+        (H.copy(as_view=True), G.copy(as_view=True)),
+        (H.subgraph("abc").copy(), G.subgraph("abc").copy()),
+        (nx.induced_subgraph(H, "abc").copy(), nx.induced_subgraph(G, "abc").copy()),
+        (nx.freeze(H.copy()).copy(), G.copy()),
+    ]:
+        assert not copy._cache
+        _same(copy, expected)
+        assert copy._weight == "weight"
+        assert copy.graph["list"] is H.graph["list"]
+        assert not nx.is_frozen(copy)
+        copy.matrix << copy.matrix.apply("plus", right=1)
+        copy.graph["new"] = 1
+        nx.set_node_attributes(copy, "green", "colour")
+        nx.set_node_attributes(copy, 1, "size")
+    _same(H, G)
+    with pytest.raises(AttributeError, match="cannot be changed, so it has no `add_edge`"):
+        H.copy().add_edge("a", "e")
+
+
 def test_an_undirected_view_has_one_weight_for_an_edge():
     G = ga.DiGraph.from_edges("aab", "bca", [1, 5, 2])
     with pytest.raises(NotImplementedError, match="which picks one"):

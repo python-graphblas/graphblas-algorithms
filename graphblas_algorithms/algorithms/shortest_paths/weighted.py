@@ -14,7 +14,6 @@ from ..exceptions import NoPath, Unbounded
 from ._hop_counts import equal_weight
 from ._parents import find_parents, in_tree_order
 from .unweighted import (
-    bidirectional_shortest_path,
     by_nearest,
     follow,
     paths_in_trees,
@@ -23,15 +22,10 @@ from .unweighted import (
 
 __all__ = [
     "all_pairs_lengths_and_paths",
-    "bellman_ford_path",
-    "bellman_ford_path_length",
-    "bellman_ford_path_lengths",
     "length_and_path",
     "lengths_and_paths",
-    "multi_source_bellman_ford_path_length",
     "negative_edge_cycle",
     "predecessor_and_length",
-    "single_source_bellman_ford_path_length",
 ]
 
 
@@ -210,7 +204,6 @@ def _tails_of_minus_inf(G):
 
 def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
     """Lengths from the nearest of `sources`; with `target`, only its own is sure to be least."""
-    # No need for `is_weighted=` keyword, b/c this is assumed to be weighted (I think)
     G = without_nan(G)
     if cutoff is not None and not cutoff < np.inf:
         cutoff = None  # inf, or NaN, which no length is greater than
@@ -297,59 +290,9 @@ def _bellman_ford_path_length(G, sources, target=None, *, cutoff=None, name):
     return d
 
 
-def single_source_bellman_ford_path_length(
-    G, source, *, cutoff=None, name="single_source_bellman_ford_path_length"
-):
-    """The least total weight of a path from the node labeled `source` to each node.
-
-    A Vector, FP64 or, if the weights are integers, INT64. A node has no entry if it is not
-    reached, or is farther than `cutoff`. Weights may be negative, but if a cycle that `source`
-    reaches adds up to less than 0 there is no least, and this raises Unbounded. A negative edge of
-    an undirected graph is such a cycle. Edges with a weight of NaN are not used. Raises
-    OverflowError if integer weights are so large that a length could reach 2**63.
-    """
-    return _bellman_ford_path_length(G, [source], cutoff=cutoff, name=name)
-
-
-def bellman_ford_path_length(G, source, target):
-    """The least total weight of a path from `source` to `target`, both labels, as a number.
-
-    Raises NoPath if there is no path. What `single_source_bellman_ford_path_length` says of
-    negative, NaN and large weights holds here too.
-    """
-    d = _bellman_ford_path_length(G, [source], target, name="bellman_ford_path_length")
-    length = d.get(G._key_to_id[target])
-    if length is None:
-        raise NoPath(f"node {target} not reachable from {source}")
-    return length
-
-
-def multi_source_bellman_ford_path_length(G, sources, *, cutoff=None):
-    """The length of a shortest path to each node from whichever of `sources` is nearest.
-
-    A Vector with no entry for a node that is not reached, or is farther than `cutoff`.
-    """
-    return _bellman_ford_path_length(G, sources, cutoff=cutoff, name="multi_source_path_length")
-
-
 def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
-    """The least total weight of a path from each node, or each of `nodes`, to every node.
-
-    A Matrix with a row for each start and a column for each end, as for
-    `all_pairs_shortest_path_length`. What `single_source_bellman_ford_path_length` says of
-    negative, NaN and large weights holds here too.
-
-    Parameters
-    ----------
-    nodes : list, optional
-        The labels of the nodes to start from, by default all.
-    dtype : dtype, optional
-        The type to add in, and to compare with `cutoff`; by default FP64, or INT64 if the
-        weights are integers. A floating-point type never raises OverflowError.
-    cutoff : number, optional
-        Leave out the lengths greater than this. A node's length to itself is always there.
-    """
-    # Same algorithms as in `single_source_bellman_ford_path_length`, but with
+    """What `shortest_path_lengths` returns for a weighted graph."""
+    # Same algorithms as in `_bellman_ford_path_length`, but with
     # `Cur` as a Matrix with each row corresponding to a source node.
     G = without_nan(G)
     if cutoff is not None and not cutoff < np.inf:
@@ -376,9 +319,9 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
     if nodes is None:
         ids = np.arange(n)
         # TODO: `D = Vector.from_scalar(0, n, dtype).diag()`
-        D = Vector(dtype, n, name="bellman_ford_path_lengths_vector")
+        D = Vector(dtype, n, name="zeros")
         D << 0
-        D = D.diag(name="bellman_ford_path_lengths")
+        D = D.diag(name="shortest_path_lengths")
     else:
         ids = G.list_to_ids(nodes)
         D = Matrix.from_coo(
@@ -388,7 +331,7 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
             dtype,
             nrows=len(ids),
             ncols=n,
-            name="bellman_ford_path_lengths",
+            name="shortest_path_lengths",
         )
     Cur = D.dup(name="Cur")
     Mask = Matrix(bool, D.nrows, D.ncols, name="Mask")
@@ -548,14 +491,6 @@ def predecessor_and_length(G, source, *, cutoff=None):
     reached[src_id] = True
     ids = np.flatnonzero(reached)
     return by_nearest(G, ids, lengths[ids], tails[keep], heads[keep])
-
-
-def bellman_ford_path(G, source, target):
-    """A shortest path from `source` to `target`, as a list of nodes. Raises NoPath if none."""
-    G = without_nan(G)
-    if equal_weight(G) is not None:
-        return bidirectional_shortest_path(G, source, target)
-    return length_and_path(G, [source], target)[1]
 
 
 def _search(G, src_ids, cutoff=None, *, target=None):

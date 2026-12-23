@@ -76,6 +76,12 @@ def _numbers(G, core):
     return (core_number(G) if core is None else core).to_coo()
 
 
+def _largest(numbers):
+    if len(numbers) == 0:
+        raise ValueError("Without nodes there is no largest core number. Give a `k`")
+    return numbers.max()
+
+
 def _induced(G, ids):
     return G.subgraph_of(G._A[ids, ids].new(name="core_subgraph"), ids.tolist())
 
@@ -87,7 +93,7 @@ def k_core(G, k=None, core=None):
     """
     ids, numbers = _numbers(G, core)
     if k is None:
-        k = numbers.max()
+        k = _largest(numbers)
     return _induced(G, ids[numbers >= k])
 
 
@@ -98,7 +104,7 @@ def k_shell(G, k=None, core=None):
     """
     ids, numbers = _numbers(G, core)
     if k is None:
-        k = numbers.max()
+        k = _largest(numbers)
     return _induced(G, ids[numbers == k])
 
 
@@ -109,7 +115,7 @@ def k_crust(G, k=None, core=None):
     """
     ids, numbers = _numbers(G, core)
     if k is None:
-        k = numbers.max() - 1
+        k = _largest(numbers) - 1
     return _induced(G, ids[numbers <= k])
 
 
