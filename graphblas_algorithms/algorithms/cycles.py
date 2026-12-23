@@ -60,7 +60,7 @@ def girth(G):
         return 1
     A = G.get_property("A")
     n = A.nrows
-    if A.nvals // 2 == n - _labels.count_roots(_labels.component_labels(A)):
+    if A.nvals // 2 == n - _labels.count_roots(_labels.weak_component_labels(A)):
         return math.inf  # a forest
     # Two steps from a node reach the sum of its neighbors' degrees
     degrees = G.get_property("degrees+")
@@ -104,7 +104,7 @@ def cycle_basis(G, root=None):
     G = as_undirected_graph(G)
     A = G._A
     n = A.nrows
-    labels = _labels.component_labels(A)
+    labels = _labels.weak_component_labels(A)
     roots = np.flatnonzero(labels == np.arange(n))
     if root is not None:
         roots[roots == labels[G._key_to_id[root]]] = G._key_to_id[root]

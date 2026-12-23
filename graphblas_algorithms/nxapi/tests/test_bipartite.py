@@ -5,7 +5,7 @@ from networkx.algorithms import bipartite
 
 import graphblas_algorithms as ga
 from graphblas_algorithms import nxapi
-from graphblas_algorithms.algorithms import neighborhood
+from graphblas_algorithms.algorithms import similarity
 from graphblas_algorithms.algorithms.bipartite import cluster
 
 
@@ -197,7 +197,7 @@ def _edges(G):
 def test_projections(name, kwargs, cls, monkeypatch):
     project = getattr(bipartite, name)
     for seed in range(12):
-        monkeypatch.setattr(neighborhood, "_PAIRS_PER_CHUNK", [5, 2**22][seed % 2])
+        monkeypatch.setattr(similarity, "_PAIRS_PER_CHUNK", [5, 2**22][seed % 2])
         rng = np.random.default_rng(seed)
         G = cls(name="g")
         G.add_nodes_from("abcdefghij", kind=3)
@@ -224,6 +224,17 @@ def test_projections(name, kwargs, cls, monkeypatch):
             assert P.graph == expected.graph
             assert P.number_of_edges() == expected.number_of_edges()
             assert _edges(P) == pytest.approx(_edges(expected))
+
+
+@pytest.mark.parametrize(("name", "kwargs"), PROJECTIONS)
+def test_projections_have_the_data_the_graph_has_now(name, kwargs):
+    B = ga.Graph.from_networkx(nx.path_graph(4), weight="weight")
+    B = B.with_matrix(B.matrix.apply("times", 2))  # with weights, which the call does not read
+    project = getattr(bipartite, name)
+    B.graph["year"] = 2025
+    assert project(B, [0, 2], **kwargs).graph == {"year": 2025}
+    B.graph["year"] = 2026
+    assert project(B, [0, 2], **kwargs).graph == {"year": 2026}
 
 
 def test_projections_errors():

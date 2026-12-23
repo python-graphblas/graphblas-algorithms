@@ -6,15 +6,14 @@ from graphblas_algorithms.classes._values import check_fits, drop_unrequested_va
 from .._bfs import walk, walk_each
 from .._helpers import as_graph, check_real
 from ..exceptions import NoPath
-from ._distance_batches import lengths_between, reverse
-from ._hop_counts import equal_weight
+from ._distance_batches import lengths_between
+from ._lengths import equal_weight, reverse, without_nan
 from .unweighted import bidirectional_shortest_path
 from .weighted import (
     _bellman_ford_path_length,
     _search_by_node,
     bellman_ford_path_lengths,
     length_and_path,
-    without_nan,
 )
 
 __all__ = [

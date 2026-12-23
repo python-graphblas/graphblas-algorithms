@@ -12,7 +12,7 @@ from graphblas.semiring import (
 )
 
 from ._helpers import as_graph, check_real, new_sparse
-from .link_analysis.pagerank_alg import nonzero_out_weight_sums
+from .link_analysis._push import nonzero_out_weight_sums
 
 __all__ = ["fast_random_projection"]
 

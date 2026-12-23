@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import monoid
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.algorithms.shortest_paths.weighted import without_nan
+from graphblas_algorithms.algorithms.shortest_paths._lengths import without_nan
 from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.graph import to_undirected_graph
 

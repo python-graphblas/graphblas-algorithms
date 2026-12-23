@@ -340,6 +340,18 @@ def test_the_structural_twin_is_reused_and_leaves_the_weighted_graph_alone():
     assert drop_unrequested_values(G, "cost") is first
 
 
+def test_the_structural_twin_has_the_data_the_graph_has_now():
+    G = Graph.from_networkx(cost_graph(), weight="cost")
+    drop_unrequested_values(G, None)
+    G.graph["name"] = "changed"
+    nx.set_node_attributes(G, 5, "size")
+    twin = drop_unrequested_values(G, None)
+    assert twin.graph == {"name": "changed"}
+    assert twin.nodes[0] == {"size": 5}
+    G.graph = {"name": "another"}
+    assert drop_unrequested_values(G, None).name == "another"
+
+
 _VALUED_EDGES = [(0, 1, 5.0), (1, 2, 1.0), (2, 0, 1.0), (0, 2, 9.0)]
 
 

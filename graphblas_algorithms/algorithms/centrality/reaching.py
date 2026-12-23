@@ -2,8 +2,8 @@ import numpy as np
 
 from .._helpers import as_graph
 from ..exceptions import PointlessConcept
-from ..shortest_paths._distance_batches import reverse
 from ..shortest_paths._hop_counts import hop_counts
+from ..shortest_paths._lengths import reverse
 
 __all__ = ["global_reaching_centrality", "local_reaching_centrality"]
 

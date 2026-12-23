@@ -11,7 +11,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, unary
 
 from .._helpers import as_graph, as_set
-from ..components._labels import component_labels
+from ..components._labels import weak_component_labels
 from ..exceptions import NotBipartite
 
 __all__ = ["color", "density", "is_bipartite", "is_bipartite_node_set"]
@@ -25,7 +25,7 @@ def _two_coloring(G):
     n = len(G)
     swap = Matrix.from_coo([0, 1], [1, 0], True, nrows=2, ncols=2)
     cover = swap.kronecker(G._A, binary.pair).new()  # [[0, A], [A, 0]]
-    labels = component_labels(cover, directed=G.is_directed())
+    labels = weak_component_labels(cover, directed=G.is_directed())
     first, second = labels[:n], labels[n:]
     component = np.minimum(first, second)
     has_edges = second < n
