@@ -2,7 +2,7 @@ from itertools import chain
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.matching import by_row
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_undirected_graph
 
 from ._utils import no_other_edges, should_run
 
