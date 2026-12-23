@@ -120,12 +120,8 @@ def _pair_sums(G, u, v, weights=None, *, A=None):
 
 def _pair_distances(G, u, v):
     """The number of edges on a shortest path joining each pair, inf where none does."""
-    n = len(G)
     if np.ndim(u) == 0:
-        row = np.full(n, inf)
-        ids, levels = walk(G, [int(u)])[0].to_coo()
-        row[ids] = levels
-        return row[v]
+        return walk(G, [int(u)])[0].to_dense(inf, dtype=float)[v]
     rv = np.full(len(u), inf)
     # A breadth-first search from each distinct node at the end with fewer of them.
     if len(np.unique(v)) < len(np.unique(u)):
