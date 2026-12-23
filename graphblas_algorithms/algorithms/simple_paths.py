@@ -150,8 +150,7 @@ def _away(G, targets, path, cutoff):
     level = Vector(int, n)
     if path:
         level[path] = -1  # as if the walk had been there
-    ends = sorted(targets.difference(path))
-    if ends:
+    if ends := sorted(targets.difference(path)):
         level[ends] = 0
         level, _ = walk(G, None, direction="in", max_level=cutoff, resume=(level, None))
     return _off(path, level.to_dense(fill_value=n))
@@ -168,7 +167,7 @@ def _free(node, around, is_target, away, is_limited, most, starts, cols):
     that are `n` away do. Others can then seem too far, but less than `n`, so no path is lost.
     `starts` and `cols` have the edges into each node.
 
-    Returns False if it gave up because more than `most` nodes come nearer. `away` is of no use then.
+    Returns False, with `away` of no more use, if more than `most` nodes come nearer.
     """
     n = len(away)
     nearest = -1 if is_target else min(map(away.__getitem__, around), default=n)

@@ -76,7 +76,7 @@ def test_simple_paths_do_not_come_back_to_every_dead_end(monkeypatch, cutoff):
 
 
 def test_a_node_with_a_way_to_a_target_is_never_blocked():
-    """Without a cutoff a node can seem farther than it is, but `n` would mean that it has no way."""
+    """Without a cutoff it can seem farther than it is, but `n` would mean that it has no way."""
     n = 4
     away = np.array([n + 1, n - 1, n, 0])
     # 2 -> 0 -> 1, and 0 leaves the path
