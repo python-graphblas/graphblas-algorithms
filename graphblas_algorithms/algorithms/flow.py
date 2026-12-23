@@ -80,8 +80,8 @@ def maximum_flow(G, source, target):
     is_along = flow.data > 0
     amounts = flow.data[is_along].astype(np.int64) * unit
     n = len(G)
-    flow = Matrix.from_coo(flow.row[is_along], flow.col[is_along], amounts, nrows=n, ncols=n)
-    return MaximumFlow(value, flow)
+    rows, cols = flow.row[is_along], flow.col[is_along]
+    return MaximumFlow(value, Matrix.from_coo(rows, cols, amounts, nrows=n, ncols=n, name="flow"))
 
 
 def minimum_cut(G, source, target):

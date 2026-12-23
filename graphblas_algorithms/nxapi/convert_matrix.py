@@ -1,3 +1,4 @@
+import networkx as nx
 import numpy as np
 
 from graphblas_algorithms.classes._values import PRESERVE, check_fits
@@ -146,7 +147,6 @@ def to_pandas_adjacency(
 def to_pandas_edgelist(
     G, source="source", target="target", nodelist=None, dtype=None, edge_key=None
 ):
-    import networkx as nx
     import pandas as pd
 
     G = to_graph(G, weight=PRESERVE)

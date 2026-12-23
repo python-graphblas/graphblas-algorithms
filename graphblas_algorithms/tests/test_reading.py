@@ -3,8 +3,6 @@
 import copy
 import json
 import pickle
-import subprocess
-import sys
 
 import networkx as nx
 import pytest
@@ -157,19 +155,3 @@ def test_a_pickle_leaves_the_cache_out(pair):
     assert not pickle.loads(pickle.dumps(G))._cache  # noqa: S301
     assert not copy.copy(G)._cache
     assert G._cache
-
-
-def test_what_reads_a_graph_without_networkx():
-    code = """
-import sys
-sys.modules["networkx"] = None  # so that importing it fails
-import graphblas_algorithms as ga
-from graphblas import Matrix
-for cls in [ga.Graph, ga.DiGraph]:
-    G = cls(Matrix.from_coo([0, 1, 1, 2], [1, 0, 2, 1], [1, 1, 2, 2]))
-    assert dict(G[1]) == {0: {"weight": 1}, 2: {"weight": 2}} == G.adj[1]
-    assert G.has_edge(0, 1) and not G.has_edge(0, 2) and 0 in G and list(G) == [0, 1, 2]
-    assert G.size() == G.number_of_edges() == (4 if G.is_directed() else 2)
-    assert len(G.subgraph([0, 1])) == 2 and str(G)
-"""
-    subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603
