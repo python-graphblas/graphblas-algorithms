@@ -11,11 +11,11 @@ is a short tour, and [the guides](index.md#next) show how to start.
 
 ## What you can do now
 
-**Run most of NetworkX's common algorithms.** The backend had 81 functions and has more than 300. New are shortest
-paths with Dijkstra's names, A*, eccentricity and diameter; closeness, betweenness and other centralities; components,
-bridges, searches, cycles and topological sorting; maximum flows and connectivity; communities, k-cores, spanning trees,
-matchings and colorings; bipartite graphs, link prediction, assortativity and more. [Algorithms](algorithms.md) lists them
-all, with what each does not support.
+**Run most of NetworkX's common algorithms.** The backend had 81 functions and has more than 300. New are shortest paths
+with Dijkstra's names, A*, eccentricity and diameter; closeness, betweenness and other centralities; components,
+bridges, searches, cycles and topological sorting; maximum flows and connectivity; the Fiedler vector; communities,
+k-cores, spanning trees, matchings and colorings; bipartite graphs, link prediction, assortativity and more.
+[Algorithms](algorithms.md) lists them all, with what each does not support.
 
 **Leave `nx.Graph` out.** [Make a graph](make-a-graph.md) from a table, arrays or a matrix, with names if you have them.
 Read it as you would one of NetworkX's, with `G.edges`, `G.degree` or `G["ann"]`. To change it,
@@ -24,7 +24,7 @@ Read it as you would one of NetworkX's, with `G.edges`, `G.degree` or `G["ann"]`
 **Ask what NetworkX cannot answer.** The library has functions of its own: PageRank around many seeds at once,
 the nodes most similar to each node, communities as a vector of labels, the graph between groups of nodes,
 effective resistance, how many small subgraphs of each kind a node is in, pairs of nodes along the heaviest edges,
-and more. See [Only in the library](reference/index.md#only-in-the-library).
+coordinates to draw or group the nodes by, and more. See [Only in the library](reference/index.md#only-in-the-library).
 
 **Decide how much memory a call may take,** with `chunksize="256 MiB"`, in betweenness centrality and other
 functions that search from every node.

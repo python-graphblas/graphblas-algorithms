@@ -12,6 +12,7 @@ ONE_COMMUNITY = Matrix.from_coo([0, 1, 2], [0, 0, 0], 1)
 
 CALLS = {
     "adamic_adar_index": PAIR,
+    "algebraic_connectivity": (),
     "articulation_points": (),
     "bethe_hessian_matrix": (),
     "biconnected_component_edges": (),
@@ -23,6 +24,7 @@ CALLS = {
     "connected_components": (),
     "cycle_basis": (),
     "edge_triangles": (),
+    "fiedler_vector": (),
     "generalized_degree": (),
     "girth": (),
     "graphlet_counts": (),
@@ -54,6 +56,8 @@ CALLS = {
     "robins_alexander_clustering": (),
     "schultz_index": (),
     "single_triangle": (0,),
+    "spectral_bisection": (),
+    "spectral_embedding": (1,),
     "total_triangles": (),
     "triangle_centrality": (),
     "triangles": (),
