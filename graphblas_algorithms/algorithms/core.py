@@ -54,7 +54,19 @@ def _peel(G):
 
 
 def core_number(G):
-    """The largest k for which each node is in the k-core."""
+    """The largest k for which each node is in the k-core.
+
+    Examples
+    --------
+    Ann, Bob and Cat have at least two friends each among themselves. Dan has two friends too, but
+    is in no group where everybody has two:
+
+    >>> import graphblas_algorithms as ga
+    >>> one, other = ["ann", "ann", "bob", "cat", "dan"], ["bob", "cat", "cat", "dan", "eve"]
+    >>> friends = ga.Graph.from_edges(one, other)
+    >>> friends.vector_to_dict(ga.core_number(friends))
+    {'ann': 2, 'bob': 2, 'cat': 2, 'dan': 1, 'eve': 1}
+    """
     G = as_graph(G)
     core, _layer = _peel(G)
     return Vector.from_dense(core, name="core_number")

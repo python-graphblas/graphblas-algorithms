@@ -45,6 +45,18 @@ def eigenvector_centrality(G, *, max_iter=1000, tol=1e-6, nstart=None):
     ConvergenceFailure
         If `max_iter` steps were not enough, as is usual for a directed graph without cycles. Its
         `result` has the values so far. Also if negative weights cancel out until every value is 0.
+
+    Examples
+    --------
+    Bob and Eve have two friends each, but Bob's have more friends themselves:
+
+    >>> import graphblas_algorithms as ga
+    >>> one = ["ann", "ann", "bob", "cat", "dan", "eve"]
+    >>> other = ["bob", "cat", "cat", "dan", "eve", "fay"]
+    >>> friends = ga.Graph.from_edges(one, other)
+    >>> centrality = friends.vector_to_dict(ga.eigenvector_centrality(friends))
+    >>> {name: round(value, 2) for name, value in centrality.items()}
+    {'ann': 0.48, 'bob': 0.48, 'cat': 0.6, 'dan': 0.36, 'eve': 0.2, 'fay': 0.09}
     """
     G = as_graph(G)
     check_real(G._A, "The edge weights")

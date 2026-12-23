@@ -436,13 +436,14 @@ They take a plain `Matrix` too, and read it as a directed graph; one that needs 
 for `ga.Graph(A)`. To estimate `ga.betweenness_centrality` on a large graph, give it a sample of the nodes
 as `sources`.
 
-They fit together. Find communities, see how good they are, and how they connect:
+They fit together. Find communities, see how good they are, and how they connect. If the graph has
+weights, say `weighted=True` in the first call, as the others count them anyway:
 
 ```pycon
 >>> source = [0, 0, 1, 2, 3, 3, 4]
 >>> target = [1, 2, 2, 3, 4, 5, 5]
 >>> G = ga.Graph.from_coo(source, target)
->>> labels = ga.label_propagation(G, seed=0)
+>>> labels = ga.label_propagation(G, ties="largest")
 >>> labels.to_dense()
 array([0, 0, 0, 3, 3, 3])
 >>> round(ga.modularity(G, labels), 3)
