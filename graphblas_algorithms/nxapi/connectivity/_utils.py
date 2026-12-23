@@ -1,7 +1,7 @@
 from math import ceil
 
 from ..exception import NetworkXError
-from ..flow.maxflow import _only_the_algorithm
+from ..flow.maxflow import _check_two_nodes, _only_the_algorithm
 
 
 def from_scratch(bound):
@@ -18,11 +18,7 @@ def is_pair(G, s, t):
         return False
     if s is None or t is None:
         raise NetworkXError("Both source and target must be specified.")
-    for node in (s, t):
-        if node not in G:
-            raise NetworkXError(f"node {node} not in graph")
-    if s == t:
-        raise NetworkXError("source and sink are the same node")
+    _check_two_nodes(G, s, t)
     return True
 
 

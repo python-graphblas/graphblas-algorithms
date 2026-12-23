@@ -7,7 +7,14 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 
-from ._utils import adds_bare_edges, few_nodes, networkx_errors, not_implemented_for, should_run
+from ._utils import (
+    adds_bare_edges,
+    check_node,
+    few_nodes,
+    networkx_errors,
+    not_implemented_for,
+    should_run,
+)
 from .exception import NetworkXError, NetworkXUnfeasible
 
 # NetworkX keeps `has_cycle` out of its top level.
@@ -29,23 +36,15 @@ __all__ = [
 @should_run(few_nodes)
 def descendants(G, source):
     G = to_graph(G)
-    try:
-        result = algorithms.descendants(G, source)
-    except KeyError as e:
-        raise NetworkXError(*e.args) from e
-    else:
-        return G.vector_to_set(result)
+    check_node(G, source)
+    return G.vector_to_set(algorithms.descendants(G, source))
 
 
 @should_run(few_nodes)
 def ancestors(G, source):
     G = to_graph(G)
-    try:
-        result = algorithms.ancestors(G, source)
-    except KeyError as e:
-        raise NetworkXError(*e.args) from e
-    else:
-        return G.vector_to_set(result)
+    check_node(G, source)
+    return G.vector_to_set(algorithms.ancestors(G, source))
 
 
 @should_run(few_nodes)

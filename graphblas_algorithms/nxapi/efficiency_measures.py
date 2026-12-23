@@ -4,6 +4,8 @@ from graphblas_algorithms.classes.graph import to_undirected_graph
 from ._utils import not_implemented_for, one_search, should_run
 from .exception import NodeNotFound
 
+__all__ = ["efficiency", "global_efficiency", "local_efficiency"]
+
 
 @should_run(one_search)
 @not_implemented_for("directed")

@@ -43,8 +43,7 @@ def inter_community_non_edges(G, partition):
 
 def modularity(G, communities, weight="weight", resolution=1):
     G = to_graph(G, weight=weight)
-    if not isinstance(communities, list):
-        communities = list(communities)
+    communities = list(communities)
     S = _memberships(G, communities)
     if not _is_partition(G, communities, S):
         from networkx.algorithms.community.quality import NotAPartition
@@ -56,8 +55,7 @@ def modularity(G, communities, weight="weight", resolution=1):
 @not_implemented_for("directed")
 def overlapping_modularity(G, communities, *, weight="weight", resolution=1):
     G = to_graph(G, weight=weight)
-    if not isinstance(communities, list):
-        communities = list(communities)
+    communities = list(communities)
     S = _memberships(G, communities)
     if not algorithms.is_cover(G, S):
         raise NetworkXError("`communities` is not a valid cover of the nodes of G")

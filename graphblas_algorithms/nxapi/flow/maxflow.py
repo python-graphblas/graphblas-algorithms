@@ -78,12 +78,16 @@ def _check_flow_func(flow_func, options=None):
         raise NetworkXError("flow_func has to be callable.")
 
 
-def _solve(func, G, source, target, capacity):
+def _check_two_nodes(G, source, target):
     for node in (source, target):
         if node not in G:
             raise NetworkXError(f"node {node} not in graph")
     if source == target:
         raise NetworkXError("source and sink are the same node")
+
+
+def _solve(func, G, source, target, capacity):
+    _check_two_nodes(G, source, target)
     has_capacity = capacity is not None and G._weight == capacity
     named = G._weight
     if not has_capacity:
