@@ -1,5 +1,6 @@
 import functools
 import inspect
+from collections.abc import Sized
 from itertools import pairwise
 from math import ceil
 
@@ -98,7 +99,8 @@ def should_run(hook):
     `hook(bound)` gets the arguments as `can_run`'s hook does. It returns why a conversion would
     cost more than it saves, which leaves the call to NetworkX, or None to serve it. What serving
     can lose is one conversion, which is then kept. What declining can lose should be no more than a
-    few, so a search that can go on for long is served.
+    few, so a search that can go on for long is served. So is a call for which NetworkX's version
+    raises and ours does not.
     """
 
     def decorator(func):
@@ -167,6 +169,35 @@ def not_one_pair(bound):
     if bound.get("source") is not None and bound.get("target") is not None:
         return "NetworkX finds one path faster than the graph is converted"
     return None
+
+
+def few_given(name, most=100):
+    """The `should_run` rule of a function that reads only the edges of the nodes it is given.
+
+    `name` is the parameter for the nodes. With 100 of them NetworkX took less time than a
+    conversion, even where they had the most edges. Of pairs of nodes, 10 are few: many of them can
+    have the same node, whose edges are read for each.
+    """
+
+    def hook(bound):
+        given = bound.get(name)
+        if isinstance(given, Sized) and len(given) <= most:
+            return "NetworkX reads only the edges of the few nodes it is given"
+        return None
+
+    return hook
+
+
+def few_steps(name):
+    """The `should_run` rule of a search that ends after as many steps as `name` says."""
+
+    def hook(bound):
+        steps = bound.get(name)
+        if steps is not None and steps <= 2:
+            return "NetworkX finds what is so near faster than the graph is converted"
+        return None
+
+    return hook
 
 
 def often_stops_early(bound):

@@ -11,7 +11,7 @@ from graphblas.semiring import (
     plus_times,
 )
 
-from .._helpers import as_graph, check_real, check_type
+from .._helpers import as_graph, check_argument, check_real
 from ..exceptions import ConvergenceFailure
 
 __all__ = [
@@ -48,9 +48,9 @@ def _flow(G):
     return AT, (1.0 / sums).new(name="share"), plus_times[float]
 
 
-def _distribution(v, name):
+def _distribution(G, v, name):
     """`v` scaled to sum to 1."""
-    check_type(v, name)
+    check_argument(G, v, name)
     check_real(v, name)
     total = v.reduce(monoid.plus[float]).get(0)  # in floats, as there may be bools or int8s
     if total == 0:
@@ -110,10 +110,10 @@ def pagerank(
         x[:] = 1.0 / n
     else:
         x[:] = 0.0
-        x(binary.plus) << _distribution(nstart, "nstart")
-    p = 1.0 / n if personalization is None else _distribution(personalization, "personalization")
+        x(binary.plus) << _distribution(G, nstart, "nstart")
+    p = 1.0 / n if personalization is None else _distribution(G, personalization, "personalization")
     if dangling is not None:
-        dangling = _distribution(dangling, "dangling")
+        dangling = _distribution(G, dangling, "dangling")
 
     AT, share, semiring = _flow(G)
     share *= alpha
@@ -408,13 +408,13 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
         return A
 
     if dangling is not None:
-        check_type(dangling, "dangling")
+        check_argument(G, dangling, "dangling")
 
     # Personalization vector or scalar
     if personalization is None:
         p = 1.0 / N
     else:
-        check_type(personalization, "personalization")
+        check_argument(G, personalization, "personalization")
         if ids is not None:
             personalization = personalization[ids].new(name="personalization")
         denom = personalization.reduce().get(0)

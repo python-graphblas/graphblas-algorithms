@@ -3,7 +3,7 @@ from itertools import pairwise
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from ._utils import should_run
+from ._utils import no_other_edges, should_run
 from .exception import NodeNotFound
 
 __all__ = ["all_simple_edge_paths", "all_simple_paths", "is_simple_path"]
@@ -46,6 +46,7 @@ def all_simple_edge_paths(G, source, target, cutoff=None):
         yield list(pairwise(path))
 
 
+@should_run(no_other_edges)
 def is_simple_path(G, nodes):
     G = to_graph(G)
     return algorithms.is_simple_path(G, nodes)

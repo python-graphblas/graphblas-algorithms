@@ -3,7 +3,7 @@ from graphblas import Matrix, Vector, binary, monoid, unary
 from graphblas.core.utils import output_type
 from graphblas.semiring import any_first, plus_pair, plus_second, plus_times
 
-from .._helpers import as_graph, as_undirected_graph, axb_options, float_type
+from .._helpers import as_graph, as_undirected_graph, axb_options, check_size, float_type
 from .community_utils import as_memberships
 
 __all__ = [
@@ -26,7 +26,7 @@ def intra_community_edges(G, S):
     0 or False in `S` is the same as a missing entry.
     """
     G = as_graph(G)
-    S = as_memberships(S)
+    S = as_memberships(G, S)
     count = _entries_inside(G._A, S)
     if not G.is_directed():
         # An undirected edge is stored twice and a self-loop once, so count the loops again
@@ -42,7 +42,7 @@ def inter_community_edges(G, S):
     `S` is the same as a missing entry.
     """
     G = as_graph(G)
-    S = as_memberships(S)
+    S = as_memberships(G, S)
     covered = S.reduce_rowwise(monoid.any).new()
     ends = plus_pair(G._A @ covered).new(mask=covered.S, **axb_options(covered.S, "dot"))
     count = ends.reduce().get(0)
@@ -85,8 +85,9 @@ def _undirected_terms(G, S, weighted):
     return k.reduce().get(0), inside, sum_K2
 
 
-def _memberships(labels):
+def _memberships(G, labels):
     """The node-by-community matrix of ones for a Vector of the number of each node's community."""
+    check_size(G, labels, "S")
     if labels.nvals < labels.size:
         raise ValueError(f"{labels.size - labels.nvals} nodes have no community")
     names, column = np.unique(labels.to_dense(), return_inverse=True)
@@ -105,7 +106,7 @@ def modularity(G, S, *, resolution=1, weighted=True):
     has modularity 0.
     """
     G = as_graph(G)
-    S = _memberships(S) if output_type(S) is Vector else as_memberships(S)
+    S = _memberships(G, S) if output_type(S) is Vector else as_memberships(G, S)
     A = G._A
     if not G.is_directed():
         two_m, inside, sum_K2 = _undirected_terms(G, S, weighted)
@@ -136,7 +137,7 @@ def overlapping_modularity(G, S, *, resolution=1, weighted=True):
     degrees add up to 0 has modularity 0.0.
     """
     G = as_undirected_graph(G)
-    S = as_memberships(S)
+    S = as_memberships(G, S)
     shares = unary.minv(S.reduce_rowwise(monoid.plus[float]).new()).new()
     two_m, inside, sum_K2 = _undirected_terms(G, any_first(shares.diag() @ S).new(), weighted)
     if two_m == 0:
@@ -150,7 +151,7 @@ def partition_quality(G, S):
     0 or False in `S` is the same as a missing entry.
     """
     G = as_graph(G)
-    S = as_memberships(S)
+    S = as_memberships(G, S)
     A = G._A
     n = len(G)
     inside = _entries_inside(A, S)
