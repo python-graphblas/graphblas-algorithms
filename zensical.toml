@@ -98,6 +98,8 @@ md_in_html = {}
 tables = {}
 toc.permalink = true
 pymdownx.details = {}
+# An element for each line, so that custom.css can leave lines out of what the copy button copies.
+pymdownx.highlight.line_spans = "__span"
 pymdownx.highlight.pygments_lang_class = true
 pymdownx.inlinehilite = {}
 pymdownx.snippets.check_paths = true

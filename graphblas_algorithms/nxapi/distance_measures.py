@@ -152,8 +152,8 @@ def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=Tr
         dense_fits = len(G) <= 10_000  # in about 4 GiB
         options["max_iter"] = (2 if dense_fits else 10) * len(G) + 100
         try:
-            pair = [(nodeA, nodeB)]
-            return algorithms.effective_resistance(G, pair, tol=1e-12, **options).get(0)
+            r = algorithms.effective_resistance(G, nodeA, nodeB, tol=1e-12, **options)
+            return float(r)
         except algorithms.exceptions.ConvergenceFailure:
             if not dense_fits:
                 raise

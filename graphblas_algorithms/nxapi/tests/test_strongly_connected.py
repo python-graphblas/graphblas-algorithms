@@ -138,5 +138,6 @@ def test_flow_hierarchy_weights():
 
 def test_kosaraju_source():
     G = ga.DiGraph.from_networkx(nx.path_graph(3, create_using=nx.DiGraph))
-    with pytest.raises(NotImplementedError):
-        list(nx.kosaraju_strongly_connected_components(G, source=0))
+    for source in [0, False]:  # which are the same node
+        with pytest.raises(NotImplementedError):
+            list(nx.kosaraju_strongly_connected_components(G, source=source))

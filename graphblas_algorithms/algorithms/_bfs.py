@@ -53,10 +53,14 @@ def _adjacency(G, transpose=False):
     return G.get_property("offdiag")
 
 
-def _directions(G, direction):
-    """`(push, pull)` for each kind of edge to walk; `pull` is None if it would have to be built."""
+def check_direction(direction):
     if direction not in {"out", "in", "both"}:
         raise ValueError(f'direction must be "out", "in" or "both"; got {direction!r}')
+
+
+def _directions(G, direction):
+    """`(push, pull)` for each kind of edge to walk; `pull` is None if it would have to be built."""
+    check_direction(direction)
     A = G._A
     if not G.is_directed():
         return [(A, A)]

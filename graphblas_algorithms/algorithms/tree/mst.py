@@ -18,6 +18,19 @@ def minimum_spanning_forest(G, *, ignore_nan=False):
     forests of the same total.
 
     Raises ValueError if a weight is NaN, unless `ignore_nan`, which leaves such edges out.
+
+    Examples
+    --------
+    The cheapest cables that connect everything, by name:
+
+    >>> import graphblas_algorithms as ga
+    >>> one, other, cost = ["home", "home", "shed"], ["barn", "shed", "barn"], [9, 2, 3]
+    >>> cables = ga.Graph.from_edges(one, other, cost)
+    >>> forest = cables.with_matrix(ga.minimum_spanning_forest(cables))
+    >>> for a, b, weight in zip(*forest.to_edges()):
+    ...     print(a, b, weight)
+    home shed 2
+    barn shed 3
     """
     G = as_undirected_graph(G)
     return _spanning_forest(G, *_ranked_edges(G, ignore_nan))

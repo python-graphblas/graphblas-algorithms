@@ -34,8 +34,8 @@ What goes wrong with them:
 - `pre-commit run --all-files` skips files git does not track, so add new files first. Most hooks
   fix what they find and then report failure: run it again.
 - Several checkouts or git worktrees can share one install, of any of them.
-  `PYTHONPATH=<checkout> python script.py` uses that checkout. `python -c` and `python -m` use the one you
-  are in, whatever `PYTHONPATH` says. Print `graphblas_algorithms.__file__` to be sure.
+  `PYTHONPATH=<checkout> python script.py` uses that checkout. In the top folder of a checkout, `python -c`
+  and `python -m` use that one, whatever `PYTHONPATH` says. Print `graphblas_algorithms.__file__` to be sure.
 
 ## Layout
 
@@ -118,6 +118,10 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   rows for both, so read the argument in no other way. A value per node is a Vector. Pass an argument
   that must be a set, such as `S`, through `as_set(G, S)` from `_helpers.py`, so that `False` in a BOOL
   Vector means not in the set.
+- `source` and `target` are labels, except where NetworkX has them as kinds of degree, as in
+  `average_neighbor_degree`. Pairs of nodes are `u` and `v`: `rows_of_pairs(G, u, v)` reads them, and the
+  answer is a number for two labels and an array for lists. Which edges of a directed graph to follow is
+  `direction`: "out", "in" or "both".
 - Values come back in row order, without labels: a Vector with a value per node, a Matrix with a value
   per edge or a row per question, a Python number, or a `NamedTuple` of these. A set of edges is a Matrix
   with those entries. Nodes in an order, as in a path or a ranking,
