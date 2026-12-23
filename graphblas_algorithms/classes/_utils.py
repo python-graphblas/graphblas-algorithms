@@ -609,8 +609,13 @@ def _number_labels(labels):
     """The number of each label, and the labels in order: numbered as they first appear."""
     if (pd := sys.modules.get("pandas")) is not None:
         # Faster than a dict: twice for strings, and 20 times for integers
-        ids, unique = pd.factorize(labels)
-        return ids, unique.tolist()  # the number of a missing label is -1
+        ids, unique = pd.factorize(labels)  # the number of a missing label is -1
+        if labels.dtype.kind not in "OSU":
+            return ids, unique.tolist()
+        # Before 3.1, pandas reads a string up to the first "\0", so two names can get one number.
+        given = ids >= 0
+        if (unique[ids[given]] == labels[given]).all():
+            return ids, unique.tolist()
     key_to_id = defaultdict(count().__next__)
     ids = np.fromiter(map(key_to_id.__getitem__, labels.tolist()), np.int64, len(labels))
     unique = list(key_to_id)

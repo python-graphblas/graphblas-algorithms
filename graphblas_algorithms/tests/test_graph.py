@@ -408,6 +408,9 @@ def numbering(request, monkeypatch):
         [1, "a", 1.0, (0, 1), "b", True],
         [0.5, float("inf"), 0.5, -1.0, 2, 3],
         ["a", b"a", frozenset([1]), 2**80, "a", 1j],
+        ["a\0", "a", "b\0c", "b\0d", "a\0", "b"],
+        np.array(["b\0c", "b\0d", "a", "b\0c", "b", "\0a"]),
+        ["\udce9", "\udce8", "a\udce9", "a", "\udce8", "a\udce8"],  # file names that are not UTF-8
     ],
 )
 def test_labels_are_numbered_as_a_dict_would(labels):
