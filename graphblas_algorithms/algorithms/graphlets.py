@@ -79,8 +79,8 @@ def graphlet_counts(G):
 
     That compares every two nodes. In a large graph, pass the rows of a few as `nodes`.
 
-    A graph of millions of edges takes seconds, but a dense one is slow: 150 s for a complete graph
-    of 2,000 nodes.
+    A graph of millions of edges takes seconds, but a dense one is slow: a minute or two for a
+    complete graph of 2,000 nodes.
 
     Columns 1 to 15 are the graphlet degrees of a node, in the order of the reference. This gives
     them as the orbits 0 to 14, in the order of ORCA and most of the literature:
