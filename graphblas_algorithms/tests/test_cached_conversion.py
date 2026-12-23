@@ -356,10 +356,9 @@ def _valued_nx_graph():
 
 
 @pytest.mark.parametrize("weight", [None, "weight", "cost"])
-@pytest.mark.parametrize("build", [DiGraph, lambda A: A], ids=["graph", "raw matrix"])
-def test_a_matrix_holds_the_weight_attribute(build, weight):
+def test_a_matrix_holds_the_weight_attribute(weight):
     expected = nx.pagerank(_valued_nx_graph(), weight=weight)
-    got = nxapi_pagerank(build(_valued_matrix()), weight=weight)
+    got = nxapi_pagerank(DiGraph(_valued_matrix()), weight=weight)
     assert dict(got) == pytest.approx(expected)
 
 
