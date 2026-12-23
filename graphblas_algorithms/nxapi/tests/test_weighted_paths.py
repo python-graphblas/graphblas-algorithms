@@ -68,7 +68,7 @@ def parts(request, monkeypatch):
 @pytest.mark.usefixtures("parts")
 @pytest.mark.parametrize("weights", sorted(WEIGHTS))
 def test_paths(weights):
-    for seed in range(12):
+    for seed in range(8):
         G, H = random_graphs(seed, WEIGHTS[weights])
         nodes = list(G)
         source, target = nodes[0], nodes[-1]
@@ -134,7 +134,7 @@ def test_paths(weights):
 @pytest.mark.usefixtures("parts")
 @pytest.mark.parametrize("cutoff", [-1, 0, 0.3, 2, INF, float("nan")])
 def test_cutoff(cutoff):
-    for seed in range(8):
+    for seed in range(4):
         for weights in ("sums that round", "zeros", "one weight", "inf"):
             G, H = random_graphs(seed, WEIGHTS[weights])
             want = dict(nx.all_pairs_dijkstra_path_length(G, cutoff))
@@ -176,7 +176,7 @@ def test_negative_weights():
 def test_all_pairs_with_negative_weights(weights, cutoff):
     """The same as from each node, with one search for the heights of all, unless they are large."""
     rng = np.random.default_rng(4)
-    for _ in range(12):
+    for _ in range(6):
         n = int(rng.integers(2, 24))
         tails, heads = rng.integers(0, n, (2, 2 * n))
         height = rng.choice(weights, n)

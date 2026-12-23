@@ -1,3 +1,4 @@
+import functools
 import math
 
 import networkx as nx
@@ -37,11 +38,18 @@ def can_count_bits(request, monkeypatch):
     monkeypatch.setattr(_hop_counts, "_CAN_COUNT_BITS", request.param)
 
 
+@functools.cache
+def _in_networkx(name):
+    return nx.closeness_vitality(GRAPHS[name], weight=_weight(name))
+
+
+def _weight(name):
+    return "weight" if "weights" in name else None
+
+
 @pytest.mark.parametrize("name", GRAPHS)
 def test_matches_networkx(name, can_count_bits):
-    G = GRAPHS[name]
-    weight = "weight" if "weights" in name else None
-    expected = nx.closeness_vitality(G, weight=weight)
+    G, weight, expected = GRAPHS[name], _weight(name), _in_networkx(name)
     got = nx.closeness_vitality(G, weight=weight, backend="graphblas")
     assert list(got) == list(expected)
     assert dict(got) == pytest.approx(expected, rel=1e-9, nan_ok=True)
