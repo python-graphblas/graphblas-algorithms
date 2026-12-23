@@ -543,6 +543,19 @@ def test_from_networkx_keeps_weights_and_node_attributes(cls):
 
 
 @each_class
+def test_from_networkx_refuses_a_weight_that_no_edge_has(cls):
+    N = (nx.DiGraph if cls is DiGraph else nx.Graph)([("a", "b", {"cost": 2, "distance": 5})])
+    with pytest.raises(ValueError, match=r"'distnace'\. They have 'cost', 'distance'"):
+        cls.from_networkx(N, weight="distnace")
+    assert cls.from_networkx(N).to_edges()[2] is None
+    N["a"]["b"].clear()
+    with pytest.raises(ValueError, match=r"'distance'\. They have none"):
+        cls.from_networkx(N, weight="distance")
+    N.remove_edge("a", "b")
+    assert cls.from_networkx(N, weight="distance").number_of_edges() == 0
+
+
+@each_class
 @pytest.mark.parametrize("weight", ["heavy", None, Decimal("1.5"), 2**70])
 def test_from_networkx_names_an_edge_whose_weight_is_no_number(cls, weight):
     N = (nx.DiGraph if cls is DiGraph else nx.Graph)()

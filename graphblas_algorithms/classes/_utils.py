@@ -385,11 +385,25 @@ def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True):
     """Convert a NetworkX graph.
 
     `weight` names the edge attribute to read as the weights, of type `dtype` if it is given. As in
-    NetworkX, an edge without it weighs 1. If no edge has it, or with `weight=None`, the graph has
-    no weights. Other edge attributes are left out.
+    NetworkX, an edge without it weighs 1. With `weight=None`, or if no edge has a "weight", the
+    graph has no weights. Other edge attributes are left out without a word, so name yours if it is
+    called something else. It is an error if no edge has the one you name.
 
     `node_attrs` names the node attributes to keep: all of them by default, and `()` for none. The
     attributes of the graph itself, such as its name, are always kept.
+    """
+    rv = convert_networkx(cls, G, weight, dtype, node_attrs)
+    if weight not in {None, "weight"} and rv._weight is None and rv._A.nvals:
+        attrs = set().union(*(data for _, _, data in G.edges(data=True)))
+        found = f"They have {', '.join(sorted(map(repr, attrs)))}" if attrs else "They have none"
+        raise ValueError(f"No edge has the attribute {weight!r}. {found}")
+    return rv
+
+
+def convert_networkx(cls, G, weight, dtype=None, node_attrs=()):
+    """`from_networkx` as NetworkX's functions read a graph: every edge is 1 if none has `weight`.
+
+    `weight` may be `PRESERVE`.
     """
     if G.is_multigraph():
         raise NotImplementedError("A GraphBLAS matrix holds one edge from a node to another")
