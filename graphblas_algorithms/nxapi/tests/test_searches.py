@@ -44,6 +44,23 @@ def test_simple_paths_come_one_at_a_time():
     assert all(nx.is_simple_path(H, path) and path[-1] == 199 for path in paths)
 
 
+@pytest.mark.parametrize("cutoff", [None, 40])
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+def test_simple_paths_go_into_a_dead_end_once(cls, cutoff, patience):
+    # s - a - t, and a clique on a, in which there are more paths than anyone can wait for
+    G = nx.Graph([("s", "a"), *nx.relabel_nodes(nx.complete_graph(60), {0: "a"}).edges, ("a", "t")])
+    H = (ga.DiGraph if cls is nx.DiGraph else ga.Graph).from_networkx(cls(G))
+    assert list(nx.all_simple_paths(H, "s", "t", cutoff)) == [["s", "a", "t"]]
+
+
+def test_simple_paths_come_soon_among_dead_ends():
+    G = nx.convert_node_labels_to_integers(nx.grid_2d_graph(30, 30))
+    H = ga.Graph.from_networkx(G)
+    paths = list(islice(nx.all_simple_paths(H, 0, 465), 30))  # to the middle
+    assert len(set(map(tuple, paths))) == 30
+    assert all(nx.is_simple_path(G, path) and path[-1] == 465 for path in paths)
+
+
 def test_simple_paths_leave_out_what_is_too_far_away(patience):
     # Without a look back from the target, this walks every path of 12 edges in a clique
     G = nx.complete_graph(30)
@@ -154,7 +171,7 @@ def test_astar_of_absent_nodes_and_functions():
 
 @pytest.mark.parametrize("name", ["all_simple_paths", "all_simple_edge_paths"])
 def test_which_simple_paths_of_a_networkx_graph_are_left_to_networkx(name):
-    for cutoff, converts in [(None, False), (4, True), (3, False), (0, False)]:
+    for cutoff, converts in [(None, True), (4, True), (3, False), (0, False)]:
         G = nx.path_graph(3)
         with nx.config(backend_priority=["graphblas"]):
             list(getattr(nx, name)(G, 0, 2, cutoff))
