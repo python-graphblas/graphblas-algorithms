@@ -45,7 +45,8 @@ def betweenness_centrality(
     counts twice.
 
     `source_values`, a Vector, is how much each path counts by its source, such as the number of
-    people who set out from there. A source without a value counts 0, and costs no search.
+    people who set out from there, or the state of a node in percolation centrality. A source
+    without a value counts 0, and costs no search.
 
     There is a search from each source or, if edges are counted, from each target if those are
     fewer. `chunksize` bounds a batch of them by its number or by its memory, None for all at once:
