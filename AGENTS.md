@@ -211,8 +211,8 @@ own matrix. Use `.dup()`.
   `algorithms/_helpers.py`. Without it SuiteSparse can loop forever on a graph with a hub.
 - In a loop, or for many rows, multiply by `G.get_property("A")`, "offdiag" or "AT", not by `G._A`. The
   matrix of a dense graph, or of a small one, is a bitmap, and a product by a bitmap can take 50 times as
-  long; the properties are sparse. For a dense matrix of your own there are `new_sparse`
-  and `as_sparse` in `algorithms/_helpers.py`. Use `G._A` where no value is read, as in `any_pair` with a mask, for one
+  long; the properties are sparse. For a dense matrix of your own there are `new_sparse` and `as_sparse`
+  in `algorithms/_helpers.py`. Use `G._A` where no value is read, as in `any_pair` with a mask, for one
   product and for sums of rows: the sparse copy takes longer to make than these.
 - Integers wrap silently, small types sooner. Do sums and products of weights or counts in floats, or
   use `checked_sum_type` and `float_type` from `algorithms/_helpers.py`.

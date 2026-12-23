@@ -116,13 +116,10 @@ def test_a_pickle_with_labels_out_of_row_order():
     assert set(G.edges) == {("a", "b"), ("a", "c")}
 
 
-@pytest.mark.parametrize("complement", [False, True])
-def test_new_sparse(complement):
+def test_new_sparse():
     A = Matrix.from_dense(np.random.default_rng(1).random((100, 100)))
-    M = Matrix.from_dense(np.random.default_rng(2).random((100, 100)) < 0.6, missing_value=False)
-    mask = ~M.S if complement else M.S
-    for expr, kwargs in [(A.T, {}), (binary.plus(A & A.T), {"mask": mask}), (unary.sqrt(A), {})]:
-        C = new_sparse(expr, "FP32", **kwargs, name="C")
-        assert C.isequal(expr.new("FP32", **kwargs), check_dtype=True)
+    for expr in [A.T, binary.plus(A & A.T), unary.sqrt(A)]:
+        C = new_sparse(expr, "FP32", name="C")
+        assert C.isequal(expr.new("FP32"), check_dtype=True)
         assert C.ss.format == "csr"
         assert C.name == "C"

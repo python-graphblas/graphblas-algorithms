@@ -93,16 +93,17 @@ def as_sparse(A):
     return A
 
 
-def new_sparse(expr, dtype=None, *, mask=None, name=None):
-    """`expr.new(dtype, mask=mask, name=name)`, a Matrix, stored as sparse however full it is.
+def new_sparse(expr, dtype=None, *, name=None):
+    """`expr.new(dtype, name=name)`, a Matrix, stored as sparse however full it is.
 
-    It is never a bitmap on the way, which would take twice the memory of `as_sparse(expr.new())`.
+    It is never a bitmap on the way, as in `as_sparse(expr.new())`, which takes twice the memory.
+    There is no `mask`, for a product under one needs `axb_options`.
     """
     dtype = expr.dtype if dtype is None else dtype
     C = Matrix(dtype, expr.nrows, expr.ncols, name=name)
     if gb.backend == "suitesparse":
         C.ss.config["sparsity_control"] = _SPARSE
-    C(mask=mask) << expr
+    C << expr
     return C
 
 
