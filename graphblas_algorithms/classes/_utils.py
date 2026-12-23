@@ -607,17 +607,19 @@ def _is_missing(label):
 
 def _number_labels(labels):
     """The number of each label, and the labels in order: numbered as they first appear."""
-    if "pandas" in sys.modules:
+    if sys.modules.get("pandas") is not None:
         import pandas as pd  # which waits if another thread is still importing it
 
         # Faster than a dict: twice for strings, and 20 times for integers
         ids, unique = pd.factorize(labels)  # the number of a missing label is -1
+        names = unique.tolist()
         if labels.dtype.kind not in "OSU":
-            return ids, unique.tolist()
+            return ids, names
         # Before 3.1, pandas reads a string up to the first "\0", so two names can get one number.
+        # A long name with a lone surrogate can get two.
         given = ids >= 0
-        if (unique[ids[given]] == labels[given]).all():
-            return ids, unique.tolist()
+        if (unique[ids[given]] == labels[given]).all() and len(set(names)) == len(names):
+            return ids, names
     key_to_id = defaultdict(count().__next__)
     ids = np.fromiter(map(key_to_id.__getitem__, labels.tolist()), np.int64, len(labels))
     unique = list(key_to_id)

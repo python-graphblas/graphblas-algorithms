@@ -389,13 +389,30 @@ def test_graphs_made_of_a_symmetric_one_are_not_checked_again(monkeypatch):
     assert DiGraph.from_networkx(nx.DiGraph(G)).to_undirected().to_networkx().size() == 3
 
 
-@pytest.fixture(params=["with pandas", "without pandas"])
+@pytest.fixture(params=["with pandas", "blocked pandas", "without pandas"])
 def numbering(request, monkeypatch):
     """`from_edges` numbers labels with pandas if the caller has it loaded."""
     if request.param == "with pandas":
         pytest.importorskip("pandas")
+    elif request.param == "blocked pandas":
+        monkeypatch.setitem(sys.modules, "pandas", None)
     else:
         monkeypatch.delitem(sys.modules, "pandas", raising=False)
+
+
+def test_one_name_gets_one_number(monkeypatch):
+    """A long name with a lone surrogate can get two from pandas, depending on the memory."""
+    pd = pytest.importorskip("pandas")
+    factorize = pd.factorize
+
+    def split_the_last(labels):
+        ids, unique = factorize(labels)
+        return np.append(ids[:-1], len(unique)), np.append(unique, labels[-1:])
+
+    monkeypatch.setattr(pd, "factorize", split_the_last)
+    G = Graph.from_edges(["a", "b"], ["b", "a"])
+    assert list(G) == ["a", "b"]
+    assert G.number_of_edges() == 1
 
 
 @pytest.mark.usefixtures("numbering")
