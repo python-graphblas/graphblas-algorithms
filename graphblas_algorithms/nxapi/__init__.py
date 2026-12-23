@@ -8,7 +8,16 @@ from .cluster import *
 from .coloring import *
 from .community import *
 from .components import *
-from .connectivity import k_edge_components, k_edge_subgraphs
+from .connectivity import (
+    edge_connectivity,
+    edge_disjoint_paths,
+    k_edge_components,
+    k_edge_subgraphs,
+    minimum_edge_cut,
+    minimum_node_cut,
+    node_connectivity,
+    node_disjoint_paths,
+)
 from .convert import *
 from .convert_matrix import *
 from .core import *

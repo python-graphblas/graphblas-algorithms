@@ -26,7 +26,7 @@ def component_labels(G, *, strong=False):
         An integer for every node: the smallest row number in its component. As an array,
         `labels = component_labels(G).to_dense()`, it groups any other values of the nodes, and
         `np.unique(labels, return_counts=True)` gives the components and their sizes. On a graph
-        with labels, `G.vector_to_nodemap(v, values_are_keys=True)` names each component's node.
+        with labels, `G.vector_to_dict(v, values_are_keys=True)` names each component's node.
 
     Examples
     --------
@@ -34,7 +34,7 @@ def component_labels(G, *, strong=False):
 
     >>> import graphblas_algorithms as ga
     >>> G = ga.Graph.from_edges(["ann", "cat", "dan"], ["bob", "dan", "eve"])
-    >>> G.vector_to_nodemap(ga.component_labels(G), values_are_keys=True)
+    >>> G.vector_to_dict(ga.component_labels(G), values_are_keys=True)
     {'ann': 'ann', 'bob': 'ann', 'cat': 'cat', 'dan': 'cat', 'eve': 'cat'}
     """
     G = as_graph(G)

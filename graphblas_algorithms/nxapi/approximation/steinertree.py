@@ -3,7 +3,7 @@ from graphblas import monoid
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.shortest_paths.weighted import without_nan
-from graphblas_algorithms.classes._utils import PRESERVE
+from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
@@ -32,6 +32,6 @@ def steiner_tree(G, terminal_nodes, weight="weight", method=None):
         node = H.list_to_keys([int(np.argmin(joined))])[0]
         raise KeyError(f"No terminal node is in the part of the graph with node {node}")
     with networkx_errors(dijkstra=True):
-        T = algorithms.steiner_tree(H, terminals)._A
+        T = algorithms.steiner_tree(H, terminals, weighted=True)._A
     nodes = T.reduce_rowwise(monoid.any).new().to_coo(values=False)[0]
     return G.subgraph_of(G._A.dup(mask=T.S)[nodes, nodes].new(), nodes)

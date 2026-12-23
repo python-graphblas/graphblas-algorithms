@@ -1,5 +1,6 @@
 import functools
 import inspect
+import math
 from collections.abc import Sized
 from contextlib import contextmanager
 from itertools import pairwise
@@ -30,8 +31,8 @@ def networkx_errors(no_path=None, *, dijkstra=False):
         raise NetworkXNoPath(no_path or str(e)) from e
 
 
-def all_pairs_lengths(G, chunksize, **options):
-    """Yield `(node, lengths)` for each node, by `distances` with `options`.
+def all_pairs_lengths(G, chunksize, *, weighted, cutoff=None):
+    """Yield `(node, lengths)` for each node, by `distances` with these options.
 
     `chunksize` is how many nodes to start from at a time, or the memory for the lengths they find.
     """
@@ -40,13 +41,17 @@ def all_pairs_lengths(G, chunksize, **options):
     chunksize = normalize_chunksize(chunksize, row, n) or max(n, 1)
     if chunksize == 1:
         for node in G:
-            yield node, G.vector_to_nodemap(algorithms.distance_from(G, [node], **options))
+            yield node, G.vector_to_dict(
+                algorithms.distance_from(G, [node], weighted=weighted, cutoff=cutoff)
+            )
         return
     names = G.keys_by_id()
     everyone = list(G)
     for first in range(0, n, chunksize):
         nodes = everyone[first : first + chunksize]
-        ends, ids, lengths = algorithms.distances(G, nodes, **options).to_csr()
+        ends, ids, lengths = algorithms.distances(
+            G, nodes, weighted=weighted, cutoff=cutoff
+        ).to_csr()
         # Not `D[i, :]`: a call for each row takes longer than finding a short one
         for node, (start, stop) in zip(nodes, pairwise(ends.tolist()), strict=True):
             found = names[ids[start:stop]].tolist()
@@ -159,6 +164,27 @@ def no_node_data(bound):
     return None
 
 
+def needs_positive_weights(bound, *, zero=False):
+    """Decline a call whose weights are no resistances: NetworkX also has numbers for negative ones.
+
+    `zero` is whether a 0 may be there. It may in a graph of this backend. An edge of strength 0 is
+    as no edge, but NetworkX has numbers for its own graphs even if that disconnects them.
+    """
+    G, weight = bound["G"], bound["weight"]
+    if weight is None or isinstance(G, Graph) and G._weight != weight:
+        return None
+    if isinstance(G, Graph):
+        weights = G._A.to_coo(rows=False, columns=False)[2].tolist()
+        zero = True
+    else:
+        weights = [data.get(weight, 1) for *_, data in G.edges(data=True)]
+    try:
+        usable = all(0 < w < math.inf or zero and w == 0 for w in weights)
+    except TypeError:  # complex numbers have no order
+        usable = False
+    return None if usable else "the weights must be positive and finite"
+
+
 def draw_seed(seed):
     """A seed for the library, from `seed` as NetworkX takes it: None reads Python's `random`."""
     from networkx.utils import create_py_random_state
@@ -184,6 +210,22 @@ def one_pass(bound):
 def one_search(bound):
     """The `should_run` rule of a function that searches the graph once."""
     return "NetworkX searches a graph once faster than the graph is converted"
+
+
+_FEW_NODES = 1000
+
+
+def few_nodes(bound):
+    """The `should_run` rule of a function that searches the graph once and reads no weights.
+
+    With 1000 nodes of 3 edges each, NetworkX finishes most of these searches before the graph is
+    converted. Later calls gain little: breadth-first searches and components are faster in NetworkX
+    even then, and for the others it takes less than 1 ms. The most to lose is a depth-first search
+    of a very dense graph: some 30 ms with 125 edges a node.
+    """
+    if len(bound["G"]) < _FEW_NODES:
+        return f"NetworkX searches fewer than {_FEW_NODES} nodes faster than the graph is converted"
+    return None
 
 
 def not_one_pair(bound):
@@ -217,7 +259,7 @@ def few_steps(name):
         steps = bound.get(name)
         if steps is not None and steps <= 2:
             return "NetworkX finds what is so near faster than the graph is converted"
-        return None
+        return few_nodes(bound)
 
     return hook
 

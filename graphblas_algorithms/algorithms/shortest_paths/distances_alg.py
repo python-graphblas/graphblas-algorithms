@@ -1,7 +1,7 @@
 import numpy as np
 from graphblas import dtypes
 
-from graphblas_algorithms.classes._utils import check_fits, drop_unrequested_values
+from graphblas_algorithms.classes._values import check_fits, drop_unrequested_values
 
 from .._bfs import walk, walk_each
 from .._helpers import as_graph, check_real
@@ -34,7 +34,8 @@ def distance_from(G, sources, *, weighted=True, cutoff=None):
     G : Graph, DiGraph or Matrix
         Paths follow the direction of the edges.
     sources : list of labels or Vector
-        For one node, give a list of one.
+        For one node, give a list of one. A Vector stands for the nodes that have a value in it,
+        whatever the value; only False leaves a node out.
     weighted : bool
         The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
         link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
@@ -45,7 +46,7 @@ def distance_from(G, sources, *, weighted=True, cutoff=None):
     -------
     Vector
         The distances by row number, 0 for a source, with no entry for a node that is not reached.
-        `G.vector_to_nodemap` gives them by label. They are integers if `weighted` is False, the
+        `G.vector_to_dict` gives them by label. They are integers if `weighted` is False, the
         weights are integers or no edge joins two nodes, and FP64 otherwise.
 
     Raises
@@ -103,6 +104,8 @@ def _whole(cutoff):
 def distances(G, sources=None, targets=None, *, weighted=True, cutoff=None, dtype=None):
     """How far it is from each of `sources` to each of `targets`, or to every node.
 
+    This is for small graphs, or for few `sources` or `targets`, as there is a length for each pair.
+
     Parameters
     ----------
     G : Graph, DiGraph or Matrix
@@ -128,6 +131,8 @@ def distances(G, sources=None, targets=None, *, weighted=True, cutoff=None, dtyp
     -------
     Matrix
         A row for each source and a column for each target, and no entry where there is no path.
+        The values are distances, so this is not a graph to give to `pagerank` and the like, where
+        a greater weight means a closer link.
 
     Notes
     -----

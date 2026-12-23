@@ -84,13 +84,24 @@ _ONE_PATH = "Among several shortest paths, the one returned may differ from Netw
 _ONE_LABEL = "Among equally likely labels, the one a node gets may differ from NetworkX's."
 _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may differ from NetworkX's."
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
+_ONE_CUT = "Among several minimum cuts, the one returned may differ from NetworkX's."
+_ONE_SET_OF_PATHS = "Among several sets of paths, the one returned may differ from NetworkX's."
+_LOOPS = "Unlike in NetworkX, no current goes through a self-loop."
 _UNDIRECTED = "Directed graphs are not supported."
+_REUSED = "``auxiliary`` and ``residual`` are not supported."
 _ADDED_EDGES = "If the graph has edge data, added edges get the attribute, set to 1."
 _BARE_EDGES = "If any graph has edge data, edges without the attribute get it, set to 1."
 
 
 def _join(*notes):
     return "\n\n".join(notes)
+
+
+def _every_pair(library_function, size):
+    return (
+        f"The call needs about {size} bytes for each pair of nodes, or {size // 10} GB for "
+        f"10,000 nodes. ``graphblas_algorithms.{library_function}`` returns a matrix instead."
+    )
 
 
 _CAPACITIES = "Capacities must be integers or inf."
@@ -184,6 +195,8 @@ _ADDITIONAL_DOCS = {
     ),
     "edge_bfs": _EDGE_ORDER,
     "edge_boundary": _join(_WITH_DATA, _ORDER),
+    "edge_current_flow_betweenness_centrality": _join(_NO_NEGATIVE, _LOOPS),
+    "edge_disjoint_paths": _join(_REUSED, _ONE_SET_OF_PATHS),
     "effective_size": f"If the graph is directed or weighted or has self-loops, {_NODES}",
     "ego_graph": _EDGE_DATA,
     "eulerian_circuit": (
@@ -191,10 +204,14 @@ _ADDITIONAL_DOCS = {
     ),
     "eulerian_path": "Among several Eulerian paths, the one returned may differ from NetworkX's.",
     "fast_label_propagation_communities": _join(_NO_NEGATIVE, _OTHER_SEED),
+    "current_flow_betweenness_centrality": _join(_NO_NEGATIVE, _LOOPS),
+    "current_flow_closeness_centrality": _NO_NEGATIVE,
     "cycle_basis": "The cycles, and their order, may differ from NetworkX's.",
     "find_cycle": "Among several cycles, the one returned may differ from NetworkX's.",
-    "floyd_warshall_predecessor_and_distance": (
-        "Among several shortest paths, the one the predecessors follow may differ from NetworkX's."
+    "floyd_warshall": _every_pair("distances", 70),
+    "floyd_warshall_predecessor_and_distance": _join(
+        "Among several shortest paths, the one the predecessors follow may differ from NetworkX's.",
+        _every_pair("floyd_warshall_predecessor_and_distance", 120).replace("a matrix", "matrices"),
     ),
     "from_biadjacency_matrix": _MAKES_A_GRAPH,
     "from_numpy_array": _MAKES_A_GRAPH,
@@ -233,7 +250,10 @@ _ADDITIONAL_DOCS = {
         "``alpha`` must be between 0 and 1.",
         _ONE_LABEL,
     ),
+    "line_graph": "``create_using`` must be directed if ``G`` is, and undirected if not.",
     "local_bridges": _ORDER,
+    "local_edge_connectivity": _REUSED,
+    "local_node_connectivity": _REUSED,
     "local_reaching_centrality": _UNWEIGHTED,
     "maximal_independent_set": _OTHER_SEED,
     "maximal_matching": "Among several matchings, the one returned may differ from NetworkX's.",
@@ -250,8 +270,12 @@ _ADDITIONAL_DOCS = {
     "maximum_spanning_tree": _join(_EDGE_DATA, _ONE_MAXIMUM),
     "minimum_cut": _CAPACITIES,
     "minimum_cut_value": _CAPACITIES,
+    "minimum_edge_cut": _ONE_CUT,
+    "minimum_node_cut": _ONE_CUT,
     "minimum_spanning_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER),
     "minimum_spanning_tree": _join(_EDGE_DATA, _ONE_MINIMUM),
+    "minimum_st_edge_cut": _join(_REUSED, _ONE_CUT),
+    "minimum_st_node_cut": _join(_REUSED, _ONE_CUT),
     "moral_graph": "NetworkX graphs with node or edge data are not supported.",
     "multi_source_dijkstra": _join(_NEGATIVE, _ONE_PATH),
     "multi_source_dijkstra_path": _join(_NEGATIVE, _ONE_PATH),
@@ -259,7 +283,10 @@ _ADDITIONAL_DOCS = {
     "newman_betweenness_centrality": _UNWEIGHTED,
     "node_attribute_xy": _ORDER,
     "node_degree_xy": _ORDER,
+    "node_disjoint_paths": _join(_REUSED, _ONE_SET_OF_PATHS),
+    "number_of_walks": _every_pair("number_of_walks", 50),
     "overlap_weighted_projected_graph": _NO_NODE_DATA,
+    "percolation_centrality": _join(_POSITIVE_CYCLES, _NEGATIVE_VALUES),
     "predecessor": _PREDECESSORS,
     "projected_graph": "``multigraph=True`` is not supported.",
     "quotient_graph": _join(
@@ -281,7 +308,7 @@ _ADDITIONAL_DOCS = {
     "shortest_path": _join(_NEGATIVE, _ONE_PATH),
     "shortest_path_length": _NEGATIVE,
     "sigma": _OTHER_SEED,
-    "simrank_similarity": _NO_WEIGHTED_NX,
+    "simrank_similarity": _join(_NO_WEIGHTED_NX, _every_pair("simrank_similarity", 110)),
     "single_source_bellman_ford": _ONE_PATH,
     "single_source_bellman_ford_path": _ONE_PATH,
     "single_source_dijkstra": _join(_NEGATIVE, _ONE_PATH),

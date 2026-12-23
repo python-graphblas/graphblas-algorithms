@@ -27,6 +27,8 @@ def nearest_source(G, sources, *, weighted=True):
         Distances run from a source to the node, along the direction of the edges. Pass `A.T` to
         measure from the node to a source.
     sources : list of labels or Vector
+        A Vector stands for the nodes that have a value in it, whatever the value; only False
+        leaves a node out.
     weighted : bool
         The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
         link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. With negative
@@ -37,7 +39,7 @@ def nearest_source(G, sources, *, weighted=True):
     distance, source : Vector
         With no entry for a node that no source reaches. `source` holds row numbers, of one of
         the nearest sources where there are several;
-        `G.vector_to_nodemap(source, values_are_keys=True)` gives their labels.
+        `G.vector_to_dict(source, values_are_keys=True)` gives their labels.
 
     Raises
     ------

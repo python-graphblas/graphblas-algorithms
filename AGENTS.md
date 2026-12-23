@@ -45,7 +45,8 @@ What goes wrong with them:
   and in NetworkX's module path: `networkx/algorithms/regular.py` maps to `nxapi/regular.py`, and
   `networkx/classes/function.py` to `nxapi/classes/function.py`. A wrapper converts arguments,
   results and exceptions.
-- `graphblas_algorithms/classes/` holds `Graph` and `DiGraph`, and the properties they cache.
+- `graphblas_algorithms/classes/` holds `Graph` and `DiGraph`, and the properties they cache. Labels,
+  values, and making a graph of arrays, tables or a NetworkX graph have a file each.
 
 `import graphblas_algorithms` must not import `networkx`. Import it inside the function that needs it.
 
@@ -89,7 +90,7 @@ In a wrapper:
   `TypeError` at best: `to_undirected_graph` accepts one of our own `DiGraph`s without complaint.
 - For a `nodes` argument, `nbunch_keys` in `nxapi/_utils.py` follows NetworkX's rules, and
   `G.list_to_mask(keys)` makes the mask.
-- Finish with `G.vector_to_nodemap(v, fill_value=0)`, plus `mask=` for a subset, or a sibling. Return
+- Finish with `G.vector_to_dict(v, fill_value=0)`, plus `mask=` for a subset, or a sibling. Return
   Python numbers, never NumPy scalars or GraphBLAS objects.
 - An algorithm raises an exception from `algorithms/exceptions.py`, and the wrapper turns it into
   NetworkX's, imported from `nxapi/exception.py`. Add what is missing; the second file lists each
@@ -113,7 +114,8 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   which says what is wrong with its type or size.
 - What is measured along paths reads the weights as lengths and takes `weighted=True`, for
   `as_graph(G, weighted=weighted)`; its docstring has the sentence in `algorithms/tests/test_weighted.py`,
-  where it goes into the list. What counts edges or triangles takes `weighted=False`.
+  where it goes into the list. What counts edges or triangles takes `weighted=False`. Calls in the
+  package itself always say `weighted=`, so that a default can change.
 - Arguments that name nodes take labels, or a set of nodes as a Vector: `G.list_to_ids(nodes)` gives the
   rows for both, so read the argument in no other way. A value per node is a Vector. Pass an argument
   that must be a set, such as `S`, through `as_set(G, S)` from `_helpers.py`, so that `False` in a BOOL
@@ -185,9 +187,11 @@ nx.pagerank(cls.from_networkx(G))
 - A correct function that is slower than NetworkX on some graphs is still welcome. Say which graphs.
   Speed is never a reason for `can_run` to decline.
 - If NetworkX never takes much longer than converting the graph, as when it reads only the edges of a few
-  given nodes, leave the call to it with `@should_run(...)`, which backend graphs skip. The rules are in
-  `nxapi/_utils.py`. If it depends on the graph, serve the call.
-- Leave conversion from NetworkX out of benchmarks. Read lazy results too, as with `dict(result)`.
+  given nodes or searches a small graph once, leave the call to it with `@should_run(...)`, which backend
+  graphs skip. The rules are in `nxapi/_utils.py`. If it depends on more than the number of nodes, serve
+  the call.
+- Leave conversion from NetworkX out of benchmarks. For the time of the algorithm alone, call the library's
+  function: NetworkX's also fills a dict.
 
 ## Graph properties
 

@@ -1,0 +1,383 @@
+"""Graphs from arrays of edges and from tables: class methods of `Graph`."""
+
+from numbers import Integral
+
+import numpy as np
+from graphblas import Matrix, binary
+
+from ._labels import (
+    _check_not_masked,
+    _is_missing,
+    _label_array,
+    _number_labels,
+    check_pairs,
+    label_rows,
+)
+from ._values import AUTO
+
+
+def _name_of(column, parameter):
+    """How an error names an argument: a column of pandas or polars has a name of its own."""
+    name = getattr(column, "name", None)
+    return parameter if name is None else f"{parameter} (the column {name!r})"
+
+
+def _row_numbers(ids, name):
+    _check_not_masked(ids, name)
+    ids = np.asarray(ids)
+    if ids.ndim != 1:
+        raise ValueError(
+            f"{name} must be a list or a 1-dimensional array; got {ids.ndim} dimensions"
+        )
+    if ids.size:
+        if ids.dtype.kind not in "iu":
+            raise TypeError(
+                f"{name} must hold row numbers, which are integers; got {ids.dtype}. To give the "
+                "nodes' labels, use `from_edges`"
+            )
+        if ids.min() < 0:
+            raise ValueError(f"{name} has a negative row number: {ids.min()}")
+    return ids.astype(np.uint64, copy=False)
+
+
+def _edge_numbers(values):
+    """The values of edges in an array of a type that GraphBLAS has, with none of them rounded."""
+    name = _name_of(values, "values")
+    _check_not_masked(values, name)
+    array = np.asarray(values)
+    items = None if isinstance(getattr(values, "dtype", None), np.dtype) else values
+    if array.dtype == object:  # such as a column of Python numbers
+        items = array.tolist()
+        array = np.array(items)
+    # NumPy makes one type of them all: a float of an integer beside a float, and NaN of `pd.NA`. A
+    # column that has a type, and no NaN, lost nothing.
+    kind = array.dtype.kind
+    if (
+        array.ndim
+        and items is not None
+        and kind not in "biu"
+        and (isinstance(items, (list, tuple)) or kind not in "fc" or np.isnan(array).any())
+    ):
+        _check_items(items, array, name)
+    if kind not in "biufc":
+        raise TypeError(f"{name} must be numbers; got {array.dtype}")
+    if array.dtype == np.float16:  # GraphBLAS starts at 32 bits
+        array = array.astype(np.float32)
+    return array.astype(array.dtype.newbyteorder("="), copy=False)
+
+
+def _check_items(items, array, name):
+    """Raise for the first of `items` that is not a number, or else not the same one in `array`."""
+    rounded = None
+    for k, item in enumerate(items):
+        if isinstance(item, (float, complex, np.inexact)):
+            continue
+        if _is_missing(item):
+            raise ValueError(
+                f"{name} has {item!r} at position {k}. Drop the rows without a number, or fill "
+                "it in"
+            )
+        if not isinstance(item, (Integral, np.bool_)):
+            raise TypeError(
+                f"{name} must be numbers; got {item!r} at position {k}. Convert them, such as to "
+                "float, or leave them out"
+            )
+        if rounded is None:
+            # Python compares an integer with a float exactly. NumPy would round it first
+            item = int(item)
+            kept = -(2**63) <= item < 2**64 if array.dtype == object else array[k].item() == item
+            if not kept:
+                rounded = k, item
+    if rounded is not None:
+        k, item = rounded
+        raise ValueError(
+            f"{name} has the integer {item} at position {k}, which would be rounded: no type of "
+            "NumPy's holds all of the values exactly. If that is fine, convert them to float"
+        )
+
+
+def _edges_to_matrix(source, target, values, n, dup_op):
+    def build(values, dup_op):
+        return Matrix.from_coo(source, target, values, nrows=n, ncols=n, dup_op=dup_op)
+
+    array = _edge_numbers(values)
+    if array.ndim == 0:
+        if dup_op is None:
+            return build(values, None)
+        values = np.full(source.shape, values)  # to combine, such as to count equal edges
+    else:
+        values = array
+    if values.shape != source.shape:
+        raise ValueError(f"There are {len(values)} values for {len(source)} edges")
+    if (
+        getattr(dup_op, "name", dup_op) in {"plus", "times"}
+        and values.dtype.kind in "biu"
+        and values.dtype != np.uint64
+    ):
+        values = values.astype(np.int64)  # as bools, True and True add up to True
+    A = build(values, binary.any if dup_op is None else dup_op)
+    if dup_op is not None or A.nvals == source.size:
+        return A
+    # An edge is given more than once: harmless if its values agree, so that the least is the
+    # greatest. Both skip a NaN, so which values are NaN is compared apart.
+    parts = [values.real, values.imag] if values.dtype.kind == "c" else [values]
+    if values.dtype.kind in "fc" and np.isnan(values).any():
+        nans = [np.isnan(vals) for vals in parts]
+        parts = [np.where(nan, 0, vals) for vals, nan in zip(parts, nans, strict=True)] + nans
+    for vals in parts:
+        if not build(vals, binary.min).isequal(build(vals, binary.max)):
+            raise ValueError(
+                "An edge is given more than once with different values; pass `dup_op`, such as "
+                "`graphblas.binary.plus`, to combine them"
+            )
+    return A
+
+
+def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op=None, **kwargs):
+    """Build a graph from arrays of edges, edge `k` joining `source[k]` and `target[k]`.
+
+    Parameters
+    ----------
+    source, target : array of int
+        Row numbers. An undirected graph needs each edge in one direction only, whichever it is.
+    values : array or scalar, optional
+        The weight of each edge; bools count as 0 and 1. Without it the graph is unweighted.
+    n : int, optional
+        The number of nodes. By default the number of labels, or without labels the largest row
+        number plus one, which leaves out any later nodes that have no edges.
+    id_to_key : sequence, optional
+        The label of each node, in row order. By default a node's label is its row number.
+    dup_op : BinaryOp, optional
+        Combines the values of an edge that is given more than once; in an undirected graph
+        (u, v) and (v, u) are the same edge. By default it is an error if they differ. With
+        `values=1`, `graphblas.binary.plus` counts how often each edge is given, and with bools
+        how often it is given as True.
+    **kwargs
+        As for the class: `key_to_id`, `weight` and graph attributes.
+    """
+    check_pairs(source=source, target=target)
+    source = _row_numbers(source, "source")
+    target = _row_numbers(target, "target")
+    if source.shape != target.shape:
+        raise ValueError(f"There are {len(source)} sources and {len(target)} targets")
+    if values is None:
+        values = 1
+        dup_op = None  # an edge given twice is one edge
+        kwargs.setdefault("weight", None)
+    else:
+        kwargs.setdefault("weight", "weight")  # bools too, which alone would say "unweighted"
+    last = int(max(source.max(), target.max())) if source.size else -1
+    if n is None:
+        labels = id_to_key if id_to_key is not None else kwargs.get("key_to_id")
+        n = len(labels) if labels is not None else last + 1
+    if last >= n:
+        raise ValueError(f"Row number {last} is out of range for {n} nodes")
+    if cls.is_directed(None):
+        A = _edges_to_matrix(source, target, values, n, dup_op)
+    else:
+        low, high = np.minimum(source, target), np.maximum(source, target)
+        U = _edges_to_matrix(low, high, values, n, dup_op)
+        # The two halves share only the diagonal, where they are the same.
+        A = binary.first(U | U.T).new()
+    return cls(A, id_to_key=id_to_key, assume_symmetric=True, **kwargs)
+
+
+def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **kwargs):
+    """Build a graph from edges between labeled nodes, edge `k` joining `source[k]` and `target[k]`.
+
+    The labels may be names or numbers, such as two columns of a DataFrame. If they are row
+    numbers already, `from_coo` is faster. A label in both is one node, so make them differ if
+    they are ids of different things: `("buyer", 5)` and `("product", 5)`.
+
+    Parameters
+    ----------
+    source, target : sequence of labels
+        An undirected graph needs each edge in one direction only, whichever it is.
+    values : array or scalar, optional
+        The weight of each edge; bools count as 0 and 1. Without it the graph is unweighted.
+    nodes : sequence of labels, optional
+        Every node, in the order of the rows. By default the nodes that have an edge, in the order
+        they first appear.
+    dup_op : BinaryOp, optional
+        Combines the values of an edge that is given more than once, as in `from_coo`. By default
+        it is an error if they differ.
+    **kwargs
+        As for the class: `weight` and graph attributes.
+    """
+    if not kwargs.keys().isdisjoint(["id_to_key", "key_to_id"]):
+        raise TypeError("from_edges takes the labels of all nodes as `nodes`")
+    check_pairs(source=source, target=target)
+    names = _name_of(source, "source"), _name_of(target, "target")
+    source, target = _label_array(source, names[0]), _label_array(target, names[1])
+    if len(source) != len(target):
+        raise ValueError(f"There are {len(source)} sources and {len(target)} targets")
+    # Source and target in turn, which numbers the nodes in the order NetworkX adds them
+    ends = np.empty(2 * len(source), source.dtype if source.dtype == target.dtype else object)
+    ends[::2], ends[1::2] = source, target
+    ids, labels = _number_labels(ends)
+    if ids.size and ids.min() < 0:
+        k, end = divmod(int(ids.argmin()), 2)
+        raise ValueError(
+            f"{names[end]} has no label at position {k}. Drop the rows without one, or fill it in"
+        )
+    if nodes is None:
+        kwargs["id_to_key"] = labels
+    else:
+        nodes = _label_array(nodes, "nodes").tolist()
+        key_to_id, _ = label_rows(len(nodes), None, nodes)
+        if any(map(_is_missing, nodes)):
+            raise ValueError("nodes has a missing value")
+        for label in labels:
+            if label not in key_to_id:
+                raise ValueError(f"An edge has the node {label!r}, which is not in `nodes`")
+        ids = np.fromiter(map(key_to_id.__getitem__, labels), np.int64, len(labels))[ids]
+        kwargs["id_to_key"] = nodes
+    return cls.from_coo(ids[::2], ids[1::2], values, dup_op=dup_op, **kwargs)
+
+
+def _rows_as_columns(table):
+    """A DataFrame with its rows in the order of its columns, which must have the same names."""
+    columns, index = list(table.columns), getattr(table, "index", None)  # polars has no index
+    n = len(columns)
+    if len(table) != n:
+        hint = ""
+        if index is not None and n == len(table) + 1:
+            hint = f". If the first names the rows, start with `table.set_index({columns[0]!r})`"
+        raise ValueError(
+            "table must have a row and a column for each node; got "
+            f"{len(table)} rows and {n} columns{hint}"
+        )
+    if any(map(_is_missing, columns)):
+        raise ValueError("table has a column without a name")
+    if index is None or (index := list(index)) == columns:
+        return table
+    key_to_id, _ = label_rows(n, None, columns)
+    for name in index:
+        if name not in key_to_id:
+            raise ValueError(
+                f"The rows and the columns must have the same names, but the row {name!r} is no "
+                "column. If they are in the same order, set `table.index = table.columns`"
+            )
+    rows, _ = label_rows(n, None, index)
+    return table.iloc[[rows[name] for name in columns]]
+
+
+def _table_numbers(table, labels):
+    """The numbers in a square table, in an array with 0 for what is missing."""
+    if type(table).__module__.partition(".")[0] in ("graphblas", "scipy"):
+        raise TypeError(
+            f"table must be a DataFrame or an array; got {type(table).__name__}. The class itself, "
+            "`ga.Graph` or `ga.DiGraph`, takes a Matrix, and `graphblas.io.from_scipy_sparse` "
+            "makes one of a SciPy array"
+        )
+    array = np.asarray(table.filled(0) if np.ma.isMaskedArray(table) else table)
+    if array.ndim != 2 or array.shape[0] != array.shape[1]:
+        raise ValueError(
+            "table must be a DataFrame or an array with a row and a column for each node; got "
+            f"{type(table).__name__} of shape {getattr(table, 'shape', array.shape)}"
+        )
+    if array.dtype == object:
+        # False counts as 0 beside numbers, and leaves a table of bools one of bools
+        items = [False if _is_missing(item) else item for item in array.ravel().tolist()]
+        for k, item in enumerate(items):
+            if not isinstance(item, (Integral, float, complex, np.inexact, np.bool_)):
+                place = _place(divmod(k, len(array)), labels)
+                raise TypeError(f"table must hold numbers, but {place} is {item!r}")
+        array = _edge_numbers(items).reshape(array.shape)
+    array = _edge_numbers(array)
+    if array.dtype.kind in "fc" and (missing := np.isnan(array)).any():
+        array = np.where(missing, 0, array)
+    return array
+
+
+def _place(at, labels):
+    """How to look up an entry of a table: by the names of a DataFrame, or by row and column."""
+    i, j = at
+    return f"table[{i}, {j}]" if labels is None else f"table.loc[{labels[i]!r}, {labels[j]!r}]"
+
+
+def _symmetric(array, labels):
+    """`array` if it is symmetric, or a copy that is, if the halves differ only by rounding."""
+    if np.array_equal(array, array.T):
+        return array
+    kind = array.dtype.kind
+    rtol = atol = 0
+    if kind in "fc":
+        # Where numbers were added up, rounding goes with their size, and not with that of the sum
+        size = np.abs(array)
+        atol = 50 * np.finfo(array.dtype).eps * size.max(where=np.isfinite(size), initial=0)
+        rtol = 1e-5 if size.dtype.itemsize == 4 else 1e-12  # as in `check_symmetric`
+    rv = array.copy()
+    worst = None
+    one_way = True
+    for i in range(len(array)):
+        there, back = array[i, i + 1 :], array[i + 1 :, i]
+        rv[i + 1 :, i] = there
+        one_way = one_way and not ((there != 0) & (back != 0)).any()
+        apart = there != back
+        if kind in "fc":
+            apart &= ~np.isclose(there, back, rtol=rtol, atol=atol)
+        if (ks := np.flatnonzero(apart)).size:
+            sizes = np.abs(
+                np.subtract(there[ks], back[ks], dtype=complex if kind == "c" else float)
+            )
+            k = sizes.argmax()
+            if worst is None or sizes[k] > worst[0]:
+                worst = sizes[k], i, i + 1 + int(ks[k])
+    if worst is None:
+        return rv
+    _, i, j = worst
+    there, back = array[i, j].item(), array[j, i].item()
+    found = (
+        f"The table of an undirected graph must be symmetric, but {_place((i, j), labels)} is "
+        f"{there} and {_place((j, i), labels)} is {back}"
+    )
+    if one_way:
+        raise ValueError(
+            f"{found}. If it has each edge in one direction only, use "
+            "`ga.DiGraph.from_dense(table).to_undirected()`"
+        )
+    if kind == "b":
+        rest = "or `table | table.T` for an edge where either is True"
+    else:
+        found += f". That is the greatest difference, {abs(there - back):.3g}"
+        rest = "or `(table + table.T) / 2` for the mean of the two"
+    raise ValueError(f"{found}. Use `ga.DiGraph.from_dense` if the directions differ, {rest}")
+
+
+def from_dense(cls, table, *, id_to_key=None, **kwargs):
+    """Build a graph from a table with a row and a column for each node.
+
+    `table[i, j]` is the weight of the edge i -> j.
+
+    Parameters
+    ----------
+    table : DataFrame or 2-dimensional array
+        There is no edge where it holds 0, NaN or another missing value. What is on the diagonal is
+        a self-loop; `G.without_self_loops()` is the graph without them. The table of an undirected
+        graph must be symmetric, up to rounding where it holds floats: its two halves may differ
+        by about 1e-14 of its greatest number. One of bools makes a graph without weights.
+
+        The columns of a DataFrame name the nodes. Its rows must have the same names, and may be in
+        another order.
+    id_to_key : sequence, optional
+        The label of each node of an array. By default a node's label is its row number.
+    **kwargs
+        As for the class: `weight` and graph attributes.
+    """
+    labels = None
+    if hasattr(table, "columns"):
+        if id_to_key is not None or "key_to_id" in kwargs:
+            raise TypeError(
+                "The columns of a DataFrame name the nodes. For other names, pass "
+                "`table.to_numpy()` and `id_to_key`"
+            )
+        table = _rows_as_columns(table)
+        id_to_key = labels = list(table.columns)
+    array = _table_numbers(table, labels)
+    if kwargs.get("weight", AUTO) is None:
+        array = array != 0
+    if not cls.is_directed(None):
+        array = _symmetric(array, labels)
+    A = Matrix.from_dense(array, missing_value=0)
+    return cls(A, id_to_key=id_to_key, assume_symmetric=True, **kwargs)

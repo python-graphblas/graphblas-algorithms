@@ -49,8 +49,16 @@ def test_is_edge_cover():
         G = random_graph(rng)
         nodes = [*G, 101]
         cover = [(rng.choice(nodes), rng.choice(nodes)) for _ in range(rng.randrange(6))]
-        expected, native, converted = calls("is_edge_cover", G, cover)
-        assert native == converted == expected
+        # NetworkX only looks at what is in the items
+        for pairs in (cover, dict.fromkeys(cover), [(*edge, 1) for edge in cover]):
+            expected, native, converted = calls("is_edge_cover", G, pairs)
+            assert native == converted == expected
+
+
+def test_is_edge_cover_reads_a_matrix_by_its_rows():
+    G = ga.Graph.from_edges(["a", "b"], ["b", "c"])
+    assert nx.is_edge_cover(G, G.matrix)
+    assert not nx.is_edge_cover(G, ga.maximal_matching(G))  # a or c is left
 
 
 def test_is_connected_dominating_set():

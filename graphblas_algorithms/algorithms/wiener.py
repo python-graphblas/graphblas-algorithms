@@ -19,6 +19,8 @@ def wiener_index(G, *, weighted=True):
     Infinite unless every node reaches every node. A directed graph's integer lengths have an
     integer sum, and OverflowError is raised rather than let it wrap at 2**63.
 
+    This is for small graphs, as it searches from every node.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
@@ -44,6 +46,8 @@ def hyper_wiener_index(G, *, weighted=True):
 
     Infinite unless the graph is connected.
 
+    This is for small graphs, as it searches from every node.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
@@ -62,6 +66,8 @@ def schultz_index(G, *, weighted=True):
     A degree counts edges, a self-loop twice, however the lengths are measured, as NetworkX
     counts it. Infinite unless the graph is connected.
 
+    This is for small graphs, as it searches from every node.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
@@ -77,6 +83,8 @@ def gutman_index(G, *, weighted=True):
     """Half the sum of `d(u, v) * deg(u) * deg(v)` over ordered pairs of nodes.
 
     Degrees as for `schultz_index`. Infinite unless the graph is connected.
+
+    This is for small graphs, as it searches from every node.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.

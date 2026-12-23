@@ -2,7 +2,7 @@ import numpy as np
 
 from graphblas_algorithms import linalg
 from graphblas_algorithms.algorithms._helpers import check_real
-from graphblas_algorithms.classes._utils import check_fits
+from graphblas_algorithms.classes._values import check_fits
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import Graph
 
@@ -15,7 +15,7 @@ __all__ = ["adjacency_matrix", "incidence_matrix"]
 def adjacency_matrix(G, nodelist=None, dtype=None, weight="weight", *, format="csr"):
     G = to_graph(G, weight=weight, dtype=dtype)
     check_nodelist(G, nodelist)
-    rv = linalg.adjacency_matrix(G, nodelist, dtype=dtype)
+    rv = linalg.adjacency_matrix(G, nodelist, weighted=True, dtype=dtype)
     try:
         return to_scipy(rv).asformat(format)
     except ValueError as err:

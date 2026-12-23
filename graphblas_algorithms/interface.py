@@ -118,7 +118,8 @@ class Dispatcher:
         import networkx as nx
 
         from .classes import DiGraph, Graph
-        from .classes._utils import PRESERVE, convert_networkx
+        from .classes._networkx import convert_networkx
+        from .classes._values import PRESERVE
 
         if not _is_graph(graph):
             raise NotImplementedError(

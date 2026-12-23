@@ -68,7 +68,7 @@ def graphlet_counts(G):
     Notes
     -----
     The subgraphs have every edge that `G` has between their nodes: a triangle is not also three
-    paths. For one column by name, use `G.vector_to_nodemap(counts[:, 4].new())`, and for a table of
+    paths. For one column by name, use `G.vector_to_dict(counts[:, 4].new())`, and for a table of
     all, `pd.DataFrame(counts.to_dense(), index=list(G))`.
 
     The counts can range widely, so compare their logarithms, and leave out column 0, which is the

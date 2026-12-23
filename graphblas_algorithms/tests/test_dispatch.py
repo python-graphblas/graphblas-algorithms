@@ -409,6 +409,7 @@ KEEPS_NO_DATA = {
     "difference",
     "intersection",
     "intersection_all",
+    "line_graph",
     "power",
     "quotient_graph",
     "symmetric_difference",
@@ -500,8 +501,9 @@ def converted(monkeypatch):
     return converted
 
 
-def test_a_call_left_to_networkx_converts_nothing(backend_priority, converted):
+def test_a_call_left_to_networkx_converts_nothing(backend_priority, converted, monkeypatch):
     """Or its rule saves nothing: NetworkX's version may call another function of ours."""
+    monkeypatch.setattr("graphblas_algorithms.nxapi._utils._FEW_NODES", 0)  # as in a large graph
     declined, converts = set(), set()
     functions = dispatcher_functions()
     with backend_priority("algos"):
@@ -535,10 +537,23 @@ def test_a_call_left_to_networkx_converts_nothing(backend_priority, converted):
     ],
 )
 def test_a_small_question_is_left_to_networkx(name, few, many):
-    G = nx.path_graph(200)
+    G = nx.path_graph(1000)
     few, many = (args if isinstance(args, tuple) else (args,) for args in (few, many))
     assert isinstance(Dispatcher.should_run(name, (G, *few), {}), str)
     assert Dispatcher.should_run(name, (G, *many), {}) is True
+
+
+def test_one_search_of_a_small_graph_is_left_to_networkx(backend_priority, converted):
+    small, large = nx.path_graph(999), nx.path_graph(1000)
+    with backend_priority("algos"):
+        assert nx.is_connected(small)
+        assert nx.shortest_path_length(small, 0) == dict(zip(range(999), range(999), strict=True))
+        assert converted == []
+        assert nx.is_connected(large)
+        assert converted == [large]
+    assert type(nx.descendants(Graph.from_networkx(small), 0)) is set
+    assert Dispatcher.should_run("shortest_path_length", (small,), {}) is True  # 999 searches
+    assert Dispatcher.should_run("shortest_path_length", (small, 0), {"weight": "weight"}) is True
 
 
 def test_a_directed_cut_without_its_other_side_is_served(backend_priority):

@@ -24,6 +24,9 @@ def harmonic_centrality(G, nodes=None, sources=None, *, weighted=True):
     length of 0 adds nothing. The result has an entry for each node of `nodes` that some source
     reaches at a nonzero length; other entries may be present for nodes outside `nodes`.
 
+    This is for small graphs, or for few `nodes` or `sources`, as it searches from each.
+    `approximate_harmonic_centrality` scores every node of a large graph.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """

@@ -271,7 +271,7 @@ def _kinds(value, depth=0):
 
 
 def _foreign_objects(value, path="result", depth=0, out=None):
-    """Every GraphBLAS object and numpy scalar reachable from `value`."""
+    """Every GraphBLAS object, numpy scalar and dict that C code misreads reachable from `value`."""
     from graphblas import Matrix, Scalar, Vector
 
     if out is None:
@@ -292,6 +292,8 @@ def _foreign_objects(value, path="result", depth=0, out=None):
         _foreign_objects(value._node, f"{path}._node", depth + 1, out)
         _foreign_objects(value._adj, f"{path}._adj", depth + 1, out)
     elif isinstance(value, Mapping):
+        if isinstance(value, dict) and list(dict.keys(value)) != list(value):  # as C code reads it
+            out.append(f"{path} is {type(value).__name__}")
         for key, val in value.items():
             _foreign_objects(key, f"{path} key", depth + 1, out)
             _foreign_objects(val, f"{path}[{key!r}]", depth + 1, out)

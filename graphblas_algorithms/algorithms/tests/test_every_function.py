@@ -146,6 +146,30 @@ def outcome(name, G, *messages):
         return "ZeroDivisionError"
 
 
+# Their time or memory grows with the square of the number of nodes, or faster.
+FOR_SMALL_GRAPHS = """
+adjacency_spectrum all_pairs_effective_resistance all_pairs_lengths_and_paths
+all_pairs_shortest_path average_shortest_path_length bethe_hessian_spectrum betweenness_centrality
+center closeness_centrality closeness_vitality complement current_flow_betweenness_centrality
+current_flow_closeness_centrality diameter distances eccentricity edge_betweenness_centrality
+edge_current_flow_betweenness_centrality floyd_warshall_predecessor_and_distance global_efficiency
+global_reaching_centrality google_matrix gutman_index harmonic_centrality harmonic_diameter
+hyper_wiener_index laplacian_spectrum load_centrality lowest_common_ancestors modularity_matrix
+modularity_spectrum normalized_laplacian_spectrum number_of_spanning_trees number_of_walks periphery
+radius schultz_index simrank_similarity transitive_closure wiener_index
+"""
+
+
+def test_what_is_for_small_graphs_says_so():
+    """Anything else should finish on a graph of a million edges."""
+    says = set()
+    for name, func in FUNCTIONS.items():
+        first_lines = inspect.getdoc(func).split("\nParameters\n")[0]
+        if "small graph" in " ".join(first_lines.split()):
+            says.add(name)
+    assert says == set(FOR_SMALL_GRAPHS.split())
+
+
 def test_options_are_spelled_one_way():
     by_name = {"cutoff", "mask", "max_iter", "nstart", "seed", "tol", "weighted"}
     for name in FUNCTIONS:
@@ -298,7 +322,7 @@ def test_no_nodes(name, cls):
 
 
 # Each parameter with a Vector or a Matrix for the nodes of the graph
-OPTIONAL = {"T", "core", "dangling", "nstart", "personalization"}
+OPTIONAL = {"T", "core", "dangling", "nstart", "personalization", "source_values"}
 GRAPHS_AND_EDGES = {"G2", "H", "cover", "matching"}
 SIZED = [
     (name, p.name)

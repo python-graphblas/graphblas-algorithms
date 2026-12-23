@@ -23,8 +23,11 @@ __all__ = [
 def eccentricity(G, nodes=None, *, weighted=True):
     """The greatest length from each node of `nodes` to any node, by row number.
 
-    `nodes` is a list of distinct labels or a Vector, by default all nodes. Raises NoPath when one
-    of them does not reach every node, and Unbounded on a negative cycle.
+    `nodes` is a list of distinct labels or a Vector, by default all nodes. `G.vector_to_dict` gives
+    the result by label. Raises NoPath when one of the nodes does not reach every node, and
+    Unbounded on a negative cycle.
+
+    This is for small graphs, or for few `nodes`, as it searches from each.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
@@ -50,15 +53,17 @@ def _bounded_eccentricity(G, *, greatest, ties):
     A walk from `s` bounds the eccentricity of each node `i` at length `d` from it:
     `max(d, ecc(s) - d) <= ecc(i) <= ecc(s) + d` (Takes and Kosters). Nodes are walked from, in
     batches that double, until no other node's bounds allow an eccentricity beyond the greatest
-    (or least) one found, or with `ties`, equal to it. The lengths must be integers: rounding
-    could make a bound wrong.
+    (or least) one found, or with `ties`, equal to it. For lengths that are floats, the bounds
+    leave room for the rounding of a sum along a path.
     """
     n = len(G)
     if n == 0:
         raise PointlessConcept("Cannot compute eccentricity of a null graph.")
-    lower = np.zeros(n, np.int64)
-    upper = np.full(n, np.iinfo(np.int64).max)
-    ecc = np.zeros(n, np.int64)
+    is_float = G._A.dtype.np_type.kind == "f"
+    kind = np.float64 if is_float else np.int64
+    lower = np.zeros(n, kind)
+    upper = np.full(n, np.inf if is_float else np.iinfo(np.int64).max, kind)
+    ecc = np.zeros(n, kind)
     known = np.zeros(n, bool)
     degrees = G.get_property("degrees+").to_dense(fill_value=0)
     size = 1
@@ -84,14 +89,21 @@ def _bounded_eccentricity(G, *, greatest, ties):
             if D.nvals != D.nrows * n:
                 raise not_connected(G)
             dtype = D.dtype
-            d = D.to_dense().astype(np.int64, copy=False)
+            d = D.to_dense().astype(kind, copy=False)
             e = d.max(axis=1)
+            if e.max() == np.inf:
+                return eccentricity(G, weighted=True)  # inf - inf is no bound
             ecc[ids] = e
             known[ids] = True
+            room = 4 * n * np.finfo(float).eps * e[:, None] if is_float else 0
             # One scratch array for both bounds, and the batch let go before the next is walked.
             t = np.subtract(e[:, None], d)
-            np.maximum(lower, np.maximum(t, d, out=t).max(axis=0), out=lower)
-            np.minimum(upper, np.add(e[:, None], d, out=t).min(axis=0), out=upper)
+            np.maximum(t, d, out=t)
+            t -= room
+            np.maximum(lower, t.max(axis=0), out=lower)
+            np.add(e[:, None], d, out=t)
+            t += room
+            np.minimum(upper, t.min(axis=0), out=upper)
             del t, d, D
         size = min(2 * size, _batch_size(n))
     ids = np.flatnonzero(known)
@@ -100,13 +112,17 @@ def _bounded_eccentricity(G, *, greatest, ties):
 
 def _eccentricities(G, *, greatest, ties):
     """Eccentricities that hold every extreme one: of few nodes where the bounds apply, or all."""
-    if not G.is_directed() and G._A.dtype.np_type.kind in "biu":
+    if not G.is_directed():
         return _bounded_eccentricity(G, greatest=greatest, ties=ties)
-    return eccentricity(G)
+    return eccentricity(G, weighted=True)
 
 
 def diameter(G, *, weighted=True):
     """The greatest eccentricity.
+
+    In an undirected graph a few hundred searches are often enough, as on a road map. It takes a
+    search from every node if the graph is directed, or if its nodes are much alike, as in a random
+    graph, and is then for small graphs. `approximate_diameter` takes two searches, or four.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
@@ -140,7 +156,7 @@ def approximate_diameter(G, source=None, *, weighted=True):
 
 
 def _lengths_to_all(G, node):
-    lengths = distance_from(G, [node])
+    lengths = distance_from(G, [node], weighted=True)
     if lengths.nvals != len(G):
         raise not_connected(G)
     return lengths
@@ -148,6 +164,8 @@ def _lengths_to_all(G, node):
 
 def radius(G, *, weighted=True):
     """The least eccentricity.
+
+    This can take a search from every node, as `diameter` can, and is then for small graphs.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
@@ -159,6 +177,9 @@ def radius(G, *, weighted=True):
 def periphery(G, *, weighted=True):
     """The eccentricity of each node whose eccentricity is the diameter, by row number.
 
+    `G.vector_to_dict` gives the result by label. This can take a search from every node, as
+    `diameter` can, and is then for small graphs.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
@@ -169,6 +190,9 @@ def periphery(G, *, weighted=True):
 
 def center(G, *, weighted=True):
     """The eccentricity of each node whose eccentricity is the radius, by row number.
+
+    `G.vector_to_dict` gives the result by label. This can take a search from every node, as
+    `diameter` can, and is then for small graphs.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
@@ -183,11 +207,13 @@ def harmonic_diameter(G, *, weighted=True):
 
     Infinite when there is no such length, NaN for a graph of fewer than two nodes.
 
+    This is for small graphs, as it searches from every node.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     n = len(G)
-    if (total := harmonic_centrality(G).reduce(monoid.plus).get(0)) != 0:
+    if (total := harmonic_centrality(G, weighted=True).reduce(monoid.plus).get(0)) != 0:
         return n * (n - 1) / total
     return math.inf if n > 1 else math.nan

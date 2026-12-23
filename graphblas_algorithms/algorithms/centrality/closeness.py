@@ -16,6 +16,9 @@ def closeness_centrality(G, nodes=None, *, weighted=True, wf_improved=True):
     `(r - 1) / (n - 1)`, the Wasserman and Faust correction for a graph in several pieces. A node
     whose lengths do not sum to a positive number has no entry.
 
+    This is for small graphs, or for few `nodes`, as it searches from each.
+    `approximate_harmonic_centrality` scores every node of a large graph.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
 
@@ -34,6 +37,20 @@ def closeness_centrality(G, nodes=None, *, weighted=True, wf_improved=True):
     ['bob', 'ann', 'cat', 'dan']
     """
     G = as_graph(G, weighted=weighted)
+    totals, reached = lengths_into(G, nodes)
+    # NetworkX's `totsp > 0`: nothing reaches the node, or negative weights brought it below 0.
+    result = ((reached - 1) / select.valuegt(totals, 0)).new(name="closeness_centrality")
+    if wf_improved:
+        result << result * ((reached - 1) / (len(G) - 1))
+    return result
+
+
+def lengths_into(G, nodes=None):
+    """`(totals, reached)`: for each node, the sum of the lengths into it, and from how many nodes.
+
+    A node is one of those that reach it. `nodes` is as for `closeness_centrality`; the others have
+    no entry.
+    """
     n = len(G)
     totals = Vector(float, n, name="totals")
     reached = Vector(float, n, name="reached")
@@ -56,8 +73,4 @@ def closeness_centrality(G, nodes=None, *, weighted=True, wf_improved=True):
         for ids, D in distance_batches(reverse(G), nodes, dtype=float):
             totals[ids] << D.reduce_rowwise(monoid.plus)
             reached[ids] << D.reduce_rowwise(agg.count)
-    # NetworkX's `totsp > 0`: nothing reaches the node, or negative weights brought it below 0.
-    result = ((reached - 1) / select.valuegt(totals, 0)).new(name="closeness_centrality")
-    if wf_improved:
-        result << result * ((reached - 1) / (n - 1))
-    return result
+    return totals, reached

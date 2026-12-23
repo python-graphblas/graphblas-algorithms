@@ -1,7 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import few_steps, one_search, should_run
+from .._utils import few_nodes, few_steps, one_search, should_run
 from ..exception import NetworkXError
 
 __all__ = [
@@ -23,6 +23,7 @@ def _check_source(G, source):
         raise NetworkXError(f"The node {source} is not in the {kind}.")
 
 
+@should_run(few_nodes)
 def bfs_edges(G, source, reverse=False, depth_limit=None, sort_neighbors=None):
     """A breadth-first tree that may differ from NetworkX's (see the backend's notes)."""
     G = to_graph(G)
@@ -47,6 +48,7 @@ def generic_bfs_edges(G, source, neighbors=None, depth_limit=None):
     return nx.generic_bfs_edges.orig_func(G, source, neighbors, depth_limit)
 
 
+@should_run(few_nodes)
 def bfs_successors(G, source, depth_limit=None, sort_neighbors=None):
     """The children in `bfs_edges`'s tree, which may differ from NetworkX's."""
     G = to_graph(G)
@@ -56,6 +58,7 @@ def bfs_successors(G, source, depth_limit=None, sort_neighbors=None):
     )
 
 
+@should_run(few_nodes)
 def bfs_tree(G, source, reverse=False, depth_limit=None, sort_neighbors=None):
     G = to_graph(G)
     _check_source(G, source)

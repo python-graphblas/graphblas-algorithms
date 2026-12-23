@@ -27,6 +27,8 @@ def closeness_vitality(G, nodes=None, *, weighted=True, wiener_index=None):
     Unequal weights are slow, tens of times slower than equal ones: they take a Wiener index for
     each node that can go without disconnecting the rest.
 
+    This is for small graphs, even with few `nodes`, as it searches from every node.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """
@@ -34,7 +36,7 @@ def closeness_vitality(G, nodes=None, *, weighted=True, wiener_index=None):
     n = len(G)
     ids = np.arange(n) if nodes is None else np.asarray(G.list_to_ids(nodes), np.int64)
     if wiener_index is None:
-        wiener_index = _wiener_index(G)
+        wiener_index = _wiener_index(G, weighted=True)
     if n == 1 and len(ids) > 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
     P = _with_diagonal(G.get_property("offdiag"))
@@ -51,7 +53,9 @@ def closeness_vitality(G, nodes=None, *, weighted=True, wiener_index=None):
         if not G.is_directed():
             without /= 2
     else:
-        without[connected] = [_wiener_index(_without(G, i)) for i in ids[connected].tolist()]
+        without[connected] = [
+            _wiener_index(_without(G, i), weighted=True) for i in ids[connected].tolist()
+        ]
     with np.errstate(invalid="ignore"):  # inf - inf
         values = wiener_index - without
     return Vector.from_coo(ids, values, float, size=n, name="closeness_vitality")

@@ -1,6 +1,8 @@
 from .betweenness import *
 from .betweenness_subset import *
 from .closeness import *
+from .current_flow_betweenness import *
+from .current_flow_closeness import *
 from .degree_alg import *
 from .eigenvector import *
 from .group import *
@@ -8,5 +10,6 @@ from .harmonic import *
 from .katz import *
 from .laplacian import *
 from .load import *
+from .percolation import *
 from .reaching import *
 from .voterank_alg import *

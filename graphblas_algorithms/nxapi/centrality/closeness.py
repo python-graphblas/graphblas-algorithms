@@ -25,7 +25,7 @@ def closeness_centrality(G, u=None, distance=None, wf_improved=True, *, sp=None)
         raise NodeNotFound(f"Node {u} not found in graph")
     with networkx_errors(dijkstra=True):
         result = algorithms.closeness_centrality(
-            G, None if u is None else [u], wf_improved=wf_improved
+            G, None if u is None else [u], weighted=True, wf_improved=wf_improved
         )
     if u is not None:
         return result.get(G._key_to_id[u], 0.0)
