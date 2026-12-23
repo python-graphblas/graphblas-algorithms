@@ -80,7 +80,7 @@ def _peel(G, dtype=None):
         if length is not None:
             q = Vector.from_coo(ids, length[ids], size=n)
             heads, lengths = max_plus[dtype](q @ A).new().to_coo()
-            length[heads] = np.maximum(length[heads], lengths)
+            length[heads] = np.fmax(length[heads], lengths)  # not NaN
         q = Vector.from_coo(ids, True, size=n)
         heads, walked = plus_pair[int](q @ A).new().to_coo()
         waiting[heads] -= walked
@@ -152,8 +152,8 @@ def is_acyclic(G):
 def dag_longest_path_lengths(G):
     """The greatest total weight of a path that ends at each node; 0 if none is above 0.
 
-    A path may start anywhere, and a node alone is a path of weight 0. Raises Unbounded if the
-    graph has a cycle.
+    A path may start anywhere, and a node alone is a path of weight 0. An edge whose weight is NaN
+    is not used. Raises Unbounded if the graph has a cycle.
     """
     G = as_graph(G)
     generation, length = _peel(G, checked_sum_type(G, "path"))
@@ -174,6 +174,7 @@ def dag_longest_path(G, ends=None):
     if len(length) == 0:
         return []
     tails, heads, weights = G._A.to_coo()
+    weights = weights.astype(length.dtype)  # NumPy adds int64 and uint64 as floats
     to_head = length[heads]
     # The edges that end a greatest path to their head. Any one of them per node will do.
     last = (to_head > 0) & (length[tails] + weights == to_head)

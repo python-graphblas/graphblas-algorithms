@@ -3,7 +3,6 @@ from graphblas import Matrix, Vector, binary, select
 from graphblas.core.utils import output_type
 from graphblas.semiring import any_second
 from scipy.sparse import csr_array
-from scipy.sparse.csgraph import breadth_first_order, connected_components
 
 from .._helpers import (
     as_memberships,
@@ -13,7 +12,7 @@ from .._helpers import (
     check_argument,
     check_real,
 )
-from ..components._labels import smallest_ids
+from ..components._labels import spanning_walk
 
 __all__ = [
     "maximum_spanning_forest",
@@ -125,12 +124,9 @@ def minimum_spanning_forest_per_group(G, groups, *, ignore_nan=False):
 
 def _parents(us, vs, n):
     """Each node's parent in the forest of edges `us[i]`-`vs[i]`, a root being its own."""
-    edges = csr_array((np.ones(len(us)), (us, vs)), shape=(n, n))
-    count, number = connected_components(edges, directed=False)
-    # A walk from an extra node, `n`, that is joined to the root of each tree
-    rows, cols = np.r_[us, np.full(count, n)], np.r_[vs, smallest_ids(count, number)]
-    joined = csr_array((np.ones(len(rows)), (rows, cols)), shape=(n + 1, n + 1))
-    parent = breadth_first_order(joined, n, directed=False)[1][:n]
+    ones = np.ones(2 * len(us))
+    edges = csr_array((ones, (np.r_[us, vs], np.r_[vs, us])), shape=(n, n))
+    parent = spanning_walk(edges.indptr, edges.indices)[1][:n]
     return np.where(parent == n, np.arange(n), parent)
 
 

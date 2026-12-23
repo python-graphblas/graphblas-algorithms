@@ -1,5 +1,4 @@
 from collections.abc import Iterable
-from numbers import Real
 
 import graphblas as gb
 import numpy as np
@@ -183,13 +182,6 @@ def offdiag_as_stored(G):
     are up to 8 times as fast with bitmaps.
     """
     return G.get_property("offdiag") if G.get_property("has_self_edges") else G._A
-
-
-def check_not_option(nodes, name):
-    """Refuse a number for `nodes`, which now comes where the option `name` did."""
-    if isinstance(nodes, Real):
-        hint = f"For {name}, give {name}={nodes!r}"
-        raise TypeError(f"Expected a list of nodes; got {nodes!r}. {hint}")
 
 
 def as_labels(G, nodes):

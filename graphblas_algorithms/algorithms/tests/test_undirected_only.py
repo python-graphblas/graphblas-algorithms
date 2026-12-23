@@ -21,6 +21,7 @@ CALLS = {
     "classify_nodes": (Vector.from_coo([0], [1], size=3),),
     "common_neighbor_centrality": PAIR,
     "connected_components": (),
+    "cycle_basis": (),
     "edge_triangles": (),
     "generalized_degree": (),
     "girth": (),
