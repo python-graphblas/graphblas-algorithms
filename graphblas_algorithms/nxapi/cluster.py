@@ -26,12 +26,12 @@ __all__ = [
 def triangles(G, nodes=None):
     G = to_undirected_graph(G)
     if nodes in G:
-        return algorithms.single_triangle(G, nodes)
+        return algorithms.single_triangle(G, nodes, weighted=False)
     keys = nbunch_keys(G, nodes)
     if len(G) == 0:
         return {}
     mask = G.list_to_mask(keys)
-    result = algorithms.triangles(G, mask=mask)
+    result = algorithms.triangles(G, weighted=False, mask=mask)
     return G.vector_to_dict(result, mask=mask, fill_value=0)
 
 

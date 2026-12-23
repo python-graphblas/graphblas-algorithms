@@ -23,13 +23,13 @@ def ego_graph(G, node, radius=1, *, center=True, direction="out", weighted=False
     if not weighted:
         v, _ = walk(G, [G._key_to_id[node]], max_level=radius, direction=direction)
     elif direction == "in":
-        v = distance_to(G, [node], cutoff=radius)
+        v = distance_to(G, [node], weighted=True, cutoff=radius)
     else:
         searched = G
         if direction == "both" and G.is_directed():
             check_real(G._A, "The edge weights")
             searched = G.to_undirected(dup_op=binary.min)
-        v = distance_from(searched, [node], cutoff=radius)
+        v = distance_from(searched, [node], weighted=True, cutoff=radius)
     return _subgraph_near(G, node, v, center)
 
 

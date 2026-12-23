@@ -43,8 +43,8 @@ def single_target_shortest_path_length(G, target, cutoff=None):
 
 
 def all_pairs_shortest_path_length(G, cutoff=None, *, chunksize="10 MiB"):
-    options = {"weighted": False, "cutoff": _last_level(cutoff)}
-    yield from all_pairs_lengths(to_graph(G), chunksize, **options)
+    cutoff = _last_level(cutoff)
+    yield from all_pairs_lengths(to_graph(G), chunksize, weighted=False, cutoff=cutoff)
 
 
 def single_source_shortest_path(G, source, cutoff=None):
