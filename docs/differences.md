@@ -28,10 +28,9 @@ last bit. Compare them with a tolerance:
 True
 ```
 
-If all the weights of a graph are `np.float32`, NetworkX adds them in 32 bits and we add them in 64. Two paths
-may tie in NetworkX and not here, and `nx.center` may give other nodes. A cutoff is compared in 64 bits too:
-`np.float32(0.3)` is a little more than 0.3, so `cutoff=0.3` leaves out an edge of that weight, and
-`cutoff=np.float32(0.3)` does not. Python's own floats are added in 64 bits in both.
+If all the weights of a graph are `np.float32`, NetworkX adds them in 32 bits and we add them in 64, so two paths
+may tie in NetworkX and not here. Give a cutoff as `np.float32(0.3)` then: 0.3 is a little less, and leaves out an
+edge of that weight.
 
 ## The order of results
 
@@ -123,12 +122,6 @@ raise `PowerIterationFailedConvergence`. NetworkX's PageRank passes over an infi
 
 `nx.number_of_spanning_trees` raises `ValueError` for a weight that is NaN or infinite, where NetworkX's
 answer can be NaN, infinite or even 0. A plain call on a NetworkX graph still gives NetworkX's answer.
-
-## Graphs that are not trees
-
-`nx.tree_all_pairs_lowest_common_ancestor(D, root)` raises `NetworkXError` if the part of `D` that `root` leads to
-is not a tree. NetworkX does not check that, and its answer can be wrong. `nx.all_pairs_lowest_common_ancestor`
-takes any directed graph without cycles.
 
 ## Graphs that keep their data
 
