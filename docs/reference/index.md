@@ -12,7 +12,8 @@ instead, and the notes under [Algorithms](../algorithms.md).
 Every function takes a [`ga.Graph` or `ga.DiGraph`](graphs.md) first; those that list `Matrix` for
 `G` also take a plain adjacency matrix, as a directed graph. Values for nodes are a
 `Vector` indexed by node number, and values for pairs of nodes are a `Matrix`; an entry that is
-missing means there is no value for that node or pair.
+missing means there is no value for that node or pair. For pairs that you name, as in
+`ga.jaccard_coefficient(G, u, v)`, you get a number, or an array if `u` and `v` are lists.
 [Use it as a library](../library.md) explains both with examples.
 
 - [Graphs](graphs.md)

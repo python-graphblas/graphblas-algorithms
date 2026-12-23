@@ -32,7 +32,7 @@ def maximum_flow(G, source, target):
         A weight is the capacity of its edge: an integer, or inf for no limit. An edge of an
         undirected graph can carry that much in either direction. Without weights each edge
         carries 1. An edge whose weight is negative or NaN carries nothing.
-    source, target : node
+    source, target : label
 
     Returns
     -------
@@ -74,7 +74,7 @@ def minimum_cut(G, source, target):
     Returns
     -------
     value : int
-    source_side : set of nodes
+    source_side : set of labels
         The edges to cut are those from these nodes to the others, which
         `edge_boundary(G, G.list_to_vector(source_side))` gives. Where several cuts are as small,
         this is the one that leaves the fewest nodes on the side of `target`.

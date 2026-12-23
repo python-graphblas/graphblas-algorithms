@@ -55,6 +55,7 @@ SPECIAL = {
     "adamic_adar_index": PAIR,
     "cn_soundarajan_hopcroft": PAIR,
     "common_neighbor_centrality": PAIR,
+    "effective_resistance": PAIR,
     "inter_community_edges": PARTITION,
     "intra_community_edges": PARTITION,
     "is_cover": PARTITION,

@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from numbers import Real
 
 import graphblas as gb
@@ -9,7 +10,7 @@ from scipy.sparse import csr_array
 
 from graphblas_algorithms import DiGraph, Graph
 from graphblas_algorithms.classes._properties import check_real
-from graphblas_algorithms.classes._utils import drop_unrequested_values
+from graphblas_algorithms.classes._utils import check_pairs, drop_unrequested_values, has_label
 
 from .exceptions import ConvergenceFailure, NoPath
 
@@ -280,6 +281,29 @@ def as_labels(G, nodes):
     if nodes is None or isinstance(nodes, list):
         return nodes
     return G.list_to_keys(G.list_to_ids(nodes))
+
+
+def rows_of_pairs(G, u, v):
+    """The row numbers of pairs of nodes, `u[k]` and `v[k]`: two arrays, or two numbers.
+
+    One label is paired with each node of a list. If it is `u`, its row stays a number.
+    """
+    rows, others = _rows(G, u), _rows(G, v)
+    if np.ndim(rows) and np.ndim(others):
+        check_pairs(u=u, v=v)
+        if len(rows) != len(others):
+            raise ValueError(f"u has {len(rows)} nodes and v has {len(others)}")
+    elif np.ndim(rows):
+        others = np.full(len(rows), others)
+    return rows, others
+
+
+def _rows(G, nodes):
+    """The row of one label, which a tuple can be too, as in `nx.grid_2d_graph`, or an array."""
+    many = isinstance(nodes, Iterable) and not isinstance(nodes, str)
+    if many and not has_label(G._key_to_id, nodes):
+        return G.list_to_ids(nodes)
+    return G._key_to_id[nodes]
 
 
 def as_set(G, S, name="S"):

@@ -118,6 +118,10 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   rows for both, so read the argument in no other way. A value per node is a Vector. Pass an argument
   that must be a set, such as `S`, through `as_set(G, S)` from `_helpers.py`, so that `False` in a BOOL
   Vector means not in the set.
+- `source` and `target` are labels, except where NetworkX has them as kinds of degree, as in
+  `average_neighbor_degree`. Pairs of nodes are `u` and `v`: `rows_of_pairs(G, u, v)` reads them, and the
+  answer is a number for two labels and an array for lists. Which edges of a directed graph to follow is
+  `direction`: "out", "in" or "both".
 - Values come back in row order, without labels: a Vector with a value per node, a Matrix with a value
   per edge or a row per question, a Python number, or a `NamedTuple` of these. A set of edges is a Matrix
   with those entries. Nodes in an order, as in a path or a ranking,
