@@ -1,5 +1,6 @@
 """The dicts and sets the wrappers return are built when read, and then behave as NetworkX's do."""
 
+import ast
 import collections
 import copy
 import json
@@ -284,7 +285,7 @@ def test_a_large_result_prints_its_first_entries():
 def test_a_notebook_shows_a_dict(pair):
     pretty = pytest.importorskip("IPython.lib.pretty").pretty
     m, _ = pair
-    assert pretty(m, max_width=5) == pretty(eval(repr(m)), max_width=5)
+    assert pretty(m, max_width=5) == pretty(ast.literal_eval(repr(m)), max_width=5)
 
 
 def test_generalized_degree_counts_missing_as_zero():
