@@ -14,6 +14,8 @@ __all__ = ["harmonic_function", "local_and_global_consistency"]
 def _classify(G, label_name, **kwargs):
     """The label of each node, as a list. A node that none reaches gets the first one."""
     G = to_undirected_graph(G, weight="weight", node_attrs=[label_name])
+    if len(G) == 0:
+        raise NetworkXError("Graph has no nodes or edges")
     column = G._node_attrs.get(label_name, {})
     known = {i: column[node] for i, node in enumerate(G) if node in column}
     if not known:

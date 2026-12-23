@@ -2,6 +2,7 @@ import numpy as np
 from graphblas import Matrix, Vector, select
 
 from ._helpers import as_graph, as_undirected_graph
+from .independent_set import _degree_steps
 
 __all__ = ["is_matching", "is_maximal_matching", "is_perfect_matching", "maximal_matching"]
 
@@ -25,13 +26,12 @@ def maximal_matching(G, *, seed=None):
         At each node that is in a pair, the row number of the other one.
     """
     G = as_undirected_graph(G, values=False)
-    u, v, _ = select.triu(G._A, 1).new().to_coo(values=False, sort=False)
+    u, v, _ = select.triu(G._A, 1).new().to_coo(values=False)
     u, v = u.astype(np.int64), v.astype(np.int64)
     degrees = G.get_property("degrees-").to_dense(0)
-    # NumPy sorts integers of 16 bits much faster than others
     order = np.random.default_rng(seed).permutation(u.size)
-    key = np.minimum(degrees[u] + degrees[v], 2**16 - 1).astype(np.uint16)
-    order = order[np.argsort(key[order], kind="stable")]
+    steps = _degree_steps(degrees[u] + degrees[v])
+    order = order[np.argsort(steps[order], kind="stable")]
     u, v = u[order], v[order]
     mate = np.full(len(G), -1)
     first = np.empty(len(G), np.int64)

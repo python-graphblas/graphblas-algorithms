@@ -4,7 +4,7 @@ from graphblas.semiring import any_pair
 from ._helpers import as_graph, as_set, as_undirected_graph
 from .components._labels import component_labels
 from .exceptions import PointlessConcept
-from .independent_set import _first_independent_set, _turns
+from .independent_set import _degree_steps, _first_independent_set, _turns
 
 __all__ = ["dominating_set", "is_connected_dominating_set", "is_dominating_set"]
 
@@ -30,7 +30,7 @@ def dominating_set(G, nodes=(), *, seed=None):
     """
     G = as_graph(G, values=False)
     degrees = G.get_property("row_degrees+").to_dense(0)
-    turn = _turns(np.random.default_rng(seed).random(len(G)) - degrees)
+    turn = _turns(np.random.default_rng(seed).random(len(G)) - _degree_steps(degrees + 1))
     given = G.list_to_vector(nodes)
     reached = any_pair[bool](given @ G._A).new()
     turn = turn.dup(mask=~(given | reached).new().S)

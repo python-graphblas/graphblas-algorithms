@@ -40,7 +40,7 @@ def voterank(G, k=None):
     votes = A.reduce_rowwise(monoid.plus).new().to_dense(0)
     total = int(votes.sum())
     # Count in units of 1 / total, where all numbers are integers: a vote loses n / total at a time
-    votes *= total
+    votes = votes * total
     worth = np.full(n, total)
     indptr, indices, _ = A.to_csr()
     indices = indices.astype(np.int64)
