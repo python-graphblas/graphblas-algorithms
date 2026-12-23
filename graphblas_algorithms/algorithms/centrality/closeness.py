@@ -10,12 +10,13 @@ __all__ = ["closeness_centrality"]
 
 
 def closeness_centrality(G, nodes=None, *, weighted=True, wf_improved=True):
-    """`(r - 1) / s` for each node `u`, `s` the sum of the lengths into `u` from the `r` nodes.
+    """How near each node is to the others: 1 over the mean length of the paths that lead to it.
 
-    The `r` nodes are those that reach `u`, `u` included. `nodes`, a list of distinct labels or a
-    Vector, says which nodes to score, by default all. With `wf_improved`, each score is scaled by
-    `(r - 1) / (n - 1)`, the Wasserman and Faust correction for a graph in several pieces. A node
-    whose lengths do not sum to a positive number has no entry.
+    The mean is over the nodes that reach it. With `wf_improved`, the value is multiplied by their
+    share of all other nodes, or a node in a small piece of the graph would seem near to everyone
+    (Wasserman and Faust). A node has no entry if nothing reaches it, or if the lengths do not add
+    up to more than 0. `nodes`, a list of distinct labels or a Vector, says which nodes to score,
+    by default all.
 
     This is for small graphs, or for few `nodes`, as it searches from each.
     `approximate_harmonic_centrality` scores every node of a large graph.
@@ -53,18 +54,16 @@ def lengths_into(G, nodes=None):
     no entry.
     """
     n = len(G)
-    totals = Vector(float, n, name="totals")
-    reached = Vector(float, n, name="reached")
     # Lengths in floats, as the score is: integer lengths, and their totals, can pass 2**63.
     if nodes is None and (weight := equal_weight(G)) is not None:
-        hops = np.zeros(n)
-        found = np.ones(n)
+        hops, found = np.zeros(n), np.ones(n)
         for d, where, counts in hop_counts(G):
             hops[where] += d * counts
             found[where] += counts
-        totals << Vector.from_dense(hops * weight)
-        reached << Vector.from_dense(found)
-    elif nodes is None:
+        return Vector.from_dense(hops * weight), Vector.from_dense(found)
+    totals = Vector(float, n, name="totals")
+    reached = Vector(float, n, name="reached")
+    if nodes is None:
         for _ids, D in distance_batches(G, dtype=float):
             # By column: the lengths into a node.
             totals(monoid.plus) << D.reduce_columnwise(monoid.plus)

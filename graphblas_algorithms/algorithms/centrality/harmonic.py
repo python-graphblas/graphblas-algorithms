@@ -22,8 +22,8 @@ def harmonic_centrality(G, nodes=None, sources=None, *, weighted=True):
     """The sum of `1 / d(v, u)` over the sources `v`, for each node `u` of `nodes`.
 
     `nodes` and `sources` are each a list of distinct labels or a Vector, by default all nodes. A
-    length of 0 adds nothing. The result has an entry for each node of `nodes` that some source
-    reaches at a nonzero length; other entries may be present for nodes outside `nodes`.
+    length of 0 adds nothing. A node that no source reaches has no entry, and one that is not in
+    `nodes` may have one.
 
     This is for small graphs, or for few `nodes` or `sources`, as it searches from each.
     `approximate_harmonic_centrality` scores every node of a large graph.
@@ -97,9 +97,8 @@ def approximate_harmonic_centrality(G, k=256, *, weighted=True, seed=None):
     k = index(k)
     if k < 2:
         raise ValueError(f"k must be at least 2; got {k}")
-    G = as_graph(G)
-    if weighted:
-        check_real(G._A, "The edge weights")
+    G = as_graph(G, weighted=weighted)
+    check_real(G._A, "The edge weights")
     n = len(G)
     if n < 2:  # no other nodes
         return ApproximateHarmonicCentrality(*(Vector.from_dense(np.zeros(n)) for _ in range(2)))
@@ -108,8 +107,7 @@ def approximate_harmonic_centrality(G, k=256, *, weighted=True, seed=None):
     known = 0
     sums = np.zeros(n)
     squares = np.zeros(n)
-    weight = equal_weight(G) if weighted else 1
-    if weight is None:
+    if (weight := equal_weight(G)) is None:
         weight = 1  # the lengths have the weights in them
         for _ids, D in distance_batches(G, ids, dtype=float):
             R = unary.minv(select.valuene(D, 0)).new()
