@@ -82,7 +82,7 @@ def should_run(hook):
 
 
 def unsupported(*parameters):
-    """Decline a call that gives any of `parameters` a value other than None or False.
+    """Decline a call that gives any of `parameters` a value other than None.
 
     The rule for `Dispatcher.can_run`, as `can_run` sets one, and for a direct call, which raises
     NotImplementedError.
@@ -90,7 +90,7 @@ def unsupported(*parameters):
 
     def hook(bound):
         for name in parameters:
-            if (value := bound.get(name)) is not None and value is not False:
+            if bound.get(name) is not None:
                 return f"`{name}` is not supported"
         return None
 
