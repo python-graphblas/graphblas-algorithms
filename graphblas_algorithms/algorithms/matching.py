@@ -33,6 +33,7 @@ def maximal_matching(G, *, weighted=False, seed=None):
 
     Notes
     -----
+    The two nodes of a pair hold each other's number, so the result is not a label for each pair.
     To make a smaller graph of much the same shape, merge each pair into one node, which here gets
     the lower row number of the two as its label:
 

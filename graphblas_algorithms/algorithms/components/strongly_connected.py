@@ -78,15 +78,10 @@ def _edges_between(G, number):
     return tails[between], heads[between]
 
 
-def condensation(G, number=None):
+def condensation(G):
     """The graph of the strongly connected components, and the component of each node.
 
-    Parameters
-    ----------
-    G : DiGraph or Matrix
-    number : array, optional
-        The number of each node's component, to give them other numbers than from 0 in the order of
-        their first nodes.
+    `contract` makes the graph between any other groups of nodes.
 
     Returns
     -------
@@ -94,17 +89,19 @@ def condensation(G, number=None):
         The nodes are the numbers of the components, and the weight of an edge is how many edges go
         from one component to the other. It has no cycle.
     component : Vector
-        The number of each node's component.
+        The number of each node's component, from 0 in the order of their first nodes.
     """
     G = as_graph(G)
-    if number is None:
-        number, count = _labels.component_numbers(_labels.strong_component_labels(G._A))
-    else:
-        count = int(number.max(initial=-1)) + 1
+    number, _ = _labels.component_numbers(_labels.strong_component_labels(G._A))
+    return Condensation(DiGraph(_condensed(G, number)), Vector.from_dense(number, name="component"))
+
+
+def _condensed(G, number):
+    """How many edges go from each component to each other, given the `number` of each node's."""
+    count = int(number.max(initial=-1)) + 1
     tails, heads = _edges_between(G, number)
     ones = np.ones(len(tails), np.int64)
-    C = Matrix.from_coo(tails, heads, ones, nrows=count, ncols=count, dup_op=binary.plus)
-    return Condensation(DiGraph(C), Vector.from_dense(number, name="component"))
+    return Matrix.from_coo(tails, heads, ones, nrows=count, ncols=count, dup_op=binary.plus)
 
 
 def is_semiconnected(G):

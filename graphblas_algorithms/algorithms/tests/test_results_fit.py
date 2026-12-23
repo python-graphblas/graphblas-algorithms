@@ -153,6 +153,16 @@ def test_a_graph_that_is_a_result_has_the_names():
     assert ga.is_acyclic(ga.condensation(G).graph)
 
 
+def test_contract_by_the_components_is_the_condensation():
+    G = DiGraph.from_coo([0, 1, 1, 2, 3], [1, 0, 2, 3, 2], n=5)
+    C, component = ga.condensation(G)
+    assert list(C) == [0, 1, 2]
+    for labels in [component, ga.component_labels(G, strong=True)]:
+        Q = ga.contract(G, labels)
+        edges = ga.linalg.adjacency_matrix(Q).select("offdiag").new()
+        assert edges.isequal(C.matrix)
+
+
 def test_a_star_import_brings_no_modules_and_hides_no_builtins():
     names = {name: getattr(ga, name) for name in ga.__all__}
     modules = {name for name, value in names.items() if inspect.ismodule(value)}
