@@ -6,6 +6,7 @@ from functools import partial
 import pytest
 from graphblas import Matrix
 
+import graphblas_algorithms as ga
 from graphblas_algorithms.classes import Graph
 from graphblas_algorithms.interface import Dispatcher
 
@@ -385,3 +386,13 @@ def test_a_list_of_matrices_is_refused_with_what_to_do(name):
     A = Matrix.from_coo([0], [1], 1, nrows=2, ncols=2)
     with pytest.raises(TypeError, match="Expected a graph; got Matrix"):
         getattr(nx, name)([A, A], backend="graphblas")
+
+
+@pytest.mark.parametrize("func", [ga.difference, ga.symmetric_difference])
+def test_a_difference_needs_the_same_nodes(func):
+    G = ga.Graph.from_edges("ab", "bc")
+    H = ga.Graph.from_edges("a", "b")
+    with pytest.raises(ga.exceptions.GraphBlasAlgorithmException, match="all nodes as `nodes`"):
+        func(G, H)
+    H = ga.Graph.from_edges("a", "b", nodes="cba")
+    assert set(map(frozenset, func(G, H).edges)) == {frozenset("bc")}
