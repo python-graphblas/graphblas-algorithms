@@ -95,8 +95,8 @@ numbers. Three things to look for in real data:
 From a table of a million rows with names to a table of PageRank and triangles took 0.7 seconds this way, and
 more than 7 with an `nx.Graph` in between.
 
-`nx.from_scipy_sparse_array`, `nx.from_numpy_array` and `nx.bipartite.from_biadjacency_matrix` can do this
-too. They return a graph, so `nx.config.backend_priority = ["graphblas"]` does not cover them: each call
+`nx.from_pandas_adjacency`, `nx.from_numpy_array`, `nx.from_scipy_sparse_array` and
+`nx.bipartite.from_biadjacency_matrix` can do this too. They return a graph, so `nx.config.backend_priority = ["graphblas"]` does not cover them: each call
 needs its `backend="graphblas"`.
 
 ### From arrays
@@ -132,16 +132,17 @@ You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` 
 
 ### Which way to make a graph
 
-| You have                                   | Use                                                                                                     |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| a pandas table of edges                    | `nx.from_pandas_edgelist(df, backend="graphblas")`; for a directed graph, add `create_using=nx.DiGraph` |
-| the same, with repeated edges to add up    | `ga.DiGraph.from_edges(df["source"], df["target"], df["n"], dup_op=gb.binary.plus)`                     |
-| the same, and nodes without edges          | `ga.DiGraph.from_edges(df["source"], df["target"], nodes=names)`                                        |
-| names of nodes, without pandas or NetworkX | `ga.DiGraph.from_edges(source, target)`                                                                 |
-| nodes that are numbered from 0             | `ga.DiGraph.from_coo(source, target)`, the fastest                                                      |
-| a SciPy sparse array                       | `nx.from_scipy_sparse_array(S, create_using=nx.DiGraph, backend="graphblas")`                           |
-| a Matrix Market file                       | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                                                 |
-| an `nx.Graph`                              | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph`                       |
+| You have                                      | Use                                                                                                     |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| a pandas table of edges                       | `nx.from_pandas_edgelist(df, backend="graphblas")`; for a directed graph, add `create_using=nx.DiGraph` |
+| the same, with repeated edges to add up       | `ga.DiGraph.from_edges(df["source"], df["target"], df["n"], dup_op=gb.binary.plus)`                     |
+| the same, and nodes without edges             | `ga.DiGraph.from_edges(df["source"], df["target"], nodes=names)`                                        |
+| names of nodes, without pandas or NetworkX    | `ga.DiGraph.from_edges(source, target)`                                                                 |
+| nodes that are numbered from 0                | `ga.DiGraph.from_coo(source, target)`, the fastest                                                      |
+| a table with a row and a column for each node | `ga.DiGraph.from_dense(df)`, or `nx.from_pandas_adjacency(df, backend="graphblas")`                     |
+| a SciPy sparse array                          | `nx.from_scipy_sparse_array(S, create_using=nx.DiGraph, backend="graphblas")`                           |
+| a Matrix Market file                          | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                                                 |
+| an `nx.Graph`                                 | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph`                       |
 
 `from_networkx` keeps the attributes of the graph itself, one edge attribute, the one you name, and no node
 attributes unless you add `node_attrs=True`. Functions that need more, such as flows with both a capacity and a cost, need the `nx.Graph`.
