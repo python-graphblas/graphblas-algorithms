@@ -26,20 +26,13 @@ _MAX_ITER = 100_000
 _METHODS = {"tracemin", "tracemin_pcg", "tracemin_lu", "lanczos", "lobpcg"}
 
 
-def _call(function, G, normalized, tol, method, seed):
+def _call(function, G, method, seed, **options):
     """`function` of `G`, whose weights NetworkX reads without their signs."""
     if method not in _METHODS:
         raise NetworkXError(f"unknown method {method!r}.")
     G = G.with_matrix(unary.abs(G._A).new())
     try:
-        return function(
-            G,
-            weighted=True,
-            normalized=normalized,
-            tol=tol,
-            max_iter=_MAX_ITER,
-            seed=draw_seed(seed),
-        )
+        return function(G, max_iter=_MAX_ITER, seed=draw_seed(seed), **options)
     except PointlessConcept as exc:
         raise NetworkXError("graph has less than two nodes.") from exc
     except NoPath as exc:
@@ -56,7 +49,15 @@ def algebraic_connectivity(
     G, weight="weight", normalized=False, tol=1e-08, method="tracemin_pcg", seed=None
 ):
     G = to_undirected_graph(G, weight=weight)
-    return _call(linalg.algebraic_connectivity, G, normalized, tol, method, seed)
+    return _call(
+        linalg.algebraic_connectivity,
+        G,
+        method,
+        seed,
+        weighted=True,
+        normalized=normalized,
+        tol=tol,
+    )
 
 
 @not_implemented_for("directed")
@@ -64,7 +65,9 @@ def fiedler_vector(
     G, weight="weight", normalized=False, tol=1e-08, method="tracemin_pcg", seed=None
 ):
     G = to_undirected_graph(G, weight=weight)
-    x = _call(linalg.fiedler_vector, G, normalized, tol, method, seed).to_dense()
+    x = _call(
+        linalg.fiedler_vector, G, method, seed, weighted=True, normalized=normalized, tol=tol
+    ).to_dense()
     return np.array([1.0, -1.0]) if len(x) == 2 else x  # not of length 1, in NetworkX
 
 
@@ -74,7 +77,9 @@ def spectral_ordering(
     G = to_graph(G, weight=weight)
     if len(G) == 0:
         raise NetworkXError("graph is empty.")
-    return _call(linalg.spectral_ordering, G, normalized, tol, method, seed)
+    return _call(
+        linalg.spectral_ordering, G, method, seed, weighted=True, normalized=normalized, tol=tol
+    )
 
 
 @not_implemented_for("directed")
@@ -82,5 +87,7 @@ def spectral_bisection(
     G, weight="weight", normalized=False, tol=1e-08, method="tracemin_pcg", seed=None
 ):
     G = to_undirected_graph(G, weight=weight)
-    part = _call(linalg.spectral_bisection, G, normalized, tol, method, seed)
+    part = _call(
+        linalg.spectral_bisection, G, method, seed, weighted=True, normalized=normalized, tol=tol
+    )
     return tuple(G.vector_to_set(part.select("==", side).new()) for side in (False, True))

@@ -168,6 +168,7 @@ def test_the_check_by_solving_sees_what_was_skipped(seed, skipped):
 
 def test_a_value_that_is_too_large_does_not_pass(monkeypatch):
     monkeypatch.setattr(_spectral, "SMALL", 0)
+    monkeypatch.setattr(_spectral, "_AFFORDABLE", 0)
     monkeypatch.setattr(_spectral._Laplacian, "fits", False)
     best = _spectral._least_ratio
 
@@ -265,6 +266,16 @@ def test_a_long_path():
     x = ga.fiedler_vector(G, seed=0).to_dense()
     expected = np.cos(np.pi * (np.arange(n) + 0.5) / n) * (2 / n) ** 0.5
     assert min(abs(x - expected).max(), abs(x + expected).max()) < 1e-6
+
+
+@pytest.mark.parametrize("normalized", [False, True])
+def test_a_graph_of_moderate_size_has_an_answer(monkeypatch, normalized):
+    monkeypatch.setattr(_spectral, "_MOST_SOLUTIONS", 1)
+    A = _groups(2, 160, 1e-7)
+    _check(A, normalized, max_iter=10)
+    monkeypatch.setattr(_spectral, "_AFFORDABLE", 300)
+    with pytest.raises(ConvergenceFailure):
+        ga.algebraic_connectivity(_graph(A), weighted=True, normalized=normalized, max_iter=10)
 
 
 def test_factors_are_bounded():

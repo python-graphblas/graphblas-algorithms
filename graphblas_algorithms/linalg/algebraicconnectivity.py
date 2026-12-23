@@ -57,7 +57,7 @@ def fiedler_vector(G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10
     tol : float
         How far off the vector may be: the error in its equation, relative to the eigenvalue. In
         the plain equation, a node of high degree counts less. The error may be 1e-14 times the
-        degrees if that is more.
+        greatest degree if that is more.
     max_iter : int
         The most products with the graph's matrix to take.
     seed : int, numpy.random.Generator or None
@@ -79,8 +79,8 @@ def fiedler_vector(G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10
         If the eigenvalue is so far below the degrees, about 5e12 times, that rounding leaves less
         than three digits of it. Then some edges are too weak beside the others.
     ConvergenceFailure
-        If `max_iter` products do not give an answer that is known to be right. Its `result` is the
-        vector so far.
+        If `max_iter` products do not give an answer that is known to be right, and the graph has
+        more than 2,000 nodes. Up to there, a dense matrix does. Its `result` is the vector so far.
 
     Notes
     -----

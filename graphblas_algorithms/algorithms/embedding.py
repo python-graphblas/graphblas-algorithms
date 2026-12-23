@@ -188,8 +188,9 @@ def spectral_embedding(G, k, *, weighted=False, tol=1e-4, max_iter=10_000, seed=
         If the first value is below about 2e-13, of which rounding leaves less than three digits.
         Then some edges are so weak beside the others that parts of the graph are all but separate.
     ConvergenceFailure
-        If `max_iter` products do not give an answer that is known to be right. Its `result` has the
-        values and the vectors so far, which can be far off.
+        If `max_iter` products do not give an answer that is known to be right, and the graph has
+        more than 2,000 nodes. Up to there, a dense matrix does. Its `result` has the values and
+        the vectors so far, which can be far off.
 
     Notes
     -----

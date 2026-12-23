@@ -24,6 +24,8 @@ from .exceptions import ConvergenceFailure, NoPath
 
 # Up to this many nodes, all eigenvalues of the dense matrix take milliseconds.
 SMALL = 300
+# Up to this many they take a second or so, which is better than no answer.
+_AFFORDABLE = 2000
 # Vectors to work on beyond those asked for, which make the others converge faster.
 _EXTRA = 4
 # The most vectors, and the most numbers in them. The time for a step grows with the first, and
@@ -74,34 +76,32 @@ def smallest(A, k, tol, max_iter, seed, *, normalized=True):
     d = A.reduce_rowwise(monoid.plus).new().to_dense()
     zero = np.sqrt(d / d.sum()) if normalized else np.full(n, n**-0.5)
     H = _Laplacian(A, d, normalized)
-    small = n <= SMALL or 3 * k > n
-    if normalized or not small:
-        scale = Vector.from_dense(d**-0.5).diag()
-        S = plus_times(plus_times(scale @ A).new() @ scale).new()
-    if small:
-        L = np.eye(n) - S.to_dense(0) if normalized else np.diag(d) - A.to_dense(0)
-        # Making the eigenvalue 0 larger than all others takes it out of the way
-        L += (3 if normalized else 3 * d.max()) * np.outer(zero, zero)
-        values, X = np.linalg.eigh(L)
-        H.check_size(values[0], dense=True)
-        return values[:k], X[:, :k], True
-    rng = np.random.default_rng(seed)
-    search = _Search(n, max_iter, rng, H)
+    scale = Vector.from_dense(d**-0.5).diag()
+    S = plus_times(plus_times(scale @ A).new() @ scale).new()
+    if n > SMALL and 3 * k <= n:
+        rng = np.random.default_rng(seed)
+        search = _Search(n, max_iter, rng, H)
 
-    def by_products():
-        if normalized:
-            return smoothest(H, S, zero, k, tol, search)
-        return second_smallest(H, S, tol, search)
+        def by_products():
+            if normalized:
+                return smoothest(H, S, zero, k, tol, search)
+            return second_smallest(H, S, tol, search)
 
-    result = by_products()
-    if not result[2] and H.fits:
-        solved = _by_solving(H, zero, k, tol, _Search(n, _MOST_SOLUTIONS, rng))
-        if solved[2]:
-            return solved
-        # It cannot tell values apart that differ by too many orders of magnitude
-        search.other_way = None
         result = by_products()
-    return result
+        if not result[2] and H.fits:
+            result = _by_solving(H, zero, k, tol, _Search(n, _MOST_SOLUTIONS, rng))
+            if not result[2] and n > _AFFORDABLE:
+                # It cannot tell values apart that differ by too many orders of magnitude
+                search.other_way = None
+                result = by_products()
+        if result[2] or n > _AFFORDABLE:
+            return result
+    L = np.eye(n) - S.to_dense(0) if normalized else np.diag(d) - A.to_dense(0)
+    # Making the eigenvalue 0 larger than all others takes it out of the way
+    L += (3 if normalized else 3 * d.max()) * np.outer(zero, zero)
+    values, X = np.linalg.eigh(L)
+    H.check_size(values[0], dense=True)
+    return values[:k], X[:, :k], True
 
 
 def not_in_time(max_iter, result):
@@ -387,7 +387,7 @@ class _Laplacian:
 
 
 class _NotInTime(Exception):
-    """`max_iter` steps are not enough, or take longer than to factorize the matrix."""
+    """`max_iter` steps are not enough, or it takes less time in another way."""
 
 
 class _Search:
@@ -403,6 +403,8 @@ class _Search:
         self.looked_wide = False
         self._excess = inf
         self._past = False
+        self._best = inf  # `excess` so far, and the rounds since then
+        self._rounds = 0
         self.rounding = 1e-14  # what may be left of an error of 0
 
     def random(self, num):
@@ -421,6 +423,12 @@ class _Search:
         n = self.n
         error = np.sqrt(np.cumsum(errors**2))
         excess = max(excess, error[last] / (gap / 2))
+        self._rounds += 1
+        if excess < self._best / 2:
+            self._best = excess
+            self._rounds = 0
+        elif self._rounds > 100:  # Rounding is in the way
+            raise _NotInTime
         if excess > 1:
             return self._improve(S, X, values, last, gap, excess, lowest, zero)
 
