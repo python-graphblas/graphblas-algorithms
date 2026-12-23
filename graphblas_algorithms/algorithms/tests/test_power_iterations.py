@@ -181,7 +181,7 @@ def test_pagerank_says_that_weights_are_negative():
             solve(A)
 
 
-@pytest.mark.parametrize("scale", [1e-200, 1e-9, 1e-3, 1e200])
+@pytest.mark.parametrize("scale", [1e-200, 1e-160, 1e-9, 1e-3, 1e200])
 def test_eigenvector_centrality_whatever_the_unit_of_the_weights(scale):
     """With small weights the first step changed too little to go on."""
     A = dense_graph(6)
@@ -224,3 +224,9 @@ def test_eigenvector_centrality_without_a_cycle(weight):
     path = ga.DiGraph.from_coo(range(20), range(1, 21), [weight] * 20)
     with pytest.raises(ConvergenceFailure):
         ga.eigenvector_centrality(path)
+
+
+def test_eigenvector_centrality_where_squares_lose_digits():
+    """The squares of weights near 1e-160 have fewer digits than other floats."""
+    pair = ga.Graph.from_coo([0], [1], [1e-160])
+    assert values(ga.eigenvector_centrality(pair)) == pytest.approx(0.5**0.5)

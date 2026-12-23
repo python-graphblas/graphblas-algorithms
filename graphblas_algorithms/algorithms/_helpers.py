@@ -79,7 +79,8 @@ def normalize(x, how):
         denom = x.reduce().get(0)
     elif how == "l2":
         denom = (x @ x).get(0) ** 0.5
-        if denom in (0, np.inf):  # the squares are out of range, which the values may not be
+        # The squares may be out of range, or so small that they lose digits, and the values not
+        if not 1e-140 < denom < np.inf:
             x *= 1.0 / (unary.abs(x).new().reduce(monoid.max).get(0) or 1.0)
             denom = (x @ x).get(0) ** 0.5
     elif how == "linf":
