@@ -209,8 +209,9 @@ def attribute_assortativity_coefficient(G, groups, nodes=None):
 def numeric_assortativity_coefficient(G, values, nodes=None):
     """The correlation between the values at the two ends of an edge, from -1 to 1.
 
-    `values` is a Vector with a real number for each node. The result is nan if all edges start,
-    or all end, at nodes with one value. With `nodes`, count only the edges that start at one of
+    `values` is a Vector with a real number for each node, an amount such as an age; for the labels
+    of groups, use `attribute_assortativity_coefficient`. The result is nan if all edges start, or
+    all end, at nodes with one value. With `nodes`, count only the edges that start at one of
     them. An edge of a node with no value is not counted.
     """
     G = as_graph(G)

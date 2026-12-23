@@ -34,8 +34,8 @@ minutes each takes. If some of yours go one way, see [One-way roads](#one-way-ro
 | Which roads cut others off if closed (bridges), and which places    | `roads.matrix_to_dicts(ga.bridges(roads))`, `ga.articulation_points` |
 | Every way that visits no place twice                                | `ga.all_simple_paths(roads, "home", ["lake"])`                       |
 
-All but the last three rows take `weighted=False`, to count roads instead of minutes, as if the graph
-was unweighted.
+All but the last three rows take `weighted=False`, to count roads instead of minutes, as on an
+unweighted graph.
 
 ## From one place to another
 

@@ -1,6 +1,9 @@
 import numpy as np
 from graphblas import Matrix, Vector, binary, select
+from graphblas.core.matrix import TransposedMatrix
 from graphblas.core.utils import output_type
+
+from graphblas_algorithms.classes.graph import Graph
 
 from ._helpers import as_graph, as_undirected_graph, check_argument, check_real
 from .independent_set import _degree_steps
@@ -94,10 +97,11 @@ def _take_in_turn(u, v, n):
 def is_matching(G, matching):
     """Whether the edges in `matching` are edges of `G` that share no node.
 
-    `matching` holds pairs of labels, or is a Vector as `maximal_matching` returns, with the row
-    number of the other node at each node of a pair. A self-loop is never part of a matching. Edges
-    are read in turn, and the first that rules the matching out decides: ValueError if it is not a
-    pair of nodes of `G`, and otherwise False.
+    `matching` holds pairs of labels, or is a graph, whose edges are the pairs. Or it has the rows
+    of `G`: a Matrix with an entry for each pair, or a Vector as `maximal_matching` returns, with
+    the row number of the other node at each node of a pair. A self-loop is never part of a
+    matching. Edges are read in turn, and the first that rules the matching out decides: ValueError
+    if it is not a pair of nodes of `G`, and otherwise False.
     """
     G = as_graph(G)
     return _matched_ids(G, matching) is not None
@@ -139,7 +143,7 @@ def _matched_ids(G, matching):
     rows, cols, matched = [], [], set()
     bad = None
     disjoint = True
-    for edge in matching:
+    for edge in as_pairs(G, matching, "matching"):
         if len(edge) != 2:
             bad = f"matching has non-2-tuple edge {edge}"
             break
@@ -163,6 +167,24 @@ def _matched_ids(G, matching):
     if bad is not None:
         raise ValueError(bad)
     return list(matched) if disjoint else None
+
+
+def as_pairs(G, pairs, name):
+    """`pairs` of labels, also from a graph, or from a Matrix with a row for each node of `G`."""
+    if isinstance(pairs, Graph):
+        return pairs.edges
+    if isinstance(pairs, dict):
+        raise TypeError(
+            f"`{name}` must hold pairs of labels, and a dict is read by its keys; give `.items()`"
+        )
+    if output_type(pairs) not in {Matrix, TransposedMatrix}:
+        return pairs
+    if pairs.shape != G._A.shape:
+        raise ValueError(f"`{name}` is {pairs.shape}, but the graph has {len(G)} nodes")
+    if not G.is_directed():  # one of the two entries that an edge has
+        pairs = select.triu(binary.any(pairs | pairs.T)).new()
+    u, v, _ = pairs.to_coo(values=False)
+    return zip(G.list_to_keys(u), G.list_to_keys(v), strict=True)
 
 
 def other_ends(G, pairs, name):
