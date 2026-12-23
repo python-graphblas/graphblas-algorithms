@@ -1,4 +1,4 @@
-from graphblas import Matrix, agg, binary, monoid, select
+from graphblas import Matrix, Vector, agg, binary, monoid, select
 from graphblas.semiring import plus_times
 
 from ._helpers import as_undirected_graph, check_real
@@ -9,21 +9,27 @@ __all__ = ["classify_nodes"]
 def classify_nodes(G, labels, *, alpha=None, max_iter=30):
     """The label each node is likely to have, given the labels of a few of them.
 
-    Neighbors tend to have the same label. So the known labels spread along the edges, and a node
-    gets the one that reaches it most strongly.
+    Neighbors tend to have the same label. So each node has a score for each label, which starts as
+    1 for the label it is known to have and as 0 for any other, and the scores spread along the
+    edges. In the end, a node gets the label with its highest score.
 
     Parameters
     ----------
     G : Graph
         A neighbor counts as much as the weight of the edge to it, which may not be negative.
     labels : Vector of int
-        The known labels, which are numbers from 0, with no entry at the other nodes.
+        The known labels, which are numbers from 0, with no entry at the other nodes. If they are
+        in a dict by node, use `G.dict_to_vector(labels, dtype=int)`.
     alpha : float, optional
-        By default, known labels stay as they are, and each other node takes the average of its
-        neighbors in every step (Zhu, Ghahramani and Lafferty, 2003). With a number between 0 and
-        1, a known label can be outvoted, which helps if some are wrong. `alpha` is then the share
-        of the neighbors in what a node has, and neighbors with many edges count for less (Zhou et
-        al., 2004).
+        By default, known labels stay as they are, and in each step the scores of every other node
+        become the average of its neighbors' scores (the harmonic function of Zhu, Ghahramani and
+        Lafferty, 2003).
+
+        With a number between 0 and 1, a known label can be outvoted, which helps if some are
+        wrong. In each step, a node's scores become `alpha` times the sum of its neighbors'
+        scores, plus `1 - alpha` times its scores at the start. In the sum, the score that comes
+        along an edge is divided by the square root of the degrees of both nodes, so neighbors
+        with many edges count for less (label spreading, Zhou et al., 2004).
     max_iter : int
         How many steps to take. A label gets at most `max_iter - 1` edges away from where it is
         known.
@@ -31,10 +37,20 @@ def classify_nodes(G, labels, *, alpha=None, max_iter=30):
     Returns
     -------
     Vector
-        A label for each node that one reaches, with no entry at any other. Of several that reach
-        it as strongly, any of them.
+        A label for each node that one reaches, with no entry at any other. Of several labels with
+        the same score, any of them.
     """
     G = as_undirected_graph(G)
+    if not isinstance(labels, Vector) or labels.dtype.np_type.kind not in "biu":
+        got = labels.dtype if isinstance(labels, Vector) else type(labels).__name__
+        raise TypeError(
+            "Expected labels as a Vector of int, G.dict_to_vector({node: label}, dtype=int); "
+            f"got {got}"
+        )
+    if labels.size != len(G):
+        raise ValueError(f"labels must have a size of {len(G)}, like G; got {labels.size}")
+    if alpha is not None and not 0 <= alpha <= 1:
+        raise ValueError(f"alpha must be between 0 and 1; got {alpha}")
     check_real(G._A, "The edge weights")
     A = G._A.dup(float)
     if A.reduce_scalar(monoid.min).get(0) < 0:

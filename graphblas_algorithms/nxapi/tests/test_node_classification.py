@@ -40,9 +40,10 @@ def test_the_arguments():
         assert harmonic_function(H, max_iter, "club") == harmonic_function(
             G, max_iter, "club", backend="networkx"
         )
-        assert local_and_global_consistency(H, 0.5, max_iter, "club") == (
-            local_and_global_consistency(G, 0.5, max_iter, "club", backend="networkx")
-        )
+        for alpha in (0, 0.5, 1):
+            assert local_and_global_consistency(H, alpha, max_iter, "club") == (
+                local_and_global_consistency(G, alpha, max_iter, "club", backend="networkx")
+            )
 
 
 @each_function
@@ -68,3 +69,13 @@ def test_weights_that_a_backend_is_not_given(func):
         func(G, backend="graphblas")
     with nx.config(backend_priority=["graphblas"], fallback_to_nx=True):
         assert func(G) == func(G, backend="networkx") == func(H)
+
+
+@pytest.mark.parametrize("alpha", [-0.5, 1.5])
+def test_an_alpha_that_is_no_share_is_left_to_networkx(alpha):
+    G, H = _graphs({0: "x", 33: "y"})
+    with pytest.raises(NotImplementedError, match="for the given arguments"):
+        local_and_global_consistency(H, alpha, backend="graphblas")
+    with nx.config(backend_priority=["graphblas"], fallback_to_nx=True):
+        expected = local_and_global_consistency(G, alpha, backend="networkx")
+        assert local_and_global_consistency(G, alpha) == expected

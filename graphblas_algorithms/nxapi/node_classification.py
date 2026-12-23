@@ -32,8 +32,14 @@ def harmonic_function(G, max_iter=30, label_name="label"):
     return _classify(G, label_name, max_iter=max_iter)
 
 
+def _alpha_and_weight(bound):
+    if not 0 <= bound["alpha"] <= 1:
+        return "`alpha` must be between 0 and 1"
+    return undeclared_weight(bound)
+
+
 @not_implemented_for("directed")
-@can_run(undeclared_weight)
+@can_run(_alpha_and_weight)
 def local_and_global_consistency(G, alpha=0.99, max_iter=30, label_name="label"):
     G = to_undirected_graph(G, weight="weight", node_attrs=[label_name])
     return _classify(G, label_name, alpha=alpha, max_iter=max_iter)

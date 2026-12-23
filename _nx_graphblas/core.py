@@ -234,7 +234,12 @@ _ADDITIONAL_DOCS = {
     "k_truss": _EDGE_DATA,
     "kosaraju_strongly_connected_components": _join("``source`` is not supported.", _ORDER),
     "laplacian_centrality": _join(_UNDIRECTED, _NEGATIVE_VALUES),
-    "local_and_global_consistency": _join(_NO_WEIGHTED_NX, _NO_NEGATIVE, _ONE_LABEL),
+    "local_and_global_consistency": _join(
+        _NO_WEIGHTED_NX,
+        _NO_NEGATIVE,
+        "``alpha`` must be between 0 and 1.",
+        _ONE_LABEL,
+    ),
     "local_bridges": _ORDER,
     "local_reaching_centrality": _UNWEIGHTED,
     "maximal_independent_set": _OTHER_SEED,

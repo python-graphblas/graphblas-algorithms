@@ -481,7 +481,7 @@ _additional_docs = {
     "kruskal_mst_edges": "With ``data``, edge data must be one numeric attribute, present on every edge.\n\nAmong several minimum spanning trees, the one returned may differ from NetworkX's.\n\nResults may be in a different order from NetworkX's.\n\nDirected graphs are not supported.\n\n``partition`` is not supported.",
     "laplacian_centrality": "Directed graphs are not supported.\n\nWith negative weights, values may differ from NetworkX's.",
     "lexicographic_product": "Edge data is kept for ``graphblas_algorithms`` graphs. NetworkX graphs with edge data are not supported.\n\nIf only one graph has edge data, the other's edges get the value 1.",
-    "local_and_global_consistency": "Weighted NetworkX graphs are not supported.\n\nNegative weights are not supported.\n\nOf several labels that are as likely for a node, the one it gets may differ from NetworkX's.",
+    "local_and_global_consistency": "Weighted NetworkX graphs are not supported.\n\nNegative weights are not supported.\n\n``alpha`` must be between 0 and 1.\n\nOf several labels that are as likely for a node, the one it gets may differ from NetworkX's.",
     "local_bridges": "Results may be in a different order from NetworkX's.",
     "local_reaching_centrality": "``weight`` is not supported.",
     "maximal_independent_set": "With the same ``seed``, results may differ from NetworkX's.",
