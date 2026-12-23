@@ -152,6 +152,11 @@ def no_other_edges(bound):
     return "NetworkX reads no edges but those between the nodes it is given"
 
 
+def one_pass(bound):
+    """The `should_run` rule of a function that reads each edge about once."""
+    return "NetworkX reads each edge about once, faster than the graph is converted"
+
+
 def one_search(bound):
     """The `should_run` rule of a function that searches the graph once."""
     return "NetworkX searches a graph once faster than the graph is converted"

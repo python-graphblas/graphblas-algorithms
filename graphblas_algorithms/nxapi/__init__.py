@@ -67,6 +67,7 @@ from . import linalg
 from . import link_analysis
 from . import link_prediction
 from . import lowest_common_ancestors
+from . import node_classification
 from . import operators
 from . import shortest_paths
 from . import tournament
