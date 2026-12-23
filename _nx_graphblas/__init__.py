@@ -503,7 +503,6 @@ _additional_docs = {
     "greedy_color": '``strategy`` must be ``"largest_first"`` or ``"random_sequential"``, and ``interchange=True`` is not supported.\n\nIn a directed graph, nodes joined by an edge always get different colors. In NetworkX they may share one.',
     "harmonic_function": "Weighted NetworkX graphs are not supported.\n\nNegative weights are not supported.\n\nAmong equally likely labels, the one a node gets may differ from NetworkX's.",
     "incidence_matrix": "With a NetworkX graph, ``edgelist`` is required.",
-    "isolates": "Results may be in a different order from NetworkX's.",
     "johnson": "Among several shortest paths, the one returned may differ from NetworkX's.",
     "k_core": "Edge data, if any, must be one numeric attribute, present on every edge.",
     "k_corona": "Edge data, if any, must be one numeric attribute, present on every edge.",

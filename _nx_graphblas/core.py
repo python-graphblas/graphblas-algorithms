@@ -233,7 +233,6 @@ _ADDITIONAL_DOCS = {
     ),
     "harmonic_function": _join(_NO_WEIGHTED_NX, _NO_NEGATIVE, _ONE_LABEL),
     "incidence_matrix": "With a NetworkX graph, ``edgelist`` is required.",
-    "isolates": _ORDER,
     "johnson": _ONE_PATH,
     "k_core": _EDGE_DATA,
     "k_corona": _EDGE_DATA,
