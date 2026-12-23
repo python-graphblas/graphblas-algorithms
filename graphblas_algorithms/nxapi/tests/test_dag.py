@@ -135,3 +135,11 @@ def test_an_edge_of_nan_is_not_used():
 def test_large_unsigned_weights_are_not_rounded():
     G = ga.DiGraph.from_coo([0, 1], [2, 2], np.array([2**60 + 1, 2**60], np.uint64))
     assert ga.dag_longest_path(G) == [0, 2]
+
+
+@pytest.mark.filterwarnings("error")
+def test_infinite_weights_give_no_warning():
+    G = ga.DiGraph.from_coo([0, 1, 1, 3], [1, 2, 3, 2], [np.inf, -np.inf, 1.0, 1.0])
+    assert ga.dag_longest_path(G, ends=[2]) == [0, 1, 3, 2]  # inf - inf is NaN: not by 1 to 2
+    G = ga.DiGraph.from_coo([0, 1], [1, 2], [1e308, 1e308])
+    assert ga.dag_longest_path(G) == [0, 1, 2]

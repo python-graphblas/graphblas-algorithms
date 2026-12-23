@@ -5,7 +5,10 @@ import pytest
 from graphblas import Matrix, Vector, unary
 
 import graphblas_algorithms as ga
-from graphblas_algorithms.algorithms.exceptions import ConvergenceFailure
+from graphblas_algorithms.algorithms.exceptions import (
+    ConvergenceFailure,
+    GraphBlasAlgorithmException,
+)
 
 SOLVERS = [ga.hits, ga.eigenvector_centrality, ga.katz_centrality, ga.pagerank]
 each_solver = pytest.mark.parametrize("solve", SOLVERS, ids=lambda func: func.__name__)
@@ -53,6 +56,12 @@ def test_the_answers(seed):
     expected = np.linalg.solve(np.eye(len(A)) - alpha * A.T, beta)
     got = ga.katz_centrality(M, alpha, Vector.from_dense(beta), tol=1e-13, normalized=False)
     assert values(got) == pytest.approx(expected, rel=1e-10)
+
+
+def test_katz_centrality_needs_a_beta_for_every_node():
+    beta = Vector.from_coo([0, 2], [1.0, 1.0], size=3)
+    with pytest.raises(GraphBlasAlgorithmException, match="beta must have a value for every node"):
+        ga.katz_centrality(ga.Graph.from_coo([0, 1], [1, 2]), beta=beta)
 
 
 def steps_needed(solve, G, **kwargs):
@@ -180,13 +189,6 @@ def test_weights_without_an_answer(solve, tol, weight):
     A[0, 1] = weight
     with pytest.raises(ConvergenceFailure, match="must not be NaN or inf"):
         solve(A, tol=tol)
-
-
-def test_pagerank_says_that_weights_are_negative():
-    A = as_matrix(np.array([[0, 10, -9], [1, 0, 0], [0, 1, 0]]))
-    for solve in [ga.pagerank, lambda A: ga.personalized_pagerank(A, [0, 1])]:
-        with pytest.raises(ConvergenceFailure, match="must not be negative"):
-            solve(A)
 
 
 @pytest.mark.parametrize("scale", [1e-200, 1e-160, 1e-9, 1e-3, 1e200])

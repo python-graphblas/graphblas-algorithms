@@ -125,13 +125,13 @@ def plain(x):
     return x
 
 
-def outcome(name, G, *messages):
+def outcome(name, G, *messages, weighted=True):
     """What the function returns for `G`, or the error it raises if that is one to expect."""
     first, rest = parameters(name)
     kwargs = required(name)
     for p in rest:
         if p.name == "weighted":
-            kwargs[p.name] = True
+            kwargs[p.name] = weighted
         elif p.name == "seed":
             kwargs[p.name] = 0
     try:
@@ -306,6 +306,29 @@ def test_complex_weights(name, cls, edges):
     if name not in hermitian:
         uses_weights = outcome(name, cls(A)) != outcome(name, cls((A**2).new()))
         assert not uses_weights or re.search(r"\dj|not complex", answer)
+
+
+# What is about the weights themselves, and what returns a graph with the weights that it was given
+READ_WEIGHTS = """
+maximum_flow maximum_spanning_forest minimum_cut minimum_spanning_forest strongest_neighbors
+tournament_matrix
+
+cartesian_product compose compose_all contract contracted_nodes disjoint_union disjoint_union_all
+ego_graph k_core k_corona k_shell k_truss lexicographic_product moral_graph reverse steiner_tree
+union_all
+"""
+
+
+@pytest.mark.parametrize(
+    ("cls", "edges"), [(Graph, CIRCUITS), (DiGraph, CIRCUITS), (DiGraph, ACYCLIC)]
+)
+@pytest.mark.parametrize("name", [name for name in FUNCTIONS if name not in READ_WEIGHTS.split()])
+def test_weights_can_be_left_out(name, cls, edges):
+    """With `weighted=False` or, where there is no such option, always."""
+    G = cls(matrix(edges, both_ways=cls is Graph))
+    rows, cols, _ = G.matrix.to_coo(values=False)
+    without = cls.from_coo(rows, cols, nodes=range(N))
+    assert outcome(name, G, weighted=False) == outcome(name, without, weighted=False)
 
 
 @pytest.mark.parametrize("dtype", [bool, int, float])

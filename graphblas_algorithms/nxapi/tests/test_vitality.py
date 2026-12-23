@@ -44,7 +44,7 @@ def test_matches_networkx(name, can_count_bits):
     expected = nx.closeness_vitality(G, weight=weight)
     got = nx.closeness_vitality(G, weight=weight, backend="graphblas")
     assert list(got) == list(expected)
-    assert dict(got) == pytest.approx(expected, rel=1e-9, nan_ok=True)
+    assert got == pytest.approx(expected, rel=1e-9, nan_ok=True)
     for v in [*list(G)[:3], "absent"]:
         kwargs = {"node": v, "weight": weight, "wiener_index": 100}
         one = nx.closeness_vitality(G, **kwargs, backend="graphblas")

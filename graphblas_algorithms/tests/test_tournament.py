@@ -2,7 +2,7 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from graphblas_algorithms import DiGraph
+from graphblas_algorithms import DiGraph, score_sequence
 from graphblas_algorithms.interface import Dispatcher
 
 
@@ -37,3 +37,11 @@ def test_tournament_matrix_of_weights_too_large(weight, dtype):
         nx.DiGraph([(0, 1, {"weight": 2**62 - 1})]), weight="weight", dtype=dtype
     )
     assert Dispatcher.tournament_matrix(H)[1, 0] == 1 - 2**62
+
+
+def test_score_sequence():
+    G = DiGraph.from_coo([0, 1, 2, 0, 1, 2], [1, 2, 0, 3, 3, 3])  # all three win against node 3
+    scores = score_sequence(G)
+    assert scores.tolist() == [0, 2, 2, 2]
+    scores[:] = 9  # a result is the caller's to change
+    assert score_sequence(G).tolist() == [0, 2, 2, 2]

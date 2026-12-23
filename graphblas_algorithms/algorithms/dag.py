@@ -149,35 +149,40 @@ def is_acyclic(G):
     return G._cacheit("topological_generations", _by_generation, G).nvals == len(G)
 
 
-def dag_longest_path_lengths(G):
+def dag_longest_path_lengths(G, *, weighted=True):
     """The greatest total weight of a path that ends at each node; 0 if none is above 0.
 
     A path may start anywhere, and a node alone is a path of weight 0. An edge whose weight is NaN
     is not used. Raises Unbounded if the graph has a cycle.
+
+    `weighted=False` leaves out the weights, so each edge counts as 1.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     generation, length = _peel(G, checked_sum_type(G, "path"))
     if (generation < 0).any():
         raise Unbounded("The graph has a cycle.")
     return Vector.from_dense(length, name="dag_longest_path_lengths")
 
 
-def dag_longest_path(G, ends=None):
+def dag_longest_path(G, ends=None, *, weighted=True):
     """The labels of the nodes on a path of greatest total weight, which may be a single node.
 
     The path ends at one of `ends`, a list of labels or a Vector, or by default at any node. If
     several of them end such a path, the first one is taken. Raises Unbounded if the graph has a
     cycle.
+
+    `weighted=False` leaves out the weights, so each edge counts as 1.
     """
-    G = as_graph(G)
-    length = dag_longest_path_lengths(G).to_dense()
+    G = as_graph(G, weighted=weighted)
+    length = dag_longest_path_lengths(G, weighted=True).to_dense()
     if len(length) == 0:
         return []
     tails, heads, weights = G._A.to_coo()
     weights = weights.astype(length.dtype)  # NumPy adds int64 and uint64 as floats
     to_head = length[heads]
     # The edges that end a greatest path to their head. Any one of them per node will do.
-    last = (to_head > 0) & (length[tails] + weights == to_head)
+    with np.errstate(invalid="ignore", over="ignore"):  # weights of inf, or near it
+        last = (to_head > 0) & (length[tails] + weights == to_head)
     before = np.full(len(length), -1, np.int64)
     before[heads[last]] = tails[last]
     before = memoryview(before)

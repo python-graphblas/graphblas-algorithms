@@ -16,5 +16,5 @@ def laplacian_matrix(G, nodelist=None, weight="weight"):
 def normalized_laplacian_matrix(G, nodelist=None, weight="weight"):
     G = to_graph(G, weight=weight)
     check_nodelist(G, nodelist)
-    rv = linalg.normalized_laplacian_matrix(G, nodelist, weighted=True)
+    rv = linalg.normalized_laplacian_matrix.unchecked(G, nodelist, weighted=True)
     return to_scipy(rv)
