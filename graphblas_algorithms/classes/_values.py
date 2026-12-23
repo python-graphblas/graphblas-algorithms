@@ -107,11 +107,7 @@ def drop_unrequested_values(G, weight):
         return G
     if G._cacheit("holds_ones", lambda: _holds_ones(G._A)):
         return G  # so that what it remembers serves every call
-    return G._cacheit("structure", lambda: _without_weight(G))
-
-
-def _without_weight(G):
-    rv = G._of(G._A, None, G._key_to_id)
-    rv.graph.update(G.graph)
-    rv._node_attrs = G._node_attrs  # not a copy: this graph is cached, and `G`'s may be set later
+    rv = G._cacheit("structure", lambda: G._of(G._A, None, G._key_to_id))
+    # Not copies, as `rv` is there for later calls too, and the data of `G` can change
+    rv.graph, rv._node_attrs = G.graph, G._node_attrs
     return rv
