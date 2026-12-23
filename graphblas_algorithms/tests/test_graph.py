@@ -556,15 +556,18 @@ def test_from_networkx_refuses_a_weight_that_no_edge_has(cls):
 
 
 @each_class
-@pytest.mark.parametrize("weight", ["heavy", None, Decimal("1.5"), 2**70])
+@pytest.mark.parametrize("weight", ["heavy", None, Decimal("1.5"), "1.5", 2**70])
 def test_from_networkx_names_an_edge_whose_weight_is_no_number(cls, weight):
     N = (nx.DiGraph if cls is DiGraph else nx.Graph)()
     N.add_weighted_edges_from([("a", "b", 1), ("b", "c", weight)])
-    with pytest.raises(TypeError, match=r"'weight' of the edge \('b', 'c'\) is .*weight=None"):
+    with pytest.raises(TypeError, match=r"'weight' of the edge \('b', 'c'\) is .*weight=None") as exc:
         cls.from_networkx(N)
     assert cls.from_networkx(N, weight=None).number_of_edges() == 2
-    if isinstance(weight, Decimal):
-        assert cls.from_networkx(N, dtype=float)["b"]["c"] == {"weight": 1.5}
+    if weight in {"heavy", None}:
+        assert "give the edge a number" in str(exc.value)
+    else:
+        assert "dtype=float" in str(exc.value)
+        assert cls.from_networkx(N, dtype=float)["b"]["c"] == {"weight": float(weight)}
 
 
 @each_class

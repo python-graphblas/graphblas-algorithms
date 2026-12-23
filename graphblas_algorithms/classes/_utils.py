@@ -362,10 +362,15 @@ def _raise_for_an_edge(G, weight):
     for u, v, value in G.edges(data=weight, default=1):
         array = np.asarray(value)
         if array.dtype.kind not in "biufc" or array.ndim:
+            try:
+                float(value)  # so not for None, of which NumPy makes a NaN
+                fix = "give `dtype=float` to convert it"
+            except (TypeError, ValueError, OverflowError):
+                fix = "give the edge a number"
             raise TypeError(
                 f"The {weight!r} of the edge ({u!r}, {v!r}) is {value!r}, which is not a number "
-                "that GraphBLAS has a type for. In `from_networkx`, give `dtype=float` to convert "
-                "it, or `weight=None` to leave the weights out"
+                f"that GraphBLAS has a type for. For `from_networkx`, {fix}, or `weight=None` to "
+                "leave the weights out"
             )
 
 
