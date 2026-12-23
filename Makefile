@@ -1,4 +1,4 @@
-.PHONY: all help plugin-info check lint test test-nx docs docs-serve docs-test docs-branch clean
+.PHONY: all help plugin-info check lint test test-nx docs docs-serve docs-test docs-branch docs-extra clean
 
 # Import the package from this checkout, also in a git worktree when another one is installed.
 export PYTHONPATH := $(CURDIR)$(if $(PYTHONPATH),:$(PYTHONPATH))
@@ -29,14 +29,18 @@ test:
 test-nx:
 	./run_nx_tests.sh --color=yes -n auto
 
-# The documentation site; `pip install -e ".[docs]"` first. A broken link fails the build.
-docs:
+# The documentation site. A broken link fails the build.
+docs: docs-extra
 	zensical build --strict --clean
 
-docs-serve:
+docs-serve: docs-extra
 	zensical serve
 
-# Run the examples in README.md and docs/.
+docs-extra:
+	@python -c "import zensical, mkdocstrings_handlers.python" 2>/dev/null || \
+		{ echo 'First run: python -m pip install -e ".[docs]"'; exit 1; }
+
+# Run the examples in README.md, CONTRIBUTING.md and docs/.
 docs-test:
 	python scripts/check_docs.py
 
