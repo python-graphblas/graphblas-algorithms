@@ -127,6 +127,8 @@ def test_modularity_takes_the_labels(cls, weighted):
     v = v.select("!=", 0).new()
     with pytest.raises(ValueError, match="6 nodes have no community"):
         ga.modularity(G, v)
+    with pytest.raises(ValueError, match="`S` has size 1, but the graph has"):
+        ga.modularity(G, v[:1].new())
 
 
 def test_modularity_of_one_community_is_zero():

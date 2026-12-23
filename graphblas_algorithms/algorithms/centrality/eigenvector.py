@@ -1,6 +1,6 @@
 from graphblas import Vector, binary
 
-from .._helpers import as_graph, check_real, check_type, is_zero, normalize, step_change
+from .._helpers import as_graph, check_argument, check_real, is_zero, normalize, step_change
 from ..exceptions import ConvergenceFailure, GraphBlasAlgorithmException
 
 __all__ = ["eigenvector_centrality"]
@@ -46,7 +46,7 @@ def eigenvector_centrality(G, max_iter=1000, tol=1e-6, nstart=None, name="eigenv
         x << 1.0 / N
     else:
         x[:] = 0.0
-        check_type(nstart, "nstart")
+        check_argument(G, nstart, "nstart")
         x(binary.plus) << nstart
         denom = x.reduce().get(0)  # why not use L2 norm?
         if denom == 0:
