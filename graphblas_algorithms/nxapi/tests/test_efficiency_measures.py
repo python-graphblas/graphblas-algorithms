@@ -7,8 +7,6 @@ from graphblas_algorithms.tests._approx import outcome
 
 from .test_wiener import GRAPHS, assert_same
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 
 @pytest.mark.parametrize("ends", [(0, 99), (99, 0), (98, 99)])
 def test_efficiency_names_the_absent_node(ends):

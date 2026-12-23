@@ -1,12 +1,8 @@
 import networkx as nx
 import pytest
 
-from graphblas_algorithms.tests._approx import approx
-
-
-def _plus_nodes(G, *nodes):
-    G.add_nodes_from(nodes)
-    return G
+from graphblas_algorithms.tests._approx import approx, outcome
+from graphblas_algorithms.tests._graphs import plus_nodes
 
 
 def _counts(result):
@@ -19,8 +15,8 @@ def _counts(result):
         nx.Graph,
         lambda: nx.empty_graph(1),
         lambda: nx.empty_graph(2),
-        lambda: _plus_nodes(nx.path_graph(3), 9),
-        lambda: _plus_nodes(nx.complete_graph(3), 9),
+        lambda: plus_nodes(nx.path_graph(3), 9),
+        lambda: plus_nodes(nx.complete_graph(3), 9),
     ],
     ids=[
         "null",
@@ -46,21 +42,10 @@ def test_generalized_degree_of_one_node_is_keyed_by_triangle_count():
 
 
 def test_generalized_degree_lists_every_requested_node():
-    G = _plus_nodes(nx.complete_graph(3), 9)
+    G = plus_nodes(nx.complete_graph(3), 9)
     got = nx.generalized_degree(G, iter([0, 9]), backend="graphblas")
     assert _counts(got) == {0: {1: 2}, 9: {}}
     assert got[0][0] == got[9][1] == 0  # a `Counter` answers 0 for what it did not count
-
-
-def _outcome(func, *args, **kwargs):
-    """The answer as plain dicts, or the exception's type and message."""
-    try:
-        rv = func(*args, **kwargs)
-    except Exception as exc:
-        return type(exc), str(exc)
-    if not hasattr(rv, "keys"):
-        return rv
-    return {k: dict(v) if hasattr(v, "keys") else v for k, v in rv.items()}
 
 
 @pytest.mark.parametrize(
@@ -102,8 +87,8 @@ def _outcome(func, *args, **kwargs):
 def test_nbunch_follows_networkx(make, name, nodes):
     """A member the graph does not have is skipped; a non-node and an unhashable member raise."""
     func = getattr(nx, name)
-    got = _outcome(func, make(), nodes(), backend="graphblas")
-    assert got == approx(_outcome(func, make(), nodes()))
+    got = outcome(func, make(), nodes(), backend="graphblas")
+    assert got == approx(outcome(func, make(), nodes()))
 
 
 @pytest.mark.parametrize(

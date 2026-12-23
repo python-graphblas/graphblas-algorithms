@@ -6,8 +6,7 @@ from graphblas import Matrix
 import graphblas_algorithms as ga
 from graphblas_algorithms import nxapi
 from graphblas_algorithms.interface import Dispatcher
-
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+from graphblas_algorithms.tests._graphs import native
 
 
 def _outcome(func, *args, **kwargs):
@@ -173,7 +172,7 @@ def test_precomputed_core_numbers_are_read(name, shape, k):
         k = 3
     func = getattr(nx, name)
     G = SHAPES[shape]()
-    H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G)
+    H = native(G)
     expected = _outcome(func, G, k)
     assert _outcome(func, G, k, core_number=nx.core_number(G), backend="graphblas") == expected
     assert _outcome(func, H, k, core_number=nx.core_number(H)) == expected

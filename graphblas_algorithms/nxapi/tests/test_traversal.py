@@ -8,8 +8,7 @@ import pytest
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms import _bfs
 from graphblas_algorithms.algorithms.traversal import breadth_first_search
-
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+from graphblas_algorithms.tests._graphs import native
 
 CALLS = {
     "bfs_edges": lambda G, **kw: list(nx.bfs_edges(G, "absent", **kw)),
@@ -288,7 +287,7 @@ def test_a_large_graph_is_walked_a_few_levels_at_a_time(monkeypatch, depth_limit
 @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
 def test_generic_bfs_edges(cls):
     G = nx.gnp_random_graph(30, 0.1, seed=1, directed=cls is nx.DiGraph)
-    H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G)
+    H = native(G)
     for depth_limit in [None, 0, 2]:
         edges = list(nx.generic_bfs_edges(H, 3, depth_limit=depth_limit))
         assert edges == list(nx.bfs_edges(H, 3, depth_limit=depth_limit))

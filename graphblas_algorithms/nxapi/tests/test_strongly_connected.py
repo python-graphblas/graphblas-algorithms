@@ -7,8 +7,6 @@ import pytest
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms import exceptions
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 
 def random_digraph(seed):
     """Self-loops, isolated nodes, edges both ways, and ids that do not follow the node order."""

@@ -5,7 +5,6 @@ import pytest
 
 import graphblas_algorithms as ga
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 SERVED = [
     "largest_first",
     "random_sequential",
