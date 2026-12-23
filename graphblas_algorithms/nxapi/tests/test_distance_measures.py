@@ -211,8 +211,7 @@ def test_fewer_nodes_are_walked_from_where_the_bounds_hold(name, monkeypatch):
         (path, {}, range(1, 20)),
         (path, {"usebounds": True}, range(1, 20)),
         (weighted(path, (3, 1)), {"weight": "cost"}, range(1, 20)),
-        # Float lengths, whose rounding the bounds do not allow for, and a directed graph.
-        (weighted(path, (0.5, 1.5)), {"weight": "cost"}, [200]),
+        (weighted(path, (0.5, 1.5)), {"weight": "cost"}, range(1, 20)),
         (nx.cycle_graph(200, create_using=nx.DiGraph), {}, [200]),
     ]:
         rows.clear()
