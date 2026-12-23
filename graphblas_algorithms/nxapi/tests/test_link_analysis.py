@@ -6,6 +6,7 @@ import networkx as nx
 import numpy as np
 import pytest
 
+import graphblas_algorithms as ga
 from graphblas_algorithms import DiGraph
 
 NX_HITS_TAKES_METHOD = "method" in inspect.signature(nx.hits).parameters
