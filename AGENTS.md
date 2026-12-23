@@ -132,7 +132,7 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   every set, label and matching to each of them, and finds those by the names of their parameters.
 - Name it after the answer, not after the algorithm's author. `seed` goes to
   `np.random.default_rng`. In a power iteration, `tol` bounds the change of a step as a share of
-  the sum of the values (`step_change` in `_helpers.py`), and `max_iter` the steps.
+  the sum of the values (`step_change` in `_iteration.py`), and `max_iter` the steps.
 - List it in its module's `__all__`. If NetworkX lacks it, test it in `algorithms/tests/` against the
   definition, written out in NumPy or Python, and add a row to the table in `docs/reference/index.md`.
 - `algorithms/tests/test_every_function.py` calls it by itself, with a Matrix, complex weights, and no

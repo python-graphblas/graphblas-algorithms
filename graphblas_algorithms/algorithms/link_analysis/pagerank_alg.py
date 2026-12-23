@@ -11,15 +11,8 @@ from graphblas.semiring import (
     plus_times,
 )
 
-from .._helpers import (
-    as_graph,
-    check_argument,
-    check_not_option,
-    check_real,
-    failure,
-    is_answer,
-    new_sparse,
-)
+from .._helpers import as_graph, check_argument, check_not_option, check_real, new_sparse
+from .._iteration import failure, is_answer
 
 __all__ = [
     "approximate_personalized_pagerank",

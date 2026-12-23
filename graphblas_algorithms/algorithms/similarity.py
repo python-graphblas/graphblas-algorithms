@@ -1,7 +1,8 @@
 from graphblas import Matrix, Vector, binary, monoid, select, unary
 from graphblas.semiring import plus_times
 
-from ._helpers import as_graph, check_real, failure, new_sparse
+from ._helpers import as_graph, check_real, new_sparse
+from ._iteration import failure
 
 __all__ = ["simrank_similarity"]
 
