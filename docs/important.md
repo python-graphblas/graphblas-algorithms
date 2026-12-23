@@ -100,3 +100,5 @@ graph ten times as large. Estimate them:
 
 The others are quick; [Performance](performance.md#what-a-call-costs) has times. But `ga.eigenvector_centrality` and
 `ga.hits` may find no answer where paths are long, as on a road map.
+
+Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)

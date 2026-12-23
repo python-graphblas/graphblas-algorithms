@@ -155,3 +155,4 @@ ten best.
 - [Similar nodes](reference/links.md#similar-nodes) has the other ways to compare.
 - [Bipartite graphs](reference/bipartite.md) has what else there is for a graph with two sides.
 - `G` works in NetworkX too: `nx.bipartite.density(G, nodes)`.
+- Another question? See [What do you want to know?](library.md#what-do-you-want-to-know)
