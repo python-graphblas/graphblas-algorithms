@@ -1164,9 +1164,11 @@ is a short tour, and <a href="../#next">the guides</a> show how to start.</p>
 <li>link prediction, assortativity, and products and unions of graphs.</li>
 </ul>
 <p><a href="../algorithms/">Algorithms</a> lists them all, with what each does not support.</p>
-<p><strong>Leave NetworkX out.</strong> Build a graph from arrays or columns, with names if you have them, and use it as you
-would use one of NetworkX's: <code>G.edges</code>, <code>G.degree</code>, <code>G["ann"]</code> and the like read it. Many functions of the
-library take a plain GraphBLAS <code>Matrix</code> as well, as a directed graph.</p>
+<p><strong>Leave <code>nx.Graph</code> out.</strong> NetworkX's <code>nx.from_pandas_edgelist</code>, <code>nx.from_scipy_sparse_array</code> and
+<code>nx.from_numpy_array</code> make our graph <a href="../networkx/#from-a-table">if you add <code>backend="graphblas"</code></a>. Or build one
+from arrays, with names if you have them. Use it as you would use one of NetworkX's: <code>G.edges</code>, <code>G.degree</code>,
+<code>G["ann"]</code> and the like read it. Many functions of the library take a plain GraphBLAS <code>Matrix</code> as well, as a
+directed graph.</p>
 <div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">([</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_nodemap</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">out_degree_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">))</span>
@@ -1285,6 +1287,14 @@ needs a <code>ga.DiGraph</code>:</p>
 <td><code>S</code> and <code>T</code></td>
 </tr>
 <tr>
+<td><code>nodelist=</code>, <code>is_weighted=</code> and <code>name=</code> in the functions that make a matrix, such as <code>ga.laplacian_matrix</code></td>
+<td><code>nodes=</code> and <code>weighted=</code>. <code>name=</code> is gone</td>
+</tr>
+<tr>
+<td><code>ga.bethe_hessian_matrix(G, r)</code>, <code>ga.google_matrix(G, alpha)</code></td>
+<td><code>r=</code> and <code>alpha=</code>, by name. The second argument is <code>nodes</code></td>
+</tr>
+<tr>
 <td>A list of Vectors in <code>ga.inter_community_edges</code> and <code>ga.intra_community_edges</code></td>
 <td>A Matrix with a row for each node and a column for each community</td>
 </tr>
@@ -1293,12 +1303,40 @@ needs a <code>ga.DiGraph</code>:</p>
 <td>Gone. To name a result, set its <code>name</code></td>
 </tr>
 <tr>
-<td><code>expand_output=</code> in <code>ga.all_pairs_shortest_path_length</code> and <code>ga.bellman_ford_path_lengths</code></td>
-<td>Gone</td>
+<td><code>ga.single_source_bellman_ford_path_length(G, a)</code></td>
+<td><code>ga.distance_from(G, [a])</code></td>
+</tr>
+<tr>
+<td><code>ga.single_source_shortest_path_length(G, a)</code></td>
+<td><code>ga.distance_from(G, [a], weighted=False)</code></td>
+</tr>
+<tr>
+<td><code>ga.single_target_shortest_path_length(G, a)</code></td>
+<td><code>ga.distance_to(G, [a], weighted=False)</code></td>
+</tr>
+<tr>
+<td><code>ga.bellman_ford_path_lengths(G)</code>, <code>ga.floyd_warshall(G, is_weighted=True)</code></td>
+<td><code>ga.shortest_path_lengths(G)</code></td>
+</tr>
+<tr>
+<td><code>ga.all_pairs_shortest_path_length(G)</code>, <code>ga.floyd_warshall(G)</code></td>
+<td><code>ga.shortest_path_lengths(G, weighted=False)</code></td>
+</tr>
+<tr>
+<td><code>expand_output=</code> in <code>ga.bellman_ford_path_lengths</code> and <code>ga.all_pairs_shortest_path_length</code></td>
+<td>Gone. Row <code>i</code> is for <code>nodes[i]</code></td>
+</tr>
+<tr>
+<td><code>ga.bellman_ford_path_length</code>, <code>ga.bellman_ford_path</code></td>
+<td><code>ga.shortest_path_length</code>, <code>ga.shortest_path</code>. No path raises <code>NoPath</code></td>
+</tr>
+<tr>
+<td><code>is_weighted=</code> in <code>ga.floyd_warshall_predecessor_and_distance</code></td>
+<td><code>weighted=</code>, which is <code>True</code> unless you say otherwise</td>
 </tr>
 <tr>
 <td><code>compute_predecessors=</code> and <code>permutation=</code> in <code>ga.floyd_warshall_predecessor_and_distance</code></td>
-<td>Gone. <code>ga.floyd_warshall</code> gives only the distances</td>
+<td>Gone. <code>ga.shortest_path_lengths</code> gives only the distances</td>
 </tr>
 <tr>
 <td><code>G.matrix_to_dicts</code>, <code>G.matrix_to_vectornodemap</code></td>
@@ -1312,17 +1350,19 @@ needs a <code>ga.DiGraph</code>:</p>
 </table>
 <p>These have the same name and do something else:</p>
 <ul>
-<li><code>ga.ancestors</code>, <code>ga.descendants</code> and <code>ga.node_connected_component</code> gave <code>True</code> for each node they found.
-  They now give the number of steps to it. That is 0 for the start, which <code>ga.node_connected_component</code>
-  includes, so as a mask use <code>v.S</code>, not <code>v.V</code>.</li>
 <li><code>ga.triangles</code>, <code>ga.single_triangle</code>, <code>ga.k_truss</code>, <code>ga.is_connected</code>, <code>ga.modularity_matrix</code>,
   <code>ga.bethe_hessian_matrix</code> and others that are about undirected graphs raise <code>TypeError</code> for a <code>DiGraph</code>. They
   gave a wrong answer, or a <code>KeyError</code>.</li>
+<li><code>ga.laplacian_matrix</code>, <code>ga.normalized_laplacian_matrix</code>, <code>ga.modularity_matrix</code>,
+  <code>ga.directed_modularity_matrix</code> and <code>ga.adjacency_matrix</code> use the weights of the graph. They counted edges
+  unless asked. For counts, give <code>weighted=False</code>.</li>
+<li><code>ga.single_square_clustering</code> takes the label of a node, as <code>ga.single_clustering</code> does. It took the number
+  of a row.</li>
 <li><code>ga.bfs_layers</code> gives lists of nodes, not Vectors.</li>
-<li><code>ga.bellman_ford_path</code> raises <code>NoPath</code> if there is no path. It gave an empty list.</li>
 <li><code>ga.pagerank</code>, <code>ga.hits</code>, <code>ga.eigenvector_centrality</code> and <code>ga.katz_centrality</code> take more steps on a large
   graph and are more accurate, because <code>tol</code> no longer grows with the number of nodes. They stop when a step
   changes the values by less than <code>tol</code> times their sum.</li>
+<li>Lengths of paths and Laplacian matrices are FP64 if the weights are FP32. They were FP32 too.</li>
 <li><code>ga.k_truss</code> keeps the weights of the graph. The values were numbers of triangles.</li>
 <li>A set of nodes given as a Vector of bools leaves out those that are <code>False</code>. They counted as in the set.</li>
 <li><code>G.matrix</code> holds the integer 1 for each edge if yours held bools. It was your own Matrix, so a change to that
@@ -1349,6 +1389,8 @@ needs a <code>ga.DiGraph</code>:</p>
 <li><strong>with self-loops:</strong> <code>degree_centrality</code>, <code>square_clustering</code>, <code>volume</code>, <code>conductance</code>,
   <code>normalized_cut_size</code>, <code>mixing_expansion</code>, <code>s_metric</code>, <code>bethe_hessian_matrix</code>, and <code>clustering</code> and
   <code>average_clustering</code> of a directed graph;</li>
+<li><strong>with a complemented mask:</strong> <code>generalized_degree</code> with a mask such as <code>~v.S</code>, which answered for the nodes
+  in <code>v</code>;</li>
 <li><strong>with nodes that no edge leads to:</strong> <code>katz_centrality</code> and <code>generalized_degree</code>, which left them out;</li>
 <li><strong>where there is no path between two nodes:</strong> <code>floyd_warshall</code>, which left the pair out;</li>
 <li><strong>on undirected graphs:</strong> <code>inter_community_edges</code> and <code>intra_community_edges</code>, which were twice too large, and

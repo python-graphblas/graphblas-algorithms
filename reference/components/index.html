@@ -2595,7 +2595,7 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/connected.py#L34">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.connected_components.html#networkx.algorithms.components.connected_components"><code>nx.connected_components</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/connected.py#L37">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.connected_components.html#networkx.algorithms.components.connected_components"><code>nx.connected_components</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2659,7 +2659,7 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/connected.py#L14">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_connected.html#networkx.algorithms.components.is_connected"><code>nx.is_connected</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/connected.py#L16">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.is_connected.html#networkx.algorithms.components.is_connected"><code>nx.is_connected</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2740,12 +2740,12 @@ component i to component j; the diagonal is empty, and the graph it describes ha
     <div class="doc doc-contents first">
 
         <p>The nodes of an undirected graph that can be reached from the node labeled <code>n</code>.</p>
-<p>An integer Vector with an entry for each, <code>n</code> included: the fewest edges on a path to it.</p>
+<p>The result is a set: a Vector with True at each of them, <code>n</code> included, and no entry elsewhere.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/connected.py#L25">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.node_connected_component.html#networkx.algorithms.components.node_connected_component"><code>nx.node_connected_component</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/connected.py#L27">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.node_connected_component.html#networkx.algorithms.components.node_connected_component"><code>nx.node_connected_component</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2789,7 +2789,7 @@ component i to component j; the diagonal is empty, and the graph it describes ha
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/connected.py#L40">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.number_connected_components.html#networkx.algorithms.components.number_connected_components"><code>nx.number_connected_components</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/components/connected.py#L43">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.components.number_connected_components.html#networkx.algorithms.components.number_connected_components"><code>nx.number_connected_components</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3284,13 +3284,13 @@ end it crosses them from, and there by the other end.</p>
     <div class="doc doc-contents first">
 
         <p>The nodes from which the node labeled <code>source</code> can be reached, itself left out.</p>
-<p>An integer Vector with an entry for each of them: the fewest edges on a path from it. The graph
-may have cycles.</p>
+<p>The result is a set: a Vector with True at each of them, and no entry elsewhere. The graph may
+have cycles. <code>distance_to</code> says how far away they are.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L33">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.ancestors.html#networkx.algorithms.dag.ancestors"><code>nx.ancestors</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L30">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.ancestors.html#networkx.algorithms.dag.ancestors"><code>nx.ancestors</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3312,7 +3312,7 @@ may have cycles.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L150">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.dag_longest_path.html#networkx.algorithms.dag.dag_longest_path"><code>nx.dag_longest_path</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L151">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.dag_longest_path.html#networkx.algorithms.dag.dag_longest_path"><code>nx.dag_longest_path</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3335,7 +3335,7 @@ graph has a cycle.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L138">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L139">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3352,8 +3352,8 @@ graph has a cycle.</p>
     <div class="doc doc-contents first">
 
         <p>The nodes that can be reached from the node labeled <code>source</code>, itself left out.</p>
-<p>An integer Vector with an entry for each of them: the fewest edges on a path to it. The graph
-may have cycles.</p>
+<p>The result is a set: a Vector with True at each of them, and no entry elsewhere. The graph may
+have cycles. <code>distance_from</code> says how far away they are.</p>
 
 
     </div>
@@ -3379,7 +3379,7 @@ may have cycles.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L133">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L134">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3396,11 +3396,13 @@ may have cycles.</p>
     <div class="doc doc-contents first">
 
         <p>Whether no number above 1 divides the length of every cycle of a strongly connected graph.</p>
+<p>Raises PointlessConcept if there are no nodes, and GraphBlasAlgorithmException if the graph is
+not strongly connected.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L173">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.is_aperiodic.html#networkx.algorithms.dag.is_aperiodic"><code>nx.is_aperiodic</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L174">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.is_aperiodic.html#networkx.algorithms.dag.is_aperiodic"><code>nx.is_aperiodic</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3423,7 +3425,7 @@ is a topological sort. A node on a cycle, or after one, has no entry.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L124">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.topological_generations.html#networkx.algorithms.dag.topological_generations"><code>nx.topological_generations</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/dag.py#L125">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.dag.topological_generations.html#networkx.algorithms.dag.topological_generations"><code>nx.topological_generations</code></a></p>
 <h2 id="transitive-closure-and-reduction">Transitive closure and reduction<a class="headerlink" href="#transitive-closure-and-reduction" title="Permanent link">&para;</a></h2>
 
 

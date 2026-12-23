@@ -1247,8 +1247,8 @@
 
 
 <h1 id="graph-matrices">Graph matrices<a class="headerlink" href="#graph-matrices" title="Permanent link">&para;</a></h1>
-<p>These return a GraphBLAS <code>Matrix</code>; the NetworkX functions of the same name return SciPy sparse
-arrays.</p>
+<p>The matrices are GraphBLAS ones, where the NetworkX functions of the same name return SciPy's or NumPy's. The
+spectra are NumPy arrays. All use the weights of the graph, if it has any, unless you say <code>weighted=False</code>.</p>
 
 
 <div class="doc doc-object doc-function">
@@ -1259,21 +1259,75 @@ arrays.</p>
 
 
 <a href="#graphblas_algorithms.linalg.graphmatrix.adjacency_matrix" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">adjacency_matrix</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodelist</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'adjacency_matrix'</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">adjacency_matrix</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>The matrix with 1 in row <code>i</code> and column <code>j</code> for each edge from node <code>i</code> to node <code>j</code>.</p>
-<p>With <code>is_weighted</code> it holds the edges' weights instead. Either way a missing entry means no
-edge, and the values have the weights' type unless <code>dtype</code> is given. It is an error if an
-integer <code>dtype</code> cannot hold one. <code>nodelist</code>, a list of labels, says which nodes to take and in
-what order; by default it is all, in row order.</p>
+        <p>The matrix with the weight of the edge from node <code>i</code> to node <code>j</code> in row <code>i</code> and column <code>j</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code>(<span title="graphblas_algorithms.classes.Graph">Graph</span>, <span title="graphblas_algorithms.classes.DiGraph">DiGraph</span> or Matrix)</code>)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>nodes</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#list">list</a></code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The labels of the nodes to take, in the order of the rows. Edges to other nodes are left
+out. By default it is all nodes, in row order.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Whether to hold the weights, or 1 for every edge. A graph without weights has only 1.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>dtype</code></b>
+              (<code>optional</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>The type of the values. By default it is that of the weights, or INT64 without weights. An
+integer type cuts off fractions, and raises OverflowError for a weight out of its range. A
+real type raises TypeError for complex weights.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code>Matrix</code>
+          –
+          <div class="doc-md-description">
+            <p>A missing entry means that there is no edge.</p>
+          </div>
+        </li>
+    </ul>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/graphmatrix.py#L8">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.graphmatrix.adjacency_matrix.html#networkx.linalg.graphmatrix.adjacency_matrix"><code>nx.adjacency_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/graphmatrix.py#L9">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.graphmatrix.adjacency_matrix.html#networkx.linalg.graphmatrix.adjacency_matrix"><code>nx.adjacency_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1284,7 +1338,7 @@ what order; by default it is all, in row order.</p>
 
 
 <a href="#graphblas_algorithms.linalg.spectrum.adjacency_spectrum" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">adjacency_spectrum</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">adjacency_spectrum</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -1296,7 +1350,7 @@ thousand nodes at most.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L19">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.adjacency_spectrum.html#networkx.linalg.spectrum.adjacency_spectrum"><code>nx.adjacency_spectrum</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L18">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.adjacency_spectrum.html#networkx.linalg.spectrum.adjacency_spectrum"><code>nx.adjacency_spectrum</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1307,23 +1361,23 @@ thousand nodes at most.</p>
 
 
 <a href="#graphblas_algorithms.linalg.bethehessianmatrix.bethe_hessian_matrix" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">bethe_hessian_matrix</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">nodelist</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'bethe_hessian_matrix'</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">bethe_hessian_matrix</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>The matrix <code>(r**2 - 1) * I - r * A + D</code>, of use in finding communities.</p>
 <p>The number of its negative eigenvalues estimates how many communities an undirected graph has.
-<code>A</code> holds the weights and the diagonal matrix <code>D</code> their sum for each node. The result is a float
-Matrix in which a missing entry is 0. <code>nodelist</code> is as for <code>laplacian_matrix</code>.</p>
+<code>A</code> is the <code>adjacency_matrix</code> for the same arguments, and the diagonal matrix <code>D</code> holds the sum
+of each of its rows. The result is a float Matrix in which a missing entry is 0.</p>
 <p>By default <code>r</code> is the sum of the squared degrees over the sum of the degrees, less 1. It is of
-the whole graph, whatever <code>nodelist</code> is, and counts edges, not weights. Without edges it raises
-ZeroDivisionError.</p>
+the whole graph, whatever <code>nodes</code> is, and counts edges, not weights. Without edges it has no
+value, and EmptyGraphError is raised.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/bethehessianmatrix.py#L9">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.bethehessianmatrix.bethe_hessian_matrix.html#networkx.linalg.bethehessianmatrix.bethe_hessian_matrix"><code>nx.bethe_hessian_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/bethehessianmatrix.py#L11">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.bethehessianmatrix.bethe_hessian_matrix.html#networkx.linalg.bethehessianmatrix.bethe_hessian_matrix"><code>nx.bethe_hessian_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1334,7 +1388,7 @@ ZeroDivisionError.</p>
 
 
 <a href="#graphblas_algorithms.linalg.spectrum.bethe_hessian_spectrum" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">bethe_hessian_spectrum</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">bethe_hessian_spectrum</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -1345,7 +1399,7 @@ ZeroDivisionError.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L59">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.bethe_hessian_spectrum.html#networkx.linalg.spectrum.bethe_hessian_spectrum"><code>nx.bethe_hessian_spectrum</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L57">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.bethe_hessian_spectrum.html#networkx.linalg.spectrum.bethe_hessian_spectrum"><code>nx.bethe_hessian_spectrum</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1356,22 +1410,23 @@ ZeroDivisionError.</p>
 
 
 <a href="#graphblas_algorithms.linalg.modularitymatrix.directed_modularity_matrix" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">directed_modularity_matrix</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodelist</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'directed_modularity_matrix'</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">directed_modularity_matrix</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>How many more edges go from each node to each other than their degrees make likely.</p>
-<p>Entry <code>[i, j]</code> is <code>A[i, j] - k_out[i] * k_in[j] / k_out.sum()</code>, where <code>k_out</code> holds the sum of
-each row of <code>A</code> and <code>k_in</code> of each column: a node's degrees, or with <code>is_weighted</code> its sums of
-weights. The result is a float Matrix with an entry wherever <code>i</code> has outgoing edges and <code>j</code>
-incoming ones; a missing entry is 0. All are NaN if <code>k_out</code> adds up to 0. <code>nodelist</code> is as for
-<code>laplacian_matrix</code>.</p>
+<p>Entry <code>[i, j]</code> is <code>A[i, j] - k_out[i] * k_in[j] / k_out.sum()</code>, where <code>A</code> is the
+<code>adjacency_matrix</code> for the same arguments, <code>k_out</code> holds the sum of each row and <code>k_in</code> of each
+column: a node's sums of weights, or its degrees if not <code>weighted</code>.</p>
+<p>The result is a float Matrix with an entry wherever <code>i</code> has outgoing edges and <code>j</code> incoming
+ones, and a missing entry is 0. Without edges, or if <code>k_out</code> adds up to 0, it is as for
+<code>modularity_matrix</code>.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/modularitymatrix.py#L35">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.modularitymatrix.directed_modularity_matrix.html#networkx.linalg.modularitymatrix.directed_modularity_matrix"><code>nx.directed_modularity_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/modularitymatrix.py#L42">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.modularitymatrix.directed_modularity_matrix.html#networkx.linalg.modularitymatrix.directed_modularity_matrix"><code>nx.directed_modularity_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1382,21 +1437,20 @@ incoming ones; a missing entry is 0. All are NaN if <code>k_out</code> adds up t
 
 
 <a href="#graphblas_algorithms.linalg.laplacianmatrix.laplacian_matrix" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">laplacian_matrix</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodelist</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'laplacian_matrix'</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">laplacian_matrix</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>The matrix <code>D - A</code>, where the diagonal matrix <code>D</code> holds the sum of each row of <code>A</code>.</p>
-<p><code>A</code> is the <code>adjacency_matrix</code>, so the sums are degrees (out-degrees if directed), or sums of
-weights with <code>is_weighted</code>. A missing entry is 0. The type is that of the weights, or INT64 if
-they are integers. <code>nodelist</code>, a list of labels, says which nodes to take and in what order;
-edges to other nodes then do not count.</p>
+<p><code>A</code> is the <code>adjacency_matrix</code> for the same arguments, so the sums are of weights, or out-degrees
+if not <code>weighted</code>, and edges to nodes that are not among <code>nodes</code> do not count. A missing entry
+is 0. The type is INT64 if the weights are integers, and otherwise FP64, or FC64 if complex.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/laplacianmatrix.py#L32">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.laplacian_matrix.html#networkx.linalg.laplacianmatrix.laplacian_matrix"><code>nx.laplacian_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/laplacianmatrix.py#L27">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.laplacian_matrix.html#networkx.linalg.laplacianmatrix.laplacian_matrix"><code>nx.laplacian_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1407,7 +1461,7 @@ edges to other nodes then do not count.</p>
 
 
 <a href="#graphblas_algorithms.linalg.spectrum.laplacian_spectrum" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">laplacian_spectrum</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">laplacian_spectrum</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -1420,7 +1474,7 @@ directed graph these are not the eigenvalues of its Laplacian. The cost is that 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L28">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.laplacian_spectrum.html#networkx.linalg.spectrum.laplacian_spectrum"><code>nx.laplacian_spectrum</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L27">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.laplacian_spectrum.html#networkx.linalg.spectrum.laplacian_spectrum"><code>nx.laplacian_spectrum</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1431,21 +1485,23 @@ directed graph these are not the eigenvalues of its Laplacian. The cost is that 
 
 
 <a href="#graphblas_algorithms.linalg.modularitymatrix.modularity_matrix" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">modularity_matrix</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodelist</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'modularity_matrix'</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">modularity_matrix</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>How many more edges join each two nodes than their degrees make likely.</p>
-<p>Entry <code>[i, j]</code> is <code>A[i, j] - k[i] * k[j] / k.sum()</code>, where <code>k</code> holds the sum of each row of <code>A</code>:
-a node's degree, or with <code>is_weighted</code> its sum of weights. The graph is an undirected one. The
-result is a float Matrix with an entry for every two nodes that have edges, about <code>n**2</code> in all;
-a missing entry is 0. All are NaN if <code>k</code> adds up to 0. <code>nodelist</code> is as for <code>laplacian_matrix</code>.</p>
+<p>Entry <code>[i, j]</code> is <code>A[i, j] - k[i] * k[j] / k.sum()</code>, where <code>A</code> is the <code>adjacency_matrix</code> for the
+same arguments and <code>k</code> holds the sum of each of its rows: a node's sum of weights, or its degree
+if not <code>weighted</code>. The graph is an undirected one.</p>
+<p>The result is a float Matrix with an entry for every two nodes that have edges, about <code>n**2</code> in
+all, and a missing entry is 0. It is empty if there are no edges. If there are, but <code>k</code> adds up
+to 0, all is infinite or NaN.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/modularitymatrix.py#L22">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.modularitymatrix.modularity_matrix.html#networkx.linalg.modularitymatrix.modularity_matrix"><code>nx.modularity_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/modularitymatrix.py#L25">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.modularitymatrix.modularity_matrix.html#networkx.linalg.modularitymatrix.modularity_matrix"><code>nx.modularity_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1456,19 +1512,19 @@ a missing entry is 0. All are NaN if <code>k</code> adds up to 0. <code>nodelist
 
 
 <a href="#graphblas_algorithms.linalg.spectrum.modularity_spectrum" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">modularity_spectrum</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">modularity_spectrum</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>The eigenvalues of the modularity matrix, a NumPy array of complex numbers in no set order.</p>
 <p>A directed graph takes <code>directed_modularity_matrix</code>. SciPy raises ValueError where the matrix
-is NaN, which is where there are no edges. The cost is that of <code>adjacency_spectrum</code>.</p>
+is not finite. The cost is that of <code>adjacency_spectrum</code>.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L48">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.modularity_spectrum.html#networkx.linalg.spectrum.modularity_spectrum"><code>nx.modularity_spectrum</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L46">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.modularity_spectrum.html#networkx.linalg.spectrum.modularity_spectrum"><code>nx.modularity_spectrum</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1479,7 +1535,7 @@ is NaN, which is where there are no edges. The cost is that of <code>adjacency_s
 
 
 <a href="#graphblas_algorithms.linalg.laplacianmatrix.normalized_laplacian_matrix" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">normalized_laplacian_matrix</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodelist</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'normalized_laplacian_matrix'</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">normalized_laplacian_matrix</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -1491,7 +1547,7 @@ column of a node whose degree is 0 are empty. The arguments are those of <code>l
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/laplacianmatrix.py#L44">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.normalized_laplacian_matrix.html#networkx.linalg.laplacianmatrix.normalized_laplacian_matrix"><code>nx.normalized_laplacian_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/laplacianmatrix.py#L38">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.laplacianmatrix.normalized_laplacian_matrix.html#networkx.linalg.laplacianmatrix.normalized_laplacian_matrix"><code>nx.normalized_laplacian_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1502,7 +1558,7 @@ column of a node whose degree is 0 are empty. The arguments are those of <code>l
 
 
 <a href="#graphblas_algorithms.linalg.spectrum.normalized_laplacian_spectrum" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">normalized_laplacian_spectrum</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">is_weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span class="nf">normalized_laplacian_spectrum</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -1514,7 +1570,7 @@ column of a node whose degree is 0 are empty. The arguments are those of <code>l
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L38">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.normalized_laplacian_spectrum.html#networkx.linalg.spectrum.normalized_laplacian_spectrum"><code>nx.normalized_laplacian_spectrum</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L37">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.normalized_laplacian_spectrum.html#networkx.linalg.spectrum.normalized_laplacian_spectrum"><code>nx.normalized_laplacian_spectrum</code></a></p>
 
 
 

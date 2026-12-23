@@ -1164,7 +1164,8 @@ algorithm, and carry on with the GraphBLAS objects it returns.</p>
 </code></pre></div>
 <p><code>from_edges</code> also takes the columns of a pandas <code>DataFrame</code>:
 <code>ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])</code>. Its labels may be names, or ids that
-are not row numbers. If some nodes have no edge, list all of the nodes with <code>nodes=</code>.</p>
+are not row numbers. If some nodes have no edge, list all of the nodes with <code>nodes=</code>. If you know
+<code>nx.from_pandas_edgelist</code>, it can make <a href="../networkx/#from-a-table">the same graph</a>.</p>
 <h2 id="graphs">Graphs<a class="headerlink" href="#graphs" title="Permanent link">&para;</a></h2>
 <p><code>ga.DiGraph</code> is a directed graph and <code>ga.Graph</code> an undirected one. With <code>from_coo</code>, give each
 undirected edge once, in either direction. A third array gives the weights. If an edge appears more
@@ -1184,10 +1185,11 @@ than once with different weights, say what to do with them, such as <code>dup_op
 </code></pre></div>
 <p><code>ga.Graph(A)</code> refuses a matrix that is not symmetric. If yours lists each edge once,
 <code>ga.DiGraph(A).to_undirected()</code> makes an undirected graph of it.</p>
-<p>The values are the weights. Algorithms that are about weights use them, such as <code>ga.pagerank</code> and the
-Bellman-Ford functions. Others count edges unless you ask, with <code>weighted=True</code> or <code>is_weighted=True</code>:
-<code>ga.clustering(U, weighted=True)</code>. If your values mean something else, say <code>ga.DiGraph(A, weight=None)</code>:
-then each edge counts 1. A bool matrix only says which edges exist, so its graph has no weights either.</p>
+<p>The values are the weights. Algorithms that are about weights use them, such as <code>ga.pagerank</code>, the
+shortest paths and the matrices in <code>ga.linalg</code>. Others count edges unless you ask, with <code>weighted=True</code>
+or <code>is_weighted=True</code>: <code>ga.clustering(U, weighted=True)</code>. If your values mean something else, say
+<code>ga.DiGraph(A, weight=None)</code>: then each edge counts 1. A bool matrix only says which edges exist, so its
+graph has no weights either.</p>
 <p>The graph holds your matrix, not a copy, as <code>G.matrix</code>. Without weights it holds a matrix of ones
 instead. It also remembers what it learns about the matrix, such as degrees and triangular halves, so
 that the next algorithm need not find it again. If you change an entry of <code>G.matrix</code>, call
@@ -1200,7 +1202,7 @@ that the next algorithm need not find it again. If you change an entry of <code>
 the set.</p>
 <div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">triangles</span><span class="p">(</span><span class="n">U</span><span class="p">)</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
 <span class="go">{0: 1, 1: 1, 2: 1}</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">single_source_shortest_path_length</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">distance_from</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
 <span class="go">{0: 0, 1: 1, 2: 1}</span>
 </code></pre></div>
 <p>Node 3 is in no triangle, and cannot be reached from node 0. When you need a value for every node,
@@ -1277,7 +1279,7 @@ graph it came from.</p>
 <p><code>from_edges</code> makes a graph with names. With <code>from_coo</code> or a matrix, list them in node order as
 <code>id_to_key</code>. An argument such as a source node is then a name:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">id_to_key</span><span class="o">=</span><span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">])</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">lengths</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">single_source_shortest_path_length</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">lengths</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">distance_from</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">],</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">lengths</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
 <span class="go">{0: 0, 1: 1, 2: 1}</span>
 </code></pre></div>
@@ -1308,13 +1310,13 @@ Leave <code>triu</code> out if the result is not symmetric, or it drops entries 
 <code>b</code> in the row of <code>a</code>.
 To look up a few values, <code>N.matrix_to_nodenodemap(truss)["cat"]["dan"]</code> does. If the result has a row for
 each seed or source, as from <code>ga.personalized_pagerank</code>, row <code>i</code> is for <code>seeds[i]</code>.</p>
-<p>A shortest route comes back as names. It is the shortest by weight, or by the number of edges if the
-graph has no weights. There is no <code>ga.shortest_path</code> or <code>ga.dijkstra_path</code>; this one does for both:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">bellman_ford_path</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">)</span>
+<p>A shortest path comes back as names. It is the shortest by weight, or by the number of edges with
+<code>weighted=False</code>:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">)</span>
 <span class="go">['dan', 'cat', 'ann', 'bob']</span>
 </code></pre></div>
 <h2 id="only-in-the-library">Only in the library<a class="headerlink" href="#only-in-the-library" title="Permanent link">&para;</a></h2>
-<p>You cannot call these through NetworkX, which has no such function or one that works differently.</p>
+<p>NetworkX has no function like these, or one that takes or returns something else.</p>
 <table>
 <thead>
 <tr>
@@ -1362,6 +1364,10 @@ graph has no weights. There is no <code>ga.shortest_path</code> or <code>ga.dijk
 <tr>
 <td><a href="../reference/paths/#effective-resistance"><code>ga.effective_resistance</code></a></td>
 <td>How far apart two nodes are when every path between them counts</td>
+</tr>
+<tr>
+<td><a href="../reference/paths/#distance-measures"><code>ga.approximate_diameter</code></a></td>
+<td>A lower bound of the diameter, from two or four searches</td>
 </tr>
 <tr>
 <td><a href="../reference/structure/#contraction"><code>ga.contract</code></a></td>

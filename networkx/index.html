@@ -455,6 +455,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Without a NetworkX graph">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#from-a-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From a table
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#from-arrays" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From arrays
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#which-way-to-make-a-graph" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Which way to make a graph
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -462,6 +501,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         What you get back
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#drawing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Drawing
       </span>
     </span>
   </a>
@@ -1062,6 +1112,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Without a NetworkX graph">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#from-a-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From a table
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#from-arrays" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From arrays
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#which-way-to-make-a-graph" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Which way to make a graph
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1069,6 +1158,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         What you get back
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#drawing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Drawing
       </span>
     </span>
   </a>
@@ -1145,15 +1245,53 @@ and set it from outside:</p>
 <li>For a small graph, NetworkX is often faster. Time your own. A few functions that take less time than
   a conversion, such as <code>nx.degree_centrality</code>, always run in NetworkX for an <code>nx.Graph</code>, unless you
   say <code>backend="graphblas"</code>.</li>
-<li>The list covers functions that compute something <em>about</em> a graph. Functions that return a new
-  graph, such as <code>nx.complement</code>, have a list of their own,
-  <code>nx.config.backend_priority.generators</code>, because they give you a GraphBLAS graph in place of an
-  <code>nx.Graph</code>.</li>
+<li>The list covers functions that compute something <em>about</em> a graph. A function that returns a new
+  graph, such as <code>nx.complement</code>, still gives you an <code>nx.Graph</code>. For a GraphBLAS graph, add
+  <code>backend="graphblas"</code> to that call. Do not use the setting for all of them,
+  <code>nx.config.backend_priority.generators</code>: some of NetworkX's own functions make a graph and count on
+  an <code>nx.Graph</code>. <code>nx.windmill_graph</code> and <code>nx.approximation.max_clique</code> then raise an error.</li>
 </ul>
 <h2 id="without-a-networkx-graph">Without a NetworkX graph<a class="headerlink" href="#without-a-networkx-graph" title="Permanent link">&para;</a></h2>
-<p>If your edges are in arrays, a file or a sparse matrix, you can skip <code>nx.Graph</code>, which stores
-each edge in Python dictionaries. Build a GraphBLAS graph and pass it to the same functions.
+<p>If your edges are in a table, arrays, a file or a sparse matrix, you can skip <code>nx.Graph</code>, which stores
+each edge in Python dictionaries. Make a GraphBLAS graph and pass it to the same functions.
 NetworkX sees what it is and calls this backend; no <code>backend=</code>, no configuration, no conversion.</p>
+<h3 id="from-a-table">From a table<a class="headerlink" href="#from-a-table" title="Permanent link">&para;</a></h3>
+<p>NetworkX's functions that read a table or a matrix make a GraphBLAS graph if you add
+<code>backend="graphblas"</code>. Results go back into a table by name, each as a <code>Series</code>:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">trips</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="p">{</span>
+<span class="gp">... </span>        <span class="s2">"source"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">],</span>
+<span class="gp">... </span>        <span class="s2">"target"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">],</span>
+<span class="gp">... </span>        <span class="s2">"miles"</span><span class="p">:</span> <span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">9</span><span class="p">],</span>
+<span class="gp">... </span>    <span class="p">}</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">T</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">from_pandas_edgelist</span><span class="p">(</span><span class="n">trips</span><span class="p">,</span> <span class="n">edge_attr</span><span class="o">=</span><span class="s2">"miles"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"graphblas"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">miles</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">single_source_dijkstra_path_length</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="s2">"miles"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"miles"</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">miles</span><span class="p">),</span> <span class="s2">"triangles"</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">nx</span><span class="o">.</span><span class="n">triangles</span><span class="p">(</span><span class="n">T</span><span class="p">))})</span>
+<span class="go">     miles  triangles</span>
+<span class="go">ann      0          1</span>
+<span class="go">bob      5          1</span>
+<span class="go">cat      7          1</span>
+</code></pre></div>
+<p>The graph is the one NetworkX would make. The names are in the columns <code>source</code> and <code>target</code> unless you say
+which: <code>nx.from_pandas_edgelist(df, "from", "to")</code>. It is undirected unless you add <code>create_using=nx.DiGraph</code>,
+and if an edge is in the table twice, the last row counts. It can have one column of values, which must be
+numbers. Two things to look for in real data:</p>
+<ul>
+<li>A missing weight is NaN. Paths <a href="../differences/#nan-and-infinite-weights">avoid such an edge</a>, but
+  PageRank fails and sums are NaN. If pandas shows it as <code>&lt;NA&gt;</code> or <code>None</code>, it is an error that
+  <a href="#when-something-is-not-supported">names the row</a>, and so is a missing name. Drop those rows first,
+  <code>df.dropna(subset=["source", "target", "miles"])</code>, or fill them.</li>
+<li>A row with the same name twice is a self-loop, which some functions refuse, such as <code>nx.core_number</code>.
+  <code>T.without_self_loops()</code> is the graph without them.</li>
+</ul>
+<p>From a table of a million rows with names to a table of PageRank and triangles took 0.7 seconds this way, and
+more than 7 with an <code>nx.Graph</code> in between.</p>
+<p><code>nx.from_scipy_sparse_array</code>, <code>nx.from_numpy_array</code> and <code>nx.bipartite.from_biadjacency_matrix</code> can do this
+too. They return a graph, so <code>nx.config.backend_priority = ["graphblas"]</code> does not cover them: each call
+needs its <code>backend="graphblas"</code>.</p>
+<h3 id="from-arrays">From arrays<a class="headerlink" href="#from-arrays" title="Permanent link">&para;</a></h3>
 <div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gb</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">source</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
@@ -1176,7 +1314,7 @@ with <code>ga.DiGraph(A, weight="miles")</code>; a function then uses them only 
 </code></pre></div>
 <p>You can also wrap an adjacency matrix: <code>ga.DiGraph(A)</code>, or <code>ga.Graph(A)</code> if <code>A</code> is symmetric. See
 <a href="../library/#graphs">Graphs</a>.</p>
-<p>Other ways to a graph:</p>
+<h3 id="which-way-to-make-a-graph">Which way to make a graph<a class="headerlink" href="#which-way-to-make-a-graph" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -1186,12 +1324,28 @@ with <code>ga.DiGraph(A, weight="miles")</code>; a function then uses them only 
 </thead>
 <tbody>
 <tr>
-<td>a pandas edge list</td>
-<td><code>ga.DiGraph.from_edges(df["source"], df["target"], df["weight"])</code></td>
+<td>a pandas table of edges</td>
+<td><code>nx.from_pandas_edgelist(df, backend="graphblas")</code>; for a directed graph, add <code>create_using=nx.DiGraph</code></td>
+</tr>
+<tr>
+<td>the same, with repeated edges to add up</td>
+<td><code>ga.DiGraph.from_edges(df["source"], df["target"], df["n"], dup_op=gb.binary.plus)</code></td>
+</tr>
+<tr>
+<td>the same, and nodes without edges</td>
+<td><code>ga.DiGraph.from_edges(df["source"], df["target"], nodes=names)</code></td>
+</tr>
+<tr>
+<td>names of nodes, without pandas or NetworkX</td>
+<td><code>ga.DiGraph.from_edges(source, target)</code></td>
+</tr>
+<tr>
+<td>nodes that are numbered from 0</td>
+<td><code>ga.DiGraph.from_coo(source, target)</code>, the fastest</td>
 </tr>
 <tr>
 <td>a SciPy sparse array</td>
-<td><code>ga.DiGraph(gb.io.from_scipy_sparse(S.tocsr()))</code></td>
+<td><code>nx.from_scipy_sparse_array(S, create_using=nx.DiGraph, backend="graphblas")</code></td>
 </tr>
 <tr>
 <td>a Matrix Market file</td>
@@ -1203,8 +1357,11 @@ with <code>ga.DiGraph(A, weight="miles")</code>; a function then uses them only 
 </tr>
 </tbody>
 </table>
-<p>Edges in a text file, or between names? See <a href="../library/#from-a-file-to-an-answer">From a file to an answer</a>.
-The graph made there works here too.</p>
+<p><code>from_networkx</code> keeps one edge attribute, the one you name, and no node attributes unless you add
+<code>node_attrs=True</code>. Functions that need more, such as flows with both a capacity and a cost, need the <code>nx.Graph</code>.</p>
+<p>All of them make the same kind of graph, for NetworkX's functions and the library's. <code>ga.Graph</code> and <code>ga.DiGraph</code>
+have the same methods, for undirected and directed graphs.</p>
+<p>Edges in a text file? See <a href="../library/#from-a-file-to-an-answer">From a file to an answer</a>.</p>
 <h2 id="what-you-get-back">What you get back<a class="headerlink" href="#what-you-get-back" title="Permanent link">&para;</a></h2>
 <p>A result with a value for each node is a mapping over a GraphBLAS vector. It prints, compares and
 iterates like the dictionary NetworkX returns. Ask for the vector, or for a real dictionary:</p>
@@ -1217,7 +1374,8 @@ iterates like the dictionary NetworkX returns. Ask for the vector, or for a real
 <span class="go">&lt;class 'dict'&gt;</span>
 </code></pre></div>
 <p>pandas takes the result as it is: <code>pd.Series(centrality)</code>, or <code>df["name"].map(centrality)</code> for a new
-column. <code>json.dumps</code> wants <code>dict(centrality)</code>.</p>
+column. For several results in one table, make each a <code>Series</code>: <code>pd.DataFrame({"degree": pd.Series(centrality)})</code>.
+<code>json.dumps</code> wants <code>dict(centrality)</code>.</p>
 <p>A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX graph:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">C</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">complement</span><span class="p">(</span><span class="n">U</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">C</span>
@@ -1227,10 +1385,19 @@ column. <code>json.dumps</code> wants <code>dict(centrality)</code>.</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">C</span><span class="p">[</span><span class="s2">"bob"</span><span class="p">])</span>
 <span class="go">['dan', 'eve']</span>
 </code></pre></div>
+<p>Where NetworkX returns a view, such as from <code>nx.induced_subgraph(C, nodes)</code> or <code>nx.to_undirected(C)</code>, you
+get a new graph.</p>
 <p>For pandas or SciPy, use <code>nx.to_pandas_edgelist(C)</code> or <code>nx.to_scipy_sparse_array(C)</code>, which make no
 <code>nx.Graph</code>.</p>
-<p>You cannot change its nodes or edges, and NetworkX's drawing functions leave out its edges. For those,
-<code>C.to_networkx()</code> gives you an <code>nx.Graph</code>. <code>nx.set_node_attributes(C, ...)</code> works.</p>
+<p>You cannot change its nodes or edges; <code>C.to_networkx()</code> gives you an <code>nx.Graph</code>, which you can.
+<code>nx.set_node_attributes(C, ...)</code> works.</p>
+<h2 id="drawing">Drawing<a class="headerlink" href="#drawing" title="Permanent link">&para;</a></h2>
+<p>Convert a GraphBLAS graph before you draw it: <code>nx.draw(C.to_networkx())</code>. For a part of a large one,
+use <code>C.subgraph(nodes).to_networkx()</code>.</p>
+<p>Do not give our graph to a layout. <code>nx.spring_layout</code>, which <code>nx.draw</code> and <code>nx.display</code> use, and the
+Kamada-Kawai, spectral and planar layouts take it for a list of nodes and <strong>place them as if there were no
+edges, without an error</strong>. The picture has every edge, but between nodes in the wrong places. If you have
+positions already, <code>nx.draw(C, pos)</code> is right.</p>
 <h2 id="when-something-is-not-supported">When something is not supported<a class="headerlink" href="#when-something-is-not-supported" title="Permanent link">&para;</a></h2>
 <p>What happens depends on how you asked.</p>
 <table>
@@ -1267,8 +1434,14 @@ than the call you made. If you want that anyway, say so for one call, or for all
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">is_planar</span><span class="p">(</span><span class="n">U</span><span class="p">)</span>
 <span class="go">True</span>
 </code></pre></div>
-<p>The error does not say why. NetworkX's log does, for a function that is supported but not for the
-arguments or the graph you gave it:</p>
+<p>NetworkX then gets what our graph holds, which is one value for each edge. <strong>A function that reads two edge
+attributes, or node data that you did not keep, can give a wrong answer without an error.</strong>
+<code>nx.min_cost_flow_cost</code> reads <code>weight</code> and <code>capacity</code>, and takes a missing capacity as infinite. Call such
+functions on your <code>nx.Graph</code>.</p>
+<p>NetworkX writes the last line of the error, without the reason. If that line says
+<code>'graphblas' backend raised NotImplementedError</code>, the reason is higher up, just above the last "The above
+exception was the direct cause". If it says <code>is not implemented by</code>, NetworkX's log has the reason, unless the
+function is not supported at all:</p>
 <div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 
 <span class="n">logging</span><span class="o">.</span><span class="n">basicConfig</span><span class="p">()</span>

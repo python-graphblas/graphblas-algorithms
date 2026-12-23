@@ -1197,6 +1197,10 @@ last bit. Compare them with a tolerance:</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">all</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">ours</span><span class="p">[</span><span class="n">node</span><span class="p">],</span> <span class="n">theirs</span><span class="p">[</span><span class="n">node</span><span class="p">])</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">G</span><span class="p">)</span>
 <span class="go">True</span>
 </code></pre></div>
+<p>If all the weights of a graph are <code>np.float32</code>, NetworkX adds them in 32 bits and we add them in 64. Two paths
+may tie in NetworkX and not here, and <code>nx.center</code> may give other nodes. A cutoff is compared in 64 bits too:
+<code>np.float32(0.3)</code> is a little more than 0.3, so <code>cutoff=0.3</code> leaves out an edge of that weight, and
+<code>cutoff=np.float32(0.3)</code> does not. Python's own floats are added in 64 bits in both.</p>
 <h2 id="the-order-of-results">The order of results<a class="headerlink" href="#the-order-of-results" title="Permanent link">&para;</a></h2>
 <p>Where NetworkX's order comes from the order you added the edges, ours comes from the order of the
 nodes. Dictionaries hold the same items in another order, and an algorithm that may choose between
@@ -1211,9 +1215,11 @@ equally good answers can choose another one:</p>
 </code></pre></div>
 <h2 id="the-type-of-a-result">The type of a result<a class="headerlink" href="#the-type-of-a-result" title="Permanent link">&para;</a></h2>
 <p>A value for each node comes back as a mapping, not a <code>dict</code>. It acts like a dictionary and compares
-equal to one with the same items, but some code insists on a real one, <code>json.dumps</code> for example. Give
-that <code>dict(result)</code>. Functions that return a graph give you a
-<code>ga.Graph</code> or <code>ga.DiGraph</code>; see <a href="../networkx/#what-you-get-back">What you get back</a>.</p>
+equal to one with the same items, but some code insists on a real one, such as <code>json.dumps(result)</code> and
+<code>pd.DataFrame({"triangles": result})</code>. Give that <code>dict(result)</code>. Functions that return a graph give you a
+<code>ga.Graph</code> or <code>ga.DiGraph</code>; see <a href="../networkx/#what-you-get-back">What you get back</a>. NetworkX's
+spring, Kamada-Kawai, spectral and planar layouts do not see the edges of one, so
+<a href="../networkx/#drawing">draw <code>G.to_networkx()</code></a>.</p>
 <div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">triangles</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">triangles</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"graphblas"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">triangles</span> <span class="o">==</span> <span class="n">nx</span><span class="o">.</span><span class="n">triangles</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
 <span class="go">True</span>
@@ -1256,6 +1262,8 @@ is the only way between two parts, then to them the parts are not connected. Net
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">dijkstra_path_length</span><span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"graphblas"</span><span class="p">)</span>
 <span class="go">2.0</span>
 </code></pre></div>
+<p>That is also the answer of a plain call if <code>backend_priority</code> chooses this backend. A NaN does not send the call
+back to NetworkX.</p>
 <p>An edge of infinite weight makes every path through it infinitely long, as in NetworkX. Betweenness
 centrality does not count such paths, and NetworkX does.</p>
 <p>PageRank, HITS, and eigenvector and Katz centrality do not converge if a weight is NaN or infinite, and

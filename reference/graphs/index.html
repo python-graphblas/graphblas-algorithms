@@ -1180,8 +1180,9 @@ for <code>ga.DiGraph</code>, where <code>source</code> and <code>target</code> a
 <p>If <code>A</code> holds weights, the graph holds <code>A</code> itself, not a copy. An unweighted graph holds the integer 1 for
 each edge, usually in a matrix of its own, so do not count on a later change to <code>A</code> reaching it.</p>
 <h2 id="from-networkx">From NetworkX<a class="headerlink" href="#from-networkx" title="Permanent link">&para;</a></h2>
-<p><code>ga.Graph.from_networkx(G, weight=None, dtype=None)</code> converts a NetworkX graph,
-reading its edge values from the attribute <code>weight</code>, or none.</p>
+<p><code>ga.Graph.from_networkx(G, weight=None, dtype=None, node_attrs=())</code> converts a NetworkX graph,
+reading its edge values from the attribute <code>weight</code>, or none. It leaves out all other edge attributes. Of the
+node attributes it keeps those that <code>node_attrs</code> names, or all with <code>node_attrs=True</code>.</p>
 <h2 id="using-one">Using one<a class="headerlink" href="#using-one" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1222,6 +1223,8 @@ reading its edge values from the attribute <code>weight</code>, or none.</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">to_networkx</span><span class="p">()</span><span class="o">.</span><span class="n">edges</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="go">OutEdgeDataView([('a', 'b', {'weight': 0.5}), ('b', 'c', {'weight': 2.0})])</span>
 </code></pre></div>
+<p><code>G.nodes</code>, <code>G.edges</code>, <code>G.degree</code>, <code>G.neighbors(u)</code> and others like them need NetworkX installed.
+<code>list(G)</code>, <code>list(G[u])</code>, <code>G.has_edge(u, v)</code> and <code>G.matrix</code> do not.</p>
 <p>A graph keeps what algorithms compute from its matrix, such as the degrees. If you change an entry of
 the matrix, call <code>G.clear_cache()</code>, or you get answers about the old one. Do not change its size.</p>
 <p>You cannot add or remove nodes and edges, but you can make a new graph. <code>G.without_self_loops()</code> makes

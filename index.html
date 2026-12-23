@@ -305,6 +305,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#from-a-table-to-a-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From a table to a table
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#from-networkx" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -316,10 +327,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#from-arrays-of-edges" class="md-nav__link">
+  <a href="#from-arrays" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        From arrays of edges
+        From arrays
       </span>
     </span>
   </a>
@@ -1010,6 +1021,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#from-a-table-to-a-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From a table to a table
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#from-networkx" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1021,10 +1043,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#from-arrays-of-edges" class="md-nav__link">
+  <a href="#from-arrays" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        From arrays of edges
+        From arrays
       </span>
     </span>
   </a>
@@ -1072,23 +1094,43 @@
 
 <h1 id="graphblas-algorithms">graphblas-algorithms<a class="headerlink" href="#graphblas-algorithms" title="Permanent link">&para;</a></h1>
 <p>Graph algorithms for Python, for graphs with millions of edges: PageRank, connected components,
-shortest paths, clustering and many more. Bring your edges as arrays, or keep your NetworkX code and
-let this package run it.</p>
+shortest paths, clustering and many more. Bring your edges as a table or as arrays, or keep your NetworkX
+code and let this package run it.</p>
 <div class="grid">
+<div>
+<h2 id="from-a-table-to-a-table">From a table to a table<a class="headerlink" href="#from-a-table-to-a-table" title="Permanent link">&para;</a></h2>
+<p>NetworkX reads the table, and <code>backend="graphblas"</code> makes our graph of it. No <code>nx.Graph</code> is made, and the
+calls that follow need no argument.</p>
+<div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">networkx</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nx</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="p">{</span>
+<span class="gp">... </span>        <span class="s2">"source"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">],</span>
+<span class="gp">... </span>        <span class="s2">"target"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">],</span>
+<span class="gp">... </span>    <span class="p">}</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">from_pandas_edgelist</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"graphblas"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ranks</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">nx</span><span class="o">.</span><span class="n">pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">triangles</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">nx</span><span class="o">.</span><span class="n">triangles</span><span class="p">(</span><span class="n">G</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"rank"</span><span class="p">:</span> <span class="n">ranks</span><span class="p">,</span> <span class="s2">"triangles"</span><span class="p">:</span> <span class="n">triangles</span><span class="p">})</span>
+<span class="go">         rank  triangles</span>
+<span class="go">ann  0.245...          1</span>
+<span class="go">bob  0.245...          1</span>
+<span class="go">cat  0.366...          1</span>
+<span class="go">dan  0.141...          0</span>
+</code></pre></div>
+<p><a class="md-button" href="networkx/#which-way-to-make-a-graph">Which way to make a graph</a></p>
+</div>
 <div>
 <h2 id="from-networkx">From NetworkX<a class="headerlink" href="#from-networkx" title="Permanent link">&para;</a></h2>
 <p>Add an argument to a call you already make.</p>
 <div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">networkx</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nx</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">karate_club_graph</span><span class="p">()</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">ranks</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"graphblas"</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="nb">max</span><span class="p">(</span><span class="n">ranks</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">ranks</span><span class="o">.</span><span class="n">get</span><span class="p">)</span>
-<span class="go">33</span>
 </code></pre></div>
 <p><a class="md-button" href="networkx/">Use it with NetworkX</a></p>
-</div>
-<div>
-<h2 id="from-arrays-of-edges">From arrays of edges<a class="headerlink" href="#from-arrays-of-edges" title="Permanent link">&para;</a></h2>
-<p>Give the two ends of each edge, and get a value for each node.</p>
+<h2 id="from-arrays">From arrays<a class="headerlink" href="#from-arrays" title="Permanent link">&para;</a></h2>
+<p>Without NetworkX: give the two ends of each edge.</p>
 <div class="language-pycon highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">)</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
@@ -1097,8 +1139,8 @@ let this package run it.</p>
 <p><a class="md-button" href="library/">Use it as a library</a></p>
 </div>
 </div>
-<p>The two meet: this second <code>G</code> works in both, so <code>nx.pagerank(G)</code> is a NetworkX call that never builds
-a NetworkX graph.</p>
+<p>A graph made from a table or from arrays works with the library and with NetworkX: <code>ga.pagerank(G)</code> gives a
+vector, and <code>nx.pagerank(G)</code> is a NetworkX call that never builds a NetworkX graph.</p>
 <p>The algorithms are written as sparse linear algebra. They run on
 <a href="https://python-graphblas.readthedocs.io/">python-graphblas</a>, and through it on
 <a href="https://github.com/DrTimothyAldenDavis/GraphBLAS">SuiteSparse:GraphBLAS</a>, a multithreaded C
@@ -1108,7 +1150,7 @@ library. You do not need to know either to use them.</p>
 <li><a href="install/">Install</a> with conda or pip.</li>
 <li><a href="library/#from-a-file-to-an-answer">From a file to an answer</a>: PageRank on an edge list, start to
   finish.</li>
-<li><a href="algorithms/">Algorithms</a>: the NetworkX functions this package implements, more than 200 of them.</li>
+<li><a href="algorithms/">Algorithms</a>: the NetworkX functions this package implements, about 300 of them.</li>
 <li><a href="differences/">Differences from NetworkX</a>: worth reading before you rely on it.</li>
 <li><a href="contributing/">Contributing</a>: you do not need to know GraphBLAS to start.</li>
 <li>Missing an algorithm, or found a bug?
