@@ -11,10 +11,14 @@ from graphblas.semiring import (
     plus_times,
 )
 
-from ._helpers import as_graph, check_not_negative, new_sparse
+from ..classes import Graph
+from ._helpers import as_graph, as_undirected_graph, check_not_negative, new_sparse
+from ._spectral import in_parts, smallest, usable_weights
+from .components import is_connected
+from .exceptions import ConvergenceFailure
 from .link_analysis._push import nonzero_out_weight_sums
 
-__all__ = ["fast_random_projection"]
+__all__ = ["fast_random_projection", "spectral_embedding"]
 
 # A sum of 32-bit floats that is this much smaller than its terms is what rounding left of 0.
 _ROUNDING = 1e-5
@@ -141,3 +145,108 @@ def _lengths(X, least):
     """The length of each row of `X`, with no entry for a row that is not longer than `least`."""
     lengths = unary.sqrt(binary.times(X & X).new().reduce_rowwise(monoid.plus).new()).new()
     return lengths.dup(mask=binary.gt(lengths & least).new().V)
+
+
+def spectral_embedding(G, k, *, weighted=True, tol=1e-4, max_iter=10_000, seed=None):
+    """The `k` ways to give each node a number that change least along the edges.
+
+    With two of them as coordinates, a drawing of the graph has short edges. Where the first is
+    below 0 and where it is above are two parts of the graph with few edges between them. To find
+    `g` groups, give `g - 1` of them to a method such as k-means. If you do not know `g`, take more
+    and look at `values`: after the first `g - 1` they jump.
+
+    Parameters
+    ----------
+    G : Graph
+        It must be connected.
+    k : int
+        At least 1, and less than the number of nodes. If it is more than a third of that number,
+        all are computed from a dense matrix, which is for small graphs only.
+    weighted : bool
+        `weighted=False` leaves out the weights, so each edge counts as 1. A weight is a strength
+        here, not a length: larger for a stronger connection. The weights must be finite and not
+        negative. An edge of weight 0 counts as none. A self-loop counts in the degree of its node.
+    tol : float
+        How exact a vector must be: the error in its equation (see Notes), relative to its value.
+        What rounding leaves is allowed: 1e-14, and more if a node has thousands of edges.
+    max_iter : int
+        The most products with the graph's matrix to take. It does not bound the time: one product
+        may be by 128 vectors at once, and to solve equations instead takes up to 10,000 steps of
+        its own. So a large and hard graph can take minutes before this raises. A larger `tol`
+        often answers sooner.
+    seed : int, numpy.random.Generator or None
+
+    Returns
+    -------
+    values : Vector
+        How much each vector changes along the edges, the least first. It is above 0, which would be
+        not at all, and at most 2. If it is near 0, few edges join two parts of the graph.
+    vectors : Matrix
+        A row for each node and a column for each vector, as floats. With each node counted as often
+        as its degree, the mean of a column is 0 and the mean of its squares is 1.
+
+    Raises
+    ------
+    NoPath
+        If the graph is not connected. Embed each part by itself.
+    ValueError
+        If the first value is below about 2e-13, of which rounding leaves less than three digits.
+        Then some edges are so weak beside the others that parts of the graph are all but separate.
+        With 30,000 edges at a node, the limit is about 1e-10.
+    ConvergenceFailure
+        If no answer is known to be right after `max_iter` products, or more would not help, and the
+        graph has more than 2,000 nodes. Up to there, a dense matrix does. Its `result` has the
+        values and the vectors so far, which can be far off, and its `hint` says what to do.
+
+    Notes
+    -----
+    A vector `y` solves `(D - A) @ y = value * D @ y`, where `D` has the degrees of the nodes on its
+    diagonal. In other words, it is an eigenvector of the normalized Laplacian, each entry divided
+    by the square root of the node's degree. The one with the value 0, which is the same number for
+    all nodes, is left out.
+
+    Solvers of such problems can miss a vector and not know it, above all one of two with the same
+    value, as a square grid has. So the answer is checked: except with a probability of about 1e-9,
+    there is no other vector whose value is below 0.9 times the last.
+
+    The sign of a vector is arbitrary. If several have the same value, any mix of them is as good,
+    and `seed` decides which are returned. If the values are only close, `tol` may leave some mix.
+
+    The number of products grows as one over the square root of the values. It is some hundreds for
+    most networks in which a few steps lead anywhere, 3,000 for a grid of 300 by 300 nodes and 9,000
+    for one of 1,000 by 1,000. Small graphs, and long and thin ones, take few: if it is less work,
+    equations are solved instead, with factors of the matrix.
+
+    Examples
+    --------
+    Two groups of three friends, with one friendship between them. The rows of `vectors` are in the
+    order of the nodes. Which side is below 0 is arbitrary, so compare with a node:
+
+    >>> import graphblas_algorithms as ga
+    >>> one = ["ann", "ann", "bob", "cat", "dan", "dan", "eve"]
+    >>> other = ["bob", "cat", "cat", "dan", "eve", "fay", "fay"]
+    >>> friends = ga.Graph.from_edges(one, other)
+    >>> values, vectors = ga.spectral_embedding(friends, 2)
+    >>> x, y = vectors.to_dense().T  # to draw the graph
+    >>> where = dict(zip(friends, x.tolist()))
+    >>> [name for name in friends if where[name] * where["ann"] > 0]
+    ['ann', 'bob', 'cat']
+    """
+    G = as_undirected_graph(G, weighted=weighted)
+    k = index(k)
+    n = len(G)
+    if not 1 <= k < n:
+        raise ValueError(f"k must be at least 1 and less than the number of nodes, {n}; got {k}")
+    check_not_negative(G)
+    A, _ = usable_weights(G._A)
+    if not is_connected(Graph(A)):
+        raise in_parts(G)
+    values, X, trouble = smallest(A, k, tol, max_iter, seed)
+    degrees = A.reduce_rowwise(monoid.plus).new().to_dense()
+    result = (
+        Vector.from_dense(values, name="values"),
+        Matrix.from_dense(X / np.sqrt(degrees / degrees.sum())[:, None], name="spectral_embedding"),
+    )
+    if trouble:
+        raise ConvergenceFailure(max_iter, result=result, hint=trouble)
+    return result

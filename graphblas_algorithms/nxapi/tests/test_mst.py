@@ -129,8 +129,8 @@ def test_forests_of_groups(seed):
     edges = node != parent
     group, source, target = group[edges], node[edges], parent[edges]
     for i in range(12):
-        S = G.subgraph(H.list_to_keys(np.flatnonzero(groups[i]).tolist()))
-        us, vs = (H.list_to_keys(x[group == i].tolist()) for x in (source, target))
+        S = G.subgraph(H.list_to_keys(np.flatnonzero(groups[i])))
+        us, vs = (H.list_to_keys(x[group == i]) for x in (source, target))
         T = S.edge_subgraph(list(zip(us, vs, strict=True)))
         assert T.size() == len(us)
         assert T.size() == 0 or nx.is_forest(T)

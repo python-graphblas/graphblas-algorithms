@@ -9,10 +9,8 @@ repo_url = "https://github.com/python-graphblas/graphblas-algorithms"
 repo_name = "python-graphblas/graphblas-algorithms"
 edit_uri = "edit/main/docs/"
 copyright = "Apache License 2.0"
-docs_dir = "docs"
-site_dir = "site"
 extra_css = ["_static/custom.css"]
-# The README's benchmark plots, from 2023.
+# Two plots that the page of release 2023.10.0 on PyPI loads from here.
 exclude_docs = "/_static/img/graphblas-vs-*.png"
 watch = ["_nx_graphblas", "scripts/docs_macros.py"]
 
@@ -58,7 +56,6 @@ nav = [
 ]
 
 [project.theme]
-language = "en"
 custom_dir = "overrides" # the line at the top of every page, until the release
 logo = "_static/img/python-graphblas-logo.svg"
 favicon = "_static/img/python-graphblas-logo.svg"
@@ -126,7 +123,6 @@ on_error_fail = true
 on_undefined = "strict"
 
 [project.plugins.mkdocstrings.handlers.python]
-paths = ["."]
 inventories = [
   "https://docs.python.org/3/objects.inv",
   "https://networkx.org/documentation/stable/objects.inv",
@@ -137,10 +133,8 @@ inventories = [
 docstring_style = "numpy"
 docstring_section_style = "list"
 heading_level = 3
-members_order = "__all__"
 show_root_heading = true
 show_root_full_path = false
 show_source = false              # each entry links to GitHub
 show_if_no_docstring = true
 separate_signature = true
-show_symbol_type_heading = false

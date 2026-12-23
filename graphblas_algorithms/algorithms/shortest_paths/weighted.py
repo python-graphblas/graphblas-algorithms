@@ -335,7 +335,7 @@ def lengths_and_paths(G, sources, *, weighted=True, cutoff=None):
     They are for each node that a path no longer than `cutoff` reaches, and for the sources.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     G = without_nan(G)
@@ -353,7 +353,7 @@ def all_pairs_lengths_and_paths(G, *, weighted=True, cutoff=None):
     This is for small graphs. For some nodes of a large one, call `lengths_and_paths` for each.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     G = without_nan(G)
@@ -430,7 +430,7 @@ def predecessor_and_length(G, source, *, weighted=True, cutoff=None):
     edges of weight 0 they can go round in a cycle. `cutoff` is the greatest length to give.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     G = without_nan(G)

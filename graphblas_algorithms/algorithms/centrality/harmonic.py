@@ -29,7 +29,7 @@ def harmonic_centrality(G, nodes=None, sources=None, *, weighted=True):
     `approximate_harmonic_centrality` scores every node of a large graph.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     n = len(G)
@@ -73,7 +73,7 @@ def approximate_harmonic_centrality(G, k=256, *, weighted=True, seed=None):
         of nodes the answer is exact.
     weighted : bool
         The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
-        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+        link, pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     seed : int or numpy.random.Generator, optional
         The same seed gives the same answer.
 

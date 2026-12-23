@@ -162,12 +162,12 @@ def k_truss(G, k):
     """The largest subgraph of an undirected graph with every edge in `k - 2` triangles or more.
 
     The triangles are those of the subgraph. It is a new Graph of the nodes that still have an edge,
-    with their labels and the weights of `G`, and without self-loops. A `k` below 3 asks for no
+    with their labels and the weights of `G`, and without self-loops. A `k` of 2 or less asks for no
     triangles. Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
     G = as_undirected_graph(G)
     A = S = offdiag_as_stored(G)
-    if k >= 3:  # NetworkX, too, takes a smaller k, which leaves every edge
+    if k > 2:  # NetworkX, too, takes a smaller k, which leaves every edge
         plus_pair = semiring.plus_pair["int32"]
         C = Matrix("int32", S.nrows, S.ncols)
         edges = None

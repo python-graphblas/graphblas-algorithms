@@ -1,4 +1,5 @@
 from heapq import heapify, heappop, heappush
+from operator import index
 
 import numpy as np
 from graphblas import binary, monoid, unary
@@ -31,6 +32,7 @@ def voterank(G, k=None):
     """
     G = as_graph(G)
     n = len(G)
+    k = n if k is None else index(min(k, n))
     A = unary.one[int](G._A).new()
     if not G.is_directed():
         A(binary.plus) << unary.one[int](G.get_property("diag").diag())  # a self-loop has two ends
@@ -49,7 +51,7 @@ def voterank(G, k=None):
     # Votes only fall, so the first of the heap has the most if its own have not since it went in
     heap = [(-count, i) for i, count in enumerate(votes.tolist()) if count]
     heapify(heap)
-    while heap and (k is None or len(chosen) < k):
+    while heap and len(chosen) < k:
         count, i = heappop(heap)
         if votes[i] != -count:
             if votes[i] > 0:
