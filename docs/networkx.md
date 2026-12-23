@@ -176,7 +176,7 @@ Edges in a text file? See [From a file to an answer](library.md#from-a-file-to-a
 
 ## What you get back
 
-A result with a value for each node is a plain `dict`, as in NetworkX. For a million nodes it takes up to half a
+A result with a value for each node is a plain `dict`, as in NetworkX. For a million nodes it takes about half a
 second to fill, often longer than the computation. If you don't need the dictionary, call the
 library's function instead, which gives a GraphBLAS vector:
 
@@ -198,7 +198,7 @@ Several of them make a table, with a row for each node:
 ```
 
 A result with a value for each pair of nodes, such as that of `nx.floyd_warshall`, is a dictionary of
-dictionaries. That takes about 60 bytes for each pair, or 6 GB for 10,000 nodes. `ga.distances(U)` gives a
+dictionaries. That takes about 70 bytes for each pair, or 7 GB for 10,000 nodes. `ga.distances(U)` gives a
 matrix.
 
 A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX graph:
