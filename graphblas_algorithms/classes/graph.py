@@ -62,11 +62,14 @@ def _way_in(cls, data):
     if package == "networkx":
         return f"use `ga.{cls.__name__}.from_networkx` for a NetworkX graph"
     if package == "pandas":
-        return f"use `ga.{cls.__name__}.from_edges` for the columns of a {kind.__name__}"
+        way = f"use `ga.{cls.__name__}.from_edges` for the columns of a {kind.__name__}"
+        if hasattr(data, "columns"):
+            way += ", or `from_dense` if it has a row and a column for each node"
+        return way
     if package == "scipy":
         return "use `graphblas.io.from_scipy_sparse` to make one of a SciPy array"
     if package == "numpy":
-        return "use `graphblas.Matrix.from_dense(a, missing_value=0)` to make one of an array"
+        return f"use `ga.{cls.__name__}.from_dense` for an array"
     return (
         f"got {kind.__name__}. Use `from_edges` for edges between labeled nodes, and `from_coo` "
         "for edges between row numbers"
@@ -198,6 +201,7 @@ class Graph:
     from_networkx = classmethod(_utils.from_networkx)
     from_coo = classmethod(_utils.from_coo)
     from_edges = classmethod(_utils.from_edges)
+    from_dense = classmethod(_utils.from_dense)
     id_to_key = property(_utils.id_to_key)
     get_property = _utils.get_property
     get_properties = _utils.get_properties
@@ -210,6 +214,7 @@ class Graph:
     matrix_to_nodenodemap = _utils.matrix_to_nodenodemap
     set_to_vector = _utils.set_to_vector
     to_networkx = _utils.to_networkx
+    to_edges = _utils.to_edges
     vector_to_dict = _utils.vector_to_dict
     vector_to_list = _utils.vector_to_list
     vector_to_nodemap = _utils.vector_to_nodemap

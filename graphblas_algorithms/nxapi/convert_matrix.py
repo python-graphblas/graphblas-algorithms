@@ -9,6 +9,7 @@ from .linalg import graphmatrix
 
 __all__ = [
     "from_numpy_array",
+    "from_pandas_adjacency",
     "from_pandas_edgelist",
     "from_scipy_sparse_array",
     "to_numpy_array",
@@ -78,6 +79,15 @@ def from_numpy_array(
     else:
         values = np.asarray(A[rows, cols]).ravel()  # of a matrix too, or of a masked array
     return make_graph(cls.from_coo, rows, cols, values, weight=edge_attr, n=n, id_to_key=nodelist)
+
+
+def from_pandas_adjacency(df, create_using=None, *, nonedge=0):
+    try:
+        df = df[df.index]
+    except Exception as err:
+        missing = list(set(df.index).difference(set(df.columns)))
+        raise NetworkXError("Columns must match Indices.", f"{missing} not in columns") from err
+    return from_numpy_array(df.values, False, create_using, nodelist=df.columns, nonedge=nonedge)
 
 
 def to_scipy_sparse_array(G, nodelist=None, dtype=None, weight="weight", format="csr"):

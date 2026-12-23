@@ -485,7 +485,7 @@ def test_what_is_no_matrix_gets_the_way_in_for_it(cls):
         (nx.path_graph(2), rf"use `ga.{cls.__name__}.from_networkx`"),
         (pd.DataFrame({"a": ["x"], "b": ["y"]}), r"use `ga.\w+.from_edges` for the columns"),
         (to_scipy_sparse(A), "use `graphblas.io.from_scipy_sparse`"),
-        (np.eye(2), r"use `graphblas.Matrix.from_dense\(a, missing_value=0\)`"),
+        (np.eye(2), r"use `ga.\w+.from_dense` for an array"),
         (A.T, r"use `.new\(\)` to make one of a TransposedMatrix"),
         (cls(A), "a graph already, whose Matrix is `G.matrix`"),
         ([(0, 1)], "got list. Use `from_edges` .* `from_coo`"),
