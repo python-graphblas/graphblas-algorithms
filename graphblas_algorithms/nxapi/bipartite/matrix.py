@@ -1,7 +1,7 @@
 import numpy as np
 from scipy.sparse import coo_array
 
-from graphblas_algorithms.classes._utils import check_fits
+from graphblas_algorithms.classes._values import check_fits
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import class_to_make, make_graph

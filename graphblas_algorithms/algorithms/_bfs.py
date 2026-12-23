@@ -5,7 +5,7 @@ from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring
 from graphblas.semiring import any_pair
 from scipy.sparse.csgraph import dijkstra
 
-from graphblas_algorithms.classes._utils import check_fits
+from graphblas_algorithms.classes._values import check_fits
 
 from ._helpers import scipy_graph
 

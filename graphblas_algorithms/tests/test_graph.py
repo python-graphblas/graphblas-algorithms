@@ -381,7 +381,7 @@ def test_graphs_made_of_a_symmetric_one_are_not_checked_again(monkeypatch):
     """Each check transposes the matrix, and some functions make many graphs."""
     G = nx.Graph([("a", "b"), ("b", "c"), ("c", "c")])
     H = Graph.from_networkx(G)
-    monkeypatch.setattr("graphblas_algorithms.classes._utils.check_symmetric", None)
+    monkeypatch.setattr("graphblas_algorithms.classes.graph.check_symmetric", None)
     assert Graph.from_coo([0, 1], [1, 2], [1.0, 2.0]).to_networkx().size() == 2
     assert nx.k_core(H.subgraph("ab"), 1).to_networkx().size() == 1
     assert nx.complement(H).to_networkx().size() == 1

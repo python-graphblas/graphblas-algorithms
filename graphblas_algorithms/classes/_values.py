@@ -1,0 +1,117 @@
+"""The values of a graph's matrix: which it may hold, and which a call sees."""
+
+import numpy as np
+from graphblas import Matrix, binary, dtypes, monoid, select, unary
+
+
+class _Sentinel:
+    """A value for an argument that names an edge attribute, where any object could be a name."""
+
+    def __init__(self, name):
+        self._name = name
+
+    def __repr__(self):
+        return self._name
+
+
+# In this package's calls: whatever values the graph holds
+PRESERVE = _Sentinel("PRESERVE")
+# The default of a public argument, whose docstring says what it stands for
+AUTO = _Sentinel("AUTO")
+
+
+def edge_values(A, weight):
+    """`A` and the name of the edge attribute its values are, for a graph made with `weight`.
+
+    A graph without a weight holds the integer 1 for every edge, so no algorithm can take other
+    values for weights.
+    """
+    if weight is AUTO:
+        weight = None if A.dtype == dtypes.BOOL else "weight"
+    if weight is None and not _holds_ones(A):
+        A = unary.one(A).new(dtypes.INT64)
+    elif A.dtype == dtypes.BOOL:
+        # NetworkX adds bools as 0 and 1; GraphBLAS has no sum of them.
+        A = A.dup(dtypes.INT64)
+    if A.nrows == 0:
+        # SuiteSparse 10.5 cannot add up the rows of some matrices that have none.
+        A = Matrix(A.dtype, 0, 0)
+    return A, weight
+
+
+def _holds_ones(A):
+    """Whether `A` has no entries, or SuiteSparse knows that all of them are the integer 1.
+
+    Not if it is BOOL, even without entries: GraphBLAS cannot add or multiply those.
+    """
+    if not A.nvals:
+        return A.dtype != dtypes.BOOL
+    return A.dtype == dtypes.INT64 and A.ss.is_iso and A.ss.iso_value == 1
+
+
+def check_fits(values, dtype):
+    """Raise as NumPy does for a list if the integer type `dtype` cannot hold a number in `values`.
+
+    `astype` and GraphBLAS would wrap it: 300 as a uint8 is 44.
+    """
+    dtype = np.dtype(dtype)
+    if dtype.kind in "iu" and values.size and not np.can_cast(values.dtype, dtype):
+        np.array([values.min().item(), values.max().item()], dtype)
+
+
+def check_symmetric(A, *, values):
+    """Raise ValueError unless `A` is symmetric; without `values`, only its structure must be."""
+    if values:
+        same = binary.eq(A & A.T).new()
+        if same.nvals == A.nvals and same.reduce_scalar(monoid.land).get(True):
+            return
+    elif binary.pair(A & A.T).new().nvals == A.nvals:
+        return
+    T = A.T.new()
+    lone = A.dup(mask=~T.S)
+    if lone.nvals:
+        rows, cols, _ = lone.to_coo(values=False)
+        i, j = rows[0], cols[0]
+        found = f"A[{i}, {j}] is an edge and A[{j}, {i}] is not"
+    else:
+        apart = select.valueeq(same, False).new()
+        rows, cols, ours = A.dup(mask=apart.S).to_coo(sort=True)
+        theirs = T.dup(mask=apart.S).to_coo(rows=False, columns=False, sort=True)[2]
+        k = 0
+        if ours.dtype.kind in "fc":
+            # The product of the same numbers in another order can differ in the last digits, and
+            # a NaN is not equal to itself.
+            rtol = 1e-5 if np.finfo(ours.dtype).eps > 1e-10 else 1e-12  # 32 or 64 bits
+            wrong = ~np.isclose(ours, theirs, rtol=rtol, atol=0, equal_nan=True)
+            if not wrong.any():
+                return
+            k = wrong.argmax()
+        i, j = rows[k], cols[k]
+        found = f"A[{i}, {j}] is {ours[k]} and A[{j}, {i}] is {theirs[k]}"
+    raise ValueError(
+        f"The matrix of an undirected graph must be symmetric, but {found}. Use `DiGraph(A)` for a "
+        "directed graph, or `DiGraph(A).to_undirected()` to drop the directions. If it has weights "
+        "for both, `to_undirected(dup_op=graphblas.binary.plus)` adds them."
+    )
+
+
+def drop_unrequested_values(G, weight):
+    """`G` as a call that asked for `weight` may see it: its values only if `weight` names them.
+
+    A graph holds one set of values and the name of their attribute, `G._weight`. A call for
+    another attribute, or for None, gets a weight of 1 on every edge, as NetworkX reads a missing
+    attribute. `PRESERVE` is for the wrappers that rebuild their input and so want whatever
+    values it holds.
+    """
+    if weight is PRESERVE or G._weight is None or G._weight == weight:
+        return G
+    if G._cacheit("holds_ones", lambda: _holds_ones(G._A)):
+        return G  # so that what it remembers serves every call
+    return G._cacheit("structure", lambda: _without_weight(G))
+
+
+def _without_weight(G):
+    rv = G._of(G._A, None, G._key_to_id)
+    rv.graph.update(G.graph)
+    rv._node_attrs = G._node_attrs  # not a copy: this graph is cached, and `G`'s may be set later
+    return rv
