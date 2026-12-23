@@ -9,19 +9,19 @@ A graph that you make here works with NetworkX's functions and with the library'
 `ga.DiGraph` directed, and both have the same methods. No `nx.Graph` is made on the way, which would keep each edge in
 Python dictionaries.
 
-| You have                                                     | Use                                                                                                            |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| a pandas table of edges                                      | `nx.from_pandas_edgelist(df, backend="graphblas")`; for a directed graph, add `create_using=nx.DiGraph`        |
-| the same, with repeated edges to add up                      | `ga.DiGraph.from_edges(df["source"], df["target"], df["n"], dup_op=gb.binary.plus)`                            |
-| the same, and nodes without edges                            | `ga.DiGraph.from_edges(df["source"], df["target"], nodes=names)`                                               |
-| names of nodes, without pandas or NetworkX                   | `ga.DiGraph.from_edges(source, target)`                                                                        |
-| nodes that are numbered from 0                               | `ga.DiGraph.from_coo(source, target)`, the fastest                                                             |
-| a table with a row and a column for each node                | `ga.DiGraph.from_dense(df)`, or `nx.from_pandas_adjacency(df, create_using=nx.DiGraph, backend="graphblas")`   |
-| a SciPy sparse array                                         | `nx.from_scipy_sparse_array(S, create_using=nx.DiGraph, backend="graphblas")`                                  |
-| the same, a row for each buyer and a column for each product | `nx.bipartite.from_biadjacency_matrix(S, backend="graphblas")`, which numbers the rows first, then the columns |
-| a Matrix Market file                                         | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                                                        |
-| a text file of edges                                         | [NumPy and `from_edges`](library.md#from-a-file-to-an-answer)                                                  |
-| an `nx.Graph`                                                | `ga.Graph.from_networkx(G)`, or `ga.DiGraph` for an `nx.DiGraph`                                               |
+| You have                                                     | Use                                                                                                                                                        |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a pandas table of edges                                      | `nx.from_pandas_edgelist(df, backend="graphblas")`; for a directed graph, add `create_using=nx.DiGraph`                                                    |
+| the same, with repeated edges to add up                      | `ga.DiGraph.from_edges(df["source"], df["target"], df["n"], dup_op=gb.binary.plus)`                                                                        |
+| the same, and nodes without edges                            | `ga.DiGraph.from_edges(df["source"], df["target"], nodes=names)`                                                                                           |
+| names of nodes, without pandas or NetworkX                   | `ga.DiGraph.from_edges(source, target)`                                                                                                                    |
+| nodes that are numbered from 0                               | `ga.DiGraph.from_coo(source, target)`, the fastest                                                                                                         |
+| a table with a row and a column for each node                | `ga.DiGraph.from_dense(df)`, or `nx.from_pandas_adjacency(df, create_using=nx.DiGraph, backend="graphblas")`; for an array, `nx.from_numpy_array` likewise |
+| a SciPy sparse array                                         | `nx.from_scipy_sparse_array(S, create_using=nx.DiGraph, backend="graphblas")`                                                                              |
+| the same, a row for each buyer and a column for each product | `nx.bipartite.from_biadjacency_matrix(S, backend="graphblas")`, which numbers the rows first, then the columns                                             |
+| a Matrix Market file                                         | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                                                                                                    |
+| a text file of edges                                         | [NumPy and `from_edges`](library.md#from-a-file-to-an-answer)                                                                                              |
+| an `nx.Graph`                                                | `ga.Graph.from_networkx(G)`, or `ga.DiGraph` for an `nx.DiGraph`                                                                                           |
 
 If your data has missing weights, repeated edges or ids of two kinds, see [What to look for](#what-to-look-for) first.
 [Graphs](reference/graphs.md) in the API reference has every argument.
@@ -71,7 +71,8 @@ dtype: int64
 
 ## From arrays of numbers
 
-If the nodes are numbered from 0, `from_coo` is the fastest way. The names, if there are any, go in `id_to_key`, in the
+If the nodes are numbered from 0, `from_coo` is the fastest way. If the edges have no weights, give none, and not an array
+of ones: GraphBLAS then stores one number for all of them. The names, if there are any, go in `id_to_key`, in the
 order of the numbers:
 
 ```pycon
