@@ -107,7 +107,7 @@ these look for the weakest place in the whole graph. `ga.minimum_edge_cut` and `
 
 ## Fractions
 
-A capacity must be an integer, or `np.inf` for no limit. For liters like 2.5, multiply all of them first, and
+A capacity must be a whole number, or `np.inf` for no limit. For liters like 2.5, multiply all of them first, and
 divide the answer by as much:
 
 ```pycon
