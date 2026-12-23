@@ -5,6 +5,17 @@ from inspect import isfunction
 
 from . import nxapi
 
+# NetworkX hands these every edge attribute, though they read one or none. Only the call says which,
+# so they get the NetworkX graph, and convert it with `nxapi._utils.convert_only`.
+_READ_LESS = {
+    "generic_weighted_projected_graph",
+    "is_weighted",
+    "maximum_flow",
+    "maximum_flow_value",
+    "minimum_cut",
+    "minimum_cut_value",
+}
+
 _Declared = namedtuple(
     "_Declared", ["signature", "attribute_parameters", "graph_lists", "takes_graph"]
 )
@@ -71,6 +82,11 @@ def _is_graph(obj):
     )
 
 
+def _conversions(graph):
+    """`{backend: {what was asked for: the conversion}}`, as NetworkX remembers them for `graph`."""
+    return (getattr(graph, "__networkx_cache__", None) or {}).get("backends", {})
+
+
 class Dispatcher:
     """What NetworkX loads as this backend: the hooks below, and every algorithm in `nxapi`."""
 
@@ -104,6 +120,13 @@ class Dispatcher:
                 "graphblas-algorithms does not support multigraphs: a GraphBLAS matrix "
                 "holds one value per node pair, so parallel edges would be combined"
             )
+        if preserve_edge_attrs and name in _READ_LESS:
+            # NetworkX is about to remember the result as a conversion that has every attribute, in
+            # a dict it already holds. The graph gets a copy of that, for calls to come.
+            conversions = _conversions(graph)
+            if "graphblas" in conversions:
+                conversions["graphblas"] = conversions["graphblas"].copy()
+            return graph
         if hasattr(graph, "_graph"):
             # A view. NetworkX does not empty its cache when the graph under it changes, so ask
             # it not to keep this conversion.
@@ -115,9 +138,8 @@ class Dispatcher:
                 f"{type(graph).__name__} overrides `adjacency`, so its edges may not be the ones "
                 "it stores"
             )
-        weight = None
-        # A filled-in 1 would read as the attribute of an edge that has none.
-        if preserve_edge_attrs or name == "get_edge_attributes":
+        weight, default = None, 1
+        if preserve_edge_attrs:
             weight = PRESERVE
         elif edge_attrs:
             if len(edge_attrs) > 1:
@@ -125,19 +147,16 @@ class Dispatcher:
                     "Multiple edge attributes is not implemented (bad value for edge_attrs)"
                 )
             [[weight, default]] = edge_attrs.items()
-            if default is not None and default != 1:
-                for u, v, value in graph.edges(data=weight):
-                    if value is None:
-                        raise NotImplementedError(
-                            f"The edge from {u!r} to {v!r} has no {weight!r}, which counts as "
-                            f"{default}. Only a default of 1 is implemented"
-                        )
 
         # Ask the graph, not its class: `PlanarEmbedding` subclasses `DiGraph` but is undirected.
         cls = DiGraph if graph.is_directed() else Graph
         try:
             return convert_networkx(
-                cls, graph, weight, node_attrs=bool(preserve_node_attrs) or node_attrs or ()
+                cls,
+                graph,
+                weight,
+                node_attrs=bool(preserve_node_attrs) or node_attrs or (),
+                default=default,
             )
         except (TypeError, ValueError) as exc:
             # The values have no GraphBLAS type: strings, None, dates, ints beyond 64 bits.
@@ -176,6 +195,14 @@ class Dispatcher:
         graphs = [arg for arg in values if _is_graph(arg)]
         if any(graph.is_multigraph() for graph in graphs):
             return "graphblas-algorithms does not support multigraphs"
+        if name in _READ_LESS:
+            # Another call may have failed to convert the graph with every attribute, or another one.
+            # NetworkX remembers that, as a string, and would not try again.
+            for graph in graphs:
+                conversions = _conversions(graph).get("graphblas", {})
+                for key, value in list(conversions.items()):
+                    if isinstance(value, str):
+                        conversions.pop(key, None)
         if not graphs:
             return True
 
