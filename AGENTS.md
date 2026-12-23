@@ -33,9 +33,9 @@ What goes wrong with them:
   it raises `NotImplementedError` if not.
 - `pre-commit run --all-files` skips files git does not track, so add new files first. Most hooks
   fix what they find and then report failure: run it again.
-- Several checkouts or git worktrees can share one install, of any of them. `PYTHONPATH=<checkout> python
-  script.py` uses that checkout. `python -c` and `python -m` use the one you are in, whatever `PYTHONPATH`
-  says. Print `graphblas_algorithms.__file__` to be sure.
+- Several checkouts or git worktrees can share one install, of any of them.
+  `PYTHONPATH=<checkout> python script.py` uses that checkout. `python -c` and `python -m` use the one you
+  are in, whatever `PYTHONPATH` says. Print `graphblas_algorithms.__file__` to be sure.
 
 ## Layout
 
