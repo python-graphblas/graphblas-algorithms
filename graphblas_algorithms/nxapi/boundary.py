@@ -20,7 +20,7 @@ def edge_boundary(G, nbunch1, nbunch2=None, data=False, keys=False, default=None
     has_values = attribute is not None and attribute == G._weight
     v1 = G.set_to_vector(nbunch1, ignore_extra=True)
     v2 = G.set_to_vector(nbunch2, ignore_extra=True)
-    result = algorithms.edge_boundary(G, v1, v2, is_weighted=has_values)
+    result = algorithms.edge_boundary(G, v1, v2, weighted=has_values)
     rows, cols, values = result.to_coo(values=has_values)
     # Python scalars: NetworkX rejects a numpy scalar in a result.
     id_to_key = G.id_to_key

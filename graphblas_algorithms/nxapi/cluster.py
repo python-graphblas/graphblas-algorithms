@@ -5,6 +5,7 @@ from graphblas import Vector, monoid
 from graphblas.semiring import plus_second
 
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.algorithms.cluster import square_clustering_of
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.classes.nodemap import NodeNodeMap
@@ -73,18 +74,18 @@ def average_clustering(G, nodes=None, weight=None, count_zeros=True):
     return algorithms.average_clustering(G, weighted=weighted, count_zeros=count_zeros, mask=mask)
 
 
-def _square_clustering_split(G, node_ids=None, *, chunksize):
+def _square_clustering_split(G, ids, *, chunksize):
     # Rows of `A @ A.T` differ widely in size, so a chunk takes as many as may hold what
     # `chunksize` dense rows do. A row has at most one entry per edge into each neighbor.
     A, degrees = G.get_properties("offdiag column_degrees-")
     row_sizes = np.minimum(plus_second(A @ degrees).new().to_dense(0), len(G))
-    ids = np.arange(len(G)) if node_ids is None else node_ids
-    chunk = np.cumsum(row_sizes[ids]) // (chunksize * len(G))
+    rows = np.arange(len(G)) if ids is None else ids
+    chunk = np.cumsum(row_sizes[rows]) // (chunksize * len(G))
     if not chunk.any():
-        return algorithms.square_clustering(G, node_ids)
+        return square_clustering_of(G, ids)
     result = Vector(float, len(G), name="square_clustering")
-    for chunk_ids in np.split(ids, np.flatnonzero(np.diff(chunk)) + 1):
-        result << monoid.any(result | algorithms.square_clustering(G, chunk_ids))
+    for chunk_ids in np.split(rows, np.flatnonzero(np.diff(chunk)) + 1):
+        result << monoid.any(result | square_clustering_of(G, chunk_ids))
     return result
 
 
@@ -103,7 +104,7 @@ def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
     chunksize = normalize_chunksize(chunksize, len(G) * 32, len(G))
     ids = G.list_to_ids(keys)
     if chunksize is None:
-        result = algorithms.square_clustering(G, ids)
+        result = square_clustering_of(G, ids)
     else:
         result = _square_clustering_split(G, ids, chunksize=chunksize)
     if keys is None:

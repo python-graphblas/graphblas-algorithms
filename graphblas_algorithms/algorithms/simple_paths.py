@@ -57,7 +57,7 @@ def all_simple_paths(G, source, targets, *, cutoff=None):
     G : Graph, DiGraph or Matrix
         Weights are not read.
     source : label
-    targets : list of labels
+    targets : list of labels or Vector
     cutoff : number, optional
         The most edges a path may have.
     """

@@ -1,6 +1,6 @@
 import sys
 from collections import defaultdict
-from collections.abc import ItemsView, Iterable, KeysView, Mapping, Set
+from collections.abc import ItemsView, Iterable, KeysView, Mapping, MutableSet, Set
 from contextlib import suppress
 from itertools import chain, count
 from numbers import Integral
@@ -15,10 +15,8 @@ from ._properties import ALIASES, compute_property
 class NodeKeyError(KeyError):
     """The KeyError of a node that a graph does not have, which is `args[0]`."""
 
-    hint = ""
-
     def __str__(self):
-        return f"{self.args[0]!r} is not a node of the graph{self.hint}"
+        return f"{self.args[0]!r} is not a node of the graph"
 
 
 class Labels(dict):
@@ -536,6 +534,7 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
     **kwargs
         As for the class: `key_to_id`, `weight` and graph attributes.
     """
+    check_pairs(source=source, target=target)
     source = _row_numbers(source, "source")
     target = _row_numbers(target, "target")
     if source.shape != target.shape:
@@ -609,6 +608,7 @@ def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **k
     """
     if not kwargs.keys().isdisjoint(["id_to_key", "key_to_id"]):
         raise TypeError("from_edges takes the labels of all nodes as `nodes`")
+    check_pairs(source=source, target=target)
     names = _name_of(source, "source"), _name_of(target, "target")
     source, target = _label_array(source, names[0]), _label_array(target, names[1])
     if len(source) != len(target):
@@ -833,6 +833,8 @@ def dict_to_vector(self, d, *, size=None, dtype=None, name=None):
 def list_to_vector(self, nodes, dtype=None, *, values=True, size=None, name=None):
     if nodes is None:
         return None
+    if isinstance(values, Iterable):
+        check_pairs(nodes=nodes, values=values)
     if size is None:
         size = len(self)
     return Vector.from_coo(self.list_to_ids(nodes), values, size=size, dtype=dtype, name=name)
@@ -845,26 +847,51 @@ def list_to_mask(self, nodes, *, size=None, name="mask"):
 
 
 def list_to_ids(self, nodes):
-    """The row number of each of `nodes`, which are labels."""
+    """The row number of each of `nodes`: a list of labels, or a Vector.
+
+    A Vector stands for the nodes that it has an entry for, but False means not in the set. This is
+    how algorithms return sets.
+    """
     return None if nodes is None else ids_of(self._key_to_id, nodes)
 
 
 def ids_of(key_to_id, nodes):
-    """The id of each of `nodes`, or an error that says what to do if `nodes` is a node itself."""
-    if not isinstance(nodes, Iterable):
-        hint = f". For one node, give [{nodes!r}]" if has_label(key_to_id, nodes) else ""
-        raise TypeError(f"Expected a list of nodes; got {nodes!r}{hint}")
+    """The id of each of `nodes`. Raises TypeError if `nodes` is a node itself."""
+    if output_type(nodes) is Vector:
+        if nodes.size != (n := len(key_to_id)):
+            raise ValueError(f"The Vector has size {nodes.size}, but the graph has {n} nodes")
+        if nodes.dtype == dtypes.BOOL:
+            nodes = select.valuene(nodes, False).new()
+        return nodes.to_coo(values=False)[0]
+    check_many(key_to_id, nodes)
+    if isinstance(nodes, np.ndarray) and nodes.ndim == 1 and nodes.dtype.kind in "iuU":
+        are_ids = isinstance(key_to_id, IdLabels) and nodes.dtype.kind != "U"
+        if are_ids and (nodes.size == 0 or (nodes.min() >= 0 and nodes.max() < len(key_to_id))):
+            return nodes.astype(np.uint64)
+        nodes = nodes.tolist()  # a dict finds Python's numbers and strings faster than NumPy's
     if isinstance(key_to_id, IdLabels):
         nodes = list(nodes)
         ids = key_to_id.ids_of(nodes)
         if ids is not None and len(ids) == len(nodes):
             return ids
-    try:
-        return np.fromiter(map(key_to_id.__getitem__, nodes), np.uint64)
-    except NodeKeyError as e:
-        if has_label(key_to_id, nodes):  # a tuple or a string, which has items too
-            e.hint = f", but {nodes!r} is. For one node, give [{nodes!r}]"
-        raise
+    return np.fromiter(map(key_to_id.__getitem__, nodes), np.uint64)
+
+
+def check_many(key_to_id, nodes):
+    """Refuse one node in place of a list: the items of a string or a tuple may be nodes too."""
+    is_one = has_label(key_to_id, nodes) and not (isinstance(nodes, str) and len(nodes) == 1)
+    if is_one or not isinstance(nodes, Iterable):
+        hint = f". For one node, give [{nodes!r}]" if is_one else ""
+        raise TypeError(f"Expected a list of nodes; got {nodes!r}{hint}")
+
+
+def check_pairs(**lists):
+    """Refuse a set where lists are read together, entry by entry. A view of a dict has an order."""
+    for nodes in lists.values():
+        if isinstance(nodes, MutableSet | frozenset) or output_type(nodes) is Vector:
+            names = " and ".join(lists)
+            kind = type(nodes).__name__
+            raise TypeError(f"{names} are read as pairs, in order: give lists, not {kind}")
 
 
 def has_label(key_to_id, label):
@@ -912,7 +939,7 @@ def set_to_vector(self, nodes, dtype=bool, *, ignore_extra=False, size=None, nam
     if size is None:
         size = len(self)
     ids = None
-    if ignore_extra:
+    if ignore_extra and output_type(nodes) is not Vector:
         if not isinstance(nodes, set):
             nodes = set(nodes)
         if isinstance(self._key_to_id, IdLabels):

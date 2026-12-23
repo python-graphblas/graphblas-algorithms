@@ -26,7 +26,7 @@ def nearest_source(G, sources, *, weighted=True):
     G : Graph, DiGraph or Matrix
         Distances run from a source to the node, along the direction of the edges. Pass `A.T` to
         measure from the node to a source.
-    sources : list of nodes
+    sources : list of labels or Vector
     weighted : bool
         The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
         link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. With negative

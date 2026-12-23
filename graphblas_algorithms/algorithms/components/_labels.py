@@ -109,7 +109,7 @@ def count_roots(labels):
 
 
 def node_sets(G, labels):
-    """Yield the components `labels` name as sets of node keys, by smallest node id."""
+    """Yield the components `labels` name as sets of labels, by smallest row number."""
     if len(labels) == 0:
         return
     order = np.argsort(labels, kind="stable")

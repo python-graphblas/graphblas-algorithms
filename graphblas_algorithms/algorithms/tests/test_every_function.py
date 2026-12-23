@@ -49,7 +49,7 @@ ARGUMENTS = {
     "values": NUMBERS,
     "within": EDGES,
 }
-PAIR = {"u": np.array([0]), "v": np.array([3])}
+PAIR = {"u": [0], "v": [3]}
 PARTITION = {"S": COMMUNITIES}
 SPECIAL = {
     "adamic_adar_index": PAIR,
@@ -128,7 +128,7 @@ def outcome(name, G, *messages):
     first, rest = parameters(name)
     kwargs = required(name)
     for p in rest:
-        if p.name in {"weighted", "is_weighted"}:
+        if p.name == "weighted":
             kwargs[p.name] = True
         elif p.name == "seed":
             kwargs[p.name] = 0
@@ -142,6 +142,107 @@ def outcome(name, G, *messages):
         return type(exc).__name__, str(exc)
     except ZeroDivisionError:
         return "ZeroDivisionError"
+
+
+def test_options_are_spelled_one_way():
+    by_name = {"cutoff", "mask", "max_iter", "nstart", "seed", "tol", "weighted"}
+    for name in FUNCTIONS:
+        rest = {p.name: p.kind for p in parameters(name)[1]}
+        assert not rest.keys() & {"copy", "is_weighted", "name", "node_ids"}, name
+        for option in rest.keys() & by_name:
+            assert rest[option] is inspect.Parameter.KEYWORD_ONLY, (name, option)
+
+
+NODES = [
+    (name, p.name)
+    for name in FUNCTIONS
+    for p in parameters(name)[1]
+    if p.name in {"ends", "nodes", "sources", "targets"} and name != "is_simple_path"
+]
+
+
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+@pytest.mark.parametrize(("name", "parameter"), NODES)
+def test_nodes_are_labels_or_a_vector_by_row(name, parameter, cls):
+    edges = ACYCLIC if cls is DiGraph or name in vars(algorithms.bipartite) else CIRCUITS
+    G = cls(matrix(edges, both_ways=cls is Graph), id_to_key=[3, 0, 1, 2, 4, 5])
+
+    kwargs = required(name) | {p.name: 0 for p in parameters(name)[1] if p.name == "seed"}
+
+    def answer(nodes):
+        return plain(FUNCTIONS[name](G, **{**kwargs, parameter: nodes}))
+
+    try:
+        expected = answer([0, 2])
+    except (GraphBlasAlgorithmException, TypeError) as exc:
+        pytest.skip(str(exc))  # the other kind of graph has an answer
+    rows = np.array([1, 3])
+    assert answer(np.array([0, 2])) == answer({0, 2}) == expected
+    assert answer(Vector.from_coo(rows, True, size=N)) == expected
+    assert answer(Vector.from_dense(np.isin(np.arange(N), rows))) == expected
+    assert answer(Vector.from_coo(rows, 0, size=N)) == expected  # such as distances
+    with pytest.raises(ValueError, match="size 5, but the graph has 6 nodes"):
+        answer(Vector.from_coo(rows, True, size=N - 1))
+
+
+@pytest.mark.parametrize("label", ["ab", ("a", "b"), frozenset("ab")], ids=type)
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+@pytest.mark.parametrize(
+    ("name", "parameter"),
+    [*NODES, *((name, "S") for name in FUNCTIONS if name.startswith("group_"))],
+)
+def test_one_node_is_not_a_list_of_nodes(name, parameter, cls, label):
+    """Its items are nodes too, which would be used without an error."""
+    if name == "bfs_layers":
+        pytest.skip("takes one node as well")
+    edges = ACYCLIC if cls is DiGraph or name in vars(algorithms.bipartite) else CIRCUITS
+    G = cls(matrix(edges, both_ways=cls is Graph), id_to_key=[0, "a", "b", 3, label, 5])
+
+    def call(nodes):
+        lists = {"sources": ["a"], "targets": ["b"]}
+        kwargs = {key: lists.get(key, value) for key, value in required(name).items()}
+        return plain(FUNCTIONS[name](G, **{**kwargs, parameter: nodes}))
+
+    try:
+        call(["a", "b"])
+    except (GraphBlasAlgorithmException, TypeError) as exc:
+        pytest.skip(str(exc))  # the other kind of graph has an answer
+    message = f"Expected a list of nodes; got {label!r}. For one node, give [{label!r}]"
+    with pytest.raises(TypeError, match=re.escape(message)):
+        call(label)
+
+
+ENDS = [("u", "v"), ("source", "target")]
+TWO_NODES = [
+    (name, ends) for name in FUNCTIONS for ends in ENDS if required(name).keys() >= set(ends)
+]
+
+
+@pytest.mark.parametrize(("name", "ends"), TWO_NODES)
+def test_pairs_need_an_order(name, ends):
+    """A set of nodes would be paired in the order of the rows, or in no order at all."""
+    G = Graph(matrix(CIRCUITS, both_ways=True), id_to_key=[3, 0, 1, 2, 4, 5])
+
+    def answer(*nodes):
+        kwargs = required(name) | dict(zip(ends, nodes, strict=True))
+        return plain(FUNCTIONS[name](G, **kwargs))
+
+    u, v = [4, 3], [0, 2]
+    try:
+        expected = answer(u, v)
+    except TypeError:
+        assert name not in SPECIAL
+        pytest.skip("takes one pair")
+    pairs = dict(zip(u, v, strict=True))
+    assert answer(np.array(u), tuple(v)) == answer(pairs.keys(), pairs.values()) == expected
+    message = f"{ends[0]} and {ends[1]} are read as pairs, in order: give lists"
+    for unordered in (set, frozenset, G.list_to_vector):
+        for pair in [(unordered(u), v), (u, unordered(v)), (unordered(u), unordered(v))]:
+            with pytest.raises(TypeError, match=message):
+                answer(*pair)
+    if name in SPECIAL:  # one label has a score with each node of a set
+        assert answer(5, G.list_to_vector([2, 3])) == answer(5, [3, 2])
+        assert answer(G.list_to_vector([2, 3]), 5) == answer([3, 2], 5)
 
 
 CIRCUITS = ([0, 1, 2, 2, 3, 4, 5], [1, 2, 0, 3, 4, 5, 2])

@@ -34,7 +34,7 @@ ALONG_PATHS = {
     "group_closeness_centrality": ([0, 1],),
     "gutman_index": (),
     "harmonic_centrality": (),
-    "harmonic_centrality_approx": (),
+    "approximate_harmonic_centrality": (),
     "harmonic_diameter": (),
     "hyper_wiener_index": (),
     "lengths_and_paths": ([0],),

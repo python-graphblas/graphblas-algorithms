@@ -78,11 +78,10 @@ def _triangles(L, U, *, weighted, mask=None):
     if weighted:
         C *= L
         D *= U
-    return (
-        C.reduce_rowwise().new(mask=mask)
-        + C.reduce_columnwise().new(mask=mask)
-        + D.reduce_rowwise().new(mask=mask)
-    ).new(name="triangles")
+    # A mask on each reduction would save little, and SuiteSparse can loop forever (`axb_options`)
+    return (C.reduce_rowwise().new() + C.reduce_columnwise().new() + D.reduce_rowwise().new()).new(
+        mask=mask, name="triangles"
+    )
 
 
 def edge_triangles(G):
@@ -265,13 +264,19 @@ def single_square_clustering(G, node):
     return squares / denom if denom > 0 else 0
 
 
-def square_clustering(G, node_ids=None):
+def square_clustering(G, nodes=None):
     """The share of the possible squares at each node that exist; no entry where that is 0.
 
-    In a directed graph the neighbors of a node are its successors, and the corner opposite a
-    node has to be one or two steps from it.
+    `nodes`, a list of labels or a Vector, says which nodes to look at, by default all. In a
+    directed graph the neighbors of a node are its successors, and the corner opposite a node has to
+    be one or two steps from it.
     """
     G = as_graph(G)
+    return square_clustering_of(G, G.list_to_ids(nodes))
+
+
+def square_clustering_of(G, ids):
+    """`square_clustering` of the nodes in the rows `ids`, or of all if None."""
     # It may use a lot of memory, because we compute `P2 = A @ A.T`
     #
     # Pseudocode:
@@ -284,8 +289,8 @@ def square_clustering(G, node_ids=None):
     #
     A, degrees = G.get_properties("offdiag degrees-")  # a square has four distinct nodes
     # P2 from https://arxiv.org/pdf/2007.11111.pdf; we'll also use it as scratch
-    if node_ids is not None:
-        v = Vector.from_coo(node_ids, True, size=degrees.size)
+    if ids is not None:
+        v = Vector.from_coo(ids, True, size=degrees.size)
         Asubset = binary.second(v & A).new(name="A_subset")
         AT = _offdiag_transpose(G)
     else:

@@ -47,7 +47,8 @@ def minimum_spanning_forests(G, groups, *, ignore_nan=False):
         The forest of group `i` is row `i`, as each node's parent, given by its row number. A tree
         hangs from its node of smallest row number, which is its own parent. The other entries are
         the edges, all between nodes of the group:
-        `group, node, parent = forests.to_coo(); edges = node != parent`.
+        `group, node, parent = forests.to_coo(); edges = node != parent`. `G.list_to_keys(node)`
+        gives the labels.
     """
     G = as_undirected_graph(G)
     n = len(G)
@@ -124,7 +125,9 @@ def _ranked_edges(G, ignore_nan, *, maximum=False):
         if not ignore_nan:
             first = nan.argmax()
             u, v = G.list_to_keys([int(rows[first]), int(cols[first])])
-            raise ValueError(f"NaN found as an edge weight. Edge {(u, v)}")
+            raise ValueError(
+                f"NaN found as an edge weight. Edge {(u, v)}. ignore_nan=True leaves such edges out"
+            )
         keep &= ~nan
     rows, cols, weights = rows[keep], cols[keep], weights[keep]
     # Stable, so that ties go to the first edge in node order on every machine.

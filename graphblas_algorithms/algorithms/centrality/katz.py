@@ -2,8 +2,17 @@ from graphblas import Scalar, Vector, binary
 from graphblas.core.utils import output_type
 from graphblas.semiring import plus_second, plus_times
 
-from .._helpers import as_graph, check_argument, check_real, normalize, step_change
-from ..exceptions import ConvergenceFailure, GraphBlasAlgorithmException
+from .._helpers import (
+    as_graph,
+    check_argument,
+    check_real,
+    failure,
+    is_answer,
+    length,
+    normalize,
+    step_change,
+)
+from ..exceptions import GraphBlasAlgorithmException
 
 __all__ = ["katz_centrality"]
 
@@ -12,11 +21,11 @@ def katz_centrality(
     G,
     alpha=0.1,
     beta=1.0,
+    *,
     max_iter=1000,
     tol=1e-6,
     nstart=None,
     normalized=True,
-    name="katz_centrality",
 ):
     """How many walks end at each node, each further edge making a walk count for less.
 
@@ -50,13 +59,13 @@ def katz_centrality(
     ------
     ConvergenceFailure
         If `max_iter` steps were not enough. Its `result` has the values so far. If `alpha` is too
-        large there is no answer, and this is raised unless a loose `tol` stops the steps early, at
-        values that mean nothing.
+        large there is no answer, and the message says about how small it must be. With a loose
+        `tol`, or None, the steps can end before that shows, at values that mean nothing.
     """
     G = as_graph(G)
     check_real(G._A, "The edge weights")
     N = len(G)
-    x = Vector(float, N, name=name)
+    x = Vector(float, N, name="katz_centrality")
     if N == 0:
         return x
     if nstart is None:
@@ -72,31 +81,43 @@ def katz_centrality(
             raise GraphBlasAlgorithmException("beta must have a value for every node")
 
     if (iso_value := G.get_property("iso_value")) is not None:
-        # Fold iso-value into alpha
-        alpha *= iso_value.get(1.0)
+        # Fold the iso-value into alpha
+        unit = iso_value.get(1.0)
         semiring = plus_second[float]
     else:
+        unit = 1.0
         semiring = plus_times[float]
 
     # `AT @ xprev` is many times faster than `xprev @ A`; see `pagerank`
     AT = G.get_property("AT")
 
     # Power iteration
-    xprev = Vector(float, N, name=name)
+    xprev = Vector(float, N, name="katz_centrality")
     change = None
     for _ in range(max_iter):
         xprev, x = x, xprev
         # x << alpha * semiring(AT @ xprev) + beta
         x << semiring(AT @ xprev)
-        x *= alpha
+        x *= alpha * unit
         # Accumulate into every node: `x += b` with a Scalar reaches only the product's entries.
         x(binary.plus) << b
         if tol is not None:
             change = step_change(xprev, x, tol)
-            if change < tol:
+            if not change >= tol:  # or it is NaN
                 break
     if normalized:
         normalize(x, "L2")
-    if tol is None or change is not None and change < tol:
+    if is_answer(x, change, tol):
         return x
-    raise ConvergenceFailure(max_iter, change, x)
+    # Without `beta`, each step ends up multiplying the values by this
+    xprev << 1.0
+    for _ in range(20):
+        xprev << semiring(AT @ normalize(xprev, "L2"))
+    growth = abs(unit) * length(xprev)
+    hint = None
+    if abs(alpha) * growth >= 1:
+        hint = (
+            "alpha may be too large: it must be below 1 over the greatest eigenvalue of the "
+            f"graph's matrix, by a quick estimate {1 / growth:.3g}"
+        )
+    raise failure(G, max_iter, change, x, hint)

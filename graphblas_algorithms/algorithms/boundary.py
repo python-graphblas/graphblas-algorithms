@@ -6,7 +6,7 @@ from ._helpers import as_graph, as_set, axb_options
 __all__ = ["edge_boundary", "node_boundary"]
 
 
-def edge_boundary(G, S, T=None, *, is_weighted=False):
+def edge_boundary(G, S, T=None, *, weighted=False):
     """The edges between two sets of nodes, each with its end in `S` as its row.
 
     A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
@@ -20,8 +20,8 @@ def edge_boundary(G, S, T=None, *, is_weighted=False):
         T = (~S.S).new()
     A = G._A
     # Typed by the matrix, so that the values of the sets do not change the type of the weights
-    keep_right = binary.second[A.dtype] if is_weighted else binary.pair
-    keep_left = binary.first[A.dtype] if is_weighted else binary.pair
+    keep_right = binary.second[A.dtype] if weighted else binary.pair
+    keep_left = binary.first[A.dtype] if weighted else binary.pair
     B = keep_left(keep_right(S & A).new() & T).new(name="boundary")
     both = binary.pair(S & T).new()
     if both.nvals:
