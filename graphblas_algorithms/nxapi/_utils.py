@@ -1,6 +1,7 @@
 import math
 from collections.abc import Sized
 from contextlib import contextmanager
+from functools import partial
 from itertools import pairwise
 
 import numpy as np
@@ -292,6 +293,9 @@ def no_data_to_lose(bound, *, edges=True, nodes=True):
         ):
             return "NetworkX does not hand over the edge weights or node data that the result keeps"
     return None
+
+
+no_node_data = partial(no_data_to_lose, edges=False)
 
 
 def adds_bare_edges(bound):
