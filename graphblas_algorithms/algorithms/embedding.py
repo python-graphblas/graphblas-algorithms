@@ -63,6 +63,9 @@ def fast_random_projection(G, dim=128, step_weights=(1.0, 1.0, 1.0), *, weighted
     popularity counts, combine this with the degrees. A step counts only for the nodes from which
     some walk is that long.
 
+    In a graph of two kinds of nodes, such as users and movies, compare nodes of one kind. The
+    vectors of a user and of a movie say little about whether the user likes the movie.
+
     A truncated SVD of the adjacency matrix with as many columns finds similar nodes somewhat
     better, and groups with many edges to the outside much better, but takes about ten times as
     long. More steps or a larger `dim` make up for some of that.

@@ -77,9 +77,8 @@ service](service.md#threads) says what else is safe, what it gains, and what to 
 
 SuiteSparse ships with fast kernels for common operations and data types. For the rest it can compile one with your C
 compiler, or run a generic kernel, which is slower. We timed twelve functions on the two graphs
-[above](#what-will-i-gain), and nine took as long without compiling, to within a few percent. Breadth-first search
-took up to 1.1 times as long, PageRank 1.7 and eigenvector centrality 1.8. SuiteSparse does not compile unless you
-ask:
+[above](#what-will-i-gain), and ten took as long without compiling, to within a few percent. Breadth-first search
+took up to 1.1 times as long, and PageRank 1.2. SuiteSparse does not compile unless you ask:
 
 ```python
 import graphblas as gb
