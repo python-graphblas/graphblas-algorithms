@@ -1,5 +1,6 @@
 from graphblas import Matrix, binary, dtypes, unary
 
+from .._chunks import check_memory
 from .._helpers import as_graph
 from ..exceptions import GraphBlasAlgorithmException
 
@@ -102,16 +103,22 @@ def _union(G, H, rename, name):
         G = _renamed(G, rename[0])
         if len(rename) > 1:
             H = _renamed(H, rename[1])
-    if not G._key_to_id.keys().isdisjoint(H._key_to_id.keys()):
-        raise GraphBlasAlgorithmException(
-            "The node sets of the graphs are not disjoint.\n"
-            "Use `rename` to specify prefixes for the graphs or use\n"
-            "disjoint_union(G1, G2, ..., GN)."
-        )
-    key_to_id = G._key_to_id.copy()
-    n = len(G)
-    key_to_id.update((key, n + val) for key, val in H._key_to_id.items())
-    return _side_by_side(G, H, key_to_id, name)
+    return _side_by_side(G, H, _labels_in_turn((G, H)), name)
+
+
+def _labels_in_turn(graphs):
+    """The `key_to_id` for the nodes of the first graph, then those of the second, and so on."""
+    key_to_id = graphs[0]._key_to_id.copy()
+    for G in graphs[1:]:
+        n = len(key_to_id)
+        key_to_id.update((key, n + i) for key, i in G._key_to_id.items())
+        if len(key_to_id) < n + len(G):
+            raise GraphBlasAlgorithmException(
+                "The node sets of the graphs are not disjoint.\n"
+                "Use `rename` to specify prefixes for the graphs or use\n"
+                "disjoint_union(G1, G2, ..., GN)."
+            )
+    return key_to_id
 
 
 def _side_by_side(G, H, key_to_id, name):
@@ -151,18 +158,26 @@ def intersection(G, H):
     """
     G, H = as_graph(G), as_graph(H)
     _check_kinds(G, H)
-    if G._key_to_id == H._key_to_id:
-        A, B, key_to_id = G._A, H._A, G._key_to_id
-    else:
-        keys = [key for key in G._key_to_id if key in H._key_to_id]
+    return _in_all((G, H), "intersection")
+
+
+def _in_all(graphs, name):
+    """The graph of the nodes and edges that are in all of `graphs`."""
+    first, *rest = graphs
+    key_to_id = first._key_to_id
+    matrices = [G._A for G in graphs]
+    if any(G._key_to_id != key_to_id for G in rest):
+        keys = list(key_to_id)
+        for G in rest:
+            keys = [key for key in keys if key in G._key_to_id]
         key_to_id = {key: i for i, key in enumerate(keys)}
-        ids = G.list_to_ids(keys)
-        A = G._A[ids, ids].new()
-        ids = H.list_to_ids(keys)
-        B = H._A[ids, ids].new()
-    C = binary.pair[int](A & B).new(name="intersection")
+        ids = [G.list_to_ids(keys) for G in graphs]
+        matrices = [A[i, i].new() for A, i in zip(matrices, ids, strict=True)]
+    C, *others = matrices
+    for A in others:
+        C = binary.pair[int](C & A).new(name=name)
     # Bare edges, as in NetworkX, here and in the two differences
-    return G._of(C, None, key_to_id)
+    return first._of(C, None, key_to_id)
 
 
 def difference(G, H):
@@ -231,12 +246,14 @@ def full_join(G, H, rename=()):
     """The `union` of two graphs, with an edge between each node of `G` and each node of `H`.
 
     That adds `len(G) * len(H)` edges, or twice that if directed, one in each direction. If a
-    graph has weights, the new edges get 1.
+    graph has weights, the new edges get 1. If the result cannot fit in memory, this raises
+    MemoryError before it begins.
     """
     G, H = as_graph(G), as_graph(H)
+    n, m = len(G), len(H)
+    check_memory("full_join", n + m, G._A.nvals + H._A.nvals + 2 * n * m)
     rv = _union(G, H, rename, "full_join")
-    nrows, ncols = G._A.shape
-    rv._A[:nrows, ncols:] = True
-    rv._A[nrows:, :ncols] = True
+    rv._A[:n, n:] = True
+    rv._A[n:, :n] = True
     rv.clear_cache()
     return rv

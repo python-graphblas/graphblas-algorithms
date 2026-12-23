@@ -281,23 +281,17 @@ def test_a_directed_graph_less_an_undirected_one():
 
 
 @pytest.mark.parametrize("name", ["compose", "disjoint_union", "union"])
+@pytest.mark.parametrize("many", [False, True])
 @pytest.mark.parametrize("weighted_first", [True, False])
-def test_an_edgeless_operand_does_not_turn_ints_to_floats(name, weighted_first):
-    pair = [nx.Graph([(0, 1, {"weight": 2**60 + 1})]), nx.empty_graph(["a", "b"])]
-    G, H = pair if weighted_first else reversed(pair)
-    got = Dispatcher.convert_to_nx(getattr(nx, name)(G, H, backend="graphblas"))
-    [(_u, _v, weight)] = got.edges(data="weight")
-    assert weight == 2**60 + 1
-    assert type(weight) is int
-
-
-@pytest.mark.parametrize("name", ["compose_all", "disjoint_union_all", "union_all"])
-@pytest.mark.parametrize("weighted_first", [True, False])
-def test_an_edgeless_graph_of_many_does_not_turn_ints_to_floats(name, weighted_first):
-    pair = [nx.Graph([(0, 1, {"weight": 2**60 + 1})]), nx.empty_graph(["a", "b"])]
-    graphs = pair if weighted_first else pair[::-1]
-    got = Dispatcher.convert_to_nx(getattr(nx, name)(graphs, backend="graphblas"))
-    [(_u, _v, weight)] = got.edges(data="weight")
+def test_an_edgeless_graph_does_not_turn_ints_to_floats(name, many, weighted_first):
+    graphs = [nx.Graph([(0, 1, {"weight": 2**60 + 1})]), nx.empty_graph(["a", "b"])]
+    if not weighted_first:
+        graphs.reverse()
+    if many:
+        got = getattr(nx, f"{name}_all")(graphs, backend="graphblas")
+    else:
+        got = getattr(nx, name)(*graphs, backend="graphblas")
+    [(_u, _v, weight)] = Dispatcher.convert_to_nx(got).edges(data="weight")
     assert weight == 2**60 + 1
     assert type(weight) is int
 
@@ -396,3 +390,21 @@ def test_a_difference_needs_the_same_nodes(func):
         func(G, H)
     H = ga.Graph.from_edges("a", "b", nodes="cba")
     assert set(map(frozenset, func(G, H).edges)) == {frozenset("bc")}
+
+
+@pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
+def test_what_cannot_fit_in_memory_is_refused(cls):
+    G = cls(Matrix(int, 2**40, 2**40))
+    with pytest.raises(MemoryError, match="complement would have"):
+        ga.complement(G)
+    with pytest.raises(MemoryError, match="full_join would have"):
+        ga.full_join(G, cls.from_edges("a", "b"))
+
+
+def test_the_intersection_of_one_graph_is_its_bare_edges():
+    G = ga.Graph.from_edges("ab", "bc", [2.0, 3.0])
+    H = ga.intersection_all([G])
+    assert list(H) == list(G)
+    assert H.to_edges()[2] is None
+    assert H.matrix.dtype == int
+    assert G.to_edges()[2].tolist() == [2, 3]

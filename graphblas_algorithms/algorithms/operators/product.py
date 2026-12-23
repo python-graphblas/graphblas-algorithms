@@ -24,7 +24,8 @@ def cartesian_product(G, H):
 
     `(u, x)` joins `(v, x)` for each edge `u`-`v` of G, and `(u, x)` joins `(u, y)` for each
     edge `x`-`y` of H, each with that edge's weight. If only one graph has weights, the edges of
-    the other get 1. Where self-loops give an edge twice, H's weight is kept.
+    the other get 1. Where self-loops give an edge twice, H's weight is kept, or G's if only G has
+    weights.
 
     The nodes are `(u, x)` for each `u` of G and, within it, each `x` of H, so rows `i` and `j`
     make row `i * len(H) + j`. A node attribute is the pair of the two nodes' values, None for one
@@ -69,7 +70,7 @@ def tensor_product(G, H):
     G, H, _ = _factors(G, H, "tensor_product", values=False)
     n, m = len(G), len(H)
     check_memory("tensor_product", n * m, G._A.nvals * H._A.nvals)
-    return _result(G, H, G._A.kronecker(H._A, binary.pair[bool]).new(), None)
+    return _result(G, H, G._A.kronecker(H._A, binary.pair[int]).new(), None)
 
 
 def strong_product(G, H):
@@ -87,9 +88,9 @@ def strong_product(G, H):
     # from a self-loop of G or H are edges.
     loops = np.flatnonzero(np.logical_or.outer(A.diag().to_dense(False), B.diag().to_dense(False)))
     A, B = monoid.lor(A | _identity(n)).new(), monoid.lor(B | _identity(m)).new()
-    C = select.offdiag(A.kronecker(B, binary.pair[bool])).new()
+    C = select.offdiag(A.kronecker(B, binary.pair[int])).new()
     if loops.size:
-        C = monoid.lor(C | Matrix.from_coo(loops, loops, True, nrows=n * m, ncols=n * m)).new()
+        C = monoid.any(C | Matrix.from_coo(loops, loops, 1, nrows=n * m, ncols=n * m)).new()
     return _result(G, H, C, None)
 
 
@@ -104,7 +105,7 @@ def power(G, k):
     # As NetworkX, which stops where `k <= level`, a NaN `k` never stops
     level, _ = walk_each(G, None, max_level=None if isnan(k) else k)
     A = select.valuene(level, 0).new(name="power")
-    return type(G)(A, key_to_id=G._key_to_id, weight=None, assume_symmetric=True)
+    return G._of(A, None, G._key_to_id)
 
 
 def _factors(G, H, name, *, values=True):
@@ -127,21 +128,20 @@ def _along_h(n, B):
     return _identity(n).kronecker(B, binary.second).new()
 
 
-def _last_wins(first, *others):
-    """All the entries, a later matrix's value for an entry replacing an earlier one's."""
-    rv = first
-    for other in others:
-        if not rv.nvals:  # an empty matrix is often FP64, which would make floats of ints
-            rv = other
-        elif other.nvals:
-            rv = rv.ewise_add(other, binary.second).new()
-    return rv
+def _last_wins(first, second):
+    """The entries of both, with the value of `second` where both have one."""
+    # A matrix with no entries is often FP64, which would make floats of ints
+    if not first.nvals:
+        return second
+    if not second.nvals:
+        return first
+    return first.ewise_add(second, binary.second).new()
 
 
 def _result(G, H, C, weight):
     keys = list(product(G, H))
     rv = type(G)(C, id_to_key=keys, weight=weight, assume_symmetric=True)
-    for name in {*G._node_attrs, *H._node_attrs}:
+    for name in G._node_attrs | H._node_attrs:  # not a set, whose order is not fixed
         in_g, in_h = G._node_attrs.get(name, {}), H._node_attrs.get(name, {})
         column = {(u, v): (in_g.get(u), in_h.get(v)) for u, v in keys if u in in_g or v in in_h}
         if column:
