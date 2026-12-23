@@ -79,8 +79,10 @@ def graphlet_counts(G):
     A graph of millions of edges takes seconds, but a dense one is slow: 150 s for a complete graph
     of 2,000 nodes.
 
-    Columns 1 to 15 are the graphlet degrees of a node. The orbits 0 to 14 of the literature on
-    those are the columns 1 to 8, 12, 9 to 11, and 13 to 15.
+    Columns 1 to 15 are the graphlet degrees of a node, in the order of the reference. This gives
+    them as the orbits 0 to 14, in the order of ORCA and most of the literature:
+
+        counts[:, [*range(1, 9), 12, 9, 10, 11, 13, 14, 15]].new()
 
     References
     ----------
@@ -94,9 +96,10 @@ def graphlet_counts(G):
     triangles = _row_sums(on_edge) // 2
 
     # First how often each subgraph is there, whatever other edges there are between its nodes.
-    # No count is larger than these, except in a graph of more than 10**12 edges.
+    # No other count is larger than all of these: by `_CONTAINS`, whatever is counted in 4 or in 9
+    # to 15 also counts in 3, 5 or 6, at least as often.
     largest = _from_degrees(A, d.astype(float), triangles.astype(float))
-    if max(count.max(initial=0) for count in largest.values()) >= 2**63:
+    if max(count.max(initial=0) for count in largest.values()) >= 2**63 * (1 - 1e-9):
         raise OverflowError("A node may be in 2**63 or more subgraphs of one kind")
     # Sums below may pass 2**64 and wrap, which leaves the final counts right
     counts = np.empty((16, len(G)), np.uint64)

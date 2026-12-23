@@ -74,6 +74,16 @@ def test_no_nodes_and_no_edges():
     assert counts.to_dense().tolist() == [[1] + [0] * 15] * 2
 
 
+def test_no_count_is_larger_than_those_looked_at_for_overflow():
+    """Each of the others is at most one of them, whatever the graph."""
+    contains = np.eye(16, dtype=int)
+    for i, row in graphlets._CONTAINS.items():
+        contains[i, list(row)] = list(row.values())
+    looked_at = [2, 3, 5, 6, 7, 8]
+    for place in range(4, 16):
+        assert (contains[looked_at] >= contains[place]).all(axis=1).any(), place
+
+
 def test_overflow(monkeypatch):
     """A star with as many leaves as fit takes seconds, so look at the arithmetic."""
     A = Matrix(bool, 1, 1)
