@@ -38,6 +38,54 @@ def test_without_labels_a_node_is_its_row_number(cls):
     assert G.list_to_keys([2, 0]) == [2, 0]
 
 
+def test_the_labels_of_a_graph_without_labels_are_read_as_a_dicts():
+    ids = Graph(Matrix(float, 3, 3))._key_to_id
+    expected = {0: 0, 1: 1, 2: 2}
+    assert list(ids.values()) == [0, 1, 2]
+    assert list(ids.items()) == list(expected.items())
+    assert ids.copy() == expected
+    assert type(ids.copy()) is dict
+    assert ids == expected
+    assert expected == ids
+    for other in [{}, {0: 0}, expected, {2: 0, 1: 0, 0: 0}, {5: 0, 6: 0, 7: 0}]:
+        assert (ids.keys() == other.keys()) == (expected.keys() == other.keys())
+        assert (other.keys() == ids.keys()) == (other.keys() == expected.keys())
+        assert (ids.keys() != other.keys()) == (expected.keys() != other.keys())
+        assert ids.keys().isdisjoint(other.keys()) == expected.keys().isdisjoint(other.keys())
+    empty = Graph(Matrix(float, 0, 0))._key_to_id
+    assert ids.keys() != empty.keys()
+    assert ids.keys().isdisjoint(empty.keys())
+    assert not ids.keys().isdisjoint(ids.keys())
+
+
+@pytest.mark.parametrize("nodes", [[2, 0], [0, 0], [], [1.0, True], [np.int64(2)], [3, 1], [-1]])
+def test_nodes_are_found_in_a_graph_without_labels_as_with_them(nodes):
+    A = Matrix(float, 3, 3)
+    G, H = DiGraph(A), DiGraph(A, key_to_id={0: 0, 1: 1, 2: 2})
+    v = G.set_to_vector(nodes, ignore_extra=True)
+    assert v.isequal(H.set_to_vector(nodes, ignore_extra=True))
+    if all(node in H for node in nodes):
+        assert G.list_to_ids(iter(nodes)).tolist() == H.list_to_ids(nodes).tolist()
+    else:
+        with pytest.raises(KeyError):
+            G.list_to_ids(nodes)
+
+
+@each_class
+def test_disjoint_union_numbers_the_nodes_and_keeps_their_attributes(cls):
+    G = cls.from_edges(["a", "b"], ["b", "c"])
+    H = cls(Matrix.from_coo([0, 1], [1, 0], 1, nrows=2, ncols=2))
+    nx.set_node_attributes(G, {"c": "red"}, "color")
+    nx.set_node_attributes(H, {1: "blue"}, "color")
+    for rv in [nx.disjoint_union(G, H), nx.disjoint_union_all([G, H])]:
+        assert list(rv) == [0, 1, 2, 3, 4]
+        assert {type(node) for node in rv} == {int}
+        assert nx.get_node_attributes(rv, "color") == {2: "red", 4: "blue"}
+        assert rv.has_edge(1, 2)
+        assert rv.has_edge(3, 4)
+        assert not rv.has_edge(2, 3)
+
+
 @each_class
 @pytest.mark.parametrize(
     "labels",

@@ -43,10 +43,11 @@ A call that this backend does not support runs in NetworkX as before. Two things
 - For a small graph, NetworkX is often faster. Time your own. A few functions that take less time than
   a conversion, such as `nx.degree_centrality`, always run in NetworkX for an `nx.Graph`, unless you
   say `backend="graphblas"`.
-- The list covers functions that compute something _about_ a graph. Functions that return a new
-  graph, such as `nx.complement`, have a list of their own,
-  `nx.config.backend_priority.generators`, because they give you a GraphBLAS graph in place of an
-  `nx.Graph`.
+- The list covers functions that compute something _about_ a graph. A function that returns a new
+  graph, such as `nx.complement`, still gives you an `nx.Graph`. For a GraphBLAS graph, add
+  `backend="graphblas"` to that call. Do not use the setting for all of them,
+  `nx.config.backend_priority.generators`: some of NetworkX's own functions make a graph and count on
+  an `nx.Graph`. `nx.windmill_graph` and `nx.approximation.max_clique` then raise an error.
 
 ## Without a NetworkX graph
 
@@ -93,9 +94,8 @@ From a table of a million rows with names to a table of PageRank and triangles t
 more than 7 with an `nx.Graph` in between.
 
 `nx.from_scipy_sparse_array`, `nx.from_numpy_array` and `nx.bipartite.from_biadjacency_matrix` can do this
-too. With `nx.config.backend_priority.generators = ["graphblas"]`, or
-`NETWORKX_BACKEND_PRIORITY_GENERATORS=graphblas` from outside, none of them needs `backend=`. They return a
-graph, so `nx.config.backend_priority = ["graphblas"]` does not cover them.
+too. They return a graph, so `nx.config.backend_priority = ["graphblas"]` does not cover them: each call
+needs its `backend="graphblas"`.
 
 ### From arrays
 
@@ -141,6 +141,9 @@ You can also wrap an adjacency matrix: `ga.DiGraph(A)`, or `ga.Graph(A)` if `A` 
 | a Matrix Market file                       | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                                                 |
 | an `nx.Graph`                              | `ga.Graph.from_networkx(G, weight="weight")`, or `ga.DiGraph` for an `nx.DiGraph`                       |
 
+`from_networkx` keeps one edge attribute, the one you name, and no node attributes unless you add
+`node_attrs=True`. Functions that need more, such as flows with both a capacity and a cost, need the `nx.Graph`.
+
 All of them make the same kind of graph, for NetworkX's functions and the library's. `ga.Graph` and `ga.DiGraph`
 have the same methods, for undirected and directed graphs.
 
@@ -183,8 +186,18 @@ get a new graph.
 For pandas or SciPy, use `nx.to_pandas_edgelist(C)` or `nx.to_scipy_sparse_array(C)`, which make no
 `nx.Graph`.
 
-You cannot change its nodes or edges, and NetworkX's drawing functions leave out its edges. For those,
-`C.to_networkx()` gives you an `nx.Graph`. `nx.set_node_attributes(C, ...)` works.
+You cannot change its nodes or edges; `C.to_networkx()` gives you an `nx.Graph`, which you can.
+`nx.set_node_attributes(C, ...)` works.
+
+## Drawing
+
+Convert a GraphBLAS graph before you draw it: `nx.draw(C.to_networkx())`. For a part of a large one,
+use `C.subgraph(nodes).to_networkx()`.
+
+Do not give our graph to a layout. `nx.spring_layout`, which `nx.draw` and `nx.display` use, and the
+Kamada-Kawai, spectral and planar layouts take it for a list of nodes and **place them as if there were no
+edges, without an error**. The picture has every edge, but between nodes in the wrong places. If you have
+positions already, `nx.draw(C, pos)` is right.
 
 ## When something is not supported
 
@@ -212,6 +225,11 @@ True
 >>> nx.is_planar(U)
 True
 ```
+
+NetworkX then gets what our graph holds, which is one value for each edge. **A function that reads two edge
+attributes, or node data that you did not keep, can give a wrong answer without an error.**
+`nx.min_cost_flow_cost` reads `weight` and `capacity`, and takes a missing capacity as infinite. Call such
+functions on your `nx.Graph`.
 
 NetworkX writes the last line of the error, without the reason. If that line says
 `'graphblas' backend raised NotImplementedError`, the reason is higher up, just above the last "The above

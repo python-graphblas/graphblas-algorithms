@@ -4,18 +4,11 @@ import pytest
 
 import graphblas_algorithms as ga
 from graphblas_algorithms import nxapi
+from graphblas_algorithms.tests._approx import outcome
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
 NAMES = ["is_tree", "is_forest", "is_arborescence", "is_branching"]
-
-
-def _outcome(func, G, **kwargs):
-    """The answer, or the exception's type and message."""
-    try:
-        return func(G, **kwargs)
-    except Exception as exc:
-        return type(exc), str(exc)
 
 
 def _with_isolated(edges, *nodes):
@@ -57,8 +50,8 @@ SHAPES = {
 @pytest.mark.parametrize("shape", SHAPES)
 def test_recognition_follows_networkx(shape, cls, name):
     func = getattr(nx, name)
-    expected = _outcome(func, SHAPES[shape](cls))
-    assert _outcome(func, SHAPES[shape](cls), backend="graphblas") == expected
+    expected = outcome(func, SHAPES[shape](cls))
+    assert outcome(func, SHAPES[shape](cls), backend="graphblas") == expected
 
 
 def _random_cases(count, seed):
@@ -90,8 +83,8 @@ def test_random_graphs_near_a_tree_follow_networkx(cls, name):
         G = cls()
         G.add_nodes_from(nodes)
         G.add_edges_from(edges)
-        expected = _outcome(func, G)
-        assert _outcome(func, G, backend="graphblas") == expected, (nodes, edges)
+        expected = outcome(func, G)
+        assert outcome(func, G, backend="graphblas") == expected, (nodes, edges)
 
 
 @pytest.mark.parametrize("name", NAMES)

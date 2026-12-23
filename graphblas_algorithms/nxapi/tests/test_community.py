@@ -8,6 +8,7 @@ from networkx.algorithms.community import community_utils, quality
 
 import graphblas_algorithms as ga
 from graphblas_algorithms import algorithms, nxapi
+from graphblas_algorithms.tests._approx import outcome
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 
@@ -28,14 +29,6 @@ def test_community_edge_counts_follow_networkx(make, name):
     func = getattr(quality, name)
     partition = [{0, 1}, {2, 3}]
     assert func(make(), partition, backend="graphblas") == func(make(), partition)
-
-
-def _outcome(func, *args, **kwargs):
-    """The answer, or the exception's type and message."""
-    try:
-        return func(*args, **kwargs)
-    except Exception as exc:
-        return type(exc), str(exc)
 
 
 @pytest.mark.parametrize(
@@ -70,8 +63,8 @@ def test_inter_community_edges_follows_networkx(make, partition):
     """The graph is restricted to the union of the blocks, which must then be a partition."""
     func = quality.inter_community_edges
     triangle = [(0, 1), (1, 2), (2, 0)]
-    expected = _outcome(func, make(triangle), partition())
-    assert _outcome(func, make(triangle), partition(), backend="graphblas") == expected
+    expected = outcome(func, make(triangle), partition())
+    assert outcome(func, make(triangle), partition(), backend="graphblas") == expected
 
 
 def backend(G, **kwargs):
@@ -177,8 +170,8 @@ def test_partition_quality_follows_networkx(name):
     ids=["no edges", "one node"],
 )
 def test_partition_quality_divides_by_zero_as_networkx_does(G, partition):
-    expected = _outcome(quality.partition_quality, G, partition)
-    assert _outcome(quality.partition_quality, G, partition, backend="graphblas") == expected
+    expected = outcome(quality.partition_quality, G, partition)
+    assert outcome(quality.partition_quality, G, partition, backend="graphblas") == expected
 
 
 @pytest.mark.parametrize("directed", [False, True])
@@ -281,9 +274,9 @@ TRIANGLE = [(0, 1), (1, 2), (2, 0)]
 @pytest.mark.parametrize("name", COMMUNITIES)
 def test_is_partition_follows_networkx(name, make):
     func = community_utils.is_partition
-    expected = _outcome(func, make(TRIANGLE), COMMUNITIES[name]())
-    assert _outcome(func, make(TRIANGLE), COMMUNITIES[name](), backend="graphblas") == expected
-    assert _outcome(func, backend(make(TRIANGLE)), COMMUNITIES[name]()) == expected
+    expected = outcome(func, make(TRIANGLE), COMMUNITIES[name]())
+    assert outcome(func, make(TRIANGLE), COMMUNITIES[name](), backend="graphblas") == expected
+    assert outcome(func, backend(make(TRIANGLE)), COMMUNITIES[name]()) == expected
 
 
 @pytest.mark.parametrize("make", [nx.Graph, nx.DiGraph])
@@ -292,7 +285,7 @@ def test_modularity_refuses_what_is_not_a_partition(name, make):
     """As NetworkX does, with the same message up to the graph, which is described differently."""
 
     def refusal(*args, **kwargs):
-        kind, message = _outcome(quality.modularity, make(TRIANGLE), COMMUNITIES[name](), **kwargs)
+        kind, message = outcome(quality.modularity, make(TRIANGLE), COMMUNITIES[name](), **kwargs)
         return kind, message.split(" of the graph ")[0]
 
     assert refusal(backend="graphblas") == refusal()
@@ -301,8 +294,8 @@ def test_modularity_refuses_what_is_not_a_partition(name, make):
 @pytest.mark.parametrize("name", NOT_PARTITIONS)
 def test_partition_quality_refuses_what_is_not_a_partition(name):
     """NetworkX checks before it dispatches; a direct call is checked the same way."""
-    expected = _outcome(quality.partition_quality, nx.Graph(TRIANGLE), COMMUNITIES[name]())
-    rv = _outcome(nxapi.community.partition_quality, nx.Graph(TRIANGLE), COMMUNITIES[name]())
+    expected = outcome(quality.partition_quality, nx.Graph(TRIANGLE), COMMUNITIES[name]())
+    rv = outcome(nxapi.community.partition_quality, nx.Graph(TRIANGLE), COMMUNITIES[name]())
     assert rv == expected
 
 
@@ -458,8 +451,8 @@ def test_overlapping_modularity_refuses_a_directed_graph():
 )
 def test_overlapping_modularity_refuses_what_is_not_a_cover(communities):
     G = nx.path_graph(4)
-    expected = _outcome(quality.overlapping_modularity, G, communities)
-    assert _outcome(quality.overlapping_modularity, G, communities, backend="graphblas") == expected
+    expected = outcome(quality.overlapping_modularity, G, communities)
+    assert outcome(quality.overlapping_modularity, G, communities, backend="graphblas") == expected
 
 
 COVERS = {
@@ -485,9 +478,9 @@ NOT_COVERS = ["a node left out", "only absent nodes", "no blocks"]
 @pytest.mark.parametrize("name", COVERS)
 def test_is_cover_follows_networkx(name, make):
     func = community_utils.is_cover
-    expected = _outcome(func, make(TRIANGLE), COVERS[name]())
-    assert _outcome(func, make(TRIANGLE), COVERS[name](), backend="graphblas") == expected
-    assert _outcome(func, backend(make(TRIANGLE)), COVERS[name]()) == expected
+    expected = outcome(func, make(TRIANGLE), COVERS[name]())
+    assert outcome(func, make(TRIANGLE), COVERS[name](), backend="graphblas") == expected
+    assert outcome(func, backend(make(TRIANGLE)), COVERS[name]()) == expected
 
 
 @pytest.mark.parametrize("name", COVERS)
