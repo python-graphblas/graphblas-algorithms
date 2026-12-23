@@ -12,9 +12,9 @@ def adjacency_matrix(G, nodes=None, *, weighted=True, dtype=None):
     Parameters
     ----------
     G : Graph, DiGraph or Matrix
-    nodes : list, optional
-        The labels of the nodes to take, in the order of the rows. Edges to other nodes are left
-        out. By default it is all nodes, in row order.
+    nodes : list of labels or Vector, optional
+        The nodes to take, in the order of the rows; those of a Vector are in row order. Edges to
+        other nodes are left out. By default it is all nodes, in row order.
     weighted : bool
         Whether to hold the weights, or 1 for every edge. A graph without weights has only 1.
     dtype : optional

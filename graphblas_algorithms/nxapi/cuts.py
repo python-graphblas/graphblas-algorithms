@@ -31,7 +31,7 @@ def cut_size(G, S, T=None, weight=None):
     G = to_graph(G, weight=weight)
     S = G.set_to_vector(S, ignore_extra=True)
     T = G.set_to_vector(T, ignore_extra=True)
-    return algorithms.cut_size(G, S, T, is_weighted=weight is not None)
+    return algorithms.cut_size(G, S, T, weighted=weight is not None)
 
 
 def _counts(G, nbunch):
@@ -76,7 +76,7 @@ def edge_expansion(G, S, T=None, weight=None):
     S = G.set_to_vector(S, ignore_extra=True)
     T = G.set_to_vector(T, ignore_extra=True)
     return algorithms.edge_expansion(
-        G, S, T, is_weighted=weight is not None, s_size=s_size, t_size=t_size
+        G, S, T, weighted=weight is not None, s_size=s_size, t_size=t_size
     )
 
 
@@ -84,7 +84,7 @@ def mixing_expansion(G, S, T=None, weight=None):
     G = to_graph(G, weight=weight)
     S = G.set_to_vector(S, ignore_extra=True)
     T = G.set_to_vector(T, ignore_extra=True)
-    return algorithms.mixing_expansion(G, S, T, is_weighted=weight is not None)
+    return algorithms.mixing_expansion(G, S, T, weighted=weight is not None)
 
 
 @should_run(few_given("S"))

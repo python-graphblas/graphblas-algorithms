@@ -33,8 +33,8 @@ def distance_from(G, sources, *, weighted=True, cutoff=None):
     ----------
     G : Graph, DiGraph or Matrix
         Paths follow the direction of the edges.
-    sources : list
-        Labels of nodes. For one node, give a list of one.
+    sources : list of labels or Vector
+        For one node, give a list of one.
     weighted : bool
         The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
         link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
@@ -60,6 +60,16 @@ def distance_from(G, sources, *, weighted=True, cutoff=None):
     Notes
     -----
     An edge whose weight is NaN is not used. `nearest_source` also says which source is nearest.
+
+    Examples
+    --------
+    How many minutes is each place from the nearer of two fire stations?
+
+    >>> import graphblas_algorithms as ga
+    >>> start, end = ["north", "home", "park", "lake"], ["home", "park", "lake", "south"]
+    >>> roads = ga.Graph.from_edges(start, end, [4, 2, 3, 1])
+    >>> roads.vector_to_dict(ga.distance_from(roads, ["north", "south"]))
+    {'north': 0, 'home': 4, 'park': 4, 'lake': 1, 'south': 0}
     """
     return _distances(as_graph(G), sources, weighted, cutoff, "distance_from")
 
@@ -97,10 +107,11 @@ def shortest_path_lengths(G, sources=None, targets=None, *, weighted=True, cutof
     ----------
     G : Graph, DiGraph or Matrix
         Paths follow the direction of the edges.
-    sources, targets : list, optional
-        The labels of the nodes to start from, in the order of the rows, and to go to, in the order
-        of the columns. By default it is all nodes, in row order. With `targets`, less memory is
-        used, and less time if they are fewer than `sources`, or near to them in a large graph.
+    sources, targets : list of labels or Vector, optional
+        The nodes to start from, in the order of the rows, and to go to, in the order of the
+        columns; those of a Vector are in row order. By default it is all nodes. With `targets`,
+        less memory is used, and less time if they are fewer than `sources`, or near to them in a
+        large graph.
     weighted : bool
         The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer
         link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
@@ -121,6 +132,17 @@ def shortest_path_lengths(G, sources=None, targets=None, *, weighted=True, cutof
     Notes
     -----
     What `distance_from` says of negative, NaN and large weights holds here too.
+
+    Examples
+    --------
+    How many minutes is it from home to each place? Row 0 is for the first of the sources:
+
+    >>> import graphblas_algorithms as ga
+    >>> start, end, minutes = ["home", "home", "park"], ["lake", "park", "lake"], [9, 2, 3]
+    >>> roads = ga.Graph.from_edges(start, end, minutes)
+    >>> lengths = ga.shortest_path_lengths(roads, ["home", "lake"])
+    >>> roads.vector_to_dict(lengths[0, :])
+    {'home': 0, 'lake': 5, 'park': 2}
     """
     G = as_graph(G)
     add_in = None
@@ -183,6 +205,18 @@ def shortest_path(G, source, target, *, weighted=True, heuristic=None):
     `heuristic(node, target)`, if given, estimates how long the path from a node to `target` is, and
     nodes that seem nearer to it are searched first (A*). That can save time in a large graph if the
     two are not far apart. If it is ever more than the length, the path may not be the shortest.
+
+    Examples
+    --------
+    The path of least total weight, and the one with the fewest steps:
+
+    >>> import graphblas_algorithms as ga
+    >>> start, end, minutes = ["home", "home", "park"], ["lake", "park", "lake"], [9, 2, 3]
+    >>> roads = ga.Graph.from_edges(start, end, minutes)
+    >>> ga.shortest_path(roads, "home", "lake")
+    ['home', 'park', 'lake']
+    >>> ga.shortest_path(roads, "home", "lake", weighted=False)
+    ['home', 'lake']
     """
     G = as_graph(G)
     if weighted:

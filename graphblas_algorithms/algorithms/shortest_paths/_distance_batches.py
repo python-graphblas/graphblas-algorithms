@@ -3,6 +3,7 @@ import numpy as np
 from graphblas import Matrix
 
 from .._bfs import walk
+from .._helpers import as_labels
 from ..components._labels import largest_piece
 from ..exceptions import PointlessConcept
 from .weighted import _length_dtype, bellman_ford_path_lengths, without_nan
@@ -24,13 +25,12 @@ def _batch_size(reached):
 def distance_batches(G, sources=None, *, cutoff=None, dtype=None):
     """Yield `(ids, D)` per batch of `sources`: `D[i, j]` is the length from `ids[i]` to `j`.
 
-    `sources` is a list of node keys, or None for every node. A length is the least sum of
-    `G`'s values along a path, a hop count on an unweighted graph. A pair with no path has no
-    entry, and a source's length to itself is a stored 0. `cutoff` and `dtype` are as
+    `sources` is a list of labels or a Vector, by default all nodes. A length is the least sum of
+    `G`'s values along a path, a hop count on an unweighted graph. A pair with no path has no entry,
+    and a source's length to itself is a stored 0. `cutoff` and `dtype` are as
     `bellman_ford_path_lengths` takes them.
     """
-    if sources is None:
-        sources = list(G)
+    sources = list(G) if sources is None else as_labels(G, sources)
     size = _batch_size(len(G))
     if size < len(sources):  # finding the components takes longer than a search or two
         size = _batch_size(largest_piece(G))

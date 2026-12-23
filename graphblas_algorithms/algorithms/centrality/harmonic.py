@@ -5,14 +5,14 @@ import numpy as np
 from graphblas import Vector, binary, monoid, select, unary
 from graphblas.semiring import plus_first
 
-from .._helpers import as_graph, check_real
+from .._helpers import as_graph, as_labels, check_real
 from ..shortest_paths._distance_batches import distance_batches, reverse
 from ..shortest_paths._hop_counts import equal_weight, hop_counts
 
-__all__ = ["harmonic_centrality", "harmonic_centrality_approx"]
+__all__ = ["approximate_harmonic_centrality", "harmonic_centrality"]
 
 
-class HarmonicCentralityApprox(NamedTuple):
+class ApproximateHarmonicCentrality(NamedTuple):
     centrality: Vector
     standard_error: Vector
 
@@ -20,8 +20,8 @@ class HarmonicCentralityApprox(NamedTuple):
 def harmonic_centrality(G, nodes=None, sources=None, *, weighted=True):
     """The sum of `1 / d(v, u)` over the sources `v`, for each node `u` of `nodes`.
 
-    `nodes` and `sources` are lists of distinct node keys, or None for every node. A length
-    of 0 adds nothing. The result has an entry for each node of `nodes` that some source
+    `nodes` and `sources` are each a list of distinct labels or a Vector, by default all nodes. A
+    length of 0 adds nothing. The result has an entry for each node of `nodes` that some source
     reaches at a nonzero length; other entries may be present for nodes outside `nodes`.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
@@ -29,6 +29,7 @@ def harmonic_centrality(G, nodes=None, sources=None, *, weighted=True):
     """
     G = as_graph(G, weighted=weighted)
     n = len(G)
+    nodes, sources = as_labels(G, nodes), as_labels(G, sources)
     result = Vector(float, n, name="harmonic_centrality")
     # Lengths in floats, as the answer is: integer ones could pass 2**63.
     if nodes is not None and len(nodes) < (n if sources is None else len(sources)):
@@ -54,7 +55,7 @@ def harmonic_centrality(G, nodes=None, sources=None, *, weighted=True):
     return result
 
 
-def harmonic_centrality_approx(G, k=256, *, weighted=True, seed=None):
+def approximate_harmonic_centrality(G, k=256, *, weighted=True, seed=None):
     """How close each node is to the others, estimated from the paths that start at `k` of them.
 
     The harmonic centrality of a node is the sum of `1 / d` over the other nodes, where `d` is the
@@ -98,7 +99,7 @@ def harmonic_centrality_approx(G, k=256, *, weighted=True, seed=None):
         check_real(G._A, "The edge weights")
     n = len(G)
     if n < 2:  # no other nodes
-        return HarmonicCentralityApprox(*(Vector.from_dense(np.zeros(n)) for _ in range(2)))
+        return ApproximateHarmonicCentrality(*(Vector.from_dense(np.zeros(n)) for _ in range(2)))
     k = min(k, n)
     ids = np.sort(np.random.default_rng(seed).choice(n, k, replace=False)).astype(np.uint64)
     known = 0
@@ -121,7 +122,7 @@ def harmonic_centrality_approx(G, k=256, *, weighted=True, seed=None):
             squares[where] += counts / d**2
     # Of a mean over `k` of `n` values: the last factor is for drawing none of them twice.
     variance = np.maximum(squares - sums**2 / k, 0) / (k - 1) / k * (1 - k / n)
-    return HarmonicCentralityApprox(
+    return ApproximateHarmonicCentrality(
         Vector.from_dense((known + sums * (n / k)) / weight, name="centrality"),
         Vector.from_dense(n * np.sqrt(variance) / weight, name="standard_error"),
     )

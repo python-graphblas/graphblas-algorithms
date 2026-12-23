@@ -1,13 +1,13 @@
 import numpy as np
 from graphblas import Matrix, Vector, select
 
-from ._helpers import as_graph, as_undirected_graph
+from ._helpers import as_graph, as_undirected_graph, check_real
 from .independent_set import _degree_steps
 
 __all__ = ["is_matching", "is_maximal_matching", "is_perfect_matching", "maximal_matching"]
 
 
-def maximal_matching(G, *, seed=None):
+def maximal_matching(G, *, weighted=False, seed=None):
     """Pairs of neighbors, with no node in two of them, that no other edge can be added to.
 
     There are many pairs, as edges between nodes with few neighbors are taken first, but there may
@@ -16,28 +16,60 @@ def maximal_matching(G, *, seed=None):
     Parameters
     ----------
     G : Graph
-        Weights and self-loops are ignored.
+        Self-loops are ignored.
+    weighted : bool
+        Whether to take the heaviest edges first, and those between nodes with few neighbors only
+        among equals. If no weight is negative, those of the pairs then add up to at least half of
+        the most that any matching has. ValueError is raised if a weight is NaN.
     seed : int or numpy.random.Generator, optional
         The same seed gives the same pairs.
 
     Returns
     -------
     Vector
-        At each node that is in a pair, the row number of the other one.
+        At each node that is in a pair, the row number of the other one;
+        `G.vector_to_nodemap(pairs, values_are_keys=True)` gives the labels.
+
+    Notes
+    -----
+    To make a smaller graph of much the same shape, merge each pair into one node, which here gets
+    the lower row number of the two as its label:
+
+        labels = gb.Vector.from_dense(np.arange(len(G)))
+        labels(gb.binary.min) << ga.maximal_matching(G, weighted=True)
+        smaller = ga.contract(G, labels)
     """
     G = as_undirected_graph(G)
-    u, v, _ = select.triu(G._A, 1).new().to_coo(values=False)
+    if weighted:
+        check_real(G._A, "The edge weights")
+    u, v, weights = select.triu(G._A, 1).new().to_coo(values=weighted)
     u, v = u.astype(np.int64), v.astype(np.int64)
     degrees = G.get_property("degrees-").to_dense(0)
     order = np.random.default_rng(seed).permutation(u.size)
     steps = _degree_steps(degrees[u] + degrees[v])
     order = order[np.argsort(steps[order], kind="stable")]
-    u, v = u[order], v[order]
-    mate = np.full(len(G), -1)
-    first = np.empty(len(G), np.int64)
-    # Take every edge that comes before all others at both of its ends. This ends with what going
-    # through the edges one at a time gives, and with random ties it takes few rounds.
-    while u.size > 0:
+    if weighted:
+        if weights.dtype.kind == "f" and np.isnan(weights).any():
+            raise ValueError("The edge weights must not be NaN")
+        order = order[::-1]  # and back below, so that equals stay in order
+        order = order[np.argsort(weights[order], kind="stable")][::-1]
+    mate = _take_in_turn(u[order], v[order], len(G))
+    ids = np.flatnonzero(mate >= 0)
+    return Vector.from_coo(ids, mate[ids], size=len(G), name="maximal_matching")
+
+
+def _take_in_turn(u, v, n):
+    """The partner of each node, or -1, if each edge in turn is taken unless an end has a partner.
+
+    A round takes every edge that comes before all others at both of its ends, which gives the same
+    pairs. In random order there are few rounds. But where the edges of a path come one after the
+    other, a round takes one of them, so a loop takes over when a round gets rid of few edges.
+    """
+    mate = np.full(n, -1)
+    first = np.empty(n, np.int64)
+    before = np.inf
+    while 0 < u.size <= 0.75 * before:
+        before = u.size
         k = np.arange(u.size)
         first[u] = first[v] = u.size
         np.minimum.at(first, u, k)
@@ -47,8 +79,14 @@ def maximal_matching(G, *, seed=None):
         mate[v[taken]] = u[taken]
         left = (mate[u] < 0) & (mate[v] < 0)
         u, v = u[left], v[left]
-    ids = np.flatnonzero(mate >= 0)
-    return Vector.from_coo(ids, mate[ids], size=len(G), name="maximal_matching")
+    if u.size > 0:
+        mate = mate.tolist()
+        for i, j in zip(u.tolist(), v.tolist(), strict=True):
+            if mate[i] < 0 and mate[j] < 0:
+                mate[i] = j
+                mate[j] = i
+        mate = np.array(mate)
+    return mate
 
 
 def is_matching(G, matching):

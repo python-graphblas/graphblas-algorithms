@@ -212,7 +212,7 @@ def _attribute_parameters_by_signature():
     found = {}
     for name in dispatcher_functions():
         parameters = inspect.signature(_registered_algorithms[name].orig_func).parameters
-        for candidate in ("weight", "distance", "data"):
+        for candidate in ("weight", "distance", "data", "capacity"):
             if candidate in parameters:
                 found[name] = (candidate,)
                 break

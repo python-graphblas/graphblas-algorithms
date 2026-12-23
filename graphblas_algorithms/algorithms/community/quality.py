@@ -105,6 +105,20 @@ def modularity(G, S, *, resolution=1, weighted=True):
 
     Edges count by their values if `weighted`, else once each. A graph whose degrees add up to 0
     has modularity 0.
+
+    Examples
+    --------
+    How well do these groups divide the graph? 0 is no better than chance, and 1 is out of reach.
+    `label_propagation` ignores the weights by default and `modularity` counts them, so say
+    `weighted` for both:
+
+    >>> import graphblas_algorithms as ga
+    >>> one = ["ann", "ann", "bob", "cat", "dan", "dan", "eve"]
+    >>> other = ["bob", "cat", "cat", "dan", "eve", "fay", "fay"]
+    >>> mails = ga.Graph.from_edges(one, other, [3, 2, 4, 1, 2, 5, 3])
+    >>> groups = ga.label_propagation(mails, weighted=True, ties="largest")
+    >>> round(ga.modularity(mails, groups, weighted=True), 2)
+    0.45
     """
     G = as_graph(G)
     S = _memberships(G, S) if output_type(S) is Vector else as_memberships(G, S)

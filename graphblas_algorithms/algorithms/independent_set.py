@@ -18,7 +18,7 @@ def maximal_independent_set(G, nodes=(), *, seed=None):
     ----------
     G : Graph
         Weights are ignored, and so are self-loops, except at `nodes`.
-    nodes : list, optional
+    nodes : list of labels or Vector, optional
         Nodes that the set must have. NotIndependent is raised if two of them are neighbors, or
         one has a self-loop.
     seed : int or numpy.random.Generator, optional

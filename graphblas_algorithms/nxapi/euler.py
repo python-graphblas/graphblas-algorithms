@@ -45,7 +45,7 @@ def _edges(func, G, source):
         raise NetworkXError(*e.args) from e
     except KeyError:
         raise NetworkXError(f"Node {source} is not in the graph.") from None
-    yield from pairwise(G.list_to_keys(walk.to_dense().tolist()))
+    yield from pairwise(walk)
 
 
 # `keys` is for multigraphs, which are not supported

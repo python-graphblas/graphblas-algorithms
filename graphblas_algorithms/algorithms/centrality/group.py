@@ -5,7 +5,7 @@ from graphblas.core.utils import output_type
 from graphblas.semiring import any_pair
 
 from .._bfs import walk
-from .._helpers import as_graph, as_set
+from .._helpers import as_graph, as_labels, as_set
 from ..shortest_paths._distance_batches import distance_batches, reverse
 from ..shortest_paths._hop_counts import equal_weight
 
@@ -20,9 +20,9 @@ __all__ = [
 def group_degree_centrality(G, S):
     """The nodes outside the group `S` that a member has an edge to, over `len(G) - len(S)`.
 
-    On a directed graph, the edges out of the group. `S` is a list of node keys, or a Vector with an
-    entry for each member. A key listed twice counts once as a member and twice in the denominator,
-    as NetworkX counts it.
+    On a directed graph, the edges out of the group. `S` is a list of labels, or a Vector with an
+    entry for each member. A label listed twice counts once as a member and twice in the
+    denominator, as NetworkX counts it.
     """
     return _group_degree(G, S, inward=False)
 
@@ -38,8 +38,8 @@ def group_out_degree_centrality(G, S):
 
 
 def _keys(G, S):
-    """The group `S` as a list of node keys, if it is a Vector."""
-    return G.list_to_keys(as_set(G, S).to_coo(values=False)[0]) if output_type(S) is Vector else S
+    """The group `S` as a list of labels."""
+    return as_labels(G, as_set(G, S) if output_type(S) is Vector else S)
 
 
 def _group_degree(G, S, *, inward):
@@ -55,9 +55,9 @@ def _group_degree(G, S, *, inward):
 def group_closeness_centrality(G, S, *, weighted=True):
     """The nodes outside `S` over the sum of their distances to the nearest member.
 
-    On a directed graph, the distance along the edges toward the group. A node that cannot
-    reach the group adds nothing to the sum, and a sum of 0 gives 0, as NetworkX has it. `S` is
-    a collection of node keys, or a Vector with an entry for each.
+    On a directed graph, the distance along the edges toward the group. A node that cannot reach the
+    group adds nothing to the sum, and a sum of 0 gives 0, as NetworkX has it. `S` is a list of
+    labels, or a Vector with an entry for each member.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
