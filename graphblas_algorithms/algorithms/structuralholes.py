@@ -65,7 +65,8 @@ def effective_size(G, *, mask=None):
     G = as_graph(G)
     ties, _, rows = _ties(G, mask)
     strongest = ties.reduce_rowwise(monoid.max).new()
-    relative = new_sparse(any_times(unary.minv(strongest).new().diag() @ ties))
+    # Not as sparse: the product below is a dot product, which is faster by a bitmap on one side
+    relative = any_times(unary.minv(strongest).new().diag() @ ties).new()
     redundancy = plus_times(rows @ relative.T).new(mask=rows.S, **axb_options(rows.S, "dot"))
     sizes = unary.one(rows).new().reduce_rowwise(monoid.plus).new(name="effective_size")
     sizes(binary.minus) << redundancy.reduce_rowwise(monoid.plus)

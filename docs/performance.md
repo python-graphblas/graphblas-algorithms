@@ -127,10 +127,12 @@ makes it when you read edges as in NetworkX, with `G[node]` or `G.edges`, and fo
 two nodes: a shortest path or its length by weight, A* and all simple paths.
 
 Another is for a dense graph, such as one made from a table of similarities. Its matrix is stored with a
-place for every pair of nodes, which is slow to multiply by. So PageRank, betweenness, lengths from many nodes
-and others make a copy that has only the edges, and are often ten times as fast with it. The copy takes 4 bytes
-for each entry, or 12 with weights. Without weights that is up to four times as much as the matrix: 3.6 GB
-beside 0.9 GB for 30,000 nodes that are all joined.
+place for every pair of nodes, which is slow to multiply by. So PageRank, betweenness, lengths from many
+nodes and others make a copy that has only the edges, and are often ten times as fast with it. A copy takes 4
+bytes for each entry, or 12 with weights. Without weights that is up to four times as much as the matrix: 3.6
+GB beside 0.9 GB for 30,000 nodes that are all joined. A directed graph can keep two copies, one for each
+direction of its edges, and so can an undirected one with self-loops, one of them without the loops. If a
+graph has weights, calls that do not read them can add copies without weights.
 
 ## Memory and `chunksize`
 
