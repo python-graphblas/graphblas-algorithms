@@ -2,6 +2,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, select
 from graphblas.core.utils import output_type
 from graphblas.semiring import any_second
+from scipy.sparse import csr_array
 
 from .._helpers import (
     as_memberships,
@@ -123,8 +124,9 @@ def minimum_spanning_forest_per_group(G, groups, *, ignore_nan=False):
 
 def _parents(us, vs, n):
     """Each node's parent in the forest of edges `us[i]`-`vs[i]`, a root being its own."""
-    indptr, indices, _ = _symmetric(n, us, vs, True).to_csr()
-    parent = spanning_walk(indptr, indices)[1][:n]
+    ones = np.ones(2 * len(us))
+    edges = csr_array((ones, (np.r_[us, vs], np.r_[vs, us])), shape=(n, n))
+    parent = spanning_walk(edges.indptr, edges.indices)[1][:n]
     return np.where(parent == n, np.arange(n), parent)
 
 
