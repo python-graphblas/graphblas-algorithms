@@ -3,7 +3,6 @@
 import networkx as nx
 import pytest
 
-
 from .test_betweenness import GRAPHS
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
