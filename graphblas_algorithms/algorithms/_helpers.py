@@ -9,9 +9,7 @@ from graphblas_algorithms import DiGraph, Graph
 from graphblas_algorithms.classes._properties import check_real
 from graphblas_algorithms.classes._utils import drop_unrequested_values
 
-from .exceptions import NoPath
-
-from .exceptions import ConvergenceFailure
+from .exceptions import ConvergenceFailure, NoPath
 
 _ADVICE = (
     "which 64-bit integers cannot hold; NetworkX computes with Python integers. Convert the "
