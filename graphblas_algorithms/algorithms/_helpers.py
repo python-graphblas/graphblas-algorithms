@@ -64,16 +64,16 @@ def check_not_negative(G, sign="+"):
 
 
 def no_negative_weights(func):
-    """Let `func` refuse negative weights when it reads weights; see `check_not_negative`.
+    """Let `func`, which has a `weighted`, refuse negative weights; see `check_not_negative`.
 
     NetworkX's functions give a number for them. So that they still do, their wrappers call
     `func.unchecked`, which is `func` as it is written.
     """
-    option = inspect.signature(func).parameters.get("weighted")
+    default = inspect.signature(func).parameters["weighted"].default
 
     @functools.wraps(func)
     def checked(G, *args, **kwargs):
-        if option is None or kwargs.get("weighted", option.default):
+        if kwargs.get("weighted", default):
             G = as_graph(G)
             if G._A.dtype.np_type.kind != "c":  # which have no sign, and mean something to some
                 check_not_negative(G)

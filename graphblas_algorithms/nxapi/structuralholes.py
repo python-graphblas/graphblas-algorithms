@@ -15,18 +15,18 @@ def mutual_weight(G, u, v, weight=None):
     return algorithms.mutual_weight(G, u, v)
 
 
-def _by_node(func, G, nodes):
+def _by_node(func, G, nodes, *, weighted):
     if len(G) == 0 and nodes is None:
         raise NetworkXError("Graph has no nodes or edges")
     mask = G.list_to_mask(nodes)
-    return G.vector_to_dict(func(G, mask=mask), mask=mask, fill_value=math.nan)
+    return G.vector_to_dict(func(G, weighted=weighted, mask=mask), mask=mask, fill_value=math.nan)
 
 
 def constraint(G, nodes=None, weight=None):
     G = to_graph(G, weight=weight, dtype=float)
-    return _by_node(algorithms.constraint.unchecked, G, nodes)
+    return _by_node(algorithms.constraint.unchecked, G, nodes, weighted=True)
 
 
 def effective_size(G, nodes=None, weight=None):
     G = to_graph(G, weight=weight, dtype=float)
-    return _by_node(algorithms.effective_size.unchecked, G, nodes)
+    return _by_node(algorithms.effective_size.unchecked, G, nodes, weighted=True)

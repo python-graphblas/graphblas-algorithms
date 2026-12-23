@@ -30,7 +30,11 @@ def simrank_similarity(
     try:
         # NetworkX raises when it takes the last step it may, even if that one converged.
         S = algorithms.simrank_similarity.unchecked(
-            G, importance_factor=importance_factor, tol=tolerance, max_iter=max_iterations - 1
+            G,
+            weighted=True,
+            importance_factor=importance_factor,
+            tol=tolerance,
+            max_iter=max_iterations - 1,
         )
     except algorithms.exceptions.ConvergenceFailure as e:
         raise ExceededMaxIterations(

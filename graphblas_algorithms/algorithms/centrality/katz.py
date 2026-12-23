@@ -14,6 +14,7 @@ def katz_centrality(
     alpha=0.1,
     beta=1.0,
     *,
+    weighted=True,
     max_iter=1000,
     tol=1e-6,
     nstart=None,
@@ -34,6 +35,8 @@ def katz_centrality(
         the greatest eigenvalue of the graph's matrix.
     beta : float or Vector
         What a walk without edges counts. A Vector has a value for every node.
+    weighted : bool
+        `weighted=False` leaves out the weights, so each edge counts as 1.
     max_iter : int
     tol : float or None
         Stop when the absolute changes of all nodes in a step add up to less than this share of the
@@ -55,7 +58,7 @@ def katz_centrality(
         large there is no answer, and the message says about how small it must be. With a loose
         `tol`, or None, the steps can end before that shows, at values that mean nothing.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     check_real(G._A, "The edge weights")
     N = len(G)
     x = Vector(float, N, name="katz_centrality")

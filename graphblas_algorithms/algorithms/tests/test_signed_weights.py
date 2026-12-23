@@ -55,13 +55,11 @@ def _signed(directed=False):
 
 
 def _default(name):
-    """Whether the function reads weights if it is not told, or None if it always does."""
-    option = inspect.signature(getattr(ga, name)).parameters.get("weighted")
-    return None if option is None else option.default
+    return inspect.signature(getattr(ga, name)).parameters["weighted"].default
 
 
 def _call(name, G):
-    options = {"weighted": True} if _default(name) is False else {}
+    options = {} if _default(name) else {"weighted": True}
     return getattr(ga, name)(G, **REFUSE[name], **options)
 
 
@@ -76,10 +74,7 @@ def test_shares_of_negative_weights_are_refused(name):
     assert "`G.with_matrix(abs(G.matrix))`" in str(info.value)
     _call(name, G.with_matrix(abs(G.matrix)))
     _call(name, G.with_matrix(G.matrix.select(">", 0)))
-    if _default(name) is not None:
-        getattr(ga, name)(G, **REFUSE[name], weighted=False)
-    if _default(name) is False:
-        getattr(ga, name)(G, **REFUSE[name])
+    getattr(ga, name)(G, **REFUSE[name], weighted=False)
 
 
 def test_the_functions_that_refuse_only_here():

@@ -21,7 +21,7 @@ class LocalClusters(NamedTuple):
     conductance: Vector
 
 
-def local_cluster(G, seeds, size):
+def local_cluster(G, seeds, size, *, weighted=True):
     """The group of nodes around each seed, found without reading the rest of the graph.
 
     A group has many edges inside and few to other nodes. Its conductance says how few: the edges
@@ -41,6 +41,8 @@ def local_cluster(G, seeds, size):
         best. With less there is no room for a few wrong nodes among the right ones, and with much
         more it may be several groups together, up to half of the graph. So do not ask for more
         than you want.
+    weighted : bool
+        `weighted=False` leaves out the weights, so each edge counts as 1.
 
     Returns
     -------
@@ -48,7 +50,7 @@ def local_cluster(G, seeds, size):
         A row for each seed and a column for each node, True where the node is in the group. A seed
         is in its own group. One of several seeds may not be, if it is far from the others.
     conductance : Vector
-        That of each group, as `ga.conductance(G, group, weighted=True)` has it. There is no
+        That of each group, as `ga.conductance` has it with the same `weighted`. There is no
         entry for a seed without edges, whose group is the seed alone.
 
     Notes
@@ -80,7 +82,7 @@ def local_cluster(G, seeds, size):
     size = index(size)
     if size < 1:
         raise ValueError(f"size must be at least 1; got {size}")
-    G = as_undirected_graph(G)
+    G = as_undirected_graph(G, weighted=weighted)
     check_not_negative(G)
     P = select.valuene(seed_columns(G, seeds).T.new(), 0).new(name="seeds")
     k, n = P.shape

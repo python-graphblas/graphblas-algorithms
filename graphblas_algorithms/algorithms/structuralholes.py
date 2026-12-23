@@ -43,14 +43,16 @@ def _ties(G, mask):
 
 
 @no_negative_weights
-def constraint(G, *, mask=None):
+def constraint(G, *, weighted=True, mask=None):
     """How much each node's ties are concentrated in a few nodes that are tied to each other.
 
     This is Burt's constraint. A weight is the strength of a tie, and ValueError is raised if one is
     negative. The direction of an edge does not matter. An entry is missing for a node with no ties
     to others.
+
+    `weighted=False` leaves out the weights, so each edge counts as 1.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     _, shares, rows = _ties(G, mask)
     indirect = plus_times(rows @ shares).new(mask=rows.S, **axb_options(rows.S))
     both = binary.plus(rows | indirect).new()
@@ -58,15 +60,17 @@ def constraint(G, *, mask=None):
 
 
 @no_negative_weights
-def effective_size(G, *, mask=None):
+def effective_size(G, *, weighted=True, mask=None):
     """How many neighbors each node has, less how much they are tied to each other.
 
     This is Burt's effective size: the number of neighbors if no two of them are tied, and 1 if they
     all are, without weights. A weight is the strength of a tie, and ValueError is raised if one is
     negative. The direction of an edge does not matter. An entry is missing for a node with no ties
     to others.
+
+    `weighted=False` leaves out the weights, so each edge counts as 1.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     ties, _, rows = _ties(G, mask)
     strongest = ties.reduce_rowwise(monoid.max).new()
     # Not as sparse: the product below is a dot product, which is faster by a bitmap on one side

@@ -6,7 +6,7 @@ from ._helpers import as_undirected_graph, check_not_negative, check_size, new_s
 __all__ = ["classify_nodes"]
 
 
-def classify_nodes(G, labels, *, alpha=None, max_iter=30):
+def classify_nodes(G, labels, *, weighted=True, alpha=None, max_iter=30):
     """The label each node is likely to have, given the labels of a few of them.
 
     Neighbors tend to have the same label. So each node has a score for each label. Scores come from
@@ -20,6 +20,8 @@ def classify_nodes(G, labels, *, alpha=None, max_iter=30):
     labels : Vector of int
         The known labels, which are numbers from 0, with no entry at the other nodes. If they are
         in a dict by node, use `G.dict_to_vector(labels, dtype=int)`.
+    weighted : bool
+        `weighted=False` leaves out the weights, so each edge counts as 1.
     alpha : float, optional
         By default, known labels stay as they are, and in each step the scores of every other node
         become the average of its neighbors' scores (the harmonic function of Zhu, Ghahramani and
@@ -41,7 +43,7 @@ def classify_nodes(G, labels, *, alpha=None, max_iter=30):
         A label for each node that one reaches, with no entry at any other. Of several labels with
         the same score, any of them.
     """
-    G = as_undirected_graph(G)
+    G = as_undirected_graph(G, weighted=weighted)
     if not isinstance(labels, Vector) or labels.dtype.np_type.kind not in "biu":
         got = labels.dtype if isinstance(labels, Vector) else type(labels).__name__
         raise TypeError(

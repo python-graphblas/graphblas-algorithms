@@ -110,12 +110,13 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   many of them are 1, 2 or more edges from each node.
 - Start with `G = as_graph(G)` from `algorithms/_helpers.py`, which also accepts a plain Matrix, as a
   directed graph. If only undirected graphs have an answer, use `as_undirected_graph`. Where complex
-  weights have no meaning, call `check_real`. Give a Vector or Matrix argument to `check_argument`,
-  which says what is wrong with its type or size.
-- What is measured along paths reads the weights as lengths and takes `weighted=True`, for
-  `as_graph(G, weighted=weighted)`; its docstring has the sentence in `algorithms/tests/test_weighted.py`,
-  where it goes into the list. What counts edges or triangles takes `weighted=False`. Calls in the
-  package itself always say `weighted=`, so that a default can change.
+  weights have no meaning, call `check_real`, and where a weight is a share of a sum or a chance, refuse
+  negative ones with `@no_negative_weights`. Give a Vector or Matrix argument to `check_argument`, which
+  says what is wrong with its type or size.
+- What is about weights takes `weighted=True`, for `as_graph(G, weighted=weighted)`. Along paths they are
+  lengths, and elsewhere mostly strengths; `algorithms/tests/test_weighted.py` has a sentence for the
+  docstring of each kind, and a list to add the function to. What counts edges or triangles takes
+  `weighted=False`. Calls in the package itself always say `weighted=`, so that a default can change.
 - Arguments that name nodes take labels, or a set of nodes as a Vector: `G.list_to_ids(nodes)` gives the
   rows for both, so read the argument in no other way. A value per node is a Vector. Pass an argument
   that must be a set, such as `S`, through `as_set(G, S)` from `_helpers.py`, so that `False` in a BOOL

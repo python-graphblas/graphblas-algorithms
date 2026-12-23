@@ -27,7 +27,12 @@ def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True, *, method="p
         raise NetworkXError("nstart values must not sum to zero")
     try:
         h, a = algorithms.hits(
-            G, max_iter=max_iter, tol=TotalChange(tol), nstart=x, normalized=normalized
+            G,
+            weighted=True,
+            max_iter=max_iter,
+            tol=TotalChange(tol),
+            nstart=x,
+            normalized=normalized,
         )
     except algorithms.exceptions.ConvergenceFailure as e:
         raise PowerIterationFailedConvergence(e.iterations) from e

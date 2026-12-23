@@ -54,7 +54,15 @@ def _distribution(G, v, name, ids=None):
 
 @no_negative_weights
 def pagerank(
-    G, alpha=0.85, personalization=None, *, max_iter=100, tol=1e-6, nstart=None, dangling=None
+    G,
+    alpha=0.85,
+    personalization=None,
+    *,
+    weighted=True,
+    max_iter=100,
+    tol=1e-6,
+    nstart=None,
+    dangling=None,
 ):
     """The PageRank of each node: the share of its time a random surfer spends there.
 
@@ -75,6 +83,8 @@ def pagerank(
         label. They need not sum to 1, and a missing entry is 0. A greater value means more jumps
         there, so do not give a distance; to jump to some nodes, give `G.list_to_vector(nodes)`.
         `personalization` is every node alike by default, and `dangling` is `personalization`.
+    weighted : bool
+        `weighted=False` leaves out the weights, so each edge counts as 1.
     max_iter : int
     tol : float or None
         Stop when the absolute changes of all nodes in a step add up to less than this share of the
@@ -110,7 +120,7 @@ def pagerank(
     >>> sorted(ranks, key=ranks.get, reverse=True)
     ['cat', 'dan', 'ann', 'bob']
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     n = len(G)
     x = Vector(float, n, name="pagerank")
     if n == 0:
@@ -153,7 +163,7 @@ def pagerank(
 
 
 @no_negative_weights
-def personalized_pagerank(G, seeds, alpha=0.85, *, max_iter=100, tol=1e-6):
+def personalized_pagerank(G, seeds, alpha=0.85, *, weighted=True, max_iter=100, tol=1e-6):
     """The PageRank around each of many seeds, computed together.
 
     Row `i` of the result is `pagerank` with every jump, a dangling node's too, going back to
@@ -169,6 +179,8 @@ def personalized_pagerank(G, seeds, alpha=0.85, *, max_iter=100, tol=1e-6):
         weigh the seeds in a row; they must not be negative, and need not sum to 1.
     alpha : float
         The chance of following an edge: the larger, the further from the seed the ranks spread.
+    weighted : bool
+        `weighted=False` leaves out the weights, so each edge counts as 1.
     max_iter : int
     tol : float or None
         As for `pagerank`, for every row. All rows take the steps the slowest one needs.
@@ -201,7 +213,7 @@ def personalized_pagerank(G, seeds, alpha=0.85, *, max_iter=100, tol=1e-6):
     >>> sorted(near_ann, key=near_ann.get, reverse=True)[:3]
     ['ann', 'cat', 'bob']
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     n = len(G)
     # A row for each node while it runs, so that the ranks an edge moves lie side by side. With a
     # row for each seed this takes no less time than one seed after another.
@@ -235,7 +247,7 @@ def personalized_pagerank(G, seeds, alpha=0.85, *, max_iter=100, tol=1e-6):
     raise failure(G, max_iter, change, X)
 
 
-def approximate_personalized_pagerank(G, seeds, epsilon=1e-6, *, alpha=0.85):
+def approximate_personalized_pagerank(G, seeds, epsilon=1e-6, *, alpha=0.85, weighted=True):
     """The nodes near each of many seeds in a large graph, ranked by an approximate PageRank.
 
     `personalized_pagerank` without the nodes that would get next to nothing. The time and memory
@@ -257,6 +269,8 @@ def approximate_personalized_pagerank(G, seeds, epsilon=1e-6, *, alpha=0.85):
     alpha : float
         The chance of following an edge, at least 0 and less than 1. Near 1 the search takes very
         long: the time grows as `1 / (epsilon * (1 - alpha))`, even on a graph of one node.
+    weighted : bool
+        `weighted=False` leaves out the weights, so each edge counts as 1.
 
     Returns
     -------
@@ -289,7 +303,7 @@ def approximate_personalized_pagerank(G, seeds, epsilon=1e-6, *, alpha=0.85):
         raise ValueError(f"epsilon must be greater than 0; got {epsilon}")
     if not 0 <= alpha < 1:
         raise ValueError(f"alpha must be at least 0 and less than 1; got {alpha}")
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     check_not_negative(G)
     P = seed_columns(G, seeds).T.new(name="seeds")
     k, n = P.shape
@@ -303,7 +317,7 @@ def approximate_personalized_pagerank(G, seeds, epsilon=1e-6, *, alpha=0.85):
 
 
 @no_negative_weights
-def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=None):
+def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=None, weighted=True):
     """The chance that PageRank's random walk goes from each node to each other in one step.
 
     With probability `alpha` the walk follows an outgoing edge, each as likely as its weight says,
@@ -324,6 +338,8 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     dangling : Vector, optional
         How likely each node is to come next where the walk would follow an edge and there is none,
         in the same order. By default this is as for starting again.
+    weighted : bool
+        `weighted=False` leaves out the weights, so each edge counts as 1.
 
     Raises
     ------
@@ -332,7 +348,7 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     ZeroDivisionError
         If the values of `personalization` add up to 0, or those of `dangling` where it is used.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     check_real(G._A, "The edge weights")
     ids = G.list_to_ids(nodes)
     if ids is not None:

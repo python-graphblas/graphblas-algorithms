@@ -294,7 +294,7 @@ def largest_in_rows(C, k):
 
 
 @no_negative_weights
-def simrank_similarity(G, *, importance_factor=0.9, tol=1e-4, max_iter=1000):
+def simrank_similarity(G, *, weighted=True, importance_factor=0.9, tol=1e-4, max_iter=1000):
     """How similar each pair of nodes is, by how similar the nodes with edges to them are.
 
     A node's similarity to itself is 1. That of two others is `importance_factor` times the mean
@@ -303,8 +303,10 @@ def simrank_similarity(G, *, importance_factor=0.9, tol=1e-4, max_iter=1000):
     it can be full, so this is for small graphs. Stops when no entry `x` changes by more than
     `tol + 1e-5 * abs(x)`, and raises ConvergenceFailure if that takes more than `max_iter` steps.
     ValueError is raised if a weight is negative.
+
+    `weighted=False` leaves out the weights, so each edge counts as 1.
     """
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     check_real(G._A, "The edge weights")
     A = G._A
     n = A.nrows

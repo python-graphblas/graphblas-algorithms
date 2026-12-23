@@ -29,6 +29,7 @@ def pagerank(
             G,
             alpha=alpha,
             personalization=p,
+            weighted=True,
             max_iter=max_iter,
             tol=len(G) * tol,  # NetworkX's `tol` is per node
             nstart=x,
@@ -47,5 +48,7 @@ def google_matrix(
     check_dense_nodelist(G, nodelist)
     p = G.dict_to_vector(personalization, dtype=float, name="personalization")
     d = G.dict_to_vector(dangling, dtype=float, name="dangling")
-    rv = algorithms.google_matrix.unchecked(G, nodelist, alpha=alpha, personalization=p, dangling=d)
+    rv = algorithms.google_matrix.unchecked(
+        G, nodelist, alpha=alpha, personalization=p, dangling=d, weighted=True
+    )
     return rv.to_dense(fill_value=0)
