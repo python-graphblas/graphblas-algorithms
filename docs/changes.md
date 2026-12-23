@@ -101,6 +101,8 @@ These have the same name and do something else:
 - `ga.triangles`, `ga.single_triangle`, `ga.k_truss`, `ga.is_connected`, `ga.modularity_matrix`,
   `ga.bethe_hessian_matrix` and others that are about undirected graphs raise `TypeError` for a `DiGraph`. They
   gave a wrong answer, or a `KeyError`.
+- `ga.single_square_clustering` takes the label of a node, as `ga.single_clustering` does. It took the number
+  of a row.
 - `ga.bfs_layers` gives lists of nodes, not Vectors.
 - `ga.bellman_ford_path` raises `NoPath` if there is no path. It gave an empty list.
 - `ga.pagerank`, `ga.hits`, `ga.eigenvector_centrality` and `ga.katz_centrality` take more steps on a large
