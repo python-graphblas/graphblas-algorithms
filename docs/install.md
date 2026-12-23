@@ -5,6 +5,23 @@ description: How to install graphblas-algorithms with conda or pip, what it need
 
 # Install
 
+These pages describe the next release. The latest one, 2023.10.0, is much older (see [What is new](changes.md)) and
+cannot run most of the examples. Until the next one, install from GitHub. The examples also use pandas and NetworkX:
+
+```bash
+pip install git+https://github.com/python-graphblas/graphblas-algorithms
+pip install pandas networkx
+```
+
+If you use conda, run this first, for speed. SuiteSparse:GraphBLAS can then compile kernels for your data types as it
+runs, and the wheels on PyPI are built without that. See [Performance](performance.md#the-jit).
+
+```bash
+conda install -c conda-forge python-graphblas pandas networkx
+```
+
+Once the next release is out:
+
 === "conda"
 
     ```bash
@@ -15,18 +32,6 @@ description: How to install graphblas-algorithms with conda or pip, what it need
 
     ```bash
     pip install graphblas-algorithms
-    ```
-
-Prefer conda if you want speed: SuiteSparse:GraphBLAS can compile kernels for your data types as
-it runs, and the wheels on PyPI are built without that. See [Performance](performance.md#the-jit).
-
-!!! warning "These pages describe the next release"
-
-    The latest release is 2023.10.0, which is much older than what you read here: see
-    [What is new](changes.md). Until the next one, install from GitHub:
-
-    ```bash
-    pip install git+https://github.com/python-graphblas/graphblas-algorithms
     ```
 
 You need Python 3.11 or newer. NetworkX is optional: the library does not import it. To use this

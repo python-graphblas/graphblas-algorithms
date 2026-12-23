@@ -16,18 +16,20 @@ Graph algorithms written as sparse linear algebra with
 
 **[Documentation](https://python-graphblas.github.io/graphblas-algorithms/)**
 
+This page describes the next release. The latest one, 2023.10.0, is much older. Until the next one:
+
+```
+pip install git+https://github.com/python-graphblas/graphblas-algorithms
+```
+
+And once it is out:
+
 ```
 conda install -c conda-forge graphblas-algorithms
 ```
 
 ```
 pip install graphblas-algorithms
-```
-
-The latest release, 2023.10.0, is much older than this page. To get what it describes:
-
-```
-pip install git+https://github.com/python-graphblas/graphblas-algorithms
 ```
 
 ## From a table to a table
