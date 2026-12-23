@@ -209,19 +209,21 @@ def compose(G, H):
     weight = _shared_weight((G, H), "compose")
     A = _weighed(G, (G, H), weight)
     B = _weighed(H, (G, H), weight)
-    # G's nodes keep their ids, and H's other nodes follow
-    key_to_id = G._key_to_id
-    if new := [key for key in H._key_to_id if key not in key_to_id]:
-        key_to_id = key_to_id.copy()
-        key_to_id.update(zip(new, range(len(G), len(G) + len(new)), strict=True))
-    n = len(key_to_id)
     C = A.dup(_result_dtype(A, B), name="compose")
-    C.resize(n, n)  # many times faster than writing A into a larger Matrix
-    if len(H):  # an empty id list has no dtype, and there is nothing to write
+    # An edge in both graphs takes H's value, as in NetworkX, unless H's edge is bare.
+    accum = binary.first if weight is not None and H._weight is None else binary.second
+    key_to_id = G._key_to_id
+    if key_to_id == H._key_to_id:
+        C(accum) << B
+    elif len(H):  # an empty id list has no dtype, and there is nothing to write
+        # G's nodes keep their ids, and H's other nodes follow
+        if new := [key for key in H._key_to_id if key not in key_to_id]:
+            key_to_id = key_to_id.copy()
+            key_to_id.update(zip(new, range(len(G), len(G) + len(new)), strict=True))
+        n = len(key_to_id)
+        C.resize(n, n)  # many times faster than writing A into a larger Matrix
         h_ids = [key_to_id[key] for key in H]
-        # An edge in both graphs takes H's value, as in NetworkX, unless H's edge is bare.
-        bare = weight is not None and H._weight is None
-        C[h_ids, h_ids](accum=binary.first if bare else binary.second) << B
+        C[h_ids, h_ids](accum) << B
     return _merge_attrs(G._of(C, weight, key_to_id), (G, H))
 
 
