@@ -5,10 +5,10 @@ from graphblas import binary, select
 from ..algorithms._helpers import as_graph, check_real
 from ..algorithms.neighborhood import _largest
 
-__all__ = ["strongest_neighbors"]
+__all__ = ["strongest_links"]
 
 
-def strongest_neighbors(G, k):
+def strongest_links(G, k):
     """The graph that keeps, for each node, its `k` edges of the greatest weight.
 
     This makes a graph where nearly everything is linked, such as one of correlations or of trade,

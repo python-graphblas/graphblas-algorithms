@@ -30,11 +30,8 @@ def betweenness_centrality_subset(G, sources, targets, *, weighted=True, chunksi
     ignored. `chunksize` is as for `betweenness_centrality`, and so is what it says of weights.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`.
-    """
-    G = as_graph(G)
-    targets = _indicator(G, targets)
-    if weighted and equal_weight(G) is None:
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G)
+    targets = _indicator(G, targets) if weighted and equal_weight(G) is None:
         batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
         return weighted_betweenness(G, batches, targets=targets)
     A, AT = _adjacency(G), _adjacency(G, transpose=True)
@@ -53,11 +50,8 @@ def edge_betweenness_centrality_subset(G, sources, targets, *, weighted=True, ch
     entry or 0.0; the arguments are as for `betweenness_centrality_subset`.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`.
-    """
-    G = as_graph(G)
-    targets = _indicator(G, targets)
-    if weighted and equal_weight(G) is None:
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G)
+    targets = _indicator(G, targets) if weighted and equal_weight(G) is None:
         batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
         result = weighted_betweenness(G, batches, targets=targets, edges=True)
     else:

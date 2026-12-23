@@ -36,7 +36,7 @@ def betweenness_centrality(G, sources=None, *, weighted=True, endpoints=False, c
     source at once: a wider batch makes fewer, larger multiplies.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
 
     By weight, no cycle may have weight 0, and an edge of weight inf or NaN is not used. Paths are
     equally long only if their sums, added in FP64 from the source on, are equal to the last bit.
@@ -80,11 +80,9 @@ def edge_betweenness_centrality(G, sources=None, *, weighted=True, chunksize="25
     result divided by `n * (n - 1)`.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`. What
-    `betweenness_centrality` says of weights holds here too.
-    """
-    G = as_graph(G)
-    if weighted and equal_weight(G) is None:
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. What
+    `betweenness_centrality` says of weights holds here too. """ G = as_graph(G) if weighted and
+    equal_weight(G) is None:
         batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
         result = weighted_betweenness(G, batches, edges=True)
     else:

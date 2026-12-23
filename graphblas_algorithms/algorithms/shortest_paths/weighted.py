@@ -412,14 +412,10 @@ def lengths_and_paths(G, sources, *, weighted=True, cutoff=None):
     They are for each node that a path no longer than `cutoff` reaches, and for the sources.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`.
-    """
-    G = as_graph(G, weighted=weighted)
-    G = without_nan(G)
-    src_ids = np.unique(G.list_to_ids(sources))
-    lengths, parents = _search(G, src_ids, cutoff)
-    ids, paths = _paths_from(G.keys_by_id(), src_ids, lengths, parents, cutoff)
-    return Vector.from_coo(ids, lengths[ids], size=len(G), name="lengths"), paths
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G,
+    weighted=weighted) G = without_nan(G) src_ids = np.unique(G.list_to_ids(sources)) lengths,
+    parents = _search(G, src_ids, cutoff) ids, paths = _paths_from(G.keys_by_id(), src_ids, lengths,
+    parents, cutoff) return Vector.from_coo(ids, lengths[ids], size=len(G), name="lengths"), paths
 
 
 def all_pairs_lengths_and_paths(G, *, weighted=True, cutoff=None):
@@ -428,15 +424,10 @@ def all_pairs_lengths_and_paths(G, *, weighted=True, cutoff=None):
     The nodes come in their order in a connected graph, and else may come by component.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`.
-    """
-    G = as_graph(G, weighted=weighted)
-    G = without_nan(G)
-    n = len(G)
-    keys, names = list(G), G.keys_by_id()
-    src_ids = np.fromiter(G._key_to_id.values(), np.int64, n)
-    H, heights, limit = G, None, _limit(cutoff)
-    if G.get_property("has_negative_edges-"):
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G,
+    weighted=weighted) G = without_nan(G) n = len(G) keys, names = list(G), G.keys_by_id() src_ids =
+    np.fromiter(G._key_to_id.values(), np.int64, n) H, heights, limit = G, None, _limit(cutoff) if
+    G.get_property("has_negative_edges-"):
         H, heights = _without_negative_weights(G)
         limit = None  # a path may come back under `cutoff`
     if not _suits_dijkstra(H) or (limit is not None and limit < 0):
@@ -505,11 +496,8 @@ def predecessor_and_length(G, source, *, weighted=True, cutoff=None):
     edges of weight 0 they can go round in a cycle. `cutoff` is the greatest length to give.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`.
-    """
-    G = as_graph(G, weighted=weighted)
-    G = without_nan(G)
-    if (weight := equal_weight(G)) is not None:
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G,
+    weighted=weighted) G = without_nan(G) if (weight := equal_weight(G)) is not None:
         most = _most_edges(_limit(cutoff), weight, len(G))
         preds, levels = predecessor(G, source, most)
         return preds, {node: level * weight for node, level in levels.items()}

@@ -30,11 +30,8 @@ def average_shortest_path_length(G, *, weighted=True):
     Raises NoPath, before any length is found, unless every node reaches every node.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`.
-    """
-    G = as_graph(G, weighted=weighted)
-    n = len(G)
-    if n == 0:
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G,
+    weighted=weighted) n = len(G) if n == 0:
         raise PointlessConcept(
             "the null graph has no paths, thus there is no average shortest path length"
         )
@@ -57,10 +54,8 @@ def all_shortest_paths(G, source, target, *, weighted=True):
     if there is no path.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`.
-    """
-    preds, _ = (predecessor_and_length if weighted else predecessor)(G, source)
-    if target not in preds:
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ preds, _ =
+    (predecessor_and_length if weighted else predecessor)(G, source) if target not in preds:
         raise NoPath(f"Target {target} cannot be reached from given sources")
     yield from paths_back(preds, source, target)
 
@@ -71,10 +66,8 @@ def single_source_all_shortest_paths(G, source, *, weighted=True):
     `paths` is the list of what `all_shortest_paths` yields.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`.
-    """
-    preds, _ = (predecessor_and_length if weighted else predecessor)(G, source)
-    for node in preds:
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ preds, _ =
+    (predecessor_and_length if weighted else predecessor)(G, source) for node in preds:
         yield node, list(paths_back(preds, source, node))
 
 

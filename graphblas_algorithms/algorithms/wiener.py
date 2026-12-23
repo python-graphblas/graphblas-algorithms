@@ -19,10 +19,8 @@ def wiener_index(G, *, weighted=True):
     integer sum, and OverflowError is raised rather than let it wrap at 2**63.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`.
-    """
-    G = as_graph(G, weighted=weighted)
-    if not every_pair_has_a_length(G):
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G,
+    weighted=weighted) if not every_pair_has_a_length(G):
         return math.inf
     if (weight := equal_weight(G)) is not None:
         total = total_hops(G) * weight
@@ -44,10 +42,8 @@ def hyper_wiener_index(G, *, weighted=True):
     Infinite unless the graph is connected.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`.
-    """
-    G = as_undirected_graph(G, weighted=weighted)
-    if not every_pair_has_a_length(G):
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G =
+    as_undirected_graph(G, weighted=weighted) if not every_pair_has_a_length(G):
         return math.inf
     if (weight := equal_weight(G)) is not None:
         lengths = ((d * float(weight), counts) for d, _, counts in hop_counts(G))
@@ -62,10 +58,8 @@ def schultz_index(G, *, weighted=True):
     counts it. Infinite unless the graph is connected.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`.
-    """
-    G = as_undirected_graph(G, weighted=weighted)
-    if not every_pair_has_a_length(G):
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G =
+    as_undirected_graph(G, weighted=weighted) if not every_pair_has_a_length(G):
         return math.inf
     # The lengths are symmetric, so each of the two terms sums to the same.
     degrees = undirected_degrees(G)
@@ -78,10 +72,8 @@ def gutman_index(G, *, weighted=True):
     Degrees as for `schultz_index`. Infinite unless the graph is connected.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`.
-    """
-    G = as_undirected_graph(G, weighted=weighted)
-    if not every_pair_has_a_length(G):
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G =
+    as_undirected_graph(G, weighted=weighted) if not every_pair_has_a_length(G):
         return math.inf
     degrees = undirected_degrees(G)
 

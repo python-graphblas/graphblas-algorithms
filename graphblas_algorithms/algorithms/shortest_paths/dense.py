@@ -24,14 +24,10 @@ def floyd_warshall_predecessor_and_distance(G, *, weighted=True):
     NetworkX, that is `u` itself for `u` and `u` if there is a self-loop, and missing otherwise.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`.
-    """
-    G = as_graph(G)
-    D = shortest_path_lengths(G, weighted=weighted)
-    n = D.nrows
-    rows, cols, weights = G.get_property("offdiag").to_coo()
-    is_counted = not weighted or equal_weight(G) is not None
-    if not is_counted:
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. """ G = as_graph(G) D =
+    shortest_path_lengths(G, weighted=weighted) n = D.nrows rows, cols, weights =
+    G.get_property("offdiag").to_coo() is_counted = not weighted or equal_weight(G) is not None if
+    not is_counted:
         weights = weights.astype(D.dtype.np_type)
 
     P = np.empty((n, n), int)
