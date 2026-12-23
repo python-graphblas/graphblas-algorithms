@@ -93,6 +93,21 @@ Who has the most mail within the group?
 ['dan', 'eve', 'fay'] fay
 ```
 
+## Who links the groups
+
+The participation coefficient of a node is 0 if all its links stay in one group, and near 1 if they go to many groups
+alike. Here the matrix of the graph, times one with a row for each node and a column for each group, gives the weight
+from each node to each group:
+
+```pycon
+>>> import graphblas as gb
+>>> member = gb.Matrix.from_coo(range(len(friends)), labels.to_dense(), 1)
+>>> to_group = gb.semiring.plus_times(friends.matrix @ member).new()
+>>> total = to_group.reduce_rowwise().new()
+>>> friends.vector_to_dict(1 - (to_group**2).reduce_rowwise() / total**2)
+{'ann': 0.0, 'bob': 0.0, 'cat': 0.244..., 'dan': 0.218..., 'eve': 0.0, 'fay': 0.0}
+```
+
 ## How the groups are linked
 
 `ga.contract` makes a graph of the groups, with the sum of the weights between two, or inside one:

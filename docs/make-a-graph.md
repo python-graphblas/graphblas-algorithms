@@ -53,7 +53,7 @@ Without NetworkX, `from_edges` takes the columns, or lists or arrays of names:
 
 ```pycon
 >>> import graphblas_algorithms as ga
->>> M = ga.Graph.from_edges(trips["source"], trips["target"], trips["miles"])
+>>> M = ga.Graph.from_edges(trips["source"], trips["target"], trips["miles"], weight="miles")
 >>> ga.shortest_path(M, "ann", "cat")
 ['ann', 'bob', 'cat']
 ```
@@ -139,8 +139,9 @@ each edge counts 1. So it does if you say `weight=None`, as in `ga.DiGraph(A, we
 for `from_dense`, holds bools. Those only say which edges exist.
 
 To NetworkX they are the edge attribute `"weight"`, which many of its functions read by default. Pass `weight=None` to
-a function to ignore them. If your values are something else, name them, as `edge_attr="miles"` does above, or
-`ga.DiGraph(A, weight="miles")`. A function then uses them only when you ask for `weight="miles"`.
+a function to ignore them. If your values are something else, name them, with `edge_attr="miles"` or `weight="miles"` as
+above, or `ga.DiGraph(A, weight="miles")`. A function then uses them only when you ask for `weight="miles"`. If you ask
+for a name that the graph does not have, it counts edges, without an error, as in NetworkX.
 
 ## What to look for
 

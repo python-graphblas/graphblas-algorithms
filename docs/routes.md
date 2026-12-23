@@ -157,8 +157,9 @@ smallest sales, because they are the shortest:
 ```
 
 The strengths must be above 0, because 0 would become an edge of infinite length, and a negative one a negative
-length. `trade.matrix.select(">", 0)` has only those. For correlations, take
-[`1 - abs(G.matrix)`](correlations.md#a-tree-and-distances).
+length. `trade.matrix.select(">", 0)` has only those. For correlations, people use `1 / r` as well as
+[`1 - abs(r)`](correlations.md#a-tree-and-distances), which make a weak link very long, or at most 1. The answers
+differ, so say which you took.
 
 Keep both graphs, and use `lengths` only for what goes along paths. `ga.pagerank`, `ga.label_propagation`,
 `ga.maximum_spanning_forest` and `ga.strongest_neighbors` want the strengths, and would read `lengths` backward.

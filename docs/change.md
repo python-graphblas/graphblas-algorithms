@@ -53,6 +53,22 @@ The old graph stays as it was. So a program that answers questions while its gra
 then let its variable refer to that, as in `graph = graph.with_edges(...)`. Threads that still read the old graph
 carry on.
 
+## In a loop
+
+An `nx.Graph` that changes is converted again at every call. So start such a loop from a graph of ours, or from
+`ga.Graph.from_networkx(G)`:
+
+```pycon
+>>> left = trade
+>>> for country in ["de", "us"]:
+...     left = left.without_nodes([country])
+...     print(country, ga.is_strongly_connected(left))
+de True
+us True
+```
+
+In NetworkX's words, that line is `left = nx.induced_subgraph(left, set(left) - {country})`.
+
 ## Both directions as one edge
 
 As in NetworkX, `to_undirected` keeps one of the two weights. Here it happens to be the greater one. To add them, say so:
