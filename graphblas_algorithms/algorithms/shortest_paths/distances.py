@@ -103,7 +103,8 @@ def shortest_path_lengths(G, sources=None, targets=None, *, weighted=True, cutof
         Leave out the lengths greater than this. Without it, a connected graph fills the matrix:
         `n**2` lengths if neither `sources` nor `targets` is given.
     dtype : optional
-        The type of the lengths; by default as for `distance_from`. A small one takes less memory.
+        The number type of the lengths; by default as for `distance_from`. A small one takes less
+        memory.
         A float type is also what the weights are added in, and never raises OverflowError. An
         integer type cuts off the fractions of the lengths, and raises OverflowError for a length
         out of its range.
@@ -118,8 +119,13 @@ def shortest_path_lengths(G, sources=None, targets=None, *, weighted=True, cutof
     What `distance_from` says of negative, NaN and large weights holds here too.
     """
     G = as_graph(G)
-    dtype = None if dtype is None else dtypes.lookup_dtype(dtype)
-    add_in = dtype if dtype is not None and dtype.np_type.kind == "f" else None
+    add_in = None
+    if dtype is not None:
+        dtype = dtypes.lookup_dtype(dtype)
+        kind = dtype.np_type.kind
+        if kind not in "iuf":
+            raise TypeError(f"Lengths need an integer or float `dtype`; got {dtype}")
+        add_in = dtype if kind == "f" else None
     if weighted:
         check_real(G._A, "The edge weights")
     if targets is not None:

@@ -210,6 +210,9 @@ def test_the_type_of_the_lengths():
     for weighted in [True, False]:
         lengths = ga.shortest_path_lengths(G, weighted=weighted, dtype="FP32")
         assert lengths.dtype == dtypes.FP32
+        for targets in [None, [2]]:
+            with pytest.raises(TypeError, match="integer or float `dtype`; got BOOL"):
+                ga.shortest_path_lengths(G, None, targets, weighted=weighted, dtype=bool)
 
 
 @pytest.mark.parametrize("targets", [None, [0, 100, 127, 128]])
