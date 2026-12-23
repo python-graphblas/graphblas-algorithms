@@ -54,9 +54,8 @@ A call that this backend does not support runs in NetworkX as before. Two things
   with fewer than 1000 nodes, such as `nx.is_connected(G)`.
 - The list covers functions that compute something _about_ a graph. A function that returns a new
   graph, such as `nx.complement`, still gives you an `nx.Graph`. For a GraphBLAS graph, add
-  `backend="graphblas"` to that call. Do not use the setting for all of them,
-  `nx.config.backend_priority.generators`: some of NetworkX's own functions make a graph and count on
-  an `nx.Graph`. `nx.windmill_graph` and `nx.approximation.max_clique` then raise an error.
+  `backend="graphblas"` to that call. Do not set `nx.config.backend_priority.generators` for all of them:
+  some of NetworkX's own functions, such as `nx.windmill_graph`, then raise an error.
 
 ## Without a NetworkX graph
 
@@ -105,8 +104,7 @@ From a table of a million rows with names to a table of PageRank and triangles t
 and 2.2 with an `nx.Graph` in between.
 
 `nx.from_pandas_adjacency`, `nx.from_numpy_array`, `nx.from_scipy_sparse_array` and
-`nx.bipartite.from_biadjacency_matrix` can do this too. They return a graph, so
-`nx.config.backend_priority = ["graphblas"]` does not cover them: each call needs its `backend="graphblas"`.
+`nx.bipartite.from_biadjacency_matrix` can do this too, each with its own `backend="graphblas"`.
 
 ### From arrays
 
