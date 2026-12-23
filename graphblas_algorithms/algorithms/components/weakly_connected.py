@@ -22,7 +22,7 @@ def is_weakly_connected(G):
 
 
 def weakly_connected_components(G):
-    """Yield the node sets of `G`'s weak components, by smallest node id."""
+    """Yield `G`'s weak components as sets of labels, by smallest row number."""
     G = as_graph(G)
     yield from _labels.node_sets(G, _labels.component_labels(G._A, directed=True))
 

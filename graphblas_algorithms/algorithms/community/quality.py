@@ -1,9 +1,10 @@
-import numpy as np
-from graphblas import Matrix, Vector, binary, monoid, unary
+from typing import NamedTuple
+
+from graphblas import Vector, binary, monoid, unary
 from graphblas.core.utils import output_type
 from graphblas.semiring import any_first, plus_pair, plus_second, plus_times
 
-from .._helpers import as_graph, as_undirected_graph, axb_options, check_size, float_type
+from .._helpers import as_graph, as_undirected_graph, axb_options, float_type
 from .community_utils import as_memberships
 
 __all__ = [
@@ -15,6 +16,11 @@ __all__ = [
 ]
 
 
+class PartitionQuality(NamedTuple):
+    coverage: float
+    performance: float
+
+
 def _entries_inside(A, S):
     """The number of entries of `A` between two members of one community."""
     return plus_pair(A @ S).new(mask=S.S, **axb_options(S.S)).reduce_scalar().get(0)
@@ -23,11 +29,12 @@ def _entries_inside(A, S):
 def intra_community_edges(G, S):
     """The number of edges inside the communities of `S`, a node-by-community matrix.
 
-    0 or False in `S` is the same as a missing entry.
+    0 or False in `S` is the same as a missing entry. `S` may also be a Vector with the label of
+    each node's community, such as `label_propagation` or `component_labels` returns.
     """
     G = as_graph(G)
     S = as_memberships(G, S)
-    count = _entries_inside(G._A, S)
+    count = _entries_inside(G.get_property("A"), S)
     if not G.is_directed():
         # An undirected edge is stored twice and a self-loop once, so count the loops again
         loops = binary.pair(G.get_property("diag") & S).new().nvals
@@ -39,14 +46,16 @@ def inter_community_edges(G, S):
     """The number of edges between communities of `S`, a node-by-community matrix.
 
     No node may be in two of them. An edge to a node in no community is not counted. 0 or False in
-    `S` is the same as a missing entry.
+    `S` is the same as a missing entry. `S` may also be a Vector with the label of each node's
+    community, such as `label_propagation` or `component_labels` returns.
     """
     G = as_graph(G)
     S = as_memberships(G, S)
     covered = S.reduce_rowwise(monoid.any).new()
-    ends = plus_pair(G._A @ covered).new(mask=covered.S, **axb_options(covered.S, "dot"))
+    A = G.get_property("A")
+    ends = plus_pair(A @ covered).new(mask=covered.S, **axb_options(covered.S, "dot"))
     count = ends.reduce().get(0)
-    count -= _entries_inside(G._A, S)
+    count -= _entries_inside(A, S)
     return count if G.is_directed() else count // 2
 
 
@@ -66,7 +75,7 @@ def _undirected_terms(G, S, weighted):
     `S` holds each node's share of a community: 1 in a partition. A self-loop counts at both
     ends of its node, as in NetworkX's degree.
     """
-    A = G._A
+    A = G.get_property("A")
     diag = G.get_property("diag")
     if weighted:
         k = A.reduce_rowwise(monoid.plus[float_type(A)]).new()
@@ -85,29 +94,40 @@ def _undirected_terms(G, S, weighted):
     return k.reduce().get(0), inside, sum_K2
 
 
-def _memberships(G, labels):
-    """The node-by-community matrix of ones for a Vector of the number of each node's community."""
-    check_size(G, labels, "S")
-    if labels.nvals < labels.size:
-        raise ValueError(f"{labels.size - labels.nvals} nodes have no community")
-    names, column = np.unique(labels.to_dense(), return_inverse=True)
-    return Matrix.from_coo(
-        np.arange(labels.size), column, 1, nrows=labels.size, ncols=max(len(names), 1)
-    )
+def _partition(G, S):
+    """`as_memberships`, with a ValueError for labels that leave out a node."""
+    memberships = as_memberships(G, S)
+    if output_type(S) is Vector and S.nvals < S.size:
+        raise ValueError(f"{S.size - S.nvals} nodes have no community")
+    return memberships
 
 
 def modularity(G, S, *, resolution=1, weighted=True):
     """The modularity of the partition `S`, a node-by-community matrix of ones.
 
     0 or False in the matrix is the same as a missing entry. `S` may also be a Vector with the
-    number of each node's community, such as `label_propagation` or `component_labels` returns.
+    label of each node's community, such as `label_propagation` or `component_labels` returns.
 
     Edges count by their values if `weighted`, else once each. A graph whose degrees add up to 0
     has modularity 0.
+
+    Examples
+    --------
+    How well do these groups divide the graph? 0 is no better than chance, and 1 is out of reach.
+    `label_propagation` ignores the weights by default and `modularity` counts them, so say
+    `weighted` for both:
+
+    >>> import graphblas_algorithms as ga
+    >>> one = ["ann", "ann", "bob", "cat", "dan", "dan", "eve"]
+    >>> other = ["bob", "cat", "cat", "dan", "eve", "fay", "fay"]
+    >>> mails = ga.Graph.from_edges(one, other, [3, 2, 4, 1, 2, 5, 3])
+    >>> groups = ga.label_propagation(mails, weighted=True, ties="largest")
+    >>> round(ga.modularity(mails, groups, weighted=True), 2)
+    0.45
     """
     G = as_graph(G)
-    S = _memberships(G, S) if output_type(S) is Vector else as_memberships(G, S)
-    A = G._A
+    S = _partition(G, S)
+    A = G.get_property("A")
     if not G.is_directed():
         two_m, inside, sum_K2 = _undirected_terms(G, S, weighted)
         if two_m == 0:
@@ -133,8 +153,9 @@ def overlapping_modularity(G, S, *, resolution=1, weighted=True):
 
     `S` is node by community and counts how many times a community names a node; a node named
     `O` times holds a share of 1/O in each of its communities. 0 or False in `S` is the same as a
-    missing entry. Edges count by their values if `weighted`, else once each. A graph whose
-    degrees add up to 0 has modularity 0.0.
+    missing entry. A Vector with the label of each node's community does for a partition. Edges
+    count by their values if `weighted`, else once each. A graph whose degrees add up to 0 has
+    modularity 0.0.
     """
     G = as_undirected_graph(G)
     S = as_memberships(G, S)
@@ -148,11 +169,20 @@ def overlapping_modularity(G, S, *, resolution=1, weighted=True):
 def partition_quality(G, S):
     """The coverage and performance of the partition `S`, a node-by-community matrix of ones.
 
-    0 or False in `S` is the same as a missing entry.
+    0 or False in `S` is the same as a missing entry. `S` may also be a Vector with the label of
+    each node's community, such as `label_propagation` or `component_labels` returns.
+
+    Returns
+    -------
+    coverage : float
+        The share of the edges that are inside a community.
+    performance : float
+        The share of the pairs of nodes that are as they should be: joined by an edge if they are
+        in one community, and not joined if they are in two.
     """
     G = as_graph(G)
-    S = as_memberships(G, S)
-    A = G._A
+    S = _partition(G, S)
+    A = G.get_property("A")
     n = len(G)
     inside = _entries_inside(A, S)
     edges = A.nvals
@@ -168,4 +198,4 @@ def partition_quality(G, S):
         across //= 2
     coverage = inside / edges
     performance = (inside + across - (edges - inside)) / pairs
-    return coverage, performance
+    return PartitionQuality(coverage, performance)

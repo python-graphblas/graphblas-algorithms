@@ -51,11 +51,11 @@ _FEW_EDGES = 512
 def _peel(G, dtype=None):
     """Kahn's algorithm: remove the nodes with no in-edge left, a generation at a time.
 
-    Returns two arrays by node id. The first holds the generation each node goes in, from 0, or
+    Returns two arrays by row number. The first holds the generation each node goes in, from 0, or
     -1 for a node on a cycle or after one. The second, None unless `dtype` is given, holds the
     greatest sum of weights, in `dtype`, of a path that ends at each node, and 0 if all are less.
     """
-    A = G._A
+    A = G.get_property("A")
     n = A.nrows
     generation = np.full(n, -1, np.int64)
     length = None if dtype is None else np.zeros(n, dtype.np_type)
@@ -127,6 +127,17 @@ def topological_generations(G):
 
     Every edge goes from a lower generation to a higher one, so sorting the nodes by generation
     is a topological sort. A node on a cycle, or after one, has no entry.
+
+    Examples
+    --------
+    An edge goes from a task to one that has to wait for it. Tasks of the same generation can be
+    done at the same time. If fewer tasks come out than went in, some wait for each other:
+
+    >>> import graphblas_algorithms as ga
+    >>> first, then = ["plan", "plan", "walls", "pipes"], ["walls", "pipes", "paint", "paint"]
+    >>> tasks = ga.DiGraph.from_edges(first, then)
+    >>> tasks.vector_to_dict(ga.topological_generations(tasks))
+    {'plan': 0, 'walls': 1, 'pipes': 1, 'paint': 2}
     """
     G = as_graph(G)
     return G._cacheit("topological_generations", _by_generation, G).dup()
@@ -152,10 +163,11 @@ def dag_longest_path_lengths(G):
 
 
 def dag_longest_path(G, ends=None):
-    """The keys of the nodes on a path of greatest total weight, which may be a single node.
+    """The labels of the nodes on a path of greatest total weight, which may be a single node.
 
-    The path ends at one of `ends`, a list of labels, or by default at any node. If several of
-    them end such a path, the first one is taken. Raises Unbounded if the graph has a cycle.
+    The path ends at one of `ends`, a list of labels or a Vector, or by default at any node. If
+    several of them end such a path, the first one is taken. Raises Unbounded if the graph has a
+    cycle.
     """
     G = as_graph(G)
     length = dag_longest_path_lengths(G).to_dense()

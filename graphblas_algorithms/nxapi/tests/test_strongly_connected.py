@@ -63,9 +63,9 @@ def test_condensation(seed):
     number = H.vector_to_nodemap(component)
     # The numbers may differ from NetworkX's, so match the components by a member.
     same = {expected.graph["mapping"][node]: number[node] for node in G}
-    assert sorted(same.values()) == list(range(C.nrows))
+    assert sorted(same.values()) == list(C)
     assert all(same[expected.graph["mapping"][node]] == number[node] for node in G)
-    rows, cols, counts = C.to_coo()
+    rows, cols, counts = C.matrix.to_coo()
     edges = set(zip(rows.tolist(), cols.tolist(), strict=True))
     assert edges == {(same[u], same[v]) for u, v in expected.edges}
     assert counts.sum() == sum(number[u] != number[v] for u, v in G.edges)
@@ -106,7 +106,7 @@ def test_the_null_graph():
     with pytest.raises(nx.NetworkXError, match="empty"):
         nx.flow_hierarchy(G)
     C, component = ga.algorithms.condensation(G)
-    assert C.shape == (0, 0)
+    assert len(C) == 0
     assert component.size == 0
 
 
@@ -138,5 +138,6 @@ def test_flow_hierarchy_weights():
 
 def test_kosaraju_source():
     G = ga.DiGraph.from_networkx(nx.path_graph(3, create_using=nx.DiGraph))
-    with pytest.raises(NotImplementedError):
-        list(nx.kosaraju_strongly_connected_components(G, source=0))
+    for source in [0, False]:  # which are the same node
+        with pytest.raises(NotImplementedError):
+            list(nx.kosaraju_strongly_connected_components(G, source=source))

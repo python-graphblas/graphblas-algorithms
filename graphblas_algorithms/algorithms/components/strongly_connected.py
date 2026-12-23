@@ -1,4 +1,5 @@
 from itertools import compress
+from typing import NamedTuple
 
 import numpy as np
 from graphblas import Matrix, Vector, binary, monoid
@@ -48,9 +49,25 @@ def number_strongly_connected_components(G):
 
 
 def strongly_connected_components(G):
-    """Yield the node sets of `G`'s strongly connected components, by smallest node id."""
+    """Yield `G`'s strongly connected components as sets of labels, by smallest row number.
+
+    Examples
+    --------
+    With one-way streets, the places from which you can get to each other and back:
+
+    >>> import graphblas_algorithms as ga
+    >>> start, end = ["home", "shop", "park", "park"], ["shop", "park", "home", "lake"]
+    >>> streets = ga.DiGraph.from_edges(start, end)
+    >>> [sorted(places) for places in ga.strongly_connected_components(streets)]
+    [['home', 'park', 'shop'], ['lake']]
+    """
     G = as_graph(G)
     yield from _labels.node_sets(G, _labels.strong_component_labels(G._A))
+
+
+class Condensation(NamedTuple):
+    graph: DiGraph
+    component: Vector
 
 
 def _edges_between(G, number):
@@ -61,24 +78,30 @@ def _edges_between(G, number):
     return tails[between], heads[between]
 
 
-def condensation(G, number=None):
+def condensation(G):
     """The graph of the strongly connected components, and the component of each node.
 
-    Returns a Matrix and a Vector. The components are numbered from 0 by their first node, and
-    the Vector holds each node's. Entry `[i, j]` of the Matrix is the number of edges from
-    component i to component j; the diagonal is empty, and the graph it describes has no cycle.
+    `contract` makes the graph between any other groups of nodes.
 
-    `number`, an array of each node's component, gives them other numbers.
+    Returns
+    -------
+    graph : DiGraph
+        The nodes are the numbers of the components, and the weight of an edge is how many edges go
+        from one component to the other. It has no cycle.
+    component : Vector
+        The number of each node's component, from 0 in the order of their first nodes.
     """
     G = as_graph(G)
-    if number is None:
-        number, count = _labels.component_numbers(_labels.strong_component_labels(G._A))
-    else:
-        count = int(number.max(initial=-1)) + 1
+    number, _ = _labels.component_numbers(_labels.strong_component_labels(G._A))
+    return Condensation(DiGraph(_condensed(G, number)), Vector.from_dense(number, name="component"))
+
+
+def _condensed(G, number):
+    """How many edges go from each component to each other, given the `number` of each node's."""
+    count = int(number.max(initial=-1)) + 1
     tails, heads = _edges_between(G, number)
     ones = np.ones(len(tails), np.int64)
-    C = Matrix.from_coo(tails, heads, ones, nrows=count, ncols=count, dup_op=binary.plus)
-    return C, Vector.from_dense(number, name="component")
+    return Matrix.from_coo(tails, heads, ones, nrows=count, ncols=count, dup_op=binary.plus)
 
 
 def is_semiconnected(G):
@@ -88,8 +111,8 @@ def is_semiconnected(G):
         raise PointlessConcept("Connectivity is undefined for the null graph.")
     C, _ = condensation(G)
     # True when one path passes through every component, which gives each its own generation.
-    generation = topological_generations(DiGraph(C))
-    return generation.reduce(monoid.max).get() == C.nrows - 1
+    generation = topological_generations(C)
+    return generation.reduce(monoid.max).get() == len(C) - 1
 
 
 def _is_attracting(G, labels):

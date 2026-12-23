@@ -20,17 +20,27 @@ watch = ["_nx_graphblas", "scripts/docs_macros.py"]
 # engines: in the words that people search for, and different on every page.
 nav = [
   { "Home" = "index.md" },
-  { "Guide" = [
+  { "Start" = [
     { "Install" = "install.md" },
     { "Use it with NetworkX" = "networkx.md" },
-    { "Differences from NetworkX" = "differences.md" },
     { "Use it as a library" = "library.md" },
+  ] },
+  { "Questions" = [
+    { "Important nodes" = "important.md" },
+    { "Groups" = "groups.md" },
+    { "Routes and distances" = "routes.md" },
+    { "Flows and cuts" = "flows.md" },
     { "Two kinds of things" = "two-kinds.md" },
     { "A table of correlations" = "correlations.md" },
+    { "Change and keep a graph" = "change.md" },
+  ] },
+  { "Background" = [
+    { "Differences from NetworkX" = "differences.md" },
     { "Performance" = "performance.md" },
     { "What is new" = "changes.md" },
+    { "Algorithms" = "algorithms.md" },
+    { "Contributing" = "contributing.md" },
   ] },
-  { "Algorithms" = "algorithms.md" },
   { "API reference" = [
     "reference/index.md",
     { "Graphs" = "reference/graphs.md" },
@@ -43,7 +53,6 @@ nav = [
     { "Graph matrices" = "reference/linalg.md" },
     { "Operators, structure" = "reference/structure.md" },
   ] },
-  { "Contributing" = "contributing.md" },
 ]
 
 [project.theme]
@@ -98,6 +107,8 @@ md_in_html = {}
 tables = {}
 toc.permalink = true
 pymdownx.details = {}
+# An element for each line, so that custom.css can leave lines out of what the copy button copies.
+pymdownx.highlight.line_spans = "__span"
 pymdownx.highlight.pygments_lang_class = true
 pymdownx.inlinehilite = {}
 pymdownx.snippets.check_paths = true

@@ -59,9 +59,18 @@ def all_simple_paths(G, source, targets, *, cutoff=None):
     G : Graph, DiGraph or Matrix
         Weights are not read.
     source : label
-    targets : list of labels
+    targets : list of labels or Vector
     cutoff : number, optional
         The most edges a path may have.
+
+    Examples
+    --------
+    `targets` is a list, also if it is only one:
+
+    >>> import graphblas_algorithms as ga
+    >>> roads = ga.Graph.from_edges(["home", "home", "park"], ["lake", "park", "lake"])
+    >>> sorted(ga.all_simple_paths(roads, "home", ["lake"]))
+    [['home', 'lake'], ['home', 'park', 'lake']]
     """
     G = as_graph(G)
     n = len(G)

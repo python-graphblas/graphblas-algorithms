@@ -1,7 +1,7 @@
 from graphblas import Matrix, Vector, agg, binary, monoid, select
 from graphblas.semiring import plus_times
 
-from ._helpers import as_undirected_graph, check_real, check_size
+from ._helpers import as_undirected_graph, check_real, check_size, new_sparse
 
 __all__ = ["classify_nodes"]
 
@@ -63,11 +63,11 @@ def classify_nodes(G, labels, *, alpha=None, max_iter=30):
         given = 1.0
         # A node whose label is known takes nothing from its neighbors
         scale = select.valuegt(degrees, 0).new(mask=~labels.S)
-        step = plus_times((1 / scale).new().diag() @ A).new()
+        step = new_sparse(plus_times((1 / scale).new().diag() @ A))
     else:
         given = 1.0 - alpha
         scale = (select.valuegt(degrees, 0).new() ** -0.5).new().diag()
-        step = plus_times(plus_times(scale @ A).new() @ scale).new()
+        step = new_sparse(plus_times(plus_times(scale @ A).new() @ scale))
         step *= alpha
     n_labels = int(known.max(initial=0)) + 1
     given = Matrix.from_coo(ids, known, given, nrows=len(G), ncols=n_labels)

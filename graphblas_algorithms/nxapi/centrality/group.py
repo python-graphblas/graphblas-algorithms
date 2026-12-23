@@ -2,7 +2,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import few_given, should_run
+from .._utils import few_given, networkx_errors, should_run
 from ..exception import NetworkXError, NodeNotFound
 
 __all__ = [
@@ -22,11 +22,8 @@ def group_closeness_centrality(G, S, weight=None):
     for node in S:
         if node not in G._key_to_id:
             raise NodeNotFound(f"Node {node} not found in graph")
-    try:
+    with networkx_errors(dijkstra=True):
         return algorithms.group_closeness_centrality(G, S, weighted=weight is not None)
-    except algorithms.exceptions.Unbounded as e:
-        # What NetworkX's Dijkstra raises on a negative cycle.
-        raise ValueError("Contradictory paths found:", "negative weights?") from e
 
 
 @should_run(few_given("S"))

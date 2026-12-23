@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, replace, select, unary
 from graphblas.semiring import any_pair, plus_first, plus_pair, plus_second, plus_times
 
-from ._helpers import as_graph, as_undirected_graph, axb_options
+from ._helpers import as_graph, as_undirected_graph, axb_options, offdiag_as_stored
 
 __all__ = [
     "average_clustering",
@@ -58,6 +58,15 @@ def triangles(G, *, weighted=False, mask=None):
     triangle counts as the cube root of the product of its weights, each divided by the greatest in
     the graph. `mask`, such as `v.S`, says which nodes to look at; by default all. Self-loops are
     ignored.
+
+    Examples
+    --------
+    Dan is in no triangle, so the Vector has no entry for Dan; `fill_value` puts a 0 there:
+
+    >>> import graphblas_algorithms as ga
+    >>> friends = ga.Graph.from_edges(["ann", "ann", "bob", "cat"], ["bob", "cat", "cat", "dan"])
+    >>> friends.vector_to_dict(ga.triangles(friends), fill_value=0)
+    {'ann': 1, 'bob': 1, 'cat': 1, 'dan': 0}
     """
     G = as_undirected_graph(G)
     L, U = G.get_properties("L- U-")
@@ -78,11 +87,10 @@ def _triangles(L, U, *, weighted, mask=None):
     if weighted:
         C *= L
         D *= U
-    return (
-        C.reduce_rowwise().new(mask=mask)
-        + C.reduce_columnwise().new(mask=mask)
-        + D.reduce_rowwise().new(mask=mask)
-    ).new(name="triangles")
+    # A mask on each reduction would save little, and SuiteSparse can loop forever (`axb_options`)
+    return (C.reduce_rowwise().new() + C.reduce_columnwise().new() + D.reduce_rowwise().new()).new(
+        mask=mask, name="triangles"
+    )
 
 
 def edge_triangles(G):
@@ -100,7 +108,7 @@ def edge_triangles(G):
         self-loop has no value.
     """
     G = as_undirected_graph(G)
-    A, L = G.get_properties("offdiag L-")
+    A, L = offdiag_as_stored(G), G.get_property("L-")
     counts = Matrix(int, len(G), len(G))
     counts(L.S) << 0
     counts(L.S, binary.plus, **axb_options(L.S, "dot")) << plus_pair(A @ A.T)
@@ -143,6 +151,15 @@ def clustering(G, *, weighted=False, mask=None):
     both, and each choice of directions makes a triangle. With `weighted`, a triangle counts as the
     cube root of the product of its weights, each divided by the greatest in the graph. `mask`,
     such as `v.S`, says which nodes to look at; by default all. Self-loops are ignored.
+
+    Examples
+    --------
+    Ann's two friends know each other. Of the three pairs of Cat's friends, one does:
+
+    >>> import graphblas_algorithms as ga
+    >>> friends = ga.Graph.from_edges(["ann", "ann", "bob", "cat"], ["bob", "cat", "cat", "dan"])
+    >>> friends.vector_to_dict(ga.clustering(friends), fill_value=0.0)
+    {'ann': 1.0, 'bob': 1.0, 'cat': 0.3333333333333333, 'dan': 0.0}
     """
     G = as_graph(G)
     if not G.is_directed():
@@ -265,13 +282,19 @@ def single_square_clustering(G, node):
     return squares / denom if denom > 0 else 0
 
 
-def square_clustering(G, node_ids=None):
+def square_clustering(G, nodes=None):
     """The share of the possible squares at each node that exist; no entry where that is 0.
 
-    In a directed graph the neighbors of a node are its successors, and the corner opposite a
-    node has to be one or two steps from it.
+    `nodes`, a list of labels or a Vector, says which nodes to look at, by default all. In a
+    directed graph the neighbors of a node are its successors, and the corner opposite a node has to
+    be one or two steps from it.
     """
     G = as_graph(G)
+    return square_clustering_of(G, G.list_to_ids(nodes))
+
+
+def square_clustering_of(G, ids):
+    """`square_clustering` of the nodes in the rows `ids`, or of all if None."""
     # It may use a lot of memory, because we compute `P2 = A @ A.T`
     #
     # Pseudocode:
@@ -284,8 +307,8 @@ def square_clustering(G, node_ids=None):
     #
     A, degrees = G.get_properties("offdiag degrees-")  # a square has four distinct nodes
     # P2 from https://arxiv.org/pdf/2007.11111.pdf; we'll also use it as scratch
-    if node_ids is not None:
-        v = Vector.from_coo(node_ids, True, size=degrees.size)
+    if ids is not None:
+        v = Vector.from_coo(ids, True, size=degrees.size)
         Asubset = binary.second(v & A).new(name="A_subset")
         AT = _offdiag_transpose(G)
     else:
@@ -351,7 +374,7 @@ def generalized_degree(G, *, mask=None):
     """
     G = as_undirected_graph(G)
     # Not benchmarked or optimized
-    A = G.get_property("offdiag")
+    A = offdiag_as_stored(G)
     Tri = Matrix(int, A.nrows, A.ncols, name="Tri")
     if mask is not None:
         v_mask = mask.new()  # not `mask.parent`, which a complemented mask does not stand for

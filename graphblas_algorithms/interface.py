@@ -5,6 +5,17 @@ from inspect import isfunction
 
 from . import nxapi
 
+# NetworkX hands these every edge attribute, though they read one or none. Only the call says which,
+# so they get the NetworkX graph, and convert it with `nxapi._utils.convert_only`.
+_READ_LESS = {
+    "generic_weighted_projected_graph",
+    "is_weighted",
+    "maximum_flow",
+    "maximum_flow_value",
+    "minimum_cut",
+    "minimum_cut_value",
+}
+
 _Declared = namedtuple(
     "_Declared", ["signature", "attribute_parameters", "graph_lists", "takes_graph"]
 )
@@ -50,8 +61,9 @@ def _bound_args(name, args, kwargs):
     signature = _declared(name).signature
     if signature is None:
         return None
-    # A keyword NetworkX does not declare is this backend's own, such as `chunksize`.
-    kwargs = {key: val for key, val in kwargs.items() if key in signature.parameters}
+    if not any(param.kind is param.VAR_KEYWORD for param in signature.parameters.values()):
+        # A keyword NetworkX does not declare is this backend's own, such as `chunksize`.
+        kwargs = {key: val for key, val in kwargs.items() if key in signature.parameters}
     try:
         bound = signature.bind_partial(*args, **kwargs)
     except TypeError:
@@ -68,6 +80,20 @@ def _is_graph(obj):
     return (
         not isinstance(obj, type) and hasattr(obj, "is_directed") and hasattr(obj, "is_multigraph")
     )
+
+
+def _conversions(graph):
+    """`{backend: {what was asked for: the conversion}}`, as NetworkX remembers them for `graph`."""
+    return (getattr(graph, "__networkx_cache__", None) or {}).get("backends", {})
+
+
+def _do_not_remember(graph):
+    """Keep the conversion that NetworkX is waiting for from later calls.
+
+    NetworkX will put it into a dict that it already holds. The graph gets a copy of that dict.
+    """
+    if "graphblas" in (conversions := _conversions(graph)):
+        conversions["graphblas"] = conversions["graphblas"].copy()
 
 
 class Dispatcher:
@@ -92,7 +118,7 @@ class Dispatcher:
         import networkx as nx
 
         from .classes import DiGraph, Graph
-        from .classes._utils import PRESERVE
+        from .classes._utils import PRESERVE, convert_networkx
 
         if not _is_graph(graph):
             raise NotImplementedError(
@@ -103,6 +129,9 @@ class Dispatcher:
                 "graphblas-algorithms does not support multigraphs: a GraphBLAS matrix "
                 "holds one value per node pair, so parallel edges would be combined"
             )
+        if preserve_edge_attrs and name in _READ_LESS:
+            _do_not_remember(graph)  # as a conversion that has every attribute
+            return graph
         if hasattr(graph, "_graph"):
             # A view. NetworkX does not empty its cache when the graph under it changes, so ask
             # it not to keep this conversion.
@@ -114,9 +143,8 @@ class Dispatcher:
                 f"{type(graph).__name__} overrides `adjacency`, so its edges may not be the ones "
                 "it stores"
             )
-        weight = None
-        # A filled-in 1 would read as the attribute of an edge that has none.
-        if preserve_edge_attrs or name == "get_edge_attributes":
+        weight, default = None, 1
+        if preserve_edge_attrs:
             weight = PRESERVE
         elif edge_attrs:
             if len(edge_attrs) > 1:
@@ -124,14 +152,20 @@ class Dispatcher:
                     "Multiple edge attributes is not implemented (bad value for edge_attrs)"
                 )
             [[weight, default]] = edge_attrs.items()
-            if default is not None and default != 1:
-                raise NotImplementedError(f"edge default != 1 is not implemented; got {default}")
+            if name == "kruskal_mst_edges" and default is None:
+                # NetworkX declares None, and reads 1. For `edge_boundary` it means None.
+                default = 1
+                _do_not_remember(graph)
 
         # Ask the graph, not its class: `PlanarEmbedding` subclasses `DiGraph` but is undirected.
         cls = DiGraph if graph.is_directed() else Graph
         try:
-            return cls.from_networkx(
-                graph, weight=weight, node_attrs=bool(preserve_node_attrs) or node_attrs or ()
+            return convert_networkx(
+                cls,
+                graph,
+                weight,
+                node_attrs=bool(preserve_node_attrs) or node_attrs or (),
+                default=default,
             )
         except (TypeError, ValueError) as exc:
             # The values have no GraphBLAS type: strings, None, dates, ints beyond 64 bits.
@@ -170,6 +204,14 @@ class Dispatcher:
         graphs = [arg for arg in values if _is_graph(arg)]
         if any(graph.is_multigraph() for graph in graphs):
             return "graphblas-algorithms does not support multigraphs"
+        if name in _READ_LESS or name == "kruskal_mst_edges":
+            # The graph may have failed to convert for a call that reads more of it. NetworkX
+            # remembers that, as a string, and would not try again.
+            for graph in graphs:
+                conversions = _conversions(graph).get("graphblas", {})
+                for key, value in list(conversions.items()):
+                    if isinstance(value, str):
+                        conversions.pop(key, None)
         if not graphs:
             return True
 
@@ -222,49 +264,44 @@ class Dispatcher:
         except ImportError:  # pragma: no cover (import)
             return
 
-        def key(testpath):
-            filename, path = testpath.split(":")
-            *names, testname = path.split(".")
-            if names:
-                [classname] = names
-                return (testname, frozenset({classname, filename}))
-            return (testname, frozenset({filename}))
-
         xfail = {
-            key(
+            (
                 "test_correlation.py:TestDegreeMixingCorrelation."
                 "test_degree_pearson_assortativity_selfloop_only_graph"
             ): "returns nan, but without the warning that SciPy gives for a constant input",
-            key(
+            "test_cycles.py:TestCycles.test_cycle_basis": (
+                "a basis, but of other cycles: some go round two of the test's three"
+            ),
+            (
                 "test_strongly_connected.py:"
                 "TestStronglyConnected.test_condensation_mapping_and_members"
             ): "numbers the components in the order NetworkX's own walk finds them",
-            key("test_dfs.py:TestDFS.test_dfs_labeled_edges"): (
+            "test_dfs.py:TestDFS.test_dfs_labeled_edges": (
                 "takes neighbors in node order, not in the order their edges were added"
             ),
-            key("test_gml.py:TestGraph.test_special_float_label"): (
+            "test_gml.py:TestGraph.test_special_float_label": (
                 "`relabel_nodes` keeps NaN weights, but this mode compares graphs with `==`"
             ),
-            key("test_dominating_set.py:TestMinWeightDominatingSet.test_min_edge_dominating_set"): (
+            "test_dominating_set.py:TestMinWeightDominatingSet.test_min_edge_dominating_set": (
                 "looks for only the first node of each edge in the matching, and with another "
                 "maximal matching it can be the second that is there"
             ),
-            key("test_dag.py:TestDAG.test_topological_sort6"): (
+            "test_dag.py:TestDAG.test_topological_sort6": (
                 "the sort is found at once, so a change to the graph while reading is not noticed"
             ),
-            key(
+            (
                 "test_betweenness_centrality_subset.py:"
                 "TestEdgeSubsetBetweennessCentrality.test_diamond_multi_path"
             ): (
                 "NetworkX divides the paths through a node that is not a target equally among its "
                 "incoming edges, not by the number of paths each carries"
             ),
-            key("test_richclub.py:test_rich_club_zero_division_error"): (
+            "test_richclub.py:test_rich_club_zero_division_error": (
                 "expects a seed whose one random graph has no edge between the two hubs, and that "
                 "seed makes another graph here"
             ),
             **{
-                key(f"test_contraction.py:{name}"): (
+                f"test_contraction.py:{name}": (
                     "an edge does not keep the data of another that it takes in"
                 )
                 for name in [
@@ -274,14 +311,14 @@ class Dispatcher:
                 ]
             },
             **{
-                key(f"test_structuralholes.py:test_constraint_isolated_node_with_selfloop{name}"): (
+                f"test_structuralholes.py:test_constraint_isolated_node_with_selfloop{name}": (
                     "a node with no edge but a self-loop is isolated, as NetworkX has it without "
                     "`nodes`"
                 )
                 for name in ["_using_nodes_kwarg", "_weighted_using_nodes_kwarg"]
             },
             **{
-                key(f"test_cycles.py:TestMinimumCycleBasis.{name}"): (
+                f"test_cycles.py:TestMinimumCycleBasis.{name}": (
                     "a basis found with this backend's `shortest_path` is as short, but the test "
                     "expects each cycle from one node on and in one direction"
                 )
@@ -294,18 +331,17 @@ class Dispatcher:
             },
         }
         if nx.__version__.startswith("3.6"):
-            xfail[key("test_distance_measures.py:TestDistance.test_eccentricity")] = (
+            xfail["test_distance_measures.py:TestDistance.test_eccentricity"] = (
                 "raises on the null graph, as NetworkX 3.7 does"
             )
             for name in ["test_K5", "test_random_seed"]:
-                xfail[key(f"test_mis.py:{name}")] = "returns a set, as NetworkX 3.7 does"
+                xfail[f"test_mis.py:{name}"] = "returns a set, as NetworkX 3.7 does"
         for item in items:
-            kset = set(item.keywords)
+            names = item.nodeid.split("::")[1:]  # whose path is empty if pytest gets one module
+            test = f"{item.path.name}:{'.'.join(names)}"
             # `test_foo[bar]` is marked by an entry naming it, or one naming `test_foo`.
-            names = {item.name, item.name.split("[")[0]}
-            for (test_name, keywords), reason in xfail.items():
-                if test_name in names and keywords.issubset(kset):
-                    item.add_marker(pytest.mark.xfail(reason=reason))
+            if reason := xfail.get(test) or xfail.get(test.partition("[")[0]):
+                item.add_marker(pytest.mark.xfail(reason=reason))
 
 
 def _algorithms():

@@ -66,7 +66,9 @@ def test_nan():
     nx.set_edge_attributes(G, 1.0, "weight")
     G[1][2]["weight"] = math.nan
     H = ga.Graph.from_networkx(G, weight="weight")
-    with pytest.raises(ValueError, match=r"NaN found as an edge weight. Edge \(1, 2"):
+    with pytest.raises(
+        ValueError, match=r"NaN found as an edge weight. Edge \(1, 2.*ignore_nan=True"
+    ):
         nx.minimum_spanning_tree(H)
     T = nx.minimum_spanning_tree(H, ignore_nan=True)
     assert set(map(frozenset, T.to_networkx().edges)) == {
@@ -97,12 +99,12 @@ def test_no_edges(n):
     G = ga.Graph.from_networkx(nx.empty_graph(n))
     assert list(nx.minimum_spanning_edges(G)) == []
     assert len(nx.minimum_spanning_tree(G)) == n
-    assert ga.algorithms.minimum_spanning_forest(G).nvals == 0
+    assert ga.algorithms.minimum_spanning_forest(G).matrix.nvals == 0
 
 
 def test_the_forest_as_a_matrix():
     G = ga.Graph.from_networkx(nx.Graph([(0, 1), (1, 2), (2, 0), (3, 4)]))
-    F = ga.algorithms.minimum_spanning_forest(G)
+    F = ga.algorithms.minimum_spanning_forest(G).matrix
     assert F.isequal(F.T.new())
     assert F.nvals == 6
 
@@ -212,8 +214,11 @@ def test_weights_that_some_edges_lack(name):
     """An edge without a weight counts as 1, where the call asks for no data."""
     func = getattr(nx.tree.mst, f"{name}_mst_edges")
     G = nx.Graph([(5, 3, {"weight": 0.5}), (3, 7, {}), (7, 5, {"weight": 2})])
-    result = func(G, True, data=False, backend="graphblas")
-    assert {frozenset(edge) for edge in result} == {frozenset((5, 3)), frozenset((3, 7))}
+    for _ in range(2):
+        with pytest.raises(NotImplementedError):  # an answer would say None for the edge (3, 7)
+            nx.edge_boundary(G, [3], data="weight", backend="graphblas")
+        result = func(G, True, data=False, backend="graphblas")
+        assert {frozenset(edge) for edge in result} == {frozenset((5, 3)), frozenset((3, 7))}
 
 
 @BY_ALGORITHM

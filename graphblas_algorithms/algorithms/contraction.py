@@ -15,7 +15,8 @@ def contract(G, labels):
     G : Graph, DiGraph or Matrix
     labels : Vector
         The group of each node, such as the result of `component_labels` or `label_propagation`,
-        or a column of data. A node without a value is left out, and its edges with it.
+        or a column of data. A node without a value is left out, and its edges with it. For the
+        pairs of a matching, see `maximal_matching`, whose result is not a label for each pair.
 
     Returns
     -------
@@ -27,6 +28,22 @@ def contract(G, labels):
         The weight of an edge is the sum of the weights of the edges from one group to the other, or
         their number if `G` has no weights. The edges inside a group make a self-loop, so the
         degrees of the nodes in a group add up to the degree of the group.
+
+    Examples
+    --------
+    Friendships within and between two school years. Those within a year make a self-loop:
+
+    >>> import graphblas_algorithms as ga
+    >>> one = ["ann", "ann", "bob", "cat", "dan", "dan", "eve"]
+    >>> other = ["bob", "cat", "cat", "dan", "eve", "fay", "fay"]
+    >>> friends = ga.Graph.from_edges(one, other)
+    >>> year = {"ann": 7, "bob": 7, "cat": 7, "dan": 8, "eve": 8, "fay": 8}
+    >>> years = ga.contract(friends, friends.dict_to_vector(year))
+    >>> for a, b, number in zip(*years.to_edges()):
+    ...     print(a, b, number)
+    7 7 3
+    7 8 1
+    8 8 3
     """
     G = as_graph(G)
     check_argument(G, labels, "labels")
@@ -63,7 +80,7 @@ def contracted_nodes(G, u, v, *, self_loops=True):
     Parameters
     ----------
     G : Graph, DiGraph or Matrix
-    u, v : node
+    u, v : label
     self_loops : bool
 
     Returns

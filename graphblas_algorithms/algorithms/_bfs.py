@@ -5,6 +5,8 @@ from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring
 from graphblas.semiring import any_pair
 from scipy.sparse.csgraph import dijkstra
 
+from graphblas_algorithms.classes._utils import check_fits
+
 from ._helpers import scipy_graph
 
 # While a level has at most this many edges, a loop in Python takes less time than the calls to
@@ -51,11 +53,15 @@ def _adjacency(G, transpose=False):
     return G.get_property("offdiag")
 
 
-def _directions(G, direction):
-    """`(push, pull)` for each kind of edge to walk; `pull` is None if it would have to be built."""
+def check_direction(direction):
     if direction not in {"out", "in", "both"}:
         raise ValueError(f'direction must be "out", "in" or "both"; got {direction!r}')
-    A = G._A
+
+
+def _directions(G, direction):
+    """`(push, pull)` for each kind of edge to walk; `pull` is None if it would have to be built."""
+    check_direction(direction)
+    A = G._A  # no value is read, so a bitmap is good, and a sparse copy takes longer than a walk
     if not G.is_directed():
         return [(A, A)]
     if direction == "out":
@@ -233,7 +239,7 @@ def by_level(level, values=None):
 
 def walk_each(G, sources, *, max_level=None, with_parent=False, dtype=int):
     """`walk` from each of `sources`, ids or None for every node, at once: a row for each."""
-    A = G._A
+    A = G.get_property("A")
     n = A.nrows
     if sources is None:
         sources = np.arange(n, dtype=np.uint64)
@@ -256,6 +262,7 @@ def walk_each(G, sources, *, max_level=None, with_parent=False, dtype=int):
         frontier(~level.S, replace) << step(frontier @ A)
         if frontier.nvals == 0:
             break
+        check_fits(np.array([depth]), level.dtype.np_type)
         level(frontier.S) << depth
         if with_parent:
             parent(frontier.S) << frontier

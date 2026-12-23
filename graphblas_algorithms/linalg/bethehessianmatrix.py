@@ -1,6 +1,11 @@
 from graphblas import Vector, binary
 
-from ..algorithms._helpers import as_undirected_graph, float_type, undirected_degrees
+from ..algorithms._helpers import (
+    as_undirected_graph,
+    check_not_option,
+    float_type,
+    undirected_degrees,
+)
 from ..algorithms.exceptions import EmptyGraphError
 from .graphmatrix import adjacency_matrix
 from .laplacianmatrix import row_sums
@@ -20,6 +25,7 @@ def bethe_hessian_matrix(G, nodes=None, *, r=None, weighted=True):
     value, and EmptyGraphError is raised.
     """
     G = as_undirected_graph(G)
+    check_not_option(nodes, "r")
     A = adjacency_matrix(G, nodes, weighted=weighted)
     if r is None:
         degrees = undirected_degrees(G)

@@ -75,8 +75,7 @@ Do not look for groups in the graph of all correlations: everything is linked to
 table.
 
 ```pycon
->>> best = links.rank(ascending=False) <= 2
->>> near = ga.Graph.from_dense(links.where(best | best.T))
+>>> near = ga.strongest_neighbors(G, 2)
 >>> labels = ga.label_propagation(near, weighted=True, seed=0)
 >>> module = pd.Series(near.vector_to_dict(labels), name="module")
 >>> module
@@ -94,17 +93,19 @@ Genes with the same number are in one module. INS has no link above 0.5, so it i
 `module[module.groupby(module).transform("size") > 1]` leaves out such genes. If nearly all genes are in one module,
 the table has no clear modules.
 
-Rank `links` and not `r`. Every gene has ten strongest correlations in `r`, and where these are weak, it is chance
-that puts the gene in a module.
+Start from `G`, which has only the links above 0.5. In the graph of all correlations every gene has ten strongest
+ones too, and where these are weak, it is chance that puts the gene in a module.
+
+For the gene with the strongest links within each module, see [The hub of each group](groups.md#the-hub-of-each-group).
 
 ## A tree, and distances
 
-A spanning tree is the fewest links that still connect what is connected, and the strongest such. It is a matrix with
-a row for each gene. Make a graph of it to list its links by name:
+A spanning tree is the fewest links that still connect what is connected, and the strongest such. It is a graph of the
+same genes:
 
 ```pycon
 >>> tree = ga.maximum_spanning_forest(G)
->>> gene, other, size = ga.Graph(tree, id_to_key=list(G)).to_edges()
+>>> gene, other, size = tree.to_edges()
 >>> pd.DataFrame({"gene": gene, "with": other, "r": size})
    gene   with    r
 0  RPL3   RPL5  0.9
@@ -119,12 +120,15 @@ a row for each gene. Make a graph of it to list its links by name:
 For shortest paths, a strong link must be a short one. Take `1 - |r|`:
 
 ```pycon
->>> far = ga.Graph((1 - G.matrix).new(), id_to_key=list(G))
+>>> far = G.with_matrix(1 - G.matrix)
 >>> ga.shortest_path(far, "RPL3", "CCNB1")
 ['RPL3', 'PLK1', 'CDK1', 'CCNB1']
 ```
 
 If no chain of links joins the two, as is usual between modules, this raises `ga.exceptions.NoPath`.
+
+`ga.closeness_centrality` and `ga.betweenness_centrality` read the weights as lengths too, so give them `far` and
+not `G`. [Lengths or strengths](routes.md#lengths-or-strengths) has more on this.
 
 An `r` that rounding left a little above 1 would give a negative length, which is an error. pandas makes none;
 for another source, start with `df.clip(-1, 1)`.

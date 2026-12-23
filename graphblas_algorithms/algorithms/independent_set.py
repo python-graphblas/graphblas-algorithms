@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import Vector, binary, replace, unary
 from graphblas.semiring import any_pair, min_second
 
-from ._helpers import as_undirected_graph, axb_options
+from ._helpers import as_undirected_graph, axb_options, offdiag_as_stored
 from .exceptions import NotIndependent
 
 __all__ = ["greedy_color", "maximal_independent_set"]
@@ -18,7 +18,7 @@ def maximal_independent_set(G, nodes=(), *, seed=None):
     ----------
     G : Graph
         Weights are ignored, and so are self-loops, except at `nodes`.
-    nodes : list, optional
+    nodes : list of labels or Vector, optional
         Nodes that the set must have. NotIndependent is raised if two of them are neighbors, or
         one has a self-loop.
     seed : int or numpy.random.Generator, optional
@@ -32,7 +32,7 @@ def maximal_independent_set(G, nodes=(), *, seed=None):
     G = as_undirected_graph(G)
     draws = np.random.default_rng(seed).random(len(G))
     turn = _turns(draws * (1 + G.get_property("degrees-").to_dense(0)))
-    A = G.get_property("offdiag")
+    A = offdiag_as_stored(G)
     given = G.list_to_vector(nodes)
     beside = any_pair[bool](G._A @ given).new()
     if (given & beside).new().nvals:

@@ -24,6 +24,7 @@ CALLS = {
     "edge_triangles": (),
     "generalized_degree": (),
     "girth": (),
+    "graphlet_counts": (),
     "gutman_index": (),
     "hyper_wiener_index": (),
     "intersection_array": (),
@@ -34,6 +35,7 @@ CALLS = {
     "is_strongly_regular": (),
     "k_truss": (3,),
     "laplacian_centrality": (),
+    "local_cluster": ([0], 2),
     "local_efficiency": (),
     "local_bridges": (),
     "maximal_independent_set": (),
@@ -93,7 +95,7 @@ def test_a_directed_graph_where_the_answer_has_a_meaning():
         ([0, 2], [1, 3], [1, 0], [2, 1]),
         (0, [1, 2, 3], [1, 0, 0], [2, 2, 2]),
     ]:
-        u, v, shared = np.array(u), np.array(v), np.array(shared)
+        shared = np.array(shared)
         assert ga.jaccard_coefficient(G, u, v).tolist() == (shared / union).tolist()
         assert ga.cn_soundarajan_hopcroft(G, u, v, within).tolist() == (2 * shared).tolist()
         assert ga.within_inter_cluster(G, u, v, within, 0.5).tolist() == (2 * shared).tolist()

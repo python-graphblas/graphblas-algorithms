@@ -18,7 +18,7 @@ def to_graph(G, weight=None, dtype=None, node_attrs=()):
             text = "Expected a graph; got {}. Pass a Matrix as ga.Graph or ga.DiGraph"
             raise TypeError(text.format(type(G).__name__))
         cls = DiGraph if G.is_directed() else Graph
-        return cls.from_networkx(G, weight=weight, dtype=dtype, node_attrs=node_attrs)
+        return _utils.convert_networkx(cls, G, weight, dtype, node_attrs)
     G = _utils.drop_unrequested_values(G, weight)
     if (
         dtype is not None

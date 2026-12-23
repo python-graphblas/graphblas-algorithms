@@ -11,8 +11,15 @@ from graphblas.semiring import (
     plus_times,
 )
 
-from .._helpers import as_graph, check_argument, check_real
-from ..exceptions import ConvergenceFailure
+from .._helpers import (
+    as_graph,
+    check_argument,
+    check_not_option,
+    check_real,
+    failure,
+    is_answer,
+    new_sparse,
+)
 
 __all__ = [
     "google_matrix",
@@ -59,7 +66,7 @@ def _distribution(G, v, name):
 
 
 def pagerank(
-    G, alpha=0.85, personalization=None, max_iter=100, tol=1e-6, nstart=None, dangling=None
+    G, alpha=0.85, personalization=None, *, max_iter=100, tol=1e-6, nstart=None, dangling=None
 ):
     """The PageRank of each node: the share of its time a random surfer spends there.
 
@@ -100,6 +107,17 @@ def pagerank(
         `2 * alpha**(k - 1)`, so the defaults always are.
     ZeroDivisionError
         If the weights in `personalization`, `dangling` or `nstart` sum to 0.
+
+    Examples
+    --------
+    An edge gives rank to the node it points to. To see who has the most, look at the ranks by name:
+
+    >>> import graphblas_algorithms as ga
+    >>> source, target = ["ann", "bob", "cat", "dan", "dan"], ["cat", "cat", "dan", "cat", "ann"]
+    >>> links = ga.DiGraph.from_edges(source, target)
+    >>> ranks = links.vector_to_dict(ga.pagerank(links))
+    >>> sorted(ranks, key=ranks.get, reverse=True)
+    ['cat', 'dan', 'ann', 'bob']
     """
     G = as_graph(G)
     n = len(G)
@@ -136,11 +154,11 @@ def pagerank(
             xprev << binary.minus(xprev | x)
             xprev << unary.abs(xprev)
             change = xprev.reduce().get(0)
-            if change < tol:
-                return x
-    if tol is None:
+            if not change >= tol:  # or it is NaN
+                break
+    if is_answer(x, change, tol):
         return x
-    raise ConvergenceFailure(max_iter, change, x)
+    raise failure(G, max_iter, change, x, needs_positive=True)
 
 
 def _seed_columns(G, seeds):
@@ -170,7 +188,7 @@ def _seed_columns(G, seeds):
     )
 
 
-def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
+def personalized_pagerank(G, seeds, alpha=0.85, *, max_iter=100, tol=1e-6):
     """The PageRank around each of many seeds, computed together.
 
     Row `i` of the result is `pagerank` with every jump, a dangling node's too, going back to
@@ -181,7 +199,7 @@ def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
     ----------
     G : Graph, DiGraph or Matrix
         As for `pagerank`.
-    seeds : list of nodes, or Matrix
+    seeds : list of labels, or Matrix
         A Matrix has a row for each set of seeds and a column for each node of `G`. Its values
         weigh the seeds in a row; they must not be negative, and need not sum to 1.
     alpha : float
@@ -202,6 +220,19 @@ def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
         If `max_iter` steps were not enough for every row.
     ZeroDivisionError
         If a row of a `seeds` Matrix sums to 0.
+
+    Examples
+    --------
+    The three nodes nearest to Ann, who is one of them. Row 0 is Ann's, the first of the seeds:
+
+    >>> import graphblas_algorithms as ga
+    >>> one = ["ann", "ann", "bob", "cat", "dan", "dan", "eve"]
+    >>> other = ["bob", "cat", "cat", "dan", "eve", "fay", "fay"]
+    >>> friends = ga.Graph.from_edges(one, other)
+    >>> ranks = ga.personalized_pagerank(friends, ["ann", "fay"])
+    >>> near_ann = friends.vector_to_dict(ranks[0, :])
+    >>> sorted(near_ann, key=near_ann.get, reverse=True)[:3]
+    ['ann', 'cat', 'bob']
     """
     G = as_graph(G)
     n = len(G)
@@ -215,7 +246,7 @@ def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
     X(binary.plus) << P
 
     AT, share, semiring = _flow(G)
-    flow = semiring(AT @ (alpha * share).new().diag()).new(name="flow")
+    flow = new_sparse(semiring(AT @ (alpha * share).new().diag()), name="flow")
     Xprev = Matrix(float, n, P.ncols)
     change = None
     for _ in range(max_iter):
@@ -228,13 +259,13 @@ def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
             Xprev << binary.minus(Xprev | X)
             Xprev << unary.abs(Xprev)
             change = Xprev.reduce_columnwise().new().reduce(monoid.max).get(0)
-            if change < tol:
+            if not change >= tol:  # or it is NaN
                 break
     del Xprev  # room for the transpose
     X = X.T.new(name="personalized_pagerank")
-    if tol is None or (change is not None and change < tol):
+    if is_answer(X, change, tol):
         return X
-    raise ConvergenceFailure(max_iter, change, X)
+    raise failure(G, max_iter, change, X, needs_positive=True)
 
 
 def _push_flow(G):
@@ -282,7 +313,7 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-6, *, alpha=0.85):
     ----------
     G : Graph, DiGraph or Matrix
         As for `pagerank`, with no weight that is negative or not finite.
-    seeds : list of nodes, or Matrix
+    seeds : list of labels, or Matrix
         As for `personalized_pagerank`.
     epsilon : float
         A node passes its rank on until less than `epsilon` for each of its out-edges is left. A
@@ -323,13 +354,32 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-6, *, alpha=0.85):
     if not 0 <= alpha < 1:
         raise ValueError(f"alpha must be at least 0 and less than 1; got {alpha}")
     G = as_graph(G)
-    check_real(G._A, "The edge weights")
-    if G.get_property("has_negative_edges+"):
-        raise ValueError("The weights must not be negative")
+    _check_push_weights(G)
     P = _seed_columns(G, seeds).T.new(name="seeds")
     k, n = P.shape
     if k == 0 or n == 0:
         return Matrix(float, k, n, name="personalized_pagerank_push")
+    done = _push(G, P, epsilon, alpha)
+    share = G._cacheit("push_flow", _push_flow, G)[0]
+    return any_truediv[float](((1 - alpha) * done).new() @ share).new(
+        name="personalized_pagerank_push"
+    )
+
+
+def _check_push_weights(G):
+    check_real(G._A, "The edge weights")
+    if G.get_property("has_negative_edges+"):
+        raise ValueError("The weights must not be negative")
+
+
+def _push(G, P, epsilon, alpha, start=None):
+    """The ranks of `personalized_pagerank_push`, over `1 - alpha` and each node's out-weights.
+
+    `P` has a row for each set of seeds, which sums to 1, and is overwritten. `start` is a Vector of
+    the rank that each row has to give away, instead of 1. More reaches further, as a smaller
+    `epsilon` does.
+    """
+    k, n = P.shape
     share, unit, ends = G._cacheit("push_flow", _push_flow, G)
     semiring = plus_first[float] if G.get_property("iso_value") else plus_times[float]
     threshold = epsilon / unit
@@ -340,9 +390,10 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-6, *, alpha=0.85):
     # Ranks are held over the node's sum of out-weights, so that one threshold serves all nodes
     # and an edge carries its weight times what its node holds.
     P << any_times(P @ share)
-    left = P.dup(name="left")
+    left = P.dup(name="left") if start is None else any_times(start.diag() @ P).new(name="left")
     done = Matrix(float, k, n)
     active = k
+    A = G.get_property("A")
     while True:
         front = select.valuege(left, threshold).new(name="front")
         if front.nvals == 0:
@@ -358,15 +409,13 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-6, *, alpha=0.85):
         done(binary.plus) << front
         left << select.valuelt(left, threshold)
         front << alpha * front
-        left(binary.plus) << any_times(semiring(front @ G._A).new() @ share)
+        left(binary.plus) << any_times(semiring(front @ A).new() @ share)
         if ends is not None:
             back = plus_first[float](front @ ends).new()
             back << unit * back
             left(binary.plus) << any_times(back.diag() @ P)
     done(binary.plus) << left
-    return any_truediv[float](((1 - alpha) * done).new() @ share).new(
-        name="personalized_pagerank_push"
-    )
+    return done
 
 
 def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=None):
@@ -380,9 +429,9 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     Parameters
     ----------
     G : Graph, DiGraph or Matrix
-    nodes : list, optional
-        The labels of the nodes to take, in the order of the rows. Edges to other nodes are left
-        out. By default it is all nodes, in row order.
+    nodes : list of labels or Vector, optional
+        The nodes to take, in the order of the rows; those of a Vector are in row order. Edges to
+        other nodes are left out. By default it is all nodes, in row order.
     alpha : float
     personalization : Vector, optional
         How likely each node of `G` is as a place to start again, in row order, also with `nodes`.
@@ -398,6 +447,7 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     """
     G = as_graph(G)
     check_real(G._A, "The edge weights")
+    check_not_option(nodes, "alpha")
     ids = G.list_to_ids(nodes)
     if ids is not None:
         A = G._A[ids, ids].new(float, name="google_matrix")

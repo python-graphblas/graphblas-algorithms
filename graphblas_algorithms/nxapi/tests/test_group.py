@@ -91,6 +91,15 @@ def test_a_group_that_cannot_be_reached():
     check("group_closeness_centrality", G, [1, 4])
 
 
+def test_closeness_with_a_negative_cycle():
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, 1.0), (1, 2, -3.0), (2, 0, 1.0)])
+    expected = outcome(nx.group_closeness_centrality, G, [0], weight="weight")
+    assert expected[0] is ValueError
+    ours = outcome(nx.group_closeness_centrality, G, [0], weight="weight", backend="graphblas")
+    assert ours == expected
+
+
 def test_closeness_on_a_larger_graph():
     G = nx.gnm_random_graph(300, 600, seed=7)
     D = nx.gnm_random_graph(300, 900, seed=8, directed=True)

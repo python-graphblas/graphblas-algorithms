@@ -93,6 +93,7 @@ def _join(*notes):
     return "\n\n".join(notes)
 
 
+_CAPACITIES = "Capacities must be integers or inf."
 _MAKES_A_GRAPH = (
     "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge "
     "values must be numbers."
@@ -187,6 +188,7 @@ _ADDITIONAL_DOCS = {
     ),
     "eulerian_path": "Among several Eulerian paths, the one returned may differ from NetworkX's.",
     "fast_label_propagation_communities": _join(_NO_NEGATIVE, _OTHER_SEED),
+    "cycle_basis": "The cycles, and their order, may differ from NetworkX's.",
     "find_cycle": "Among several cycles, the one returned may differ from NetworkX's.",
     "floyd_warshall_predecessor_and_distance": (
         "Among several shortest paths, the one the predecessors follow may differ from NetworkX's."
@@ -200,8 +202,8 @@ _ADDITIONAL_DOCS = {
     "generic_bfs_edges": (
         "Without ``neighbors``, the tree and the order of its edges may differ from NetworkX's."
     ),
-    "generic_weighted_projected_graph": _join("``weight_function`` is not supported.", _EDGE_DATA),
-    "get_edge_attributes": _EDGE_DATA,
+    "generic_weighted_projected_graph": "``weight_function`` is not supported.",
+    "get_edge_attributes": "The attribute must be a number. Edges without it need a ``default``.",
     "global_reaching_centrality": _UNWEIGHTED,
     "greedy_color": _join(
         '``strategy`` must be ``"largest_first"`` or ``"random_sequential"``, and '
@@ -211,7 +213,6 @@ _ADDITIONAL_DOCS = {
     ),
     "harmonic_function": _join(_NO_WEIGHTED_NX, _NO_NEGATIVE, _ONE_LABEL),
     "incidence_matrix": "With a NetworkX graph, ``edgelist`` is required.",
-    "is_weighted": _EDGE_DATA,
     "isolates": _ORDER,
     "johnson": _ONE_PATH,
     "k_core": _EDGE_DATA,
@@ -238,8 +239,14 @@ _ADDITIONAL_DOCS = {
         _UNDIRECTED, "``partition`` is not supported.", _WITH_DATA, _ONE_MINIMUM, _ORDER
     ),
     "prim_mst_edges": _join(_UNDIRECTED, _WITH_DATA, _ONE_MINIMUM, _ORDER),
+    "maximum_flow": _join(
+        _CAPACITIES, "Among several maximum flows, the one returned may differ from NetworkX's."
+    ),
+    "maximum_flow_value": _CAPACITIES,
     "maximum_spanning_edges": _join(_WITH_DATA, _ONE_MAXIMUM, _ORDER),
     "maximum_spanning_tree": _join(_EDGE_DATA, _ONE_MAXIMUM),
+    "minimum_cut": _CAPACITIES,
+    "minimum_cut_value": _CAPACITIES,
     "minimum_spanning_edges": _join(_WITH_DATA, _ONE_MINIMUM, _ORDER),
     "minimum_spanning_tree": _join(_EDGE_DATA, _ONE_MINIMUM),
     "moral_graph": "NetworkX graphs with node or edge data are not supported.",
