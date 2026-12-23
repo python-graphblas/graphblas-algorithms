@@ -15,7 +15,7 @@ __all__ = ["is_matching", "is_maximal_matching", "is_perfect_matching", "maximal
 def maximal_matching(G):
     G = to_undirected_graph(G)
     # NetworkX's function takes no seed, so give the same answer each time
-    u, v = algorithms.maximal_matching(G, seed=0).to_coo()
+    u, v = algorithms.maximal_matching(G, weighted=False, seed=0).to_coo()
     once = u < v
     return set(zip(G.list_to_keys(u[once]), G.list_to_keys(v[once]), strict=True))
 

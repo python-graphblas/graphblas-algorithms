@@ -15,7 +15,7 @@ __all__ = ["adjacency_matrix", "incidence_matrix"]
 def adjacency_matrix(G, nodelist=None, dtype=None, weight="weight", *, format="csr"):
     G = to_graph(G, weight=weight, dtype=dtype)
     check_nodelist(G, nodelist)
-    rv = linalg.adjacency_matrix(G, nodelist, dtype=dtype)
+    rv = linalg.adjacency_matrix(G, nodelist, weighted=True, dtype=dtype)
     try:
         return to_scipy(rv).asformat(format)
     except ValueError as err:
