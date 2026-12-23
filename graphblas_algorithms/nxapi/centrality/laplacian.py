@@ -1,7 +1,7 @@
 from graphblas import monoid
 
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_undirected_graph
 
 from .._utils import can_run, nbunch_keys, undirected_only
 from ..exception import NetworkXError, NetworkXPointlessConcept

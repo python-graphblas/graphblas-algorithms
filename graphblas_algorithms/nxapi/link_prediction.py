@@ -6,7 +6,7 @@ from graphblas import Vector
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.link_prediction import _pair_sums
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_undirected_graph
 
 from ._utils import few_given, should_run
 from .exception import NetworkXAlgorithmError, NodeNotFound

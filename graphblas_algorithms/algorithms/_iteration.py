@@ -1,10 +1,23 @@
 """Iterations that repeat a step until its result no longer changes."""
 
+import graphblas as gb
 import numpy as np
-from graphblas import Vector, binary, monoid, unary
+from graphblas import Vector, binary, dtypes, monoid, unary
 from graphblas.core.utils import output_type
 
+from ._helpers import new_sparse
 from .exceptions import ConvergenceFailure
+
+
+def for_products(A):
+    """`A` to multiply by an FP64 Vector in each step: as FP64 too, unless kernels are compiled.
+
+    SuiteSparse comes with none for two types. The generic one takes 4 to 8 times as long, and this
+    copy less than one such product.
+    """
+    if A.dtype == dtypes.FP64 or gb.ss.config["jit_c_control"] == "on":
+        return A
+    return new_sparse(A, float, name=A.name)
 
 
 def normalize(x, how):

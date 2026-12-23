@@ -175,7 +175,7 @@ def project(G, nodes, method=None, *, top_k=None):
     entries of up to 16 bytes. With `top_k`, only the best are kept, and it takes little memory.
 
     A few popular nodes can share a neighbor with nearly every other and so join all communities
-    into one. If `label_propagation` finds a single one, try `top_k=10`.
+    into one. If `label_propagation` finds a single one, try `"jaccard"` with `top_k=10`.
 
     Examples
     --------

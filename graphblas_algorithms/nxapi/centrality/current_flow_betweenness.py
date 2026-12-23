@@ -1,5 +1,6 @@
 from graphblas_algorithms import algorithms
-from graphblas_algorithms.classes.graph import Graph, to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_undirected_graph
+from graphblas_algorithms.classes.graph import Graph
 
 from .._utils import can_run, needs_positive_weights, should_run
 from .betweenness import _edge_dict
