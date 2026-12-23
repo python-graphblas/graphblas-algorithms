@@ -429,6 +429,8 @@ def all_pairs_lengths_and_paths(G, *, weighted=True, cutoff=None):
 
     The nodes come in their order in a connected graph, and else may come by component.
 
+    This is for small graphs. For some nodes of a large one, call `lengths_and_paths` for each.
+
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
     pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
     """

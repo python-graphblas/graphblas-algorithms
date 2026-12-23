@@ -6,6 +6,7 @@ from .centrality import *
 from .cluster import *
 from .community import *
 from .components import *
+from .connectivity import *
 from .contraction import *
 from .core import *
 from .covering import *
