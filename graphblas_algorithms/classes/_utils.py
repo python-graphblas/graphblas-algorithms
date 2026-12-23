@@ -854,31 +854,25 @@ def get_properties(self, names, *, mask=None):
     return [self.get_property(name, mask=mask) for name in names]
 
 
-def dict_to_vector(self, d, *, size=None, dtype=None, name=None):
+def dict_to_vector(self, d, *, dtype=None, name=None):
     if d is None:
         return None
-    if size is None:
-        size = len(self)
     key_to_id = self._key_to_id
     # NetworkX looks up each node, and so does not notice other keys
     items = {key_to_id[key]: val for key, val in d.items() if key in key_to_id}
-    return Vector.from_dict(items, dtype, size=size, name=name)
+    return Vector.from_dict(items, dtype, size=len(self), name=name)
 
 
-def list_to_vector(self, nodes, dtype=None, *, values=True, size=None, name=None):
+def list_to_vector(self, nodes, *, values=True):
     if nodes is None:
         return None
     if isinstance(values, Iterable):
         check_pairs(nodes=nodes, values=values)
-    if size is None:
-        size = len(self)
-    return Vector.from_coo(self.list_to_ids(nodes), values, size=size, dtype=dtype, name=name)
+    return Vector.from_coo(self.list_to_ids(nodes), values, size=len(self))
 
 
-def list_to_mask(self, nodes, *, size=None, name="mask"):
-    if nodes is None:
-        return None
-    return self.list_to_vector(nodes, size=size, name=name).S
+def list_to_mask(self, nodes):
+    return None if nodes is None else self.list_to_vector(nodes).S
 
 
 def list_to_ids(self, nodes):
@@ -968,11 +962,9 @@ def list_to_keys(self, indices):
     return [id_to_key[idx] for idx in indices]
 
 
-def set_to_vector(self, nodes, dtype=bool, *, ignore_extra=False, size=None, name=None):
+def set_to_vector(self, nodes, *, ignore_extra=False):
     if nodes is None:
         return None
-    if size is None:
-        size = len(self)
     ids = None
     if ignore_extra and output_type(nodes) is not Vector:
         if not isinstance(nodes, set):
@@ -983,22 +975,16 @@ def set_to_vector(self, nodes, dtype=bool, *, ignore_extra=False, size=None, nam
             nodes = nodes & self._key_to_id.keys()
     if ids is None:
         ids = self.list_to_ids(nodes)
-    return Vector.from_coo(ids, True, size=size, dtype=dtype, name=name)
+    return Vector.from_coo(ids, True, size=len(self))
 
 
-def vector_to_dict(self, v, *, mask=None, fill_value=None):
-    return self.vector_to_nodemap(v, mask=mask, fill_value=fill_value)._build()
+def vector_to_dict(self, v, *, fill_value=None):
+    return self.vector_to_nodemap(v, fill_value=fill_value)._build()
 
 
-def vector_to_list(self, v, *, values_are_keys=False):
+def vector_to_list(self, v):
     _check_size(self, v)
-    id_to_key = self.id_to_key
-    return [
-        id_to_key[idx]
-        for idx in v.to_coo(indices=not values_are_keys, values=values_are_keys, sort=True)[
-            bool(values_are_keys)
-        ].tolist()
-    ]
+    return self.list_to_keys(v.to_coo(values=False, sort=True)[0].tolist())
 
 
 def _node_dict(v, id_to_key, fill_value=None, values_are_keys=False):
@@ -1155,22 +1141,15 @@ def _cacheit(self, key, func, *args, **kwargs):
     return cache.setdefault(key, rv)  # the first thread's, if two computed it
 
 
-def renumber_key_to_id(self, indices):
-    """Create `key_to_id` for e.g. a subgraph with node ids from `indices`"""
-    id_to_key = self.id_to_key
-    return {id_to_key[index]: i for i, index in enumerate(indices)}
-    # Alternative (about the same performance)
-    # keys = self.list_to_keys(indices)
-    # return dict(zip(keys, range(len(indices)), strict=True))
-
-
 def subgraph_of(self, A, indices=None, *, weight=AUTO, cls=None):
     """The graph of `A`, whose nodes are this graph's (at `indices`), with this graph's data.
 
     `weight` is what the values of `A` are, by default what this graph's are. The result is a
     `cls`, by default what this graph is.
     """
-    key_to_id = self._key_to_id if indices is None else self.renumber_key_to_id(indices)
+    key_to_id = self._key_to_id
+    if indices is not None:
+        key_to_id = {key: i for i, key in enumerate(self.list_to_keys(indices))}
     rv = (cls or self)._of(A, self._weight if weight is AUTO else weight, key_to_id)
     rv.graph.update(self.graph)
     rv._node_attrs = {
