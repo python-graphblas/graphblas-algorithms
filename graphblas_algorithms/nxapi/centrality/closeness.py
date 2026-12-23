@@ -10,7 +10,8 @@ __all__ = ["closeness_centrality"]
 
 
 def _lengths_given(bound):
-    if bound.get("sp") is not None:
+    # NetworkX first copies a directed graph to reverse it
+    if bound.get("sp") is not None and not bound["G"].is_directed():
         return "networkx only sums the lengths in `sp`, which a conversion does not speed up"
     return None
 
