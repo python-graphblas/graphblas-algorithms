@@ -18,7 +18,7 @@ def color(G):
         colors = algorithms.bipartite.color(G)
     except NotBipartite as e:
         raise NetworkXError(*e.args) from e
-    return G.vector_to_nodemap(colors)
+    return G.vector_to_dict(colors)
 
 
 @should_run(often_stops_early)

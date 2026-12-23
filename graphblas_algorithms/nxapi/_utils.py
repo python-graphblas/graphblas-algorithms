@@ -41,7 +41,7 @@ def all_pairs_lengths(G, chunksize, *, weighted, cutoff=None):
     chunksize = normalize_chunksize(chunksize, row, n) or max(n, 1)
     if chunksize == 1:
         for node in G:
-            yield node, G.vector_to_nodemap(
+            yield node, G.vector_to_dict(
                 algorithms.distance_from(G, [node], weighted=weighted, cutoff=cutoff)
             )
         return

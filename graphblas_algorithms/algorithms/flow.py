@@ -70,7 +70,7 @@ def maximum_flow(G, source, target):
     >>> value, flow = ga.maximum_flow(pipes, "spring", "town")
     >>> value
     12
-    >>> pipes.matrix_to_nodenodemap(flow)
+    >>> pipes.matrix_to_dicts(flow)
     {'spring': {'mill': 8, 'farm': 4}, 'mill': {'farm': 3, 'town': 5}, 'farm': {'town': 7}}
     """
     G = as_graph(G)

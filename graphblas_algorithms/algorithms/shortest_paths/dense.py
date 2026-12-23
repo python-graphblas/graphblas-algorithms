@@ -21,7 +21,7 @@ def floyd_warshall_predecessor_and_distance(G, *, weighted=True):
 
     `distance` is what `distances(G, weighted=weighted)` returns. `predecessor` has the
     row number of the node before `v` on a shortest path from `u` in row `u` and column `v`, and
-    `G.matrix_to_nodenodemap(predecessor, values_are_keys=True)` gives the labels. As in NetworkX,
+    `G.matrix_to_dicts(predecessor, values_are_keys=True)` gives the labels. As in NetworkX,
     the one for `u` and `u` is `u` itself if there is a self-loop, and missing otherwise.
 
     This is for small graphs, as both have an entry for every pair of nodes.

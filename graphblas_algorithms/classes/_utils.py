@@ -4,7 +4,7 @@ from collections import defaultdict
 from collections.abc import ItemsView, Iterable, KeysView, Mapping, MutableSet, Set
 from contextlib import suppress
 from decimal import Decimal
-from itertools import chain, count, islice
+from itertools import chain, count, islice, pairwise
 from numbers import Integral, Real
 
 import numpy as np
@@ -1028,8 +1028,44 @@ def set_to_vector(self, nodes, *, ignore_extra=False):
     return Vector.from_coo(ids, True, size=len(self))
 
 
-def vector_to_dict(self, v, *, fill_value=None):
-    return self.vector_to_nodemap(v, fill_value=fill_value)._build()
+def vector_to_dict(self, v, *, mask=None, fill_value=None, values_are_keys=False):
+    """`v` as a dict by node, with `fill_value` at the nodes (of `mask`, if given) it lacks.
+
+    If the values are row numbers, `values_are_keys=True` gives the nodes of those rows.
+    """
+    _check_size(self, v)
+    if mask is not None:
+        if fill_value is not None:
+            v = v.dup()  # not into the caller's
+            v(mask, binary.first) << fill_value
+        fill_value = None
+    ids, values = v.to_coo()
+    if fill_value is None or len(ids) == len(self):
+        others = {}
+    else:
+        others = dict.fromkeys(self.id_to_key, fill_value)
+    return _by_node(others, ids, values, self.id_to_key, values_are_keys)
+
+
+def matrix_to_dicts(self, A, *, fill_value=None, values_are_keys=False):
+    """`A` as a dict of dicts by node, as `vector_to_dict` makes one of each row.
+
+    Without a `fill_value`, a node whose row is empty is left out. An entry takes about 60 bytes.
+    """
+    n = len(self)
+    if A.shape != (n, n):
+        raise ValueError(
+            f"The Matrix is {A.nrows} x {A.ncols}, and the graph has {n} nodes. If each row "
+            "answers for a source or a seed, `G.vector_to_dict(A[i, :])` has row `i`"
+        )
+    id_to_key = list(self)  # so that all rows have the same objects as keys, also for a range
+    others = {} if fill_value is None else dict.fromkeys(id_to_key, fill_value)
+    indptr, ids, values = A.to_csr()
+    return {
+        node: _by_node(others, ids[i:j], values[i:j], id_to_key, values_are_keys)
+        for node, (i, j) in zip(id_to_key, pairwise(indptr.tolist()), strict=True)
+        if i < j or fill_value is not None
+    }
 
 
 def vector_to_list(self, v):
@@ -1037,17 +1073,15 @@ def vector_to_list(self, v):
     return self.list_to_keys(v.to_coo(values=False, sort=True)[0].tolist())
 
 
-def _node_dict(v, id_to_key, fill_value=None, values_are_keys=False):
-    """`v` as a dict of Python numbers by node; `fill_value` stands in for the entries it lacks."""
-    indices, values = v.to_coo(sort=False)
-    keys = [id_to_key[index] for index in indices.tolist()]
-    values = values.tolist()
+def _by_node(others, ids, values, id_to_key, values_are_keys):
+    """A copy of the dict `others` with `values` at the nodes of `ids`, which are in order."""
+    values = values.tolist()  # Python's numbers, as `json` refuses NumPy's
     if values_are_keys:
         values = [id_to_key[value] for value in values]
-    if fill_value is None or len(keys) == v.size:
-        return dict(zip(keys, values, strict=True))
-    rv = dict.fromkeys(id_to_key, fill_value)
-    rv.update(zip(keys, values, strict=True))
+    if len(ids) == len(id_to_key):
+        return dict(zip(id_to_key, values, strict=True))
+    rv = others.copy()
+    rv.update(zip(map(id_to_key.__getitem__, ids.tolist()), values, strict=True))
     return rv
 
 
@@ -1060,53 +1094,9 @@ def _check_size(self, v):
         raise ValueError(f"The Vector has size {v.size}, and the graph has {len(self)} nodes")
 
 
-def vector_to_nodemap(self, v, *, mask=None, fill_value=None, values_are_keys=False):
-    """`v` as a dict by node, with `fill_value` at the nodes (of `mask`, if given) it lacks."""
-    from .nodemap import NodeMap
-
-    _check_size(self, v)
-    if mask is not None:
-        if fill_value is not None:
-            v = v.dup()  # not into the caller's
-            v(mask, binary.first) << fill_value
-        fill_value = None
-    id_to_key = self.id_to_key  # not `self` in the closure: the answer must not hold the graph
-    return NodeMap(v, lambda: _node_dict(v, id_to_key, fill_value, values_are_keys))
-
-
 def vector_to_set(self, v):
     _check_size(self, v)
     return set(self.list_to_keys(v.to_coo(values=False, sort=False)[0].tolist()))
-
-
-def matrix_to_nodenodemap(self, A, *, fill_value=None, values_are_keys=False):
-    """`A` as a dict of dicts by node, as `vector_to_nodemap` makes one of each row.
-
-    Without a `fill_value`, a node whose row is empty is left out.
-    """
-    from .nodemap import LazyDict, NodeNodeMap
-
-    n = len(self)
-    if A.shape != (n, n):
-        raise ValueError(
-            f"The Matrix is {A.nrows} x {A.ncols}, and the graph has {n} nodes. If each row "
-            "answers for a source or a seed, `G.vector_to_nodemap(A[i, :].new())` has row `i`"
-        )
-    id_to_key = self.id_to_key
-
-    def row(index):
-        return LazyDict(
-            lambda: _node_dict(A[index, :].new(), id_to_key, fill_value, values_are_keys)
-        )
-
-    def rows():
-        if fill_value is not None:
-            indices = range(A.nrows)
-        else:
-            indices = A.reduce_rowwise(monoid.any).to_coo(values=False)[0].tolist()
-        return {id_to_key[index]: row(index) for index in indices}
-
-    return NodeNodeMap(A, rows)
 
 
 def import_networkx(name):

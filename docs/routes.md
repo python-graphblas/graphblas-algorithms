@@ -18,21 +18,21 @@ minutes each takes. If some of yours go one way, see [One-way roads](#one-way-ro
 >>> roads = ga.Graph.from_edges(start, end, [4, 1, 2, 5, 9, 3], nodes=places)
 ```
 
-| What do you want to know?                                           | Call                                                                       |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| The quickest way from one place to another                          | `ga.shortest_path(roads, "home", "lake")`                                  |
-| Only how long it takes                                              | `ga.shortest_path_length(roads, "home", "lake")`                           |
-| Every way that is as quick                                          | `ga.all_shortest_paths(roads, "home", "lake")`                             |
-| How far every place is from one                                     | `ga.distance_from(roads, ["home"])`                                        |
-| Everywhere within 10 minutes                                        | `ga.distance_from(roads, ["home"], cutoff=10)`                             |
-| The same for the way back, on roads that go one way                 | `ga.distance_to(roads, ["home"])`                                          |
-| A table of distances, from some places to others                    | `ga.distances(roads, sources, targets)`                                    |
-| Which of several places is the nearest, for every place             | `ga.nearest_source(roads, ["home", "lake"])`                               |
-| The longest of all shortest ways, in a graph of one piece           | `ga.diameter`, or `ga.approximate_diameter`                                |
-| [What hurts most if it is closed](#what-hurts-most-if-it-is-closed) | `ga.distance_from` on `roads.without_edges(...)`                           |
-| Whether there is a way at all, or where one can get to              | `ga.has_path`, `ga.descendants`                                            |
-| Which roads cut others off if closed (bridges), and which places    | `roads.matrix_to_nodenodemap(ga.bridges(roads))`, `ga.articulation_points` |
-| Every way that visits no place twice                                | `ga.all_simple_paths(roads, "home", ["lake"])`                             |
+| What do you want to know?                                           | Call                                                                 |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| The quickest way from one place to another                          | `ga.shortest_path(roads, "home", "lake")`                            |
+| Only how long it takes                                              | `ga.shortest_path_length(roads, "home", "lake")`                     |
+| Every way that is as quick                                          | `ga.all_shortest_paths(roads, "home", "lake")`                       |
+| How far every place is from one                                     | `ga.distance_from(roads, ["home"])`                                  |
+| Everywhere within 10 minutes                                        | `ga.distance_from(roads, ["home"], cutoff=10)`                       |
+| The same for the way back, on roads that go one way                 | `ga.distance_to(roads, ["home"])`                                    |
+| A table of distances, from some places to others                    | `ga.distances(roads, sources, targets)`                              |
+| Which of several places is the nearest, for every place             | `ga.nearest_source(roads, ["home", "lake"])`                         |
+| The longest of all shortest ways, in a graph of one piece           | `ga.diameter`, or `ga.approximate_diameter`                          |
+| [What hurts most if it is closed](#what-hurts-most-if-it-is-closed) | `ga.distance_from` on `roads.without_edges(...)`                     |
+| Whether there is a way at all, or where one can get to              | `ga.has_path`, `ga.descendants`                                      |
+| Which roads cut others off if closed (bridges), and which places    | `roads.matrix_to_dicts(ga.bridges(roads))`, `ga.articulation_points` |
+| Every way that visits no place twice                                | `ga.all_simple_paths(roads, "home", ["lake"])`                       |
 
 All but the last three rows take `weighted=False`, to count roads instead of minutes, as on an
 unweighted graph.
@@ -82,7 +82,7 @@ Which depot is nearest to each place, and how far is it?
 >>> distance, depot = ga.nearest_source(roads, ["home", "lake"])
 >>> roads.vector_to_dict(distance)
 {'home': 0, 'park': 1, 'shop': 3, 'lake': 0, 'pier': 3}
->>> roads.vector_to_nodemap(depot, values_are_keys=True)
+>>> roads.vector_to_dict(depot, values_are_keys=True)
 {'home': 'home', 'park': 'home', 'shop': 'home', 'lake': 'lake', 'pier': 'lake'}
 ```
 

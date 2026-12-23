@@ -148,19 +148,6 @@ def test_operators_are_made_before_a_call():
     assert done.stdout == ""
 
 
-def test_results(capfd):
-    G = ga.DiGraph(hypersparse())
-    assert_finished(G.vector_to_nodemap(pending_vector()).vector, capfd, "a result")
-    assert_finished(G.matrix_to_nodenodemap(jumbled(10**6)).matrix, capfd, "a result of rows")
-
-
-def pending_vector(n=10**6):
-    v = Vector(int, n)
-    v[5] = 1
-    v[2] = 1
-    return v
-
-
 def test_clear_cache_while_a_property_is_computed():
     G = ga.Graph.from_coo([0, 1], [1, 2])
 

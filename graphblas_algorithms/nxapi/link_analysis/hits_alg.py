@@ -31,7 +31,7 @@ def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True, *, method="p
         )
     except algorithms.exceptions.ConvergenceFailure as e:
         raise PowerIterationFailedConvergence(e.iterations) from e
-    return G.vector_to_nodemap(h, fill_value=0.0), G.vector_to_nodemap(a, fill_value=0.0)
+    return G.vector_to_dict(h, fill_value=0.0), G.vector_to_dict(a, fill_value=0.0)
 
 
 def _hits_svd(G, max_iter, tol, nstart, normalized):
@@ -51,4 +51,4 @@ def _hits_svd(G, max_iter, tol, nstart, normalized):
     if normalized:
         h /= h.sum()
         a /= a.sum()
-    return tuple(G.vector_to_nodemap(Vector.from_dense(v)) for v in (h, a))
+    return tuple(G.vector_to_dict(Vector.from_dense(v)) for v in (h, a))

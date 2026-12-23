@@ -35,7 +35,7 @@ change it, [make a new graph of it](change.md) with `G.with_edges`, `G.without_e
 ```pycon
 >>> import graphblas_algorithms as ga
 >>> G = ga.DiGraph.from_edges(["ann", "ann", "bob", "cat"], ["bob", "cat", "cat", "ann"])
->>> G.vector_to_nodemap(ga.out_degree_centrality(G))
+>>> G.vector_to_dict(ga.out_degree_centrality(G))
 {'ann': 1.0, 'bob': 0.5, 'cat': 0.5}
 ```
 
@@ -119,7 +119,7 @@ These are gone or have another name:
 | `copy=` in `ga.reverse`                                                                                            | Gone. The result is always a new graph                                   |
 | `size=` in methods that make a Vector, such as `G.list_to_vector`                                                  | Gone. The size is `len(G)`                                               |
 | `dtype=` and `name=` in `G.list_to_vector` and `G.set_to_vector`                                                   | Gone. For another type, `G.list_to_vector(nodes, values=1)`              |
-| `mask=` in `G.vector_to_dict`, `values_are_keys=` in `G.vector_to_list`                                            | Gone. `G.vector_to_nodemap` has both                                     |
+| `values_are_keys=` in `G.vector_to_list`                                                                           | Gone. `G.vector_to_dict` has it                                          |
 | `G.renumber_key_to_id`                                                                                             | Gone                                                                     |
 | Options given by position, such as `ga.hits(G, 50)` or `ga.eigenvector_centrality(G, 50)`                          | By name: `max_iter=50`                                                   |
 | `ga.single_source_bellman_ford_path_length(G, a)`                                                                  | `ga.distance_from(G, [a])`                                               |
@@ -132,12 +132,16 @@ These are gone or have another name:
 | `ga.bellman_ford_path_length`, `ga.bellman_ford_path`                                                              | `ga.shortest_path_length`, `ga.shortest_path`. No path raises `NoPath`   |
 | `is_weighted=` in `ga.floyd_warshall_predecessor_and_distance`                                                     | `weighted=`, which is `True` unless you say otherwise                    |
 | `compute_predecessors=` and `permutation=` in `ga.floyd_warshall_predecessor_and_distance`                         | Gone. `ga.distances` gives only the distances                            |
-| `G.matrix_to_dicts`, `G.matrix_to_vectornodemap`                                                                   | `G.matrix_to_nodenodemap`                                                |
+| `G.vector_to_nodemap`                                                                                              | `G.vector_to_dict`                                                       |
+| `G.matrix_to_nodenodemap`, `G.matrix_to_vectornodemap`                                                             | `G.matrix_to_dicts`                                                      |
+| `use_row_index=` and `use_column_index=` in `G.matrix_to_dicts`                                                    | Gone. For row numbers, use `A.to_dicts()`                                |
 | `G.vector_to_nodeset`                                                                                              | `G.vector_to_set`                                                        |
 | `ga.PointlessConcept`                                                                                              | `PointlessConcept` in `graphblas_algorithms.algorithms.exceptions`       |
 
 These have the same name and do something else:
 
+- NetworkX's functions return a `dict` or a `set` of nodes. It was a `NodeMap` or a `NodeSet`, which had a
+  `.vector`. To get the vector, call the library's function.
 - `ga.Graph.from_networkx(G)` reads the edge attribute `"weight"`. It left the weights out unless you named
   them, and then `ga.pagerank` ignored them. To leave them out, give `weight=None`. It warns you if the edges
   have no `"weight"` but other numbers.
