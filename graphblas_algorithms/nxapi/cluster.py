@@ -30,9 +30,8 @@ def triangles(G, nodes=None):
     keys = nbunch_keys(G, nodes)
     if len(G) == 0:
         return {}
-    mask = G.list_to_mask(keys)
-    result = algorithms.triangles(G, weighted=False, mask=mask)
-    return G.vector_to_dict(result, mask=mask, fill_value=0)
+    result = algorithms.triangles(G, weighted=False, mask=G.list_to_mask(keys))
+    return G.vector_to_dict(result, nodes=keys, fill_value=0)
 
 
 def transitivity(G):
@@ -50,9 +49,8 @@ def clustering(G, nodes=None, weight=None):
     keys = nbunch_keys(G, nodes)
     if len(G) == 0:
         return {}
-    mask = G.list_to_mask(keys)
-    result = algorithms.clustering(G, weighted=weighted, mask=mask)
-    return G.vector_to_dict(result, mask=mask, fill_value=0.0)
+    result = algorithms.clustering(G, weighted=weighted, mask=G.list_to_mask(keys))
+    return G.vector_to_dict(result, nodes=keys, fill_value=0.0)
 
 
 def average_clustering(G, nodes=None, weight=None, count_zeros=True):
@@ -106,11 +104,7 @@ def square_clustering(G, nodes=None, *, chunksize="256 MiB"):
         result = square_clustering_of(G, ids)
     else:
         result = _square_clustering_split(G, ids, chunksize=chunksize)
-    if keys is None:
-        return G.vector_to_dict(result, fill_value=0)
-    # The kernel has no entry for a node without squares; NetworkX answers 0 for it.
-    requested = Vector.from_coo(ids, True, size=len(G), name="requested")
-    return G.vector_to_dict(result, mask=requested.S, fill_value=0)
+    return G.vector_to_dict(result, nodes=keys, fill_value=0)
 
 
 @not_implemented_for("directed")

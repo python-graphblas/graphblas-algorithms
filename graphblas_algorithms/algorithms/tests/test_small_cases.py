@@ -44,19 +44,6 @@ def test_google_matrix_needs_a_personalization_that_does_not_sum_to_zero():
         ga.google_matrix(PATH, personalization=Vector.from_coo([0], [0.0], size=3))
 
 
-@pytest.mark.parametrize(
-    ("kind", "filled"), [("S", {0, 3}), ("~S", {1, 2}), ("V", {0}), ("~V", {1, 2, 3})]
-)
-def test_vector_to_dict_fills_the_nodes_of_any_mask(kind, filled):
-    G = ga.Graph.from_coo([0, 1, 2], [1, 2, 3])
-    m = Vector.from_coo([0, 3], [True, False], size=4)
-    mask = {"S": m.S, "~S": ~m.S, "V": m.V, "~V": ~m.V}[kind]
-    v = Vector.from_coo([2, 3], [7, 8], size=4)
-    expected = dict.fromkeys(filled, 0) | {2: 7, 3: 8}
-    assert G.vector_to_dict(v, mask=mask, fill_value=0) == expected
-    assert v.nvals == 2
-
-
 def test_integer_labels_are_not_read_as_row_numbers():
     rows, cols = [0, 1, 2, 3, 4, 5, 6], [1, 2, 3, 0, 5, 6, 7]  # a square and a path
     A = ga.Graph.from_coo(rows, cols).matrix
