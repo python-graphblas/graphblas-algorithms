@@ -31,9 +31,9 @@ def maximum_flow(G, source, target):
     G : Graph, DiGraph or Matrix
         A weight is the capacity of its edge: an integer, or inf for no limit. An edge of an
         undirected graph can carry that much in either direction. Without weights each edge
-        carries 1. An edge whose weight is negative or NaN carries nothing. For the capacities of a
-        NetworkX graph, call `ga.DiGraph.from_networkx(G, weight="capacity")`. An edge without one
-        gets 1 there, but NetworkX takes it for no limit: set those to inf first.
+        carries 1. An edge whose weight is negative or NaN carries nothing. To read a NetworkX
+        graph, call `ga.DiGraph.from_networkx(G, weight="capacity", default=np.inf)`, as there an
+        edge without a capacity has no limit.
     source, target : label
 
     Returns
@@ -70,7 +70,7 @@ def maximum_flow(G, source, target):
     >>> value, flow = ga.maximum_flow(pipes, "spring", "town")
     >>> value
     12
-    >>> pipes.matrix_to_nodenodemap(flow)
+    >>> pipes.matrix_to_dicts(flow)
     {'spring': {'mill': 8, 'farm': 4}, 'mill': {'farm': 3, 'town': 5}, 'farm': {'town': 7}}
     """
     G = as_graph(G)
@@ -87,8 +87,7 @@ def maximum_flow(G, source, target):
 def minimum_cut(G, source, target):
     """The least capacity to take away so that nothing flows from `source` to `target`.
 
-    `G`, `value` and the errors are as for `maximum_flow`. So are the edges without a capacity in a
-    NetworkX graph: set them to inf first.
+    `G`, `value` and the errors are as for `maximum_flow`.
 
     Returns
     -------

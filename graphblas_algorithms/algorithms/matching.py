@@ -32,7 +32,7 @@ def maximal_matching(G, *, weighted=False, seed=None):
     -------
     Vector
         At each node that is in a pair, the row number of the other one;
-        `G.vector_to_nodemap(pairs, values_are_keys=True)` gives the labels.
+        `G.vector_to_dict(pairs, values_are_keys=True)` gives the labels.
 
     Notes
     -----

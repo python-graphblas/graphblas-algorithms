@@ -46,7 +46,7 @@ def distance_from(G, sources, *, weighted=True, cutoff=None):
     -------
     Vector
         The distances by row number, 0 for a source, with no entry for a node that is not reached.
-        `G.vector_to_nodemap` gives them by label. They are integers if `weighted` is False, the
+        `G.vector_to_dict` gives them by label. They are integers if `weighted` is False, the
         weights are integers or no edge joins two nodes, and FP64 otherwise.
 
     Raises

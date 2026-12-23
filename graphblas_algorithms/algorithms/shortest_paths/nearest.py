@@ -39,7 +39,7 @@ def nearest_source(G, sources, *, weighted=True):
     distance, source : Vector
         With no entry for a node that no source reaches. `source` holds row numbers, of one of
         the nearest sources where there are several;
-        `G.vector_to_nodemap(source, values_are_keys=True)` gives their labels.
+        `G.vector_to_dict(source, values_are_keys=True)` gives their labels.
 
     Raises
     ------

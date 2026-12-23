@@ -17,16 +17,16 @@ def betweenness_centrality(
     G = to_graph(G, weight=weight)
     # NetworkX draws nothing when `k` is every node, though it does for edges.
     sources = None if k is None or k == len(G) else _sample(G, k, seed)
-    result = _by_weight(
+    result = _answer(
         algorithms.betweenness_centrality,
         G,
         sources,
-        weight,
+        weighted=weight is not None,
         endpoints=endpoints,
         chunksize=chunksize,
     )
     result = _rescale(G, result, normalized, endpoints, sources)
-    return G.vector_to_nodemap(result, fill_value=0.0)
+    return G.vector_to_dict(result, fill_value=0.0)
 
 
 def edge_betweenness_centrality(
@@ -34,17 +34,20 @@ def edge_betweenness_centrality(
 ):
     G = to_graph(G, weight=weight)
     sources = None if k is None else _sample(G, k, seed)
-    result = _by_weight(
-        algorithms.edge_betweenness_centrality, G, sources, weight, chunksize=chunksize
+    result = _answer(
+        algorithms.edge_betweenness_centrality,
+        G,
+        sources,
+        weighted=weight is not None,
+        chunksize=chunksize,
     )
     return _edge_dict(G, _rescale(G, result, normalized, sources=sources))
 
 
-def _by_weight(func, G, *args, **kwargs):
-    """`func` by weight unless `weight`, the last of `args`, is None."""
-    *args, weight = args
+def _answer(func, G, *args, **kwargs):
+    """`func(G, *args, **kwargs)`, raising NetworkX's error for a negative cycle."""
     try:
-        return func(G, *args, weighted=weight is not None, **kwargs)
+        return func(G, *args, **kwargs)
     except algorithms.exceptions.Unbounded as e:
         raise NetworkXUnbounded("Negative cycle detected.") from e
 

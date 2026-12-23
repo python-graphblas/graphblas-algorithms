@@ -14,7 +14,7 @@ def diameter(G, seed=None):
         raise NetworkXError("Expected non-empty NetworkX graph!")
     source = create_py_random_state(seed).choice(list(G))
     try:
-        return algorithms.approximate_diameter(G, source)
+        return algorithms.approximate_diameter(G, source, weighted=False)
     except algorithms.exceptions.NoPath as e:
         kind = "DiGraph not strongly" if G.is_directed() else "Graph not"
         raise NetworkXError(f"{kind} connected.") from e

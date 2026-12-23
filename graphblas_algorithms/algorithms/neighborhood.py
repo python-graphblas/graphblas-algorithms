@@ -62,7 +62,7 @@ def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
         `nodes[i]`, or for the `i`-th entry of a Vector. An entry for each two nodes that share a
         neighbor; a missing entry is 0, and that of a node and itself is left out. The values are
         integers for "shared" and floats otherwise. For row `i` by name, use
-        `G.vector_to_nodemap(S[i, :].new())`.
+        `G.vector_to_dict(S[i, :].new())`.
 
     Notes
     -----
@@ -82,7 +82,7 @@ def node_similarity(G, method="jaccard", *, top_k=None, nodes=None):
     >>> product = ["tea", "jam", "tea", "jam", "rye", "rye", "oil"]
     >>> bought = ga.DiGraph.from_edges(customer, product)
     >>> similar = ga.node_similarity(bought, top_k=1)
-    >>> bought.matrix_to_nodenodemap(similar)
+    >>> bought.matrix_to_dicts(similar)
     {'ann': {'bob': 0.6666666666666666}, 'bob': {'ann': 0.6666666666666666}, 'cat': {'bob': 0.25}}
     """
     if method not in _METHODS:

@@ -38,4 +38,4 @@ def greedy_color(G, strategy="largest_first", interchange=False):
         rv = algorithms.greedy_color(H, largest_first=False, seed=draw_seed(None))
     else:
         rv = algorithms.greedy_color(H)
-    return G.vector_to_nodemap(rv)
+    return G.vector_to_dict(rv)
