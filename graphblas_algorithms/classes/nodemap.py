@@ -32,7 +32,7 @@ class _Unread:
                 dict.update(self, self._build())
                 dict.pop(self, _NOT_READ, None)  # now, so that it is never empty in between
                 self.__class__ = self._read  # last, as other threads do not wait after this
-                self._build = None
+                self._build = None  # which holds the graph
 
 
 class _BuildFirst:
@@ -48,12 +48,8 @@ class _BuildFirst:
         return getattr(obj, self.name)
 
 
-_METHODS = (vars(dict).keys() - vars(object).keys() - {"__class_getitem__"}) | {
-    "__eq__",
-    "__ne__",
-    "__repr__",
-}
-for _name in _METHODS:
+# `object` has the others, such as `__repr__`, and those of `LazyDict` call one of these.
+for _name in (vars(dict).keys() - vars(object).keys() - {"__class_getitem__"}) | {"__eq__"}:
     setattr(_Unread, _name, _BuildFirst(_name))
 
 
@@ -93,6 +89,10 @@ class LazyDict(dict):
         if len(self) <= 1000:
             return dict.__repr__(self)
         return f"{repr(dict(islice(self.items(), 3)))[:-1]}, ...}}"
+
+    def _repr_pretty_(self, p, cycle):
+        """In IPython and Jupyter, with a line for each entry, as any other dict."""
+        p.pretty(dict(self))
 
     def __reduce__(self):  # pickled and copied as a dict
         return dict, (dict(self),)

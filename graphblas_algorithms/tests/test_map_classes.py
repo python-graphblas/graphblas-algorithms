@@ -197,6 +197,8 @@ def test_two_unread_maps_are_compared():
     d = graph().matrix_to_nodenodemap(matrix(), fill_value=0)
     assert a != d
     assert (a != b) is False
+    row = c["c"]  # another class, not read
+    assert (graph().vector_to_nodemap(Vector.from_coo([0], [0], size=3)) != row) is False
 
 
 def test_threads_that_read_a_map_first():
@@ -233,6 +235,7 @@ def test_a_map_is_built_once_when_it_is_read():
     m["b"] = 7
     assert m["b"] == 7
     assert built == [1]
+    assert m._build is None  # so the graph can go
     assert v.isequal(vector())
 
 
@@ -276,6 +279,12 @@ def test_a_large_result_prints_its_first_entries():
     assert repr(G.vector_to_nodeset(ones)).endswith(", ...}")
     del ones[0]
     assert repr(G.vector_to_nodemap(ones)) == repr(dict.fromkeys(range(1, 1001), 1))
+
+
+def test_a_notebook_shows_a_dict(pair):
+    pretty = pytest.importorskip("IPython.lib.pretty").pretty
+    m, _ = pair
+    assert pretty(m, max_width=5) == pretty(eval(repr(m)), max_width=5)
 
 
 def test_generalized_degree_counts_missing_as_zero():
