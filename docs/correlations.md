@@ -44,7 +44,8 @@ Graph with 7 nodes and 7 edges
 - `abs` links genes that move in opposite ways as well. To link only those that move together, leave it out.
 - Without pandas, start from `A = gb.Matrix.from_dense(np.abs(array))`. Then
   `A.select("offdiag").new().select(">", 0.5).new()` leaves out the diagonal, the weak links and NaN.
-- The rows need the same names as the columns, in the same order. `df.loc[df.columns]` puts them so.
+- The rows need the same names as the columns, in the same order. `df.loc[df.columns]` puts them so. If the
+  order is right and only the names of the rows differ, use `df.index = df.columns`.
 
 ## Which genes are central
 
@@ -62,10 +63,11 @@ CDK1       2       1.7
 The strength needs no threshold: `r.sum()` counts every correlation. For a graph without a table, it is
 `dict(G.degree(weight="weight"))`.
 
-Other measures may add less than you expect. `ga.pagerank(G)` puts the genes of such a graph in nearly the same
-order as the strength. `ga.eigenvector_centrality(G)` finds the middle of the most strongly linked module, and
+Other measures may add less than you expect. Within a module, `ga.pagerank(G)` puts the genes in nearly the same
+order as the strength, and each module gets a share by its number of genes. `ga.eigenvector_centrality(G)` finds the middle of the most strongly linked module, and
 genes of other modules get almost 0. It also takes correlations with their signs. The sign
-of its result then says which of two opposing sides a gene is on, and only the size says how central it is. Most
+of its result then says which of two opposing sides of that module a gene is on, and only the size says how
+central it is. Most
 others, such as `ga.pagerank`, need weights that are not negative.
 
 ## Modules
@@ -113,6 +115,9 @@ For shortest paths, a strong link must be a short one. Take `1 - |r|`:
 >>> ga.shortest_path(far, "RPL3", "CCNB1")
 ['RPL3', 'PLK1', 'CDK1', 'CCNB1']
 ```
+
+An `r` that rounding left a little above 1 would give a negative length, which is an error. pandas makes none;
+for another source, start with `df.clip(-1, 1)`.
 
 ## Compare with a measured network
 
