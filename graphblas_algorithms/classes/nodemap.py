@@ -1,7 +1,5 @@
-"""The dicts and sets returned for NetworkX's, built from GraphBLAS objects when first read."""
+"""The dicts returned for NetworkX's, built from GraphBLAS objects when first read."""
 
-from collections.abc import MutableSet
-from functools import cached_property
 from itertools import islice
 from threading import RLock
 
@@ -138,46 +136,3 @@ class NodeNodeMap(LazyDict):
         super().__init__(build)
         matrix.wait()
         self.matrix = matrix
-
-
-class NodeSet(MutableSet):
-    """The nodes at the entries of `vector`, which holds the answer as computed."""
-
-    def __init__(self, vector, build):
-        self._build = build
-        vector.wait()
-        self.vector = vector
-
-    @cached_property
-    def data(self):
-        return self._build()
-
-    def __getattr__(self, name):  # the methods a set has and MutableSet lacks, such as `union`
-        if name.startswith("_"):
-            raise AttributeError(name)
-        return getattr(self.data, name)
-
-    _from_iterable = set  # what `&`, `|`, `-` and `^` build
-
-    def __contains__(self, node):
-        return node in self.data
-
-    def __iter__(self):
-        return iter(self.data)
-
-    def __len__(self):
-        return len(self.data)
-
-    def add(self, node):
-        self.data.add(node)
-
-    def discard(self, node):
-        self.data.discard(node)
-
-    def __repr__(self):
-        if len(self) <= 1000:
-            return repr(self.data)
-        return f"{repr(set(islice(self, 3)))[:-1]}, ...}}"
-
-    def __reduce__(self):
-        return set, (self.data,)

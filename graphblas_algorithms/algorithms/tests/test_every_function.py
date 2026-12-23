@@ -61,7 +61,7 @@ SPECIAL = {
     "is_cover": PARTITION,
     "is_partition": PARTITION,
     "jaccard_coefficient": PAIR,
-    "minimum_spanning_forests": {"groups": COMMUNITIES.T.new()},
+    "minimum_spanning_forest_per_group": {"groups": COMMUNITIES.T.new()},
     "modularity": PARTITION,
     "overlapping_modularity": PARTITION,
     "partition_quality": PARTITION,

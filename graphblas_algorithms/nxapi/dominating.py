@@ -17,7 +17,7 @@ def dominating_set(G, start_with=None):
         raise NetworkXError(f"node {start_with} is not in G")
     nodes = () if start_with is None else [start_with]
     # NetworkX's function takes no seed, so give the same answer each time
-    return G.vector_to_nodeset(algorithms.dominating_set(G, nodes, seed=0))
+    return G.vector_to_set(algorithms.dominating_set(G, nodes, seed=0))
 
 
 @should_run(few_given("nbunch"))
