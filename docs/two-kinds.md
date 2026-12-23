@@ -110,6 +110,9 @@ faster, and finds fewer of those who are alike. In a table of 93,000 users and t
 comparing 4,000 of the users took 93 seconds, and 1 without the machines that more than 1 in 1,000 users had. For
 products that are alike, the same goes for a buyer who bought nearly everything.
 
+If both columns are of one kind, such as who pays whom, make a `ga.DiGraph` of the plain names. `ga.node_similarity`
+then compares whom they pay, and with `G.reverse()` who pays them.
+
 ## What goes together
 
 `ga.project(G, nodes, "shared")` is a graph of the products alone, where an edge counts the people who bought

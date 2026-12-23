@@ -42,7 +42,7 @@ and set it from outside:
 NETWORKX_BACKEND_PRIORITY=graphblas python my_script.py
 ```
 
-A call that this backend does not support runs in NetworkX as before. Two things to know:
+A call that this backend does not support runs in NetworkX as before. Three things to know:
 
 - For a small graph, NetworkX is often faster. Time your own. Calls that take less time than a
   conversion run in NetworkX for an `nx.Graph`, unless you say `backend="graphblas"`. Examples are
@@ -52,6 +52,20 @@ A call that this backend does not support runs in NetworkX as before. Two things
   graph, such as `nx.complement`, still gives you an `nx.Graph`. For a GraphBLAS graph, add
   `backend="graphblas"` to that call. Do not set `nx.config.backend_priority.generators` for all of them:
   some of NetworkX's own functions, such as `nx.windmill_graph`, then raise an error.
+- An `nx.Graph` that changes is converted again at the next call, and so is each subgraph. A loop that removes a node
+  and asks again can take longer than before. [Write it for a GraphBLAS graph](change.md#in-a-loop).
+
+To see which calls run here, turn on NetworkX's log:
+
+```python
+import logging
+
+logging.basicConfig()
+logging.getLogger("networkx.utils.backends").setLevel(logging.DEBUG)
+```
+
+It says `Using backend 'graphblas' for call to 'pagerank'`, or why not, as in
+`Backend 'graphblas' does not implement 'louvain_communities'`. `Caching converted graph` is a conversion.
 
 ## Without a NetworkX graph
 
@@ -180,14 +194,7 @@ not: a matrix has one value for each pair of nodes.
 
 The last line of an error does not give the reason. If it says `'graphblas' backend raised NotImplementedError`,
 the reason is higher up, just above the last "The above exception was the direct cause". If it says
-`is not implemented by`, and Algorithms has the function, NetworkX's log has the reason:
-
-```python
-import logging
-
-logging.basicConfig()
-logging.getLogger("networkx").setLevel(logging.DEBUG)
-```
+`is not implemented by`, and Algorithms has the function, [NetworkX's log](#every-call) has the reason.
 
 ## The converted copy
 
