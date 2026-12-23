@@ -6,7 +6,7 @@ from graphblas import Vector, monoid, select
 from ._helpers import as_graph
 from .centrality.harmonic import harmonic_centrality
 from .exceptions import PointlessConcept
-from .shortest_paths._distance_batches import _batch_size, distance_batches
+from .shortest_paths._distance_batches import batch_size, distance_batches
 from .shortest_paths._lengths import not_connected, reverse
 from .shortest_paths.distances_alg import distance_from
 
@@ -106,7 +106,7 @@ def _bounded_eccentricity(G, *, greatest, ties):
             t += room
             np.minimum(upper, t.min(axis=0), out=upper)
             del t, d, D
-        size = min(2 * size, _batch_size(n))
+        size = min(2 * size, batch_size(n))
     ids = np.flatnonzero(known)
     return Vector.from_coo(ids, ecc[ids], dtype=dtype, size=n, name="eccentricity")
 

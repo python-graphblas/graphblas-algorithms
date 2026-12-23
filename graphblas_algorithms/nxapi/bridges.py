@@ -6,9 +6,8 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.components._labels import weak_component_labels
 from graphblas_algorithms.algorithms.detours import detour_lengths
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import networkx_errors
+from ._utils import networkx_errors, not_implemented_for
 from .exception import NodeNotFound
 
 __all__ = ["bridges", "has_bridges", "local_bridges"]

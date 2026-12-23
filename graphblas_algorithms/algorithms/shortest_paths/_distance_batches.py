@@ -18,7 +18,7 @@ _MANY_SOURCES = 8
 _FEW_STEPS = 20
 
 
-def _batch_size(reached):
+def batch_size(reached):
     return max(1, _BATCH_BUDGET // (_BYTES_PER_PAIR * max(reached, 1)))
 
 
@@ -31,9 +31,9 @@ def distance_batches(G, sources=None, *, cutoff=None, dtype=None):
     `bellman_ford_path_lengths` takes them.
     """
     sources = list(G) if sources is None else as_labels(G, sources)
-    size = _batch_size(len(G))
+    size = batch_size(len(G))
     if size < len(sources):  # finding the components takes longer than a search or two
-        size = _batch_size(largest_piece(G))
+        size = batch_size(largest_piece(G))
     for start in range(0, len(sources), size):
         batch = sources[start : start + size]
         yield G.list_to_ids(batch), bellman_ford_path_lengths(G, batch, cutoff=cutoff, dtype=dtype)

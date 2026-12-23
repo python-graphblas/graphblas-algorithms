@@ -1,8 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_directed_graph
-from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import check_nodelist, only_degrees, should_run, to_scipy
+from ._utils import check_nodelist, not_implemented_for, only_degrees, should_run, to_scipy
 
 __all__ = ["is_tournament", "score_sequence", "tournament_matrix"]
 

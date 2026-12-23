@@ -1,8 +1,8 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms._iteration import TotalChange
 from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.utils import not_implemented_for
 
+from .._utils import not_implemented_for
 from ..exception import NetworkXError, PowerIterationFailedConvergence
 
 __all__ = ["katz_centrality"]
