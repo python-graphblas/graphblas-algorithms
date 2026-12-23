@@ -88,7 +88,7 @@ def test_nbunch_keys_keeps_a_repeat_once_when_asked():
     ],
 )
 def test_unsupported_parameters_are_declined(name, args, parameter):
-    """By position or keyword, before a conversion, and on a direct call."""
+    """By position or keyword, before a conversion."""
     if parameter not in inspect.signature(getattr(nx, name)).parameters:
         pytest.skip("this NetworkX does not have the parameter")
     G = nx.path_graph(3)
@@ -101,5 +101,3 @@ def test_unsupported_parameters_are_declined(name, args, parameter):
     for call_args, kwargs in calls:
         reason = Dispatcher.can_run(name, call_args, kwargs)
         assert reason == f"`{parameter}` is not supported"
-        with pytest.raises(NotImplementedError, match=parameter):
-            func(*call_args, **kwargs)

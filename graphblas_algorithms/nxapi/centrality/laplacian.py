@@ -3,17 +3,13 @@ from graphblas import monoid
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.graph import to_undirected_graph
 
-from .._utils import can_run, nbunch_keys
+from .._utils import can_run, nbunch_keys, undirected_only
 from ..exception import NetworkXError, NetworkXPointlessConcept
 
 __all__ = ["laplacian_centrality"]
 
 
-def _undirected(bound):
-    return "a directed graph is not supported" if bound["G"].is_directed() else None
-
-
-@can_run(_undirected)
+@can_run(undirected_only)
 def laplacian_centrality(
     G, normalized=True, nodelist=None, weight="weight", walk_type=None, alpha=0.95
 ):

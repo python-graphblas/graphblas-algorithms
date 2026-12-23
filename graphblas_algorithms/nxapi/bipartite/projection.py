@@ -1,11 +1,12 @@
+from functools import partial
+
 from graphblas import Vector
 from graphblas.semiring import any_pair
 
 from graphblas_algorithms.algorithms.neighborhood import project_ids
 from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.classes.graph import Graph
 
-from .._utils import can_run, convert_only, unsupported
+from .._utils import can_run, convert_only, no_data_to_lose, unsupported
 from ..exception import NetworkXAlgorithmError
 
 __all__ = [
@@ -17,12 +18,8 @@ __all__ = [
 ]
 
 
-def _no_node_data(bound):
-    """NetworkX does not say that these results keep the data of the nodes, so it is not here."""
-    G = bound["B"]
-    if not isinstance(G, Graph) and any(data for _node, data in G.nodes(data=True)):
-        return "NetworkX does not hand over the node data that the result keeps"
-    return None
+# NetworkX does not say that these results keep the data of the nodes
+_no_node_data = partial(no_data_to_lose, edges=False)
 
 
 def _project(G, nodes, method=None):
@@ -47,8 +44,6 @@ def _multigraph(bound):
 
 @can_run(_multigraph)
 def projected_graph(B, nodes, multigraph=False):
-    if (reason := _multigraph({"multigraph": multigraph})) is not None:
-        raise NotImplementedError(reason)
     return _project(to_graph(B), nodes)
 
 

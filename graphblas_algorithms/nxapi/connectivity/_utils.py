@@ -1,7 +1,7 @@
 from math import ceil
 
 from ..exception import NetworkXError
-from ..flow.maxflow import _check_options, _only_the_algorithm
+from ..flow.maxflow import _only_the_algorithm
 
 
 def from_scratch(bound):
@@ -10,13 +10,6 @@ def from_scratch(bound):
         if bound.get(name) is not None:
             return f"`{name}` is not supported"
     return _only_the_algorithm(bound)
-
-
-def check_options(flow_func, auxiliary=None, residual=None):
-    _check_options(flow_func, {})
-    reason = from_scratch({"auxiliary": auxiliary, "residual": residual})
-    if reason is not None:  # only for a call that did not go through NetworkX
-        raise NotImplementedError(reason)
 
 
 def is_pair(G, s, t):
