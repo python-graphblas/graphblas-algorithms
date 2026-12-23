@@ -245,9 +245,9 @@ def compose(G, H):
 def full_join(G, H, rename=()):
     """The `union` of two graphs, with an edge between each node of `G` and each node of `H`.
 
-    That adds `len(G) * len(H)` edges, or twice that if directed, one in each direction. If a
-    graph has weights, the new edges get 1. If the result cannot fit in memory, this raises
-    MemoryError before it begins.
+    `rename` is as for `union`. That adds `len(G) * len(H)` edges, or twice that if directed, one in
+    each direction. If a graph has weights, the new edges get 1. If the result cannot fit in memory,
+    this raises MemoryError before it begins.
     """
     G, H = as_graph(G), as_graph(H)
     n, m = len(G), len(H)

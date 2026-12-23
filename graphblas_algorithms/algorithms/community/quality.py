@@ -37,6 +37,8 @@ def intra_community_edges(G, S):
 
     0 or False in `S` is the same as a missing entry. `S` may also be a Vector with the label of
     each node's community, such as `label_propagation` or `component_labels` returns.
+
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     S = as_memberships(G, S)
@@ -54,6 +56,8 @@ def inter_community_edges(G, S):
     No node may be in two of them. An edge to a node in no community is not counted. 0 or False in
     `S` is the same as a missing entry. `S` may also be a Vector with the label of each node's
     community, such as `label_propagation` or `component_labels` returns.
+
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     is_bool = output_type(S) is Vector and S.dtype == dtypes.BOOL
@@ -127,7 +131,8 @@ def modularity(G, S, *, resolution=1, weighted=True):
     label of each node's community, such as `label_propagation` or `component_labels` returns.
 
     Edges count by their weights if `weighted`, else once each. With weights, ValueError is raised
-    if one is negative. A graph whose degrees add up to 0 has modularity 0.
+    if one is negative. A `resolution` above 1 favors smaller communities, and one below 1 larger
+    ones. A graph whose degrees add up to 0 has modularity 0.
 
     Examples
     --------
@@ -151,11 +156,12 @@ def modularity(G, S, *, resolution=1, weighted=True):
 def overlapping_modularity(G, S, *, resolution=1, weighted=True):
     """Shen et al.'s modularity of the cover `S` of an undirected graph.
 
-    `S` is node by community and counts how many times a community names a node; a node named
-    `O` times holds a share of 1/O in each of its communities. 0 or False in `S` is the same as a
+    `S` is node by community and counts how many times a community names a node; a node named `O`
+    times holds a share of 1/O in each of its communities. 0 or False in `S` is the same as a
     missing entry. A Vector with the label of each node's community does for a partition. Edges
     count by their weights if `weighted`, else once each. With weights, ValueError is raised if one
-    is negative. A graph whose degrees add up to 0 has modularity 0.0.
+    is negative. A `resolution` above 1 favors smaller communities, and one below 1 larger ones. A
+    graph whose degrees add up to 0 has modularity 0.0.
     """
     G = as_undirected_graph(G)
     S = as_memberships(G, S)
