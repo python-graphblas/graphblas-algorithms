@@ -120,7 +120,7 @@ These are gone or have another name:
 | `size=` in methods that make a Vector, such as `G.list_to_vector`                                                  | Gone. The size is `len(G)`                                               |
 | `dtype=` and `name=` in `G.list_to_vector` and `G.set_to_vector`                                                   | Gone. For another type, `G.list_to_vector(nodes, values=1)`              |
 | `values_are_keys=` in `G.vector_to_list`                                                                           | Gone. `G.vector_to_dict` has it                                          |
-| `G.renumber_key_to_id`                                                                                             | Gone                                                                     |
+| `G.renumber_key_to_id`, `G.to_directed_class`, `G.to_undirected_class`, `G.graph_attr_dict_factory`                | Gone                                                                     |
 | Options given by position, such as `ga.hits(G, 50)` or `ga.eigenvector_centrality(G, 50)`                          | By name: `max_iter=50`                                                   |
 | `ga.single_source_bellman_ford_path_length(G, a)`                                                                  | `ga.distance_from(G, [a])`                                               |
 | `ga.single_source_shortest_path_length(G, a)`                                                                      | `ga.distance_from(G, [a], weighted=False)`                               |

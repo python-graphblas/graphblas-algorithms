@@ -34,9 +34,7 @@ def _declared(name):
 
     from networkx.utils.backends import _registered_algorithms
 
-    func = _registered_algorithms.get(name)
-    if func is None:
-        return _Declared(None, (), (), True)
+    func = _registered_algorithms[name]
     edge_attrs = func.edge_attrs
     if isinstance(edge_attrs, str):
         edge_attrs = {edge_attrs: 1}
@@ -59,8 +57,6 @@ def _bound_args(name, args, kwargs):
     `kwargs`. None when they do not bind, so that no rule acts on a guess.
     """
     signature = _declared(name).signature
-    if signature is None:
-        return None
     if not any(param.kind is param.VAR_KEYWORD for param in signature.parameters.values()):
         # A keyword NetworkX does not declare is this backend's own, such as `chunksize`.
         kwargs = {key: val for key, val in kwargs.items() if key in signature.parameters}
@@ -124,11 +120,6 @@ class Dispatcher:
         if not _is_graph(graph):
             raise NotImplementedError(
                 f"Cannot build a GraphBLAS matrix from {type(graph).__name__}: not a graph"
-            )
-        if graph.is_multigraph():
-            raise NotImplementedError(
-                "graphblas-algorithms does not support multigraphs: a GraphBLAS matrix "
-                "holds one value per node pair, so parallel edges would be combined"
             )
         if preserve_edge_attrs and name in _READ_LESS:
             _do_not_remember(graph)  # as a conversion that has every attribute
@@ -221,14 +212,8 @@ class Dispatcher:
             return True
         for parameter in _declared(name).attribute_parameters:
             value = bound.get(parameter)
-            # A matrix holds numbers read from one attribute, and NetworkX reads a bool as
-            # an attribute name.
             if callable(value) or isinstance(value, bool):
-                return (
-                    f"{name} reads `{parameter}` into a numeric matrix and can express "
-                    "neither a weight function nor a non-string attribute name; networkx "
-                    "serves it"
-                )
+                return f"`{parameter}` must name an edge attribute, not be a function or a bool"
         hook = getattr(getattr(Dispatcher, name, None), "_can_run", None)
         if hook is not None and (reason := hook(bound)) is not None:
             return reason
@@ -259,11 +244,7 @@ class Dispatcher:
         A call this backend would answer wrongly is declined in `can_run` rather than marked here.
         """
         import networkx as nx
-
-        try:
-            import pytest
-        except ImportError:  # pragma: no cover (import)
-            return
+        import pytest
 
         xfail = {
             (

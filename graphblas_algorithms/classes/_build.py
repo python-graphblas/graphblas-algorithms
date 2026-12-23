@@ -49,8 +49,8 @@ def _edge_numbers(values):
     if array.dtype == object:  # such as a column of Python numbers
         items = array.tolist()
         array = np.array(items)
-    # NumPy makes one type of them all: a float of an integer beside a float, and NaN of `pd.NA`. A
-    # column that has a type, and no NaN, lost nothing.
+    # NumPy gives them all one type. An integer beside a float becomes a float, and `pd.NA` a NaN. A
+    # column that had a type before, and has no NaN, lost nothing.
     kind = array.dtype.kind
     if (
         array.ndim
