@@ -2,9 +2,9 @@
 """Run the Python examples in the documentation and compare what they print.
 
 Every fenced `pycon` block is a doctest, and every `python` block is executed. The blocks of one
-page share a namespace and run in order, in a process of their own, so each page works by itself.
-The examples in docstrings, which the API reference shows, run too: each by itself. The tests of the
-package run all of this, in `test_docs.py`.
+page share a namespace and run in order. No page sees the names of another, or what it assigns in
+`nx.config`. The examples in docstrings, which the API reference shows, run too: each by itself. The
+tests of the package run all of this, in `test_docs.py`.
 
     python scripts/check_docs.py                  # every page and docstring
     python scripts/check_docs.py docs/library.md
@@ -16,8 +16,8 @@ import doctest
 import importlib
 import io
 import re
-import subprocess
 import sys
+import warnings
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,26 +41,28 @@ def check_docstrings(path):
     return failed == 0
 
 
-def check(path):
+def check_page(path):
     """Run the examples of one page; True if they all pass."""
-    if path.suffix == ".py":
-        return check_docstrings(path)
+    import networkx as nx  # not above, where the code beside these pages cannot be found yet
+
     text = path.read_text(encoding="utf-8")
     parser = doctest.DocTestParser()
     runner = doctest.DocTestRunner(optionflags=FLAGS)
     namespace = {"__name__": "__main__"}
     blocks = 0
-    for blocks, match in enumerate(BLOCK.finditer(text), 1):  # noqa: B007
-        indent, language, code = match.groups()
-        code = re.sub(f"^{indent}", "", code, flags=re.MULTILINE)
-        line = text.count("\n", 0, match.start(3))
-        if language == "python":
-            with contextlib.redirect_stdout(io.StringIO()):
-                exec(compile("\n" * line + code, str(path), "exec"), namespace)  # noqa: S102
-        else:
-            test = parser.get_doctest(code, namespace, path.name, str(path), line)
-            runner.run(test, clear_globs=False)
-            namespace.update(test.globs)
+    # Both put back what a page assigns
+    with nx.config(), warnings.catch_warnings(action="ignore", category=UserWarning):
+        for blocks, match in enumerate(BLOCK.finditer(text), 1):  # noqa: B007
+            indent, language, code = match.groups()
+            code = re.sub(f"^{indent}", "", code, flags=re.MULTILINE)
+            line = text.count("\n", 0, match.start(3))
+            if language == "python":
+                with contextlib.redirect_stdout(io.StringIO()):
+                    exec(compile("\n" * line + code, str(path), "exec"), namespace)  # noqa: S102
+            else:
+                test = parser.get_doctest(code, namespace, path.name, str(path), line)
+                runner.run(test, clear_globs=False)
+                namespace.update(test.globs)
     failed = runner.summarize(verbose=False).failed
     print(f"{path}: {blocks} blocks, {failed} failures")
     return failed == 0
@@ -77,18 +79,14 @@ def with_examples():
     ]
 
 
-def check_apart(path):
-    """`check`, for a page in a process of its own, since some pages change settings."""
-    if path.suffix == ".py":
-        return check(path)
-    command = [sys.executable, "-W", "ignore::UserWarning", __file__, path]
-    return subprocess.run(command, check=False).returncode == 0  # noqa: S603
-
-
 def main(paths):
-    if len(paths) == 1:
-        return check(Path(paths[0]))
-    failed = [path for path in paths or with_examples() if not check_apart(Path(path))]
+    failed = 0
+    for path in map(Path, paths or with_examples()):
+        try:
+            failed += not (check_docstrings if path.suffix == ".py" else check_page)(path)
+        except SystemExit:  # which would skip the pages after this one
+            print(f"{path}: an example calls sys.exit")
+            failed += 1
     return not failed
 
 

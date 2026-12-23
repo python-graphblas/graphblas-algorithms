@@ -26,11 +26,22 @@ def to_graph(G, weight=None, dtype=None, node_attrs=()):
     return G
 
 
-def to_directed_graph(G, weight=None, dtype=None):
+def to_directed_graph(G, weight=None):
     """`to_graph` for a function that has no meaning on undirected graphs."""
-    G = to_graph(G, weight, dtype)
+    G = to_graph(G, weight)
     if not G.is_directed():
         raise NotImplementedError("Expected a directed graph")
+    return G
+
+
+def to_undirected_graph(G, weight=None, node_attrs=()):
+    """`to_graph` for a function that has no meaning on directed graphs.
+
+    For a graph of its own, NetworkX gives the answer itself after a NotImplementedError.
+    """
+    G = to_graph(G, weight, node_attrs=node_attrs)
+    if G.is_directed():
+        raise NotImplementedError("Expected an undirected graph")
     return G
 
 

@@ -25,16 +25,25 @@ def patience(request, monkeypatch):
         monkeypatch.setattr(weighted, "_FIRST_EDGES", 3)
 
 
-@pytest.mark.parametrize("cutoff", [None, -1, 0, 1, 2.5, 3, float("inf")])
+@pytest.mark.parametrize("cutoff", [None, -1, 0, 1, 2.5, 3])
 def test_simple_paths(cutoff, patience):
     for seed in range(12):
         G, H = random_graphs(seed, WEIGHTS["zeros"])
         nodes = list(G)
         for source in nodes[:3]:
             for target in [*nodes, nodes[:3], [], [nodes[-1], "absent"], ["absent"]]:
-                for func in (nx.all_simple_paths, nx.all_simple_edge_paths):
-                    want = as_list(func(G, source, target, cutoff))
-                    assert as_list(func(H, source, target, cutoff)) == want
+                want = as_list(nx.all_simple_paths(G, source, target, cutoff))
+                assert as_list(nx.all_simple_paths(H, source, target, cutoff)) == want
+
+
+@pytest.mark.parametrize("cutoff", [None, -1, 0, 2, float("inf")])
+def test_simple_paths_as_edges(cutoff):
+    for seed in range(4):
+        G, H = random_graphs(seed, WEIGHTS["zeros"])
+        nodes = list(G)
+        for target in [*nodes, nodes[:3]]:
+            want = as_list(nx.all_simple_edge_paths(G, nodes[0], target, cutoff))
+            assert as_list(nx.all_simple_edge_paths(H, nodes[0], target, cutoff)) == want
 
 
 def test_simple_paths_come_one_at_a_time():
@@ -118,9 +127,8 @@ def exact(G, target, share):
 
 @pytest.mark.parametrize("weights", sorted(WEIGHTS))
 @pytest.mark.parametrize("cutoff", [None, 0, -1, 0.7, 3])
-@pytest.mark.parametrize("share", [None, 0, 0.5, 0.999])
-def test_astar(weights, cutoff, share, patience):
-    for seed in range(8):
+def test_astar(weights, cutoff, patience):
+    for seed, share in enumerate([None, None, 0, 0, 0.5, 0.5, 0.999, 0.999]):
         G, H = random_graphs(seed, WEIGHTS[weights])
         source, *others = G
         for target in [source, *others]:

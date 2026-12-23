@@ -4,7 +4,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary
 
 from ._bfs import walk
-from ._helpers import as_graph
+from ._helpers import as_graph, node_id
 
 __all__ = ["all_simple_paths", "is_simple_path"]
 
@@ -62,7 +62,7 @@ def all_simple_paths(G, source, targets, *, cutoff=None):
     """
     G = as_graph(G)
     n = len(G)
-    source = G._key_to_id[source]
+    source = node_id(G, source)
     targets = set(G.list_to_ids(targets).tolist())
     # Any simple path is short enough for some cutoffs. Then it only matters which nodes have a way.
     is_limited = cutoff is not None and cutoff < n - 1

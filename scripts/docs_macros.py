@@ -77,6 +77,7 @@ REFERENCE = {
         "generators": "Subgraphs",
         "contraction": "Contraction",
         "swap": "Random graphs",
+        "smallworld": "Small worlds",
         "isolate": "Isolates",
         "selfloops": "Self-loops",
         "reciprocity": "Reciprocity",

@@ -23,9 +23,9 @@ for `ga.DiGraph`, where `source` and `target` are row numbers.
 - `values` are the weights of the edges. Without them the graph is unweighted.
 - `n` is the number of nodes. Give it, or `id_to_key`, if the last nodes may have no edges.
 - `id_to_key` lists the nodes' names in row order. Without it, a node's name is its row number.
-- `dup_op`, such as `gb.binary.plus`, combines the values of an edge that you give more than once.
-  Without it, such an edge is an error, unless its values are the same. With bools, `gb.binary.plus`
-  counts how often an edge is given as True.
+- `dup_op` combines the values of an edge that you give more than once: `gb.binary.min` keeps the smallest, as for
+  lengths, and `gb.binary.plus` adds them up, as for amounts. Without it, such an edge is an error, unless its values
+  are the same. With bools, `gb.binary.plus` counts how often an edge is given as True.
 
 Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 

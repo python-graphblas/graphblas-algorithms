@@ -33,7 +33,8 @@ node of them, without an error. A pair is a good name:
 ```
 
 - `dup_op` adds up the amounts if someone bought a product twice. If a row may be in the table twice by mistake, call
-  `df.drop_duplicates()` first.
+  `df.drop_duplicates()` first. If the numbers are ratings, keep the last of each instead, or the stars are added up:
+  `df.drop_duplicates(["buyer", "product"], keep="last")`.
 - Drop the rows with a missing id or amount first, `df.dropna()`. Inside a pair, nothing notices a missing id.
 - If some rows are returns, with an amount below 0, add up first and leave out what comes to 0 or less:
   `df.groupby(["buyer", "product"], as_index=False)["amount"].sum().query("amount > 0")`. Otherwise PageRank can fail
@@ -62,7 +63,8 @@ In a graph like this, PageRank is close to the total amount of each product. If 
 ## What is alike
 
 Two products are alike if the same people buy them. By default the number is the share of their buyers that
-they have in common; `"cosine"` compares the amounts as well:
+they have in common; `"cosine"` compares the amounts as well. The other methods, such as `"shared"` and
+`"adamic_adar"`, mostly name the best sellers, whatever the product:
 
 ```pycon
 >>> alike = ga.node_similarity(G, top_k=2, nodes=[("product", 1)])
@@ -105,9 +107,9 @@ than 5%. They take most of the time and say little about who is alike:
 >>> some = df[how_many <= 0.05 * df["buyer"].nunique()]
 ```
 
-Make a second graph from these rows, and keep `G`, or the best sellers are never recommended. A lower limit is
-faster, and finds fewer of those who are alike. In a table of 93,000 users and the machines they log in to,
-comparing 4,000 of the users took 93 seconds, and 1 without the machines that more than 1 in 1,000 users had. For
+Make a second graph from these rows, and keep `G`: the second raises `KeyError` if you ask it for what you left out. A
+lower limit is faster, and finds fewer of those who are alike. In a table of 93,000 users and the machines they log in
+to, comparing 4,000 of the users took 93 seconds, and 1 without the machines that more than 1 in 1,000 users had. For
 products that are alike, the same goes for a buyer who bought nearly everything.
 
 If both columns are of one kind, such as who pays whom, make a `ga.DiGraph` of the plain names. `ga.node_similarity`
@@ -128,30 +130,78 @@ If it does, keep only each product's most similar ones: ten or so, or two in thi
 {1: 0, 2: 0, 3: 0, 4: 3, 5: 3, 6: 3}
 ```
 
-Products with the same number are in one group. If nearly all of them are, the table has no clear groups.
+Products with the same number are in one group. If nearly all of them are, the table may have no clear groups. With
+ratings, try a graph of only the good ones, which brought out groups that all ratings together hid. For groups of
+buyers, take the `nodes` of that kind.
 
 ## What to recommend
 
-`ga.personalized_pagerank` measures how near everything is to one buyer. Leave out what they have, and take the
-nearest products:
+What is most like the things that a buyer has? This gives the best `k` for many buyers at once, without what they have:
 
 ```pycon
->>> nearness = ga.personalized_pagerank(G, [("buyer", 2)])
->>> scores = pd.Series(G.vector_to_dict(nearness[0, :].new()))
->>> has = [i for _, i in G["buyer", 2]]
->>> best = scores["product"].drop(has).nlargest(2)
->>> best[best > 0].round(3)
-4    0.059
-3    0.036
-dtype: float64
+>>> def recommend(G, alike, buyers, k):
+...     has = G.matrix[G.list_to_ids(buyers), :].new()
+...     amounts = has[:, G.list_to_ids(nodes)].new()
+...     scores = gb.semiring.plus_times(amounts @ alike).new(mask=~has.S)
+...     row, col, score = scores.to_coo()
+...     best = pd.DataFrame({"row": row, "col": col, "score": score})
+...     best = best.sort_values("score", ascending=False).groupby("row").head(k)
+...     best = best.sort_values("row", kind="stable")
+...     best["buyer"] = [buyers[i][1] for i in best["row"]]
+...     best["product"] = [i for _, i in G.list_to_keys(best["col"])]
+...     return best[["buyer", "product", "score"]].reset_index(drop=True)
+>>> alike = ga.node_similarity(G, "cosine", top_k=50, nodes=nodes)
+>>> recommend(G, alike, [("buyer", 2), ("buyer", 3)], 2).round(2)
+   buyer  product  score
+0      2        3   4.49
+1      2        5   2.04
+2      3        1   2.82
 ```
 
-A score of 0 is for a product that nothing connects to the buyer, so the last line leaves it out.
+Buyer 3 gets only one, as nothing else is like what they have. `alike` has a row for each product, and is made once. For
+everybody, go in blocks. With 300,000 buyers and 3 million rows this took half a minute:
 
-The result has a row for each buyer that you ask for, with a number for every node, so ask for a thousand or so at
-a time. `ga.approximate_personalized_pagerank(G, some_buyers)` takes less time and memory, and finds most of the same
-products. A smaller `epsilon` finds more: with `epsilon=1e-7` it was still three times as fast, and found 99% of the
-ten best.
+```pycon
+>>> everybody = [node for node in G if node[0] == "buyer"]
+>>> blocks = [everybody[i : i + 1000] for i in range(0, len(everybody), 1000)]
+>>> table = pd.concat(recommend(G, alike, some, 20) for some in blocks)
+```
+
+**Does it find what your buyers want?** Hide one row of each buyer, and count how often its product is among those
+recommended. In a real table, ask for 20 instead of 2, and first make one row of each buyer and product. With ratings,
+hide only good ones:
+
+```pycon
+>>> def graph(rows):
+...     ends = [[(kind, i) for i in rows[kind]] for kind in ["buyer", "product"]]
+...     return ga.Graph.from_edges(*ends, rows["amount"], dup_op=gb.binary.plus, nodes=list(G))
+>>> hidden = df.groupby("buyer").sample(1, random_state=0)
+>>> rest = df.drop(hidden.index)
+>>> H = graph(rest)
+>>> alike = ga.node_similarity(H, "cosine", top_k=50, nodes=nodes)
+>>> table = recommend(H, alike, [("buyer", i) for i in hidden["buyer"]], 2)
+>>> len(table.merge(hidden, on=["buyer", "product"])) / len(hidden)
+0.5
+```
+
+So you can also see which way is best for your table. In made-up ones it was not always the same. Make all that you
+compare from `rest`: a way that has seen the hidden rows looks better than it is.
+
+- **Likeness from good ratings alone.** A bad rating is an edge like any other. Make `alike` from a graph of only those
+  that mean liking, such as `graph(rest[rest["stars"] >= 4])`, and pass `H` as before.
+- **PageRank around each buyer.** It also reaches products that share no buyer with theirs, and it follows what is
+  popular. `less` makes up for some of that, and has only the products. For this, the line in `recommend` is
+  `scores = around(G, buyers).new(mask=~has.S)`:
+
+```pycon
+>>> def around(G, buyers):
+...     count = G.matrix.reduce_rowwise("count").new(mask=G.list_to_vector(nodes).S)
+...     less = (1 / gb.unary.sqrt(count)).new().diag()
+...     return gb.semiring.plus_times(ga.personalized_pagerank(G, buyers) @ less)
+```
+
+PageRank took 30 to 130 times as long as likeness. It has a number for each buyer and every node, so 1,000 buyers in a
+graph of 100,000 nodes are 0.8 GB, and it needs about twice that while it runs.
 
 ## More
 

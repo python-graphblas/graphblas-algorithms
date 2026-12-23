@@ -58,6 +58,8 @@ In a large graph, ask for less, or for an estimate. Here `some` is a random samp
 - **`ga.average_shortest_path_length`, `ga.wiener_index`.** If every node can reach every other, an estimate of the
   first is `ga.distances(G, some).reduce_scalar("mean").value`. The second is that times
   `len(G) * (len(G) - 1) / 2`, without the `/ 2` if the graph is directed.
+- **`ga.sigma`.** It searches from every node of 11 graphs. With `samples=1` there are only two, but in a sparse graph
+  the value can then be twice what it should be, or infinite.
 - **`ga.global_efficiency`, `ga.harmonic_diameter`.** An estimate of the first is
   `ga.approximate_harmonic_centrality(G).centrality.reduce("mean").value / (len(G) - 1)`. The second is 1 divided by it.
 - **`ga.distances`, `ga.all_pairs_shortest_path`, `ga.all_pairs_lengths_and_paths`,

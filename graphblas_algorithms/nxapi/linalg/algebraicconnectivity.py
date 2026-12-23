@@ -1,5 +1,6 @@
 import numpy as np
 from graphblas import unary
+from networkx.utils import not_implemented_for
 
 from graphblas_algorithms import linalg
 from graphblas_algorithms.algorithms.exceptions import (
@@ -7,10 +8,9 @@ from graphblas_algorithms.algorithms.exceptions import (
     NoPath,
     PointlessConcept,
 )
-from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.classes.graph import to_undirected_graph
+from graphblas_algorithms.classes.digraph import to_graph, to_undirected_graph
 
-from .._utils import draw_seed, not_implemented_for
+from .._utils import draw_seed
 from ..exception import ExceededMaxIterations, NetworkXError
 
 __all__ = [

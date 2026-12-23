@@ -1,7 +1,7 @@
 import networkx as nx
 import pytest
 
-from graphblas_algorithms import Graph, nxapi
+from graphblas_algorithms import Graph
 from graphblas_algorithms.tests._approx import approx, outcome
 
 
@@ -20,8 +20,9 @@ def test_overall_reciprocity_of_an_undirected_graph(edges):
 
 
 def test_reciprocity_of_the_nodes_of_an_undirected_graph_is_refused():
-    with pytest.raises(nx.NetworkXNotImplemented, match="undirected"):
-        nxapi.reciprocity(Graph.from_networkx(nx.path_graph(3)), 0)
+    # NetworkX fails there too, with an AttributeError
+    with pytest.raises(NotImplementedError):
+        nx.reciprocity(Graph.from_networkx(nx.path_graph(3)), 0)
 
 
 @pytest.mark.parametrize(

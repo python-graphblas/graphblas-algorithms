@@ -1,12 +1,10 @@
-from functools import partial
-
 from graphblas import Vector
 from graphblas.semiring import any_pair
 
 from graphblas_algorithms.algorithms.similarity import project_ids
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import can_run, convert_only, no_data_to_lose, unsupported
+from .._utils import can_run, convert_only, no_node_data, unsupported
 from ..exception import NetworkXAlgorithmError
 
 __all__ = [
@@ -16,10 +14,6 @@ __all__ = [
     "projected_graph",
     "weighted_projected_graph",
 ]
-
-
-# NetworkX does not say that these results keep the data of the nodes
-_no_node_data = partial(no_data_to_lose, edges=False)
 
 
 def _project(G, nodes, method=None):
@@ -47,7 +41,7 @@ def projected_graph(B, nodes, multigraph=False):
     return _project(to_graph(B), nodes)
 
 
-@can_run(_no_node_data)
+@can_run(no_node_data)
 def weighted_projected_graph(B, nodes, ratio=False):
     G = to_graph(B)
     nodes = list(nodes)
@@ -62,12 +56,12 @@ def weighted_projected_graph(B, nodes, ratio=False):
     return P.subgraph_of((P._A / n_top).new()) if ratio else P
 
 
-@can_run(_no_node_data)
+@can_run(no_node_data)
 def collaboration_weighted_projected_graph(B, nodes):
     return _project(to_graph(B), nodes, "collaboration")
 
 
-@can_run(_no_node_data)
+@can_run(no_node_data)
 def overlap_weighted_projected_graph(B, nodes, jaccard=True):
     return _project(to_graph(B), nodes, "jaccard" if jaccard else "overlap")
 

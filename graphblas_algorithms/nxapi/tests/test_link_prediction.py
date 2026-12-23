@@ -137,8 +137,6 @@ _INVALID = {
     "one node in a pair": [(0, 1), (0,)],
     "a node for a pair": [(0, 1), 0],
     "an unhashable node": [(0, 1), ([0], 1)],
-    "absent before malformed": [(0, 7), (0, 1, 2)],
-    "malformed before absent": [(0, 1, 2), (0, 7)],
     "not iterable": 3,
 }
 

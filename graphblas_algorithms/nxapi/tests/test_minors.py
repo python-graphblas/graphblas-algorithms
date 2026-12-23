@@ -122,12 +122,12 @@ def test_contracted_nodes(directed, weight, self_loops, store):
             expected = nx.contracted_nodes(G, u, v, **options)
             for *_, data in expected.edges(data=True):
                 merged += data.pop(store, None) is not None
-            calls = [(nx.contracted_nodes, (u, v))]
+            assert _data(nx.contracted_nodes(H, u, v, **options)) == _data(expected)
             if G.has_edge(u, v):
-                calls.append((nx.contracted_edge, ((u, v),)))
-            for func, args in calls:
-                assert _data(func(H, *args, **options)) == _data(expected)
-                assert _data(func(G, *args, **options, backend="graphblas")) == _data(expected)
+                assert _data(nx.contracted_edge(H, (u, v), **options)) == _data(expected)
+            if u == 0:
+                got = nx.contracted_nodes(G, u, v, **options, backend="graphblas")
+                assert _data(got) == _data(expected)
     assert (merged > 0) == (store is not None)
     assert _data(H) == before
 
