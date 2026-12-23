@@ -367,7 +367,9 @@ def _call(name, backend):
         G = _native(G)  # a NetworkX graph is refused: only its conversion would be changed
     kwargs = {}
     if "seed" in inspect.signature(func.orig_func).parameters:
-        kwargs["seed"] = random.Random(0)  # a decorator that this call goes round makes these
+        # A decorator that this call goes round makes these
+        of_numpy = func.orig_func.__module__.startswith("networkx.linalg")
+        kwargs["seed"] = np.random.RandomState(0) if of_numpy else random.Random(0)
     rv = func(G, *built, **kwargs, backend=backend)
     if isinstance(rv, Iterator):
         rv = list(rv)
