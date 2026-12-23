@@ -101,7 +101,6 @@ def test_a_group_is_a_vector_or_labels():
 
 
 SEARCHES = [
-    "ancestors",
     "bfs",
     "bfs_edges",
     "bfs_successors",
@@ -146,11 +145,24 @@ def test_a_path_from_or_to_several_nodes_says_which_functions_take_them(ends, ca
     assert call(G, a, c)
     for end in ends.split():
         several = {"source": ([a, b], c), "target": (a, [b, c])}[end]
-        with pytest.raises(TypeError, match=f"`{end}` is one node; got a list.*lengths_and_paths"):
+        advice = {"source": "lengths_and_paths", "target": "distance_to"}[end]
+        with pytest.raises(TypeError, match=f"`{end}` is one node; got a list.*{advice}"):
             call(G, *several)
         missing = {"source": ("d", c), "target": (a, "d")}[end]
         with pytest.raises(KeyError, match="'d' is not a node of the graph"):
             call(G, *missing)
+
+
+def test_the_advice_for_several_nodes_follows_the_edges_their_way():
+    G = ga.DiGraph.from_edges("ab", "bc", [1, 2], nodes="cab")
+    with pytest.raises(TypeError, match="lengths_and_paths"):
+        ga.shortest_path_length(G, ["a", "b"], "c")
+    assert G.vector_to_dict(ga.lengths_and_paths(G, ["a", "b"])[0]) == {"a": 0, "b": 0, "c": 2}
+    for several in [partial(ga.shortest_path_length, G, "a"), partial(ga.ancestors, G)]:
+        with pytest.raises(TypeError, match=r"`distance_to`.*`distances` with `targets=`"):
+            several(["b", "c"])
+    assert G.vector_to_dict(ga.distance_to(G, ["b", "c"])) == {"a": 1, "b": 0, "c": 0}
+    assert ga.distances(G, ["a"], targets=["b", "c"]).to_dense().tolist() == [[1, 3]]
 
 
 def test_a_symmetric_matrix_is_a_directed_graph():

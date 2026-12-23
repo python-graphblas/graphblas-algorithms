@@ -63,7 +63,7 @@ def all_shortest_paths(G, source, target, *, weighted=True):
     pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
-    node_id(G, target, "target")  # raises if it is not a node
+    node_id(G, target, "target", "in")  # raises if it is not a node
     preds, _ = predecessor_and_length(G, source, weighted=weighted)
     if target not in preds:
         raise NoPath(f"Target {target} cannot be reached from given sources")

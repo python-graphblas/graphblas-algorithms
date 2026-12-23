@@ -37,7 +37,7 @@ def ancestors(G, source):
 
 
 def _reached(G, source, direction, name):
-    index = node_id(G, source)
+    index = node_id(G, source, direction=direction)
     level, _ = walk(G, [index], direction=direction)
     del level[index]
     return unary.one[bool](level).new(name=name)

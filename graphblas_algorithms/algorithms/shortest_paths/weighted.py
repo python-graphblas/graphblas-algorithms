@@ -409,7 +409,7 @@ def length_and_path(G, sources, target, *, cutoff=None, heuristic=None):
     G = as_graph(G)
     G = without_nan(G)
     src_ids = np.unique(G.list_to_ids(sources))
-    dst_id = node_id(G, target, "target")
+    dst_id = node_id(G, target, "target", "in")
     # With equal weights `_search` walks breadth first and stops at the target, which is fast too
     if heuristic is not None or equal_weight(G) is None:
         found = _search_by_node(G, src_ids.tolist(), target, cutoff, heuristic)

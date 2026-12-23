@@ -213,15 +213,26 @@ def offdiag_as_stored(G):
     return G.get_property("offdiag") if G.get_property("has_self_edges") else G._A
 
 
-def node_id(G, node, name="source"):
-    """The row number of `node`, for the argument `name`, which takes one node."""
+# What takes several nodes, by the direction of the paths
+_TAKES_SEVERAL = {
+    "out": "`bfs_layers` searches from all of them at once, `lengths_and_paths` gives paths from "
+    "the nearest one, and `distances` the length for each source and target",
+    "in": "`distance_to` gives the length to the nearest one, and `distances` with `targets=` "
+    "to each",
+}
+
+
+def node_id(G, node, name="source", direction="out"):
+    """The row number of `node`, for the argument `name`, which takes one node.
+
+    `direction` is "in" if the paths lead to the node. The error names functions that go that way.
+    """
     try:
         return G._key_to_id[node]
     except TypeError:  # unhashable
         raise TypeError(
-            f"`{name}` is one node; got a {type(node).__name__}. For several, `bfs_layers` "
-            "searches from all of them at once, `lengths_and_paths` gives paths from the nearest "
-            "one, and `distances` the length for each source and target"
+            f"`{name}` is one node; got a {type(node).__name__}. For several, "
+            f"{_TAKES_SEVERAL[direction]}"
         ) from None
 
 

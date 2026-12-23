@@ -188,7 +188,7 @@ def shortest_path_length(G, source, target, *, weighted=True):
         return len(bidirectional_shortest_path(G, source, target)) - 1
     check_real(G._A, "The edge weights")
     G = without_nan(G)
-    src_id, dst_id = node_id(G, source), node_id(G, target, "target")
+    src_id, dst_id = node_id(G, source), node_id(G, target, "target", "in")
     if equal_weight(G) is None:
         found = _search_by_node(G, [src_id], target)
         if found is not None:

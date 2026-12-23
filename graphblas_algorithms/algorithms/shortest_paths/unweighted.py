@@ -58,7 +58,7 @@ def single_target_shortest_path(G, target, *, cutoff=None):
     `lengths_and_paths(G.reverse(), [target])` has each path backward.
     """
     G = as_graph(G)
-    return _paths_of_one(G, node_id(G, target, "target"), cutoff, "in")
+    return _paths_of_one(G, node_id(G, target, "target", "in"), cutoff, "in")
 
 
 def all_pairs_shortest_path(G, *, cutoff=None):
@@ -88,7 +88,7 @@ def all_pairs_shortest_path(G, *, cutoff=None):
 def bidirectional_shortest_path(G, source, target):
     """A shortest path from `source` to `target`, as a list of nodes. Raises NoPath if none."""
     G = as_graph(G)
-    src, dst = node_id(G, source), node_id(G, target, "target")
+    src, dst = node_id(G, source), node_id(G, target, "target", "in")
     # Search from both ends, the one with fewer nodes to go on from first. In a network where
     # everything is near, the two meet after reaching few of the nodes.
     n = len(G)
