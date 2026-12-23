@@ -5,6 +5,8 @@ from graphblas_algorithms.utils import not_implemented_for
 from ._utils import one_search, should_run
 from .exception import NodeNotFound
 
+__all__ = ["efficiency", "global_efficiency", "local_efficiency"]
+
 
 @should_run(one_search)
 @not_implemented_for("directed")
