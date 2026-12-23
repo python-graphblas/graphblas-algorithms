@@ -51,7 +51,7 @@ def connected_components(G):
     Graph with 3 nodes and 2 edges
     """
     G = as_undirected_graph(G)
-    yield from _labels.node_sets(G, _labels.component_labels(G._A))
+    yield from _labels.node_sets(G, _labels.weak_component_labels(G._A))
 
 
 def number_connected_components(G):
@@ -60,4 +60,4 @@ def number_connected_components(G):
     A node without edges is one by itself.
     """
     G = as_undirected_graph(G)
-    return _labels.count_roots(_labels.component_labels(G._A))
+    return _labels.count_roots(_labels.weak_component_labels(G._A))

@@ -199,7 +199,7 @@ Several of them make a table, with a row for each node:
 ```
 
 A result with a value for each pair of nodes, such as that of `nx.floyd_warshall`, is a dictionary of
-dictionaries. That takes about 70 bytes for each pair, or 7 GB for 10,000 nodes. `ga.distances(U)` gives a
+dictionaries. That needs up to 110 bytes for each pair, or 11 GB for 10,000 nodes. `ga.distances(U)` gives a
 matrix.
 
 A result that is a graph is a GraphBLAS graph. You can read it like a NetworkX graph:

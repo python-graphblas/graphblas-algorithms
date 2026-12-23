@@ -2,16 +2,8 @@ from graphblas import Scalar, Vector, binary
 from graphblas.core.utils import output_type
 from graphblas.semiring import plus_second, plus_times
 
-from .._helpers import (
-    as_graph,
-    check_argument,
-    check_real,
-    failure,
-    is_answer,
-    length,
-    normalize,
-    step_change,
-)
+from .._helpers import as_graph, check_argument, check_real
+from .._iteration import failure, is_answer, length, normalize, step_change
 from ..exceptions import GraphBlasAlgorithmException
 
 __all__ = ["katz_centrality"]

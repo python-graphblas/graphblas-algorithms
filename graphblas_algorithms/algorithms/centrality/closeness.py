@@ -2,8 +2,9 @@ import numpy as np
 from graphblas import Vector, agg, monoid, select
 
 from .._helpers import as_graph
-from ..shortest_paths._distance_batches import distance_batches, reverse
-from ..shortest_paths._hop_counts import equal_weight, hop_counts
+from ..shortest_paths._distance_batches import distance_batches
+from ..shortest_paths._hop_counts import hop_counts
+from ..shortest_paths._lengths import equal_weight, reverse
 
 __all__ = ["closeness_centrality"]
 

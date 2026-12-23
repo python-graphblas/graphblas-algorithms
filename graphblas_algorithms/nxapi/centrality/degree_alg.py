@@ -1,8 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
-from graphblas_algorithms.utils import not_implemented_for
 
-from .._utils import only_degrees, should_run
+from .._utils import not_implemented_for, only_degrees, should_run
 
 __all__ = ["degree_centrality", "in_degree_centrality", "out_degree_centrality"]
 

@@ -24,7 +24,7 @@ def is_weakly_connected(G):
 def weakly_connected_components(G):
     """Yield `G`'s weak components as sets of labels, by smallest row number."""
     G = as_graph(G)
-    yield from _labels.node_sets(G, _labels.component_labels(G._A, directed=True))
+    yield from _labels.node_sets(G, _labels.weak_component_labels(G._A, directed=True))
 
 
 def number_weakly_connected_components(G):
@@ -33,4 +33,4 @@ def number_weakly_connected_components(G):
     The direction of edges is ignored, and a node without edges is one by itself.
     """
     G = as_graph(G)
-    return _labels.count_roots(_labels.component_labels(G._A, directed=True))
+    return _labels.count_roots(_labels.weak_component_labels(G._A, directed=True))

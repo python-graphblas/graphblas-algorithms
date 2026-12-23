@@ -15,7 +15,7 @@ from .._helpers import as_sparse, scipy_graph
 _min_second = min_second[INT64]
 
 
-def component_labels(A, *, directed=False):
+def weak_component_labels(A, *, directed=False):
     """Each node's smallest node id in its component, as an int64 array.
 
     FastSV (Zhang, Azad and Hu, 2020) as LAGraph runs it: hook trees together and shortcut
@@ -49,8 +49,10 @@ def component_labels(A, *, directed=False):
 
 
 def weak_labels(G):
-    """`component_labels` of the graph `G`, which keeps them."""
-    return G._cacheit("component_labels", lambda: component_labels(G._A, directed=G.is_directed()))
+    """`weak_component_labels` of the graph `G`, which keeps them."""
+    return G._cacheit(
+        "weak_component_labels", lambda: weak_component_labels(G._A, directed=G.is_directed())
+    )
 
 
 def largest_piece(G):

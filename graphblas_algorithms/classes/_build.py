@@ -6,12 +6,12 @@ import numpy as np
 from graphblas import Matrix, binary
 
 from ._labels import (
-    _check_not_masked,
-    _is_missing,
-    _label_array,
-    _number_labels,
+    check_not_masked,
     check_pairs,
+    is_missing,
+    label_array,
     label_rows,
+    number_labels,
 )
 from ._values import AUTO
 
@@ -23,7 +23,7 @@ def _name_of(column, parameter):
 
 
 def _row_numbers(ids, name):
-    _check_not_masked(ids, name)
+    check_not_masked(ids, name)
     ids = np.asarray(ids)
     if ids.ndim != 1:
         raise ValueError(
@@ -43,7 +43,7 @@ def _row_numbers(ids, name):
 def _edge_numbers(values):
     """The values of edges in an array of a type that GraphBLAS has, with none of them rounded."""
     name = _name_of(values, "values")
-    _check_not_masked(values, name)
+    check_not_masked(values, name)
     array = np.asarray(values)
     items = None if isinstance(getattr(values, "dtype", None), np.dtype) else values
     if array.dtype == object:  # such as a column of Python numbers
@@ -72,7 +72,7 @@ def _check_items(items, array, name):
     for k, item in enumerate(items):
         if isinstance(item, (float, complex, np.inexact)):
             continue
-        if _is_missing(item):
+        if is_missing(item):
             raise ValueError(
                 f"{name} has {item!r} at position {k}. Drop the rows without a number, or fill "
                 "it in"
@@ -208,13 +208,13 @@ def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **k
         raise TypeError("from_edges takes the labels of all nodes as `nodes`")
     check_pairs(source=source, target=target)
     names = _name_of(source, "source"), _name_of(target, "target")
-    source, target = _label_array(source, names[0]), _label_array(target, names[1])
+    source, target = label_array(source, names[0]), label_array(target, names[1])
     if len(source) != len(target):
         raise ValueError(f"There are {len(source)} sources and {len(target)} targets")
     # Source and target in turn, which numbers the nodes in the order NetworkX adds them
     ends = np.empty(2 * len(source), source.dtype if source.dtype == target.dtype else object)
     ends[::2], ends[1::2] = source, target
-    ids, labels = _number_labels(ends)
+    ids, labels = number_labels(ends)
     if ids.size and ids.min() < 0:
         k, end = divmod(int(ids.argmin()), 2)
         raise ValueError(
@@ -223,9 +223,9 @@ def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **k
     if nodes is None:
         kwargs["id_to_key"] = labels
     else:
-        nodes = _label_array(nodes, "nodes").tolist()
+        nodes = label_array(nodes, "nodes").tolist()
         key_to_id, _ = label_rows(len(nodes), None, nodes)
-        if any(map(_is_missing, nodes)):
+        if any(map(is_missing, nodes)):
             raise ValueError("nodes has a missing value")
         for label in labels:
             if label not in key_to_id:
@@ -247,7 +247,7 @@ def _rows_as_columns(table):
             "table must have a row and a column for each node; got "
             f"{len(table)} rows and {n} columns{hint}"
         )
-    if any(map(_is_missing, columns)):
+    if any(map(is_missing, columns)):
         raise ValueError("table has a column without a name")
     if index is None or (index := list(index)) == columns:
         return table
@@ -278,7 +278,7 @@ def _table_numbers(table, labels):
         )
     if array.dtype == object:
         # False counts as 0 beside numbers, and leaves a table of bools one of bools
-        items = [False if _is_missing(item) else item for item in array.ravel().tolist()]
+        items = [False if is_missing(item) else item for item in array.ravel().tolist()]
         for k, item in enumerate(items):
             if not isinstance(item, (Integral, float, complex, np.inexact, np.bool_)):
                 place = _place(divmod(k, len(array)), labels)

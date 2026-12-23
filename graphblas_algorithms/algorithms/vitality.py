@@ -8,7 +8,8 @@ from graphblas.semiring import bor_band
 
 from ._helpers import as_graph
 from .exceptions import PointlessConcept
-from .shortest_paths._hop_counts import _ALL_BITS, _CAN_COUNT_BITS, _with_diagonal, equal_weight
+from .shortest_paths._hop_counts import _ALL_BITS, _CAN_COUNT_BITS, _with_diagonal
+from .shortest_paths._lengths import equal_weight
 from .wiener import wiener_index as _wiener_index
 
 __all__ = ["closeness_vitality"]
