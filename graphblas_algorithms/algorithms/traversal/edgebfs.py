@@ -1,6 +1,7 @@
 import numpy as np
 
 from .._bfs import by_level, walk
+from .._helpers import as_graph
 from .breadth_first_search import _places
 
 __all__ = ["edge_bfs"]
@@ -14,6 +15,7 @@ def edge_bfs(G, sources=None, *, direction="out"):
     and whether it was crossed from tail to head. Edges are in the order the search reaches the
     end it crosses them from, and there by the other end.
     """
+    G = as_graph(G)
     ids = np.arange(len(G), dtype=np.uint64) if sources is None else G.list_to_ids(sources)
     nodes = by_level(walk(G, ids, direction=direction)[0])[1]
     places = _places(G, nodes)

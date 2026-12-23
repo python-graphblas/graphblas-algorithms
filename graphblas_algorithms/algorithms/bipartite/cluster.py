@@ -3,7 +3,7 @@ from graphblas import Vector, binary, monoid, select
 from graphblas.dtypes import FP64, INT64
 from graphblas.semiring import plus_first, plus_pair, plus_second
 
-from .._helpers import axb_options
+from .._helpers import as_graph, as_undirected_graph, axb_options
 from ..cluster import _offdiag_transpose, total_triangles
 from ..exceptions import NotBipartite
 from .basic import is_bipartite
@@ -54,12 +54,13 @@ def butterflies(G):
 
     A self-loop is not part of any cycle.
     """
+    G = as_undirected_graph(G)
     result = np.zeros(len(G), np.int64)
     for u, order, B, L, W in _wedges(G):
         # k paths from u to w make k * (k - 1) / 2 cycles, and each middle node is in k - 1
         less_one = binary.minus(W, 1).new()
         cycles = binary.times(W & less_one).new()
-        cycles << binary.floordiv(cycles, 2)
+        cycles << binary.cdiv(cycles, 2)  # `floordiv` is compiled on first use
         middle = plus_first[INT64](less_one @ B).new(mask=L.S, **axb_options(L.S))
         result[u] += cycles.reduce_rowwise().new().to_dense(0)
         result[order] += cycles.reduce_columnwise().new().to_dense(0)
@@ -72,6 +73,7 @@ def robins_alexander_clustering(G):
 
     It is 0 if there are no such paths. Self-loops are ignored.
     """
+    G = as_undirected_graph(G)
     A, degrees = G.get_properties("offdiag degrees-")
     # The middle edge u-v has d(u) - 1 edges at one end and d(v) - 1 at the other. They meet, and
     # so make no path, once for each triangle the edge is in. Each path is counted twice here.
@@ -121,6 +123,7 @@ def latapy_clustering(G, node_ids=None, *, mode="dot"):
     the neighbors are the successors, and "min" raises ZeroDivisionError if a node two steps away
     has none.
     """
+    G = as_graph(G)
     if not is_bipartite(G):
         raise NotBipartite("Graph is not bipartite")
     if mode not in {"dot", "min", "max"}:

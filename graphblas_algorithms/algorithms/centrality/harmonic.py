@@ -24,6 +24,7 @@ def harmonic_centrality(G, nodes=None, sources=None):
     of 0 adds nothing. The result has an entry for each node of `nodes` that some source
     reaches at a nonzero length; other entries may be present for nodes outside `nodes`.
     """
+    G = as_graph(G)
     n = len(G)
     result = Vector(float, n, name="harmonic_centrality")
     # Lengths in floats, as the answer is: integer ones could pass 2**63.
@@ -88,7 +89,7 @@ def harmonic_centrality_approx(G, k=256, *, weighted=False, seed=None):
     k = index(k)
     if k < 2:
         raise ValueError(f"k must be at least 2; got {k}")
-    G = as_graph(G, values=weighted)
+    G = as_graph(G)
     if weighted:
         check_real(G._A, "The edge weights")
     n = len(G)

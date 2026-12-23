@@ -8,6 +8,7 @@ import graphblas_algorithms as ga
 
 from . import _utils
 from ._adjacency import Adjacency, Nodes
+from ._utils import import_networkx
 
 
 def to_undirected_graph(G, weight=None, dtype=None, node_attrs=()):
@@ -41,8 +42,7 @@ def _from_networkx(name):
     """A method of NetworkX's graph classes that needs only what `Graph` defines."""
 
     def method(self, *args, **kwargs):
-        import networkx as nx
-
+        nx = import_networkx(name)
         cls = nx.DiGraph if self.is_directed() else nx.Graph
         return getattr(cls, name)(self, *args, **kwargs)
 
@@ -145,6 +145,7 @@ class Graph:
         self.graph = self.graph_attr_dict_factory()  # dictionary for graph attributes
 
         # Graphblas-specific properties
+        A.wait()  # see `_finish`
         self._A = A
         self._weight = weight
         self._key_to_id = _utils.Labels(key_to_id) if type(key_to_id) is dict else key_to_id
@@ -179,6 +180,7 @@ class Graph:
         # labels out of row order.
         self.__dict__.update({"_weight": "weight", "_node_attrs": {}} | state)
         self._A, self._weight = _utils.edge_values(self._A, self._weight)
+        self._A.wait()  # see `_finish`
         self._key_to_id, _ = _utils.label_rows(self._A.nrows, self._key_to_id, None)
 
     def __str__(self):
@@ -188,6 +190,7 @@ class Graph:
 
     def clear_cache(self):
         """Forget what was computed from `G.matrix`, as after changing its entries."""
+        self._A.wait()  # see `_finish`
         self._cache = {}
 
     from_networkx = classmethod(_utils.from_networkx)
@@ -262,21 +265,15 @@ class Graph:
 
     @property
     def nodes(self):
-        from networkx.classes.reportviews import NodeView
-
-        return NodeView(self)
+        return import_networkx("nodes").classes.reportviews.NodeView(self)
 
     @property
     def edges(self):
-        from networkx.classes.reportviews import EdgeView
-
-        return EdgeView(self)
+        return import_networkx("edges").classes.reportviews.EdgeView(self)
 
     @property
     def degree(self):
-        from networkx.classes.reportviews import DegreeView
-
-        return DegreeView(self)
+        return import_networkx("degree").classes.reportviews.DegreeView(self)
 
     @property
     def adj(self):
@@ -300,8 +297,7 @@ class Graph:
     def size(self, weight=None):
         if weight is None:
             return self.number_of_edges()
-        import networkx as nx
-
+        nx = import_networkx("size")
         return nx.Graph.size(self, weight)
 
     def subgraph(self, nodes):

@@ -1,3 +1,4 @@
+import numpy as np
 import scipy as sp
 
 from ..algorithms._helpers import as_graph
@@ -15,13 +16,19 @@ __all__ = [
 ]
 
 
+def _eigenvalues(solve, A):
+    if A.nrows == 0:  # SciPy 1.13 fails on it
+        return np.empty(0, float if solve is sp.linalg.eigvalsh else complex)
+    return solve(A.to_dense(0))
+
+
 def adjacency_spectrum(G, *, weighted=True):
     """The eigenvalues of `adjacency_matrix`, a NumPy array of complex numbers in no set order.
 
     The matrix is made dense and the solver takes cubic time, so this suits graphs of a few
     thousand nodes at most.
     """
-    return sp.linalg.eigvals(adjacency_matrix(G, weighted=weighted).to_dense(0))
+    return _eigenvalues(sp.linalg.eigvals, adjacency_matrix(G, weighted=weighted))
 
 
 def laplacian_spectrum(G, *, weighted=True):
@@ -31,7 +38,7 @@ def laplacian_spectrum(G, *, weighted=True):
     directed graph these are not the eigenvalues of its Laplacian. The cost is that of
     `adjacency_spectrum`.
     """
-    return sp.linalg.eigvalsh(laplacian_matrix(G, weighted=weighted).to_dense(0))
+    return _eigenvalues(sp.linalg.eigvalsh, laplacian_matrix(G, weighted=weighted))
 
 
 def normalized_laplacian_spectrum(G, *, weighted=True):
@@ -40,7 +47,7 @@ def normalized_laplacian_spectrum(G, *, weighted=True):
     Only the lower triangle is read, as in `laplacian_spectrum`. The cost is that of
     `adjacency_spectrum`.
     """
-    return sp.linalg.eigvalsh(normalized_laplacian_matrix(G, weighted=weighted).to_dense(0))
+    return _eigenvalues(sp.linalg.eigvalsh, normalized_laplacian_matrix(G, weighted=weighted))
 
 
 def modularity_spectrum(G, *, weighted=True):
@@ -51,7 +58,7 @@ def modularity_spectrum(G, *, weighted=True):
     """
     G = as_graph(G)
     matrix = directed_modularity_matrix if G.is_directed() else modularity_matrix
-    return sp.linalg.eigvals(matrix(G, weighted=weighted).to_dense(0))
+    return _eigenvalues(sp.linalg.eigvals, matrix(G, weighted=weighted))
 
 
 def bethe_hessian_spectrum(G, *, r=None, weighted=True):
@@ -59,4 +66,4 @@ def bethe_hessian_spectrum(G, *, r=None, weighted=True):
 
     The cost is that of `adjacency_spectrum`.
     """
-    return sp.linalg.eigvalsh(bethe_hessian_matrix(G, r=r, weighted=weighted).to_dense(0))
+    return _eigenvalues(sp.linalg.eigvalsh, bethe_hessian_matrix(G, r=r, weighted=weighted))

@@ -2,6 +2,8 @@ from graphblas import Matrix, dtypes, monoid, select
 from graphblas.core.matrix import TransposedMatrix
 from graphblas.core.utils import output_type
 
+from .._helpers import as_graph
+
 __all__ = ["is_cover", "is_partition"]
 
 
@@ -20,6 +22,7 @@ def is_cover(G, S):
 
     0 or False in `S` is the same as a missing entry.
     """
+    G = as_graph(G)
     return as_memberships(S).reduce_rowwise(monoid.any).new().nvals == len(G)
 
 
@@ -29,5 +32,6 @@ def is_partition(G, S):
     `S` is a node-by-community matrix whose entry counts how many times a community names a node.
     0 or False in `S` is the same as a missing entry.
     """
+    G = as_graph(G)
     named = as_memberships(S).reduce_rowwise(monoid.plus).new()
     return named.nvals == len(G) and named.reduce(monoid.plus).get(0) == len(G)

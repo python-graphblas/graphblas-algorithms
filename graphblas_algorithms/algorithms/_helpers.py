@@ -6,7 +6,7 @@ from graphblas.core.utils import output_type
 from scipy.sparse import csr_array
 
 from graphblas_algorithms import DiGraph, Graph
-from graphblas_algorithms.classes._utils import drop_unrequested_values
+from graphblas_algorithms.classes._properties import check_real  # noqa: F401
 
 _ADVICE = (
     "which 64-bit integers cannot hold; NetworkX computes with Python integers. Convert the "
@@ -14,11 +14,10 @@ _ADVICE = (
 )
 
 
-def as_graph(G, *, values=True):
+def as_graph(G):
     """`G` as the algorithms read it: a Matrix as a DiGraph, `G[i, j]` being the edge i -> j.
 
-    The values are the weights to use: 1 for a graph without a weight, whatever its Matrix holds.
-    An algorithm that never reads them passes `values=False`, and gets `G` as it is.
+    Its values are the weights to use, 1 for each edge of a graph without a weight.
     """
     if isinstance(G, TransposedMatrix):  # `A.T`, the edges the other way round
         G = G.new()
@@ -26,10 +25,10 @@ def as_graph(G, *, values=True):
         G = DiGraph(G)
     elif not isinstance(G, Graph):
         raise TypeError(f"Expected a Graph, a DiGraph or a graphblas Matrix; got {type(G)}")
-    return drop_unrequested_values(G, G._weight) if values else G
+    return G
 
 
-def as_undirected_graph(G, *, values=True, directed=None):
+def as_undirected_graph(G, *, directed=None):
     """`as_graph` for an algorithm that has no meaning on directed graphs.
 
     `directed` names the function for those, if there is one.
@@ -40,7 +39,7 @@ def as_undirected_graph(G, *, values=True, directed=None):
             "DiGraph(A).to_undirected() to ignore the direction of the edges"
             + (f". For a directed graph there is {directed}" if directed else "")
         )
-    return as_graph(G, values=values)
+    return as_graph(G)
 
 
 def as_directed_graph(G):
@@ -49,12 +48,6 @@ def as_directed_graph(G):
     if not G.is_directed():
         raise TypeError("Expected a directed graph: a DiGraph or a graphblas Matrix")
     return G
-
-
-def check_real(x, name):
-    """GraphBLAS makes complex values real by dropping the imaginary parts, without a word."""
-    if x.dtype.np_type.kind == "c":
-        raise TypeError(f"{name} must be real numbers, not complex")
 
 
 def normalize(x, how):
@@ -184,19 +177,31 @@ def float_type(x):
 def axb_options(mask, method="gustavson"):
     """Options for every product under a mask: `(B @ A).new(mask=mask, **axb_options(mask))`.
 
-    SuiteSparse can loop forever if the mask is stored as a bitmap and is not complemented, and a
-    row of `B` or `A` has more than 256 entries (seen in 9.3 to 10.5, also for vectors, transposed
-    matrices and `C(mask) << B @ A`). It is the hash method that does, so take another one.
+    SuiteSparse can loop forever if the mask is stored as a bitmap, or in full and read for its
+    values, and is not complemented, and a row of `B` or `A` has more than 256 entries (seen in 9.3
+    to 10.5, also for vectors, transposed matrices and `C(mask) << B @ A`). It is the hash method
+    that does, so take another one.
 
-    Pass "dot" for `A @ x`, and where `A` or `B` is about as full as the mask, or is the mask. There
-    Gustavson's method is slower than SuiteSparse's own choice, and "dot" is slower where both are
-    much sparser than the mask. The mask must not have pending changes, as they can turn it into a
-    bitmap.
+    Pass "dot" for `A @ x`, but never for `x @ A`: with few entries in `x` it took 350 ms, not 1.5.
+    Pass it too where `A` or `B` is about as full as the mask, or is the mask. There Gustavson's
+    method is slower than SuiteSparse's own choice, and "dot" is slower where both are much sparser
+    than the mask. The mask must not have pending changes, as they can turn it into a bitmap.
     """
     if mask.complement or gb.backend != "suitesparse":
         return {}
     is_sparse = mask.parent.ss.format.startswith(("sparse", "csr", "csc", "hyper"))
     return {} if is_sparse else {"axb_method": method}
+
+
+def check_type(x, name, kind=Vector):
+    """Raises TypeError unless `x`, the argument called `name`, is a `kind`, Vector or Matrix."""
+    if output_type(x) not in ({Vector} if kind is Vector else {Matrix, TransposedMatrix}):
+        wanted = (
+            "a Vector with a value for each node, as from G.dict_to_vector"
+            if kind is Vector
+            else "a graphblas Matrix"
+        )
+        raise TypeError(f"`{name}` must be {wanted}; got {type(x)}")
 
 
 def as_set(S):

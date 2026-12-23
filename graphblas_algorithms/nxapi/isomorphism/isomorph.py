@@ -1,6 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
+from .._utils import only_degrees, should_run
 from ..exception import NetworkXNotImplemented
 
 __all__ = [
@@ -20,6 +21,7 @@ def fast_could_be_isomorphic(G1, G2):
     return algorithms.fast_could_be_isomorphic(G1, G2)
 
 
+@should_run(only_degrees)
 def faster_could_be_isomorphic(G1, G2):
     G1 = to_graph(G1)
     G2 = to_graph(G2)

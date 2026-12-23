@@ -1,0 +1,213 @@
+"""Every function of the library, on inputs it may not have been written for.
+
+The functions are found by their first parameter, so a new one is tested here from the start. If it
+has a required parameter with a name that is not in `ARGUMENTS`, add one there.
+"""
+
+import inspect
+import re
+
+import numpy as np
+import pytest
+from graphblas import Matrix, Vector
+
+from graphblas_algorithms import DiGraph, Graph, algorithms, generators, linalg
+from graphblas_algorithms.algorithms.exceptions import GraphBlasAlgorithmException
+
+N = 6
+SET = Vector.from_coo([0, 1], True, size=N)
+NUMBERS = Vector.from_dense([0, 1, 0, 1, 2, 2])
+EDGES = Matrix.from_coo([0, 1], [1, 0], True, nrows=N, ncols=N)
+COMMUNITIES = Matrix.from_coo(range(N), [0, 1, 0, 1, 2, 2], True)
+OTHER = Matrix.from_coo([0, 1, 4], [1, 4, 0], [3.0, 1.0, 2.0], nrows=N, ncols=N)
+
+ARGUMENTS = {
+    "G2": OTHER,
+    "H": OTHER,
+    "S": SET,
+    "cover": EDGES,
+    "distance": 1,
+    "groups": NUMBERS,
+    "k": 2,
+    "labels": NUMBERS,
+    "length": 3,
+    "matching": EDGES,
+    "n": 0,
+    "node": 0,
+    "node1": 0,
+    "node2": 3,
+    "nodes": [0, 1],
+    "pairs": [(0, 3)],
+    "seeds": [0],
+    "size": 3,
+    "source": 0,
+    "sources": [0],
+    "target": 3,
+    "targets": [3],
+    "u": 0,
+    "v": 3,
+    "values": NUMBERS,
+    "within": EDGES,
+}
+PAIR = {"u": np.array([0]), "v": np.array([3])}
+PARTITION = {"S": COMMUNITIES}
+SPECIAL = {
+    "adamic_adar_index": PAIR,
+    "cn_soundarajan_hopcroft": PAIR,
+    "common_neighbor_centrality": PAIR,
+    "inter_community_edges": PARTITION,
+    "intra_community_edges": PARTITION,
+    "is_cover": PARTITION,
+    "is_partition": PARTITION,
+    "jaccard_coefficient": PAIR,
+    "minimum_spanning_forests": {"groups": COMMUNITIES.T.new()},
+    "modularity": PARTITION,
+    "overlapping_modularity": PARTITION,
+    "partition_quality": PARTITION,
+    "preferential_attachment": PAIR,
+    "ra_index_soundarajan_hopcroft": PAIR,
+    "resource_allocation_index": PAIR,
+    "within_inter_cluster": PAIR,
+}
+
+# What a function may raise: the errors of the library, and these when the message says what to do
+MESSAGES = [
+    "Expected an undirected graph",
+    "Expected a directed graph",
+    "`root` must be provided",
+]
+
+
+FUNCTIONS = {
+    name: func
+    for module in [linalg, generators, algorithms.bipartite, algorithms]
+    for name, func in sorted(vars(module).items())
+    if inspect.isfunction(func) and not name.startswith("_")
+}
+
+
+def is_required(p):
+    return p.default is p.empty and p.kind not in {p.VAR_KEYWORD, p.VAR_POSITIONAL}
+
+
+def parameters(name):
+    first, *rest = inspect.signature(FUNCTIONS[name]).parameters.values()
+    return first, rest
+
+
+GRAPH_ONLY = [name for name in FUNCTIONS if not any(map(is_required, parameters(name)[1]))]
+
+
+def plain(x):
+    """`x` in a form that `==` compares, but for the rounding of floats."""
+    if isinstance(x, Graph):
+        return type(x).__name__, list(x), plain(x.matrix)
+    if isinstance(x, Matrix):
+        return x.shape, [plain(part) for part in x.to_coo()]
+    if isinstance(x, Vector):
+        return x.size, [plain(part) for part in x.to_coo()]
+    if isinstance(x, dict):
+        return {key: plain(value) for key, value in x.items()}
+    if isinstance(x, np.ndarray | np.generic):
+        return plain(x.tolist())
+    if isinstance(x, float | complex):
+        return pytest.approx(x, nan_ok=True)
+    if isinstance(x, list | tuple | map | zip) or inspect.isgenerator(x):
+        return [plain(part) for part in x]
+    return x
+
+
+def outcome(name, G, *messages):
+    """What the function returns for `G`, or the error it raises if that is one to expect."""
+    first, rest = parameters(name)
+    kwargs = {}
+    for p in rest:
+        if is_required(p):
+            kwargs[p.name] = SPECIAL.get(name, {}).get(p.name, ARGUMENTS[p.name])
+        elif p.name in {"weighted", "is_weighted"}:
+            kwargs[p.name] = True
+        elif p.name == "seed":
+            kwargs[p.name] = 0
+    try:
+        return plain(FUNCTIONS[name]([G] if first.name == "graphs" else G, **kwargs))
+    except GraphBlasAlgorithmException as exc:
+        return type(exc).__name__, str(exc)
+    except (TypeError, ValueError) as exc:
+        if not any(message in str(exc) for message in [*MESSAGES, *messages]):
+            raise
+        return type(exc).__name__, str(exc)
+    except ZeroDivisionError:
+        return "ZeroDivisionError"
+
+
+CIRCUITS = ([0, 1, 2, 2, 3, 4, 5], [1, 2, 0, 3, 4, 5, 2])
+ACYCLIC = ([0, 0, 1, 2, 3, 3], [1, 2, 3, 3, 4, 5])
+
+
+def matrix(edges, dtype=float, *, both_ways=False):
+    rows, cols = map(np.array, edges)
+    values = np.arange(1, len(rows) + 1)
+    if both_ways:
+        rows, cols, values = np.r_[rows, cols], np.r_[cols, rows], np.r_[values, values]
+    return Matrix.from_coo(rows, cols, values, dtype, nrows=N, ncols=N)
+
+
+@pytest.mark.parametrize("edges", [CIRCUITS, ACYCLIC], ids=["circuits", "acyclic"])
+@pytest.mark.parametrize("name", FUNCTIONS)
+def test_a_matrix_is_a_directed_graph(name, edges):
+    A = matrix(edges)
+    expected = outcome(name, DiGraph(A))
+    assert outcome(name, A) == expected
+    assert outcome(name, A.T.new().T) == expected
+
+
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+@pytest.mark.parametrize("name", FUNCTIONS)
+def test_complex_weights(name, cls):
+    """A function that uses the weights refuses complex ones or keeps their imaginary parts."""
+    A = matrix(CIRCUITS, both_ways=cls is Graph)
+    G = cls(A.apply(lambda x: x + x**2 * 1j).new())
+    answer = repr(outcome(name, G, "must be real numbers, not complex"))
+    # Three spectra are real, as they read one triangle of what is taken to be a Hermitian matrix
+    hermitian = {"laplacian_spectrum", "normalized_laplacian_spectrum", "bethe_hessian_spectrum"}
+    if name not in hermitian:
+        uses_weights = outcome(name, cls(A)) != outcome(name, cls((A**2).new()))
+        assert not uses_weights or re.search(r"\dj|not complex", answer)
+
+
+@pytest.mark.parametrize("dtype", [bool, int, float])
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+@pytest.mark.parametrize("name", FUNCTIONS)
+def test_no_edges(name, cls, dtype):
+    outcome(name, cls(Matrix(dtype, N, N)), "must not contain infs or NaNs")
+
+
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+@pytest.mark.parametrize("name", GRAPH_ONLY)
+def test_no_nodes(name, cls):
+    outcome(name, cls(Matrix(float, 0, 0)), "Without nodes there is no largest core number")
+
+
+# Arguments with a value for each node or a set of nodes or edges. Groups may be lists of labels
+GRAPHBLAS_ONLY = [
+    (name, p.name)
+    for name in FUNCTIONS
+    if not name.startswith("group_")
+    for p in parameters(name)[1]
+    if p.name
+    in {"S", "dangling", "groups", "labels", "nstart", "personalization", "values", "within"}
+]
+
+
+@pytest.mark.parametrize("value", [[1, 1, 0, 0, 0, 1], dict.fromkeys(range(N), 1)], ids=type)
+@pytest.mark.parametrize(("name", "parameter"), GRAPHBLAS_ONLY)
+def test_neither_a_list_nor_a_dict(name, parameter, value):
+    G = Graph(matrix(ACYCLIC, both_ways=True))  # bipartite, for the function that looks
+    kwargs = {
+        p.name: SPECIAL.get(name, {}).get(p.name, ARGUMENTS.get(p.name))
+        for p in parameters(name)[1]
+        if is_required(p)
+    }
+    message = rf"^(`{parameter}` must be|Expected) .*(Vector|Matrix)"
+    with pytest.raises(TypeError, match=message):
+        FUNCTIONS[name](G, **{**kwargs, parameter: value})

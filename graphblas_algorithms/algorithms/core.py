@@ -3,7 +3,7 @@ from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring,
 
 from graphblas_algorithms import Graph
 
-from ._helpers import as_undirected_graph, axb_options
+from ._helpers import as_graph, as_undirected_graph, axb_options
 from .cluster import edge_triangles
 
 __all__ = [
@@ -55,6 +55,7 @@ def _peel(G):
 
 def core_number(G):
     """The largest k for which each node is in the k-core."""
+    G = as_graph(G)
     core, _layer = _peel(G)
     return Vector.from_dense(core, name="core_number")
 
@@ -64,6 +65,7 @@ def onion_layers(G):
 
     As for `core_number`, a node's degree in a directed graph counts its edges both in and out.
     """
+    G = as_graph(G)
     _core, layer = _peel(G)
     return Vector.from_dense(layer, name="onion_layers")
 
@@ -91,6 +93,7 @@ def k_core(G, k=None, core=None):
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_graph(G)
     ids, numbers = _numbers(G, core)
     if k is None:
         k = _largest(numbers)
@@ -102,6 +105,7 @@ def k_shell(G, k=None, core=None):
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_graph(G)
     ids, numbers = _numbers(G, core)
     if k is None:
         k = _largest(numbers)
@@ -113,6 +117,7 @@ def k_crust(G, k=None, core=None):
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_graph(G)
     ids, numbers = _numbers(G, core)
     if k is None:
         k = _largest(numbers) - 1
@@ -125,6 +130,7 @@ def k_corona(G, k, core=None):
     In a directed graph a node's neighbors are its successors. Row `i` of the subgraph's matrix is
     node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_graph(G)
     ids, numbers = _numbers(G, core)
     inside = Vector.from_coo(ids[numbers >= k], True, size=len(G))
     neighbors = semiring.plus_pair(G._A @ inside).new().to_dense(fill_value=0)
@@ -138,7 +144,7 @@ def k_truss(G: Graph, k) -> Graph:
     with their labels and the weights of `G`, and without self-loops. A `k` below 3 asks for no
     triangles. Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     # TODO: should we have an option to keep the output matrix the same size?
     # Ignore self-edges
     A = S = G.get_property("offdiag")
@@ -188,7 +194,7 @@ def truss_number(G):
         An integer for every edge, in both directions, and 2 for an edge in no triangle. A
         self-loop has no value.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     n = len(G)
     plus_pair = semiring.plus_pair[np.int64]
     triangles = edge_triangles(G)  # of the edges that are left

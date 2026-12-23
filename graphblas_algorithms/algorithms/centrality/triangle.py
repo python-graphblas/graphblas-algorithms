@@ -29,7 +29,7 @@ def triangle_centrality(G):
     ----------
     Paul Burkhardt, "Triangle centrality", https://arxiv.org/abs/2105.00110
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     result = Vector(float, len(G), name="triangle_centrality")
     result[:] = 0
     shared = select.valuegt(edge_triangles(G), 0).new()  # the edges in a triangle
