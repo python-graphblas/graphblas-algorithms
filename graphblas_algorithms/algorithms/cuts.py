@@ -16,22 +16,23 @@ __all__ = [
 ]
 
 
-def cut_size(G, S, T=None, *, is_weighted=False, dtype=None):
+def cut_size(G, S, T=None, *, is_weighted=False):
     """The weight of the edges between sets S and T (both ways when directed), or their number.
 
     A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
-    set. T is by default every node not in S. Weights are added in `dtype`, or by default as
-    `checked_sum_type` says: integers in INT64, raising OverflowError where their sum could
-    reach 2**63.
+    set. T is by default every node not in S. Raises OverflowError if a sum of integer weights
+    could reach 2**63.
     """
     G = as_graph(G)
+    return _cut_size(G, S, T, checked_sum_type(G, "sum") if is_weighted else None)
+
+
+def _cut_size(G, S, T, dtype):
+    """`cut_size`, with the weights added in `dtype`, or the edges counted if it is None."""
     S, T = as_set(S), as_set(T)
     if T is None:
         T = (~S.S).new()
-    if is_weighted:
-        semiring = plus_first[checked_sum_type(G, "sum") if dtype is None else dtype]
-    else:
-        semiring = plus_pair
+    semiring = plus_pair if dtype is None else plus_first[dtype]
 
     def total(A, rows, columns):
         sums = semiring(A @ columns).new(mask=rows.S, **axb_options(rows.S, "dot"))
@@ -59,14 +60,14 @@ def _number_of_edges(G):
     return (G._A.nvals + G.get_property("diag").nvals) // 2
 
 
-def volume(G, S, *, weighted=False, dtype=None):
+def volume(G, S, *, weighted=False):
     """The sum of the degrees (out-degrees when directed) of the nodes in a set.
 
     A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
-    set. See `cut_size` on `dtype`.
+    set. Raises OverflowError if a sum of integer weights could reach 2**63.
     """
     G = as_graph(G)
-    return _volume(G, _ones(S), weighted=weighted, dtype=dtype)
+    return _volume(G, _ones(S), weighted=weighted)
 
 
 def _ones(S):
@@ -100,9 +101,9 @@ def _cut_and_volumes(G, S, T, is_weighted):
     """The `cut_size` of S and T and the `_volume` of each, as floats if weighted."""
     if T is None:
         T = (~S.S).new()
-    dtype = float_type(G._A) if is_weighted else float
+    dtype = float_type(G._A) if is_weighted else None
     return (
-        cut_size(G, S, T, is_weighted=is_weighted, dtype=dtype),
+        _cut_size(G, S, T, dtype),
         _volume(G, S, weighted=is_weighted, dtype=dtype),
         _volume(G, T, weighted=is_weighted, dtype=dtype),
     )
@@ -147,7 +148,7 @@ def edge_expansion(G, S, T=None, *, is_weighted=False, s_size=None, t_size=None)
     """
     G = as_graph(G)
     S, T = as_set(S), as_set(T)
-    num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=float_type(G._A))
+    num_cut_edges = _cut_size(G, S, T, float_type(G._A) if is_weighted else None)
     if s_size is None:
         s_size = S.nvals
     if t_size is None:
@@ -164,7 +165,7 @@ def mixing_expansion(G, S, T=None, *, is_weighted=False):
     the graph has no edges.
     """
     G = as_graph(G)
-    num_cut_edges = cut_size(G, S, T, is_weighted=is_weighted, dtype=float_type(G._A))
+    num_cut_edges = _cut_size(G, S, T, float_type(G._A) if is_weighted else None)
     return num_cut_edges / (2 * _number_of_edges(G))  # a count even when weighted, as in NetworkX
 
 

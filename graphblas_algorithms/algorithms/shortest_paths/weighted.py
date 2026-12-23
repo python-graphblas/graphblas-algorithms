@@ -42,7 +42,7 @@ _LEAST_NODES = 256  # that Dijkstra searches at a time: many components at once 
 
 
 def _length_dtype(G, A, dtype=None):
-    """`dtype`, or else the lengths' dtype over `A`, which is `G` without self-loops.
+    """`dtype`, a float type, or else the lengths' dtype over `A`: `G` without self-loops.
 
     A graph with no edge between two nodes has only zero lengths, NetworkX's integer 0. Other
     lengths are added as `checked_sum_type` says, which raises OverflowError where integer ones
@@ -362,9 +362,8 @@ def bellman_ford_path_lengths(G, nodes=None, *, dtype=None, cutoff=None):
     # A walk back to its source that improves on 0 is a negative cycle. Looking there finds a
     # cycle through a source in as many steps as it has edges, instead of n.
     Sources = one(D).new(name="Sources") if G.get_property("has_negative_edges-") else None
-    # Dijkstra adds the weights in FP64, which gives the same sums to the last bit in these types.
-    is_float = A.dtype.np_type.kind == "f"
-    is_exact = D.dtype == "FP64" or (D.dtype == "INT64" and not is_float)
+    # Dijkstra adds the weights in FP64, so its sums are the same to the last bit except in FP32.
+    is_exact = D.dtype != "FP32"
     least = _least_negative(G)
     for i in range(n - 1):
         if least is not None:

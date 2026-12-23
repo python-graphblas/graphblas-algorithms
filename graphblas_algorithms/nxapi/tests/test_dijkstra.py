@@ -165,19 +165,6 @@ def test_batched_lengths_are_the_same_to_the_last_bit(monkeypatch, dtype, cutoff
             assert results[0].isequal(results[1], check_dtype=True)
 
 
-def test_lengths_in_a_dtype_that_cuts_the_weights(monkeypatch):
-    """Each weight is cut to an integer, however many edges the path has."""
-    G = nx.path_graph(5)
-    nx.set_edge_attributes(G, 1.75, "weight")
-    G.edges[0, 1]["weight"] = 1.5
-    H = ga.Graph.from_networkx(G, weight="weight")
-    module = ga.algorithms.shortest_paths.weighted
-    for rounds in (1, 32):
-        monkeypatch.setattr(module, "_MOST_ROUNDS", rounds)
-        D = ga.shortest_path_lengths(H, dtype=int)
-        assert D[0, :].new().to_coo()[1].tolist() == [0, 1, 2, 3, 4]
-
-
 @pytest.mark.parametrize(
     ("leaves", "tail", "rounds"),
     [(0, 40, 4), (200, 6, None), (200, 40, 8)],
