@@ -382,8 +382,7 @@ seconds and 81 MB:
 ```
 
 Only the version of this package that wrote a pickle is sure to read it, and as with any pickle, open only files
-that you trust. To keep a graph for years, or to read it
-in another program, save its arrays:
+that you trust. To keep a graph for years, or to read it in another program, save its arrays:
 
 ```pycon
 >>> rows, cols, values = roads.matrix.to_coo()
@@ -395,8 +394,9 @@ in another program, save its arrays:
 ```
 
 - The list of nodes keeps their order, and those without edges. NumPy stores names as they are if all are text or
-  all are integers.
-- The file does not say whether the graph was a `ga.Graph` or a `ga.DiGraph`.
+  all are integers. A mix of the two becomes text without a word: use a pickle for that graph.
+- The file does not say whether the graph was a `ga.Graph` or a `ga.DiGraph`. Save `directed=roads.is_directed()`
+  too, if you may forget.
 - If the graph has no weights, leave out the values.
 - For a table, such as a parquet file, `roads.to_edges()` has the edges by name. Save the list of nodes too, and
   pass it to `from_edges` as `nodes`.
@@ -404,7 +404,7 @@ in another program, save its arrays:
 **Several processes.** First try threads, which [may share a graph](performance.md#threads). If you need
 processes, load the graph once in each, such as in the `initializer` of a pool. Do not pass it with every task: that
 copies it each time, without [what it remembers](performance.md#what-a-graph-remembers), so each task works that out
-again. And limit the threads of each process.
+again. And [limit the threads](performance.md#threads) of each process.
 
 ## With NetworkX
 
