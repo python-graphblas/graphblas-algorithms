@@ -178,7 +178,8 @@ def find_cycle(G, sources=None, *, direction="out"):
     Parameters
     ----------
     G : Graph, DiGraph or Matrix
-        Weights are not read.
+        Weights are not read. A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or
+        the result differs.
     sources : list of labels or Vector, optional
         Only what can be reached from them is searched. By default it is all.
     direction : {"out", "in", "both"}

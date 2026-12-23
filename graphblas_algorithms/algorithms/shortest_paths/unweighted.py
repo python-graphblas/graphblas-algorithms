@@ -55,8 +55,8 @@ def single_source_shortest_path(G, source, *, cutoff=None):
 def single_target_shortest_path(G, target, *, cutoff=None):
     """A path of the fewest edges to `target` from each node that reaches it, as a dict of lists.
 
-    Weights are not used. By them, `lengths_and_paths(G.reverse(), [target])` has each path
-    backward.
+    `cutoff` is the most edges a path may have. Weights are not used. By them,
+    `lengths_and_paths(G.reverse(), [target])` has each path backward.
     """
     G = as_graph(G)
     return _paths_of_one(G, target, cutoff, "in")
@@ -137,7 +137,8 @@ def predecessor(G, source, *, cutoff=None):
     """`(predecessors, level)`, dicts by node in order of distance from `source`.
 
     The predecessors of a node are all the nodes before it on a path of the fewest edges from
-    `source`, and its level is the number of edges on one. `predecessor_and_length` goes by weight.
+    `source`, and its level is the number of edges on one. `cutoff` is the most edges a path may
+    have. `predecessor_and_length` goes by weight.
     """
     G = as_graph(G)
     level = walk(G, [source_id(G, source)], max_level=cutoff)[0]

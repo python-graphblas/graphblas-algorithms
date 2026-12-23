@@ -137,7 +137,8 @@ def _tree_graph(G, nodes, parents):
 def bfs_edges(G, source, *, direction="out", depth_limit=None, sort_neighbors=None):
     """Yield the edges of a breadth-first tree from `source`, level by level, as (parent, child).
 
-    `direction` is how a directed graph's edges are followed: "out", "in" or "both" ways.
+    `direction` is how a directed graph's edges are followed: "out", "in" or "both" ways. The
+    tree goes no further than `depth_limit` edges from `source`.
 
     A node's parent is its neighbor on the level above that is first in node order; a level's
     edges come by child in node order. With `sort_neighbors`, a function that takes a node's

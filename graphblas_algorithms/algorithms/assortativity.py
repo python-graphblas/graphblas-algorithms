@@ -73,7 +73,7 @@ def average_neighbor_degree(G, source="out", target="out", *, weighted=False, ma
     In a directed graph, `source` says which neighbors ("in", "out" or "in+out") and `target` says
     which of their degrees. With `weighted`, a neighbor counts in proportion to the weight of the
     edge to it, which must not be negative; its own degree is still a number of edges. A missing
-    entry is 0.
+    entry is 0. `mask`, such as `v.S`, says which nodes to answer for; by default all.
     """
     G = as_graph(G)
     totals = _neighbor_degrees(G, source, target, weighted=weighted)
@@ -91,6 +91,8 @@ def average_degree_connectivity(G, source="in+out", target="in+out", *, weighted
     "in", and otherwise the successors. With `weighted`, a neighbor counts in proportion to the
     weight of the edge to it, which must not be negative, but `k` and its own degree are still
     numbers of edges.
+
+    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
     """
     G = as_graph(G)
     k = _degrees(G, source).to_dense(fill_value=0)

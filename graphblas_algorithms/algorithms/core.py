@@ -62,7 +62,10 @@ def _peel(G):
 def core_number(G):
     """The largest k for which each node is in the k-core.
 
-    Self-loops are ignored. In a directed graph a node's degree counts its edges both in and out.
+    An integer Vector with an entry for every node. Self-loops are ignored. In a directed graph a
+    node's degree counts its edges both in and out.
+
+    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
 
     Examples
     --------
@@ -83,7 +86,8 @@ def core_number(G):
 def onion_layers(G):
     """The round, from 1, in which peeling the graph core by core removes each node.
 
-    Self-loops and directions are as for `core_number`.
+    An integer Vector with an entry for every node. Self-loops and directions are as for
+    `core_number`.
     """
     G = as_graph(G)
     _core, layer = _peel(G)
@@ -121,6 +125,8 @@ def k_core(G, k=None, core=None):
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     `core` is the result of `core_number(G)`, if you have it already.
+
+    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
     """
     return _compared(G, core, np.greater_equal, k)
 
@@ -130,6 +136,8 @@ def k_shell(G, k=None, core=None):
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     `core` is the result of `core_number(G)`, if you have it already.
+
+    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
     """
     return _compared(G, core, np.equal, k)
 
@@ -139,6 +147,8 @@ def k_crust(G, k=None, core=None):
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     `core` is the result of `core_number(G)`, if you have it already.
+
+    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
     """
     return _compared(G, core, np.less_equal, k, less=1)
 
@@ -150,6 +160,8 @@ def k_corona(G, k, core=None):
     neighbor here, though not for its core number. Row `i` of the subgraph's matrix is node
     `list(result)[i]`, not row `i` of `G`.
     `core` is the result of `core_number(G)`, if you have it already.
+
+    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
     """
     G = as_graph(G)
     ids, numbers = _numbers(G, core)

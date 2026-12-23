@@ -19,6 +19,8 @@ def global_reaching_centrality(G):
     The local values are those of `local_reaching_centrality`. Raises PointlessConcept if there are
     fewer than two nodes.
 
+    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+
     This is for small graphs, as it searches from every node.
     """
     G = as_graph(G)
@@ -35,6 +37,8 @@ def local_reaching_centrality(G, node):
     In an undirected graph, the sum of `1 / d` over the lengths `d` from `node` to the nodes it
     reaches, over the number of other nodes. The lengths count edges; weights are not used. Raises
     PointlessConcept if there are no other nodes.
+
+    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
     """
     G = as_graph(G)
     source = np.array([G._key_to_id[node]], np.uint64)
