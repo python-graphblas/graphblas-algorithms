@@ -91,19 +91,21 @@ def test_a_walk_that_ends_counts_for_nothing_after_that():
 def test_the_seed_decides():
     A = _random(50)
     vectors = ga.fast_random_projection(A, 8, seed=0)
-    assert vectors.isclose(ga.fast_random_projection(ga.DiGraph(A), 8, seed=0))
-    assert not vectors.isclose(ga.fast_random_projection(A, 8, seed=1))
-    assert vectors.isclose(ga.fast_random_projection(A, 8, seed=np.random.default_rng(0)))
+    assert vectors.isequal(ga.fast_random_projection(ga.DiGraph(A), 8, seed=0))
+    assert not vectors.isequal(ga.fast_random_projection(A, 8, seed=1))
+    assert vectors.isequal(ga.fast_random_projection(A, 8, seed=np.random.default_rng(0)))
 
 
 def test_only_the_ratios_of_the_weights_matter():
     A = _random(50, weighted=True)
-    vectors = ga.fast_random_projection(A, 8, seed=0)
-    assert vectors.isclose(ga.fast_random_projection((A * 1024).new(), 8, seed=0), abs_tol=1e-5)
+    vectors = ga.fast_random_projection(A, 8, seed=0).to_dense()
+    larger = ga.fast_random_projection((A * 1024).new(), 8, seed=0)
+    assert larger.to_dense() == pytest.approx(vectors, abs=1e-5)
     ones = gb.unary.one(A).new()
-    vectors = ga.fast_random_projection(ones, 8, seed=0)
+    vectors = ga.fast_random_projection(ones, 8, seed=0).to_dense()
     for same in [(ones * 7).new(), ones.dup("INT8"), ones.dup(bool), ga.DiGraph(A, weight=None)]:
-        assert vectors.isclose(ga.fast_random_projection(same, 8, seed=0), abs_tol=1e-5)
+        result = ga.fast_random_projection(same, 8, seed=0)
+        assert result.to_dense() == pytest.approx(vectors, abs=1e-5)
 
 
 def test_nodes_with_nothing_to_go_by():
@@ -137,8 +139,9 @@ def test_a_node_like_the_average_gets_zeros(steps):
 def test_steps_that_cancel_each_other_leave_zeros():
     """From the hub of a star, one step and two lead to opposite vectors."""
     assert not ga.fast_random_projection(STAR, 8, (1, 1), seed=0).to_dense().any()
-    vectors = ga.fast_random_projection(STAR, 8, (1, 1, 1), seed=0)
-    assert vectors.isclose(ga.fast_random_projection(STAR, 8, (1,), seed=0), abs_tol=1e-5)
+    vectors = ga.fast_random_projection(STAR, 8, (1, 1, 1), seed=0).to_dense()
+    one_step = ga.fast_random_projection(STAR, 8, (1,), seed=0)
+    assert one_step.to_dense() == pytest.approx(vectors, abs=1e-5)
 
 
 @pytest.mark.parametrize("weight", [1e-310, 1e-300, 1e300, 1e308])

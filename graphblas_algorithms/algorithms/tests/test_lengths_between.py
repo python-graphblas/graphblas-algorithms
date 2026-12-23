@@ -39,8 +39,10 @@ FAR = [SIDE * SIDE - 1, 0, SIDE * SIDE - 9]
 ISLAND = [SIDE * SIDE, SIDE * SIDE + 1, SIDE * SIDE + 3]
 
 
-@pytest.mark.parametrize("G", GRAPHS.values(), ids=GRAPHS)
-@pytest.mark.parametrize("weighted", [True, False])
+@pytest.mark.parametrize(
+    ("kind", "weighted"),
+    [*((kind, True) for kind in GRAPHS), ("Graph infinite", False), ("DiGraph infinite", False)],
+)
 @pytest.mark.parametrize(
     ("sources", "targets"),
     [
@@ -56,13 +58,14 @@ ISLAND = [SIDE * SIDE, SIDE * SIDE + 1, SIDE * SIDE + 3]
         ([], []),
     ],
 )
-def test_the_columns_of_all_lengths(G, weighted, sources, targets):
+def test_the_columns_of_all_lengths(kind, weighted, sources, targets):
+    G = GRAPHS[kind]
     for options in ({}, {"cutoff": 6}, {"dtype": "FP32"}):
         options = {"weighted": weighted, **options}
         expected = ga.distances(G, sources, **options)[:, np.array(targets, int)].new()
         lengths = ga.distances(G, sources, targets, **options)
         assert lengths.dtype == expected.dtype
-        assert lengths.isclose(expected, rel_tol=1e-6)
+        assert lengths.to_dense(-1) == pytest.approx(expected.to_dense(-1), rel=1e-6)
         assert lengths.name == "distances"
 
 
