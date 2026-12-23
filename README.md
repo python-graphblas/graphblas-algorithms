@@ -32,6 +32,8 @@ conda install -c conda-forge graphblas-algorithms
 pip install graphblas-algorithms
 ```
 
+The examples below also need pandas and NetworkX, `pip install pandas networkx`.
+
 ## From a table to a table
 
 ```python

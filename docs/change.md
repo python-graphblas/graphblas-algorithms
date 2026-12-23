@@ -71,7 +71,8 @@ In NetworkX's words, the line that removes one is `left = nx.induced_subgraph(le
 
 ## Both directions as one edge
 
-As in NetworkX, `to_undirected` keeps one of the two weights. Here it happens to be the greater one. To add them, say so:
+As in NetworkX, `to_undirected` keeps one of the two weights. Here it happens to be the greater one. For lengths, keep
+the smaller with `dup_op=gb.binary.min`. Amounts are added up:
 
 ```pycon
 >>> trade.to_undirected()["us"]["cn"]
