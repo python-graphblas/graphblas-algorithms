@@ -1,3 +1,8 @@
+---
+title: Graph algorithms from arrays, without NetworkX
+description: Make a graph from an edge list, arrays or an adjacency matrix, run an algorithm on it, and get the results by name. With examples in NumPy and pandas.
+---
+
 # Use it as a library
 
 You do not need NetworkX. Make a graph from arrays of edges or an adjacency matrix, call an

@@ -1,3 +1,8 @@
+---
+title: What is new since 2023.10.0
+description: New functions, what is faster, what can break your code when you upgrade from graphblas-algorithms 2023.10.0, and answers that were wrong.
+---
+
 # What is new
 
 This page compares the package with the release 2023.10.0. If you used that one, see
