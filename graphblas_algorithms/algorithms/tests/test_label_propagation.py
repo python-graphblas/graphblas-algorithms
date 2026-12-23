@@ -128,6 +128,13 @@ def test_what_is_refused():
         ga.label_propagation(A, ties="first")
 
 
+def test_a_negative_self_loop_matters_only_if_it_counts():
+    G = ga.Graph(Matrix.from_coo([0, 0, 1], [0, 1, 0], [-1.0, 2.0, 2.0]))
+    assert ga.label_propagation(G, weighted=True).to_dense().tolist() == [0, 0]
+    with pytest.raises(ValueError, match="negative weights"):
+        ga.label_propagation(G, weighted=True, self_loops=True)
+
+
 @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
 @pytest.mark.parametrize("weighted", [False, True])
 def test_modularity_takes_the_labels(cls, weighted):
