@@ -695,6 +695,11 @@ def ids_of(key_to_id, nodes):
     if not isinstance(nodes, Iterable):
         hint = f". For one node, give [{nodes!r}]" if _has_label(key_to_id, nodes) else ""
         raise TypeError(f"Expected a list of nodes; got {nodes!r}{hint}")
+    if isinstance(nodes, np.ndarray) and nodes.ndim == 1 and nodes.dtype.kind in "iuU":
+        are_ids = isinstance(key_to_id, IdLabels) and nodes.dtype.kind != "U"
+        if are_ids and (nodes.size == 0 or (nodes.min() >= 0 and nodes.max() < len(key_to_id))):
+            return nodes.astype(np.uint64)
+        nodes = nodes.tolist()  # a dict finds Python's numbers and strings faster than NumPy's
     if isinstance(key_to_id, IdLabels):
         nodes = list(nodes)
         ids = key_to_id.ids_of(nodes)

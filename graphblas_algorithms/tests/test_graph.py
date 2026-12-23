@@ -59,7 +59,9 @@ def test_the_labels_of_a_graph_without_labels_are_read_as_a_dicts():
 
 
 @pytest.mark.parametrize("nodes", [[2, 0], [0, 0], [], [1.0, True], [np.int64(2)], [3, 1], [-1]])
-def test_nodes_are_found_in_a_graph_without_labels_as_with_them(nodes):
+@pytest.mark.parametrize("kind", [list, np.array])
+def test_nodes_are_found_in_a_graph_without_labels_as_with_them(nodes, kind):
+    nodes = kind(nodes)
     A = Matrix(float, 3, 3)
     G, H = DiGraph(A), DiGraph(A, key_to_id={0: 0, 1: 1, 2: 2})
     v = G.set_to_vector(nodes, ignore_extra=True)
@@ -69,6 +71,18 @@ def test_nodes_are_found_in_a_graph_without_labels_as_with_them(nodes):
     else:
         with pytest.raises(KeyError):
             G.list_to_ids(nodes)
+
+
+def test_an_array_of_labels():
+    A = Matrix(float, 3, 3)
+    numbered = Graph(A, id_to_key=[2, 0, 1])
+    assert numbered.list_to_ids(np.array([0, 1, 2], np.uint8)).tolist() == [1, 2, 0]
+    named = Graph(A, id_to_key=["ann", "bo", "cy"])
+    assert named.list_to_ids(np.array(["cy", "ann"])).tolist() == [2, 0]
+    with pytest.raises(KeyError, match="^3 is not a node of the graph"):
+        Graph(A).list_to_ids(np.array([0, 3]))
+    with pytest.raises(TypeError):
+        Graph(A).list_to_ids(np.array([[0, 1], [1, 2]]))  # two arrays are not two labels
 
 
 @each_class
