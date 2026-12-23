@@ -15,6 +15,7 @@ CALLS = {
     "bfs_edges": lambda G, **kw: list(nx.bfs_edges(G, "absent", **kw)),
     "bfs_layers": lambda G, **kw: list(nx.bfs_layers(G, [0, "absent"], **kw)),
     "bfs_successors": lambda G, **kw: list(nx.bfs_successors(G, "absent", **kw)),
+    "bfs_tree": lambda G, **kw: nx.bfs_tree(G, "absent", **kw),
     "descendants_at_distance": lambda G, **kw: nx.descendants_at_distance(G, "absent", 1, **kw),
     "generic_bfs_edges": lambda G, **kw: list(nx.generic_bfs_edges(G, "absent", **kw)),
 }
