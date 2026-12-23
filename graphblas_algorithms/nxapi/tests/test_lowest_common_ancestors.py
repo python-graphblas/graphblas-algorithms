@@ -179,7 +179,13 @@ def test_all_pairs_raises_at_once_and_the_tree_version_when_read():
         nxapi.all_pairs_lowest_common_ancestor(nx.DiGraph([(0, 1)]), [(0, 9)])
     with pytest.raises(NetworkXPointlessConcept):
         nxapi.all_pairs_lowest_common_ancestor(nx.DiGraph())
-    for args, error in [((), NetworkXError), ((9,), KeyError), ((0, [(0, 9)]), NodeNotFound)]:
+    for args, error in [((), NetworkXError), ((9,), NetworkXError), ((0, [(0, 9)]), NodeNotFound)]:
         lazy = nxapi.tree_all_pairs_lowest_common_ancestor(G, *args)
         with pytest.raises(error):
             next(lazy)
+    for backend in ["networkx", "graphblas"]:
+        pairs = nx.tree_all_pairs_lowest_common_ancestor(
+            nx.path_graph(2, nx.DiGraph), 9, backend=backend
+        )
+        with pytest.raises(nx.NetworkXError, match="The node 9 is not in the digraph"):
+            next(pairs)

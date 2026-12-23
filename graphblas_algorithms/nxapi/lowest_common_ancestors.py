@@ -87,6 +87,8 @@ def tree_all_pairs_lowest_common_ancestor(G, root=None, pairs=None):
         if n_in.max() > 1:
             raise NetworkXError(not_a_tree)
     else:
+        if root not in G:
+            raise NetworkXError(f"The node {root} is not in the digraph.")
         roots = [G._key_to_id[root]]
     # Only what the root leads to counts, which has to be a tree. NetworkX does not look, and gives
     # an answer that can be wrong.

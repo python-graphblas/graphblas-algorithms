@@ -68,6 +68,23 @@ def test_the_pairs_of_a_long_path():
     assert (ga.lowest_common_ancestors(G, u, v).to_dense() == np.minimum(u, v)).all()
 
 
+def test_all_pairs_of_a_forest_are_found_along_the_trees(monkeypatch):
+    monkeypatch.setattr(module, "_InDag", None)  # which takes minutes for a long path
+    n = 1000
+    path = ga.DiGraph.from_coo(np.arange(n - 1), np.arange(1, n))
+    ids = np.arange(n)
+    assert (ga.lowest_common_ancestors(path).to_dense() == np.minimum.outer(ids, ids)).all()
+    pieces = ga.DiGraph.from_coo([4, 4, 0], [2, 3, 5], n=6)  # {2, 3, 4}, {0, 5} and {1}
+    assert ga.lowest_common_ancestors(pieces).to_dense(-1).tolist() == [
+        [0, -1, -1, -1, -1, 0],
+        [-1, 1, -1, -1, -1, -1],
+        [-1, -1, 2, 4, 4, -1],
+        [-1, -1, 4, 3, 4, -1],
+        [-1, -1, 4, 4, 4, -1],
+        [0, -1, -1, -1, -1, 5],
+    ]
+
+
 def test_nothing_to_find():
     G = ga.DiGraph(Matrix(bool, 0, 0))
     assert ga.lowest_common_ancestors(G).shape == (0, 0)

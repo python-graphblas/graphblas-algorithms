@@ -1,3 +1,5 @@
+from itertools import pairwise
+
 import graphblas as gb
 import numpy as np
 from graphblas import Matrix, Vector, binary, replace, select
@@ -62,8 +64,8 @@ def lowest_common_ancestors(G, u=None, v=None):
     Vector or Matrix
         A Vector with the answer for each pair, as a row number, and no entry where the nodes have
         no common ancestor: `G.list_to_keys(rows)` gives the labels. Without `u` and `v`, a Matrix
-        with a row and a column for each node. For 10,000 nodes it takes a gigabyte, and a second
-        if the graph is shallow, but a minute if it is as deep as a version history.
+        with a row and a column for each node. For 10,000 nodes it takes a gigabyte or two and a
+        few seconds, but minutes if the graph is as deep as a version history and no tree.
 
     Examples
     --------
@@ -78,10 +80,9 @@ def lowest_common_ancestors(G, u=None, v=None):
     if (u is None) != (v is None):
         raise TypeError("Give both `u` and `v`, or neither for every pair")
     if u is None:
-        blocks = [[block] for _, block in _InDag(G, _generations(G)).blocks()]
-        if not blocks:
-            return Matrix(int, 0, 0, name="lowest_common_ancestors")
-        return gb.ss.concat(blocks, name="lowest_common_ancestors")
+        C = common_ancestor_finder(G).matrix()
+        C.name = "lowest_common_ancestors"
+        return C
     pairs = np.broadcast_arrays(*map(np.atleast_1d, rows_of_pairs(G, u, v)))
     found = common_ancestor_finder(G).pairs(*pairs)
     return Vector.from_dense(found, missing_value=-1, name="lowest_common_ancestors")
@@ -91,7 +92,8 @@ def common_ancestor_finder(G):
     """What finds the lowest common ancestors in `G`, by row number. Raises if `G` has a cycle.
 
     `pairs(u, v)` returns an array with the answer for each pair, or -1. `rows()` yields `(u, v,
-    answer)`, three arrays, until every pair that has an answer was there once.
+    answer)`, three arrays, until every pair that has an answer was there once. `matrix()` returns
+    all answers, at `[u, v]` and at `[v, u]`.
     """
     generation = _generations(G)
     if G.get_property("column_degrees+").to_dense(fill_value=0).max(initial=0) <= 1:
@@ -142,17 +144,50 @@ class _InForest:
         rv[apart] = self._parents(least)
         return rv
 
-    def rows(self):
+    def _trees(self):
+        """Where each tree starts and ends in the order."""
         n = len(self.keys)
-        ends = np.append(np.flatnonzero(self.keys < n)[1:], n)  # of each tree
-        start = 0
-        for end in ends.tolist():
-            for i in range(start, end):
-                others = self.order[i:end]
-                node = others[0]
-                found = self._parents(np.minimum.accumulate(self.keys[i + 1 : end]))
-                yield np.minimum(node, others), np.maximum(node, others), np.append(node, found)
-            start = end
+        return pairwise([*np.flatnonzero(self.keys < n).tolist(), n])
+
+    def _from_each(self, start, end):
+        """Yield `(node, others, answers)` for a tree: `others` are the node and those after it."""
+        for i in range(start, end):
+            others = self.order[i:end]
+            found = self._parents(np.minimum.accumulate(self.keys[i + 1 : end]))
+            yield others[0], others, np.append(others[0], found)
+
+    def rows(self):
+        for tree in self._trees():
+            for node, others, found in self._from_each(*tree):
+                yield np.minimum(node, others), np.maximum(node, others), found
+
+    def matrix(self):
+        # The row of a node has an entry for each node of its tree.
+        n = len(self.keys)
+        size = np.empty(n, np.int64)
+        for start, end in self._trees():
+            size[self.order[start:end]] = end - start
+        indptr = np.append(0, np.cumsum(size))
+        cols = np.empty(indptr[-1], np.uint64)
+        values = np.empty(indptr[-1], np.int64)
+        place = np.empty(n, np.int64)  # in the row
+        for start, end in self._trees():
+            nodes = np.sort(self.order[start:end])
+            place[nodes] = np.arange(end - start)
+            for i in indptr[nodes].tolist():
+                cols[i : i + len(nodes)] = nodes
+            for node, others, found in self._from_each(start, end):
+                values[indptr[node] + place[others]] = found
+                values[indptr[others] + place[node]] = found
+        return Matrix.ss.import_csr(
+            nrows=n,
+            ncols=n,
+            indptr=indptr.astype(np.uint64),
+            col_indices=cols,
+            values=values,
+            sorted_cols=True,
+            take_ownership=True,
+        )
 
 
 class _InDag:
@@ -199,6 +234,10 @@ class _InDag:
             C = max_first(B[start : start + size, :].new() @ BT).new()
             indptr, cols, numbers = C.to_csr()
             yield start, Matrix.from_csr(indptr, cols, self.order[numbers], ncols=n)
+
+    def matrix(self):
+        blocks = [[C] for _, C in self.blocks()]
+        return gb.ss.concat(blocks) if blocks else Matrix(np.int64, 0, 0)
 
     def rows(self):
         for start, C in self.blocks():
