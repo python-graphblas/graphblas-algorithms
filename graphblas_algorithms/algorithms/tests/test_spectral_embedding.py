@@ -73,13 +73,13 @@ def _check(G, k, values, vectors):
 @pytest.mark.parametrize("k", [1, 2, 7])
 @pytest.mark.parametrize("name", GRAPHS)
 def test_small_graphs(name, k):
-    _check(GRAPHS[name], k, *ga.spectral_embedding(GRAPHS[name], k, weighted=True))
+    _check(GRAPHS[name], k, *ga.spectral_embedding(GRAPHS[name], k))
 
 
 @pytest.mark.parametrize("k", [1, 2, 7])
 @pytest.mark.parametrize("name", GRAPHS)
 def test_iterations(iterate, name, k):
-    _check(GRAPHS[name], k, *ga.spectral_embedding(GRAPHS[name], k, weighted=True, seed=k))
+    _check(GRAPHS[name], k, *ga.spectral_embedding(GRAPHS[name], k, seed=k))
 
 
 def test_equal_values_of_a_large_graph():
@@ -121,7 +121,7 @@ def test_finds_what_it_missed(monkeypatch, name, check):
     monkeypatch.setattr(_spectral, "_chebyshev", see)
     monkeypatch.setattr(_spectral, "_orthonormal", lambda *args: without(orthonormal(*args)))
     k = 3
-    values, vectors = ga.spectral_embedding(G, k, weighted=True, seed=0)
+    values, vectors = ga.spectral_embedding(G, k, seed=0)
     if check:
         assert len(checks) > 1
         _check(G, k, values, vectors)
@@ -132,13 +132,13 @@ def test_finds_what_it_missed(monkeypatch, name, check):
 
 def test_weights_count_only_if_asked_and_in_proportion():
     G = GRAPHS["weighted"]
-    plain = ga.spectral_embedding(G, 2)[0]
+    plain = ga.spectral_embedding(G, 2, weighted=False)[0]
     ones = ga.Graph(G.matrix.apply(binary.pair, 1).new())
-    assert plain.isclose(ga.spectral_embedding(ones, 2, weighted=True)[0])
-    values = ga.spectral_embedding(G, 2, weighted=True)[0]
+    assert plain.isclose(ga.spectral_embedding(ones, 2)[0])
+    values = ga.spectral_embedding(G, 2)[0]
     assert not plain.isclose(values, rel_tol=0.01)
     huge = ga.Graph((G.matrix * 1e305).new())  # a sum of these is infinite
-    assert values.isclose(ga.spectral_embedding(huge, 2, weighted=True)[0], rel_tol=1e-9)
+    assert values.isclose(ga.spectral_embedding(huge, 2)[0], rel_tol=1e-9)
 
 
 def test_says_when_it_did_not_get_there():
@@ -159,6 +159,19 @@ def test_more_equal_values_than_vectors(iterate, k):
     _check(G, k, *ga.spectral_embedding(G, k, seed=0))
 
 
+@pytest.mark.parametrize("bridge", [1e-2, 1e-5])
+def test_many_groups_with_few_edges_between_them(iterate, bridge):
+    num, size = 10, 40
+    u, v = np.triu_indices(size, 1)
+    keep = (np.random.default_rng(0).random(len(u)) < 0.3) | (v == u + 1)
+    starts = size * np.arange(num)[:, None]
+    rows, cols = ((starts + ids[keep]).ravel() for ids in (u, v))
+    first = np.arange(num - 1) * size
+    vals = np.r_[np.ones(len(rows)), np.full(num - 1, bridge)]
+    G = _graph(np.r_[rows, first], np.r_[cols, first + size + 1], vals)
+    _check(G, 2, *ga.spectral_embedding(G, 2, seed=0))
+
+
 @pytest.mark.parametrize("small", [1e-4, 1e-8, 1e-10, 1e-20])
 def test_parts_that_are_all_but_separate(iterate, small):
     """Right, or an error if rounding hides the value."""
@@ -166,9 +179,9 @@ def test_parts_that_are_all_but_separate(iterate, small):
     G = _graph(np.r_[u, u + 40, 0], np.r_[v, v + 40, 40], np.r_[np.ones(2 * len(u)), small])
     if small < 1e-9:
         with pytest.raises(ValueError, match="so weak beside the others"):
-            ga.spectral_embedding(G, 1, weighted=True, seed=0)
+            ga.spectral_embedding(G, 1, seed=0)
         return
-    values, vectors = ga.spectral_embedding(G, 1, weighted=True, seed=0)
+    values, vectors = ga.spectral_embedding(G, 1, seed=0)
     assert values[0].value == pytest.approx(2 * small / (39 * 40), rel=1e-3)
     x = vectors.to_dense()[:, 0]
     assert x * np.sign(x[0]) == pytest.approx(np.repeat([1, -1], 40), abs=1e-3)
@@ -177,9 +190,9 @@ def test_parts_that_are_all_but_separate(iterate, small):
 def test_not_connected():
     edges = [0, 1, 2], [1, 2, 3]
     G = _graph(*edges, [1, 0, 1])
-    assert ga.spectral_embedding(G, 1)[0].size == 1
+    assert ga.spectral_embedding(G, 1, weighted=False)[0].size == 1
     with pytest.raises(NoPath, match="weight 0 counts as none"):
-        ga.spectral_embedding(G, 1, weighted=True)
+        ga.spectral_embedding(G, 1)
     with pytest.raises(NoPath, match="not connected"):
         ga.spectral_embedding(ga.Graph(Matrix(bool, 3, 3)), 1)
 
@@ -187,9 +200,7 @@ def test_not_connected():
 def test_a_weight_too_small_beside_the_others():
     """It is 0 as a share of the greatest."""
     with pytest.raises(NoPath, match="weight 0 counts as none"):
-        ga.spectral_embedding(
-            _graph([0, 1, 2], [1, 2, 3], [1e300, 1e-300, 1e300]), 1, weighted=True
-        )
+        ga.spectral_embedding(_graph([0, 1, 2], [1, 2, 3], [1e300, 1e-300, 1e300]), 1)
 
 
 @pytest.mark.parametrize(
@@ -203,8 +214,8 @@ def test_a_weight_too_small_beside_the_others():
 def test_weights_without_a_meaning(vals, message):
     G = _graph([0, 1, 2], [1, 2, 3], [1, 1, vals])
     with pytest.raises(ValueError, match=message):
-        ga.spectral_embedding(G, 1, weighted=True)
-    assert ga.spectral_embedding(G, 1)[0].size == 1
+        ga.spectral_embedding(G, 1)
+    assert ga.spectral_embedding(G, 1, weighted=False)[0].size == 1
 
 
 def test_k():

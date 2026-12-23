@@ -17,12 +17,12 @@ __all__ = [
 
 
 def algebraic_connectivity(
-    G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10_000, seed=None
+    G, *, weighted=True, normalized=False, tol=1e-4, max_iter=10_000, seed=None
 ):
     """How well connected a graph is: the second smallest eigenvalue of its Laplacian.
 
     A float: 0 if the graph is not connected, and near 0 if few edges hold two large parts together.
-    `ga.laplacian_spectrum(G, weighted=False)` has all eigenvalues, from a dense matrix.
+    `ga.laplacian_spectrum(G)` has all eigenvalues, from a dense matrix.
     The arguments and the exceptions are those of `fiedler_vector`, but for `NoPath`. The value is
     far more exact than the vector.
     """
@@ -37,7 +37,7 @@ def algebraic_connectivity(
     return value
 
 
-def fiedler_vector(G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10_000, seed=None):
+def fiedler_vector(G, *, weighted=True, normalized=False, tol=1e-4, max_iter=10_000, seed=None):
     """A number for each node that changes little along the edges, to cut or order a graph by.
 
     It is the eigenvector for the second smallest eigenvalue of the graph's Laplacian. For more
@@ -48,8 +48,9 @@ def fiedler_vector(G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10
     G : Graph
         It must be connected and have at least two nodes. Self-loops are ignored.
     weighted : bool
-        Whether an edge counts as much as its weight, larger for a stronger connection, or 1. The
-        weights must be finite and not negative. An edge of weight 0 counts as none.
+        Whether an edge counts as much as its weight, or 1. A weight is a strength here, not a
+        length: larger for a stronger connection. The weights must be finite and not negative. An
+        edge of weight 0 counts as none.
     normalized : bool
         Whether to take the normalized Laplacian. A cut by it has parts with about as many edges,
         and by the plain one with about as many nodes. The plain one can put a few nodes at the end
@@ -102,9 +103,7 @@ def fiedler_vector(G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10
     return result
 
 
-def spectral_bisection(
-    G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10_000, seed=None
-):
+def spectral_bisection(G, *, weighted=True, normalized=False, tol=1e-4, max_iter=10_000, seed=None):
     """Two parts of the graph with few edges between them.
 
     A BOOL Vector: True for the nodes in one part, those for which `fiedler_vector` is not negative,
@@ -117,7 +116,7 @@ def spectral_bisection(
     return (x >= 0).new(name="spectral_bisection")
 
 
-def spectral_ordering(G, *, weighted=False, normalized=False, tol=1e-4, max_iter=10_000, seed=None):
+def spectral_ordering(G, *, weighted=True, normalized=False, tol=1e-4, max_iter=10_000, seed=None):
     """The nodes in an order in which most edges join nodes that are near each other.
 
     A list of their labels. The nodes of a component come one after the other, sorted by the

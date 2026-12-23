@@ -60,7 +60,7 @@ RESISTANCES = {
     "effective_resistance": (0, 5),
 }
 # These read weights that are not lengths.
-OTHERS = {"modularity", "overlapping_modularity", *vars(ga.linalg)}
+OTHERS = {"modularity", "overlapping_modularity", "spectral_embedding", *vars(ga.linalg)}
 
 
 def _default(func):

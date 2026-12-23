@@ -113,7 +113,8 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   which says what is wrong with its type or size.
 - What is measured along paths reads the weights as lengths and takes `weighted=True`, for
   `as_graph(G, weighted=weighted)`; its docstring has the sentence in `algorithms/tests/test_weighted.py`,
-  where it goes into the list. What counts edges or triangles takes `weighted=False`. Calls in the
+  where it goes into the list. What reads the weights as strengths, as the Laplacian does, takes
+  `weighted=True` as well and says so. What counts edges or triangles takes `weighted=False`. Calls in the
   package itself always say `weighted=`, so that a default can change.
 - Arguments that name nodes take labels, or a set of nodes as a Vector: `G.list_to_ids(nodes)` gives the
   rows for both, so read the argument in no other way. A value per node is a Vector. Pass an argument

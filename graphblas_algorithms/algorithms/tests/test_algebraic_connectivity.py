@@ -66,7 +66,7 @@ def _laplacian(A, normalized):
 
 def _check(A, normalized, tol=1e-4, **kwargs):
     G = _graph(A)
-    kwargs |= {"weighted": True, "normalized": normalized, "tol": tol}
+    kwargs |= {"normalized": normalized, "tol": tol}
     value = ga.algebraic_connectivity(G, **kwargs)
     x = ga.fiedler_vector(G, **kwargs).to_dense()
     L = _laplacian(A, normalized)
@@ -222,7 +222,7 @@ def test_many_groups_with_few_edges_between_them(iterate, monkeypatch, bridge, n
         return look(self, *args)
 
     monkeypatch.setattr(_spectral._Search, "look", see)
-    value = ga.algebraic_connectivity(_graph(A), weighted=True, normalized=normalized, seed=0)
+    value = ga.algebraic_connectivity(_graph(A), normalized=normalized, seed=0)
     assert value == pytest.approx(np.linalg.eigvalsh(_laplacian(A, normalized))[1], rel=1e-4)
     if iterate == "products" and bridge == 1e-5:  # or they would take tens of thousands
         assert looked_wide[-1]
@@ -247,7 +247,7 @@ def test_weights_that_are_far_apart(size, ratio):
     """Right, or an error. One group at 1 and the other at -1 show that `2 / size` is a bound."""
     G = _graph(_groups(2, size, 1.0, ratio))
     try:
-        value = ga.algebraic_connectivity(G, weighted=True, seed=0)
+        value = ga.algebraic_connectivity(G, seed=0)
     except ValueError as exc:
         assert "so weak beside the others" in str(exc)  # noqa: PT017
         assert ratio >= 1e10
@@ -275,7 +275,14 @@ def test_a_graph_of_moderate_size_has_an_answer(monkeypatch, normalized):
     _check(A, normalized, max_iter=10)
     monkeypatch.setattr(_spectral, "_AFFORDABLE", 300)
     with pytest.raises(ConvergenceFailure):
-        ga.algebraic_connectivity(_graph(A), weighted=True, normalized=normalized, max_iter=10)
+        ga.algebraic_connectivity(_graph(A), normalized=normalized, max_iter=10)
+
+
+@pytest.mark.parametrize("normalized", [False, True])
+def test_a_path_with_a_weak_link(normalized):
+    A = _path(400)
+    A[100, 101] = A[101, 100] = 1e-7
+    _check(A, normalized, max_iter=10)
 
 
 def test_factors_are_bounded():
@@ -295,19 +302,21 @@ def test_weights():
     A = _with_hubs(1)
     G = _graph(A)
     ones = _graph(A > 0)
-    value = ga.algebraic_connectivity(G, weighted=True)
-    assert ga.algebraic_connectivity(G) == pytest.approx(ga.algebraic_connectivity(ones))
+    value = ga.algebraic_connectivity(G)
+    assert ga.algebraic_connectivity(G, weighted=False) == pytest.approx(
+        ga.algebraic_connectivity(ones)
+    )
     huge = _graph(A * 1e300)
-    assert ga.algebraic_connectivity(huge, weighted=True) == pytest.approx(value * 1e300)
-    expected = ga.algebraic_connectivity(G, weighted=True, normalized=True)
-    result = ga.algebraic_connectivity(huge, weighted=True, normalized=True)
+    assert ga.algebraic_connectivity(huge) == pytest.approx(value * 1e300)
+    expected = ga.algebraic_connectivity(G, normalized=True)
+    result = ga.algebraic_connectivity(huge, normalized=True)
     assert result == pytest.approx(expected)
     loops = _graph(A + np.diag(np.arange(len(A))))
     for normalized in (False, True):
-        x = ga.fiedler_vector(G, weighted=True, normalized=normalized)
-        assert x.isclose(ga.fiedler_vector(loops, weighted=True, normalized=normalized))
+        x = ga.fiedler_vector(G, normalized=normalized)
+        assert x.isclose(ga.fiedler_vector(loops, normalized=normalized))
     with pytest.raises(ValueError, match="must not be negative"):
-        ga.fiedler_vector(_graph(-A), weighted=True)
+        ga.fiedler_vector(_graph(-A))
 
 
 def test_graphs_in_parts():
@@ -336,10 +345,10 @@ def test_ordering_has_labels():
 def test_edges_of_weight_0_do_not_connect():
     rows, cols = [0, 1, 1, 2, 2, 3], [1, 0, 2, 1, 3, 2]
     G = ga.Graph(Matrix.from_coo(rows, cols, [1.0, 1, 0, 0, 1, 1]))
-    assert ga.algebraic_connectivity(G) > 0
-    assert ga.algebraic_connectivity(G, weighted=True) == 0
+    assert ga.algebraic_connectivity(G, weighted=False) > 0
+    assert ga.algebraic_connectivity(G) == 0
     with pytest.raises(NoPath, match="weight 0 counts as none"):
-        ga.fiedler_vector(G, weighted=True)
+        ga.fiedler_vector(G)
 
 
 def test_ordering_adds_both_directions():
@@ -350,10 +359,10 @@ def test_ordering_adds_both_directions():
         A[(u, v) if i % 2 else (v, u)] = 1
     A[names[0], names[-1]] = A[names[-1], names[0]] = 1e-3
     G = ga.DiGraph(Matrix.from_dense(A, missing_value=0))
-    order = ga.spectral_ordering(G, weighted=True)
+    order = ga.spectral_ordering(G)
     assert order in (names, names[::-1])
     both = ga.Graph(Matrix.from_dense(A + A.T, missing_value=0))
-    assert ga.spectral_ordering(both, weighted=True) == order
+    assert ga.spectral_ordering(both) == order
 
 
 def test_bisection():

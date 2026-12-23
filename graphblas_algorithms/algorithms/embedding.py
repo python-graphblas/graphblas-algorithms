@@ -146,7 +146,7 @@ def _lengths(X, least):
     return lengths.dup(mask=binary.gt(lengths & least).new().V)
 
 
-def spectral_embedding(G, k, *, weighted=False, tol=1e-4, max_iter=10_000, seed=None):
+def spectral_embedding(G, k, *, weighted=True, tol=1e-4, max_iter=10_000, seed=None):
     """The `k` ways to give each node a number that change least along the edges.
 
     With two of them as coordinates, a drawing of the graph has short edges. Where the first is
@@ -161,8 +161,9 @@ def spectral_embedding(G, k, *, weighted=False, tol=1e-4, max_iter=10_000, seed=
     k : int
         At least 1, and less than the number of nodes.
     weighted : bool
-        Whether an edge counts as much as its weight, larger for a stronger connection, or 1. The
-        weights must be finite and not negative. An edge of weight 0 counts as none. A self-loop
+        Whether an edge counts as much as its weight, or 1. A weight is a strength here, not a
+        length: larger for a stronger connection. The weights must be finite and not negative. An
+        edge of weight 0 counts as none. A self-loop
         counts in the degree of its node.
     tol : float
         How far off a vector may be: the error in its equation (see Notes), relative to its value,
