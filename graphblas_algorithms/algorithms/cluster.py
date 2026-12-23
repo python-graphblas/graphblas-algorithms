@@ -36,8 +36,7 @@ def single_triangle(G, node, *, weighted=False):
     G = as_undirected_graph(G)
     index = G._key_to_id[node]
     r = G._A[index, :].new()
-    # Pretty much all the time is spent here taking TRIL, which is used to ignore self-edges
-    L = G.get_property("L-")
+    L = G.get_property("L-")  # nearly all the time of a first call; the graph keeps it
     if G.get_property("has_self_edges"):
         del r[index]  # Ignore self-edges
     if weighted:
@@ -80,7 +79,6 @@ def _triangles(L, U, *, weighted, mask=None):
 
     With `weighted`, a triangle counts as the product of its three edges.
     """
-    # Can we apply the mask earlier in the computation?
     semiring = plus_times if weighted else plus_pair
     C = semiring(L @ L.T).new(mask=L.S, **axb_options(L.S, "dot"))
     D = semiring(U @ L.T).new(mask=U.S, **axb_options(U.S, "dot"))
@@ -199,24 +197,20 @@ def single_clustering(G, node, *, weighted=False):
     index = G._key_to_id[node]
     if weighted:
         [A] = _scaled(G, A)
-        semiring = plus_times
-    else:
-        semiring = plus_pair
-    r = A[index, :]
-    c = A[:, index]
-    tris = []
-    for x, y in [(c, c), (c, r), (r, c), (r, r)]:
-        v = semiring(A @ x).new(mask=y.S, **axb_options(y.S, "dot"))
-        if weighted:
-            v *= y
-        tris.append(v.reduce().new())
-    # Getting Python scalars are blocking operations, so we do them last
-    tri = sum(t.get(0) for t in tris)
+    r, c = A[index, :].new(), A[:, index].new()
+    total_degree = r.nvals + c.nvals
+    if not weighted:
+        r, c = unary.one[int](r), unary.one[int](c)
+    # As in `clustering`, a neighbor counts as 2 if edges go both ways
+    s = binary.plus(r | c).new()
+    semiring = plus_times if weighted else plus_second[int]
+    v = semiring(A @ s).new(mask=s.S, **axb_options(s.S, "dot"))
+    v *= s
+    tri = v.reduce().get(0)
     if tri == 0:
         return 0
-    total_degrees = c.nvals + r.nvals
-    recip_degrees = binary.pair(c & r).nvals
-    return tri / (total_degrees * (total_degrees - 1) - 2 * recip_degrees)
+    recip_degree = total_degree - s.nvals
+    return tri / (total_degree * (total_degree - 1) - 2 * recip_degree)
 
 
 def average_clustering(G, *, count_zeros=True, weighted=False, mask=None):
@@ -237,7 +231,7 @@ def average_clustering(G, *, count_zeros=True, weighted=False, mask=None):
     return val / c.size
 
 
-def _offdiag_transpose(G):
+def offdiag_transpose(G):
     """The transpose of the property "offdiag"."""
     if not G.is_directed():
         return G.get_property("offdiag")
@@ -253,33 +247,21 @@ def single_square_clustering(G, node):
     deg = degrees.get(idx, 0)
     if deg <= 1:
         return 0
-    # P2 from https://arxiv.org/pdf/2007.11111.pdf; we'll also use it as scratch
+    # The steps are those of `square_clustering_of`
     v = A[idx, :].new(name="v")
-    p2 = plus_pair(v @ _offdiag_transpose(G)).new(name="p2")
+    p2 = plus_pair(v @ offdiag_transpose(G)).new(name="p2")
     del p2[idx]
-    # Denominator is thought of as the total number of squares that could exist.
-    # We use the definition from https://arxiv.org/pdf/0710.0117v1.pdf (equation 2).
-    #
-    # (1) Subtract 1 for each edge where u-w or w-u are connected (which would make triangles)
-    denom = -plus_first(p2 @ v).get(0)
+    tri = plus_first(p2 @ v).get(0)
     if G.is_directed():
         near = any_pair[bool](v @ A).new(name="near")
         near(v.S) << True
         p2 = p2.dup(mask=near.S)
-    # Numerator: number of squares
-    # Based on https://arxiv.org/pdf/2007.11111.pdf (sigma_12, c_4)
     p2(binary.times) << p2 - 1
     squares = p2.reduce().get(0) // 2
     if squares == 0:
         return 0
-    # (2) Subtract 1 for each u and 1 for each w for all combos: degrees * (degrees - 1)
-    denom -= deg * (deg - 1)
-    # (3) The main contribution to the denominator: degrees[u] + degrees[w] for each u-w combo.
-    # This is the only positive term.
-    denom += plus_second[degrees.dtype](v @ degrees).value * (deg - 1)  # edges, not their values
-    # (4) Subtract the number of squares
-    denom -= squares
-    # And we're done!
+    uw_degrees = plus_second[degrees.dtype](v @ degrees).value * (deg - 1)
+    denom = uw_degrees - deg * (deg - 1) - tri - squares
     return squares / denom if denom > 0 else 0
 
 
@@ -296,34 +278,24 @@ def square_clustering(G, nodes=None):
 
 def square_clustering_of(G, ids):
     """`square_clustering` of the nodes in the rows `ids`, or of all if None."""
-    # It may use a lot of memory, because we compute `P2 = A @ A.T`
-    #
-    # Pseudocode:
-    #   P2(~degrees.diag().S) = plus_pair(A @ A.T)
-    #   tri = first(P2 & A).reduce_rowwise()
+    # For each two neighbors u and w of a node:
+    #   P2 = plus_pair(A @ A.T), without its diagonal    (which may take a lot of memory)
+    #   tri = first(P2 & A).reduce_rowwise()             1 for u and 1 for w if they are joined
     #   squares = (P2 * (P2 - 1)).reduce_rowwise() / 2
-    #   uw_count = degrees * (degrees - 1)
-    #   uw_degrees = plus_times(A @ degrees) * (degrees - 1)
+    #   uw_count = degrees * (degrees - 1)               1 for u and 1 for w
+    #   uw_degrees = plus_second(A @ degrees) * (degrees - 1)
     #   square_clustering = squares / (uw_degrees - uw_count - tri - squares)
-    #
+    # The squares are from https://arxiv.org/pdf/2007.11111.pdf (sigma_12, c_4), and how many there
+    # could be from equation 2 of https://arxiv.org/pdf/0710.0117v1.pdf.
     A, degrees = G.get_properties("offdiag degrees-")  # a square has four distinct nodes
-    # P2 from https://arxiv.org/pdf/2007.11111.pdf; we'll also use it as scratch
+    Asubset = A
     if ids is not None:
         v = Vector.from_coo(ids, True, size=degrees.size)
         Asubset = binary.second(v & A).new(name="A_subset")
-        AT = _offdiag_transpose(G)
-    else:
-        Asubset = A
-        AT = _offdiag_transpose(G) if G.is_directed() else A.T
     D = degrees.diag(name="D")
-    P2 = plus_pair(Asubset @ AT).new(mask=~D.S, name="P2")
+    P2 = plus_pair(Asubset @ offdiag_transpose(G)).new(mask=~D.S, name="P2")
 
-    # Denominator is thought of as the total number of squares that could exist.
-    # We use the definition from https://arxiv.org/pdf/0710.0117v1.pdf (equation 2).
-    #   denom = uw_degrees - uw_count - tri - squares
-    #
-    # (1) Subtract 1 for each edge where u-w or w-u are connected (i.e., triangles)
-    #   tri = first(P2 & A).reduce_rowwise()
+    # The sum of what is subtracted, first tri
     D << binary.first(P2 & Asubset)
     neg_denom = D.reduce_rowwise().new(name="neg_denom")
     del D
@@ -335,34 +307,20 @@ def square_clustering_of(G, ids):
         P2 << P2.dup(mask=near.S)
         del near
 
-    # Numerator: number of squares
-    # Based on https://arxiv.org/pdf/2007.11111.pdf (sigma_12, c_4)
-    #   squares = (P2 * (P2 - 1)).reduce_rowwise() / 2
     # P2 is by far the largest thing here, so make one more matrix of its size, not two
     squares = binary.times(P2 & P2).new().reduce_rowwise().new(name="squares")
     squares(binary.minus) << P2.reduce_rowwise()
     del P2
     squares(squares.V, replace) << binary.cdiv(squares, 2)  # Drop zeros
 
-    # (2) Subtract 1 for each u and 1 for each w for all combos: degrees * (degrees - 1)
-    #   uw_count = degrees * (degrees - 1)
     denom = (degrees - 1).new(mask=squares.S, name="denom")
     neg_denom(binary.plus) << degrees * denom
 
-    # (3) The main contribution to the denominator: degrees[u] + degrees[w] for each u-w combo.
-    #   uw_degrees = plus_times(A @ degrees) * (degrees - 1)
-    # denom(binary.times) << plus_times(A @ degrees)
     options = axb_options(denom.S, "dot")
-    # Edges, not their values
     denom(binary.times, denom.S, **options) << plus_second(Asubset @ degrees)
-
-    # (4) Subtract the number of squares
     denom(binary.minus) << binary.plus(neg_denom & squares)
-
     # In a directed graph this can be 0 or less at a node that has squares
     denom << select.valuegt(denom, 0)
-
-    # And we're done!  This result does not include 0s
     return (squares / denom).new(name="square_clustering")
 
 
@@ -374,7 +332,6 @@ def generalized_degree(G, *, mask=None):
     as `v.S`, says which nodes to look at; by default all. Self-loops are ignored.
     """
     G = as_undirected_graph(G)
-    # Not benchmarked or optimized
     A = offdiag_as_stored(G)
     Tri = Matrix(int, A.nrows, A.ncols, name="Tri")
     if mask is not None:
@@ -385,8 +342,7 @@ def generalized_degree(G, *, mask=None):
         Tri(A.S) << 0
     Tri(Tri.S, binary.second, **axb_options(Tri.S, "dot")) << plus_pair(Tri @ A.T)
     rows, cols, vals = Tri.to_coo()
-    # The column index indicates the number of triangles an edge participates in.
-    # The largest this can be is `A.ncols - 1`.  Values is count of edges.
+    # An edge of a graph of n nodes is in n - 2 triangles at most, the last column
     return Matrix.from_coo(
         rows,
         vals,
@@ -401,7 +357,6 @@ def generalized_degree(G, *, mask=None):
 def single_generalized_degree(G, node):
     """`generalized_degree` of the node labeled `node`: its row, as a Vector."""
     G = as_graph(G)
-    # Not benchmarked or optimized
     index = G._key_to_id[node]
     v = Vector(bool, len(G))
     v[index] = True

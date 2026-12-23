@@ -1,8 +1,6 @@
 import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring, unary
 
-from graphblas_algorithms import Graph
-
 from ._helpers import (
     as_graph,
     as_sparse,
@@ -64,6 +62,8 @@ def _peel(G):
 def core_number(G):
     """The largest k for which each node is in the k-core.
 
+    Self-loops are ignored. In a directed graph a node's degree counts its edges both in and out.
+
     Examples
     --------
     Ann, Bob and Cat have at least two friends each among themselves. Dan has two friends too, but
@@ -83,32 +83,34 @@ def core_number(G):
 def onion_layers(G):
     """The round, from 1, in which peeling the graph core by core removes each node.
 
-    As for `core_number`, a node's degree in a directed graph counts its edges both in and out.
+    Self-loops and directions are as for `core_number`.
     """
     G = as_graph(G)
     _core, layer = _peel(G)
     return Vector.from_dense(layer, name="onion_layers")
 
 
-# The functions below take `core`, the result of `core_number(G)`, to save computing it again.
-# A node without an entry in it is left out.
-
-
 def _numbers(G, core):
+    """The rows of the nodes that have an entry in `core`, and those entries."""
     if core is None:
         core = core_number(G)
     check_argument(G, core, "core")
     return core.to_coo()
 
 
-def _largest(numbers):
-    if len(numbers) == 0:
-        raise ValueError("Without nodes there is no largest core number. Give a `k`")
-    return numbers.max()
-
-
 def _induced(G, ids):
     return G.subgraph_of(G._A[ids, ids].new(name="core_subgraph"), ids.tolist())
+
+
+def _compared(G, core, compare, k):
+    """The subgraph of nodes whose core number compares so with `k`, by default the largest."""
+    G = as_graph(G)
+    ids, numbers = _numbers(G, core)
+    if k is None:
+        if len(numbers) == 0:
+            raise ValueError("Without nodes there is no largest core number. Give a `k`")
+        k = numbers.max()
+    return _induced(G, ids[compare(numbers, k)])
 
 
 def k_core(G, k=None, core=None):
@@ -117,11 +119,7 @@ def k_core(G, k=None, core=None):
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     `core` is the result of `core_number(G)`, if you have it already.
     """
-    G = as_graph(G)
-    ids, numbers = _numbers(G, core)
-    if k is None:
-        k = _largest(numbers)
-    return _induced(G, ids[numbers >= k])
+    return _compared(G, core, np.greater_equal, k)
 
 
 def k_shell(G, k=None, core=None):
@@ -130,11 +128,7 @@ def k_shell(G, k=None, core=None):
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     `core` is the result of `core_number(G)`, if you have it already.
     """
-    G = as_graph(G)
-    ids, numbers = _numbers(G, core)
-    if k is None:
-        k = _largest(numbers)
-    return _induced(G, ids[numbers == k])
+    return _compared(G, core, np.equal, k)
 
 
 def k_crust(G, k=None, core=None):
@@ -143,18 +137,15 @@ def k_crust(G, k=None, core=None):
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     `core` is the result of `core_number(G)`, if you have it already.
     """
-    G = as_graph(G)
-    ids, numbers = _numbers(G, core)
-    if k is None:
-        k = _largest(numbers) - 1
-    return _induced(G, ids[numbers <= k])
+    return _compared(G, core, np.less if k is None else np.less_equal, k)
 
 
 def k_corona(G, k, core=None):
     """The subgraph of nodes with core number `k` and exactly `k` neighbors in the k-core.
 
-    In a directed graph a node's neighbors are its successors. Row `i` of the subgraph's matrix is
-    node `list(result)[i]`, not row `i` of `G`.
+    In a directed graph a node's neighbors are its successors. A self-loop makes a node its own
+    neighbor here, though not for its core number. Row `i` of the subgraph's matrix is node
+    `list(result)[i]`, not row `i` of `G`.
     `core` is the result of `core_number(G)`, if you have it already.
     """
     G = as_graph(G)
@@ -164,7 +155,7 @@ def k_corona(G, k, core=None):
     return _induced(G, ids[(numbers == k) & (neighbors[ids] == k)])
 
 
-def k_truss(G: Graph, k) -> Graph:
+def k_truss(G, k):
     """The largest subgraph of an undirected graph with every edge in `k - 2` triangles or more.
 
     The triangles are those of the subgraph. It is a new Graph of the nodes that still have an edge,
@@ -172,34 +163,20 @@ def k_truss(G: Graph, k) -> Graph:
     triangles. Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
     G = as_undirected_graph(G)
-    # TODO: should we have an option to keep the output matrix the same size?
-    # Ignore self-edges
     A = S = offdiag_as_stored(G)
-
-    if k < 3:
-        # Most implementations consider k < 3 invalid,
-        # but networkx leaves the graph unchanged
-        C = S
-    else:
-        # Remove edges not in k-truss
-        nvals_last = S.nvals
-        # TODO: choose dtype based on max number of triangles
+    if k >= 3:  # NetworkX, too, takes a smaller k, which leaves every edge
         plus_pair = semiring.plus_pair["int32"]
         C = Matrix("int32", S.nrows, S.ncols)
-        while True:
+        edges = None
+        while S.nvals != edges:
+            edges = S.nvals
             C(S.S, replace, **axb_options(S.S, "dot")) << plus_pair(S @ S.T)
             C << select.value(k - 2 <= C)
-            if C.nvals == nvals_last:
-                break
-            nvals_last = C.nvals
             S = C
-
-    # Remove isolate nodes
-    indices, _ = C.reduce_rowwise(monoid.any).to_coo(values=False)
-    # Values from the input, a subgraph's: for k >= 3 the loop leaves triangle counts in C.
-    Ktruss = A[indices, indices].new(mask=C[indices, indices].new().S, name="k_truss")
-
-    return G.subgraph_of(Ktruss, indices.tolist())
+    ids, _ = S.reduce_rowwise(monoid.any).to_coo(values=False)
+    # The weights of `G`: what the loop leaves are numbers of triangles
+    truss = A[ids, ids].new(mask=S[ids, ids].new().S, name="k_truss")
+    return G.subgraph_of(truss, ids.tolist())
 
 
 def truss_number(G):
