@@ -3,6 +3,7 @@
 import networkx as nx
 import numpy as np
 import pytest
+from graphblas import Vector
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms import _bfs
@@ -73,6 +74,25 @@ def test_walk(monkeypatch, way, directed, direction):
                 assert (level.to_dict(), parent.to_dict()) == want
                 level, parent = _bfs.walk(H, sources, **kwargs)
                 assert (level.to_dict(), parent) == (want[0], None)
+
+
+@pytest.mark.parametrize("way", sorted(WAYS))
+@pytest.mark.parametrize("directed", [False, True])
+@pytest.mark.parametrize("direction", ["out", "in", "both"])
+def test_walk_around_nodes(monkeypatch, way, directed, direction):
+    for name, value in WAYS[way].items():
+        monkeypatch.setattr(_bfs, name, value)
+    for seed in range(12):
+        G = random_graph(seed, directed)
+        H = (ga.DiGraph if directed else ga.Graph).from_networkx(G)
+        around = [i for i in G if i % 7 == 3]
+        level = Vector(int, len(G))
+        level[around] = -1
+        level[0] = 0
+        level, _ = _bfs.walk(H, None, direction=direction, resume=(level, None))
+        G.remove_nodes_from(around)
+        want, _ = expected(G, [0], None, None, direction)
+        assert level.to_dict() == want | dict.fromkeys(around, -1)
 
 
 def test_walk_changes_ways_and_back():
