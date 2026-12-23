@@ -3,9 +3,10 @@
 
 Every fenced `pycon` block is a doctest, and every `python` block is executed. The blocks of one
 page share a namespace and run in order, in a process of their own, so each page works by itself.
-The examples in docstrings, which the API reference shows, run too: each by itself.
+The examples in docstrings, which the API reference shows, run too: each by itself. The tests of the
+package run all of this, in `test_docs.py`.
 
-    python scripts/check_docs.py      # README.md, CONTRIBUTING.md, pages under docs/, docstrings
+    python scripts/check_docs.py                  # every page and docstring
     python scripts/check_docs.py docs/library.md
     python scripts/check_docs.py graphblas_algorithms/algorithms/cluster.py
 """
@@ -19,7 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).parent.parent
+ROOT = Path(__file__).resolve().parent.parent
 # The indent lets a block sit inside a list item, an admonition or a tab.
 BLOCK = re.compile(r"^( *)```(python|pycon)\b[^\n]*\n(.*?)^\1```$", re.MULTILINE | re.DOTALL)
 # An example in a docstring
@@ -65,19 +66,32 @@ def check(path):
     return failed == 0
 
 
+def with_examples():
+    """The pages and modules that have examples."""
+    pages = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", *sorted((ROOT / "docs").rglob("*.md"))]
+    modules = sorted((ROOT / "graphblas_algorithms").rglob("*.py"))
+    return [
+        path
+        for path in pages + modules
+        if (DOCSTRING if path.suffix == ".py" else BLOCK).search(path.read_text(encoding="utf-8"))
+    ]
+
+
+def check_apart(path):
+    """`check`, for a page in a process of its own, since some pages change settings."""
+    if path.suffix == ".py":
+        return check(path)
+    command = [sys.executable, "-W", "ignore::UserWarning", __file__, path]
+    return subprocess.run(command, check=False).returncode == 0  # noqa: S603
+
+
 def main(paths):
     if len(paths) == 1:
         return check(Path(paths[0]))
-    ok = True
-    pages = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", *sorted((ROOT / "docs").rglob("*.md"))]
-    modules = sorted((ROOT / "graphblas_algorithms").rglob("*.py"))
-    for path in paths or pages + modules:
-        text = Path(path).read_text(encoding="utf-8")
-        if DOCSTRING.search(text) if Path(path).suffix == ".py" else BLOCK.search(text):
-            command = [sys.executable, "-W", "ignore::UserWarning", __file__, path]
-            ok &= subprocess.run(command, check=False).returncode == 0  # noqa: S603
-    return ok
+    failed = [path for path in paths or with_examples() if not check_apart(Path(path))]
+    return not failed
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT))  # the code beside these pages, whatever is installed
     sys.exit(0 if main(sys.argv[1:]) else 1)
