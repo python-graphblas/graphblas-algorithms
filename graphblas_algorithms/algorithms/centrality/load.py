@@ -16,7 +16,8 @@ def load_centrality(G, *, cutoff=None, chunksize="256 MiB"):
     Edge values are not used. No unit is sent further than `cutoff` steps, None for no limit.
     `chunksize` is as for `betweenness_centrality`.
 
-    This is for small graphs, or for a small `cutoff`, as it searches from every node.
+    This is for small graphs, as it searches from every node. With a `cutoff` of 2 it took minutes
+    on a graph with 5 million edges.
     """
     G = as_graph(G)
     A, AT = _adjacency(G), _adjacency(G, transpose=True)
