@@ -73,7 +73,7 @@ def test_max_iter():
     assert settled.isequal(many)
 
 
-@pytest.mark.parametrize("ties", ["random", "stay", "largest"])
+@pytest.mark.parametrize("ties", TIES)
 def test_a_nan_weight_is_no_vote(ties):
     """With one, the labels of this graph never settled."""
     A = np.zeros((4, 4))
@@ -128,6 +128,13 @@ def test_what_is_refused():
         ga.label_propagation(A, ties="first")
 
 
+def test_a_negative_self_loop_matters_only_if_it_counts():
+    G = ga.Graph(Matrix.from_coo([0, 0, 1], [0, 1, 0], [-1.0, 2.0, 2.0]))
+    assert ga.label_propagation(G, weighted=True).to_dense().tolist() == [0, 0]
+    with pytest.raises(ValueError, match="negative weights"):
+        ga.label_propagation(G, weighted=True, self_loops=True)
+
+
 @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
 @pytest.mark.parametrize("weighted", [False, True])
 def test_modularity_takes_the_labels(cls, weighted):
@@ -150,3 +157,33 @@ def test_modularity_takes_the_labels(cls, weighted):
 def test_modularity_of_one_community_is_zero():
     G = ga.Graph.from_networkx(nx.karate_club_graph())
     assert ga.modularity(G, Vector.from_dense(np.zeros(len(G), int))) == pytest.approx(0)
+
+
+@pytest.mark.parametrize("weights", [[np.inf], [1, np.inf], [1e308, 1.5e308]])
+@pytest.mark.parametrize("ties", TIES)
+def test_labels_settle_where_sums_are_infinite(weights, ties):
+    """Such sums are all equal, and with "random" the labels went on changing."""
+    rng = np.random.default_rng(0)
+    source, target = rng.integers(0, 200, (2, 2000))
+    G = ga.Graph.from_coo(source, target, rng.choice(weights, 2000), n=200, dup_op=binary.first)
+    some, more = (
+        ga.label_propagation(G, weighted=True, ties=ties, max_iter=max_iter, seed=0)
+        for max_iter in [100, 200]
+    )
+    assert some.isequal(more)
+
+
+def test_an_infinite_weight_counts_more_than_all_others():
+    G = ga.Graph.from_coo([0, 0, 0, 1, 1, 2], [1, 2, 3, 2, 3, 3], [np.inf, 9, 9, 9, 9, np.inf])
+    for seed in range(5):
+        labels = ga.label_propagation(G, weighted=True, seed=seed)
+        assert labels.to_dense().tolist() == [0, 0, 2, 2]
+
+
+def test_small_weights_count_beside_some_too_large_to_add_up():
+    """Two groups of three, a node with a weak edge to each, and two pairs."""
+    source, target = [1, 1, 2, 4, 4, 5, 0, 0, 7, 9], [2, 3, 3, 5, 6, 6, 1, 4, 8, 10]
+    G = ga.Graph.from_coo(source, target, [1] * 6 + [1e-30, 3e-30, 1e308, 1e308])
+    for seed in range(10):
+        labels = ga.label_propagation(G, weighted=True, seed=seed)
+        assert labels.to_dense().tolist() == [0, 1, 1, 1, 0, 0, 0, 7, 7, 9, 9]
