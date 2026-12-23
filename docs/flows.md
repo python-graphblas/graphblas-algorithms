@@ -43,7 +43,8 @@ farm town 7
 ```
 
 For pipes side by side, which are two rows with the same ends, say `dup_op=gb.binary.plus` to `from_edges`. Otherwise
-two of 9 count as one of 9. A pipe whose capacity is NaN carries nothing.
+two of 9 count as one of 9. In a `ga.Graph`, list each pipe from one end only, or that adds it up twice. A pipe whose
+capacity is NaN carries nothing.
 
 ## What holds it back
 
@@ -60,8 +61,9 @@ other side are full. For more water at least one of them must be wider, and clos
 ```
 
 Several cuts can be as small, and then each of them needs a wider pipe. You get the one nearest to the town. For the
-one nearest to the spring, as the nodes on the side of the town, ask `ga.minimum_cut(pipes.reverse(), "town", "spring")`.
-A `ga.Graph` needs no `reverse()`. If the two cuts differ, start with a pipe that is in both.
+one nearest to the spring, as the nodes on the side of the town, ask
+`ga.minimum_cut(pipes.reverse(), "town", "spring")`, or `ga.minimum_cut(pipes, "town", "spring")` in a `ga.Graph`. If
+the two cuts differ, start with a pipe that is in both.
 
 ## From several springs, or to several towns
 

@@ -143,21 +143,24 @@ take it, and each default.
 ## What a call costs
 
 Seconds with four threads on a busy machine, so read them as a rough guide. The road map is a grid of 250,000 places. The
-people are as many, with 2.5 million links, and a few of them have very many. Only the paths use weights:
+people are as many, with 2.5 million links, and a few of them have very many. Only the paths use weights, and
+where it says so:
 
-| Function                                                | Road map                    | People |
-| ------------------------------------------------------- | --------------------------- | ------ |
-| `ga.shortest_path`                                      | 0.04                        | 0.2    |
-| The same with `weighted=False`                          | 0.05                        | 0.002  |
-| `ga.distance_from` one place, to all                    | 0.04                        | 0.1    |
-| `ga.shortest_path_lengths` from 20 places               | 0.8                         | 1.6    |
-| `ga.pagerank`, `ga.component_labels`                    | 0.03                        | 0.03   |
-| `ga.core_number`, `ga.clustering`                       | 0.07                        | 0.4    |
-| `ga.approximate_harmonic_centrality`                    | 6                           | 0.5    |
-| `ga.k_truss(G, 4)`                                      | 0.01                        | 1.2    |
-| `ga.label_propagation`                                  | 0.3                         | 2      |
-| `ga.eigenvector_centrality`, `ga.hits`                  | No answer after 1,000 steps | 3      |
-| `ga.betweenness_centrality` with 100 nodes as `sources` | 3                           | 4      |
+| Function                                                   | Road map                    | People |
+| ---------------------------------------------------------- | --------------------------- | ------ |
+| `ga.shortest_path`                                         | 0.04                        | 0.2    |
+| The same with `weighted=False`                             | 0.05                        | 0.002  |
+| `ga.distance_from` one place, to all                       | 0.04                        | 0.1    |
+| `ga.shortest_path_lengths` from 20 places                  | 0.8                         | 1.6    |
+| `ga.pagerank`, `ga.component_labels`                       | 0.03                        | 0.03   |
+| `ga.core_number`, `ga.clustering`                          | 0.07                        | 0.4    |
+| `ga.approximate_harmonic_centrality`                       | 6                           | 0.5    |
+| `ga.k_truss(G, 4)`                                         | 0.01                        | 1.2    |
+| `ga.local_cluster` around one node                         | 0.01                        | 0.003  |
+| `ga.label_propagation`                                     | 0.3                         | 2      |
+| `ga.eigenvector_centrality`, `ga.hits`                     | No answer after 1,000 steps | 3      |
+| `ga.betweenness_centrality` with 100 nodes as `sources`    | 3                           | 4      |
+| The same with weights, or `ga.edge_betweenness_centrality` | 26                          | 35     |
 
 - **From every node.** With 10,000 people and 100,000 links, `ga.closeness_centrality` and `ga.harmonic_centrality` took
   half a second, and `ga.betweenness_centrality` 6. A graph ten times as large takes about a hundred times as long.

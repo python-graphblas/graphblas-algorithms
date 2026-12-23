@@ -61,8 +61,6 @@ Starts go in a list, also if there is only one. A place that is not in the resul
 {'home': 0, 'park': 1, 'shop': 3, 'lake': 8, 'pier': 11}
 ```
 
-With `cutoff=5` you get only the places within 5 minutes.
-
 Between several, the result is a matrix with a row for each start and a column for each end, in the order of your
 lists. With pandas it becomes a table with names:
 
@@ -107,27 +105,27 @@ shop-lake: 4 minutes more, 0 cut off
 lake-pier: 0 minutes more, 1 cut off
 ```
 
-In a `ga.DiGraph`, close both directions: `without_edges([one, other], [other, one])`. On a large map, try only the
-busiest roads: `roads.matrix_to_nodenodemap(ga.edge_betweenness_centrality(roads))` says how many shortest paths go
-along each.
+In a `ga.DiGraph`, close both directions: `without_edges([one, other], [other, one])`. The loop then comes to each
+two-way road twice.
+
+On a large map, try only the roads that cut others off, `ga.bridges(roads)`, and the busiest.
+`ga.edge_betweenness_centrality(roads, sources=some)` says how many shortest paths go along each road, from a random
+sample such as `some = random.sample(list(roads), 100)`.
 
 ## One-way roads
 
 A `ga.DiGraph` has a road only in the direction you give. So give each two-way road twice, or you get detours
-without an error:
+without an error. Drop the rows without a time first, with `table.dropna()`, or they are roads of NaN minutes:
 
 ```pycon
->>> rows = [("home", "shop", 1, True), ("shop", "park", 2, False), ("park", "home", 1, False)]
+>>> rows = [("home", "shop", 1, "yes"), ("shop", "park", 2, "no"), ("park", "home", 1, "no")]
 >>> table = pd.DataFrame(rows, columns=["from", "to", "minutes", "oneway"])
->>> back = table[~table["oneway"]].rename(columns={"from": "to", "to": "from"})
+>>> back = table[table["oneway"] == "no"].rename(columns={"from": "to", "to": "from"})
 >>> both = pd.concat([table, back])
 >>> town = ga.DiGraph.from_edges(both["from"], both["to"], both["minutes"])
 >>> ga.shortest_path(town, "home", "shop"), ga.shortest_path(town, "shop", "home")
 (['home', 'shop'], ['shop', 'park', 'home'])
 ```
-
-Drop the rows without a time first, with `table.dropna()`. A road of NaN minutes is still a road, for functions that
-count roads.
 
 ## Lengths or strengths
 

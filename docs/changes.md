@@ -189,8 +189,9 @@ If you have kept results, these may differ now:
   the predecessors of `floyd_warshall_predecessor_and_distance`;
 - **after `to_undirected()` of a `ga.DiGraph`:** results that read weights, if the two directions of an edge had
   different ones. The matrix of the new graph was not symmetric;
-- **on directed graphs:** `ga.transitivity` and `ga.single_clustering`, which were 0; `s_metric`, `square_clustering`, `volume` with weights, `edge_boundary` with one set,
-  and `mixing_expansion`, which was twice too large;
+- **on directed graphs:** `ga.transitivity` and `ga.single_clustering`, which were 0, `s_metric`,
+  `square_clustering`, `volume` with weights, `edge_boundary` with one set, and `mixing_expansion`, which was twice
+  too large;
 - **with weights:** `conductance`, `normalized_cut_size`, `edge_expansion`, `mixing_expansion` and
   `tournament_matrix`, which ignored them, and `square_clustering`, which used them;
 - **where the two sets overlap:** `edge_boundary`, which gave some edges twice;

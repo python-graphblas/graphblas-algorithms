@@ -96,6 +96,8 @@ the table has no clear modules.
 Start from `G`, which has only the links above 0.5. In the graph of all correlations every gene has ten strongest
 ones too, and where these are weak, it is chance that puts the gene in a module.
 
+For the gene with the strongest links within each module, see [The hub of each group](groups.md#the-hub-of-each-group).
+
 ## A tree, and distances
 
 A spanning tree is the fewest links that still connect what is connected, and the strongest such. It is a matrix with

@@ -5,8 +5,9 @@ description: "Find out what belongs together in a graph: separate pieces, commun
 
 # Groups
 
-What belongs together? If you have a table of correlations, start [there](correlations.md). Here are two circles of
-friends with one friendship between them, and how often they write to each other:
+What belongs together? If you have a table of correlations, start with
+[From a table of correlations to a network](correlations.md). Here are two circles of friends with one friendship
+between them, and how often they write to each other:
 
 ```pycon
 >>> import graphblas_algorithms as ga
@@ -77,7 +78,7 @@ the size you expect is a good `size`:
 ```
 
 Always look at the conductance, the share of the group's edges that lead out of it. Near 0 the group stands out, and
-above 0.5 it hardly is one.
+above 0.5 it hardly is one. A node without links has no conductance.
 
 ## The hub of each group
 
