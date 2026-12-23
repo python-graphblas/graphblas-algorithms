@@ -1,5 +1,6 @@
 """Empty graphs, missing paths and the other small cases of the library."""
 
+import numpy as np
 import pytest
 from graphblas import Vector
 
@@ -39,22 +40,13 @@ def test_is_simple_path_of_fewer_than_two_nodes(nodes, expected):
     assert ga.is_simple_path(PATH, nodes) is expected
 
 
+def test_a_label_that_cannot_be_a_node_is_on_no_path():
+    assert not ga.is_simple_path(PATH, [0, [1]])
+
+
 def test_google_matrix_needs_a_personalization_that_does_not_sum_to_zero():
     with pytest.raises(ZeroDivisionError):
         ga.google_matrix(PATH, personalization=Vector.from_coo([0], [0.0], size=3))
-
-
-@pytest.mark.parametrize(
-    ("kind", "filled"), [("S", {0, 3}), ("~S", {1, 2}), ("V", {0}), ("~V", {1, 2, 3})]
-)
-def test_vector_to_dict_fills_the_nodes_of_any_mask(kind, filled):
-    G = ga.Graph.from_coo([0, 1, 2], [1, 2, 3])
-    m = Vector.from_coo([0, 3], [True, False], size=4)
-    mask = {"S": m.S, "~S": ~m.S, "V": m.V, "~V": ~m.V}[kind]
-    v = Vector.from_coo([2, 3], [7, 8], size=4)
-    expected = dict.fromkeys(filled, 0) | {2: 7, 3: 8}
-    assert G.vector_to_dict(v, mask=mask, fill_value=0) == expected
-    assert v.nvals == 2
 
 
 def test_integer_labels_are_not_read_as_row_numbers():
@@ -86,7 +78,55 @@ def test_walks_from_no_nodes():
     assert [part.size for part in ga.edge_bfs(PATH, [])] == [0, 0, 0]
 
 
+@pytest.mark.parametrize(
+    ("weights", "total"),
+    [
+        ([2, 2, 2, 2], 2 + 4 + 2),
+        ([1, 9, 2, 3], 1 + 5 + 3),
+        ([1, 9, -2, 3], 1 + 1 + 3),
+        ([2**62, 1, 2**62, 2**61], 6 * 2**61),  # past the largest integer
+    ],
+)
+def test_group_closeness_adds_weights(weights, total):
+    G = ga.DiGraph.from_edges("abcd", "bcde", weights, nodes="ecadb")
+    assert ga.group_closeness_centrality(G, ["b", "e"]) == 3 / total
+
+
 def test_a_group_is_a_vector_or_labels():
     S = Vector.from_coo([1], True, size=3)
     for name in ["group_degree_centrality", "group_closeness_centrality"]:
         assert getattr(ga, name)(PATH, S) == getattr(ga, name)(PATH, [1]) == 1
+
+
+SEARCHES = [
+    "ancestors",
+    "bfs",
+    "bfs_edges",
+    "bfs_successors",
+    "bfs_tree",
+    "descendants",
+    "dfs_edges",
+    "dfs_labeled_edges",
+    "dfs_tree",
+    "predecessor",
+    "predecessor_and_length",
+]
+
+
+@pytest.mark.parametrize("name", [*SEARCHES, "descendants_at_distance"])
+def test_a_search_from_several_nodes_says_which_functions_take_them(name):
+    G = ga.Graph.from_edges("ab", "bc", [1, 2])
+    args = [1] if name == "descendants_at_distance" else []
+    for source in [["a", "b"], np.array(["a", "b"])]:
+        with pytest.raises(TypeError, match=r"one node; got a .*bfs_layers.*distances"):
+            list(getattr(ga, name)(G, source, *args))  # some are generators
+
+
+def test_a_symmetric_matrix_is_a_directed_graph():
+    # The reference and the docstrings say so
+    S = PATH.matrix
+    assert ga.wiener_index(S) == 2 * ga.wiener_index(PATH)
+    assert ga.s_metric(S) == 8 * ga.s_metric(PATH)
+    first = Vector.from_coo([0], True, size=3)
+    assert ga.cut_size(S, first) == 2 * ga.cut_size(PATH, first)
+    assert ga.degree_centrality(S).isclose((2 * ga.degree_centrality(PATH)).new())

@@ -6,8 +6,7 @@ from math import inf
 import numpy as np
 from scipy.sparse.csgraph import depth_first_order
 
-from .._helpers import as_graph
-from ..components._labels import scipy_graph
+from .._helpers import as_graph, scipy_graph, source_id
 from .breadth_first_search import _tree_graph
 
 __all__ = [
@@ -68,7 +67,7 @@ def _walk_by_step(G, source, depth_limit, sort_neighbors):
     if depth_limit is None:
         depth_limit = inf
     seen = bytearray(len(G))
-    for root in range(len(G)) if source is None else [G._key_to_id[source]]:
+    for root in range(len(G)) if source is None else [source_id(G, source)]:
         if seen[root]:
             continue
         seen[root] = True
@@ -96,7 +95,7 @@ def _walk_by_step(G, source, depth_limit, sort_neighbors):
 def _tree(G, source, depth_limit, sort_neighbors):
     """`(nodes, parents)` as `_walk_all` gives them, for the arguments of the public functions."""
     if depth_limit is None and sort_neighbors is None:
-        return _walk_all(G, np.arange(len(G)) if source is None else [G._key_to_id[source]])
+        return _walk_all(G, np.arange(len(G)) if source is None else [source_id(G, source)])
     steps = _walk_by_step(G, source, depth_limit, sort_neighbors)
     edges = [(node, child) for node, child, label in steps if label == "forward"]
     parents, nodes = np.array(edges, np.int64).reshape(-1, 2).T

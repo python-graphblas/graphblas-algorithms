@@ -1,13 +1,13 @@
 """Centrality of a group of nodes taken together."""
 
-from graphblas import Vector, binary, monoid
+from graphblas import Vector
 from graphblas.core.utils import output_type
 from graphblas.semiring import any_pair
 
 from .._bfs import walk
 from .._helpers import as_graph, as_labels, as_set
-from ..shortest_paths._distance_batches import distance_batches
 from ..shortest_paths._lengths import equal_weight, reverse
+from ..shortest_paths.weighted import _bellman_ford_path_length
 
 __all__ = [
     "group_closeness_centrality",
@@ -60,18 +60,17 @@ def group_closeness_centrality(G, S, *, weighted=True):
     labels, or a Vector with an entry for each member.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G)
     members = list(set(_keys(G, S)))
     outside = len(G) - len(members)
+    ids = G.list_to_ids(members)
     # Toward the group is against the edges.
     if (weight := equal_weight(G) if weighted else 1) is not None:
-        distances, _ = walk(G, G.list_to_ids(members), direction="in")
+        distances, _ = walk(G, ids, direction="in")
         total = distances.reduce().get(0) * weight
     else:
-        distances = Vector(float, len(G))
-        for _ids, D in distance_batches(reverse(G), G.list_to_ids(members), dtype=float):
-            distances(binary.min) << D.reduce_columnwise(monoid.min)
+        distances = _bellman_ford_path_length(reverse(G), ids, dtype=float, name="distances")
         total = distances.reduce().get(0)
     return outside / total if total else 0

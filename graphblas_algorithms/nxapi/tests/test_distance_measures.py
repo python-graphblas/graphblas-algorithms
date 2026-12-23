@@ -459,8 +459,10 @@ def test_average_on_a_negative_cycle_raises_what_networkx_raises(shape, method):
     G = cls()
     G.add_weighted_edges_from(edges, weight="cost")
     kwargs = {"weight": "cost", "method": method}
-    expected = raised("average_shortest_path_length", G, **kwargs)
-    assert raised("average_shortest_path_length", G, backend="graphblas", **kwargs) == expected
+    error, text = raised("average_shortest_path_length", G, **kwargs)
+    got, ours = raised("average_shortest_path_length", G, backend="graphblas", **kwargs)
+    assert got is error
+    assert ours.startswith(text)  # and then says where the cycle is
 
 
 @pytest.mark.parametrize("shape", [*sorted(DISCONNECTED), "negative cycle and an isolated node"])

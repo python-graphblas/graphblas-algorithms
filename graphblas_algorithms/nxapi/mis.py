@@ -2,13 +2,12 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.exceptions import NotIndependent
 from graphblas_algorithms.classes.graph import to_undirected_graph
 
-from ._utils import draw_seed, not_implemented_for
+from ._utils import draw_seed
 from .exception import NetworkXUnfeasible
 
 __all__ = ["maximal_independent_set"]
 
 
-@not_implemented_for("directed")
 def maximal_independent_set(G, nodes=None, seed=None):
     G = to_undirected_graph(G)
     nodes = set(nodes or ())

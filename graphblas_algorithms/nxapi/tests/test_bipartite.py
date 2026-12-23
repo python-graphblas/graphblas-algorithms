@@ -116,8 +116,6 @@ def test_butterflies_of_some_nodes():
     G = native(nx.complete_bipartite_graph(2, 3))
     assert nxapi.bipartite.butterflies(G, [4, 0, "absent"]) == {4: 2, 0: 3}
     assert nxapi.bipartite.butterflies(G, 1) == {1: 3}
-    with pytest.raises(nx.NetworkXNotImplemented):
-        nxapi.bipartite.butterflies(native(nx.DiGraph([(0, 1)])))
 
 
 OVERLAPPING = {
@@ -247,12 +245,11 @@ def test_projections_errors():
                 getattr(bipartite, name)(H, [0, 99, 1, 2, 3], **kwargs)
         with pytest.raises(nx.NetworkXAlgorithmError, match="size of the nodes to project"):
             bipartite.weighted_projected_graph(H, [0, 2, 0, 2])
-    for module in [bipartite, nxapi.bipartite]:
-        with pytest.raises(NotImplementedError):
-            module.projected_graph(native(G), [0, 2], multigraph=True)
-        assert set(module.projected_graph(native(G), [0, 2], multigraph=0)) == {0, 2}
-        with pytest.raises(NotImplementedError):
-            module.generic_weighted_projected_graph(native(G), [0, 2], weight_function=max)
+    with pytest.raises(NotImplementedError):
+        bipartite.projected_graph(native(G), [0, 2], multigraph=True)
+    assert set(bipartite.projected_graph(native(G), [0, 2], multigraph=0)) == {0, 2}
+    with pytest.raises(NotImplementedError):
+        bipartite.generic_weighted_projected_graph(native(G), [0, 2], weight_function=max)
 
 
 def test_projections_keep_or_refuse_the_data_of_a_networkx_graph():

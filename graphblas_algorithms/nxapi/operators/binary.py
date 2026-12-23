@@ -2,8 +2,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._errors import networkx_error
-from .._utils import can_run, should_run
+from .._utils import can_run, networkx_errors, should_run
 
 __all__ = [
     "compose",
@@ -38,7 +37,7 @@ def _data_kept(*, join=False):
 
 
 @should_run(_data_kept())
-@networkx_error()
+@networkx_errors()
 def union(G, H, rename=()):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
@@ -46,14 +45,14 @@ def union(G, H, rename=()):
 
 
 @should_run(_data_kept())
-@networkx_error()
+@networkx_errors()
 def disjoint_union(G, H):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
     return algorithms.disjoint_union(G, H)
 
 
-@networkx_error()
+@networkx_errors()
 def intersection(G, H):
     G = to_graph(G)
     H = to_graph(H)
@@ -77,7 +76,7 @@ def _same_directedness(bound):
 
 
 @can_run(_directed_or_same)
-@networkx_error()
+@networkx_errors()
 def difference(G, H):
     G = to_graph(G)
     H = to_graph(H)
@@ -85,7 +84,7 @@ def difference(G, H):
 
 
 @can_run(_same_directedness)
-@networkx_error()
+@networkx_errors()
 def symmetric_difference(G, H):
     G = to_graph(G)
     H = to_graph(H)
@@ -93,7 +92,7 @@ def symmetric_difference(G, H):
 
 
 @should_run(_data_kept())
-@networkx_error()
+@networkx_errors()
 def compose(G, H):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)
@@ -101,7 +100,7 @@ def compose(G, H):
 
 
 @should_run(_data_kept(join=True))
-@networkx_error()
+@networkx_errors()
 def full_join(G, H, rename=(None, None)):
     G = to_graph(G, weight=PRESERVE)
     H = to_graph(H, weight=PRESERVE)

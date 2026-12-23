@@ -160,6 +160,20 @@ def test_too_few_steps():
     assert info.value.result == pytest.approx(so_far[2])
 
 
+@pytest.mark.parametrize("tol", [None, 0])
+def test_no_step_adds_up_what_rounding_left(tol):
+    for n in range(3, 30):
+        cycle = ga.Graph.from_coo(np.arange(n), np.arange(1, n + 1) % n)
+        result = ga.effective_resistance(cycle, 0, 1, tol=tol, max_iter=300)
+        assert result == pytest.approx(1 - 1 / n, rel=1e-12)
+
+
+@pytest.mark.parametrize("n", [66, 67, 70, 100])
+def test_exact_at_a_step_without_a_check(n):
+    path = ga.Graph.from_coo(np.arange(n - 1), np.arange(1, n))
+    assert ga.effective_resistance(path, 0, n - 1) == pytest.approx(n - 1, rel=1e-12)
+
+
 def test_nothing_to_do():
     G = _random()
     assert ga.effective_resistance(G, [], []).shape == (0,)

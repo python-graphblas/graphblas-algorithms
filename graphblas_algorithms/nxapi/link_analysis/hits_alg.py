@@ -5,11 +5,13 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms._iteration import TotalChange
 from graphblas_algorithms.classes.digraph import to_graph
 
+from .._utils import networkx_errors
 from ..exception import NetworkXError, PowerIterationFailedConvergence
 
 __all__ = ["hits"]
 
 
+@networkx_errors()
 def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True, *, method="power_iteration"):
     if method not in {"power_iteration", "svd"}:
         raise ValueError(f"method not supported: {method}")
@@ -25,12 +27,14 @@ def hits(G, max_iter=100, tol=1.0e-8, nstart=None, normalized=True, *, method="p
         return _hits_svd(G, max_iter, tol, x, normalized)
     if x is not None and x.reduce().get(0) == 0:
         raise NetworkXError("nstart values must not sum to zero")
-    try:
-        h, a = algorithms.hits(
-            G, max_iter=max_iter, tol=TotalChange(tol), nstart=x, normalized=normalized
-        )
-    except algorithms.exceptions.ConvergenceFailure as e:
-        raise PowerIterationFailedConvergence(e.iterations) from e
+    h, a = algorithms.hits(
+        G,
+        weighted=True,
+        max_iter=max_iter,
+        tol=TotalChange(tol),
+        nstart=x,
+        normalized=normalized,
+    )
     return G.vector_to_dict(h, fill_value=0.0), G.vector_to_dict(a, fill_value=0.0)
 
 

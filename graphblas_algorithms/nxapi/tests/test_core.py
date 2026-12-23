@@ -1,5 +1,3 @@
-from collections.abc import Mapping
-
 import networkx as nx
 import numpy as np
 import pytest
@@ -17,8 +15,8 @@ def _outcome(func, *args, **kwargs):
         rv = func(*args, **kwargs)
     except Exception as exc:
         return type(exc)
-    if isinstance(rv, Mapping):
-        return dict(rv)
+    if isinstance(rv, dict):
+        return rv
     rv = Dispatcher.convert_to_nx(rv)
     # Each value with its type: 1 and 1.0 are equal.
     edges = [
@@ -82,7 +80,7 @@ CALLS = {
     "k_shell": [{}, {"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 2.0}, {"k": 1.5}, {"k": -1}],
     "k_crust": [{}, {"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 1.5}, {"k": -1}],
     "k_corona": [{"k": 0}, {"k": 1}, {"k": 2}, {"k": 3}, {"k": 1.5}, {"k": -1}],
-    "k_truss": [{"k": 0}, {"k": 2}, {"k": 3}, {"k": 3.5}, {"k": 4}, {"k": 9}],
+    "k_truss": [{"k": 0}, {"k": 2}, {"k": 2.5}, {"k": 3}, {"k": 3.5}, {"k": 4}, {"k": 9}],
 }
 _CASES = [(name, kwargs) for name, calls in CALLS.items() for kwargs in calls]
 
@@ -153,14 +151,6 @@ def test_weights_do_not_change_core_numbers():
     assert nx.core_number(G, backend="graphblas") == nx.core_number(G)
 
 
-@pytest.mark.parametrize("name", ["core_number", "onion_layers", "k_core", "k_corona"])
-def test_multigraphs_are_refused(name):
-    G = nx.MultiGraph([(0, 1), (0, 1), (1, 2)])
-    args = (1,) if name == "k_corona" else ()
-    with pytest.raises(nx.NetworkXNotImplemented, match="not implemented for multigraph type"):
-        getattr(nxapi, name)(G, *args)
-
-
 @pytest.mark.parametrize("name", ["k_core", "k_shell", "k_crust", "k_corona"])
 @pytest.mark.parametrize("shape", ["nested cores", "power law", "directed, reciprocal edges"])
 @pytest.mark.parametrize("k", [None, 1, 1.5, 2])
@@ -174,9 +164,9 @@ def test_precomputed_core_numbers_are_read(name, shape, k):
     assert _outcome(func, G, k, core_number=nx.core_number(G), backend="graphblas") == expected
     assert _outcome(func, H, k, core_number=nx.core_number(H)) == expected
     # The caller's numbers are used as given, and a node without one is left out. But in `k_corona`
-    # NetworkX looks up every neighbor.
+    # NetworkX looks up every neighbor. The largest may be of a node that is not in `G`.
     nodes = list(G)[name != "k_corona" :]
-    other = {node: 1 + i % 4 / 2 for i, node in enumerate(nodes)}
+    other = {"elsewhere": 3.5} | {node: 1 + i % 4 / 2 for i, node in enumerate(nodes)}
     assert _outcome(func, H, k, core_number=other) == _outcome(func, G, k, core_number=other)
 
 

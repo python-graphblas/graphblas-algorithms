@@ -10,7 +10,8 @@ def s_metric(G):
 
     It is high if the nodes with many edges are joined to each other. It is the plain sum, not
     divided by the greatest one that these degrees allow. A degree counts edges in and out if the
-    graph is directed, and a self-loop twice.
+    graph is directed, and a self-loop twice. A Matrix is read as a directed graph. For a symmetric
+    one pass `Graph(A)`, or the sum is 8 times as large.
     """
     G = as_graph(G)
     A = G._A

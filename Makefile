@@ -1,33 +1,19 @@
-.PHONY: all help plugin-info check lint test test-nx docs docs-serve docs-test docs-branch docs-extra clean
+.PHONY: all help docs docs-serve docs-test docs-branch docs-extra clean
 
 # Import the package from this checkout, also in a git worktree when another one is installed.
 export PYTHONPATH := $(CURDIR)$(if $(PYTHONPATH),:$(PYTHONPATH))
 
-all: plugin-info
-
-help:
-	@echo "make          regenerate the plugin info"
-	@echo "make check    check that our functions match NetworkX's names and signatures"
-	@echo "make test     run this package's tests"
-	@echo "make test-nx  run NetworkX's tests through this backend"
-	@echo "make lint     run the linters and formatters"
-	@echo "make docs     build the documentation site, and make docs-test to run its examples"
-	@echo "make clean    remove caches and build output"
-
-plugin-info:
+# What NetworkX is told about the backend
+all:
 	python _nx_graphblas/__init__.py
 
-check:
-	pytest graphblas_algorithms/tests/test_match_nx.py -v
-
-lint:
-	pre-commit run --all-files
-
-test:
-	pytest --color=yes -v
-
-test-nx:
-	./run_nx_tests.sh --color=yes -n auto
+help:
+	@echo "make             regenerate _nx_graphblas/__init__.py, after adding a function"
+	@echo "make docs        build the documentation site"
+	@echo "make docs-serve  show it, and build it again when a page changes"
+	@echo "make docs-test   run its examples"
+	@echo "make clean       remove caches and build output"
+	@echo "How to run the tests and the linters is in AGENTS.md."
 
 # The documentation site. A broken link fails the build.
 docs: docs-extra
@@ -51,5 +37,4 @@ docs-branch: docs
 # Named directories only, never the whole working copy.
 clean:
 	find _nx_graphblas graphblas_algorithms scripts -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
-	find _nx_graphblas graphblas_algorithms scripts -name '*.pyc' -delete 2>/dev/null || true
 	rm -rf build/ dist/ site/ ./*.egg-info .pytest_cache/

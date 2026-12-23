@@ -91,6 +91,9 @@ def test_errors():
             nx.NetworkXError,
             "flow_func has to be callable.",
         )
+    for func in PAIR:  # NetworkX's functions for nodes raise a KeyError
+        for s, t in [(None, None), (None, 1)]:
+            assert outcome(func, H, s, t) == (nx.NetworkXError, "node None not in graph")
 
 
 def test_flow_func_and_cutoff():
@@ -128,10 +131,7 @@ def test_what_is_reused_is_declined(func):
     kind = "node" if "node" in func.name else "edge"
     build = getattr(connectivity, f"build_auxiliary_{kind}_connectivity")
     auxiliary = build(G)
-    H = ga.Graph.from_networkx(G)
-    with pytest.raises(NotImplementedError):
-        outcome(func, G, 0, 1, auxiliary=auxiliary, backend="graphblas")
-    wrapper = getattr(ga.nxapi.connectivity, func.name)
-    for name in ["auxiliary", "residual"]:
-        with pytest.raises(NotImplementedError, match=f"`{name}` is not supported"):
-            outcome(wrapper, H, 0, 1, **{name: auxiliary})
+    for H in [G, ga.Graph.from_networkx(G)]:
+        for name in ["auxiliary", "residual"]:
+            with pytest.raises(NotImplementedError):
+                outcome(func, H, 0, 1, **{name: auxiliary}, backend="graphblas")

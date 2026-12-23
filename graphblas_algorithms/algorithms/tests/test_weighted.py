@@ -13,7 +13,7 @@ import graphblas_algorithms as ga
 
 SENTENCE = (
     "The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer "
-    "link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations."
+    "link, pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations."
 )
 # What each function that measures along paths takes after the graph
 ALONG_PATHS = {
@@ -59,7 +59,28 @@ RESISTANCES = {
     "edge_current_flow_betweenness_centrality": (),
     "effective_resistance": (0, 5),
 }
-# These read weights that are not lengths.
+# These read weights that are not lengths, or look for the greatest length.
+LEAVE_OUT = "`weighted=False` leaves out the weights, so each edge counts as 1."
+STRENGTHS = {
+    "approximate_personalized_pagerank",
+    "classify_nodes",
+    "constraint",
+    "dag_longest_path",
+    "dag_longest_path_lengths",
+    "effective_size",
+    "eigenvector_centrality",
+    "fast_random_projection",
+    "flow_hierarchy",
+    "google_matrix",
+    "hits",
+    "katz_centrality",
+    "laplacian_centrality",
+    "local_cluster",
+    "pagerank",
+    "personalized_pagerank",
+    "simrank_similarity",
+    "spectral_embedding",
+}
 OTHERS = {"modularity", "overlapping_modularity", *vars(ga.linalg)}
 
 
@@ -68,13 +89,13 @@ def _default(func):
     return None if parameter is None else parameter.default
 
 
-def test_every_function_along_paths_says_what_its_weights_are():
+def test_every_function_says_what_its_weights_are():
     functions = {name: func for name, func in vars(ga).items() if inspect.isfunction(func)}
     by_weight = {name for name, func in functions.items() if _default(func) is True}
-    assert by_weight - OTHERS == ALONG_PATHS.keys() | RESISTANCES.keys()
+    assert by_weight - OTHERS == ALONG_PATHS.keys() | RESISTANCES.keys() | STRENGTHS
     docs = {name: " ".join((func.__doc__ or "").split()) for name, func in functions.items()}
-    says_so = {name for name, doc in docs.items() if SENTENCE in doc}
-    assert says_so == ALONG_PATHS.keys()
+    for sentence, names in [(SENTENCE, ALONG_PATHS.keys()), (LEAVE_OUT, STRENGTHS)]:
+        assert {name for name, doc in docs.items() if sentence in doc} == names
 
 
 def test_our_own_calls_say_weighted():
@@ -85,6 +106,7 @@ def test_our_own_calls_say_weighted():
         for func in vars(space).values()
         if inspect.isfunction(func) and _default(func) is not None
     }
+    public |= {func.unchecked for func in public if hasattr(func, "unchecked")}
     root = pathlib.Path(ga.__file__).parent
     said, unsaid = set(), set()
     for path in root.rglob("*.py"):
@@ -107,6 +129,11 @@ def test_our_own_calls_say_weighted():
             for call in ast.walk(tree)
             if isinstance(call, ast.Call) and any(word.arg == "weighted" for word in call.keywords)
             for node in [call.func, *call.args]
+        }
+        told |= {
+            id(node.value)
+            for node in ast.walk(tree)
+            if id(node) in told and isinstance(node, ast.Attribute) and node.attr == "unchecked"
         }
         for node in ast.walk(tree):
             if isinstance(node, (ast.Name, ast.Attribute)):
@@ -158,6 +185,13 @@ def test_weights_are_read_unless_told_not_to(name, directed):
     by_weight = _plain(func(G, *args, **seed))
     assert by_weight != by_edges
     assert _plain(func(G, *args, **seed, weighted=True)) == by_weight
+
+
+def test_flow_hierarchy_without_weights():
+    """The others are in `test_weights_can_be_left_out`, where this one is 0 or 1 either way."""
+    G = ga.DiGraph.from_coo([0, 1, 2], [1, 0, 0], [1.0, 2.0, 6.0])
+    assert ga.flow_hierarchy(G) == pytest.approx(2 / 3)
+    assert ga.flow_hierarchy(G, weighted=False) == pytest.approx(1 / 3)
 
 
 def test_strengths_to_lengths():
