@@ -93,7 +93,8 @@ def betweenness_centrality(
         sigma, levels = _forward(A, batch)
         counts = _counts(sigma, batch, starts, ends)
         Q, _ = _backward(sigma, levels, AT, counts)
-        _add_dependencies(result, sigma, Q)
+        Q(binary.times) << sigma
+        result(binary.plus) << Q.reduce_columnwise(monoid.plus)
         if endpoints:
             result(binary.plus) << counts.reduce_columnwise(monoid.plus)
             from_each = counts.reduce_rowwise(monoid.plus).new().to_dense(0)
@@ -230,12 +231,6 @@ def _backward(sigma, levels, AT, counts, *, edges=False):
             Q(binary.plus) << plus_first[float](Wd @ AT).new(mask=above, **axb_options(above))
     W.reverse()
     return Q, W
-
-
-def _add_dependencies(result, sigma, Q):
-    """Add `delta = sigma * Q`, summed over the batch's sources, to each node."""
-    Q(binary.times) << sigma
-    result(binary.plus) << Q.reduce_columnwise(monoid.plus)
 
 
 def _add_edge_credit(result, A, X, Y):

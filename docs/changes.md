@@ -11,36 +11,15 @@ is a short tour, and [the guides](index.md#next) show how to start.
 
 ## What you can do now
 
-**Run most of NetworkX's common algorithms.** The backend had 81 functions and has more than 300. New are:
+**Run most of NetworkX's common algorithms.** The backend had 81 functions and has more than 300. New are shortest
+paths with Dijkstra's names, A*, eccentricity and diameter; closeness, betweenness and other centralities; components,
+bridges, searches, cycles and topological sorting; maximum flows and connectivity; communities, k-cores, spanning trees,
+matchings and colorings; bipartite graphs, link prediction, assortativity and more. [Algorithms](algorithms.md) lists them
+all, with what each does not support.
 
-- shortest paths with Dijkstra's names, `shortest_path`, A*, all simple paths, eccentricity, diameter and
-  average path length;
-- closeness, harmonic, betweenness, load and group centrality;
-- connected, strongly connected and biconnected components, and bridges;
-- breadth-first and depth-first search, topological sorting, cycles, a cycle basis and longest paths;
-- maximum flows, minimum cuts, connectivity and disjoint paths;
-- modularity, communities by label propagation, node classification, k-cores, spanning trees, matchings,
-  dominating sets, colorings and bipartite graphs;
-- link prediction, assortativity, and products and unions of graphs.
-
-[Algorithms](algorithms.md) lists them all, with what each does not support.
-
-**Leave `nx.Graph` out.** NetworkX's `nx.from_pandas_edgelist`, `nx.from_pandas_adjacency`,
-`nx.from_scipy_sparse_array` and `nx.from_numpy_array` make our graph
-[if you add `backend="graphblas"`](networkx.md#from-a-table). Or build one from arrays, with names if you have
-them. Use it as you would use one of NetworkX's: `G.edges`, `G.degree`, `G["ann"]` and the like read it. To
-change it, [make a new graph of it](change.md) with `G.with_edges`, `G.without_edges` or
-`G.without_nodes`. The functions of the library take a plain GraphBLAS `Matrix` as well, as a directed graph.
-
-```pycon
->>> import graphblas_algorithms as ga
->>> G = ga.DiGraph.from_edges(["ann", "ann", "bob", "cat"], ["bob", "cat", "cat", "ann"])
->>> G.vector_to_dict(ga.out_degree_centrality(G))
-{'ann': 1.0, 'bob': 0.5, 'cat': 0.5}
-```
-
-**Put results side by side.** NetworkX's functions return a `dict` where NetworkX does, so
-`pd.DataFrame({"pagerank": nx.pagerank(G), "core": nx.core_number(U)})` and `json.dumps` take them as they are.
+**Leave `nx.Graph` out.** [Make a graph](make-a-graph.md) from a table, arrays or a matrix, with names if you have them.
+Read it as you would one of NetworkX's, with `G.edges`, `G.degree` or `G["ann"]`. To change it,
+[make a new graph of it](change.md).
 
 **Ask what NetworkX cannot answer.** The library has functions of its own: PageRank around many seeds at once,
 the nodes most similar to each node, communities as a vector of labels, the graph between groups of nodes,
@@ -95,6 +74,7 @@ needs a `ga.DiGraph`:
 
 ```pycon
 >>> import graphblas as gb
+>>> import graphblas_algorithms as ga
 >>> M = gb.Matrix.from_coo([0, 0, 1, 2], [1, 2, 2, 0], 1.0)
 >>> ga.Graph(M)
 Traceback (most recent call last):

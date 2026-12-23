@@ -5,7 +5,7 @@ from graphblas.semiring import (
     plus_times,
 )
 
-from .._helpers import as_graph, check_argument, check_not_option, check_real, new_sparse
+from .._helpers import as_graph, check_argument, check_real, new_sparse
 from .._iteration import failure, is_answer
 from ._push import check_push_weights, nonzero_out_weight_sums, push, push_flow, seed_columns
 
@@ -318,7 +318,6 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     """
     G = as_graph(G)
     check_real(G._A, "The edge weights")
-    check_not_option(nodes, "alpha")
     ids = G.list_to_ids(nodes)
     if ids is not None:
         A = G._A[ids, ids].new(float, name="google_matrix")

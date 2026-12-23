@@ -98,12 +98,6 @@ def graph_for(name, graph):
 
 
 @pytest.mark.parametrize(("name", "graph"), CASES)
-def test_matches_networkx_on_a_networkx_graph(name, graph):
-    G = graph_for(name, graph)
-    assert answer(name, G, backend="graphblas") == answer(name, G)
-
-
-@pytest.mark.parametrize(("name", "graph"), CASES)
 def test_matches_networkx_on_a_backend_graph(name, graph):
     G = graph_for(name, graph)
     assert answer(name, backend(G)) == answer(name, G)

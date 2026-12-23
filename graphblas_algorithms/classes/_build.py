@@ -61,7 +61,7 @@ def _edge_numbers(values):
         _check_items(items, array, name)
     if kind not in "biufc":
         raise TypeError(f"{name} must be numbers; got {array.dtype}")
-    if array.dtype == np.float16:  # GraphBLAS starts at 32 bits
+    if array.dtype.type is np.float16:  # GraphBLAS starts at 32 bits
         array = array.astype(np.float32)
     return array.astype(array.dtype.newbyteorder("="), copy=False)
 
@@ -100,13 +100,11 @@ def _edges_to_matrix(source, target, values, n, dup_op):
     def build(values, dup_op):
         return Matrix.from_coo(source, target, values, nrows=n, ncols=n, dup_op=dup_op)
 
-    array = _edge_numbers(values)
-    if array.ndim == 0:
+    values = _edge_numbers(values)
+    if values.ndim == 0:
         if dup_op is None:
-            return build(values, None)
+            return build(values[()], None)
         values = np.full(source.shape, values)  # to combine, such as to count equal edges
-    else:
-        values = array
     if values.shape != source.shape:
         raise ValueError(f"There are {len(values)} values for {len(source)} edges")
     if (
