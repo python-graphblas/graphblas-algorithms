@@ -55,6 +55,12 @@ def test_is_edge_cover():
             assert native == converted == expected
 
 
+def test_is_edge_cover_reads_a_matrix_by_its_rows():
+    G = ga.Graph.from_edges(["a", "b"], ["b", "c"])
+    assert nx.is_edge_cover(G, G.matrix)
+    assert not nx.is_edge_cover(G, ga.maximal_matching(G))  # a or c is left
+
+
 def test_is_connected_dominating_set():
     rng = random.Random(2)
     for _ in range(300):
