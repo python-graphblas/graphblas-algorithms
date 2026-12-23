@@ -173,8 +173,8 @@ def personalized_pagerank(G, seeds, alpha=0.85, max_iter=100, tol=1e-6):
     """The PageRank around each of many seeds, computed together.
 
     Row `i` of the result is `pagerank` with every jump, a dangling node's too, going back to
-    `seeds[i]`: a measure of how near each node is to that seed. In a graph of more than about ten
-    million edges, `personalized_pagerank_push` finds the nodes nearest to each seed much sooner.
+    `seeds[i]`: a measure of how near each node is to that seed. If the nodes nearest to each seed
+    are enough, `personalized_pagerank_push` finds most of them sooner.
 
     Parameters
     ----------
@@ -271,8 +271,10 @@ def personalized_pagerank_push(G, seeds, epsilon=1e-5, *, alpha=0.85):
     """The nodes near each of many seeds in a large graph, ranked by an approximate PageRank.
 
     `personalized_pagerank` without the nodes that would get next to nothing. The time and memory
-    for a seed depend on `epsilon` and little on the size of the graph. In a graph of less than
-    about ten million edges, `personalized_pagerank` is likely to be as fast, and is more exact.
+    for a seed depend on `epsilon` and little on the size of the graph. In tests with up to 100
+    seeds on graphs of 0.3 to 5 million edges, it was 5 to 35 times faster and found 65 to 100% of
+    the ten nodes nearest to a seed, on average. With `epsilon=1e-6` it was 1 to 20 times faster
+    and found at least 90%.
 
     Parameters
     ----------
