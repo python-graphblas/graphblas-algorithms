@@ -94,8 +94,7 @@ def _bounded_eccentricity(G, *, greatest, ties):
                 return eccentricity(G)  # inf - inf is no bound
             ecc[ids] = e
             known[ids] = True
-            eps = np.finfo(dtype.np_type).eps if dtype.np_type.kind == "f" else 0
-            room = 4 * n * eps * e[:, None]
+            room = 4 * n * np.finfo(float).eps * e[:, None] if is_float else 0
             # One scratch array for both bounds, and the batch let go before the next is walked.
             t = np.subtract(e[:, None], d)
             np.maximum(t, d, out=t)

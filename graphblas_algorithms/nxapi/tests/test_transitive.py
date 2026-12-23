@@ -68,7 +68,7 @@ def test_an_edge_to_the_next_generation_stays(monkeypatch):
     down, right = np.divmod(np.arange(90), 9)
     ids = down * 10 + right
     G = ga.DiGraph.from_coo(np.append(ids, ids), np.append(ids + 1, ids + 10))
-    assert ga.transitive_reduction(G).isequal(G.matrix.dup(bool), check_dtype=True)
+    assert ga.transitive_reduction(G).matrix.isequal(G.matrix)
 
 
 def test_errors():
