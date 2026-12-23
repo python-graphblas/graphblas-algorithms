@@ -38,7 +38,7 @@ def intra_community_edges(G, S):
     0 or False in `S` is the same as a missing entry. `S` may also be a Vector with the label of
     each node's community, such as `label_propagation` or `component_labels` returns.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     S = as_memberships(G, S)
@@ -57,7 +57,7 @@ def inter_community_edges(G, S):
     `S` is the same as a missing entry. `S` may also be a Vector with the label of each node's
     community, such as `label_propagation` or `component_labels` returns.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     is_bool = output_type(S) is Vector and S.dtype == dtypes.BOOL

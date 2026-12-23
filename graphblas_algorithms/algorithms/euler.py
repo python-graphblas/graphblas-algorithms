@@ -57,7 +57,7 @@ def is_eulerian(G):
 
     Raises PointlessConcept if the graph has no nodes.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     # If as many edges lead into each node as out of it, a weakly connected graph is strongly so
@@ -67,7 +67,7 @@ def is_eulerian(G):
 def has_eulerian_path(G, source=None):
     """Whether a walk, closed or not, can take every edge once, starting at `source` if given.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     return _path_ends(G, source) is not None
@@ -76,7 +76,7 @@ def has_eulerian_path(G, source=None):
 def is_semieulerian(G):
     """Whether a walk can take every edge once, but no closed walk can.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     ends = _path_ends(G, None)
@@ -88,7 +88,7 @@ def eulerian_circuit(G, source=None):
 
     It starts and ends at `source`, or at any node if None. Raises NoPath if there is none.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     if not is_eulerian(G):
@@ -102,7 +102,7 @@ def eulerian_path(G, source=None):
 
     It starts at `source` if given. Raises NoPath if there is none.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     ends = _path_ends(G, source)

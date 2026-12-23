@@ -92,7 +92,7 @@ def average_degree_connectivity(G, source="in+out", target="in+out", *, weighted
     weight of the edge to it, which must not be negative, but `k` and its own degree are still
     numbers of edges.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     k = _degrees(G, source).to_dense(fill_value=0)

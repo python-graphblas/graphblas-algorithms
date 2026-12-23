@@ -25,7 +25,7 @@ def closeness_vitality(G, nodes=None, *, weighted=True, wiener_index=None):
     others need to reach each other gives `-inf`. If `G` itself is not connected the result is `inf`
     where removing the node connects it, and NaN elsewhere.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
 
     Unequal weights are slow, tens of times slower than equal ones: they take a Wiener index for
     each node that can go without disconnecting the rest.

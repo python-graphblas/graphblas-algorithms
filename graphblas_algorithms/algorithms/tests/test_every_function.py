@@ -293,7 +293,7 @@ def test_a_matrix_is_a_directed_graph(name, edges):
 
 
 SYMMETRIC = (
-    "A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs."
+    "A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`."
 )
 # These need no such sentence: their edges, one way each or both, show how the matrix was read
 GIVE_EDGES = """

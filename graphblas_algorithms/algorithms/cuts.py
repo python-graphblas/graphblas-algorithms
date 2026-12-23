@@ -32,7 +32,7 @@ def cut_size(G, S, T=None, *, weighted=False):
     is by default every node not in S. Raises OverflowError if a sum of integer weights could reach
     2**63.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     return _cut_size(G, S, T, checked_sum_type(G, "sum") if weighted else None)
@@ -137,7 +137,7 @@ def normalized_cut_size(G, S, T=None, *, weighted=False):
     `weighted`, the cut and the volumes add weights instead of counting edges, and ValueError is
     raised if a weight is negative. Raises ZeroDivisionError if a volume is 0.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     S, T = _ones(G, S), _ones(G, T, "T")
@@ -158,7 +158,7 @@ def conductance(G, S, T=None, *, weighted=False):
     the cut and the volumes add weights instead of counting edges, and ValueError is raised if a
     weight is negative. Raises ZeroDivisionError if a volume is 0.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     if weighted:
@@ -180,7 +180,7 @@ def edge_expansion(G, S, T=None, *, weighted=False, s_size=None, t_size=None):
     sets; a caller's set may name nodes the graph does not have or name one twice, and NetworkX
     counts those.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     S, T = as_set(G, S), as_set(G, T, "T")

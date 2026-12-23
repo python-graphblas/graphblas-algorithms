@@ -65,7 +65,7 @@ def core_number(G):
     An integer Vector with an entry for every node. Self-loops are ignored. In a directed graph a
     node's degree counts its edges both in and out.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
 
     Examples
     --------
@@ -126,7 +126,7 @@ def k_core(G, k=None, core=None):
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     `core` is the result of `core_number(G)`, if you have it already.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     return _compared(G, core, np.greater_equal, k)
 
@@ -137,7 +137,7 @@ def k_shell(G, k=None, core=None):
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     `core` is the result of `core_number(G)`, if you have it already.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     return _compared(G, core, np.equal, k)
 
@@ -148,7 +148,7 @@ def k_crust(G, k=None, core=None):
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     `core` is the result of `core_number(G)`, if you have it already.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     return _compared(G, core, np.less_equal, k, less=1)
 
@@ -161,7 +161,7 @@ def k_corona(G, k, core=None):
     `list(result)[i]`, not row `i` of `G`.
     `core` is the result of `core_number(G)`, if you have it already.
 
-    A Matrix is read as directed. For a symmetric one pass `Graph(A)`, or the result differs.
+    A Matrix is read as directed, even if symmetric. For an undirected graph pass `Graph(A)`.
     """
     G = as_graph(G)
     ids, numbers = _numbers(G, core)
