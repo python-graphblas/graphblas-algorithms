@@ -5,6 +5,7 @@ from graphblas import Matrix, Vector, binary, monoid
 
 from graphblas_algorithms.classes import DiGraph
 
+from .._helpers import as_graph
 from ..dag import topological_generations
 from ..exceptions import PointlessConcept
 from . import _labels
@@ -23,6 +24,7 @@ __all__ = [
 
 def is_strongly_connected(G):
     """Whether every node of this directed graph reaches every other."""
+    G = as_graph(G)
     n = len(G)
     if n == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
@@ -41,11 +43,13 @@ def number_strongly_connected_components(G):
     They are the largest groups in which every node reaches every other. A node on no cycle is one
     by itself.
     """
+    G = as_graph(G)
     return _labels.count_roots(_labels.strong_component_labels(G._A))
 
 
 def strongly_connected_components(G):
     """Yield the node sets of `G`'s strongly connected components, by smallest node id."""
+    G = as_graph(G)
     yield from _labels.node_sets(G, _labels.strong_component_labels(G._A))
 
 
@@ -66,6 +70,7 @@ def condensation(G, number=None):
 
     `number`, an array of each node's component, gives them other numbers.
     """
+    G = as_graph(G)
     if number is None:
         number, count = _labels.component_numbers(_labels.strong_component_labels(G._A))
     else:
@@ -78,6 +83,7 @@ def condensation(G, number=None):
 
 def is_semiconnected(G):
     """Whether of every two nodes at least one reaches the other."""
+    G = as_graph(G)
     if len(G) == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
     C, _ = condensation(G)
@@ -96,6 +102,7 @@ def _is_attracting(G, labels):
 
 def attracting_components(G):
     """Yield the node sets of the strongly connected components that no edge leaves."""
+    G = as_graph(G)
     labels = _labels.strong_component_labels(G._A)
     yield from compress(_labels.node_sets(G, labels), _is_attracting(G, labels).tolist())
 
@@ -105,10 +112,12 @@ def number_attracting_components(G):
 
     A random walk ends up in one of them.
     """
+    G = as_graph(G)
     labels = _labels.strong_component_labels(G._A)
     return int(np.count_nonzero(_is_attracting(G, labels)))
 
 
 def is_attracting_component(G):
     """Whether `G` is a single attracting component, which is to say strongly connected."""
+    G = as_graph(G)
     return len(G) > 0 and is_strongly_connected(G)

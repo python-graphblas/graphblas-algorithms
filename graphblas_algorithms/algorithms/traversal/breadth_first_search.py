@@ -71,7 +71,7 @@ def bfs(G, source, *, depth_limit=None):
         number, and `G.vector_to_nodemap(parent, values_are_keys=True)` gives the labels. Where
         several would do, it is the smallest. `source` is its own parent.
     """
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     return BFS(*walk(G, [G._key_to_id[source]], max_level=depth_limit, with_parent=True))
 
 
@@ -139,6 +139,7 @@ def bfs_edges(G, source, *, reverse=False, depth_limit=None, sort_neighbors=None
     neighbors and returns them in the order to visit them, the tree and the order are the ones
     that gives.
     """
+    G = as_graph(G)
     keys = G.keys_by_id()
     if sort_neighbors is None:
         stages = _in_stages(
@@ -160,6 +161,7 @@ def bfs_successors(G, source, *, depth_limit=None, sort_neighbors=None):
 
     `source` always comes first, with an empty list if it has none.
     """
+    G = as_graph(G)
     nodes, parents = _tree(G, source, depth_limit, sort_neighbors)
     k = len(nodes)
     # A row for each node reached, with its children; both by their place in the walk
@@ -179,6 +181,7 @@ def bfs_tree(G, source, *, reverse=False, depth_limit=None, sort_neighbors=None)
 
     Row `i` of its matrix is node `list(result)[i]`, not row `i` of `G`.
     """
+    G = as_graph(G)
     return _tree_graph(G, *_tree(G, source, depth_limit, sort_neighbors, reverse=reverse))
 
 
@@ -190,6 +193,7 @@ def bfs_labeled_edges(G, sources):
     sources, "forward" for any other edge to a node farther away, and "reverse" for one to a
     nearer node. An undirected graph's edges are given once, so none is "reverse".
     """
+    G = as_graph(G)
     level, parent = walk(G, G.list_to_ids(sources), with_parent=True)
     starts, nodes, parents = by_level(level, parent)
     places = _places(G, nodes)
@@ -211,6 +215,7 @@ def bfs_layers(G, sources):
 
     `sources` is a node or an iterable of them. Each list after the first is in node order.
     """
+    G = as_graph(G)
     if sources in G:
         sources = [sources]
     layer = list(set(sources))
@@ -227,6 +232,7 @@ def bfs_layers(G, sources):
 
 def descendants_at_distance(G, source, distance):
     """The nodes whose shortest path from `source` has `distance` edges, as a bool Vector."""
+    G = as_graph(G)
     level, _ = walk(G, [G._key_to_id[source]], max_level=distance)
     ids, levels = level.to_coo()
     return Vector.from_coo(ids[levels == distance], True, dtype=bool, size=level.size)

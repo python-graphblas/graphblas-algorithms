@@ -1,5 +1,3 @@
-from graphblas import select
-
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
@@ -97,11 +95,10 @@ def is_negatively_weighted(G, edge=None, weight="weight"):
         _check_edge(G, edge)
     if weight is None or weight != G._weight:  # no edge has the attribute
         return False
-    A = G._A
     if edge is not None:
         u, v = edge
-        return A.get(G._key_to_id[u], G._key_to_id[v]) < 0
-    return select.valuelt(A, 0).nvals > 0
+        return G._A.get(G._key_to_id[u], G._key_to_id[v]) < 0
+    return G.get_property("has_negative_edges+")
 
 
 @should_run(lambda bound: "NetworkX finds the self-loops with one lookup per node")

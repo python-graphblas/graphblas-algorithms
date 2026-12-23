@@ -48,7 +48,7 @@ CALLS = [
     ("global_reaching_centrality", BOTH, "two nodes", {}, 0),
     ("local_reaching_centrality", BOTH, "one node", {"v": 0}, PointlessConcept("at least two")),
     ("lengths_and_paths", BOTH, "huge self-loop", {"sources": [0]}, ([0], {0: [0]})),
-    ("length_and_path", BOTH, "huge self-loop", {"sources": [0], "target": 0}, (0, [0])),
+    ("shortest_path", BOTH, "huge self-loop", {"source": 0, "target": 0}, [0]),
     ("lengths_and_paths", BOTH, "huge self-loop", {"sources": [0], "cutoff": 1}, ([0], {0: [0]})),
     ("lengths_and_paths", BOTH, "self-loop of 2**63", {"sources": [0]}, ([0], {0: [0]})),
     ("shortest_path_length", BOTH, "self-loop of 2**63", {"source": 0, "target": 0}, 0),

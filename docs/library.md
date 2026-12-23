@@ -275,6 +275,16 @@ what the graph remembers of the old one:
 ['home', 'shop', 'lake']
 ```
 
+If you can estimate how far a node is from the end, as on a map, pass that as `heuristic`. The search then
+goes toward the end first (A*), which saves time in a large graph. The path is still a shortest one if no
+estimate is more than the real length:
+
+```pycon
+>>> at_least = {"ann": 5, "bob": 0, "cat": 8, "dan": 9}
+>>> ga.shortest_path(G, "dan", "bob", heuristic=lambda node, end: at_least[node])
+['dan', 'cat', 'ann', 'bob']
+```
+
 ## Only in the library
 
 NetworkX has no function like these, or one that takes or returns something else.
@@ -298,8 +308,9 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.truss_number`](reference/clustering.md#cores-and-trusses)                                           | The largest k-truss that holds each edge                         |
 | [`ga.maximal_independent_set`, `ga.greedy_color`](reference/structure.md#independent-sets-and-colorings) | Nodes with no edge between them                                  |
 
-Many of them, and `ga.pagerank`, take a plain `Matrix` as well as a graph. To estimate
-`ga.betweenness_centrality` on a large graph, give it a sample of the nodes as `sources`.
+They take a plain `Matrix` too, and read it as a directed graph; one that needs an undirected graph asks
+for `ga.Graph(A)`. To estimate `ga.betweenness_centrality` on a large graph, give it a sample of the nodes
+as `sources`.
 
 They fit together. Find communities, see how good they are, and how they connect:
 

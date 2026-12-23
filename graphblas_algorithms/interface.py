@@ -197,9 +197,14 @@ class Dispatcher:
 
         NetworkX asks after `can_run`, only where it would convert a NetworkX graph on its own
         accord. A wrapper's rule is its `_should_run` attribute, set with `nxapi._utils.should_run`.
+        It is not asked if one of two graphs is ours, which NetworkX would convert back.
         """
+        from .classes import Graph
+
         hook = getattr(getattr(Dispatcher, name, None), "_should_run", None)
         if hook is None or (bound := _bound_args(name, args, kwargs)) is None:
+            return True
+        if any(isinstance(G, Graph) for G in bound.get("graphs", bound.values())):
             return True
         reason = hook(bound)
         return True if reason is None else reason

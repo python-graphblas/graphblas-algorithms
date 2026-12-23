@@ -76,6 +76,7 @@ class NodeMap(LazyDict):
 
     def __init__(self, vector, build):
         super().__init__(build)
+        vector.wait()  # threads that read the answer at once would otherwise finish it at once
         self.vector = vector
 
 
@@ -84,6 +85,7 @@ class NodeNodeMap(LazyDict):
 
     def __init__(self, matrix, build):
         super().__init__(build)
+        matrix.wait()
         self.matrix = matrix
 
 
@@ -92,6 +94,7 @@ class NodeSet(MutableSet):
 
     def __init__(self, vector, build):
         self._build = build
+        vector.wait()
         self.vector = vector
 
     @cached_property

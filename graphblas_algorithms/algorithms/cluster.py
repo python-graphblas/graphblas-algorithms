@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, replace, select, unary
 from graphblas.semiring import any_pair, plus_first, plus_pair, plus_second, plus_times
 
-from ._helpers import as_undirected_graph, axb_options
+from ._helpers import as_graph, as_undirected_graph, axb_options
 
 __all__ = [
     "average_clustering",
@@ -99,7 +99,7 @@ def edge_triangles(G):
         An integer for every edge, in both directions, and 0 for an edge in no triangle. A
         self-loop has no value.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     A, L = G.get_properties("offdiag L-")
     counts = Matrix(int, len(G), len(G))
     counts(L.S) << 0
@@ -109,7 +109,7 @@ def edge_triangles(G):
 
 def total_triangles(G):
     """The number of triangles in an undirected graph. Self-loops are ignored."""
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     # We use SandiaDot method, because it's usually the fastest on large graphs.
     # For smaller graphs, Sandia method is usually faster: plus_pair(L @ L).new(mask=L.S)
     L, U = G.get_properties("L- U-")
@@ -123,6 +123,7 @@ def transitivity(G):
     In a directed graph a pair is an edge `u -> v` and then another, `u -> w`, and the edge `v -> w`
     closes it. Self-loops are ignored. It is 0 if nothing is closed.
     """
+    G = as_graph(G)
     if G.is_directed():
         A = G.get_property("offdiag")
         closed = plus_pair(A @ A.T).new(mask=A.S, **axb_options(A.S, "dot"))
@@ -143,6 +144,7 @@ def clustering(G, *, weighted=False, mask=None):
     cube root of the product of its weights, each divided by the greatest in the graph. `mask`,
     such as `v.S`, says which nodes to look at; by default all. Self-loops are ignored.
     """
+    G = as_graph(G)
     if not G.is_directed():
         tri = 2 * triangles(G, weighted=weighted, mask=mask)
         degrees = G.get_property("degrees-")
@@ -165,6 +167,7 @@ def clustering(G, *, weighted=False, mask=None):
 
 def single_clustering(G, node, *, weighted=False):
     """`clustering` of the node labeled `node`, as a number."""
+    G = as_graph(G)
     if not G.is_directed():
         tri = 2 * single_triangle(G, node, weighted=weighted)
         if tri == 0:
@@ -226,6 +229,7 @@ def _offdiag_transpose(G):
 
 def single_square_clustering(G, node):
     """`square_clustering` of the node labeled `node`, as a number."""
+    G = as_graph(G)
     idx = G._key_to_id[node]
     A, degrees = G.get_properties("offdiag degrees-")  # a square has four distinct nodes
     deg = degrees.get(idx, 0)
@@ -254,7 +258,7 @@ def single_square_clustering(G, node):
     denom -= deg * (deg - 1)
     # (3) The main contribution to the denominator: degrees[u] + degrees[w] for each u-w combo.
     # This is the only positive term.
-    denom += plus_second(v @ degrees).value * (deg - 1)  # edges, not their values
+    denom += plus_second[degrees.dtype](v @ degrees).value * (deg - 1)  # edges, not their values
     # (4) Subtract the number of squares
     denom -= squares
     # And we're done!
@@ -267,6 +271,7 @@ def square_clustering(G, node_ids=None):
     In a directed graph the neighbors of a node are its successors, and the corner opposite a
     node has to be one or two steps from it.
     """
+    G = as_graph(G)
     # It may use a lot of memory, because we compute `P2 = A @ A.T`
     #
     # Pseudocode:
@@ -344,7 +349,7 @@ def generalized_degree(G, *, mask=None):
     the number of its edges that are in exactly `k` triangles, and a missing one is 0. `mask`, such
     as `v.S`, says which nodes to look at; by default all. Self-loops are ignored.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     # Not benchmarked or optimized
     A = G.get_property("offdiag")
     Tri = Matrix(int, A.nrows, A.ncols, name="Tri")
@@ -371,6 +376,7 @@ def generalized_degree(G, *, mask=None):
 
 def single_generalized_degree(G, node):
     """`generalized_degree` of the node labeled `node`: its row, as a Vector."""
+    G = as_graph(G)
     # Not benchmarked or optimized
     index = G._key_to_id[node]
     v = Vector(bool, len(G))

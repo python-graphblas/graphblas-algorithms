@@ -25,7 +25,7 @@ def maximal_matching(G, *, seed=None):
     Vector
         At each node that is in a pair, the row number of the other one.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     u, v, _ = select.triu(G._A, 1).new().to_coo(values=False)
     u, v = u.astype(np.int64), v.astype(np.int64)
     degrees = G.get_property("degrees-").to_dense(0)
@@ -57,13 +57,13 @@ def is_matching(G, matching):
     A self-loop is never part of a matching. Edges are read in turn, and the first that rules the
     matching out decides: ValueError if it is not a pair of nodes of `G`, and otherwise False.
     """
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     return _matched_ids(G, matching) is not None
 
 
 def is_maximal_matching(G, matching):
     """Whether `matching` is a matching that no other edge of `G` can be added to."""
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     ids = _matched_ids(G, matching)
     if ids is None:
         return False
@@ -75,7 +75,7 @@ def is_maximal_matching(G, matching):
 
 def is_perfect_matching(G, matching):
     """Whether `matching` is a matching that has every node of `G`."""
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     ids = _matched_ids(G, matching)
     return ids is not None and len(ids) == len(G)
 

@@ -3,6 +3,7 @@
 from graphblas import Matrix, Vector, binary
 
 from .._bfs import _adjacency
+from .._helpers import as_graph
 from ..shortest_paths._hop_counts import equal_weight
 from ._betweenness_weighted import weighted_betweenness
 from .betweenness import (
@@ -28,6 +29,7 @@ def betweenness_centrality_subset(G, sources, targets, *, weighted=False, chunks
     twice counting twice; `targets` is a collection of node keys, keys `G` does not have
     ignored. `weighted` and `chunksize` are as for `betweenness_centrality`.
     """
+    G = as_graph(G)
     targets = _indicator(G, targets)
     if weighted and equal_weight(G) is None:
         batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)
@@ -47,6 +49,7 @@ def edge_betweenness_centrality_subset(G, sources, targets, *, weighted=False, c
     A Matrix as `edge_betweenness_centrality` returns, an edge no counted path takes having no
     entry or 0.0; the arguments are as for `betweenness_centrality_subset`.
     """
+    G = as_graph(G)
     targets = _indicator(G, targets)
     if weighted and equal_weight(G) is None:
         batches = _batches(G, sources, chunksize, _WEIGHTED_BYTES_PER_PAIR)

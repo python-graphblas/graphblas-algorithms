@@ -55,6 +55,11 @@ def test_an_edge_that_is_not_there():
                     func(H, edge)
 
 
+def test_complex_weights_are_neither_negative_nor_positive():
+    with pytest.raises(TypeError, match="must be real numbers"):
+        nx.is_negatively_weighted(Graph.from_coo([0], [1], [1j]))
+
+
 @pytest.mark.parametrize("default", [None, 7])
 def test_get_edge_attributes_matches_networkx(default):
     for G, H in graphs():

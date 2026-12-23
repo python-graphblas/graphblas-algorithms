@@ -43,7 +43,7 @@ def nearest_source(G, sources, *, weighted=True):
     Unbounded
         If a negative cycle can be reached.
     """
-    G = as_graph(G, values=weighted)
+    G = as_graph(G)
     ids = np.unique(G.list_to_ids(sources))
     if not weighted:
         distance, parent = walk(G, ids, with_parent=True)

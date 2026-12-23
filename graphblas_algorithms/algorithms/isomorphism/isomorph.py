@@ -1,6 +1,6 @@
 import numpy as np
 
-from .._helpers import undirected_degrees
+from .._helpers import as_graph, as_undirected_graph, undirected_degrees
 from ..cluster import triangles
 
 __all__ = [
@@ -20,6 +20,7 @@ def _degrees(G):
 
 def fast_could_be_isomorphic(G1, G2):
     """Whether two undirected graphs have the same pairs of degree and triangles at their nodes."""
+    G1, G2 = as_undirected_graph(G1), as_undirected_graph(G2)
     if len(G1) != len(G2):
         return False
     pairs = [
@@ -31,6 +32,7 @@ def fast_could_be_isomorphic(G1, G2):
 
 def faster_could_be_isomorphic(G1, G2):
     """Whether two graphs have the same degrees."""
+    G1, G2 = as_graph(G1), as_graph(G2)
     if len(G1) != len(G2):
         return False
     return np.array_equal(np.sort(_degrees(G1)), np.sort(_degrees(G2)))

@@ -15,7 +15,7 @@ def s_metric(G):
     G = as_graph(G)
     A = G._A
     degrees = G.get_property("total_degrees+") if G.is_directed() else undirected_degrees(G)
-    neighbors = plus_second(A @ degrees).new()
+    neighbors = plus_second[degrees.dtype](A @ degrees).new()
     total = (degrees * neighbors).reduce().get(0)
     if G.is_directed():
         return float(total)  # a directed edge is stored once, so there is no double count to halve

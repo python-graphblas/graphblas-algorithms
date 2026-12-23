@@ -3,7 +3,7 @@ from graphblas import Matrix, Vector, binary, monoid, unary
 from graphblas.core.utils import output_type
 from graphblas.semiring import any_first, plus_pair, plus_second, plus_times
 
-from .._helpers import as_undirected_graph, axb_options, float_type
+from .._helpers import as_graph, as_undirected_graph, axb_options, float_type
 from .community_utils import as_memberships
 
 __all__ = [
@@ -25,6 +25,7 @@ def intra_community_edges(G, S):
 
     0 or False in `S` is the same as a missing entry.
     """
+    G = as_graph(G)
     S = as_memberships(S)
     count = _entries_inside(G._A, S)
     if not G.is_directed():
@@ -40,6 +41,7 @@ def inter_community_edges(G, S):
     No node may be in two of them. An edge to a node in no community is not counted. 0 or False in
     `S` is the same as a missing entry.
     """
+    G = as_graph(G)
     S = as_memberships(S)
     covered = S.reduce_rowwise(monoid.any).new()
     ends = plus_pair(G._A @ covered).new(mask=covered.S, **axb_options(covered.S, "dot"))
@@ -102,6 +104,7 @@ def modularity(G, S, *, resolution=1, weighted=True):
     Edges count by their values if `weighted`, else once each. A graph whose degrees add up to 0
     has modularity 0.
     """
+    G = as_graph(G)
     S = _memberships(S) if output_type(S) is Vector else as_memberships(S)
     A = G._A
     if not G.is_directed():
@@ -146,6 +149,7 @@ def partition_quality(G, S):
 
     0 or False in `S` is the same as a missing entry.
     """
+    G = as_graph(G)
     S = as_memberships(S)
     A = G._A
     n = len(G)

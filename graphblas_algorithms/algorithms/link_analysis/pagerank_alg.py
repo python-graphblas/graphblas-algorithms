@@ -11,7 +11,7 @@ from graphblas.semiring import (
     plus_times,
 )
 
-from .._helpers import as_graph, check_real
+from .._helpers import as_graph, check_real, check_type
 from ..exceptions import ConvergenceFailure
 
 __all__ = [
@@ -50,6 +50,7 @@ def _flow(G):
 
 def _distribution(v, name):
     """`v` scaled to sum to 1."""
+    check_type(v, name)
     check_real(v, name)
     total = v.reduce(monoid.plus[float]).get(0)  # in floats, as there may be bools or int8s
     if total == 0:
@@ -405,10 +406,14 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     if N == 0:
         return A
 
+    if dangling is not None:
+        check_type(dangling, "dangling")
+
     # Personalization vector or scalar
     if personalization is None:
         p = 1.0 / N
     else:
+        check_type(personalization, "personalization")
         if ids is not None:
             personalization = personalization[ids].new(name="personalization")
         denom = personalization.reduce().get(0)

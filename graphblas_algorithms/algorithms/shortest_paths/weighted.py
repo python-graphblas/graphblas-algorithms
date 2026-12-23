@@ -8,7 +8,7 @@ from graphblas import Matrix, Vector, binary, dtypes, monoid, replace, select, u
 from graphblas.semiring import min_plus
 
 from .._bfs import walk, walk_each
-from .._helpers import checked_sum_type
+from .._helpers import as_graph, checked_sum_type
 from ..components._labels import component_numbers, strong_component_labels, weak_labels
 from ..exceptions import NoPath, Unbounded
 from ._hop_counts import equal_weight
@@ -22,7 +22,6 @@ from .unweighted import (
 
 __all__ = [
     "all_pairs_lengths_and_paths",
-    "length_and_path",
     "lengths_and_paths",
     "negative_edge_cycle",
     "predecessor_and_length",
@@ -408,6 +407,7 @@ def lengths_and_paths(G, sources, *, cutoff=None):
 
     They are for each node that a path no longer than `cutoff` reaches, and for the sources.
     """
+    G = as_graph(G)
     G = without_nan(G)
     src_ids = np.unique(G.list_to_ids(sources))
     lengths, parents = _search(G, src_ids, cutoff)
@@ -420,6 +420,7 @@ def all_pairs_lengths_and_paths(G, *, cutoff=None):
 
     The nodes come in their order in a connected graph, and else may come by component.
     """
+    G = as_graph(G)
     G = without_nan(G)
     n = len(G)
     keys, names = list(G), G.keys_by_id()
@@ -468,17 +469,14 @@ def _without_negative_weights(G):
 def length_and_path(G, sources, target, *, cutoff=None, heuristic=None):
     """`(length, path)` to `target` from the nearest of `sources`. Raises NoPath if none.
 
-    `heuristic(node, target)`, if given, estimates the length from a node to `target`, and nodes
-    that seem nearer to it are searched first (A*). It saves time in a large graph. If it is ever
-    more than the length, the path may not be the shortest.
+    `heuristic` is as for `shortest_path`.
     """
+    G = as_graph(G)
     G = without_nan(G)
     src_ids = np.unique(G.list_to_ids(sources))
     dst_id = G._key_to_id[target]
     # With equal weights `_search` walks breadth first and stops at the target, which is fast too
-    if (heuristic is not None or equal_weight(G) is None) and not G.get_property(
-        "has_negative_edges+"
-    ):
+    if heuristic is not None or equal_weight(G) is None:
         found = _search_by_node(G, src_ids.tolist(), target, cutoff, heuristic)
         if found is not None:
             return found
@@ -496,6 +494,7 @@ def predecessor_and_length(G, source, *, cutoff=None):
     The predecessors of a node are all the nodes before it on a shortest path from `source`. With
     edges of weight 0 they can go round in a cycle. `cutoff` is the greatest length to give.
     """
+    G = as_graph(G)
     G = without_nan(G)
     if (weight := equal_weight(G)) is not None:
         most = _most_edges(_limit(cutoff), weight, len(G))
@@ -547,11 +546,13 @@ def _search(G, src_ids, cutoff=None, *, target=None):
     return lengths, find_parents(edges, lengths, reached, src_ids)
 
 
-def _search_by_node(G, src_ids, target, cutoff, heuristic):
+def _search_by_node(G, src_ids, target, cutoff=None, heuristic=None):
     """`length_and_path` in Python, or None if `target` is not near enough for that to be fast.
 
-    No weight may be negative or NaN.
+    It is None too if a weight is negative. No weight may be NaN.
     """
+    if G.get_property("has_negative_edges+"):
+        return None
     adj = G._adj
     starts, cols = memoryview(adj._indptr), memoryview(adj._cols)
     weights = None if adj._values is None else memoryview(adj._values)
@@ -629,6 +630,7 @@ def negative_edge_cycle(G):
     negative edge of an undirected graph, which can be walked back and forth. Edges with a weight of
     NaN or inf are not used.
     """
+    G = as_graph(G)
     # TODO: use a heuristic to try to stop early
     G = without_nan_and_inf(G)
     if G.get_property("has_negative_diagonal"):

@@ -28,7 +28,7 @@ def dominating_set(G, nodes=(), *, seed=None):
     Vector
         True at the nodes of the set, with no entry elsewhere.
     """
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     degrees = G.get_property("row_degrees+").to_dense(0)
     turn = _turns(np.random.default_rng(seed).random(len(G)) - _degree_steps(degrees + 1))
     given = G.list_to_vector(nodes)
@@ -45,6 +45,7 @@ def is_dominating_set(G, S):
     A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
     set. In a directed graph, an edge to a node in the set does not help.
     """
+    G = as_graph(G)
     S = as_set(S)
     nbrs = any_pair[bool](S @ G._A).new(mask=~S.S)
     return nbrs.size - S.nvals - nbrs.nvals == 0
@@ -56,7 +57,7 @@ def is_connected_dominating_set(G, S):
     Sets are as in `is_dominating_set`. Raises PointlessConcept for the empty set of a graph
     without nodes, which dominates it but has no connectivity.
     """
-    G, S = as_undirected_graph(G, values=False), as_set(S)
+    G, S = as_undirected_graph(G), as_set(S)
     if not is_dominating_set(G, S):
         return False
     ids = S.to_coo(values=False)[0]

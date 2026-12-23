@@ -5,7 +5,7 @@ from itertools import chain, count
 from numbers import Integral
 
 import numpy as np
-from graphblas import Matrix, Vector, binary, dtypes, monoid, select, unary
+from graphblas import Matrix, Scalar, Vector, binary, dtypes, monoid, select, unary
 
 from ._properties import ALIASES, compute_property
 
@@ -650,9 +650,7 @@ def id_to_key(self):
 def get_property(self, name, *, mask=None):
     """The property `name` of the graph, computed once; `_properties.py` lists the names."""
     name = ALIASES.get(name, name)
-    if name not in self._cache:
-        self._cache[name] = compute_property(self, name)
-    rv = self._cache[name]
+    rv = self._cacheit(name, compute_property, self, name)
     return rv if mask is None else rv.dup(mask=mask)
 
 
@@ -844,14 +842,26 @@ def matrix_to_nodenodemap(self, A, *, fill_value=None, values_are_keys=False):
     return NodeNodeMap(A, rows)
 
 
+def import_networkx(name):
+    """The networkx module, for `G.<name>`."""
+    try:
+        import networkx as nx
+    except ModuleNotFoundError as exc:
+        raise ModuleNotFoundError(
+            f"G.{name} needs NetworkX (pip install networkx). Without it, list(G), G[node] and "
+            "G.matrix read the graph",
+            name="networkx",
+        ) from exc
+    return nx
+
+
 def to_networkx(self, edge_attribute=AUTO):
     """Materialize as a NetworkX graph.
 
     The values are written under `edge_attribute`, by default the attribute they were read
     from. With None, or by default for an unweighted graph, the edges carry no data.
     """
-    import networkx as nx
-
+    nx = import_networkx("to_networkx")
     if edge_attribute is AUTO:
         edge_attribute = self._weight
     if self.is_directed():
@@ -879,10 +889,27 @@ def to_networkx(self, edge_attribute=AUTO):
     return G
 
 
+def _finish(value):
+    """Have SuiteSparse do now what it would leave for the first read of `value`.
+
+    It may leave rows unsorted, new entries unmerged and a hypersparse matrix without its index,
+    and whoever reads first writes them. Threads that do that at once crash or spoil the matrix,
+    so this runs before a second thread can see it.
+    """
+    if isinstance(value, (Matrix, Vector, Scalar)):
+        value.wait()
+    elif isinstance(value, tuple):
+        for item in value:
+            _finish(item)
+
+
 def _cacheit(self, key, func, *args, **kwargs):
-    if key not in self._cache:
-        self._cache[key] = func(*args, **kwargs)
-    return self._cache[key]
+    cache = self._cache  # one dict throughout: another thread may call `clear_cache`
+    if key in cache:
+        return cache[key]
+    rv = func(*args, **kwargs)
+    _finish(rv)
+    return cache.setdefault(key, rv)  # the first thread's, if two computed it
 
 
 def renumber_key_to_id(self, indices):
