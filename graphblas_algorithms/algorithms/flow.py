@@ -54,6 +54,21 @@ def maximum_flow(G, source, target):
     The time depends on how much flows how far, more than on the size of the graph. Between two
     nodes of a graph with a million edges it was 0.2 seconds if the edges are random, and 3 in a
     road-like grid. From one side of a grid to the other, 360,000 edges took 20 seconds.
+
+    Examples
+    --------
+    How many liters a second get from the spring to the town, and through which pipes? Rows with the
+    same ends are one pipe, so for pipes side by side say `dup_op=gb.binary.plus` to `from_edges`:
+
+    >>> import graphblas_algorithms as ga
+    >>> start = ["spring", "spring", "mill", "mill", "farm"]
+    >>> end = ["mill", "farm", "farm", "town", "town"]
+    >>> pipes = ga.DiGraph.from_edges(start, end, [9, 4, 3, 5, 9])
+    >>> value, flow = ga.maximum_flow(pipes, "spring", "town")
+    >>> value
+    12
+    >>> pipes.matrix_to_nodenodemap(flow)
+    {'spring': {'mill': 8, 'farm': 4}, 'mill': {'farm': 3, 'town': 5}, 'farm': {'town': 7}}
     """
     G = as_graph(G)
     value, unit, _, flow = _solve(G, *_end_ids(G, source, target))

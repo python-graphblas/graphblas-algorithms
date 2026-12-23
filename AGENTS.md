@@ -130,7 +130,7 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   `np.random.default_rng`. In a power iteration, `tol` bounds the change of a step as a share of
   the sum of the values (`step_change` in `_helpers.py`), and `max_iter` the steps.
 - List it in its module's `__all__`. If NetworkX lacks it, test it in `algorithms/tests/` against the
-  definition, written out in NumPy or Python, and add a row to the table in `docs/library.md`.
+  definition, written out in NumPy or Python, and add a row to the table in `docs/reference/index.md`.
 - `algorithms/tests/test_every_function.py` calls it by itself, with a Matrix, complex weights, and no
   edges or nodes. If a required parameter has a new name, add a value for it to `ARGUMENTS` there. If
   an optional one takes a Vector or a Matrix, add its name to `OPTIONAL`.
@@ -147,7 +147,9 @@ The API reference is built from the docstrings in `algorithms/`. Two or three li
 - Say what an argument is where its name does not: labels, or a Vector in row order. Use `Parameters`,
   `Returns` and `Raises` sections, in NumPy's style, once there are three or more to explain.
 - Then what may surprise: direction, weights, self-loops, an empty graph, exceptions, slow or large cases.
-- Names go in single backticks. Add an example only where the shape of the answer needs one.
+- Names go in single backticks.
+- An example is copied as it is. Give it its imports and data, with names for the nodes, and one or two calls.
+  Show results by name, and what a reader may get wrong. The tests run it.
 
 ## What a correct answer is
 

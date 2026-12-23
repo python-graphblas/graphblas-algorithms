@@ -29,7 +29,7 @@ is a short tour, and [the guides](index.md#next) show how to start.
 `nx.from_scipy_sparse_array` and `nx.from_numpy_array` make our graph
 [if you add `backend="graphblas"`](networkx.md#from-a-table). Or build one from arrays, with names if you have
 them. Use it as you would use one of NetworkX's: `G.edges`, `G.degree`, `G["ann"]` and the like read it. To
-change it, [make a new graph of it](library.md#changing-a-graph) with `G.with_edges`, `G.without_edges` or
+change it, [make a new graph of it](change.md) with `G.with_edges`, `G.without_edges` or
 `G.without_nodes`. The functions of the library take a plain GraphBLAS `Matrix` as well, as a directed graph.
 
 ```pycon
@@ -45,7 +45,7 @@ change it, [make a new graph of it](library.md#changing-a-graph) with `G.with_ed
 **Ask what NetworkX cannot answer.** The library has functions of its own: PageRank around many seeds at once,
 the nodes most similar to each node, communities as a vector of labels, the graph between groups of nodes,
 effective resistance, how many small subgraphs of each kind a node is in, pairs of nodes along the heaviest edges,
-and more. See [Only in the library](library.md#only-in-the-library).
+and more. See [Only in the library](reference/index.md#only-in-the-library).
 
 **Decide how much memory a call may take,** with `chunksize="256 MiB"`, in betweenness centrality and other
 functions that search from every node.
@@ -189,8 +189,9 @@ If you have kept results, these may differ now:
   the predecessors of `floyd_warshall_predecessor_and_distance`;
 - **after `to_undirected()` of a `ga.DiGraph`:** results that read weights, if the two directions of an edge had
   different ones. The matrix of the new graph was not symmetric;
-- **on directed graphs:** `ga.transitivity` and `ga.single_clustering`, which were 0; `s_metric`, `square_clustering`, `volume` with weights, `edge_boundary` with one set,
-  and `mixing_expansion`, which was twice too large;
+- **on directed graphs:** `ga.transitivity` and `ga.single_clustering`, which were 0, `s_metric`,
+  `square_clustering`, `volume` with weights, `edge_boundary` with one set, and `mixing_expansion`, which was twice
+  too large;
 - **with weights:** `conductance`, `normalized_cut_size`, `edge_expansion`, `mixing_expansion` and
   `tournament_matrix`, which ignored them, and `square_clustering`, which used them;
 - **where the two sets overlap:** `edge_boundary`, which gave some edges twice;
