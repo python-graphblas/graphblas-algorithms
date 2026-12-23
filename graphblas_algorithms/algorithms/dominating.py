@@ -25,7 +25,7 @@ def is_connected_dominating_set(G, S):
     Sets are as in `is_dominating_set`. Raises PointlessConcept for the empty set of a graph
     without nodes, which dominates it but has no connectivity.
     """
-    G, S = as_undirected_graph(G, values=False), as_set(S)
+    G, S = as_undirected_graph(G), as_set(S)
     if not is_dominating_set(G, S):
         return False
     ids = S.to_coo(values=False)[0]

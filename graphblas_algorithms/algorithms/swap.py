@@ -34,7 +34,7 @@ def rewire(G, rounds=100, *, seed=None):
     Graph
         With the labels of `G`, without weights and without self-loops.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     if rounds < 0:
         raise ValueError(f"rounds must not be negative; got {rounds}")
     n = len(G)

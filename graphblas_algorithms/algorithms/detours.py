@@ -16,7 +16,7 @@ def local_bridges(G):
 
     A node with a self-loop is its own neighbor, so none of its edges is a local bridge.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     A = G._A
     shared = any_pair[bool](A @ A).new(mask=A.S, **axb_options(A.S, "dot"))
     return unary.one[bool](A).new(mask=~shared.S, name="local_bridges")

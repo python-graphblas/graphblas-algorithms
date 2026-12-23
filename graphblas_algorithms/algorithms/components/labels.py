@@ -24,6 +24,6 @@ def component_labels(G):
         `np.unique(labels, return_counts=True)` gives the components and their sizes. On a graph
         with labels, `G.vector_to_nodemap(v, values_are_keys=True)` names each component's node.
     """
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     labels = _labels.component_labels(G._A, directed=G.is_directed())
     return Vector.from_dense(labels, name="component_labels")

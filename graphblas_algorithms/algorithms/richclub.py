@@ -15,7 +15,7 @@ def rich_club_coefficient(G):
     High degrees alone make the fraction grow with `k`. To see whether there is more to it, divide
     by the same for `rewire(G)`.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     degrees = G.get_property("degrees-").to_dense(fill_value=0, dtype=np.int64)
     nodes = len(G) - np.cumsum(np.bincount(degrees))
     nodes = nodes[nodes >= 2]

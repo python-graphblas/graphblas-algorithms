@@ -98,7 +98,7 @@ def power(G, k):
 
     The result has no weights, no self-loops and no node or graph data.
     """
-    G = as_graph(G, values=False)
+    G = as_graph(G)
     if k <= 0:
         raise ValueError("k must be a positive integer")
     # As NetworkX, which stops where `k <= level`, a NaN `k` never stops
@@ -108,7 +108,7 @@ def power(G, k):
 
 
 def _factors(G, H, name, *, values=True):
-    G, H = as_graph(G, values=values), as_graph(H, values=values)
+    G, H = as_graph(G), as_graph(H)
     if G.is_directed() != H.is_directed():
         raise GraphBlasAlgorithmException("G and H must be both directed or both undirected")
     return G, H, _shared_weight((G, H), name) if values else None

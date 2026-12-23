@@ -37,12 +37,24 @@ _CHANGES = {
 }
 
 
+def import_networkx(name):
+    """The networkx module, for `G.<name>`."""
+    try:
+        import networkx as nx
+    except ModuleNotFoundError as exc:
+        raise ModuleNotFoundError(
+            f"G.{name} needs NetworkX (pip install networkx). Without it, G.matrix and "
+            "G.vector_to_nodemap read the graph",
+            name="networkx",
+        ) from exc
+    return nx
+
+
 def _from_networkx(name):
     """A method of NetworkX's graph classes that needs only what `Graph` defines."""
 
     def method(self, *args, **kwargs):
-        import networkx as nx
-
+        nx = import_networkx(name)
         cls = nx.DiGraph if self.is_directed() else nx.Graph
         return getattr(cls, name)(self, *args, **kwargs)
 
@@ -262,21 +274,15 @@ class Graph:
 
     @property
     def nodes(self):
-        from networkx.classes.reportviews import NodeView
-
-        return NodeView(self)
+        return import_networkx("nodes").classes.reportviews.NodeView(self)
 
     @property
     def edges(self):
-        from networkx.classes.reportviews import EdgeView
-
-        return EdgeView(self)
+        return import_networkx("edges").classes.reportviews.EdgeView(self)
 
     @property
     def degree(self):
-        from networkx.classes.reportviews import DegreeView
-
-        return DegreeView(self)
+        return import_networkx("degree").classes.reportviews.DegreeView(self)
 
     @property
     def adj(self):
@@ -300,8 +306,7 @@ class Graph:
     def size(self, weight=None):
         if weight is None:
             return self.number_of_edges()
-        import networkx as nx
-
+        nx = import_networkx("size")
         return nx.Graph.size(self, weight)
 
     def subgraph(self, nodes):

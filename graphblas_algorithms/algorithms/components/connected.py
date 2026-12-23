@@ -18,7 +18,7 @@ def is_connected(G):
 
     Raises PointlessConcept if the graph has no nodes.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     if len(G) == 0:
         raise PointlessConcept("Connectivity is undefined for the null graph.")
     return walk(G, [0])[0].nvals == len(G)
@@ -29,14 +29,14 @@ def node_connected_component(G, n):
 
     The result is a set: a Vector with True at each of them, `n` included, and no entry elsewhere.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     level, _ = walk(G, [G._key_to_id[n]])
     return unary.one[bool](level).new(name="node_connected_component")
 
 
 def connected_components(G):
     """Yield the node sets of `G`'s components, by smallest node id."""
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     yield from _labels.node_sets(G, _labels.component_labels(G._A))
 
 
@@ -45,5 +45,5 @@ def number_connected_components(G):
 
     A node without edges is one by itself.
     """
-    G = as_undirected_graph(G, values=False)
+    G = as_undirected_graph(G)
     return _labels.count_roots(_labels.component_labels(G._A))
