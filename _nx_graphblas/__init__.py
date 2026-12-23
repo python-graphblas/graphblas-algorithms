@@ -567,7 +567,6 @@ _additional_docs = {
     "shortest_path": "Negative weights are supported only in directed graphs without negative cycles.\n\nAmong several shortest paths, the one returned may differ from NetworkX's.",
     "shortest_path_length": "Negative weights are supported only in directed graphs without negative cycles.",
     "sigma": "With the same ``seed``, results may differ from NetworkX's.",
-    "simrank_similarity": "Weighted NetworkX graphs are not supported.\n\nThe call needs about 110 bytes for each pair of nodes, or 11 GB for 10,000 nodes. ``graphblas_algorithms.simrank_similarity`` returns a matrix instead.",
     "simrank_similarity": "Weighted NetworkX graphs are not supported.\n\nThe call needs up to 110 bytes for each pair of nodes, or 11 GB for 10,000 nodes. ``graphblas_algorithms.simrank_similarity`` returns a matrix instead.",
     "single_source_all_shortest_paths": "Negative weights are supported only in directed graphs without negative cycles.\n\nEach path is given once. NetworkX may repeat one if edges have weight 0.\n\nResults may be in a different order from NetworkX's.",
     "single_source_bellman_ford": "Among several shortest paths, the one returned may differ from NetworkX's.",
