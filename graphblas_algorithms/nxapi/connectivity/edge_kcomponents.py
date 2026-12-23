@@ -26,8 +26,6 @@ def _small_k(bound):
 def k_edge_components(G, k):
     if k < 1:
         raise ValueError("k cannot be less than 1")
-    if (reason := _small_k({"G": G, "k": k})) is not None:
-        raise NotImplementedError(reason)
     G = to_graph(G)
     if G.is_directed():
         return algorithms.strongly_connected_components(G)

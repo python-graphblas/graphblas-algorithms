@@ -3,7 +3,7 @@ from graphblas_algorithms.algorithms.components._labels import node_sets
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 
-from .._utils import can_run, draw_seed, not_implemented_for
+from .._utils import can_run, draw_seed, not_implemented_for, undirected_only
 
 __all__ = [
     "asyn_lpa_communities",
@@ -23,16 +23,7 @@ def _communities(G, weight, ties, seed=None):
     return node_sets(G, labels.to_dense())
 
 
-def _undirected(bound):
-    if bound["G"].is_directed():
-        return (
-            "a directed graph is not supported, as its labels might never settle; "
-            "`fast_label_propagation_communities` ignores the directions"
-        )
-    return None
-
-
-@can_run(_undirected)
+@can_run(undirected_only)  # in a directed graph the labels might never settle
 def asyn_lpa_communities(G, weight=None, seed=None):
     G = to_undirected_graph(G, weight=weight)
     return _communities(G, weight, "stay", draw_seed(seed))

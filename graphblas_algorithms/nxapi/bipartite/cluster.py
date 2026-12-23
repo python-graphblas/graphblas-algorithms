@@ -2,7 +2,7 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 from graphblas_algorithms.classes.graph import to_undirected_graph
 
-from .._utils import can_run, nbunch_keys, networkx_errors, not_implemented_for
+from .._utils import can_run, nbunch_keys, networkx_errors, not_implemented_for, undirected_only
 from ..exception import NetworkXError
 
 __all__ = [
@@ -14,13 +14,7 @@ __all__ = [
 ]
 
 
-def _undirected_only(bound):
-    if bound["G"].is_directed():
-        return "directed graphs are not supported"
-    return None
-
-
-@can_run(_undirected_only)
+@can_run(undirected_only)
 def robins_alexander_clustering(G):
     G = to_undirected_graph(G)
     return algorithms.bipartite.robins_alexander_clustering(G)
