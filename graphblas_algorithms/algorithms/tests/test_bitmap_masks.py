@@ -1,7 +1,10 @@
-"""Graphs on which SuiteSparse never returned from a product with a mask stored as a bitmap.
+"""Products under a mask that SuiteSparse never returned from, on graphs with a hub.
 
-A row with more than 256 entries and a mask with few gaps are enough, so these graphs have hubs.
+A row with more than 256 entries and a mask stored as a bitmap are enough. See `axb_options`.
 """
+
+import ast
+from pathlib import Path
 
 import networkx as nx
 import numpy as np
@@ -10,6 +13,8 @@ from graphblas import Matrix, semiring
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms._helpers import axb_options
+
+PACKAGE = Path(ga.__file__).parent
 
 
 @pytest.fixture
@@ -49,6 +54,45 @@ def test_triadic_census():
     assert sum(census.values()) == 300 * 299 * 298 // 6
 
 
+def test_cut_size_with_isolated_nodes():
+    G = nx.star_graph(300)
+    G.add_nodes_from(range(301, 1000))
+    assert nx.cut_size(G, range(1, 1000), backend="graphblas") == 300
+
+
+def test_clustering_of_one_node():
+    G = nx.DiGraph([(1, 0), *((0, i) for i in range(2, 302)), *((i, 1) for i in range(100, 400))])
+    G.add_nodes_from(range(1000))
+    expected = nx.clustering(G, 0, backend="networkx")
+    assert nx.clustering(G, 0, backend="graphblas") == pytest.approx(expected)
+
+
+def test_scores_of_all_pairs():
+    # Node 0 has ten children, and each of those 300
+    child = np.arange(1, 11)
+    G = ga.Graph.from_coo(np.r_[child * 0, np.repeat(child, 300)], np.arange(1, 3011))
+    u, v = np.triu_indices(3011, 1)
+    assert np.count_nonzero(ga.jaccard_coefficient(G, u, v) == 1) == 10 * 300 * 299 // 2
+    assert np.count_nonzero(ga.adamic_adar_index(G, u, v)) == 10 * 300 * 299 // 2 + 45 + 3000
+
+
+@pytest.mark.parametrize("name", ["square_clustering", "latapy_clustering"])
+def test_clustering_of_all_but_the_hubs(name):
+    G = nx.DiGraph((h, i) for h in range(2) for i in range(2, 300))
+    G.add_edges_from([(i, h) for h, i in G.edges])
+    func = getattr(nx.bipartite if name == "latapy_clustering" else nx, name)
+    expected = func(G, range(2, 300), backend="networkx")
+    assert func(G, range(2, 300), backend="graphblas") == pytest.approx(expected)
+
+
+def test_minimum_spanning_forests():
+    G = ga.Graph.from_networkx(nx.star_graph(299))
+    groups = Matrix.from_coo(np.zeros(200, int), np.arange(200), 1, nrows=1, ncols=300)
+    _, node, parent = ga.minimum_spanning_forests(G, groups).to_coo()
+    assert node.tolist() == list(range(200))
+    assert not parent.any()
+
+
 @pytest.mark.parametrize("complement", [False, True])
 @pytest.mark.parametrize("sparsity", ["sparse", "bitmap", "full"])
 def test_axb_options(sparsity, complement):
@@ -63,3 +107,71 @@ def test_axb_options(sparsity, complement):
     assert bool(options) == (sparsity != "sparse" and not complement)
     C = semiring.plus_first(B @ A).new(mask=mask, **options)
     assert C.nvals == (0 if complement else 900)
+
+
+def products_without_options(source):
+    """The lines of products under a mask that may not be complemented, without `axb_options`."""
+    tree = ast.parse(source)
+    complements = {
+        target.id
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Assign) and is_complement(node.value)
+        for target in node.targets
+        if isinstance(target, ast.Name)
+    }
+    for node in ast.walk(tree):
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.LShift):
+            call, product = node.left, node.right
+            if not isinstance(call, ast.Call):
+                continue
+            masks = [arg for arg in call.args if is_mask(arg)]
+        elif isinstance(node, ast.Call) and getattr(node.func, "attr", None) == "new":
+            call, product, masks = node, node.func.value, []
+        else:
+            continue
+        masks += [keyword.value for keyword in call.keywords if keyword.arg == "mask"]
+        if not masks or is_complement(masks[0]) or getattr(masks[0], "id", None) in complements:
+            continue
+        if not any(isinstance(getattr(x, "op", None), ast.MatMult) for x in ast.walk(product)):
+            continue
+        options = [ast.unparse(k.value) for k in call.keywords if k.arg in {None, "axb_method"}]
+        if not any(x.startswith(("axb_options(", "options", "'dot'")) for x in options):
+            yield call.lineno
+
+
+def is_complement(node):
+    return isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Invert)
+
+
+def is_mask(node):
+    """Whether an argument of `C(...) << ...` is a mask, not an accumulator or `replace`."""
+    return (
+        is_complement(node) or getattr(node, "attr", None) in {"S", "V"} or "mask" in ast.dump(node)
+    )
+
+
+def test_every_product_under_a_mask_has_options():
+    found = [
+        f"{path.relative_to(PACKAGE)}:{line}"
+        for path in PACKAGE.rglob("*.py")
+        if "tests" not in path.parts
+        for line in products_without_options(path.read_text())
+    ]
+    assert not found, "Add `**axb_options(mask)`, or SuiteSparse can loop forever"
+
+
+@pytest.mark.parametrize(
+    ("source", "count"),
+    [
+        ("C = plus_pair(A @ B).new(mask=M.S)", 1),
+        ("C(M.V, binary.plus) << plus_pair(A @ B.T)", 1),
+        ("C(mask=mask) << A @ x", 1),
+        ("C = plus_pair(A @ B).new(mask=M.S, **axb_options(M.S))", 0),
+        ("C = plus_pair(A @ B).new(mask=~M.S)", 0),
+        ("mask = ~M.S\nC = plus_pair(A @ B).new(mask=mask)", 0),
+        ("C(binary.plus) << A @ B", 0),
+        ("C(M.S) << A", 0),
+    ],
+)
+def test_products_without_options(source, count):
+    assert len(list(products_without_options(source))) == count

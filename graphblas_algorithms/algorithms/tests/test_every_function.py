@@ -186,4 +186,4 @@ def test_no_edges(name, cls, dtype):
 @pytest.mark.parametrize("cls", [Graph, DiGraph])
 @pytest.mark.parametrize("name", GRAPH_ONLY)
 def test_no_nodes(name, cls):
-    outcome(name, cls(Matrix(float, 0, 0)))
+    outcome(name, cls(Matrix(float, 0, 0)), "Without nodes there is no largest core number")

@@ -1,0 +1,202 @@
+from itertools import pairwise
+
+import numpy as np
+import pytest
+from graphblas import Matrix, Vector, binary, dtypes
+
+import graphblas_algorithms as ga
+from graphblas_algorithms.algorithms.exceptions import NoPath, Unbounded
+
+WEIGHTS = {
+    "integers": [1, 2, 5],
+    "zero": [0, 1, 3],
+    "equal": [2.5],
+    "floats": [0.25, 0.5, 4.0],
+    "nan": [1.0, 2.0, np.nan],
+    "negative": [-1, 2, 3, 4],
+    "negative floats": [-0.5, 1.0, 2.0],
+}
+each_kind = pytest.mark.parametrize("weights", WEIGHTS.values(), ids=WEIGHTS)
+each_class = pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
+
+
+def _random(cls, weights, seed):
+    rng = np.random.default_rng(seed)
+    n = int(rng.integers(1, 9))
+    m = int(rng.integers(0, 2 * n + 1))
+    source, target = rng.integers(0, n, (2, m))  # with self-loops and nodes without edges
+    G = cls.from_coo(source, target, rng.choice(weights, m), n=n, dup_op=binary.first)
+    return cls(G.matrix, id_to_key=[f"n{i}" for i in rng.permutation(n)]), rng
+
+
+def _all_lengths(G, weighted):
+    """Floyd and Warshall's three loops. A node on a cycle below 0 has less than 0 to itself."""
+    n = len(G)
+    D = np.full((n, n), np.inf)
+    for i, j, weight in zip(*G.matrix.to_coo(), strict=True):
+        if not np.isnan(weight):
+            D[i, j] = weight if weighted else 1
+    np.fill_diagonal(D, np.minimum(D.diagonal(), 0))
+    for k in range(n):
+        for i in range(n):
+            for j in range(n):
+                D[i, j] = min(D[i, j], D[i, k] + D[k, j])
+    return D
+
+
+def _is_unbounded(D, sources):
+    return any(D[s, k] < np.inf and D[k, k] < 0 for s in sources for k in range(len(D)))
+
+
+def _as_dict(v):
+    return dict(zip(*(x.tolist() for x in v.to_coo()), strict=True))
+
+
+@each_kind
+@each_class
+@pytest.mark.parametrize("weighted", [True, False])
+@pytest.mark.parametrize("cutoff", [None, 1.5, 3, 0, -1, np.inf])
+def test_the_distances(cls, weights, weighted, cutoff):
+    most = np.inf if cutoff is None else cutoff
+    for seed in range(25):
+        G, rng = _random(cls, weights, seed)
+        if not weighted:  # an edge is a step whatever its weight
+            G = cls(G.matrix.dup(), id_to_key=list(G), weight="weight")
+        D = _all_lengths(G, weighted) if weighted else _all_lengths(cls(G.matrix, weight=None), 0)
+        ids = rng.integers(0, len(G), 2).tolist()
+        nodes = G.list_to_keys(ids)
+        for func, lengths in [(ga.distance_from, D), (ga.distance_to, D.T)]:
+            if _is_unbounded(lengths, ids):
+                with pytest.raises(Unbounded):
+                    func(G, nodes, weighted=weighted, cutoff=cutoff)
+                continue
+            expected = {
+                j: length
+                for j, length in enumerate(lengths[ids].min(axis=0).tolist())
+                if length < np.inf and (length <= most or j in ids)
+            }
+            got = func(G, nodes, weighted=weighted, cutoff=cutoff)
+            if not weighted or G.matrix.dtype == int:
+                assert got.dtype == int
+            assert _as_dict(got) == expected
+        if _is_unbounded(D, ids):
+            with pytest.raises(Unbounded):
+                ga.shortest_path_lengths(G, nodes, weighted=weighted, cutoff=cutoff)
+            continue
+        got = ga.shortest_path_lengths(G, nodes, weighted=weighted, cutoff=cutoff)
+        assert got.shape == (2, len(G))
+        for row, i in enumerate(ids):
+            assert _as_dict(got[row, :].new()) == {
+                j: length
+                for j, length in enumerate(D[i].tolist())
+                if length < np.inf and (length <= most or j == i)
+            }
+
+
+@each_kind
+@each_class
+@pytest.mark.parametrize("weighted", [True, False])
+def test_one_path(cls, weights, weighted):
+    for seed in range(12):
+        G, _ = _random(cls, weights, seed)
+        A = G.matrix.to_dense(np.inf)
+        D = _all_lengths(G if weighted else cls(G.matrix, weight=None), weighted)
+        names = list(G)
+        for i, source in enumerate(names):
+            for j, target in enumerate(names):
+                if _is_unbounded(D, [i]) or D[i, j] == np.inf:
+                    error = Unbounded if _is_unbounded(D, [i]) else NoPath
+                    for func in [ga.shortest_path_length, ga.shortest_path]:
+                        with pytest.raises(error):
+                            func(G, source, target, weighted=weighted)
+                    continue
+                length = ga.shortest_path_length(G, source, target, weighted=weighted)
+                assert length == D[i, j]
+                assert isinstance(length, int | float)
+                path = ga.shortest_path(G, source, target, weighted=weighted)
+                assert (path[0], path[-1]) == (source, target)
+                steps = pairwise(G.list_to_ids(path).tolist())
+                assert sum(A[step] if weighted else 1 for step in steps) == length
+
+
+@pytest.mark.parametrize("weighted", [True, False])
+def test_a_matrix_and_every_node(weighted):
+    G, _ = _random(ga.DiGraph, [1.0, 2.0], 5)
+    A = G.matrix
+    names = list(G)
+    ids = list(range(len(G)))
+    options = {"weighted": weighted}
+    everywhere = ga.shortest_path_lengths(G, **options)
+    assert everywhere.isequal(ga.shortest_path_lengths(G, names, **options))
+    assert everywhere.isequal(ga.shortest_path_lengths(A, **options))
+    assert everywhere.T.isequal(ga.shortest_path_lengths(A.T, **options))
+    assert ga.distance_from(A, ids[:2], **options).isequal(
+        ga.distance_from(G, names[:2], **options)
+    )
+    assert ga.distance_to(A, ids[:1], **options).isequal(ga.distance_from(A.T, [0], **options))
+    assert ga.shortest_path(A, 0, 0, **options) == [0]
+    P, D = ga.floyd_warshall_predecessor_and_distance(G, **options)
+    assert D.isequal(everywhere)
+    for u, v, before in zip(*P.to_coo(), strict=True):
+        step = A[before, v].get(0) if weighted else 1
+        assert u == v or D[u, before].get() + step == D[u, v].get()
+
+
+def test_a_walk_that_reaches_many_nodes_at_once():
+    rng = np.random.default_rng(1)
+    source, target = rng.integers(0, 3000, (2, 9000))
+    G = ga.DiGraph.from_coo(source, target, n=3000, dup_op=binary.first)
+    turned = ga.DiGraph(G.matrix.T.new(), weight=None)
+    level = ga.distance_to(G, [0, 1], weighted=False)
+    assert np.bincount(level.to_coo()[1]).max() > 500
+    assert level.isequal(ga.distance_from(turned, [0, 1], weighted=False))
+
+
+def test_no_sources_and_no_nodes():
+    G = ga.Graph.from_coo([0], [1], [2.0], n=3)
+    for weighted in [True, False]:
+        assert ga.distance_from(G, [], weighted=weighted).nvals == 0
+        assert ga.shortest_path_lengths(G, [], weighted=weighted).shape == (0, 3)
+        assert ga.shortest_path_lengths(Matrix(float, 0, 0), weighted=weighted).shape == (0, 0)
+
+
+def test_the_type_to_add_in():
+    G = ga.DiGraph.from_coo([0, 1], [1, 2], [2**61, 2**61])
+    with pytest.raises(OverflowError):
+        ga.shortest_path_lengths(G)
+    assert ga.shortest_path_lengths(G, dtype=float)[0, 2].get() == 2.0**62
+    for weighted in [True, False]:
+        lengths = ga.shortest_path_lengths(G, weighted=weighted, dtype="FP32")
+        assert lengths.dtype == dtypes.FP32
+
+
+def test_complex_weights_have_no_order():
+    A = Matrix.from_coo([0], [1], 1j, nrows=2, ncols=2)
+    calls = [
+        lambda **kw: ga.distance_from(A, [0], **kw),
+        lambda **kw: ga.distance_to(A, [0], **kw),
+        lambda **kw: ga.shortest_path_lengths(A, **kw),
+        lambda **kw: ga.shortest_path_length(A, 0, 1, **kw),
+        lambda **kw: ga.shortest_path(A, 0, 1, **kw),
+    ]
+    for call in calls:
+        with pytest.raises(TypeError, match="not complex"):
+            call()
+        call(weighted=False)
+
+
+@each_class
+def test_what_can_be_reached_is_a_set(cls):
+    for seed in range(25):
+        G, _ = _random(cls, [1.0], seed)
+        D = _all_lengths(G, weighted=False)
+        sets = [(ga.descendants, D, False), (ga.ancestors, D.T, False)]
+        if cls is ga.Graph:
+            sets.append((ga.node_connected_component, D, True))
+        for func, lengths, with_itself in sets:
+            for i, node in enumerate(G):
+                found = lengths[i] < np.inf
+                found[i] = with_itself
+                ids = np.flatnonzero(found)
+                expected = Vector.from_coo(ids, True, dtype=bool, size=len(G))
+                assert func(G, node).isequal(expected, check_dtype=True)

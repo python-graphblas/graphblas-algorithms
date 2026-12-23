@@ -1,6 +1,7 @@
 """Empty graphs, missing paths and the other small cases of the library."""
 
 import networkx as nx
+import numpy as np
 import pytest
 from graphblas import Vector
 
@@ -30,9 +31,9 @@ def test_eulerian_path_of_a_directed_graph_starts_where_more_edges_leave():
 
 def test_negative_edge_counts_only_for_the_sources_that_reach_it():
     G = ga.Graph.from_coo([0], [1], -1, n=3)
-    assert ga.bellman_ford_path_lengths(G, nodes=[2]).nvals == 1
+    assert ga.shortest_path_lengths(G, nodes=[2]).nvals == 1
     with pytest.raises(Unbounded):
-        ga.bellman_ford_path_lengths(G, nodes=[0])
+        ga.shortest_path_lengths(G, nodes=[0])
 
 
 @pytest.mark.parametrize(("nodes", "expected"), [([], False), ([2], True), ([9], False)])
@@ -64,7 +65,6 @@ def test_vector_to_nodemap_fills_the_nodes_of_any_mask(kind, filled):
         ("adamic_adar_index", (["a"], ["b"])),
         ("jaccard_coefficient", ("a", ["b"])),
         ("preferential_attachment", ("a", "b")),
-        ("single_square_clustering", ("a",)),
         ("square_clustering", (["a", "b"],)),
     ],
 )
@@ -83,3 +83,22 @@ def test_a_group_is_a_vector_or_labels():
     S = Vector.from_coo([1], True, size=3)
     for name in ["group_degree_centrality", "group_closeness_centrality"]:
         assert getattr(ga, name)(PATH, S) == getattr(ga, name)(PATH, [1]) == 1
+
+
+SCORES = ["adamic_adar_index", "jaccard_coefficient", "preferential_attachment"]
+
+
+@pytest.mark.parametrize("name", SCORES)
+def test_scores_of_pairs_take_lists_and_numbers(name):
+    score = getattr(ga, name)
+    expected = score(PATH, np.array([0, 0]), np.array([1, 2])).tolist()
+    assert score(PATH, [0, 0], [1, 2]).tolist() == expected
+    assert score(PATH, 0, [1, 2]).tolist() == expected
+    assert score(PATH, 0, 2).tolist() == expected[1:]
+
+
+@pytest.mark.parametrize("name", SCORES)
+@pytest.mark.parametrize(("u", "v", "row"), [([0], [3], 3), (9, [0], 9), ([0, -1], [1, 2], -1)])
+def test_scores_of_pairs_refuse_rows_that_are_not_there(name, u, v, row):
+    with pytest.raises(IndexError, match=f"^{row} is not the row number of one of the 3 nodes"):
+        getattr(ga, name)(PATH, u, v)

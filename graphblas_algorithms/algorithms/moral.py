@@ -3,7 +3,7 @@ from graphblas.semiring import any_pair
 
 from graphblas_algorithms.classes import Graph
 
-from ._helpers import as_graph
+from ._helpers import as_directed_graph, as_graph
 
 __all__ = ["moral_graph"]
 
@@ -15,8 +15,7 @@ def moral_graph(G):
     go both ways between two nodes, the weight is that of the edge from the later one.
     """
     G = as_graph(G)
-    if not G.is_directed():
-        raise TypeError("Expected a directed graph. An undirected one has no parents and children")
+    G = as_directed_graph(G)
     A = G._A
     AT = G.get_property("AT")
     # The lower triangle, where each entry of `A` is an edge from the later of its nodes.

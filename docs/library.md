@@ -69,10 +69,10 @@ If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` t
 `ga.DiGraph(A).to_undirected()` makes an undirected graph of it.
 
 The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank`, the
-Bellman-Ford functions and the matrices in `ga.linalg`. Others count edges unless you ask, with
-`weighted=True` or `is_weighted=True`: `ga.clustering(U, weighted=True)`. If your values mean something
-else, say `ga.DiGraph(A, weight=None)`: then each edge counts 1. A bool matrix only says which edges
-exist, so its graph has no weights either.
+shortest paths and the matrices in `ga.linalg`. Others count edges unless you ask, with `weighted=True`
+or `is_weighted=True`: `ga.clustering(U, weighted=True)`. If your values mean something else, say
+`ga.DiGraph(A, weight=None)`: then each edge counts 1. A bool matrix only says which edges exist, so its
+graph has no weights either.
 
 The graph holds your matrix, not a copy, as `G.matrix`. Without weights it holds a matrix of ones
 instead. It also remembers what it learns about the matrix, such as degrees and triangular halves, so
@@ -90,7 +90,7 @@ the set.
 ```pycon
 >>> ga.triangles(U).to_dict()
 {0: 1, 1: 1, 2: 1}
->>> ga.single_source_shortest_path_length(G, 0).to_dict()
+>>> ga.distance_from(G, [0], weighted=False).to_dict()
 {0: 0, 1: 1, 2: 1}
 ```
 
@@ -157,7 +157,7 @@ graph it came from.
 
 ```pycon
 >>> G = ga.DiGraph(A, id_to_key=["ann", "bob", "cat", "dan"])
->>> lengths = ga.single_source_shortest_path_length(G, "ann")
+>>> lengths = ga.distance_from(G, ["ann"], weighted=False)
 >>> lengths.to_dict()
 {0: 0, 1: 1, 2: 1}
 ```
@@ -199,11 +199,11 @@ Leave `triu` out if the result is not symmetric, or it drops entries that you ne
 To look up a few values, `N.matrix_to_nodenodemap(truss)["cat"]["dan"]` does. If the result has a row for
 each seed or source, as from `ga.personalized_pagerank`, row `i` is for `seeds[i]`.
 
-A shortest route comes back as names. It is the shortest by weight, or by the number of edges if the
-graph has no weights. There is no `ga.shortest_path` or `ga.dijkstra_path`; this one does for both:
+A shortest path comes back as names. It is the shortest by weight, or by the number of edges with
+`weighted=False`:
 
 ```pycon
->>> ga.bellman_ford_path(G, "dan", "bob")
+>>> ga.shortest_path(G, "dan", "bob")
 ['dan', 'cat', 'ann', 'bob']
 ```
 

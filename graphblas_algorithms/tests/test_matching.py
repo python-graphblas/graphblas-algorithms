@@ -7,17 +7,11 @@ from graphblas import Matrix
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
+from graphblas_algorithms.tests._approx import outcome
 
 nx = pytest.importorskip("networkx")
 
 NAMES = ["is_matching", "is_maximal_matching", "is_perfect_matching"]
-
-
-def outcome(call):
-    try:
-        return call()
-    except (nx.NetworkXError, TypeError, ValueError) as exc:
-        return type(exc), str(exc)
 
 
 def check(G, name, matching):

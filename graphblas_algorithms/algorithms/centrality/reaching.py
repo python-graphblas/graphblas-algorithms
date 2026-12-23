@@ -8,7 +8,7 @@ from ..shortest_paths._hop_counts import hop_counts
 __all__ = ["global_reaching_centrality", "local_reaching_centrality"]
 
 
-def _check_nodes(G):
+def _check_size(G):
     if len(G) < 2:
         raise PointlessConcept("Reaching centrality needs at least two nodes.")
 
@@ -16,11 +16,11 @@ def _check_nodes(G):
 def global_reaching_centrality(G):
     """The mean, over the nodes but one, of how far each local value falls short of the greatest.
 
-    The local values are those of `local_reaching_centrality`. Raises
-    PointlessConcept if the graph has fewer than two nodes.
+    The local values are those of `local_reaching_centrality`. Raises PointlessConcept if there are
+    fewer than two nodes.
     """
     G = as_graph(G)
-    _check_nodes(G)
+    _check_size(G)
     local = np.zeros(len(G))
     for d, where, counts in hop_counts(reverse(G)):
         local[where] += counts if G.is_directed() else counts / d
@@ -34,8 +34,8 @@ def local_reaching_centrality(G, v):
     reaches, over the number of other nodes. Raises PointlessConcept if there are none.
     """
     G = as_graph(G)
-    _check_nodes(G)
     source = np.array([G._key_to_id[v]], np.uint64)
+    _check_size(G)
     reached = (
         (counts / (1 if G.is_directed() else d)).sum() for d, _, counts in hop_counts(G, source)
     )

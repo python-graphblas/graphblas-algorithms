@@ -1,7 +1,7 @@
 from graphblas import binary, dtypes, monoid, unary
 from graphblas.semiring import plus_times
 
-from ..algorithms._helpers import float_type
+from ..algorithms._helpers import as_graph, float_type
 from .graphmatrix import adjacency_matrix
 
 __all__ = [
@@ -31,6 +31,7 @@ def laplacian_matrix(G, nodes=None, *, weighted=True):
     if not `weighted`, and edges to nodes that are not among `nodes` do not count. A missing entry
     is 0. The type is INT64 if the weights are integers, and otherwise FP64, or FC64 if complex.
     """
+    G = as_graph(G)
     A = adjacency_matrix(G, nodes, weighted=weighted)
     return _laplacian(row_sums(A), A, "laplacian_matrix")
 
@@ -41,6 +42,7 @@ def normalized_laplacian_matrix(G, nodes=None, *, weighted=True):
     That is `D**-0.5 @ (D - A) @ D**-0.5`, a float Matrix in which a missing entry is 0. The row and
     column of a node whose degree is 0 are empty. The arguments are those of `laplacian_matrix`.
     """
+    G = as_graph(G)
     A = adjacency_matrix(G, nodes, weighted=weighted)
     d = row_sums(A)
     # A node whose weights sum to zero or inf is left out of the scaling, which zeroes its row and

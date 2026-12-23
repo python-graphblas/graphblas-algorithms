@@ -78,6 +78,12 @@ def _numbers(G, core):
     return (core_number(G) if core is None else core).to_coo()
 
 
+def _largest(numbers):
+    if len(numbers) == 0:
+        raise ValueError("Without nodes there is no largest core number. Give a `k`")
+    return numbers.max()
+
+
 def _induced(G, ids):
     return G.subgraph_of(G._A[ids, ids].new(name="core_subgraph"), ids.tolist())
 
@@ -90,7 +96,7 @@ def k_core(G, k=None, core=None):
     G = as_graph(G)
     ids, numbers = _numbers(G, core)
     if k is None:
-        k = numbers.max(initial=0)
+        k = _largest(numbers)
     return _induced(G, ids[numbers >= k])
 
 
@@ -102,7 +108,7 @@ def k_shell(G, k=None, core=None):
     G = as_graph(G)
     ids, numbers = _numbers(G, core)
     if k is None:
-        k = numbers.max(initial=0)
+        k = _largest(numbers)
     return _induced(G, ids[numbers == k])
 
 
@@ -114,7 +120,7 @@ def k_crust(G, k=None, core=None):
     G = as_graph(G)
     ids, numbers = _numbers(G, core)
     if k is None:
-        k = numbers.max(initial=0) - 1
+        k = _largest(numbers) - 1
     return _induced(G, ids[numbers <= k])
 
 
@@ -154,7 +160,7 @@ def k_truss(G: Graph, k) -> Graph:
         plus_pair = semiring.plus_pair["int32"]
         C = Matrix("int32", S.nrows, S.ncols)
         while True:
-            C(S.S, replace) << plus_pair(S @ S.T)
+            C(S.S, replace, **axb_options(S.S, "dot")) << plus_pair(S @ S.T)
             C << select.value(k - 2 <= C)
             if C.nvals == nvals_last:
                 break
@@ -202,9 +208,8 @@ def truss_number(G):
         left = select.valuegt(triangles, k - 2).new()
         # A triangle is lost with one weak edge or two, so count on each edge left the triangles
         # whose second edge is weak, and those whose third edge is weak but not the second.
-        options = axb_options(left.S)
-        second = plus_pair(weak @ triangles).new(mask=left.S, **options)
-        third = plus_pair(weak @ left).new(mask=left.S, **options)
+        second = plus_pair(weak @ triangles).new(mask=left.S, **axb_options(left.S))
+        third = plus_pair(weak @ left).new(mask=left.S, **axb_options(left.S))
         left(binary.minus) << binary.plus(second | third.T)
         triangles = left
     if not numbers:

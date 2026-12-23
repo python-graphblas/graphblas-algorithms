@@ -26,14 +26,20 @@ def equal_weight(G):
 
     Then a length is that number times a number of steps. It is 1 on an unweighted graph.
     """
-    if G._A.nvals == 0:
+    A = G._A
+    if A.nvals == 0:
         return 1
     if not G.get_property("is_iso"):
         return None
     weight = G.get_property("iso_value").get()
     if isinstance(weight, bool):
         weight = int(weight)
-    return weight if not isinstance(weight, complex) and 0 < weight < np.inf else None
+    if isinstance(weight, complex) or not 0 < weight < np.inf:
+        return None
+    if A.nvals <= A.nrows and G.get_property("offdiag").nvals == 0:
+        # No path takes a self-loop, and the type of the lengths need not hold its weight
+        return 1
+    return weight
 
 
 def hop_counts(G, sources=None):

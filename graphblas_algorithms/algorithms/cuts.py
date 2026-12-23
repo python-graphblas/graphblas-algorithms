@@ -1,7 +1,7 @@
 from graphblas import binary, monoid, unary
 from graphblas.semiring import any_pair, plus_first, plus_pair
 
-from ._helpers import as_graph, as_set, check_real, checked_sum_type, float_type
+from ._helpers import as_graph, as_set, axb_options, check_real, checked_sum_type, float_type
 from .boundary import node_boundary
 
 __all__ = [
@@ -34,7 +34,8 @@ def cut_size(G, S, T=None, *, is_weighted=False, dtype=None):
         semiring = plus_pair
 
     def total(A, rows, columns):
-        return semiring(A @ columns).new(mask=rows.S).reduce().get(0)
+        sums = semiring(A @ columns).new(mask=rows.S, **axb_options(rows.S, "dot"))
+        return sums.reduce().get(0)
 
     A = G._A
     rv = total(A, S, T)

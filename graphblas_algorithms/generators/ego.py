@@ -1,6 +1,6 @@
 from ..algorithms._bfs import walk
 from ..algorithms._helpers import as_graph
-from ..algorithms.shortest_paths.weighted import single_source_bellman_ford_path_length
+from ..algorithms.shortest_paths.distances import distance_from
 
 __all__ = ["ego_graph"]
 
@@ -16,7 +16,7 @@ def ego_graph(G, n, radius=1, center=True, undirected=False, is_weighted=False):
     G = as_graph(G)
     if is_weighted:
         searched = G.to_undirected() if undirected and G.is_directed() else G
-        v = single_source_bellman_ford_path_length(searched, n, cutoff=radius)
+        v = distance_from(searched, [n], cutoff=radius)
     else:
         direction = "both" if undirected else "out"
         v, _ = walk(G, [G._key_to_id[n]], max_level=radius, direction=direction)

@@ -1,7 +1,7 @@
 from graphblas import binary, dtypes, monoid, select, unary
 from graphblas.semiring import any_times, plus_times
 
-from ._helpers import as_graph, check_real
+from ._helpers import as_graph, axb_options, check_real
 
 __all__ = ["constraint", "effective_size", "mutual_weight"]
 
@@ -49,7 +49,7 @@ def constraint(G, *, mask=None):
     """
     G = as_graph(G)
     _, shares, rows = _ties(G, mask)
-    indirect = plus_times(rows @ shares).new(mask=rows.S)
+    indirect = plus_times(rows @ shares).new(mask=rows.S, **axb_options(rows.S))
     both = binary.plus(rows | indirect).new()
     return binary.times(both & both).new().reduce_rowwise(monoid.plus).new(name="constraint")
 
@@ -65,7 +65,7 @@ def effective_size(G, *, mask=None):
     ties, _, rows = _ties(G, mask)
     strongest = ties.reduce_rowwise(monoid.max).new()
     relative = any_times(unary.minv(strongest).new().diag() @ ties).new()
-    redundancy = plus_times(rows @ relative.T).new(mask=rows.S)
+    redundancy = plus_times(rows @ relative.T).new(mask=rows.S, **axb_options(rows.S, "dot"))
     sizes = unary.one(rows).new().reduce_rowwise(monoid.plus).new(name="effective_size")
     sizes(binary.minus) << redundancy.reduce_rowwise(monoid.plus)
     return sizes
