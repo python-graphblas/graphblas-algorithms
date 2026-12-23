@@ -161,6 +161,8 @@ CALLS = {
     "compose_all": ("undirected", (BOTH,)),
     "lexicographic_product": ("plain", (SECOND,)),
     "power": ("plain", (2,)),
+    "random_reference": ("cycle", ()),
+    "sigma": ("cycle", (1, 1)),
     "strong_product": ("plain", (SECOND,)),
     "tensor_product": ("plain", (SECOND,)),
     "condensation": ("directed", ()),
