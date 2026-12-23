@@ -329,26 +329,19 @@ def to_scipy(A):
 
 
 def check_nodelist(G, nodelist):
-    """Refuse what NetworkX's `to_scipy_sparse_array` refuses, in the order it checks.
-
-    The null graph, an empty nodelist, a node `G` does not
-    have, a repeated node. Each would otherwise give a matrix where NetworkX raises: a repeated
-    id is a legal index, and an absent one fails below the wrapper with a bare KeyError.
-    """
+    """Refuse what NetworkX's `to_scipy_sparse_array` refuses, in the order it checks."""
     if len(G) == 0:
         raise NetworkXError("Graph has no nodes or edges")
     if nodelist is None:
         return
     if len(nodelist) == 0:
         raise NetworkXError("nodelist has no nodes")
-    key_to_id = G._key_to_id
-    for node in nodelist:
-        try:
-            present = node in key_to_id
-        except TypeError:  # unhashable
-            present = False
-        if not present:
-            raise NetworkXError(f"Node {node} in nodelist is not in G")
+    try:  # `node in G` for each would add a fifth or more to the time of the call
+        absent = [node for node in nodelist if node not in G._key_to_id]
+    except TypeError:  # unhashable
+        absent = [node for node in nodelist if node not in G]
+    if absent:
+        raise NetworkXError(f"Node {absent[0]} in nodelist is not in G")
     if len(set(nodelist)) != len(nodelist):
         raise NetworkXError("nodelist contains duplicates.")
 

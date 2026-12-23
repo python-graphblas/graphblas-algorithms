@@ -72,8 +72,7 @@ def overlapping_modularity(G, communities, *, weight="weight", resolution=1):
 
 def partition_quality(G, partition):
     G = to_graph(G)
-    if not isinstance(partition, list):
-        partition = list(partition)
+    partition = list(partition)
     S = _memberships(G, partition)
     if not _is_partition(G, partition, S):
         raise NetworkXError("`partition` is not a valid partition of the nodes of G")

@@ -58,7 +58,7 @@ def _hits_svd(G, max_iter, tol, nstart, normalized):
 
     if max_iter <= 0:
         raise PowerIterationFailedConvergence(max_iter)
-    A = to_scipy_sparse(G._A).astype(float)  # `svds` refuses bool
+    A = to_scipy_sparse(G._A).astype(float)  # SciPy 1.13 refuses integers
     v0 = None if nstart is None else nstart.to_dense()
     try:
         _, _, vt = svds(A, k=1, v0=v0, maxiter=max_iter, tol=tol)
