@@ -31,7 +31,7 @@ def closeness_vitality(G, nodes=None, *, weighted=True, wiener_index=None):
     This is for small graphs, even with few `nodes`, as it searches from every node.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     n = len(G)

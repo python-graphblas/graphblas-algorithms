@@ -42,18 +42,23 @@ _POSITIVE_CYCLES = (
 _SMALL_K = "``k`` can be at most 2, or 1 in a directed graph."
 _NO_WEIGHTED_NX = "Weighted NetworkX graphs are not supported."
 _NO_NEGATIVE = "Negative weights are not supported."
-_ONLY_OURS = "Only graphs of this backend are supported."
+_ONLY_POSITIVE = "Negative and zero weights are not supported."
+_ONLY_OURS = (
+    "NetworkX graphs are not supported, only GraphBLAS graphs (``graphblas_algorithms.Graph``)."
+)
 _NO_NODE_DATA = "NetworkX graphs with node data are not supported."
 _NO_EDGE_DATA = "Graphs with edge data are not supported."
 _NO_NX_EDGE_DATA = "NetworkX graphs with edge data are not supported."
 _EDGE_DATA = "Edge data, if any, must be one numeric attribute, present on every edge."
-_WITH_DATA = "With ``data``, edge data must be one numeric attribute, present on every edge."
+_WITH_DATA = (
+    "With ``data``, edge data, if any, must be one numeric attribute, present on every edge."
+)
 
 # Different from NetworkX.
 _NEGATIVE = "Negative weights are supported only in directed graphs without negative cycles."
 _NEGATIVE_VALUES = "With negative weights, values may differ from NetworkX's."
 _OTHER_SEED = "With the same ``seed``, results may differ from NetworkX's."
-_NODES = "values may differ from NetworkX's, which can depend on whether ``nodes`` is given."
+_NODES = "values may differ from NetworkX's. NetworkX's can depend on whether ``nodes`` is given."
 _ORDER = "Results may be in a different order from NetworkX's."
 _EDGE_ORDER = "The order and direction of the edges may differ from NetworkX's."
 _SEARCH_TREE = (
@@ -94,11 +99,12 @@ def _join(*notes):
 def _every_pair(library_function, size=110):
     return (
         f"The call needs up to {size} bytes for each pair of nodes, or {size // 10} GB for "
-        f"10,000 nodes. ``graphblas_algorithms.{library_function}`` returns a matrix instead."
+        f"10,000 nodes. ``graphblas_algorithms.{library_function}`` returns a matrix, "
+        "which takes less memory."
     )
 
 
-_CAPACITIES = "Capacities must be integers or inf."
+_CAPACITIES = "Capacities must be whole numbers or inf."
 _MAKES_A_GRAPH = (
     "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge "
     "values must be numbers."
@@ -135,7 +141,8 @@ _ADDITIONAL_DOCS = {
     "asyn_lpa_communities": _join(_UNDIRECTED, _NO_NEGATIVE, _OTHER_SEED),
     "attracting_components": _ORDER,
     "attribute_mixing_matrix": (
-        "Without ``mapping``, the values are in the order they first appear among the nodes."
+        "Without ``mapping``, the values are in the order they first appear among the nodes. "
+        "NetworkX's may differ."
     ),
     "average_shortest_path_length": _NEGATIVE,
     "bellman_ford_path": _ONE_PATH,
@@ -165,7 +172,9 @@ _ADDITIONAL_DOCS = {
     "contracted_nodes": _CONTRACTED,
     "convert_node_labels_to_integers": _EDGE_DATA,
     "dag_longest_path": "Among several longest paths, the one returned may differ from NetworkX's.",
-    "degree_mixing_matrix": "Without ``mapping``, the degrees are in increasing order.",
+    "degree_mixing_matrix": (
+        "Without ``mapping``, the degrees are in increasing order. NetworkX's may differ."
+    ),
     "dfs_edges": _DEPTH_FIRST_TREE,
     "dfs_labeled_edges": _DEPTH_FIRST_ORDER,
     "dfs_postorder_nodes": _DEPTH_FIRST_ORDER,
@@ -190,7 +199,7 @@ _ADDITIONAL_DOCS = {
     ),
     "edge_bfs": _EDGE_ORDER,
     "edge_boundary": _join(_WITH_DATA, _ORDER),
-    "edge_current_flow_betweenness_centrality": _join(_NO_NEGATIVE, _LOOPS),
+    "edge_current_flow_betweenness_centrality": _join(_ONLY_POSITIVE, _LOOPS),
     "edge_disjoint_paths": _join(_REUSED, _ONE_SET_OF_PATHS),
     "effective_size": f"If the graph is directed or weighted or has self-loops, {_NODES}",
     "ego_graph": _EDGE_DATA,
@@ -199,8 +208,8 @@ _ADDITIONAL_DOCS = {
     ),
     "eulerian_path": "Among several Eulerian paths, the one returned may differ from NetworkX's.",
     "fast_label_propagation_communities": _join(_NO_NEGATIVE, _OTHER_SEED),
-    "current_flow_betweenness_centrality": _join(_NO_NEGATIVE, _LOOPS),
-    "current_flow_closeness_centrality": _NO_NEGATIVE,
+    "current_flow_betweenness_centrality": _join(_ONLY_POSITIVE, _LOOPS),
+    "current_flow_closeness_centrality": _ONLY_POSITIVE,
     "cycle_basis": "The cycles, and their order, may differ from NetworkX's.",
     "fiedler_vector": _join(
         _ONE_METHOD,
@@ -211,7 +220,9 @@ _ADDITIONAL_DOCS = {
     "floyd_warshall": _every_pair("distances"),
     "floyd_warshall_predecessor_and_distance": _join(
         "Among several shortest paths, the one the predecessors follow may differ from NetworkX's.",
-        _every_pair("floyd_warshall_predecessor_and_distance", 160).replace("a matrix", "matrices"),
+        _every_pair("floyd_warshall_predecessor_and_distance", 160).replace(
+            "a matrix, which takes", "matrices, which take"
+        ),
     ),
     "from_biadjacency_matrix": _MAKES_A_GRAPH,
     "from_numpy_array": _MAKES_A_GRAPH,
@@ -336,8 +347,8 @@ _ADDITIONAL_DOCS = {
     "transitive_closure_dag": _join(_EDGE_DATA, _ADDED_EDGES),
     "tree_all_pairs_lowest_common_ancestor": _join(
         "The order of the pairs, and of the two nodes in each, may differ from NetworkX's.",
-        "Raises ``NetworkXError`` if what ``root`` leads to is not a tree, which NetworkX does not "
-        "check.",
+        "Raises ``NetworkXError`` if the nodes that can be reached from ``root`` do not form a "
+        "tree, which NetworkX does not check.",
     ),
     "triadic_census": (
         "Self-loops are ignored. With ``nodelist``, they change some of NetworkX's counts."

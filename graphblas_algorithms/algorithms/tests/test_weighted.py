@@ -13,7 +13,7 @@ import graphblas_algorithms as ga
 
 SENTENCE = (
     "The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer "
-    "link, pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations."
+    "link, pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations."
 )
 # What each function that measures along paths takes after the graph
 ALONG_PATHS = {
