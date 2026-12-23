@@ -5,7 +5,7 @@ from graphblas.semiring import (
     plus_times,
 )
 
-from .._helpers import as_graph, check_argument, check_not_option, check_real, new_sparse
+from .._helpers import as_graph, check_argument, check_real, new_sparse
 from .._iteration import failure, is_answer
 from ._push import check_push_weights, nonzero_out_weight_sums, push, push_flow, seed_columns
 
@@ -33,14 +33,16 @@ def _flow(G):
     return AT, (1.0 / sums).new(name="share"), plus_times[float]
 
 
-def _distribution(G, v, name):
-    """`v` scaled to sum to 1."""
+def _distribution(G, v, name, ids=None):
+    """`v`, or what it has at `ids`, scaled to sum to 1, with no entry for a 0."""
     check_argument(G, v, name)
     check_real(v, name)
+    if ids is not None:
+        v = v[ids].new()
     total = v.reduce(monoid.plus[float]).get(0)  # in floats, as there may be bools or int8s
     if total == 0:
         raise ZeroDivisionError(f"{name} sums to 0")
-    return (v / total).new(name=name)
+    return (v / total).new(mask=v.V, name=name)
 
 
 def pagerank(
@@ -316,7 +318,6 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     """
     G = as_graph(G)
     check_real(G._A, "The edge weights")
-    check_not_option(nodes, "alpha")
     ids = G.list_to_ids(nodes)
     if ids is not None:
         A = G._A[ids, ids].new(float, name="google_matrix")
@@ -329,17 +330,10 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
     if dangling is not None:
         check_argument(G, dangling, "dangling")
 
-    # Personalization vector or scalar
     if personalization is None:
         p = 1.0 / N
     else:
-        check_argument(G, personalization, "personalization")
-        if ids is not None:
-            personalization = personalization[ids].new(name="personalization")
-        denom = personalization.reduce().get(0)
-        if denom == 0:
-            raise ZeroDivisionError("personalization sums to 0")
-        p = (personalization / denom).new(mask=personalization.V, name="p")
+        p = _distribution(G, personalization, "personalization", ids)
 
     row_sums = nonzero_out_weight_sums(A)
     is_dangling = row_sums.nvals < N
@@ -348,12 +342,8 @@ def google_matrix(G, nodes=None, *, alpha=0.85, personalization=None, dangling=N
         # A row whose weights sum to zero has entries; the dangling row replaces all of them.
         A << binary.second(row_sums & A)
         if dangling is not None:
-            if ids is not None:
-                dangling = dangling[ids].new(name="dangling")
-            dangling_weights = (1.0 / dangling.reduce().get(0) * dangling).new(
-                mask=dangling.V, name="dangling_weights"
-            )
-            A << binary.first(empty_rows.outer(dangling_weights) | A)
+            dangling = _distribution(G, dangling, "dangling", ids)
+            A << binary.first(empty_rows.outer(dangling) | A)
         elif personalization is None:
             A << binary.first((p * empty_rows) | A)
         else:

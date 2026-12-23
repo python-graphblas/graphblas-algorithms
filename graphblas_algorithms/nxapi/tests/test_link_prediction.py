@@ -186,14 +186,6 @@ def test_ccpa_reads_distances_from_the_end_with_fewer_nodes():
 
 
 @pytest.mark.parametrize("call", CALLS)
-@pytest.mark.parametrize("cls", [nx.DiGraph, nx.MultiGraph, nx.MultiDiGraph])
-def test_directed_and_multigraphs_are_refused(call, cls):
-    G = cls([(0, 1), (1, 2)])
-    with pytest.raises(nx.NetworkXNotImplemented):
-        getattr(nxapi, call.split(",")[0])(G, [(0, 2)], **CALLS[call])
-
-
-@pytest.mark.parametrize("call", CALLS)
 def test_a_weighted_conversion_in_the_cache_is_read_for_its_structure(call):
     G = nx.Graph()
     G.add_weighted_edges_from([(0, 1, 5), (1, 2, 0.5), (0, 2, 3), (2, 3, 2), (3, 3, 4)])

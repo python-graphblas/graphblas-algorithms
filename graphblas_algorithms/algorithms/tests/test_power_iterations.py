@@ -142,6 +142,14 @@ def test_a_start_of_zeros_is_refused(solve):
             solve(M, nstart=start)
 
 
+def test_a_start_of_negative_values_gives_a_positive_answer():
+    M = as_matrix(dense_graph(0))
+    x = ga.eigenvector_centrality(M, nstart=Vector.from_dense(-1.0 - np.arange(12)), tol=1e-12)
+    assert values(x) == pytest.approx(values(ga.eigenvector_centrality(M, tol=1e-12)))
+    with pytest.raises(ga.exceptions.GraphBlasAlgorithmException, match="values that sum to 0"):
+        ga.eigenvector_centrality(M, nstart=Vector.from_coo([0, 1], [1, -1], size=12))
+
+
 @pytest.mark.parametrize(("tol", "times"), [(1e-6, 2.1), (1e-6, 2.3), (1e-6, 2.6), (None, 3)])
 @pytest.mark.parametrize("normalized", [True, False])
 @pytest.mark.parametrize("scale", [1, 50])

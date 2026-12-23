@@ -1,6 +1,6 @@
 ---
 title: Fast graph algorithms for Python
-description: PageRank, components, shortest paths, communities and about 300 more functions for graphs with millions of edges, from a table, arrays or NetworkX.
+description: PageRank, components, shortest paths, communities and more than 300 other functions for graphs with millions of edges, from a table, arrays or NetworkX.
 hide:
   - toc
 ---
@@ -40,7 +40,7 @@ cat  0.366...          1
 dan  0.141...          0
 ```
 
-[Which way to make a graph](networkx.md#which-way-to-make-a-graph){ .md-button }
+[Make a graph](make-a-graph.md){ .md-button }
 
 </div>
 
@@ -89,8 +89,8 @@ library. You do not need to know either to use them.
 - [From a file to an answer](library.md#from-a-file-to-an-answer): PageRank on an edge list, start to
   finish.
 - [What do you want to know?](library.md#what-do-you-want-to-know) Who matters most, what belongs together, how to
-  get from here to there, what is alike, and more: a page for each question.
-- [Algorithms](algorithms.md): the NetworkX functions this package implements, about 300 of them.
+  get from here to there, what goes together in a table of correlations, and more: a page for each question.
+- [Algorithms](algorithms.md): the NetworkX functions this package implements, more than 300 of them.
 - [Differences from NetworkX](differences.md): worth reading before you rely on it.
 - [Contributing](contributing.md): you do not need to know GraphBLAS to start.
 - Missing an algorithm, or found a bug?

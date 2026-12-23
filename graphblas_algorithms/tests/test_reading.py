@@ -40,6 +40,7 @@ def plain(result):
 READS = {
     "nodes": lambda G: [G.nodes, G.nodes(data=True), G.nodes[3], 3 in G.nodes, len(G.nodes)],
     "adj": lambda G: [G.adj, G[3], G[3].get(5), list(G.adjacency()), 5 in G[3], len(G[3])],
+    "text": lambda G: [str(G[3]), str(G["alone"]), str(G.nodes)],
     "edge data": lambda G: [
         [G[u][v], G.edges[u, v], G.get_edge_data(u, v), G.has_edge(v, u)] for u, v in G.edges
     ],
@@ -95,8 +96,15 @@ def test_copies(pair):
     H, G = pair
     assert nx.utils.graphs_equal(type(G)(H), G)
     assert nx.utils.graphs_equal(H.subgraph([3, 5, 6, "x"]).to_networkx(), G.subgraph([3, 5, 6]))
+    assert nx.utils.graphs_equal(H.subgraph(None).to_networkx(), G)
     assert len(H.subgraph([])) == 0
     assert plain(pickle.loads(pickle.dumps(H)).edges) == plain(G.edges)  # noqa: S301
+
+
+def test_a_name_is_an_attribute_of_the_graph(pair):
+    for graph in pair:
+        graph.name = "net"
+        assert (graph.name, graph.graph) == ("net", {"name": "net"})
 
 
 @pytest.mark.parametrize("nodes", ["absent", 99, [3, []]])

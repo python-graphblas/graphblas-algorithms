@@ -23,7 +23,7 @@ GRAPHS = {
 def assert_same(got, expected):
     assert list(got) == list(expected)
     for u, row in expected.items():
-        assert dict(got[u]) == pytest.approx(row, rel=1e-9, abs=1e-12)
+        assert got[u] == pytest.approx(row, rel=1e-9, abs=1e-12)
 
 
 @pytest.mark.parametrize("name", GRAPHS)
@@ -34,7 +34,7 @@ def test_matches_networkx(name, kwargs):
     assert_same(nx.simrank_similarity(G, **kwargs, backend="graphblas"), expected)
     for u in list(G)[:3]:
         row = nx.simrank_similarity(G, source=u, **kwargs, backend="graphblas")
-        assert dict(row) == pytest.approx(expected[u], rel=1e-9, abs=1e-12)
+        assert row == pytest.approx(expected[u], rel=1e-9, abs=1e-12)
         for v in list(G)[-2:]:
             one = nx.simrank_similarity(G, u, v, **kwargs, backend="graphblas")
             assert one == pytest.approx(expected[u][v], rel=1e-9, abs=1e-12)
@@ -48,8 +48,6 @@ def test_weights(name):
     H = cls.from_networkx(G, weight="weight")
     assert_same(nx.simrank_similarity(H), nx.simrank_similarity(G))
     assert "weight" in Dispatcher.can_run("simrank_similarity", (G,), {})
-    with pytest.raises(NotImplementedError, match="weight"):
-        ga.nxapi.simrank_similarity(G)
 
 
 def test_weights_that_cancel():

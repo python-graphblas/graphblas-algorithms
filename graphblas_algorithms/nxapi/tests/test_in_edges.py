@@ -44,7 +44,7 @@ def test_is_weakly_connected(graph):
 def test_ancestors(graph):
     G = GRAPHS[graph]()
     for t in G:
-        assert set(nx.ancestors(G, t, backend="graphblas")) == nx.ancestors(G, t)
+        assert nx.ancestors(G, t, backend="graphblas") == nx.ancestors(G, t)
 
 
 @pytest.mark.parametrize("cutoff", [0, 1, 1.5, 3, None])
@@ -54,7 +54,7 @@ def test_lengths_with_cutoff(graph, cutoff):
     for t in G:
         for func in [nx.single_target_shortest_path_length, nx.single_source_shortest_path_length]:
             got = func(G, t, cutoff=cutoff, backend="graphblas")
-            assert dict(got) == dict(func(G, t, cutoff=cutoff))
+            assert got == func(G, t, cutoff=cutoff)
     got = nx.all_pairs_shortest_path_length(G, cutoff, backend="graphblas")
     assert dict(got) == dict(nx.all_pairs_shortest_path_length(G, cutoff))
 

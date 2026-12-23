@@ -109,6 +109,11 @@ def test_a_non_graph_first_argument_is_declined_and_refused():
         Dispatcher.convert_from_nx(nodes)
 
 
+def test_a_call_that_reads_two_attributes_is_refused():
+    with pytest.raises(NotImplementedError, match="Multiple edge attributes"):
+        Dispatcher.convert_from_nx(nx.path_graph(3), edge_attrs={"cost": 1, "time": 1})
+
+
 def test_planar_embedding_converts_the_way_it_answers_is_directed():
     """Believe the graph, not the class it inherits from.
 
@@ -282,7 +287,7 @@ def test_networkx_answers_a_declined_weight_on_the_automatic_path(value, backend
     katz = _registered_algorithms["katz_centrality"]
     expected = katz(G, alpha=0.1, weight=value, backend="networkx")
     with backend_priority("algos"):
-        got = dict(katz(G, alpha=0.1, weight=value))
+        got = katz(G, alpha=0.1, weight=value)
     assert got == pytest.approx(expected)
 
 

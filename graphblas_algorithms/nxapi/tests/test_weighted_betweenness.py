@@ -53,7 +53,7 @@ def by_counting(G, sources, targets):
 
 
 def check(got, want):
-    assert dict(got) == pytest.approx(want, rel=1e-10, abs=1e-10)
+    assert got == pytest.approx(want, rel=1e-10, abs=1e-10)
 
 
 @pytest.mark.parametrize(("directed", "kind", "seed"), CASES)
@@ -95,7 +95,7 @@ def test_weights_that_are_not_positive():
     G.add_weighted_edges_from([(0, 1, 3), (1, 2, -1), (0, 2, 2), (2, 3, 0), (4, 5, 0)])
     native = to_graph(G, weight="weight")
     got = nxapi.betweenness_centrality(native, normalized=False, weight="weight")
-    assert dict(got) == {0: 0, 1: 1, 2: 2, 3: 0, 4: 0, 5: 0}
+    assert got == {0: 0, 1: 1, 2: 2, 3: 0, 4: 0, 5: 0}
     G.add_edge(2, 1, weight=-1)
     with pytest.raises(nx.NetworkXUnbounded):
         nxapi.betweenness_centrality(to_graph(G, weight="weight"), weight="weight")

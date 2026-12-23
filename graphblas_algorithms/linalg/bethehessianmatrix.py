@@ -1,11 +1,6 @@
 from graphblas import Vector, binary
 
-from ..algorithms._helpers import (
-    as_undirected_graph,
-    check_not_option,
-    float_type,
-    undirected_degrees,
-)
+from ..algorithms._helpers import as_undirected_graph, float_type, undirected_degrees
 from ..algorithms.exceptions import EmptyGraphError
 from .graphmatrix import adjacency_matrix
 from .laplacianmatrix import row_sums
@@ -25,7 +20,6 @@ def bethe_hessian_matrix(G, nodes=None, *, r=None, weighted=True):
     value, and EmptyGraphError is raised.
     """
     G = as_undirected_graph(G)
-    check_not_option(nodes, "r")
     A = adjacency_matrix(G, nodes, weighted=weighted)
     if r is None:
         degrees = undirected_degrees(G)
@@ -33,10 +27,9 @@ def bethe_hessian_matrix(G, nodes=None, *, r=None, weighted=True):
             raise EmptyGraphError("r has no default for a graph without edges")
         r = (degrees @ degrees).get(0) / degrees.reduce().get(0) - 1
     r = float(r)  # `-r` and `r**2` of a NumPy integer can wrap
-    # result = (r**2 - 1) * I - r * A + D
     dtype = float_type(A)
     ri = Vector.from_scalar(r**2 - 1.0, A.nrows, dtype, name="ri")
     ri += row_sums(A)
     rI = ri.diag(name="bethe_hessian_matrix")
-    rI(binary.plus) << binary.times[dtype](-r, A)  # rI += -r * A
+    rI(binary.plus) << binary.times[dtype](-r, A)
     return rI
