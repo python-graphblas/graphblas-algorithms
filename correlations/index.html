@@ -296,6 +296,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -409,6 +411,33 @@ NetworkX for the examples:<br />
     
   
   Use it as a library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Make a graph
 
     
   </span>
@@ -827,6 +856,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -913,6 +944,33 @@ NetworkX for the examples:<br />
     
   
   Performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-long/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How long does it take?
 
     
   </span>
@@ -1533,8 +1591,7 @@ the kind of table that <code>expression.corr()</code> makes if <code>expression<
 <p>Other measures may add less than you expect. Within a module, <code>ga.pagerank(G)</code> puts the genes in nearly the same
 order as the strength, and each module gets a share by its number of genes. <code>ga.eigenvector_centrality(G)</code> finds
 the middle of the most strongly linked module, and genes of other modules get almost 0. It also takes correlations
-with their signs. The sign of its result then says which of two opposing sides of that module a gene is on, and
-only the size says how central it is. Most others, such as <code>ga.pagerank</code>, need weights that are not negative.</p>
+with their signs, and most others, such as <code>ga.pagerank</code>, do not.</p>
 <h2 id="modules">Modules<a class="headerlink" href="#modules" title="Permanent link">&para;</a></h2>
 <p>Do not look for groups in the graph of all correlations: everything is linked to everything, and
 <code>ga.label_propagation</code> can find one group. Keep the strongest links of each gene: ten or so, or two in this small

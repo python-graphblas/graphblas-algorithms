@@ -296,6 +296,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -409,6 +411,33 @@ NetworkX for the examples:<br />
     
   
   Use it as a library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Make a graph
 
     
   </span>
@@ -714,6 +743,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -835,6 +866,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#when-a-ranking-is-good-enough" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When a ranking is good enough
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-order-of-results" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -935,6 +977,33 @@ NetworkX for the examples:<br />
     
   
   Performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-long/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How long does it take?
 
     
   </span>
@@ -1423,6 +1492,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#when-a-ranking-is-good-enough" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When a ranking is good enough
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-order-of-results" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1547,6 +1627,11 @@ last bit. Compare them with a tolerance:</p>
 <p>If all the weights of a graph are <code>np.float32</code>, NetworkX adds them in 32 bits and we add them in 64, so two paths
 may tie in NetworkX and not here. Give a cutoff as <code>np.float32(0.3)</code> then: 0.3 is a little less, and leaves out an
 edge of that weight.</p>
+<h2 id="when-a-ranking-is-good-enough">When a ranking is good enough<a class="headerlink" href="#when-a-ranking-is-good-enough" title="Permanent link">&para;</a></h2>
+<p><code>tol</code> says when PageRank, eigenvector and Katz centrality stop. In NetworkX, and in its functions when they run here, it
+is multiplied by the number of nodes, so on a large graph they stop sooner, with less accurate values. The library's
+<code>ga.pagerank</code>, <code>ga.eigenvector_centrality</code>, <code>ga.katz_centrality</code> and <code>ga.hits</code> stop when a step changes the values by
+less than <code>tol</code> times their sum, which means the same for a graph of any size. <code>tol=None</code> takes exactly <code>max_iter</code> steps.</p>
 <h2 id="the-order-of-results">The order of results<a class="headerlink" href="#the-order-of-results" title="Permanent link">&para;</a></h2>
 <p>Where NetworkX's order comes from the order you added the edges, ours comes from the order of the
 nodes. Dictionaries hold the same items in another order, and an algorithm that may choose between
@@ -1592,9 +1677,44 @@ without negative cycles, for shortest paths and all that is measured along them,
 eccentricity and the Wiener index. NetworkX's Dijkstra may be done before it meets the cycle, and then it
 answers.</p>
 <h2 id="nan-and-infinite-weights">NaN and infinite weights<a class="headerlink" href="#nan-and-infinite-weights" title="Permanent link">&para;</a></h2>
-<p>Functions that add up lengths do not use an edge whose weight is NaN, as if it were not there: shortest
-paths, closeness, harmonic and betweenness centrality, eccentricity, the Wiener index and the like. If it
-is the only way between two parts, then to them the parts are not connected. NetworkX often answers NaN:</p>
+<p>What a missing weight does depends on what a function does with weights:</p>
+<table>
+<thead>
+<tr>
+<th>Functions that</th>
+<th>With a NaN, here</th>
+<th>In NetworkX</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>add up lengths: shortest paths, closeness, harmonic and betweenness centrality, eccentricity, the Wiener index and the like</td>
+<td>Leave the edge out, as if it were not there</td>
+<td>Often NaN</td>
+</tr>
+<tr>
+<td>pick edges by weight: spanning trees, <code>nx.approximation.steiner_tree</code></td>
+<td><code>ValueError</code>, unless a spanning tree gets <code>ignore_nan=True</code></td>
+<td>The same, but <code>steiner_tree</code> not always</td>
+</tr>
+<tr>
+<td>repeat a step until it changes little: PageRank, HITS, eigenvector and Katz centrality</td>
+<td><code>PowerIterationFailedConvergence</code>, and for infinity too</td>
+<td>The same, but its PageRank passes over infinity</td>
+</tr>
+<tr>
+<td>add up weights, such as <code>nx.cut_size</code> and <code>nx.volume</code></td>
+<td>NaN, and infinity for infinity, or NaN in a ratio of them</td>
+<td>The same</td>
+</tr>
+<tr>
+<td>count trees: <code>nx.number_of_spanning_trees</code></td>
+<td><code>ValueError</code>, and for infinity too</td>
+<td>NaN, infinity or even 0</td>
+</tr>
+</tbody>
+</table>
+<p>For the first kind, two parts that only such an edge joins are not connected:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">N</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">Graph</span><span class="p">()</span>
 </span><span id="__span-5-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">N</span><span class="o">.</span><span class="n">add_weighted_edges_from</span><span class="p">([(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">),</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)])</span>
 </span><span id="__span-5-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">dijkstra_path_length</span><span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
@@ -1602,18 +1722,11 @@ is the only way between two parts, then to them the parts are not connected. Net
 </span><span id="__span-5-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">dijkstra_path_length</span><span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"graphblas"</span><span class="p">)</span>
 </span><span id="__span-5-6"><span class="go">2.0</span>
 </span></code></pre></div>
-<p>That is also the answer of a plain call if <code>backend_priority</code> chooses this backend. A NaN does not send the call
-back to NetworkX.</p>
-<p>Functions that pick edges by weight raise <code>ValueError</code> for a NaN: spanning trees, as in NetworkX, unless you say
-<code>ignore_nan=True</code>, and <code>nx.approximation.steiner_tree</code>, where NetworkX raises only with one of its methods. The
+<p>That is also the answer of a plain call if <code>backend_priority</code> chooses this backend, as a NaN does not send these
+functions back to NetworkX. <code>nx.number_of_spanning_trees</code> is the exception: a plain call then runs in NetworkX. The
 library's <code>ga.steiner_tree</code> leaves the edge out, as paths do.</p>
 <p>An edge of infinite weight makes every path through it infinitely long, as in NetworkX. Betweenness
 centrality does not count such paths, and NetworkX does.</p>
-<p>PageRank, HITS, and eigenvector and Katz centrality do not converge if a weight is NaN or infinite, and
-raise <code>PowerIterationFailedConvergence</code>. NetworkX's PageRank passes over an infinite weight. Sums such as
-<code>nx.cut_size</code> and <code>nx.volume</code> come out as NaN or infinite in both.</p>
-<p><code>nx.number_of_spanning_trees</code> raises <code>ValueError</code> for a weight that is NaN or infinite, where NetworkX's
-answer can be NaN, infinite or even 0. A plain call on a NetworkX graph still gives NetworkX's answer.</p>
 <h2 id="graphs-that-keep-their-data">Graphs that keep their data<a class="headerlink" href="#graphs-that-keep-their-data" title="Permanent link">&para;</a></h2>
 <p>A matrix holds one number for each edge. So a function that returns your graph, or part of it, is not
 run by this backend when the graph has data it would lose: a second edge attribute, a weight on only

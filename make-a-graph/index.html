@@ -1,0 +1,1846 @@
+ 
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Make a graph from a pandas table, arrays of edges, a matrix or an nx.Graph, and what to look for in real data: repeated edges, missing weights, ids of two kinds.">
+      
+      
+      
+        <link rel="canonical" href="https://python-graphblas.github.io/graphblas-algorithms/make-a-graph/">
+      
+      
+      
+      
+        <link rel="prev" href="../library/">
+      
+      
+        <link rel="next" href="../important/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../_static/img/python-graphblas-logo.svg">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>Make a graph from a table, arrays or a matrix - graphblas-algorithms</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../_static/custom.css">
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+These pages describe the next release. Until it is out,
+<a href="../install/">install</a> from GitHub, with pandas and
+NetworkX for the examples:<br />
+<code
+  >pip install git+https://github.com/python-graphblas/graphblas-algorithms
+  pandas networkx</code
+>
+
+          </div>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="graphblas-algorithms" class="md-header__button md-logo" aria-label="graphblas-algorithms" data-md-component="logo">
+      
+  <img src="../_static/img/python-graphblas-logo.svg" alt="graphblas-algorithms">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            graphblas-algorithms
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Make a graph from a table, arrays or a matrix
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun-moon" viewBox="0 0 24 24"><path d="M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/python-graphblas/graphblas-algorithms" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    python-graphblas/graphblas-algorithms
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="graphblas-algorithms" class="md-nav__button md-logo" aria-label="graphblas-algorithms" data-md-component="logo">
+      
+  <img src="../_static/img/python-graphblas-logo.svg" alt="graphblas-algorithms">
+
+    </a>
+    graphblas-algorithms
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/python-graphblas/graphblas-algorithms" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    python-graphblas/graphblas-algorithms
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Start
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Start
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Install
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../networkx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Use it with NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Use it as a library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Make a graph
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Make a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#from-a-table-of-edges" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From a table of edges
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#from-arrays-of-numbers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From arrays of numbers
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#from-a-table-with-a-row-and-a-column-for-each-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From a table with a row and a column for each node
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#from-a-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From a matrix
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#from-an-nxgraph" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From an <code>nx.Graph</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-values-are" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What the values are
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-to-look-for" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What to look for
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Questions
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Questions
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../important/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Important nodes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../groups/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Groups
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../routes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Routes and distances
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Flows and cuts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../two-kinds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Two kinds of things
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../correlations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  A table of correlations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../change/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Change and keep a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Background
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Background
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../differences/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Differences from NetworkX
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-long/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How long does it take?
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  What is new
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../algorithms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Algorithms
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API reference
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  API reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/graphs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graphs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/centrality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Centrality, link analysis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/clustering/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Clustering, communities, cores
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Components, traversal
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/paths/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Paths, distances
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/links/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Links, boundaries, cuts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/bipartite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Bipartite graphs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/linalg/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Graph matrices
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Operators, structure
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#from-a-table-of-edges" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From a table of edges
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#from-arrays-of-numbers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From arrays of numbers
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#from-a-table-with-a-row-and-a-column-for-each-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From a table with a row and a column for each node
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#from-a-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From a matrix
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#from-an-nxgraph" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From an <code>nx.Graph</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-values-are" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What the values are
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-to-look-for" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What to look for
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+    <a href="https://github.com/python-graphblas/graphblas-algorithms/edit/main/docs/make-a-graph.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <span aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+      </span>
+      <span class="md-visually-hidden">Edit this page</span>
+    </a>
+  
+  
+
+
+<h1 id="make-a-graph">Make a graph<a class="headerlink" href="#make-a-graph" title="Permanent link">&para;</a></h1>
+<p>A graph that you make here works with NetworkX's functions and with the library's. <code>ga.Graph</code> is undirected and
+<code>ga.DiGraph</code> directed, and both have the same methods. No <code>nx.Graph</code> is made on the way, which would keep each edge in
+Python dictionaries.</p>
+<table>
+<thead>
+<tr>
+<th>You have</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a pandas table of edges</td>
+<td><code>nx.from_pandas_edgelist(df, backend="graphblas")</code>; for a directed graph, add <code>create_using=nx.DiGraph</code></td>
+</tr>
+<tr>
+<td>the same, with repeated edges to add up</td>
+<td><code>ga.DiGraph.from_edges(df["source"], df["target"], df["n"], dup_op=gb.binary.plus)</code></td>
+</tr>
+<tr>
+<td>the same, and nodes without edges</td>
+<td><code>ga.DiGraph.from_edges(df["source"], df["target"], nodes=names)</code></td>
+</tr>
+<tr>
+<td>names of nodes, without pandas or NetworkX</td>
+<td><code>ga.DiGraph.from_edges(source, target)</code></td>
+</tr>
+<tr>
+<td>nodes that are numbered from 0</td>
+<td><code>ga.DiGraph.from_coo(source, target)</code>, the fastest</td>
+</tr>
+<tr>
+<td>a table with a row and a column for each node</td>
+<td><code>ga.DiGraph.from_dense(df)</code>, or <code>nx.from_pandas_adjacency(df, create_using=nx.DiGraph, backend="graphblas")</code>; for an array, <code>nx.from_numpy_array</code> likewise</td>
+</tr>
+<tr>
+<td>a SciPy sparse array</td>
+<td><code>nx.from_scipy_sparse_array(S, create_using=nx.DiGraph, backend="graphblas")</code></td>
+</tr>
+<tr>
+<td>the same, a row for each buyer and a column for each product</td>
+<td><code>nx.bipartite.from_biadjacency_matrix(S, backend="graphblas")</code>, which numbers the rows first, then the columns</td>
+</tr>
+<tr>
+<td>a Matrix Market file</td>
+<td><code>ga.DiGraph(gb.io.mmread("graph.mtx"))</code></td>
+</tr>
+<tr>
+<td>a text file of edges</td>
+<td><a href="../library/#from-a-file-to-an-answer">NumPy and <code>from_edges</code></a></td>
+</tr>
+<tr>
+<td>an <code>nx.Graph</code></td>
+<td><code>ga.Graph.from_networkx(G)</code>, or <code>ga.DiGraph</code> for an <code>nx.DiGraph</code></td>
+</tr>
+</tbody>
+</table>
+<p>If your data has missing weights, repeated edges or ids of two kinds, see <a href="#what-to-look-for">What to look for</a> first.
+<a href="../reference/graphs/">Graphs</a> in the API reference has every argument.</p>
+<h2 id="from-a-table-of-edges">From a table of edges<a class="headerlink" href="#from-a-table-of-edges" title="Permanent link">&para;</a></h2>
+<p>NetworkX's functions that read a table or a matrix make a GraphBLAS graph if you add <code>backend="graphblas"</code> to the call:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">networkx</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nx</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">trips</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+</span><span id="__span-0-4"><span class="gp">... </span>    <span class="p">{</span>
+</span><span id="__span-0-5"><span class="gp">... </span>        <span class="s2">"source"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">],</span>
+</span><span id="__span-0-6"><span class="gp">... </span>        <span class="s2">"target"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">],</span>
+</span><span id="__span-0-7"><span class="gp">... </span>        <span class="s2">"miles"</span><span class="p">:</span> <span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">9</span><span class="p">],</span>
+</span><span id="__span-0-8"><span class="gp">... </span>    <span class="p">}</span>
+</span><span id="__span-0-9"><span class="gp">... </span><span class="p">)</span>
+</span><span id="__span-0-10"><span class="gp">&gt;&gt;&gt; </span><span class="n">T</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">from_pandas_edgelist</span><span class="p">(</span><span class="n">trips</span><span class="p">,</span> <span class="n">edge_attr</span><span class="o">=</span><span class="s2">"miles"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"graphblas"</span><span class="p">)</span>
+</span><span id="__span-0-11"><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">T</span><span class="p">)</span>
+</span><span id="__span-0-12"><span class="go">Graph with 3 nodes and 3 edges</span>
+</span></code></pre></div>
+<p>The names are in the columns <code>source</code> and <code>target</code> unless you say which: <code>nx.from_pandas_edgelist(df, "from", "to")</code>.
+The graph is undirected unless you add <code>create_using=nx.DiGraph</code>. It can have one column of values, which must be
+numbers.</p>
+<p>Without NetworkX, <code>from_edges</code> takes the columns, or lists or arrays of names:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-1-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-1-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">M</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">trips</span><span class="p">[</span><span class="s2">"source"</span><span class="p">],</span> <span class="n">trips</span><span class="p">[</span><span class="s2">"target"</span><span class="p">],</span> <span class="n">trips</span><span class="p">[</span><span class="s2">"miles"</span><span class="p">])</span>
+</span><span id="__span-1-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">)</span>
+</span><span id="__span-1-4"><span class="go">['ann', 'bob', 'cat']</span>
+</span></code></pre></div>
+<p>Results go back into pandas by name. Tell NetworkX's functions which values to read:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-2-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">nx</span><span class="o">.</span><span class="n">single_source_dijkstra_path_length</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="s2">"miles"</span><span class="p">))</span>
+</span><span id="__span-2-2"><span class="go">ann    0</span>
+</span><span id="__span-2-3"><span class="go">bob    5</span>
+</span><span id="__span-2-4"><span class="go">cat    7</span>
+</span><span id="__span-2-5"><span class="go">dtype: int64</span>
+</span><span id="__span-2-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">ranks</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">M</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">pagerank</span><span class="p">(</span><span class="n">M</span><span class="p">)))</span>
+</span></code></pre></div>
+<h2 id="from-arrays-of-numbers">From arrays of numbers<a class="headerlink" href="#from-arrays-of-numbers" title="Permanent link">&para;</a></h2>
+<p>If the nodes are numbered from 0, <code>from_coo</code> is the fastest way. If the edges have no weights, give none, and not an array
+of ones: GraphBLAS then stores one number for all of them. The names, if there are any, go in <code>id_to_key</code>, in the
+order of the numbers:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">D</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mf">5.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">])</span>
+</span><span id="__span-3-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">]</span>
+</span><span id="__span-3-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">U</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">],</span> <span class="n">id_to_key</span><span class="o">=</span><span class="n">names</span><span class="p">)</span>
+</span><span id="__span-3-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">degree_centrality</span><span class="p">(</span><span class="n">U</span><span class="p">)</span>
+</span><span id="__span-3-5"><span class="go">{'ann': 0.25, 'bob': 0.5, 'cat': 0.25, 'dan': 0.25, 'eve': 0.25}</span>
+</span></code></pre></div>
+<h2 id="from-a-table-with-a-row-and-a-column-for-each-node">From a table with a row and a column for each node<a class="headerlink" href="#from-a-table-with-a-row-and-a-column-for-each-node" title="Permanent link">&para;</a></h2>
+<p>Such as distances, or trade between countries. 0 and NaN mean no edge. The columns of a <code>DataFrame</code> name the nodes; for
+a NumPy array, give <code>id_to_key=names</code>:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-4-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">places</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"home"</span><span class="p">,</span> <span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"lake"</span><span class="p">]</span>
+</span><span id="__span-4-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">km</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">([[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">9</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">4</span><span class="p">],</span> <span class="p">[</span><span class="mi">9</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">]],</span> <span class="n">index</span><span class="o">=</span><span class="n">places</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">places</span><span class="p">)</span>
+</span><span id="__span-4-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_dense</span><span class="p">(</span><span class="n">km</span><span class="p">),</span> <span class="s2">"home"</span><span class="p">,</span> <span class="s2">"lake"</span><span class="p">)</span>
+</span><span id="__span-4-4"><span class="go">['home', 'shop', 'lake']</span>
+</span></code></pre></div>
+<p>If the numbers say how alike each two are, see <a href="../correlations/">From a table of correlations to a network</a>.</p>
+<h2 id="from-a-matrix">From a matrix<a class="headerlink" href="#from-a-matrix" title="Permanent link">&para;</a></h2>
+<p>A GraphBLAS <code>Matrix</code> is a graph with an edge from <code>i</code> to <code>j</code> wherever <code>A[i, j]</code> has a value, whatever that value is: a
+stored 0 is an edge, and so is NaN. <code>A.select("&lt;=", np.inf)</code> leaves out the NaN.</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-5-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gb</span>
+</span><span id="__span-5-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">A</span> <span class="o">=</span> <span class="n">gb</span><span class="o">.</span><span class="n">Matrix</span><span class="o">.</span><span class="n">from_coo</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="p">[</span><span class="mf">5.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">],</span> <span class="n">nrows</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">ncols</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+</span><span id="__span-5-3"><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">(</span><span class="n">A</span><span class="p">))</span>
+</span><span id="__span-5-4"><span class="go">DiGraph with 4 nodes and 4 edges</span>
+</span></code></pre></div>
+<p><code>ga.Graph(A)</code> refuses a matrix that is not symmetric. If yours lists each edge once, <code>ga.DiGraph(A).to_undirected()</code>
+makes an undirected graph of it. If it has edges in both directions, that keeps one of the two weights, and
+<a href="../change/#both-directions-as-one-edge"><code>dup_op=gb.binary.plus</code></a> adds them.</p>
+<h2 id="from-an-nxgraph">From an <code>nx.Graph</code><a class="headerlink" href="#from-an-nxgraph" title="Permanent link">&para;</a></h2>
+<p><code>from_networkx</code> keeps the attributes of the graph and of its nodes, but only one edge attribute: <code>"weight"</code>, or the one
+you name, as in <code>from_networkx(G, weight="distance")</code>. If your edges have no <code>"weight"</code> but other numbers, and you name
+none, it warns you, as each edge then counts 1. Functions that need more, such as flows with both a capacity and a
+cost, need the <code>nx.Graph</code>.</p>
+<p>An edge without the attribute gets a 1, or the <code>default</code> that you give. For <a href="../flows/">flows</a> that should be infinity,
+because NetworkX takes an edge without a capacity for no limit:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-6-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">pipes</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">()</span>
+</span><span id="__span-6-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">pipes</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"spring"</span><span class="p">,</span> <span class="s2">"mill"</span><span class="p">,</span> <span class="n">capacity</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+</span><span id="__span-6-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">pipes</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"mill"</span><span class="p">,</span> <span class="s2">"town"</span><span class="p">)</span>
+</span><span id="__span-6-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">P</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_networkx</span><span class="p">(</span><span class="n">pipes</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="s2">"capacity"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="s2">"inf"</span><span class="p">))</span>
+</span><span id="__span-6-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">maximum_flow</span><span class="p">(</span><span class="n">P</span><span class="p">,</span> <span class="s2">"spring"</span><span class="p">,</span> <span class="s2">"town"</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
+</span><span id="__span-6-6"><span class="go">5</span>
+</span></code></pre></div>
+<h2 id="what-the-values-are">What the values are<a class="headerlink" href="#what-the-values-are" title="Permanent link">&para;</a></h2>
+<p>To the library they are the weights, and <a href="../library/#graphs">its functions</a> say whether they use them. Without values
+each edge counts 1. So it does if you say <code>weight=None</code>, as in <code>ga.DiGraph(A, weight=None)</code>, or if a matrix, or a table
+for <code>from_dense</code>, holds bools. Those only say which edges exist.</p>
+<p>To NetworkX they are the edge attribute <code>"weight"</code>, which many of its functions read by default. Pass <code>weight=None</code> to
+a function to ignore them. If your values are something else, name them, as <code>edge_attr="miles"</code> does above, or
+<code>ga.DiGraph(A, weight="miles")</code>. A function then uses them only when you ask for <code>weight="miles"</code>.</p>
+<h2 id="what-to-look-for">What to look for<a class="headerlink" href="#what-to-look-for" title="Permanent link">&para;</a></h2>
+<p>Real data makes a wrong graph in a few ways, most of them without an error:</p>
+<ul>
+<li><strong>Repeated edges.</strong> NetworkX's functions keep the last row. <code>from_edges</code> and <code>from_coo</code> raise an error if the values
+  differ, unless you say what to do with them, such as <code>dup_op=gb.binary.plus</code>.</li>
+<li><strong>Missing weights.</strong> An edge whose weight is NaN is still an edge. Paths
+  <a href="../differences/#nan-and-infinite-weights">avoid it</a>, but PageRank fails and sums are NaN. If pandas shows it as
+  <code>&lt;NA&gt;</code> or <code>None</code>, it is an error that names the row, and so is a missing name. With NetworkX's functions, the row is
+  named <a href="../networkx/#when-something-is-not-supported">higher up in the error</a>. Drop those rows first,
+  <code>df.dropna(subset=["source", "target", "miles"])</code>, or fill them.</li>
+<li><strong>Ids such as <code>101.0</code>.</strong> pandas makes a column of integers float if one is missing. After <code>dropna</code>, add
+  <code>.astype({"source": int, "target": int})</code>.</li>
+<li><strong>Ids of two kinds.</strong> An id that is in both columns is one node. If the columns are different things, such as buyers
+  and products that are both numbered from 1, see <a href="../two-kinds/#make-the-graph">Two kinds of things in one table</a>.</li>
+<li><strong>One direction or two.</strong> Give <code>ga.Graph</code> each edge once, in either direction. In a <code>ga.DiGraph</code> a street that goes
+  both ways is two edges; <a href="../routes/#one-way-roads">One-way roads</a> shows how to add the way back.</li>
+<li><strong>A row with the same name twice</strong> is a self-loop. Some functions refuse it, such as <code>nx.core_number</code>. In others it
+  counts: PageRank puts somebody who pays themselves higher. <code>G.without_self_loops()</code> is the graph without them.</li>
+<li><strong>Nodes without an edge</strong> are not in a table of edges. List all nodes in <code>nodes=</code> if they should count.</li>
+</ul>
+<p>To change a graph later, <a href="../change/">make a new one of it</a>.</p>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../library/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Use it as a library">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Use it as a library
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../important/" class="md-footer__link md-footer__link--next" aria-label="Next: Important nodes">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Important nodes
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Apache License 2.0
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.action.edit","content.code.annotate","content.code.copy","navigation.footer","navigation.indexes","navigation.instant","navigation.sections","navigation.top","navigation.tracking","search.highlight","toc.follow"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+    
+  </body>
+</html>

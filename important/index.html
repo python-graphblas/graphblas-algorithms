@@ -17,7 +17,7 @@
       
       
       
-        <link rel="prev" href="../library/">
+        <link rel="prev" href="../make-a-graph/">
       
       
         <link rel="next" href="../groups/">
@@ -296,6 +296,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -409,6 +411,33 @@ NetworkX for the examples:<br />
     
   
   Use it as a library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Make a graph
 
     
   </span>
@@ -805,6 +834,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -891,6 +922,33 @@ NetworkX for the examples:<br />
     
   
   Performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-long/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How long does it take?
 
     
   </span>
@@ -1552,16 +1610,19 @@ is what the last column shows.</p>
 </ul>
 <h2 id="in-a-large-graph">In a large graph<a class="headerlink" href="#in-a-large-graph" title="Permanent link">&para;</a></h2>
 <p>Closeness, harmonic and betweenness centrality search from every node, and take about a hundred times as long for a
-graph ten times as large. Estimate them:</p>
+graph ten times as large. Ask for less, or for an estimate:</p>
 <ul>
 <li><code>ga.approximate_harmonic_centrality(G).centrality</code> says who is close to all, from 256 searches. The order is about
   right where most nodes are a few steps apart, as among people, and less so on a road map.</li>
+<li><code>ga.closeness_centrality(G, nodes=some)</code> and <code>ga.harmonic_centrality(G, nodes=some)</code> are exact, for the nodes that you
+  ask for.</li>
 <li><code>ga.betweenness_centrality(G, sources=some)</code>, with a random sample such as <code>some = random.sample(list(G), 100)</code>, is
-  right on average if you multiply it by <code>len(G) / 100</code>. With <code>targets</code> too it is no estimate, but the exact answer to
+  right on average if you multiply it by <code>len(G) / 100</code>, but rough for a single node. The same goes for
+  <code>ga.edge_betweenness_centrality</code>. With <code>targets</code> too it is no estimate, but the exact answer to
   who is on the way from these nodes to those. That takes a search for each source, or for each target if those are
   fewer and the edges have no weights.</li>
 </ul>
-<p>The others are quick; <a href="../performance/#what-a-call-costs">Performance</a> has times. But <code>ga.eigenvector_centrality</code> and
+<p>The others are quick; <a href="../how-long/">How long does it take?</a> has times. But <code>ga.eigenvector_centrality</code> and
 <code>ga.hits</code> may find no answer where paths are long, as on a road map.</p>
 <p>Another question? See <a href="../library/#what-do-you-want-to-know">What do you want to know?</a></p>
 
@@ -1604,7 +1665,7 @@ graph ten times as large. Estimate them:</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../library/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Use it as a library">
+          <a href="../make-a-graph/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Make a graph">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
@@ -1614,7 +1675,7 @@ graph ten times as large. Estimate them:</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Use it as a library
+                Make a graph
               </div>
             </div>
           </a>

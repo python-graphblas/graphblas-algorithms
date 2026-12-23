@@ -296,6 +296,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -409,6 +411,33 @@ NetworkX for the examples:<br />
     
   
   Use it as a library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Make a graph
 
     
   </span>
@@ -656,6 +685,17 @@ NetworkX for the examples:<br />
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#many-small-graphs-put-them-in-one" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Many small graphs: put them in one
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -827,6 +867,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -913,6 +955,33 @@ NetworkX for the examples:<br />
     
   
   Performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-long/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How long does it take?
 
     
   </span>
@@ -1455,6 +1524,17 @@ NetworkX for the examples:<br />
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#many-small-graphs-put-them-in-one" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Many small graphs: put them in one
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1624,7 +1704,34 @@ pieces, and <code>pd.Series(G.vector_to_dict(ga.component_labels(G))).value_coun
 </span><span id="__span-7-7"><span class="go">{'ann': 2, 'bob': 2, 'cat': 2, 'dan': 1, 'eve': 1}</span>
 </span></code></pre></div>
 <p><code>ga.k_truss</code> asks for more: each link of its graph is part of <code>k - 2</code> triangles.</p>
-<p><a href="../performance/#what-a-call-costs">Performance</a> says how long these take in a large graph.</p>
+<h2 id="many-small-graphs-put-them-in-one">Many small graphs: put them in one<a class="headerlink" href="#many-small-graphs-put-them-in-one" title="Permanent link">&para;</a></h2>
+<p>A call takes about a tenth of a millisecond or more, however small the graph is. So a graph for each of many
+molecules, families or sentences is slow. Put them all in one graph, with pairs as names, so that atom 0 of
+one is not atom 0 of another:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-8-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+</span><span id="__span-8-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">bonds</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+</span><span id="__span-8-3"><span class="gp">... </span>    <span class="p">{</span>
+</span><span id="__span-8-4"><span class="gp">... </span>        <span class="s2">"molecule"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"propane"</span><span class="p">,</span> <span class="s2">"propane"</span><span class="p">,</span> <span class="s2">"cyclopropane"</span><span class="p">,</span> <span class="s2">"cyclopropane"</span><span class="p">,</span> <span class="s2">"cyclopropane"</span><span class="p">],</span>
+</span><span id="__span-8-5"><span class="gp">... </span>        <span class="s2">"a"</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span>
+</span><span id="__span-8-6"><span class="gp">... </span>        <span class="s2">"b"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
+</span><span id="__span-8-7"><span class="gp">... </span>    <span class="p">}</span>
+</span><span id="__span-8-8"><span class="gp">... </span><span class="p">)</span>
+</span><span id="__span-8-9"><span class="gp">&gt;&gt;&gt; </span><span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="nb">zip</span><span class="p">(</span><span class="n">bonds</span><span class="p">[</span><span class="s2">"molecule"</span><span class="p">],</span> <span class="n">bonds</span><span class="p">[</span><span class="s2">"a"</span><span class="p">]),</span> <span class="nb">zip</span><span class="p">(</span><span class="n">bonds</span><span class="p">[</span><span class="s2">"molecule"</span><span class="p">],</span> <span class="n">bonds</span><span class="p">[</span><span class="s2">"b"</span><span class="p">])</span>
+</span><span id="__span-8-10"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">a</span><span class="p">),</span> <span class="nb">list</span><span class="p">(</span><span class="n">b</span><span class="p">))</span>
+</span></code></pre></div>
+<p>One call then answers for all of them, and pandas groups the answer. A molecule has as many rings as it has
+bonds, less its atoms, plus the pieces it is in:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-9-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">atoms</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">component_labels</span><span class="p">(</span><span class="n">G</span><span class="p">)))</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">level</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-9-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">rings</span> <span class="o">=</span> <span class="n">bonds</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"molecule"</span><span class="p">)</span><span class="o">.</span><span class="n">size</span><span class="p">()</span> <span class="o">-</span> <span class="n">atoms</span><span class="o">.</span><span class="n">size</span><span class="p">()</span> <span class="o">+</span> <span class="n">atoms</span><span class="o">.</span><span class="n">nunique</span><span class="p">()</span>
+</span><span id="__span-9-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">rings</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
+</span><span id="__span-9-4"><span class="go">{'cyclopropane': 1, 'propane': 0}</span>
+</span></code></pre></div>
+<p>For 20,000 molecules, components and spanning trees took 20 seconds with a graph for each, 4 in NetworkX, and
+0.8 in one graph, most of it to make the graph. This works for what each part has to itself: components,
+spanning forests, bridges, triangles, degrees. It does not for what depends on the size of the whole graph,
+such as <code>ga.pagerank</code>, or needs a connected one, such as <code>ga.diameter</code>. If you do not know which nodes belong
+together, group by the labels: each component has one of its own.</p>
+<p><a href="../how-long/">How long does it take?</a> has times for a large graph.</p>
 <p>Another question? See <a href="../library/#what-do-you-want-to-know">What do you want to know?</a></p>
 
 

@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="How to make a ga.Graph or ga.DiGraph from edges, names, a matrix or NetworkX, what you can read from it, and how to turn results into names.">
+        <meta name="description" content="Every argument of the ways to make a ga.Graph or ga.DiGraph, what you can read from it, and how to turn results into names.">
       
       
       
@@ -31,7 +31,7 @@
     
     
       
-        <title>Make a graph: ga.Graph and ga.DiGraph - graphblas-algorithms</title>
+        <title>ga.Graph and ga.DiGraph - graphblas-algorithms</title>
       
     
     
@@ -133,7 +133,7 @@ NetworkX for the examples:<br />
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Make a graph: ga.Graph and ga.DiGraph
+              ga.Graph and ga.DiGraph
             
           </span>
         </div>
@@ -296,6 +296,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -409,6 +411,33 @@ NetworkX for the examples:<br />
     
   
   Use it as a library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../make-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Make a graph
 
     
   </span>
@@ -712,6 +741,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -798,6 +829,33 @@ NetworkX for the examples:<br />
     
   
   Performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-long/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How long does it take?
 
     
   </span>
@@ -1529,7 +1587,8 @@ NetworkX for the examples:<br />
 
 <h1 id="graphs">Graphs<a class="headerlink" href="#graphs" title="Permanent link">&para;</a></h1>
 <p><code>ga.Graph</code> is an undirected graph and <code>ga.DiGraph</code> a directed one. Both hold an adjacency
-<code>Matrix</code> and the names of the nodes.</p>
+<code>Matrix</code> and the names of the nodes. <a href="../../make-a-graph/">Make a graph</a> helps to choose a way to make one, and says
+what to look for in real data.</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gb</span>
 </span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
 </span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">],</span> <span class="n">id_to_key</span><span class="o">=</span><span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">])</span>
@@ -1549,7 +1608,7 @@ for <code>ga.DiGraph</code>, where <code>source</code> and <code>target</code> a
 <h2 id="from-edges-between-names">From edges between names<a class="headerlink" href="#from-edges-between-names" title="Permanent link">&para;</a></h2>
 <p><code>ga.Graph.from_edges(source, target, values=None, *, nodes=None, dup_op=None)</code>, and the same for
 <code>ga.DiGraph</code>, where <code>source</code> and <code>target</code> are names, or ids that are not row numbers. A label that is in both is one
-node; see <a href="../../two-kinds/">Two kinds of things in one table</a> if that is not what you mean.</p>
+node.</p>
 <ul>
 <li><code>nodes</code> lists every node, in the order of the rows. Without it, the nodes are those that have an edge,
   in the order they first appear.</li>
@@ -1580,7 +1639,7 @@ edge from <code>i</code> to <code>j</code>.</p>
 <h2 id="from-a-matrix">From a matrix<a class="headerlink" href="#from-a-matrix" title="Permanent link">&para;</a></h2>
 <p><code>ga.Graph(A, *, id_to_key=None, key_to_id=None, weight=..., assume_symmetric=False)</code> wraps a square
 <code>Matrix</code>. <code>A[i, j]</code> is the edge from <code>i</code> to <code>j</code>, whatever its value: a stored 0 is an edge too, and so is
-NaN. <a href="../../correlations/">From a table of correlations to a network</a> shows how to leave some out.</p>
+NaN.</p>
 <ul>
 <li>For <code>ga.Graph</code> the matrix must be symmetric, or it is an error. The weights of the two directions may
   differ by rounding. The check takes about as long as transposing the matrix; <code>assume_symmetric=True</code>

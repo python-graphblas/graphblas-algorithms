@@ -296,6 +296,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -409,6 +411,33 @@ NetworkX for the examples:<br />
     
   
   Use it as a library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../make-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Make a graph
 
     
   </span>
@@ -712,6 +741,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -798,6 +829,33 @@ NetworkX for the examples:<br />
     
   
   Performance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-long/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How long does it take?
 
     
   </span>
@@ -2257,11 +2315,12 @@ once from either end:</p>
 
     <div class="doc doc-contents first">
 
-        <p><code>(r - 1) / s</code> for each node <code>u</code>, <code>s</code> the sum of the lengths into <code>u</code> from the <code>r</code> nodes.</p>
-<p>The <code>r</code> nodes are those that reach <code>u</code>, <code>u</code> included. <code>nodes</code>, a list of distinct labels or a
-Vector, says which nodes to score, by default all. With <code>wf_improved</code>, each score is scaled by
-<code>(r - 1) / (n - 1)</code>, the Wasserman and Faust correction for a graph in several pieces. A node
-whose lengths do not sum to a positive number has no entry.</p>
+        <p>How near each node is to the others: 1 over the mean length of the paths that lead to it.</p>
+<p>The mean is over the nodes that reach it. With <code>wf_improved</code>, the value is multiplied by their
+share of all other nodes, or a node in a small piece of the graph would seem near to everyone
+(Wasserman and Faust). A node has no entry if nothing reaches it, or if the lengths do not add
+up to more than 0. <code>nodes</code>, a list of distinct labels or a Vector, says which nodes to score,
+by default all.</p>
 <p>This is for small graphs, or for few <code>nodes</code>, as it searches from each.
 <code>approximate_harmonic_centrality</code> scores every node of a large graph.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
@@ -2485,7 +2544,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - G.matrix</code> for 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L104">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality.html#networkx.algorithms.centrality.edge_betweenness_centrality"><code>nx.edge_betweenness_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L105">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality.html#networkx.algorithms.centrality.edge_betweenness_centrality"><code>nx.edge_betweenness_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2542,7 +2601,9 @@ resistance unless <code>conductance</code> is set, and this is for small graphs.
 
         <p>How central each node is, if edges from central nodes are what makes a node central.</p>
 <p>Each value is proportional to the sum of the values at the start of the node's incoming edges,
-times their weights. Of several components, usually all but one end up near 0.</p>
+times their weights. Of several components, usually all but one end up near 0. Weights may be
+negative, as correlations are. The sign of a value then says on which of two opposing sides the
+node is, and only its size how central it is.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -2764,8 +2825,8 @@ denominator, as NetworkX counts it.</p>
 
         <p>The sum of <code>1 / d(v, u)</code> over the sources <code>v</code>, for each node <code>u</code> of <code>nodes</code>.</p>
 <p><code>nodes</code> and <code>sources</code> are each a list of distinct labels or a Vector, by default all nodes. A
-length of 0 adds nothing. The result has an entry for each node of <code>nodes</code> that some source
-reaches at a nonzero length; other entries may be present for nodes outside <code>nodes</code>.</p>
+length of 0 adds nothing. A node that no source reaches has no entry, and one that is not in
+<code>nodes</code> may have one.</p>
 <p>This is for small graphs, or for few <code>nodes</code> or <code>sources</code>, as it searches from each.
 <code>approximate_harmonic_centrality</code> scores every node of a large graph.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
@@ -3237,7 +3298,7 @@ does, sum to at most <code>1 / (epsilon * (1 - alpha))</code>. That bounds the w
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L223">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L225">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3330,7 +3391,7 @@ in the same order. By default this is as for starting again.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L290">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.google_matrix.html#networkx.algorithms.link_analysis.pagerank_alg.google_matrix"><code>nx.google_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L292">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.google_matrix.html#networkx.algorithms.link_analysis.pagerank_alg.google_matrix"><code>nx.google_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3586,7 +3647,7 @@ every node alike.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L46">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.pagerank.html#networkx.algorithms.link_analysis.pagerank_alg.pagerank"><code>nx.pagerank</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L48">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.pagerank.html#networkx.algorithms.link_analysis.pagerank_alg.pagerank"><code>nx.pagerank</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3707,7 +3768,7 @@ this size are in use at once, 24 bytes for every seed and node, so pass many see
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L143">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L145">Source</a></p>
 <h2 id="vitality">Vitality<a class="headerlink" href="#vitality" title="Permanent link">&para;</a></h2>
 
 
