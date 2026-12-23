@@ -192,7 +192,8 @@ def needs_positive_weights(bound, *, zero=False):
 
 def draw_seed(seed):
     """A seed for the library, from `seed` as NetworkX takes it: None reads Python's `random`."""
-    return create_py_random_state(seed).randrange(2**32)
+    # On Windows, a `RandomState` draws integers of 32 bits with a sign
+    return create_py_random_state(seed).randrange(2**31)
 
 
 def only_degrees(bound):
