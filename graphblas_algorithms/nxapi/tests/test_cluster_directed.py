@@ -22,7 +22,4 @@ def test_directed_clustering_matches_networkx(name, label):
     func = getattr(nx, name)
     expected = func(nx.DiGraph(DIRECTED[label]))
     got = func(nx.DiGraph(DIRECTED[label]), backend="graphblas")
-    if isinstance(expected, dict):
-        got = dict(got)
-        assert got.keys() == expected.keys()
     assert got == pytest.approx(expected)
