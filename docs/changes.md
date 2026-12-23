@@ -17,7 +17,7 @@ is a short tour, and [the guides](index.md#next) show how to start.
   average path length;
 - closeness, harmonic, betweenness, load and group centrality;
 - connected, strongly connected and biconnected components, and bridges;
-- breadth-first and depth-first search, topological sorting, cycles and longest paths;
+- breadth-first and depth-first search, topological sorting, cycles, a cycle basis and longest paths;
 - maximum flows and minimum cuts;
 - modularity, communities by label propagation, node classification, k-cores, spanning trees, matchings,
   dominating sets, colorings and bipartite graphs;
@@ -41,7 +41,8 @@ change it, [make a new graph of it](library.md#changing-a-graph) with `G.with_ed
 
 **Ask what NetworkX cannot answer.** The library has functions of its own: PageRank around many seeds at once,
 the nodes most similar to each node, communities as a vector of labels, the graph between groups of nodes,
-effective resistance, and more. See [Only in the library](library.md#only-in-the-library).
+effective resistance, how many small subgraphs of each kind a node is in, pairs of nodes along the heaviest edges,
+and more. See [Only in the library](library.md#only-in-the-library).
 
 **Decide how much memory a call may take,** with `chunksize="256 MiB"`, in betweenness centrality and other
 functions that search from every node.
