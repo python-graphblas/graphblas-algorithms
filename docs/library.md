@@ -61,7 +61,8 @@ True
 ```
 
 If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` to `j` wherever
-`A[i, j]` has a value, whatever that value is: a stored 0 is an edge.
+`A[i, j]` has a value, whatever that value is: a stored 0 is an edge, and so is NaN.
+`A.select("<=", np.inf)` leaves out the NaN.
 
 ```pycon
 >>> A = gb.Matrix.from_coo(source, target, [5.0, 1.0, 2.0, 4.0, 3.0], nrows=4, ncols=4)
@@ -69,7 +70,8 @@ If you have an adjacency matrix, wrap it. `ga.DiGraph(A)` has an edge from `i` t
 ```
 
 `ga.Graph(A)` refuses a matrix that is not symmetric. If yours lists each edge once,
-`ga.DiGraph(A).to_undirected()` makes an undirected graph of it.
+`ga.DiGraph(A).to_undirected()` makes an undirected graph of it. If it says how alike each two nodes are, see
+[From a table of correlations to a network](correlations.md).
 
 The values are the weights. Algorithms that are about weights use them, such as `ga.pagerank`, the
 shortest paths and the matrices in `ga.linalg`. Others count edges unless you ask, with `weighted=True`

@@ -89,6 +89,8 @@ library. You do not need to know either to use them.
   finish.
 - [Two kinds of things in one table](two-kinds.md): buyers and products, what is alike, and what to
   recommend.
+- [From a table of correlations to a network](correlations.md): which links to keep, what is central, and
+  modules.
 - [Algorithms](algorithms.md): the NetworkX functions this package implements, about 300 of them.
 - [Differences from NetworkX](differences.md): worth reading before you rely on it.
 - [Contributing](contributing.md): you do not need to know GraphBLAS to start.
