@@ -1,5 +1,7 @@
 """The shared breadth-first walk against one written out in Python."""
 
+from itertools import accumulate
+
 import networkx as nx
 import numpy as np
 import pytest
@@ -61,6 +63,7 @@ def expected(G, sources, target, max_level, direction):
 def test_walk(monkeypatch, way, directed, direction):
     for name, value in WAYS[way].items():
         monkeypatch.setattr(_bfs, name, value)
+    sums = list(accumulate([0.1] * 60, initial=0))  # not k * 0.1, nor `sum`, which rounds less
     for seed in range(12):
         G = random_graph(seed, directed)
         H = (ga.DiGraph if directed else ga.Graph).from_networkx(G)
@@ -74,6 +77,8 @@ def test_walk(monkeypatch, way, directed, direction):
                 assert (level.to_dict(), parent.to_dict()) == want
                 level, parent = _bfs.walk(H, sources, **kwargs)
                 assert (level.to_dict(), parent) == (want[0], None)
+                lengths, _ = _bfs.walk(H, sources, weight=0.1, dtype=float, **kwargs)
+                assert lengths.to_dict() == {i: sums[k] for i, k in want[0].items()}
 
 
 @pytest.mark.parametrize("way", sorted(WAYS))

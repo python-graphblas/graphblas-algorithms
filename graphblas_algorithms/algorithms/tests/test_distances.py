@@ -219,6 +219,18 @@ def test_the_type_of_the_lengths():
                 ga.distances(G, None, targets, weighted=weighted, dtype=bool)
 
 
+@pytest.mark.parametrize("dtype", ["FP32", "FP64"])
+def test_equal_weights_are_added_as_others_are(dtype):
+    """Another weight somewhere else in the graph makes another search find the lengths."""
+    n = 40
+    same = ga.DiGraph.from_coo(range(n - 1), range(1, n), 0.1, n=n + 2)
+    other = ga.DiGraph.from_coo([*range(n - 1), n], [*range(1, n), n + 1], [0.1] * (n - 1) + [2])
+    lengths = ga.distances(same, [0], dtype=dtype)
+    for cutoff in [None, 0.1, 0.7, *lengths.to_coo()[2].tolist()]:
+        got, want = (ga.distances(G, [0], cutoff=cutoff, dtype=dtype) for G in (same, other))
+        assert got.isequal(want, check_dtype=True)
+
+
 @pytest.mark.parametrize("targets", [None, [0, 100, 127, 128]])
 @pytest.mark.parametrize("weights", [None, [1] * 128, [1] * 127 + [1.5]])
 def test_an_integer_type_holds_every_length_or_raises(weights, targets):

@@ -46,7 +46,7 @@ def add_weights(lengths, weights):
     With an edge of inf a path is inf long, also if another is -inf, where NumPy gives NaN. No
     weight may be NaN, as it would count as inf: see `without_nan`.
     """
-    with np.errstate(invalid="ignore"):
+    with np.errstate(invalid="ignore", over="ignore"):
         lengths = lengths + weights
     return np.fmin(lengths, np.inf) if lengths.dtype.kind == "f" else lengths
 
