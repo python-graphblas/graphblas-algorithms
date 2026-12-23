@@ -1,32 +1,19 @@
 import networkx as nx
 import pytest
 
-
-def _graph(edges=(), nodes=(), create_using=nx.Graph):
-    G = create_using(edges)
-    G.add_nodes_from(nodes)
-    return G
-
-
-def _weighted():
-    G = nx.Graph()
-    G.add_weighted_edges_from([(0, 1, 5.0), (1, 2, 0.5), (0, 0, 3.0)])
-    return G
-
+from graphblas_algorithms.tests._graphs import plus_nodes, weighted
 
 GRAPHS = {
-    "digraph": lambda: _graph([(1, 2), (2, 3), (3, 4), (1, 4)], create_using=nx.DiGraph),
-    "digraph with a self-loop": lambda: _graph(
-        [(1, 2), (2, 3), (3, 4), (1, 4), (2, 2)], create_using=nx.DiGraph
-    ),
-    "digraph of self-loops only": lambda: _graph([(1, 1), (2, 2)], create_using=nx.DiGraph),
+    "digraph": lambda: nx.DiGraph([(1, 2), (2, 3), (3, 4), (1, 4)]),
+    "digraph with a self-loop": lambda: nx.DiGraph([(1, 2), (2, 3), (3, 4), (1, 4), (2, 2)]),
+    "digraph of self-loops only": lambda: nx.DiGraph([(1, 1), (2, 2)]),
     "random digraph": lambda: nx.gnp_random_graph(40, 0.3, seed=42, directed=True),
-    "triangle": lambda: _graph([(1, 2), (2, 3), (1, 3)]),
-    "triangle with two self-loops": lambda: _graph([(1, 2), (2, 3), (1, 3), (1, 1), (2, 2)]),
-    "path and an isolated node": lambda: _graph([(1, 2), (2, 3)], [9]),
-    "a lone self-loop": lambda: _graph([(1, 1)]),
-    "weighted, with a self-loop": _weighted,
-    "labels that are not a range": lambda: _graph([("x", "y"), ("y", "y")], ["z"]),
+    "triangle": lambda: nx.Graph([(1, 2), (2, 3), (1, 3)]),
+    "triangle with two self-loops": lambda: nx.Graph([(1, 2), (2, 3), (1, 3), (1, 1), (2, 2)]),
+    "path and an isolated node": lambda: plus_nodes(nx.Graph([(1, 2), (2, 3)]), 9),
+    "a lone self-loop": lambda: nx.Graph([(1, 1)]),
+    "weighted, with a self-loop": lambda: weighted([(0, 1, 5.0), (1, 2, 0.5), (0, 0, 3.0)]),
+    "labels that are not a range": lambda: plus_nodes(nx.Graph([("x", "y"), ("y", "y")]), "z"),
     "null graph": nx.Graph,
     "null digraph": nx.DiGraph,
 }

@@ -1,7 +1,7 @@
 import networkx as nx
 import pytest
 
-import graphblas_algorithms as ga
+from graphblas_algorithms.tests._graphs import native
 
 
 @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
@@ -22,6 +22,5 @@ def test_number_of_selfloops_follows_networkx(cls, edges):
     G.add_weighted_edges_from(edges)
     expected = nx.number_of_selfloops(G)
     assert nx.number_of_selfloops(G, backend="graphblas") == expected
-    backend_cls = ga.DiGraph if G.is_directed() else ga.Graph
     for weight in [None, "weight"]:
-        assert nx.number_of_selfloops(backend_cls.from_networkx(G, weight=weight)) == expected
+        assert nx.number_of_selfloops(native(G, weight=weight)) == expected

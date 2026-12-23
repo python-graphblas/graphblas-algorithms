@@ -2,15 +2,10 @@ import networkx as nx
 import pytest
 
 from graphblas_algorithms import Graph
+from graphblas_algorithms.tests._graphs import weighted
 
 steiner_tree = nx.approximation.steiner_tree
 nan = float("nan")
-
-
-def weighted(*edges):
-    G = nx.Graph()
-    G.add_weighted_edges_from(edges)
-    return G
 
 
 PATH = nx.path_graph(4)
@@ -28,9 +23,9 @@ TWO_PARTS = nx.Graph([(0, 1), (2, 3)])
         (TWO_PARTS, [0, 1, 2, 3]),
         (TWO_PARTS, [0, 1, 2]),
         (TWO_PARTS, [0, 1]),
-        (weighted((0, 1, 1), (1, 2, -1), (2, 3, 1)), [0, 3]),
-        (weighted((0, 1, nan), (1, 2, 1)), [0, 2]),
-        (weighted((0, 1, float("inf")), (1, 2, 1)), [0, 2]),
+        (weighted([(0, 1, 1), (1, 2, -1), (2, 3, 1)]), [0, 3]),
+        (weighted([(0, 1, nan), (1, 2, 1)]), [0, 2]),
+        (weighted([(0, 1, float("inf")), (1, 2, 1)]), [0, 2]),
     ],
 )
 def test_the_same_graph_or_error(G, terminals, method):

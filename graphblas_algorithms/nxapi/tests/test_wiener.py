@@ -5,7 +5,7 @@ import math
 import networkx as nx
 import pytest
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
+from graphblas_algorithms.tests._graphs import plus_nodes
 
 UNDIRECTED = ["schultz_index", "gutman_index", "hyper_wiener_index"]
 WEIGHTED = ["wiener_index", *UNDIRECTED]
@@ -14,11 +14,6 @@ WEIGHTED = ["wiener_index", *UNDIRECTED]
 def weighted(G, values):
     for (u, v), w in zip(G.edges, values, strict=False):
         G.edges[u, v]["weight"] = w
-    return G
-
-
-def plus_node(G, node):
-    G.add_node(node)
     return G
 
 
@@ -34,7 +29,7 @@ GRAPHS = {
     "self-loops": lambda: nx.Graph([(0, 0), (0, 1), (1, 1), (1, 2), (2, 3), (3, 3)]),
     "mixed keys": lambda: nx.Graph([("a", 1), (1, (2, 3)), ((2, 3), "a"), ("a", 2.5)]),
     "disconnected": lambda: nx.Graph([(0, 1), (2, 3)]),
-    "isolated node": lambda: plus_node(nx.path_graph(3), 9),
+    "isolated node": lambda: plus_nodes(nx.path_graph(3), 9),
     "weighted ints": lambda: weighted(nx.cycle_graph(8), [2, 7, 1, 8, 2, 8, 1, 8]),
     "weighted floats": lambda: weighted(nx.cycle_graph(7), [0.1, 0.7, 1.3, 0.2, 2.9, 0.4, 0.6]),
     "weighted, some edges without": lambda: weighted(nx.path_graph(6), [4, 2]),

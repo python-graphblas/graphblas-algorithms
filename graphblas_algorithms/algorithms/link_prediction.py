@@ -228,7 +228,7 @@ def common_neighbor_centrality(G, u, v, alpha=0.8):
 
 
 def edges_within(G, groups):
-    """The edges between two nodes of one group, as a Matrix. Self-loops are left out.
+    """The edges between two nodes of one group, as a Matrix of True. Self-loops are left out.
 
     `groups` is a Vector with a number for each node, which says what group it is in.
     """

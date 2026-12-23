@@ -25,7 +25,8 @@ def local_cluster(G, seeds, size, *, weighted=True):
     """The group of nodes around each seed, found without reading the rest of the graph.
 
     A group has many edges inside and few to other nodes. Its conductance says how few: the edges
-    that leave it over all the ends of edges at its nodes, from 0 for none to 1 for all.
+    that leave it over all the ends of edges at its nodes, or at the other nodes if those have
+    fewer. It is from 0 for none to 1 for all.
 
     Parameters
     ----------
@@ -39,8 +40,8 @@ def local_cluster(G, seeds, size, *, weighted=True):
     size : int
         The most nodes that a group may have. Two to four times the size you expect finds a group
         best. With less there is no room for a few wrong nodes among the right ones, and with much
-        more it may be several groups together, up to half of the graph. So do not ask for more
-        than you want.
+        more it may be several groups together, even most of the graph. So do not ask for more than
+        you want.
     weighted : bool
         `weighted=False` leaves out the weights, so each edge counts as 1.
 
@@ -56,8 +57,8 @@ def local_cluster(G, seeds, size, *, weighted=True):
     Notes
     -----
     Always look at the conductance, for a group is returned even where there is none. Near 0 it
-    stands out clearly. Above 0.5 more edges leave it than stay, and another seed in the same group
-    may give another answer.
+    stands out clearly. Above 0.5 more edges leave the smaller side than stay in it, and another
+    seed in the same group may give another answer.
 
     Groups may overlap, and need not cover the graph. For a community for every node use
     `label_propagation`.
@@ -72,8 +73,9 @@ def local_cluster(G, seeds, size, *, weighted=True):
         G.list_to_keys(ids)
 
     This takes the nodes in the order of their rank in `approximate_personalized_pagerank`, over
-    their degree. Of the groups that are the first nodes in that order, it returns the one with the
-    least conductance.
+    their degree. Its `alpha` is 0.85, and its `epsilon` about `1 / (5 * size * d)`, where `d` is
+    the mean number of neighbors. Of the groups that are the first nodes in that order, it returns
+    the one with the least conductance.
 
     References
     ----------

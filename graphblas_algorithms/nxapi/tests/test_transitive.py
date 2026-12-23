@@ -5,8 +5,6 @@ import pytest
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms import exceptions, transitive
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 
 def random_graph(seed, *, kind):
     """Self-loops and isolated nodes, with ids that do not follow the order of the edges."""

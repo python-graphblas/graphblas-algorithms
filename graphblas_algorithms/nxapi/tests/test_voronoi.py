@@ -4,6 +4,7 @@ import networkx as nx
 import pytest
 
 import graphblas_algorithms as ga
+from graphblas_algorithms.tests._graphs import native
 
 
 @pytest.mark.parametrize("seed", range(20))
@@ -12,7 +13,7 @@ def test_voronoi_cells(seed, weight):
     """Each node with a nearest center, whichever of them if there are several."""
     G = nx.gnp_random_graph(20, 0.08, seed=seed, directed=seed % 2 == 1)
     G.add_weighted_edges_from((u, v, u * v % 5) for u, v in [*G.edges])
-    H = (ga.DiGraph if G.is_directed() else ga.Graph).from_networkx(G, weight="weight")
+    H = native(G, weight="weight")
     centers = {3, 8, 15}
     cells = nx.voronoi_cells(H, centers, weight=weight)
     expected = nx.voronoi_cells(G, centers, weight=weight)

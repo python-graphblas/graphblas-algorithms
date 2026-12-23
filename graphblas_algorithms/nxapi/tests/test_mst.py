@@ -10,8 +10,6 @@ from graphblas import Matrix
 import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 MAXIMUM = pytest.mark.parametrize("m", ["maximum", "minimum"])
 
 

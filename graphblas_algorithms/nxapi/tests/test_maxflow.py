@@ -102,7 +102,6 @@ def test_edges_without_a_capacity(func, pipes):
 
 
 @each_function
-@pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
 def test_a_networkx_graph(func, pipes):
     """What one matrix or SciPy cannot hold is left to NetworkX, unless this backend is named."""
     expected = func(pipes, "s", "t", backend="networkx")
