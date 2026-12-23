@@ -42,6 +42,7 @@ def rounds(request, monkeypatch):
     """How many rounds a search takes before SciPy's Dijkstra takes over."""
     module = ga.algorithms.shortest_paths.weighted
     monkeypatch.setattr(module, "_MOST_ROUNDS", request.param)
+    monkeypatch.setattr(module, "_FIRST_EDGES", -(2**60))  # no search in Python before them
     # So that a search takes some of the nodes, from some of the sources
     monkeypatch.setattr(module, "_MOST_LENGTHS", 30)
     monkeypatch.setattr(module, "_LEAST_NODES", 3)

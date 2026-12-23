@@ -76,7 +76,7 @@ to benefit. `G.clear_cache()` frees the memory and keeps the graph.
 One of these is a copy of the edges as arrays, for reading them one node at a time. It takes 16 bytes
 for each entry of the matrix, which has two for an undirected edge, or 8 without weights. The graph
 makes it when you read edges as in NetworkX, with `G[node]` or `G.edges`, and for some searches between
-two nodes: a shortest path by weight, A* and all simple paths.
+two nodes: a shortest path or its length by weight, A* and all simple paths.
 
 ## Memory and `chunksize`
 

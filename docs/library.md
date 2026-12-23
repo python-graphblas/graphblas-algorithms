@@ -207,6 +207,16 @@ A shortest path comes back as names. It is the shortest by weight, or by the num
 ['dan', 'cat', 'ann', 'bob']
 ```
 
+If you can estimate how far a node is from the end, as on a map, pass that as `heuristic`. The search then
+goes toward the end first (A*), which saves time in a large graph. The path is still a shortest one if no
+estimate is more than the real length:
+
+```pycon
+>>> at_least = {"ann": 5, "bob": 0, "cat": 8, "dan": 9}
+>>> ga.shortest_path(G, "dan", "bob", heuristic=lambda node, end: at_least[node])
+['dan', 'cat', 'ann', 'bob']
+```
+
 ## Only in the library
 
 NetworkX has no function like these, or one that takes or returns something else.
