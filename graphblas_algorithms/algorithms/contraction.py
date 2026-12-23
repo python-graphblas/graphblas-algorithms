@@ -15,7 +15,8 @@ def contract(G, labels):
     G : Graph, DiGraph or Matrix
     labels : Vector
         The group of each node, such as the result of `component_labels` or `label_propagation`,
-        or a column of data. A node without a value is left out, and its edges with it.
+        or a column of data. A node without a value is left out, and its edges with it. For the
+        pairs of a matching, see `maximal_matching`, whose result is not a label for each pair.
 
     Returns
     -------

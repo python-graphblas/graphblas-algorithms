@@ -80,7 +80,10 @@ def is_empty(G):
 
 @should_run(_at_hand)
 def is_weighted(G, edge=None, weight="weight"):
-    G = to_graph(G, weight=PRESERVE)
+    if not isinstance(G, Graph):
+        import networkx as nx
+
+        return nx.is_weighted.orig_func(G, edge, weight)
     if edge is not None:
         _check_edge(G, edge)
     elif not G._A.nvals:

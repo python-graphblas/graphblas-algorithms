@@ -1,7 +1,7 @@
 from graphblas import Matrix, Vector, binary, monoid, select, unary
 from graphblas.semiring import plus_times
 
-from ._helpers import as_graph, check_real, failure
+from ._helpers import as_graph, check_real, failure, new_sparse
 
 __all__ = ["simrank_similarity"]
 
@@ -22,7 +22,7 @@ def simrank_similarity(G, *, importance_factor=0.9, tol=1e-4, max_iter=1000):
     into = A.reduce_columnwise(monoid.plus[float]).new(name="into")
     into(select.valueeq(into, 0).new().S) << 1  # weights that cancel are left as they are
     into << unary.minv(into)
-    P = plus_times[float](A @ into.diag()).new(name="P")
+    P = new_sparse(plus_times[float](A @ into.diag()), name="P")
     identity = Vector.from_scalar(1.0, n).diag(name="identity")
     S = identity
     for _ in range(max_iter):

@@ -4,6 +4,7 @@ A name that ends in "+" includes self-loops, and one that ends in "-" leaves the
 without self-loops the two are one object.
 
 - "A", "AT", "offdiag", "diag": the matrix, its transpose, its entries off the diagonal and on it.
+  Take the first three for products. They are sparse, where `G._A` may be a bitmap.
 - "U+", "U-", "L+", "L-": its upper and lower triangles.
 - "degrees+", "degrees-": the number of entries in each row.
 - "row_degrees+", "column_degrees+", "total_degrees+" and "-": out-degrees, in-degrees, their sum.
@@ -17,7 +18,8 @@ without self-loops the two are one object.
 
 import functools
 
-from graphblas import binary, dtypes, monoid, op, select
+import graphblas as gb
+from graphblas import Matrix, binary, dtypes, monoid, op, select
 
 ALIASES = {
     "degrees+": "count_rowwise+",
@@ -54,7 +56,7 @@ def _reduction(G, base, sign):
     opname, _, over = base.rpartition("_")
     if opname in {"min", "max"}:  # what a shortest path asks for first
         check_real(G._A, "The edge weights")
-    A = G.get_property("A" if sign == "+" else "offdiag")
+    A = G._A if sign == "+" else G.get_property("offdiag")
     if over == "rowwise":
         expr = A.reduce_rowwise(_operator(opname))
     elif over == "element":
@@ -72,6 +74,37 @@ def check_real(x, name):
     """GraphBLAS makes complex values real by dropping the imaginary parts, without a word."""
     if x.dtype.np_type.kind == "c":
         raise TypeError(f"{name} must be real numbers, not complex")
+
+
+_SPARSE = {"sparse", "hypersparse"}
+
+
+def as_sparse(A):
+    """`A`, or a sparse copy of it if it is so full that SuiteSparse stores it in another way.
+
+    A product by a bitmap can take 50 times as long, whatever the method. The copy takes as long as
+    one to three products by a vector, and 4 bytes for an entry beside its value. `A` itself is left
+    as it is, for it may be the caller's.
+    """
+    if gb.backend != "suitesparse" or A.ss.format.startswith(("sparse", "csr", "csc", "hyper")):
+        return A
+    A = A.dup(name=A.name)
+    A.ss.config["sparsity_control"] = _SPARSE
+    return A
+
+
+def new_sparse(expr, dtype=None, *, name=None):
+    """`expr.new(dtype, name=name)`, a Matrix, stored as sparse however full it is.
+
+    It is never a bitmap on the way, as in `as_sparse(expr.new())`, which takes twice the memory.
+    There is no `mask`, for a product under one needs `axb_options`.
+    """
+    dtype = expr.dtype if dtype is None else dtype
+    C = Matrix(dtype, expr.nrows, expr.ncols, name=name)
+    if gb.backend == "suitesparse":
+        C.ss.config["sparsity_control"] = _SPARSE
+    C << expr
+    return C
 
 
 def _iso_value(G):
@@ -111,12 +144,14 @@ def _total_degrees(G, sign):
 
 
 _PROPERTIES = {
-    "A": lambda G: G._A,
-    "AT": lambda G: G._A.T.new(name="AT") if G.is_directed() else G._A,
+    "A": lambda G: as_sparse(G._A),
+    "AT": lambda G: (new_sparse(G._A.T, name="AT") if G.is_directed() else G.get_property("A")),
     "diag": lambda G: G._A.diag(name="diag"),
     "has_self_edges": lambda G: G.get_property("diag").nvals > 0,
     "offdiag": lambda G: (
-        select.offdiag(G._A).new(name="offdiag") if G.get_property("has_self_edges") else G._A
+        new_sparse(select.offdiag(G._A), name="offdiag")
+        if G.get_property("has_self_edges")
+        else G.get_property("A")
     ),
     "has_negative_diagonal": lambda G: _is_negative(G, "min_diagonal"),
     "iso_value": _iso_value,

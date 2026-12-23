@@ -14,7 +14,7 @@ def number_of_walks(G, length):
     its row. Raises OverflowError if a count would reach 2**63.
     """
     G = as_graph(G)
-    A = G._A
+    A = G.get_property("A")
     X = Vector.from_scalar(1, A.nrows, dtype=int).diag(name="number_of_walks")
     if length == 0 or A.nvals == 0:
         return X if length == 0 else X.dup(clear=True)

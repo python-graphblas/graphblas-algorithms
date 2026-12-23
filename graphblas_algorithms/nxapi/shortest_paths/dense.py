@@ -2,28 +2,24 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.shortest_paths.weighted import without_nan_and_inf
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .._utils import check_dense_nodelist, writable
-from ..exception import NetworkXError, NetworkXUnbounded
+from .._utils import check_dense_nodelist, networkx_errors, writable
+from ..exception import NetworkXError
 
 __all__ = ["floyd_warshall", "floyd_warshall_numpy", "floyd_warshall_predecessor_and_distance"]
 
 
 def floyd_warshall(G, weight="weight"):
     G = without_nan_and_inf(to_graph(G, weight=weight))
-    try:
+    with networkx_errors():
         D = algorithms.shortest_path_lengths(G)
-    except algorithms.exceptions.Unbounded as e:
-        raise NetworkXUnbounded(*e.args) from e
     # Every pair is present, inf when unreachable, as in NetworkX's defaultdict.
     return G.matrix_to_nodenodemap(D, fill_value=float("inf"))
 
 
 def floyd_warshall_predecessor_and_distance(G, weight="weight"):
     G = without_nan_and_inf(to_graph(G, weight=weight))
-    try:
+    with networkx_errors():
         P, D = algorithms.floyd_warshall_predecessor_and_distance(G)
-    except algorithms.exceptions.Unbounded as e:
-        raise NetworkXUnbounded(*e.args) from e
     return (
         G.matrix_to_nodenodemap(P, values_are_keys=True),
         G.matrix_to_nodenodemap(D, fill_value=float("inf")),
@@ -36,12 +32,10 @@ def floyd_warshall_numpy(G, nodelist=None, weight="weight"):
         if not (len(nodelist) == len(G) == len(set(nodelist))):
             raise NetworkXError("nodelist must contain every node in G with no repeats.")
         check_dense_nodelist(G, nodelist)
-    try:
+    with networkx_errors():
         # In floats, as NetworkX's array is: integer distances could pass 2**63, and an integer
         # array cannot hold `inf` for unreachable pairs.
         D = algorithms.shortest_path_lengths(G, dtype=float)
-    except algorithms.exceptions.Unbounded as e:
-        raise NetworkXUnbounded(*e.args) from e
     if nodelist is not None:
         ids = G.list_to_ids(nodelist)
         D = D[ids, ids].new()
