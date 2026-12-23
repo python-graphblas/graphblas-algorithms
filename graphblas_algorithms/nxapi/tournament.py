@@ -1,10 +1,8 @@
-from graphblas import io as gb_io
-
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_directed_graph
 from graphblas_algorithms.utils import not_implemented_for
 
-from ._utils import check_nodelist
+from ._utils import check_nodelist, to_scipy
 
 __all__ = ["is_tournament", "score_sequence", "tournament_matrix"]
 
@@ -30,4 +28,4 @@ def tournament_matrix(G):
     # NetworkX declares `preserve_edge_attrs={"G": {"weight": 1}}`: a request for `weight`.
     G = to_directed_graph(G, weight="weight")
     check_nodelist(G, None)
-    return gb_io.to_scipy_sparse(algorithms.tournament_matrix(G))
+    return to_scipy(algorithms.tournament_matrix(G))
