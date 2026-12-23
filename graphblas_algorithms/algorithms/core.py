@@ -3,7 +3,7 @@ from graphblas import Matrix, Vector, binary, monoid, replace, select, semiring,
 
 from graphblas_algorithms import Graph
 
-from ._helpers import as_graph, as_undirected_graph, axb_options
+from ._helpers import as_graph, as_undirected_graph, axb_options, check_argument
 from .cluster import edge_triangles
 
 __all__ = [
@@ -75,7 +75,10 @@ def onion_layers(G):
 
 
 def _numbers(G, core):
-    return (core_number(G) if core is None else core).to_coo()
+    if core is None:
+        core = core_number(G)
+    check_argument(G, core, "core")
+    return core.to_coo()
 
 
 def _largest(numbers):

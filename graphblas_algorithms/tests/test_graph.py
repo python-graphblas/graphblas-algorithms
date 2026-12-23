@@ -6,7 +6,7 @@ import sys
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Matrix, Vector, binary
+from graphblas import Matrix, Vector, binary, monoid
 from graphblas.io import to_scipy_sparse
 
 from graphblas_algorithms import (
@@ -194,6 +194,31 @@ def test_an_edge_given_twice_needs_one_value_or_a_dup_op(cls, source, target):
     assert np.isnan(cls.from_coo(source, target, [nan, nan]).matrix[0, 1].new().value)
     # The two directions of an edge are one edge only where there are no directions.
     assert DiGraph.from_coo([0, 1], [1, 0], [2, 3]).matrix.nvals == 2
+
+
+@pytest.mark.parametrize("dtype", [bool, np.int8, np.uint8, np.int64, np.uint64])
+@pytest.mark.parametrize("plus", [binary.plus, monoid.plus])
+def test_small_types_add_up_too(dtype, plus):
+    """Three times True gave 1, and 300 in 8 bits gave 44."""
+    values = np.ones(301, dtype)
+    values[0] = 0
+    G = DiGraph.from_edges(["a"] * 301, ["b"] * 301, values, dup_op=plus)
+    assert G["a"]["b"]["weight"] == 300
+    G = DiGraph.from_edges(["a"] * 301, ["b"] * 301, dtype(1), dup_op=plus)
+    assert G["a"]["b"]["weight"] == 301
+    for op, want in [(binary.lor, 1), (binary.land, 0), (binary.first, 0), (binary.second, 1)]:
+        G = DiGraph.from_edges(["a"] * 301, ["b"] * 301, values, dup_op=op)
+        assert G["a"]["b"]["weight"] == want
+    if dtype is not bool:
+        assert G.matrix.dtype == dtype  # of the last one, `second`, which makes no new value
+
+
+def test_flags_and_bools_are_combined_as_they_are():
+    """The operators on bits take no signed integers, and `ne` on bools is an exclusive or."""
+    G = DiGraph.from_edges("aa", "bb", np.array([1, 4], np.uint8), dup_op=monoid.bor)
+    assert G["a"]["b"]["weight"] == 5
+    G = DiGraph.from_edges("aaa", "bbb", [True, True, True], dup_op=binary.ne)
+    assert G["a"]["b"]["weight"] == 1
 
 
 def test_a_complex_value_given_twice():
@@ -460,7 +485,7 @@ def test_what_is_no_matrix_gets_the_way_in_for_it(cls):
         (nx.path_graph(2), rf"use `ga.{cls.__name__}.from_networkx`"),
         (pd.DataFrame({"a": ["x"], "b": ["y"]}), r"use `ga.\w+.from_edges` for the columns"),
         (to_scipy_sparse(A), "use `graphblas.io.from_scipy_sparse`"),
-        (np.eye(2), r"use `graphblas.Matrix.from_dense\(a, missing_value=0\)`"),
+        (np.eye(2), r"use `ga.\w+.from_dense` for an array"),
         (A.T, r"use `.new\(\)` to make one of a TransposedMatrix"),
         (cls(A), "a graph already, whose Matrix is `G.matrix`"),
         ([(0, 1)], "got list. Use `from_edges` .* `from_coo`"),

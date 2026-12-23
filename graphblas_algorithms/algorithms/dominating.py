@@ -46,7 +46,7 @@ def is_dominating_set(G, S):
     set. In a directed graph, an edge to a node in the set does not help.
     """
     G = as_graph(G)
-    S = as_set(S)
+    S = as_set(G, S)
     nbrs = any_pair[bool](S @ G._A).new(mask=~S.S)
     return nbrs.size - S.nvals - nbrs.nvals == 0
 
@@ -57,7 +57,8 @@ def is_connected_dominating_set(G, S):
     Sets are as in `is_dominating_set`. Raises PointlessConcept for the empty set of a graph
     without nodes, which dominates it but has no connectivity.
     """
-    G, S = as_undirected_graph(G), as_set(S)
+    G = as_undirected_graph(G)
+    S = as_set(G, S)
     if not is_dominating_set(G, S):
         return False
     ids = S.to_coo(values=False)[0]

@@ -95,6 +95,12 @@ def parameters(name):
     return first, rest
 
 
+def required(name):
+    """A value for each parameter without a default, but for the graph."""
+    names = [p.name for p in parameters(name)[1] if is_required(p)]
+    return {x: SPECIAL.get(name, {}).get(x, ARGUMENTS[x]) for x in names}
+
+
 GRAPH_ONLY = [name for name in FUNCTIONS if not any(map(is_required, parameters(name)[1]))]
 
 
@@ -120,11 +126,9 @@ def plain(x):
 def outcome(name, G, *messages):
     """What the function returns for `G`, or the error it raises if that is one to expect."""
     first, rest = parameters(name)
-    kwargs = {}
+    kwargs = required(name)
     for p in rest:
-        if is_required(p):
-            kwargs[p.name] = SPECIAL.get(name, {}).get(p.name, ARGUMENTS[p.name])
-        elif p.name in {"weighted", "is_weighted"}:
+        if p.name in {"weighted", "is_weighted"}:
             kwargs[p.name] = True
         elif p.name == "seed":
             kwargs[p.name] = 0
@@ -161,11 +165,13 @@ def test_a_matrix_is_a_directed_graph(name, edges):
     assert outcome(name, A.T.new().T) == expected
 
 
-@pytest.mark.parametrize("cls", [Graph, DiGraph])
+@pytest.mark.parametrize(
+    ("cls", "edges"), [(Graph, CIRCUITS), (DiGraph, CIRCUITS), (DiGraph, ACYCLIC)]
+)
 @pytest.mark.parametrize("name", FUNCTIONS)
-def test_complex_weights(name, cls):
+def test_complex_weights(name, cls, edges):
     """A function that uses the weights refuses complex ones or keeps their imaginary parts."""
-    A = matrix(CIRCUITS, both_ways=cls is Graph)
+    A = matrix(edges, both_ways=cls is Graph)
     G = cls(A.apply(lambda x: x + x**2 * 1j).new())
     answer = repr(outcome(name, G, "must be real numbers, not complex"))
     # Three spectra are real, as they read one triangle of what is taken to be a Hermitian matrix
@@ -188,26 +194,56 @@ def test_no_nodes(name, cls):
     outcome(name, cls(Matrix(float, 0, 0)), "Without nodes there is no largest core number")
 
 
-# Arguments with a value for each node or a set of nodes or edges. Groups may be lists of labels
-GRAPHBLAS_ONLY = [
+# Each parameter with a Vector or a Matrix for the nodes of the graph
+OPTIONAL = {"T", "core", "dangling", "nstart", "personalization"}
+GRAPHS_AND_EDGES = {"G2", "H", "cover", "matching"}
+SIZED = [
     (name, p.name)
     for name in FUNCTIONS
-    if not name.startswith("group_")
     for p in parameters(name)[1]
-    if p.name
-    in {"S", "dangling", "groups", "labels", "nstart", "personalization", "values", "within"}
+    if p.name in OPTIONAL
+    or (p.name not in GRAPHS_AND_EDGES and isinstance(required(name).get(p.name), Vector | Matrix))
 ]
+BIPARTITE = Graph(matrix(ACYCLIC, both_ways=True))  # for the function that looks
 
 
 @pytest.mark.parametrize("value", [[1, 1, 0, 0, 0, 1], dict.fromkeys(range(N), 1)], ids=type)
-@pytest.mark.parametrize(("name", "parameter"), GRAPHBLAS_ONLY)
+@pytest.mark.parametrize(("name", "parameter"), SIZED)
 def test_neither_a_list_nor_a_dict(name, parameter, value):
-    G = Graph(matrix(ACYCLIC, both_ways=True))  # bipartite, for the function that looks
-    kwargs = {
-        p.name: SPECIAL.get(name, {}).get(p.name, ARGUMENTS.get(p.name))
-        for p in parameters(name)[1]
-        if is_required(p)
-    }
+    if name.startswith("group_"):
+        pytest.skip("takes a list of labels too")
     message = rf"^(`{parameter}` must be|Expected) .*(Vector|Matrix)"
     with pytest.raises(TypeError, match=message):
-        FUNCTIONS[name](G, **{**kwargs, parameter: value})
+        FUNCTIONS[name](BIPARTITE, **{**required(name), parameter: value})
+
+
+@pytest.mark.parametrize("n", [N - 1, N + 1])
+@pytest.mark.parametrize(("name", "parameter"), SIZED)
+def test_a_vector_or_matrix_for_another_graph(name, parameter, n):
+    kwargs = {parameter: NUMBERS, **required(name)}
+    kwargs[parameter] = value = kwargs[parameter].dup()
+    value.resize(*(n if size == N else size for size in value.shape))
+    message = rf"^`{parameter}` has (size|nrows|ncols) {n}, but the graph has {N} nodes$"
+    with pytest.raises(ValueError, match=message):
+        FUNCTIONS[name](BIPARTITE, **kwargs)
+
+
+@pytest.mark.parametrize("name", [name for name, parameter in SIZED if parameter == "within"])
+def test_within_needs_a_row_for_each_node(name):
+    kwargs = required(name)
+    kwargs["within"] = within = kwargs["within"].dup()
+    within.resize(N + 1, N)
+    with pytest.raises(ValueError, match=f"^`within` has nrows {N + 1}, but the graph has {N} "):
+        FUNCTIONS[name](BIPARTITE, **kwargs)
+
+
+@pytest.mark.parametrize("weighted", [False, True])
+def test_a_kind_of_degree_that_there_is_not(weighted):
+    G = DiGraph(matrix(CIRCUITS))
+    for name in ["average_neighbor_degree", "average_degree_connectivity"]:
+        for parameter in ["source", "target"]:
+            with pytest.raises(ValueError, match="got 'nope'"):
+                FUNCTIONS[name](G, **{parameter: "nope"}, weighted=weighted)
+    for parameter in ["x", "y"]:
+        with pytest.raises(ValueError, match="got 'nope'"):
+            algorithms.degree_mixing(G, **{parameter: "nope"}, weighted=weighted)
