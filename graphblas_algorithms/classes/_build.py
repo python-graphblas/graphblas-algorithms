@@ -13,7 +13,7 @@ from ._labels import (
     label_rows,
     number_labels,
 )
-from ._values import AUTO
+from ._values import AUTO, as_stored
 
 
 def _name_of(column, parameter):
@@ -49,8 +49,8 @@ def _edge_numbers(values):
     if array.dtype == object:  # such as a column of Python numbers
         items = array.tolist()
         array = np.array(items)
-    # NumPy makes one type of them all: a float of an integer beside a float, and NaN of `pd.NA`. A
-    # column that has a type, and no NaN, lost nothing.
+    # NumPy gives them all one type. An integer beside a float becomes a float, and `pd.NA` a NaN. A
+    # column that had a type before, and has no NaN, lost nothing.
     kind = array.dtype.kind
     if (
         array.ndim
@@ -61,9 +61,7 @@ def _edge_numbers(values):
         _check_items(items, array, name)
     if kind not in "biufc":
         raise TypeError(f"{name} must be numbers; got {array.dtype}")
-    if array.dtype.type is np.float16:  # GraphBLAS starts at 32 bits
-        array = array.astype(np.float32)
-    return array.astype(array.dtype.newbyteorder("="), copy=False)
+    return as_stored(array)
 
 
 def _check_items(items, array, name):

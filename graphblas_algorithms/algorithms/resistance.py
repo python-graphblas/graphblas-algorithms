@@ -67,7 +67,7 @@ def effective_resistance(G, u, v, *, weighted=True, conductance=False, tol=1e-6,
     result = np.full(pairs[0].shape, inf)
     sources, targets = (ids.ravel() for ids in pairs)
     result.flat[sources == targets] = 0
-    label = _labels.weak_component_labels(G._A)
+    label = _labels.weak_labels(G)
     joined = np.flatnonzero((sources != targets) & (label[sources] == label[targets]))
     if joined.size == 0:
         return result[()]  # a number if `u` and `v` are one label each
@@ -110,7 +110,7 @@ def all_pairs_effective_resistance(G, *, weighted=True, conductance=False):
     """
     G = as_undirected_graph(G)
     C = _conductances(G, weighted, conductance)
-    label = _labels.weak_component_labels(G._A)
+    label = _labels.weak_labels(G)
     M = _potentials(C, label)
     diagonal = M.diagonal().copy()
     for start in range(0, len(M), _ROWS):

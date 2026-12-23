@@ -1,7 +1,7 @@
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph
 
-from ._utils import nbunch_keys, no_other_edges, not_implemented_for, should_run
+from ._utils import nbunch_keys, no_other_edges, should_run
 
 __all__ = ["is_triad", "triadic_census"]
 
@@ -12,7 +12,6 @@ def is_triad(G):
     return algorithms.is_triad(G)
 
 
-@not_implemented_for("undirected")
 def triadic_census(G, nodelist=None):
     G = to_directed_graph(G)
     nodes = nbunch_keys(G, nodelist, unique=True)

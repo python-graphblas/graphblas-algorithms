@@ -1,6 +1,5 @@
 import math
 from collections import Counter
-from collections.abc import Mapping
 
 import networkx as nx
 import numpy as np
@@ -19,7 +18,7 @@ def compare(func, G, **kwargs):
         result = func(G, nodes=nodes, **kwargs, backend="graphblas")
         if func not in {nx.attribute_mixing_dict, nx.degree_mixing_dict}:
             expected = pytest.approx(expected, nan_ok=True)
-        assert (dict(result) if isinstance(result, Mapping) else result) == expected
+        assert result == expected
 
 
 @pytest.fixture(params=[False, True], ids=["undirected", "directed"])

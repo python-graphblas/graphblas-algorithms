@@ -4,6 +4,7 @@ import graphblas_algorithms as ga
 
 from ._adjacency import Adjacency
 from ._networkx import convert_networkx, import_networkx
+from ._properties import check_real
 from ._values import drop_unrequested_values
 from .graph import Graph, _from_networkx, _set_by_a_view
 
@@ -20,21 +21,16 @@ def to_graph(G, weight=None, dtype=None, node_attrs=()):
         cls = DiGraph if G.is_directed() else Graph
         return convert_networkx(cls, G, weight, dtype, node_attrs)
     G = drop_unrequested_values(G, weight)
-    if (
-        dtype is not None
-        and G._A.dtype.np_type.kind == "c"
-        and dtypes.lookup_dtype(dtype).np_type.kind in "iuf"
-    ):
-        # GraphBLAS would drop the imaginary parts without a word
-        raise TypeError("The edge weights must be real numbers, not complex")
+    if dtype is not None and dtypes.lookup_dtype(dtype).np_type.kind in "iuf":
+        check_real(G._A, "The edge weights")
     return G
 
 
 def to_directed_graph(G, weight=None, dtype=None):
-    """`to_graph` for a directed graph."""
+    """`to_graph` for a function that has no meaning on undirected graphs."""
     G = to_graph(G, weight, dtype)
     if not G.is_directed():
-        raise TypeError("Expected a directed graph")
+        raise NotImplementedError("Expected a directed graph")
     return G
 
 
@@ -121,8 +117,7 @@ class DiGraph(Graph):
         return self._copied(binary.any(B | B.T).new(name=name), Graph)  # the other half too
 
     def reverse(self, copy=True):
-        # `__init__` refuses a TransposedMatrix, so `copy=False` gets a copy too; a backend
-        # graph has no way to mutate its edges, so a caller cannot tell the two apart.
+        # `copy=False` gives a new graph too, as `as_view=True` does for `to_directed`
         return self._copied(self._A.T.new(), type(self))
 
 

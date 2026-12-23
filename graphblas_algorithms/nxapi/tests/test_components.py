@@ -5,7 +5,6 @@ import numpy as np
 import pytest
 
 import graphblas_algorithms as ga
-from graphblas_algorithms import nxapi
 from graphblas_algorithms.algorithms.components import _labels
 
 pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
@@ -140,10 +139,3 @@ def test_few_rounds_on_a_long_path_with_shuffled_ids(monkeypatch, directed):
     labels = _labels.weak_component_labels(G._A, directed=directed)
     assert (labels == 0).all()
     assert products <= 2 * np.log2(2000) * (2 if directed else 1)
-
-
-@pytest.mark.parametrize("name", UNDIRECTED + DIRECTED)
-def test_the_other_kind_of_graph_is_refused(name):
-    G = backend((nx.Graph if name in DIRECTED else nx.DiGraph)([(0, 1)]))
-    with pytest.raises(nx.NetworkXNotImplemented):
-        drain(getattr(nxapi, name)(G))

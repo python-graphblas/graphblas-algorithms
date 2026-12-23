@@ -1,6 +1,6 @@
 from graphblas import Matrix, binary, monoid
 
-from ..algorithms._helpers import as_graph, float_type
+from ..algorithms._helpers import as_graph
 from .graphmatrix import adjacency_matrix
 from .laplacianmatrix import row_sums
 
@@ -27,14 +27,13 @@ def modularity_matrix(G, nodes=None, *, weighted=True):
     k_out = k_in = row_sums(A)
     if G.is_directed():
         k_in = A.reduce_columnwise(monoid.plus[k_out.dtype]).new(name="k_in")
-    dtype = float_type(A)
     if A.nvals == 0:
-        return Matrix(dtype, A.nrows, A.ncols, name="modularity_matrix")
+        return Matrix(k_out.dtype, A.nrows, A.ncols, name="modularity_matrix")
     total = k_out.reduce().get(0)
     if total == 0:  # then a node without edges matters too: its 0 / 0 is NaN
         k_out(~k_out.S) << 0
         k_in(~k_in.S) << 0
-    X = k_out.outer(k_in, binary.times[dtype]).new(name="modularity_matrix")
+    X = k_out.outer(k_in, binary.times[k_out.dtype]).new(name="modularity_matrix")
     X /= total
     X << A - X
     return X
