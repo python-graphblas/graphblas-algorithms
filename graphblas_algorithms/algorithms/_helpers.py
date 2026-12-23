@@ -192,9 +192,10 @@ def as_ids(ids):
 def axb_options(mask, method="gustavson"):
     """Options for every product under a mask: `(B @ A).new(mask=mask, **axb_options(mask))`.
 
-    SuiteSparse can loop forever if the mask is stored as a bitmap and is not complemented, and a
-    row of `B` or `A` has more than 256 entries (seen in 9.3 to 10.5, also for vectors, transposed
-    matrices and `C(mask) << B @ A`). It is the hash method that does, so take another one.
+    SuiteSparse can loop forever if the mask is stored as a bitmap, or in full and read for its
+    values, and is not complemented, and a row of `B` or `A` has more than 256 entries (seen in 9.3
+    to 10.5, also for vectors, transposed matrices and `C(mask) << B @ A`). It is the hash method
+    that does, so take another one.
 
     Pass "dot" for `A @ x`, and where `A` or `B` is about as full as the mask, or is the mask. There
     Gustavson's method is slower than SuiteSparse's own choice, and "dot" is slower where both are
