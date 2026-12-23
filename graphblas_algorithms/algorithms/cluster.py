@@ -2,7 +2,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, replace, select, unary
 from graphblas.semiring import any_pair, plus_first, plus_pair, plus_second, plus_times
 
-from ._helpers import as_undirected_graph
+from ._helpers import as_undirected_graph, axb_options
 
 __all__ = [
     "average_clustering",
@@ -45,7 +45,7 @@ def single_triangle(G, node, *, weighted=False):
         semiring = plus_times
     else:
         semiring = plus_pair
-    val = semiring(L @ r).new(mask=r.S)
+    val = semiring(L @ r).new(mask=r.S, **axb_options(r.S, "dot"))
     if weighted:
         val *= r
     return val.reduce().get(0)
@@ -73,8 +73,8 @@ def _triangles(L, U, *, weighted, mask=None):
     """
     # Can we apply the mask earlier in the computation?
     semiring = plus_times if weighted else plus_pair
-    C = semiring(L @ L.T).new(mask=L.S)
-    D = semiring(U @ L.T).new(mask=U.S)
+    C = semiring(L @ L.T).new(mask=L.S, **axb_options(L.S, "dot"))
+    D = semiring(U @ L.T).new(mask=U.S, **axb_options(U.S, "dot"))
     if weighted:
         C *= L
         D *= U
@@ -103,7 +103,7 @@ def edge_triangles(G):
     A, L = G.get_properties("offdiag L-")
     counts = Matrix(int, len(G), len(G))
     counts(L.S) << 0
-    counts(L.S, binary.plus) << plus_pair(A @ A.T)
+    counts(L.S, binary.plus, **axb_options(L.S, "dot")) << plus_pair(A @ A.T)
     return binary.any(counts | counts.T).new(name="edge_triangles")
 
 
@@ -113,7 +113,8 @@ def total_triangles(G):
     # We use SandiaDot method, because it's usually the fastest on large graphs.
     # For smaller graphs, Sandia method is usually faster: plus_pair(L @ L).new(mask=L.S)
     L, U = G.get_properties("L- U-")
-    return plus_pair(L @ U.T).new(mask=L.S).reduce_scalar().get(0)
+    closed = plus_pair(L @ U.T).new(mask=L.S, **axb_options(L.S, "dot"))
+    return closed.reduce_scalar().get(0)
 
 
 def transitivity(G):
@@ -124,7 +125,8 @@ def transitivity(G):
     """
     if G.is_directed():
         A = G.get_property("offdiag")
-        closed = plus_pair(A @ A.T).new(mask=A.S).reduce_scalar().get(0)
+        closed = plus_pair(A @ A.T).new(mask=A.S, **axb_options(A.S, "dot"))
+        closed = closed.reduce_scalar().get(0)
     else:
         closed = 6 * total_triangles(G)
     if closed == 0:
@@ -183,7 +185,7 @@ def single_clustering(G, node, *, weighted=False):
     c = A[:, index]
     tris = []
     for x, y in [(c, c), (c, r), (r, c), (r, r)]:
-        v = semiring(A @ x).new(mask=y.S)
+        v = semiring(A @ x).new(mask=y.S, **axb_options(y.S, "dot"))
         if weighted:
             v *= y
         tris.append(v.reduce().new())
@@ -299,7 +301,7 @@ def square_clustering(G, node_ids=None):
     if G.is_directed():
         # Two nodes may share successors with neither within two steps of the other
         P2 << select.valuegt(P2, 1)
-        near = any_pair[bool](Asubset @ A).new(mask=P2.S, name="near")
+        near = any_pair[bool](Asubset @ A).new(mask=P2.S, name="near", **axb_options(P2.S))
         near(binary.lor) << binary.pair[bool](P2 & Asubset)
         P2 << P2.dup(mask=near.S)
         del near
@@ -321,7 +323,9 @@ def square_clustering(G, node_ids=None):
     # (3) The main contribution to the denominator: degrees[u] + degrees[w] for each u-w combo.
     #   uw_degrees = plus_times(A @ degrees) * (degrees - 1)
     # denom(binary.times) << plus_times(A @ degrees)
-    denom(binary.times, denom.S) << plus_second(Asubset @ degrees)  # edges, not their values
+    options = axb_options(denom.S, "dot")
+    # Edges, not their values
+    denom(binary.times, denom.S, **options) << plus_second(Asubset @ degrees)
 
     # (4) Subtract the number of squares
     denom(binary.minus) << binary.plus(neg_denom & squares)
@@ -350,7 +354,7 @@ def generalized_degree(G, *, mask=None):
         Tri(Tri.S) << 0
     else:
         Tri(A.S) << 0
-    Tri(Tri.S, binary.second) << plus_pair(Tri @ A.T)
+    Tri(Tri.S, binary.second, **axb_options(Tri.S, "dot")) << plus_pair(Tri @ A.T)
     rows, cols, vals = Tri.to_coo()
     # The column index indicates the number of triangles an edge participates in.
     # The largest this can be is `A.ncols - 1`.  Values is count of edges.

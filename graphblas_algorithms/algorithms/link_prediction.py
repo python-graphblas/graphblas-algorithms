@@ -5,7 +5,7 @@ from graphblas import Matrix, Vector, binary
 from graphblas.semiring import any_first, any_second, plus_first, plus_pair
 
 from ._bfs import walk
-from ._helpers import as_undirected_graph
+from ._helpers import as_undirected_graph, axb_options
 from .shortest_paths._distance_batches import distance_batches
 
 __all__ = [
@@ -85,11 +85,11 @@ def _pair_sums(G, u, v, weights=None, *, A=None):
     P = Matrix.from_coo(rows, cols, True, nrows=n, ncols=n, name="pairs")
     if weights is None:
         C = Matrix(np.int64, n, n)
-        C(P.S) << plus_pair(A @ A.T)
+        C(P.S, **axb_options(P.S)) << plus_pair(A @ A.T)
     else:
         L = any_second(A @ weights.diag()).new()  # each neighbor's weight in its column
         C = Matrix(np.float64, n, n)
-        C(P.S) << plus_first(L @ A.T)
+        C(P.S, **axb_options(P.S)) << plus_first(L @ A.T)
     rows, cols, values = C.to_coo()
     rv = np.zeros(len(distinct), values.dtype)
     rv[np.searchsorted(distinct, rows * size + cols)] = values

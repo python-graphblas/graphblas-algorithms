@@ -81,7 +81,8 @@ OutEdgeDataView([('a', 'b', {'weight': 0.5}), ('b', 'c', {'weight': 2.0})])
 `list(G)`, `list(G[u])`, `G.has_edge(u, v)` and `G.matrix` do not.
 
 A graph keeps what algorithms compute from its matrix, such as the degrees. If you change an entry of
-the matrix, call `G.clear_cache()`, or you get answers about the old one. Do not change its size.
+the matrix, call `G.clear_cache()`, or you get answers about the old one. In a `ga.Graph` each edge has two
+entries, `[i, j]` and `[j, i]`: change both. Do not change its size.
 
 You cannot add or remove nodes and edges, but you can make a new graph. `G.without_self_loops()` makes
 the one that `ga.k_core` and some other functions need:
