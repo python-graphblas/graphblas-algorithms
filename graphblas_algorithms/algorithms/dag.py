@@ -140,7 +140,9 @@ def topological_generations(G):
     {'plan': 0, 'walls': 1, 'pipes': 1, 'paint': 2}
     """
     G = as_graph(G)
-    return G._cacheit("topological_generations", _by_generation, G).dup()
+    return G._cacheit("topological_generations", _by_generation, G).dup(
+        name="topological_generations"
+    )
 
 
 def is_acyclic(G):

@@ -50,7 +50,8 @@ def constraint(G, *, weighted=True, mask=None):
     negative. The direction of an edge does not matter. An entry is missing for a node with no ties
     to others.
 
-    `weighted=False` leaves out the weights, so each edge counts as 1.
+    `weighted=False` leaves out the weights, so each edge counts as 1. `mask`, such as `v.S`, says
+    which nodes to look at; by default all.
     """
     G = as_graph(G, weighted=weighted)
     _, shares, rows = _ties(G, mask)
@@ -68,7 +69,8 @@ def effective_size(G, *, weighted=True, mask=None):
     negative. The direction of an edge does not matter. An entry is missing for a node with no ties
     to others.
 
-    `weighted=False` leaves out the weights, so each edge counts as 1.
+    `weighted=False` leaves out the weights, so each edge counts as 1. `mask`, such as `v.S`, says
+    which nodes to look at; by default all.
     """
     G = as_graph(G, weighted=weighted)
     ties, _, rows = _ties(G, mask)

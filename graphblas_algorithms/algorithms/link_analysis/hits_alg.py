@@ -54,8 +54,8 @@ def hits(G, *, weighted=True, max_iter=1000, tol=1e-6, nstart=None, normalized=T
     G = as_graph(G, weighted=weighted)
     check_real(G._A, "The edge weights")
     N = len(G)
-    h = Vector(float, N, name="h")
-    a = Vector(float, N, name="a")
+    h = Vector(float, N, name="hubs")
+    a = Vector(float, N, name="authorities")
     if N == 0:
         return Hits(h, a)
     if nstart is None:
@@ -72,7 +72,7 @@ def hits(G, *, weighted=True, max_iter=1000, tol=1e-6, nstart=None, normalized=T
     A, AT = G.get_properties("A AT")
 
     # Power iteration
-    hprev = Vector(float, N, name="h_prev")
+    hprev = Vector(float, N, name="hubs")
     change = None
     for _ in range(max_iter):
         hprev, h = h, hprev

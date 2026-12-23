@@ -87,7 +87,7 @@ def bridges(G):
     stays = (f.low >= f.pre) & (f.high < f.pre + f.size)
     below = np.flatnonzero((f.parent > 0) & stays)
     us, vs = f.ids[f.parent[below]], f.ids[below]
-    return Matrix.from_coo(np.r_[us, vs], np.r_[vs, us], True, nrows=n, ncols=n)
+    return Matrix.from_coo(np.r_[us, vs], np.r_[vs, us], True, nrows=n, ncols=n, name="bridges")
 
 
 def _blocks(G):
@@ -122,7 +122,7 @@ def articulation_points(G):
     first = f.parent[up] == 0
     block[up[first]] = block[below[first]]
     cut = up[block[below] != block[up]]
-    return Vector.from_coo(f.ids[cut], True, size=len(G))
+    return Vector.from_coo(f.ids[cut], True, size=len(G), name="articulation_points")
 
 
 def biconnected_components(G):
@@ -140,6 +140,7 @@ def biconnected_components(G):
         True,
         nrows=rows.max(initial=-1) + 1,
         ncols=len(G),
+        name="biconnected_components",
     )
 
 
@@ -158,7 +159,8 @@ def biconnected_component_edges(G):
     rows = np.r_[below, up, f.tails, loops]
     cols = np.r_[up, below, f.heads, loops]
     numbers = block[np.r_[below, below, f.tails, loops]]
-    return Matrix.from_coo(f.ids[rows], f.ids[cols], numbers, nrows=n, ncols=n)
+    name = "biconnected_component_edges"
+    return Matrix.from_coo(f.ids[rows], f.ids[cols], numbers, nrows=n, ncols=n, name=name)
 
 
 def is_biconnected(G):

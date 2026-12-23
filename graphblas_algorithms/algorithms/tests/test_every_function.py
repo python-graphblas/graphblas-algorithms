@@ -126,7 +126,11 @@ def plain(x):
 
 
 def outcome(name, G, *messages, weighted=True):
-    """What the function returns for `G`, or the error it raises if that is one to expect."""
+    """What the function returns for `G`, or the error it raises if that is one to expect.
+
+    A Vector or Matrix must have a name that says what it is, as it is printed with it: not "M_12",
+    which is what python-graphblas calls one without a name, or "h_prev".
+    """
     first, rest = parameters(name)
     kwargs = required(name)
     for p in rest:
@@ -135,7 +139,11 @@ def outcome(name, G, *messages, weighted=True):
         elif p.name == "seed":
             kwargs[p.name] = 0
     try:
-        return plain(FUNCTIONS[name]([G] if first.name == "graphs" else G, **kwargs))
+        result = FUNCTIONS[name]([G] if first.name == "graphs" else G, **kwargs)
+        for x in result if isinstance(result, tuple) else [result]:
+            if isinstance(x, Vector | Matrix):
+                assert not re.match("[A-Za-z](_|$)", x.name), x.name
+        return plain(result)
     except GraphBlasAlgorithmException as exc:
         return type(exc).__name__, str(exc)
     except (TypeError, ValueError) as exc:

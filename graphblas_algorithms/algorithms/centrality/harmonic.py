@@ -101,7 +101,11 @@ def approximate_harmonic_centrality(G, k=256, *, weighted=True, seed=None):
     check_real(G._A, "The edge weights")
     n = len(G)
     if n < 2:  # no other nodes
-        return ApproximateHarmonicCentrality(*(Vector.from_dense(np.zeros(n)) for _ in range(2)))
+        zeros = np.zeros(n)
+        return ApproximateHarmonicCentrality(
+            Vector.from_dense(zeros, name="centrality"),
+            Vector.from_dense(zeros, name="standard_error"),
+        )
     k = min(k, n)
     ids = np.sort(np.random.default_rng(seed).choice(n, k, replace=False)).astype(np.uint64)
     known = 0
