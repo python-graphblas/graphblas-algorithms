@@ -11,6 +11,7 @@ from ._helpers import (
     as_undirected_graph,
     axb_options,
     check_argument,
+    check_size,
     rows_of_pairs,
     undirected_degrees,
 )
@@ -119,12 +120,8 @@ def _pair_sums(G, u, v, weights=None, *, A=None):
 
 def _pair_distances(G, u, v):
     """The number of edges on a shortest path joining each pair, inf where none does."""
-    n = len(G)
     if np.ndim(u) == 0:
-        row = np.full(n, inf)
-        ids, levels = walk(G, [int(u)])[0].to_coo()
-        row[ids] = levels
-        return row[v]
+        return walk(G, [int(u)])[0].to_dense(inf, dtype=float)[v]
     rv = np.full(len(u), inf)
     # A breadth-first search from each distinct node at the end with fewer of them.
     if len(np.unique(v)) < len(np.unique(u)):
@@ -246,8 +243,7 @@ def edges_within(G, groups):
 def _check_within(G, within):
     """Raises unless `within`, `edges_within` of the communities of the nodes, is one for `G`."""
     check_argument(G, within, "within", Matrix)
-    if within.nrows != len(G):
-        raise ValueError(f"`within` has nrows {within.nrows}, but the graph has {len(G)} nodes")
+    check_size(G, within, "within", "nrows")
 
 
 @_of_pairs

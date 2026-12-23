@@ -16,4 +16,7 @@ def test_voterank(cls):
         chosen = nx.voterank(H, k)
         assert type(chosen) is list
         assert chosen == nx.voterank(G, k, backend="networkx")
+    assert nx.voterank(H, 99.5) == nx.voterank(H)
+    with pytest.raises(TypeError, match="cannot be interpreted as an integer"):
+        nx.voterank(H, 2.5)
     assert nx.voterank(cls.from_coo([], [])) == []

@@ -16,7 +16,7 @@ __all__ = ["bridges", "has_bridges", "local_bridges"]
 def _edges(G, A):
     """The entries of a symmetric `A`, each once, as arrays of ids and as pairs of keys."""
     us, vs, _ = select.triu(A).new().to_coo(values=False)
-    keys = zip(G.list_to_keys(us.tolist()), G.list_to_keys(vs.tolist()), strict=True)
+    keys = zip(G.list_to_keys(us), G.list_to_keys(vs), strict=True)
     return us, vs, keys
 
 

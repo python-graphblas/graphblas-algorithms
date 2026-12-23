@@ -2,9 +2,11 @@
 
 import ctypes
 import os
+import re
 from contextlib import suppress
 from math import ceil
 from numbers import Number
+from string import ascii_lowercase
 
 import numpy as np
 
@@ -20,81 +22,47 @@ def split_by_cost(costs, most):
         done = totals[stop - 1]
 
 
-BYTES_UNITS = {
-    "": 1,
-    "b": 1,
-    "kb": 1000,
-    "mb": 1000**2,
-    "gb": 1000**3,
-    "tb": 1000**4,
-    "pb": 1000**5,
-    "eb": 1000**6,
-    "zb": 1000**7,
-    "kib": 1024,
-    "mib": 1024**2,
-    "gib": 1024**3,
-    "tib": 1024**4,
-    "pib": 1024**5,
-    "eib": 1024**6,
-    "zib": 1024**7,
-}
+def normalize_chunksize(chunksize, itemsize, N):
+    """How many of `N` items to take at a time, or None for all of them.
 
-
-def normalize_chunksize(chunksize, itemsize=1, N=None):
-    if chunksize is None:
-        return None
-    if not itemsize or N == 0:
+    `chunksize` is that number, the memory for them ("256 MiB") if each takes `itemsize` bytes, or
+    into how many chunks to split them ("10 chunks").
+    """
+    if chunksize is None or not itemsize:
         # Nothing to split: callers pass `len(G) * itemsize`, zero for a graph with no nodes.
         return None
-    if isinstance(chunksize, Number):
-        rv = int(chunksize)
-        if rv <= 0 or N is not None and rv >= N:
-            return None
-        return rv
-    if not isinstance(chunksize, str):
-        raise TypeError(f"chunksize must be a number or a string; got {type(chunksize)}")
-    chunkstring = chunksize.replace(" ", "").replace("_", "").lower()
-    if not chunkstring or chunkstring == "all":
-        return None
-    for i, c in enumerate(reversed(chunkstring)):
-        if c.isdigit():
-            index = len(chunkstring) - i
-            break
+    if isinstance(chunksize, str):
+        size = _parse_chunksize(chunksize, itemsize, N)
+    elif isinstance(chunksize, Number):
+        size = int(chunksize)
     else:
-        chunkstring = f"1{chunkstring}"
-        index = 1
+        raise TypeError(f"chunksize must be a number or a string; got {type(chunksize)}")
+    return size if 0 < size < N else None
 
-    prefix = chunkstring[:index]
-    suffix = chunkstring[index:]
 
+def _parse_chunksize(chunksize, itemsize, N):
+    """The number of items that the string `chunksize` stands for, or 0 for all of them."""
+    text = chunksize.replace(" ", "").replace("_", "").lower()
+    if text in {"", "all"}:
+        return 0
+    digits = text.rstrip(ascii_lowercase)
+    unit = text[len(digits) :]
     try:
-        number = float(prefix)
+        number = float(digits or 1)
     except ValueError as exc:
         raise ValueError(
-            f"Bad chunksize: {chunksize!r}. Could not interpret {prefix!r} as a number."
+            f"Bad chunksize: {chunksize!r}. Could not interpret {digits!r} as a number."
         ) from exc
-
-    if suffix in {"chunk", "chunks"}:
-        if number <= 1:
-            return None
-        if N is None:
-            raise TypeError(
-                f"N argument is required to determine chunksize to split into {int(number)} chunks"
-            )
-        rv = ceil(N / number)
-    else:
-        scale = BYTES_UNITS.get(suffix)
-        if scale is None:
-            raise ValueError(
-                f"Bad chunksize: {chunksize!r}. Could not interpret {suffix!r} as a bytes unit."
-            )
-        number *= scale
-        if chunkstring[-1] == "b":
-            number = max(1, number / itemsize)
-        rv = int(round(number))
-    if rv <= 0 or N is not None and rv >= N:
-        return None
-    return rv
+    if unit in {"chunk", "chunks"}:
+        return ceil(N / number) if number > 1 else 0
+    if not unit:
+        return round(number)
+    if not re.fullmatch("([kmgtpez]i?)?b", unit):
+        raise ValueError(
+            f"Bad chunksize: {chunksize!r}. Could not interpret {unit!r} as a bytes unit."
+        )
+    scale = (1024 if "i" in unit else 1000) ** "bkmgtpez".index(unit[0])
+    return round(max(1, number * scale / itemsize))
 
 
 def split_by_memory(ids, n, chunksize, bytes_per_pair):

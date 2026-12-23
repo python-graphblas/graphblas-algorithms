@@ -32,14 +32,30 @@ def test_hits_stops_at_networkx_s_tolerance():
     tol = 1e-4
     h, a = nx.hits(G, tol=tol, normalized=False, backend="graphblas")
     A = nx.adjacency_matrix(G, dtype=float)
-    after = A @ (np.array(list(h.values())) @ A)
-    assert np.abs(after / after.max() - list(h.values())).sum() < tol
+    h = np.array(list(h.values()))
+    after = A @ (h @ A)
+    assert np.abs(after / after.max() - h / h.max()).sum() < tol
 
 
 @pytest.mark.parametrize("max_iter", [0, 1])
 def test_hits_raises_power_iteration_failed_convergence(max_iter):
     with pytest.raises(nx.PowerIterationFailedConvergence):
         nx.hits(nx.path_graph(50), max_iter=max_iter, backend="graphblas")
+
+
+@pytest.mark.skipif(NX_HITS_TAKES_METHOD, reason="NetworkX from 3.7 on does as we do")
+@pytest.mark.parametrize("normalized", [True, False])
+@pytest.mark.parametrize("n", [5, 50], ids=["enough steps", "too few steps"])
+def test_hits_as_networkx_3_6(n, normalized):
+    """That computes singular vectors, and `max_iter=100` is enough for it."""
+    G = nx.path_graph(n)
+    G.add_edge(0, 2, weight=0.5)  # with only even cycles, there would be many answers
+    options = {"normalized": normalized}
+    ours = nx.hits(G, **options, backend="graphblas")
+    for got, want in zip(ours, nx.hits(G, **options), strict=True):
+        # Without `normalized`, NetworkX's sign is random
+        sign = 1 if normalized else np.sign(sum(got.values()) * sum(want.values()))
+        assert got == pytest.approx({node: sign * x for node, x in want.items()}, abs=1e-6)
 
 
 @pytest.mark.parametrize(

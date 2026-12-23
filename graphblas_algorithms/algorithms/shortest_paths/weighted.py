@@ -8,7 +8,7 @@ from graphblas import Matrix, Vector, binary, dtypes, monoid, replace, select, u
 from graphblas.semiring import min_plus
 
 from .._bfs import walk, walk_each
-from .._helpers import as_graph
+from .._helpers import as_graph, source_id
 from ..components._labels import component_numbers, strong_component_labels, weak_labels
 from ..exceptions import NoPath, Unbounded
 from ._lengths import equal_weight, length_dtype, without_nan, without_nan_and_inf
@@ -335,7 +335,7 @@ def lengths_and_paths(G, sources, *, weighted=True, cutoff=None):
     They are for each node that a path no longer than `cutoff` reaches, and for the sources.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     G = without_nan(G)
@@ -353,7 +353,7 @@ def all_pairs_lengths_and_paths(G, *, weighted=True, cutoff=None):
     This is for small graphs. For some nodes of a large one, call `lengths_and_paths` for each.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     G = without_nan(G)
@@ -430,7 +430,7 @@ def predecessor_and_length(G, source, *, weighted=True, cutoff=None):
     edges of weight 0 they can go round in a cycle. `cutoff` is the greatest length to give.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
     """
     G = as_graph(G, weighted=weighted)
     G = without_nan(G)
@@ -438,7 +438,7 @@ def predecessor_and_length(G, source, *, weighted=True, cutoff=None):
         most = _most_edges(_limit(cutoff), weight, len(G))
         preds, levels = predecessor(G, source, cutoff=most)
         return preds, {node: level * weight for node, level in levels.items()}
-    src_id = G._key_to_id[source]
+    src_id = source_id(G, source)
     lengths, parents = _search(G, np.array([src_id]), cutoff)
     reached = parents >= 0
     if cutoff is not None:

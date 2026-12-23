@@ -68,7 +68,7 @@ def _generations(G):
     """Yield the generations as lists. All of them are found before the first is yielded."""
     _refuse_undirected(G)
     ids, generation = algorithms.topological_generations(G).to_coo()
-    keys = G.list_to_keys(ids[np.argsort(generation, kind="stable")].tolist())
+    keys = G.list_to_keys(ids[np.argsort(generation, kind="stable")])
     ends = np.cumsum(np.bincount(generation)).tolist()
     for start, stop in pairwise([0, *ends]):
         yield keys[start:stop]
@@ -103,12 +103,16 @@ def _longest(kernel, G, weight, default_weight, **kwargs):
 def dag_longest_path(G, weight="weight", default_weight=1, topo_order=None):
     # `topo_order` saves NetworkX a sort, and the first of its nodes with a longest path wins.
     G = to_directed_graph(G, weight=weight)
-    return _longest(algorithms.dag_longest_path, G, weight, default_weight, ends=topo_order)
+    return _longest(
+        algorithms.dag_longest_path, G, weight, default_weight, ends=topo_order, weighted=True
+    )
 
 
 def dag_longest_path_length(G, weight="weight", default_weight=1):
     G = to_directed_graph(G, weight=weight)
-    lengths = _longest(algorithms.dag_longest_path_lengths, G, weight, default_weight)
+    lengths = _longest(
+        algorithms.dag_longest_path_lengths, G, weight, default_weight, weighted=True
+    )
     return lengths.reduce(monoid.max).get(0)
 
 

@@ -4,7 +4,7 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, replace, semiring
 
 from .._bfs import _directions, _visited, by_level, walk, walk_each
-from .._helpers import as_graph
+from .._helpers import as_graph, source_id
 from ..exceptions import NoPath
 
 __all__ = [
@@ -140,7 +140,7 @@ def predecessor(G, source, *, cutoff=None):
     `source`, and its level is the number of edges on one. `predecessor_and_length` goes by weight.
     """
     G = as_graph(G)
-    level = walk(G, [G._key_to_id[source]], max_level=cutoff)[0]
+    level = walk(G, [source_id(G, source)], max_level=cutoff)[0]
     ids, levels = level.to_coo()
     level_of = np.full(len(G), -2)  # -2: not reached
     level_of[ids] = levels

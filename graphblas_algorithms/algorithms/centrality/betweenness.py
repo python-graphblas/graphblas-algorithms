@@ -38,10 +38,10 @@ def betweenness_centrality(
 ):
     """Unnormalized betweenness over the ordered pairs of sources and targets.
 
-    For each node `v`, the sum over sources `s` and targets `t` of the fraction of shortest `s`-`t`
-    paths that pass through `v`, or with `endpoints` also start or end there. `sources` and
-    `targets` are each a list of labels or a Vector, by default all nodes. A node listed twice
-    counts twice.
+    A Vector with, for each node `v`, the sum over sources `s` and targets `t` of the fraction of
+    shortest `s`-`t` paths that pass through `v`, or with `endpoints` also start or end there. It is
+    0.0 for a node on no such path. `sources` and `targets` are each a list of labels or a Vector,
+    by default all nodes. A node listed twice counts twice.
 
     `source_values`, a Vector, is how much each path counts by its source, such as the number of
     people who set out from there, or the state of a node in percolation centrality. A source
@@ -55,7 +55,7 @@ def betweenness_centrality(
     them gives an estimate, as below.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations.
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations.
 
     By weight, no cycle may have weight 0, and an edge of weight inf or NaN is not used. Paths are
     equally long only if their sums, added in FP64 from the source on, are equal to the last bit.
@@ -88,7 +88,7 @@ def betweenness_centrality(
         batches = split_by_memory(ids, n, chunksize, _WEIGHTED_BYTES_PER_PAIR)
         return weighted_betweenness(G, batches, starts, ends, endpoints=endpoints)
     A, AT = _adjacency(G, transpose=turned), _adjacency(G, transpose=not turned)
-    result = Vector(float, n, name="betweenness_centrality")
+    result = Vector.from_scalar(0.0, n, name="betweenness_centrality")
     for batch in split_by_memory(ids, n, chunksize, _BYTES_PER_PAIR):
         sigma, levels = _forward(A, batch)
         counts = _counts(sigma, batch, starts, ends)
@@ -117,7 +117,7 @@ def edge_betweenness_centrality(
     This is for small graphs, or for few `sources`, as it searches from each.
 
     The weights are lengths; `weighted=False` counts edges. If a greater weight means a closer link,
-    pass `G.with_matrix(1 / G.matrix)`, or `1 - G.matrix` for correlations. What
+    pass `G.with_matrix(1 / G.matrix)`, or `1 - abs(G.matrix)` for correlations. What
     `betweenness_centrality` says of weights holds here too.
     """
     G = as_graph(G)
