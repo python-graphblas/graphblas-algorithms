@@ -252,9 +252,9 @@ for every place:
 
 ```pycon
 >>> lengths = ga.shortest_path_lengths(roads, ["home", "lake"], ["shop", "park", "isle"])
->>> lengths.to_dense(fill_value=-1)
-array([[ 3,  1, -1],
-       [ 5,  7, -1]])
+>>> lengths.to_dense(np.inf, float)  # inf where there is no way
+array([[ 3.,  1., inf],
+       [ 5.,  7., inf]])
 ```
 
 **From the nearest of several places,** such as depots:

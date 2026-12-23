@@ -83,6 +83,9 @@ def test_only_a_part_of_the_graph_is_searched(cls, monkeypatch):
     del sizes[:]
     ga.shortest_path_lengths(G, FAR, CORNER)  # too few to look for the part
     assert sizes == [len(G)]
+    del sizes[:]
+    ga.shortest_path_lengths(G, CORNER, CORNER, cutoff=2)  # which ends the search sooner
+    assert sizes == [len(G)]
 
 
 def test_names():
