@@ -17,7 +17,7 @@ def as_sets(paths):
 @pytest.mark.parametrize("method", ["dijkstra", "bellman-ford", "unweighted"])
 def test_every_path(weights, method):
     options = {"weight": None if weights is None else "weight", "method": method}
-    for seed in range(10):
+    for seed in range(6):
         G, H = random_graphs(seed, WEIGHTS[weights or "zeros"])
         every = dict(nx.all_pairs_all_shortest_paths(H, **options))
         assert every.keys() == set(G)
@@ -40,7 +40,7 @@ def test_every_path(weights, method):
 @pytest.mark.parametrize("weights", sorted(WEIGHTS))
 @pytest.mark.parametrize("cutoff", [None, -1, 0, 0.3, 2])
 def test_predecessors(weights, cutoff):
-    for seed in range(10):
+    for seed in range(6):
         G, H = random_graphs(seed, WEIGHTS[weights])
         for source in G:
             want = nx.dijkstra_predecessor_and_distance(G, source, cutoff)

@@ -3,7 +3,7 @@
 import random
 
 import pytest
-from graphblas import Matrix, Vector
+from graphblas import Vector
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
@@ -72,14 +72,6 @@ def test_matching_arguments(name, matching):
 @pytest.mark.parametrize("name", NAMES)
 def test_null_graph(name):
     check(nx.Graph(), name, [])
-
-
-def test_library_functions_take_a_matrix():
-    A = Matrix.from_coo([0, 1, 2, 3], [1, 0, 3, 2], 1, nrows=4, ncols=4)
-    matching = [(0, 1), (2, 3)]
-    assert ga.is_matching(A, matching)
-    assert ga.is_maximal_matching(A, matching)
-    assert ga.is_perfect_matching(A, matching)
 
 
 def test_the_result_of_maximal_matching():

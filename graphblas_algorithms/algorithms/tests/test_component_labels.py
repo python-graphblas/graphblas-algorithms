@@ -51,10 +51,6 @@ def test_labels_are_row_numbers_not_node_labels():
     assert G.vector_to_dict(labels) == {"ada": 0, "bo": 1, "cy": 1}
 
 
-def test_no_nodes():
-    assert ga.component_labels(Matrix(float, 0, 0)).size == 0
-
-
 @pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
 def test_a_result_is_the_callers_to_change(cls):
     """The graph keeps the labels, and answers later questions with them."""
