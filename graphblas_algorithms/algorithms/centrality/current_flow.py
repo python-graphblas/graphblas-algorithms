@@ -2,9 +2,10 @@ import numpy as np
 from graphblas import Matrix, Vector, binary
 from graphblas.semiring import plus_times
 
-from .._helpers import as_undirected_graph, not_connected
+from .._helpers import as_undirected_graph
 from ..components import is_connected
 from ..resistance import _conductances, _potentials
+from ..shortest_paths._lengths import not_connected
 
 __all__ = [
     "current_flow_betweenness_centrality",

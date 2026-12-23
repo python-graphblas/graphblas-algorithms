@@ -4,8 +4,8 @@ from graphblas import Vector, monoid
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
-from graphblas_algorithms.utils import not_implemented_for
 
+from .._utils import not_implemented_for
 from ..exception import NetworkXError, NetworkXException
 
 # is_cover and is_partition are found here too, as in NetworkX

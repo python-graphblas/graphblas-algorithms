@@ -143,7 +143,7 @@ def test_few_rounds_on_a_long_path_with_shuffled_ids(monkeypatch, directed):
     monkeypatch.setattr(_labels, "_min_second", counting)
     path = nx.path_graph(2000, create_using=nx.DiGraph if directed else nx.Graph)
     G = backend(shuffled(path, 3))
-    labels = _labels.component_labels(G._A, directed=directed)
+    labels = _labels.weak_component_labels(G._A, directed=directed)
     assert (labels == 0).all()
     assert products <= 2 * np.log2(2000) * (2 if directed else 1)
 

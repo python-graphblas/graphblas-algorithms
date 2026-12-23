@@ -2,16 +2,8 @@ from typing import NamedTuple
 
 from graphblas import Vector
 
-from .._helpers import (
-    as_graph,
-    check_argument,
-    check_real,
-    failure,
-    is_answer,
-    is_zero,
-    normalize,
-    step_change,
-)
+from .._helpers import as_graph, check_argument, check_real
+from .._iteration import failure, is_answer, is_zero, normalize, step_change
 from ..exceptions import GraphBlasAlgorithmException
 
 __all__ = ["hits"]

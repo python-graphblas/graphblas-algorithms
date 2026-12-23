@@ -2,8 +2,8 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.algorithms.distance_regular import NotDistanceRegular
 from graphblas_algorithms.algorithms.exceptions import PointlessConcept
 from graphblas_algorithms.classes.graph import to_undirected_graph
-from graphblas_algorithms.utils import not_implemented_for
 
+from ._utils import not_implemented_for
 from .distance_measures import diameter  # noqa: F401 (NetworkX's module has it too)
 from .exception import NetworkXError, NetworkXPointlessConcept
 
