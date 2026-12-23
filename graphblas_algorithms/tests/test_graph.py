@@ -434,7 +434,7 @@ def test_values_that_are_no_numbers_are_refused(cls):
 @each_class
 def test_a_graph_says_that_it_cannot_be_changed(cls):
     G = cls.from_edges("ab", "bc")
-    for name in ["add_node", "add_edges_from", "remove_node", "clear", "copy"]:
+    for name in ["add_node", "add_edges_from", "remove_node", "clear", "update"]:
         assert not hasattr(G, name)
         with pytest.raises(AttributeError, match=f"cannot be changed, so it has no `{name}`"):
             getattr(G, name)
@@ -519,7 +519,7 @@ def test_a_graph_without_a_weight_holds_ones(cls, values):
         assert H.matrix.dtype == "INT64"
         assert set(H.matrix.to_coo()[2].tolist()) == {1}
     assert A.isequal(Matrix.from_coo(rows, cols, values), check_dtype=True)
-    lengths = algorithms.single_source_bellman_ford_path_length(G, 0)
+    lengths = algorithms.distance_from(G, [0])
     assert lengths.to_coo()[1].tolist() == [0, 1, 2]
 
 

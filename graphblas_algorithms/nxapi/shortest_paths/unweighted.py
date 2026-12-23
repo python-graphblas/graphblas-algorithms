@@ -1,5 +1,6 @@
-from functools import partial
 from math import isnan
+
+import numpy as np
 
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
@@ -19,11 +20,16 @@ __all__ = [
 ]
 
 
+def _last_level(cutoff):
+    # NetworkX takes another step while the last is below `cutoff`, so 1.5 allows 2
+    return None if cutoff is None else np.ceil(cutoff)
+
+
 def single_source_shortest_path_length(G, source, cutoff=None):
     G = to_graph(G)
     if source not in G:
         raise NodeNotFound(f"Source {source} is not in G")
-    v = algorithms.single_source_shortest_path_length(G, source, cutoff)
+    v = algorithms.distance_from(G, [source], weighted=False, cutoff=_last_level(cutoff))
     return G.vector_to_nodemap(v)
 
 
@@ -31,17 +37,13 @@ def single_target_shortest_path_length(G, target, cutoff=None):
     G = to_graph(G)
     if target not in G:
         raise NodeNotFound(f"Target {target} is not in G")
-    v = algorithms.single_target_shortest_path_length(G, target, cutoff)
+    v = algorithms.distance_to(G, [target], weighted=False, cutoff=_last_level(cutoff))
     return G.vector_to_nodemap(v)
 
 
 def all_pairs_shortest_path_length(G, cutoff=None, *, chunksize="10 MiB"):
-    yield from all_pairs_lengths(
-        to_graph(G),
-        chunksize,
-        partial(algorithms.single_source_shortest_path_length, cutoff=cutoff),
-        partial(algorithms.all_pairs_shortest_path_length, cutoff=cutoff),
-    )
+    options = {"weighted": False, "cutoff": _last_level(cutoff)}
+    yield from all_pairs_lengths(to_graph(G), chunksize, **options)
 
 
 def single_source_shortest_path(G, source, cutoff=None):
@@ -73,7 +75,7 @@ def bidirectional_shortest_path(G, source, target):
     G = to_graph(G)
     _check_ends(G, source, target)
     try:
-        return algorithms.bidirectional_shortest_path(G, source, target)
+        return algorithms.shortest_path(G, source, target, weighted=False)
     except algorithms.exceptions.NoPath as e:
         raise NetworkXNoPath(*e.args) from e
 
