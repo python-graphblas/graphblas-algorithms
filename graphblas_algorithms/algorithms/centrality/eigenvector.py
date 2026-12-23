@@ -11,7 +11,9 @@ def eigenvector_centrality(G, *, max_iter=1000, tol=1e-6, nstart=None):
     """How central each node is, if edges from central nodes are what makes a node central.
 
     Each value is proportional to the sum of the values at the start of the node's incoming edges,
-    times their weights. Of several components, usually all but one end up near 0.
+    times their weights. Of several components, usually all but one end up near 0. Weights may be
+    negative, as correlations are. The sign of a value then says on which of two opposing sides the
+    node is, and only its size how central it is.
 
     Parameters
     ----------
@@ -61,10 +63,12 @@ def eigenvector_centrality(G, *, max_iter=1000, tol=1e-6, nstart=None):
         x[:] = 0.0
         check_argument(G, nstart, "nstart")
         x(binary.plus) << nstart
-        denom = x.reduce().get(0)  # why not use L2 norm?
+        denom = x.reduce().get(0)
         if denom == 0:
-            raise GraphBlasAlgorithmException("initial vector cannot have all zero values")
-        x *= 1.0 / denom
+            raise GraphBlasAlgorithmException(
+                "initial vector cannot have all zero values, or values that sum to 0"
+            )
+        x *= 1.0 / denom  # so that values that are all negative become positive
 
     # Power iteration
     # `AT @ xprev` is many times faster than `xprev @ A`; see `pagerank`

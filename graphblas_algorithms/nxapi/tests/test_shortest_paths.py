@@ -92,7 +92,7 @@ def distances(result):
         result = result[1]
     if isinstance(result, np.ndarray):
         return {(i, j): v for i, row in enumerate(result.tolist()) for j, v in enumerate(row)}
-    return {(u, v): d for u, row in dict(result).items() for v, d in dict(row).items()}
+    return {(u, v): d for u, row in result.items() for v, d in row.items()}
 
 
 @pytest.mark.parametrize("name", FLOYD)
@@ -119,9 +119,8 @@ def test_floyd_warshall_has_every_pair(case):
     }[case]
     if case == "isolated node":
         G.add_node(9)
-    want = {k: dict(v) for k, v in nx.floyd_warshall(G).items()}
-    got = {k: dict(v) for k, v in nxapi.floyd_warshall(convert(G)).items()}
-    assert got == want
+    got = nxapi.floyd_warshall(convert(G))
+    assert got == nx.floyd_warshall(G)
     for row in got.values():
         assert set(row) == set(G)
 
@@ -156,18 +155,14 @@ def test_undirected_predecessors_match_networkx(case):
     G = undirected_shapes()[case]
     want = nx.floyd_warshall_predecessor_and_distance(G)[0]
     got = nxapi.floyd_warshall_predecessor_and_distance(convert(G))[0]
-    assert {u: dict(row) for u, row in dict(got).items()} == {
-        u: dict(row) for u, row in dict(want).items()
-    }
+    assert got == want
 
 
 def test_a_self_loop_is_its_own_predecessor_in_a_digraph():
     G = nx.DiGraph([(0, 0), (0, 1), (1, 1), (5, 5)])
     want = nx.floyd_warshall_predecessor_and_distance(G)[0]
     got = nxapi.floyd_warshall_predecessor_and_distance(convert(G))[0]
-    assert {u: dict(row) for u, row in dict(got).items()} == {
-        u: dict(row) for u, row in dict(want).items()
-    }
+    assert got == want
 
 
 @pytest.mark.parametrize("case", sorted(undirected_shapes()))
@@ -199,7 +194,7 @@ def answer(call):
     if isinstance(result, list):
         return result
     if hasattr(result, "items"):
-        return {k: (v, type(v)) for k, v in dict(result).items()}
+        return {k: (v, type(v)) for k, v in result.items()}
     return result, type(result)
 
 

@@ -74,7 +74,7 @@ def katz_centrality(
 
     if (iso_value := G.get_property("iso_value")) is not None:
         # Fold the iso-value into alpha
-        unit = iso_value.get(1.0)
+        unit = iso_value.get()
         semiring = plus_second[float]
     else:
         unit = 1.0

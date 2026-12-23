@@ -5,14 +5,15 @@ description: "The functions of the Python library graphblas_algorithms by topic:
 
 # API reference
 
-The functions of the library, `import graphblas_algorithms as ga`. If you call algorithms through
-NetworkX, you want [NetworkX's reference](https://networkx.org/documentation/stable/reference/index.html)
-instead, and the notes under [Algorithms](../algorithms.md).
+The functions of the library, `import graphblas_algorithms as ga`, some 280 of them. If you call algorithms
+through NetworkX, you want
+[NetworkX's reference](https://networkx.org/documentation/stable/reference/index.html) instead, and the notes
+under [Algorithms](../algorithms.md).
 
-Every function takes a [`ga.Graph` or `ga.DiGraph`](graphs.md) first; those that list `Matrix` for
-`G` also take a plain adjacency matrix, as a directed graph. Values for nodes are a
-`Vector` indexed by node number, and values for pairs of nodes are a `Matrix`; an entry that is
-missing means there is no value for that node or pair. For pairs that you name, as in
+Every function takes a [`ga.Graph` or `ga.DiGraph`](graphs.md) first. Those that list `Matrix` for `G` also
+take a plain adjacency matrix, as a directed graph; one that needs an undirected graph asks for `ga.Graph(A)`.
+Values for nodes are a `Vector` indexed by node number, and values for pairs of nodes are a `Matrix`; an
+entry that is missing means there is no value for that node or pair. For pairs that you name, as in
 `ga.jaccard_coefficient(G, u, v)`, you get a number, or an array if `u` and `v` are lists.
 [Use it as a library](../library.md) explains both with examples.
 
@@ -53,6 +54,3 @@ NetworkX has no function like these, or one that takes or returns something else
 | [`ga.rewire`](structure.md#random-graphs)                                                         | A random graph with the same degrees, to compare with            |
 | [`ga.truss_number`](clustering.md#cores-and-trusses)                                              | The largest k-truss that holds each edge                         |
 | [`ga.maximal_independent_set`, `ga.greedy_color`](structure.md#independent-sets-and-colorings)    | Nodes with no edge between them                                  |
-
-They take a plain `Matrix` too, and read it as a directed graph; one that needs an undirected graph asks
-for `ga.Graph(A)`.

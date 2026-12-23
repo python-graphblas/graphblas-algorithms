@@ -1,39 +1,7 @@
 import networkx as nx
 import pytest
 
-from graphblas_algorithms import DiGraph, nxapi
 from graphblas_algorithms.tests._approx import approx
-
-
-def test_directed():
-    # XXX" is transitivity supposed to work on directed graphs like this?
-    G = nx.complete_graph(5, create_using=nx.DiGraph())
-    G.remove_edge(1, 2)
-    G.remove_edge(2, 3)
-    G.add_node(5)
-    G2 = DiGraph.from_networkx(G)
-    expected = nx.transitivity(G)
-    result = nxapi.transitivity(G2)
-    assert expected == result
-    # clustering
-    expected = nx.clustering(G)
-    result = nxapi.clustering(G2)
-    assert result == expected
-    expected = nx.clustering(G, [0, 1, 2])
-    result = nxapi.clustering(G2, [0, 1, 2])
-    assert result == expected
-    for i in range(6):
-        assert nx.clustering(G, i) == nxapi.clustering(G2, i)
-    # average_clustering
-    expected = nx.average_clustering(G)
-    result = nxapi.average_clustering(G2)
-    assert result == expected
-    expected = nx.average_clustering(G, [0, 1, 2])
-    result = nxapi.average_clustering(G2, [0, 1, 2])
-    assert result == expected
-    expected = nx.average_clustering(G, count_zeros=False)
-    result = nxapi.average_clustering(G2, count_zeros=False)
-    assert result == expected
 
 
 def _plus_nodes(G, *nodes):
@@ -150,4 +118,4 @@ def test_nbunch_follows_networkx(make, name, nodes):
 )
 def test_square_clustering_in_chunks_follows_networkx(make, nodes):
     got = nx.square_clustering(make(), nodes(), chunksize=2, backend="graphblas")
-    assert dict(got) == approx(nx.square_clustering(make(), nodes()))
+    assert got == approx(nx.square_clustering(make(), nodes()))

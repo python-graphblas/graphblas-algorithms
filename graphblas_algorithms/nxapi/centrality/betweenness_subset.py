@@ -2,7 +2,8 @@ from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes._labels import check_many
 from graphblas_algorithms.classes.digraph import to_graph
 
-from .betweenness import _answer, _edge_dict, _rescale
+from .._utils import networkx_errors
+from .betweenness import _edge_dict, _rescale
 
 __all__ = ["betweenness_centrality_subset", "edge_betweenness_centrality_subset"]
 
@@ -13,12 +14,12 @@ def _present(G, targets):
     return [node for node in dict.fromkeys(targets) if node in G._key_to_id]
 
 
+@networkx_errors()
 def betweenness_centrality_subset(
     G, sources, targets, normalized=False, weight=None, *, chunksize="256 MiB"
 ):
     G = to_graph(G, weight=weight)
-    result = _answer(
-        algorithms.betweenness_centrality,
+    result = algorithms.betweenness_centrality(
         G,
         sources,
         _present(G, targets),
@@ -29,12 +30,12 @@ def betweenness_centrality_subset(
     return G.vector_to_dict(_rescale(G, result, normalized, False), fill_value=0.0)
 
 
+@networkx_errors()
 def edge_betweenness_centrality_subset(
     G, sources, targets, normalized=False, weight=None, *, chunksize="256 MiB"
 ):
     G = to_graph(G, weight=weight)
-    result = _answer(
-        algorithms.edge_betweenness_centrality,
+    result = algorithms.edge_betweenness_centrality(
         G,
         sources,
         _present(G, targets),
