@@ -19,7 +19,7 @@ from graphblas import Matrix, dtypes
 
 from graphblas_algorithms.classes import DiGraph, Graph
 from graphblas_algorithms.classes._utils import drop_unrequested_values
-from graphblas_algorithms.interface import Dispatcher
+from graphblas_algorithms.interface import _READ_LESS, Dispatcher
 from graphblas_algorithms.nxapi.cluster import average_clustering as nxapi_average_clustering
 from graphblas_algorithms.nxapi.link_analysis import pagerank as nxapi_pagerank
 from graphblas_algorithms.tests._approx import approx
@@ -250,7 +250,7 @@ def _helper_calls():
 
     import graphblas_algorithms.nxapi as nxapi_pkg
 
-    helpers = {"to_graph", "to_undirected_graph", "to_directed_graph"}
+    helpers = {"convert_only", "to_graph", "to_undirected_graph", "to_directed_graph"}
     calls, preserving = {}, set()
     for path in sorted(pathlib.Path(nxapi_pkg.__file__).parent.rglob("*.py")):
         if "tests" in path.parts:
@@ -278,20 +278,16 @@ def _helper_calls():
     return calls, preserving
 
 
-def test_every_dispatched_wrapper_converts_through_one_of_the_three_helpers():
+def test_every_dispatched_wrapper_converts_through_one_of_the_helpers():
     """The invariant binds at the helpers, so a wrapper that skips them escapes it."""
     calls, _ = _helper_calls()
     only_nodes = {"get_node_attributes", "remove_node_attributes", "set_node_attributes"}
     escapes = sorted(
         name
         for name, func in dispatcher_functions().items()
-        if not calls.get(func.__name__) and name not in only_nodes
+        if not calls.get(func.__name__) and name not in only_nodes | {"is_weighted"}
     )
     assert not escapes, f"dispatched wrappers that convert without a helper: {escapes}"
-
-
-_ASKS = {"get_edge_attributes", "is_weighted"}
-_FLOWS = {"maximum_flow", "maximum_flow_value", "minimum_cut", "minimum_cut_value"}
 
 
 def test_the_preserve_set_is_the_one_networkx_asks_for():
@@ -303,8 +299,8 @@ def test_the_preserve_set_is_the_one_networkx_asks_for():
     `tournament_matrix`). `reverse` and `moral_graph` are added: their results keep the edge
     data, which NetworkX declares for `reverse` only from 3.7 and not for `moral_graph`. The
     names of spanning and Steiner trees are added too: they pick edges by `weight`, and give each
-    with all its data. `get_edge_attributes` and `is_weighted` ask which attribute the edges hold.
-    So do the flows, as a missing capacity is not 1; NetworkX declares that from 3.7.
+    with all its data. `get_edge_attributes` asks which attribute the edges hold. `_READ_LESS` are
+    the names for which NetworkX declares more than they read.
     """
     from networkx.utils.backends import _registered_algorithms as registry
 
@@ -319,8 +315,8 @@ def test_the_preserve_set_is_the_one_networkx_asks_for():
     spanning = {f"{m}imum_spanning_{kind}" for m in ("max", "min") for kind in ("edges", "tree")}
     spanning |= {f"{name}_mst_edges" for name in ("boruvka", "kruskal", "prim")}
     kept = {"cartesian_product", "lexicographic_product"}  # for graphs of this backend
-    added = {"moral_graph", "reverse", "steiner_tree"} | spanning | _ASKS | _FLOWS | kept
-    assert _helper_calls()[1] == declared | added
+    added = {"get_edge_attributes", "moral_graph", "reverse", "steiner_tree"} | spanning | kept
+    assert _helper_calls()[1] == (declared | added) - _READ_LESS
 
 
 def test_the_structural_twin_is_reused_and_leaves_the_weighted_graph_alone():

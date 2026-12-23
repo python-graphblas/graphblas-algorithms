@@ -7,8 +7,9 @@ from graphblas_algorithms.classes._utils import PRESERVE
 from graphblas_algorithms.classes.graph import to_undirected_graph
 from graphblas_algorithms.utils import not_implemented_for
 
+from .._utils import networkx_errors
 from ..exception import NetworkXError
-from ..shortest_paths.weighted import _CONTRADICTORY, _check_sources
+from ..shortest_paths.weighted import _check_sources
 
 __all__ = ["steiner_tree"]
 
@@ -30,9 +31,7 @@ def steiner_tree(G, terminal_nodes, weight="weight", method=None):
     elif not (joined := np.isin(label, label[H.list_to_ids(terminals)])).all():
         node = H.list_to_keys([int(np.argmin(joined))])[0]
         raise KeyError(f"No terminal node is in the part of the graph with node {node}")
-    try:
+    with networkx_errors(dijkstra=True):
         T = algorithms.steiner_tree(H, terminals)
-    except algorithms.exceptions.Unbounded as e:
-        raise ValueError(*_CONTRADICTORY) from e
     nodes = T.reduce_rowwise(monoid.any).new().to_coo(values=False)[0]
     return G.subgraph_of(G._A.dup(mask=T.S)[nodes, nodes].new(), nodes)
