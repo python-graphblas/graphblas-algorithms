@@ -95,8 +95,8 @@ class DiGraph(Graph):
         `dup_op` combines the weights of two nodes with an edge in each direction, as in
         `from_edges`: "min" keeps the smaller, as for lengths, and "plus" adds them, as for amounts
         sent both ways. By default, as in NetworkX, the edge out of the later node wins, and the
-        other weight is lost. A self-loop is one edge and keeps its weight, and a graph without
-        weights stays one.
+        other weight is lost. A self-loop is one edge and keeps its weight. In a graph without
+        weights each edge counts 1 if there is a `dup_op`, so "plus" gives 2 for both directions.
 
         NetworkX's view keeps both weights, so with `as_view=True` it is an error if they differ and
         there is no `dup_op`. Otherwise that gives a new graph too.
@@ -128,7 +128,9 @@ class DiGraph(Graph):
             B = combine(L, dup_op).new()
             loops = select.diag(A).new()  # in both halves, but one edge
             B(loops.S) << loops
-        return self._copied(binary.any(B | B.T).new(name=name), Graph)  # the other half too
+        B = binary.any(B | B.T).new(name=name)  # the other half too
+        weight = self._weight if dup_op is None else self._weight or "weight"
+        return self._copied(B, Graph, weight=weight)
 
     def reverse(self, copy=True):
         # `copy=False` gives a new graph too, as `as_view=True` does for `to_directed`

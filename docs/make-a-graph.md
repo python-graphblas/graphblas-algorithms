@@ -200,8 +200,9 @@ Real data makes a wrong graph in a few ways, most of them without an error:
 
 - **Repeated edges.** NetworkX's functions keep the last row. `from_edges` and `from_coo` raise an error if the values
   differ, unless you say what to do. `dup_op="min"` keeps the smallest, as for lengths and times, and
-  `dup_op="plus"` adds them up, as for amounts. With `values=1` as well, that counts the rows, such as payments. For
-  ratings, keep the last with `df.drop_duplicates(["source", "target"], keep="last")`, or the stars are added up.
+  `dup_op="plus"` adds them up, as for amounts. Without values, repeated rows are one edge, and `dup_op="plus"` counts
+  them, such as payments. For ratings, keep the last with `df.drop_duplicates(["source", "target"], keep="last")`, or
+  the stars are added up.
 - **Missing weights.** An edge whose weight is NaN is still an edge. Paths
   [avoid it](differences.md#nan-and-infinite-weights), but PageRank fails and sums are NaN. If pandas shows it as
   `<NA>` or `None`, it is an error that names the row, and so is a missing name. With NetworkX's functions, the row is
