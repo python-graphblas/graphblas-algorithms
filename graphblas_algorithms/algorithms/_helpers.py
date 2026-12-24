@@ -11,7 +11,12 @@ from scipy.sparse import csr_array
 
 from graphblas_algorithms import DiGraph, Graph
 from graphblas_algorithms.classes._labels import check_pairs, has_label
-from graphblas_algorithms.classes._properties import as_sparse, check_real, new_sparse  # noqa: F401
+from graphblas_algorithms.classes._properties import (  # noqa: F401
+    as_sparse,
+    check_real,
+    new_sparse,
+    rowwise,
+)
 from graphblas_algorithms.classes._values import TWO_WEIGHTS, drop_unrequested_values
 from graphblas_algorithms.classes.graph import _way_in
 

@@ -14,7 +14,7 @@ from . import _build, _networkx
 from ._adjacency import Adjacency, Nodes
 from ._labels import IdLabels, Labels, check_pairs, has_label, ids_of, label_rows
 from ._networkx import import_networkx
-from ._properties import ALIASES, compute_property
+from ._properties import ALIASES, compute_property, rowwise
 from ._values import AUTO, check_symmetric, edge_values
 
 # The methods of a NetworkX graph that change it
@@ -309,7 +309,7 @@ class Graph:
         For row numbers in place of labels, use `G.matrix.to_coo()`.
         """
         A = self._A if self.is_directed() else self.get_property("U+")
-        rows, cols, values = A.to_coo(values=self._weight is not None, sort=True)
+        rows, cols, values = rowwise(A).to_coo(values=self._weight is not None)
         if isinstance(self._key_to_id, IdLabels):
             return rows.astype(np.int64), cols.astype(np.int64), values
         keys = self.keys_by_id()

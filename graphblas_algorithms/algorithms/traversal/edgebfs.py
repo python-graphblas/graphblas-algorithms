@@ -1,7 +1,7 @@
 import numpy as np
 
 from .._bfs import by_level, walk
-from .._helpers import as_graph
+from .._helpers import as_graph, rowwise
 from .breadth_first_search import _places
 
 __all__ = ["edge_bfs"]
@@ -42,5 +42,5 @@ def edge_bfs(G, sources=None, *, direction="out"):
 
 def _edges(A, nodes, places):
     """The entries of the rows `nodes`, in that order, both ends given by place in the walk."""
-    near, far, _ = A[nodes, :].new().to_coo(values=False)
+    near, far, _ = rowwise(A[nodes, :].new()).to_coo(values=False)
     return near.astype(np.int64), places[far]
