@@ -177,14 +177,24 @@ def test_nothing_to_add(tried):
 
 
 def _layers(cycle):
-    """1000 nodes in 200 layers, each with edges to the next, and cycles inside some of them."""
+    """1000 nodes in 200 layers, each with edges to the next, and cycles inside some of them.
+
+    The numbers grow to 1e47. `np.linalg.solve` is exact to 14 digits if the nodes are in the order
+    of the layers, which is returned too, and in another order sometimes only to 8.
+    """
     rng = np.random.default_rng(3)
     rows = np.repeat(np.arange(5, 1000), 3)
     cols = (rows // 5 - 1) * 5 + rng.integers(0, 5, len(rows))
     ring = np.arange(500, 500 + cycle)
     rows, cols = np.r_[rows, ring, 7], np.r_[cols, np.roll(ring, 1), 7]
     names = rng.permutation(1000)
-    return Matrix.from_coo(names[rows], names[cols], 0.7, nrows=1000, ncols=1000)
+    return Matrix.from_coo(names[rows], names[cols], 0.7, nrows=1000, ncols=1000), names
+
+
+def _solve_in_order(A, b, order):
+    x = np.empty(len(b))
+    x[order] = np.linalg.solve(np.eye(len(b)) - A.to_dense(0)[order][:, order], b[order])
+    return x
 
 
 @pytest.mark.parametrize("cycle", [0, 5, 60])
@@ -193,10 +203,10 @@ def test_few_cycles(cycle, tried, monkeypatch):
     spy = lambda *a, **kw: made.append(splu(*a, **kw)) or made[0]  # noqa: E731
     monkeypatch.setattr(_elimination, "splu", spy)
     monkeypatch.setattr(_linear, "_MOST_DENSE", 0)
-    A = _layers(cycle)
+    A, order = _layers(cycle)
     b = np.arange(1000.0)
-    expected = np.linalg.solve(np.eye(1000) - A.to_dense(0), b)
-    assert _linear.solve(A, b) == pytest.approx(expected, rel=1e-8)
+    expected = _solve_in_order(A, b, order)
+    assert _linear.solve(A, b) == pytest.approx(expected, rel=1e-10)
     assert tried == ["_by_components"]
     (factors,) = made
     # They have a diagonal each, and hardly an entry that `A` has not but for nodes of the cycle
@@ -205,9 +215,9 @@ def test_few_cycles(cycle, tried, monkeypatch):
 
 def test_cycles_that_many_nodes_share(monkeypatch):
     """Then the factors would have many more entries than the graph, or too many."""
-    assert _linear._by_components(_layers(300)) is None
+    assert _linear._by_components(_layers(300)[0]) is None
     monkeypatch.setattr(_elimination, "_MOST_FILL", 1000)
-    assert _linear._by_components(_layers(0)) is None
+    assert _linear._by_components(_layers(0)[0]) is None
 
 
 @pytest.mark.parametrize("order", [1, -1, 0])
@@ -221,10 +231,10 @@ def test_components_in_any_order(order, tried, monkeypatch):
         return num, new[component]
 
     monkeypatch.setattr(_linear, "connected_components", numbered)
-    A = _layers(5)
+    A, order_of_layers = _layers(5)
     x = _linear.solve(A, np.ones(1000))
-    expected = np.linalg.solve(np.eye(1000) - A.to_dense(0), np.ones(1000))
-    assert x == pytest.approx(expected, rel=1e-8)
+    expected = _solve_in_order(A, np.ones(1000), order_of_layers)
+    assert x == pytest.approx(expected, rel=1e-10)
     assert (tried == ["_by_components"]) == (order != 0)
 
 

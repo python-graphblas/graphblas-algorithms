@@ -19,16 +19,21 @@ def _random(weights=None, m=70):
 
 
 def _by_definition(G, weighted, conductance):
-    """From the pseudo-inverse of the Laplacian, NaN between pieces."""
+    """From the inverse of the Laplacian, NaN between pieces.
+
+    1 is added between all nodes of a piece. That adds the same number to all their entries in the
+    pseudo-inverse, and cancels. `np.linalg.pinv` is less exact if the weights are uneven.
+    """
     A = G.matrix.to_dense(np.nan)
     np.fill_diagonal(A, np.nan)
     if not weighted:
         A = A * 0 + 1
     C = np.nan_to_num(A if conductance else 1 / A)
-    P = np.linalg.pinv(np.diag(C.sum(axis=0)) - C, hermitian=True)
-    d = P.diagonal()
     label = ga.component_labels(G).to_dense()
-    return np.where(label[:, None] == label, d[:, None] + d - 2 * P, np.nan)
+    same = label[:, None] == label
+    P = np.linalg.inv(np.diag(C.sum(axis=0)) - C + same)
+    d = P.diagonal()
+    return np.where(same, d[:, None] + d - 2 * P, np.nan)
 
 
 KINDS = {
