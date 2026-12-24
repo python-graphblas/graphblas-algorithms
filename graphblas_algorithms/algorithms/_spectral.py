@@ -41,7 +41,7 @@ _PROBES = 4
 _FEW = 200
 # Relative to the greatest degree. Rounding in a sum hides some digits of a smaller eigenvalue.
 _TINY = 1e-6
-# Numbers in a part of a matrix with a row for each edge.
+# Numbers in a part of a matrix with a row for each edge and a column for each vector.
 _AT_ONCE = 2**22
 # It mostly takes 10 to 40 solutions of an equation, and thousands if many values are very close.
 _MOST_SOLUTIONS = 10_000
@@ -106,10 +106,9 @@ def smallest(A, k, tol, max_iter, seed, *, normalized=True):
     values, X = np.linalg.eigh(L)
     if values[0] < _TINY * H.diagonal.max():
         # Rounding in `L` mixes the vectors, most of all those with nearly the same value. So find
-        # the values again in the span of the first ones. Of a vector outside, with the value `v`,
-        # those have a part of about `rounding / v`, which adds `rounding**2 / v` to a value.
-        # The work grows with `A.nvals * num**2`. With so many at most, it is about that of `eigh`.
-        num = min(k + 50, n - 1, max(50, int((4 * n**3 / A.nvals) ** 0.5)))
+        # the values again in the span of all tiny ones and some more. Of a vector outside, with
+        # the value `v`, those have a part of about `rounding / v`, which adds `rounding**2 / v`.
+        num = min((values < _TINY * H.diagonal.max()).sum() + 50, n - 1)
         others = max(values[num], 0)
         values[:num], X[:, :num] = H.by_edges(X[:, :num])
         H.check_size(np.sqrt(values[0] * others), dense=True)
@@ -379,23 +378,25 @@ class _Laplacian:
     def by_edges(self, X):
         """The eigenvalues in the span of `X`, and their vectors, to nearly all digits.
 
-        `x @ (D - A) @ x` is the sum of `A[i, j] * (x[i] - x[j])**2` over the edges, in which
-        nothing cancels. So take a matrix with a row for each edge. Its singular values are the
-        roots of the eigenvalues, and as those are closer together, small ones keep more digits.
-        Its columns are nearly at right angles, so their products have the digits of a QR, for less.
+        `(D - A) @ x` is a sum of `A[i, j] * (x[i] - x[j])` over the edges. If `x` hardly changes
+        along the heavy ones, so are these numbers small, and with them their rounding. That of
+        `D @ x` is not. The roots of the eigenvalues are the singular values of a Cholesky factor.
+        As they are closer together, small ones keep more digits.
         """
         rows, cols, weights = select.triu(self.A, 1).new().to_coo()
         X = X[:, ::-1]  # with the largest value first, `svd` loses fewer digits of the small ones
         Y = X / np.sqrt(self.d)[:, None] if self.normalized else X
-        num = X.shape[1]
-        products = np.zeros((num, num))
+        n, num = X.shape
+        LY = np.zeros((n, num))
         step = _AT_ONCE // num + 1
         for start in range(0, len(rows), step):
             part = slice(start, start + step)
-            D = (Y[rows[part]] - Y[cols[part]]) * np.sqrt(weights[part])[:, None]
-            products += D.T @ D
+            ends = np.column_stack([rows[part], cols[part]])
+            signs = np.tile([1.0, -1.0], len(ends))
+            B = csr_array((signs, ends.ravel(), np.arange(0, ends.size + 1, 2)), (len(ends), n))
+            LY += B.T @ (weights[part][:, None] * (B @ Y))
         try:
-            R = np.linalg.cholesky(products).T
+            R = np.linalg.cholesky(LY.T @ Y).T
         except np.linalg.LinAlgError:  # rounding hides the smallest
             return np.zeros(num), X
         _, roots, turn = np.linalg.svd(R)
