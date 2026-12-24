@@ -206,6 +206,11 @@ _ON_A_RING = {"fast_label_propagation_communities", "local_bridges"}
 _ON_NEGATIVE_WEIGHTS = {"is_negatively_weighted", "negative_edge_cycle"}
 
 
+def _two_ways():
+    """Node 2 lives on two levels, and weights say how much on each."""
+    return nx.DiGraph([(0, 1), (1, 2), (0, 2)]), ()
+
+
 def _without_ties():
     G = nx.Graph()
     G.add_nodes_from(range(6))  # the order of the nodes decides which edge gets which weight
@@ -222,7 +227,9 @@ _WITHOUT_TIES = {
     "spectral_ordering": _without_ties,
     "steiner_tree": lambda: (nx.cycle_graph(5), ([0, 2],)),
     "voronoi_cells": lambda: (nx.cycle_graph(8), ([0, 3],)),
-}
+} | dict.fromkeys(
+    ["trophic_differences", "trophic_incoherence_parameter", "trophic_levels"], _two_ways
+)
 
 
 def _without_the_name(answer):

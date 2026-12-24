@@ -83,6 +83,9 @@ STRENGTHS = {
     "personalized_pagerank",
     "simrank_similarity",
     "spectral_embedding",
+    "trophic_differences",
+    "trophic_incoherence_parameter",
+    "trophic_levels",
 }
 OTHERS = {"modularity", "overlapping_modularity", *vars(ga.linalg)}
 
