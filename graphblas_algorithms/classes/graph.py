@@ -55,6 +55,8 @@ def _way_in(cls, data):
     if kind.__name__ == "TransposedMatrix":
         return "use `.new()` to make one of a TransposedMatrix"
     if package == "networkx":
+        if hasattr(data, "is_directed") and data.is_directed():
+            cls = ga.DiGraph
         return f"use `ga.{cls.__name__}.from_networkx` for a NetworkX graph"
     if package == "pandas":
         way = f"use `ga.{cls.__name__}.from_edges` for the columns of a {kind.__name__}"

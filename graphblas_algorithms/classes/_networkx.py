@@ -1,6 +1,7 @@
 """Graphs from NetworkX's and back."""
 
 import warnings
+from contextlib import suppress
 from decimal import Decimal
 from itertools import chain, islice
 from numbers import Real
@@ -110,36 +111,45 @@ def _as_numbers(values, G, weight, dtype, default):
     np_type = None if dtype is None else dtypes.lookup_dtype(dtype).np_type
     try:
         array = np.array(values, np_type)
-    except ValueError:
-        if dtype is None:  # some are lists
-            _raise_for_an_edge(G, weight, default)
+    except (TypeError, ValueError):  # such as for a list
+        _raise_for_an_edge(G, weight, default, np_type)
         raise
     if array.dtype.kind not in "biufc" or array.ndim > 1:
-        _raise_for_an_edge(G, weight, default)
+        _raise_for_an_edge(G, weight, default, np_type)
     return as_stored(array)
 
 
-def _raise_for_an_edge(G, weight, default):
+def _is_number(value, np_type):
+    """Whether `value` is one number, or NumPy makes one of `np_type` of it."""
+    for dtype in (None, np_type):
+        with suppress(TypeError, ValueError):
+            array = np.asarray(value, dtype)
+            if array.dtype.kind in "biufc" and not array.ndim:
+                return True
+    return False
+
+
+def _raise_for_an_edge(G, weight, default, np_type):
     """Name the first edge of the NetworkX graph `G` whose weight is not a number."""
     for u, v, data in G.edges(data=True):
         value = data.get(weight, default)
-        array = np.asarray(value)
-        if array.dtype.kind not in "biufc" or array.ndim:
-            if weight not in data:
-                raise TypeError(
-                    f"The edge ({u!r}, {v!r}) has no {weight!r}, and {default!r} in place of it is "
-                    "not a number"
-                )
-            try:
-                float(value)  # so not for None, of which NumPy makes a NaN
-                fix = "give `dtype=float` to convert it"
-            except (TypeError, ValueError, OverflowError):
-                fix = "give the edge a number"
+        if _is_number(value, np_type):
+            continue
+        if weight not in data:
             raise TypeError(
-                f"The {weight!r} of the edge ({u!r}, {v!r}) is {value!r}, which is not a number "
-                f"that GraphBLAS has a type for. For `from_networkx`, {fix}, or `weight=None` to "
-                "leave the weights out"
+                f"The edge ({u!r}, {v!r}) has no {weight!r}, and {default!r} in place of it is not "
+                "a number"
             )
+        try:
+            float(value)  # so not for None, of which NumPy makes a NaN
+            fix = "give `dtype=float` to convert it"
+        except (TypeError, ValueError, OverflowError):
+            fix = "give the edge a number"
+        raise TypeError(
+            f"The {weight!r} of the edge ({u!r}, {v!r}) is {value!r}, which is not a number that "
+            f"GraphBLAS has a type for. For `from_networkx`, {fix}, or `weight=None` to leave the "
+            "weights out"
+        )
 
 
 def _read_node_attrs(G, names):
