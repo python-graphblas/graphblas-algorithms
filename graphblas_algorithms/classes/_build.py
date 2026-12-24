@@ -101,13 +101,12 @@ def _check_one_column(values):
     shape = getattr(values, "shape", ())
     if len(shape) < 2:
         return
-    found, one = f"an array of {' x '.join(map(str, shape))}", "values[:, 0]"
+    found = f"an array of {' x '.join(map(str, shape))}"
     if len(columns := list(getattr(values, "columns", ()))):
         found = f"a table with the columns {', '.join(map(repr, columns))}"
-        one = f"table[{columns[-1]!r}]"  # the first may be the sources
     raise ValueError(
-        f"values must be one number for each edge, and got {found}. Pass one column, such as "
-        f"`{one}`. For several weights, make a graph for each"
+        f"values must be one number for each edge, and got {found}. Pass only the column with the "
+        "weights. For several weights, make a graph for each"
     )
 
 

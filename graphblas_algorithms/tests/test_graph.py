@@ -667,7 +667,7 @@ def test_what_is_no_matrix_gets_the_way_in_for_it(cls):
         (pd.DataFrame({"a": ["x"], "b": ["y"]}), r"use `ga.\w+.from_edges` for the columns"),
         (pd.Series(["x"]), r"use `ga.\w+.from_edges` for the columns of a Series$"),
         (to_scipy_sparse(A), "use `graphblas.io.from_scipy_sparse`"),
-        (np.eye(2), r"use `ga.\w+.from_dense` for an array"),
+        (np.eye(2), r"use `ga.\w+.from_dense` for an array .*, or `from_edges\(a\[:, 0\], "),
         (A.T, r"use `.new\(\)` to make one of a TransposedMatrix"),
         (cls(A), "a graph already, whose Matrix is `G.matrix`"),
         ([(0, 1)], "got list. Use `from_edges` .* `from_coo`"),
@@ -925,12 +925,11 @@ def test_from_networkx_reads_multigraphs_of_other_kinds():
 def test_from_edges_wants_one_column_of_values(cls):
     pd = pytest.importorskip("pandas")
     table = pd.DataFrame({"u": ["a", "b"], "v": ["b", "c"], "km": [1, 2], "min": [3, 4]})
-    for columns in [["km", "min"], ["km", "v"]]:
-        last = columns[1]
-        text = rf"got a table with the columns 'km', '{last}'\. Pass .* `table\['{last}'\]`"
-        with pytest.raises(ValueError, match=text):
+    for columns in [["km", "min"], ["km", "v"], ["km"]]:
+        names = ", ".join(map(repr, columns))
+        with pytest.raises(ValueError, match=rf"a table with the columns {names}\. Pass only the "):
             cls.from_edges(table["u"], table["v"], table[columns])
-    with pytest.raises(ValueError, match=r"an array of 2 x 1\. Pass one column, .*values\[:, 0\]"):
+    with pytest.raises(ValueError, match=r"an array of 2 x 1\. Pass only the column"):
         cls.from_coo([0, 1], [1, 2], np.ones((2, 1)))
 
 
