@@ -1,10 +1,12 @@
 """Building a Graph or DiGraph from a Matrix or from arrays of edges, and its labels."""
 
 import copy
+import itertools
 import sys
 import warnings
 from decimal import Decimal
 
+import graphblas as gb
 import networkx as nx
 import numpy as np
 import pytest
@@ -302,17 +304,109 @@ def test_a_dup_op_without_values_counts_the_edges(cls):
     # Without a `dup_op`, the edges only say which nodes are linked
     G = cls.from_edges(*ends)
     assert G["a"]["b"] == {}
-    # The new edges are counted, not those of the graph, which weigh 1 or what they did
+    # Those of the graph count 1 as well, or what they weigh
     H = G.with_edges(["a", "a", "a", "c"], ["b", "b", "b", "d"], dup_op="plus")
-    assert (H["a"]["b"], H["c"]["a"], H["c"]["d"]) == tuple({"weight": n} for n in (3, 1, 1))
+    assert (H["a"]["b"], H["c"]["a"], H["c"]["d"]) == tuple({"weight": n} for n in (4, 1, 1))
     G = cls.from_edges(["a", "c"], ["b", "a"], [5, 7], weight="km")
     H = G.with_edges(["a", "a"], ["b", "b"], dup_op="plus")
-    assert (H["a"]["b"], H["c"]["a"]) == ({"km": 2}, {"km": 7})
-    with pytest.raises(ValueError, match="dup_op='sum' is not an operator"):
-        cls.from_edges(*ends, dup_op="sum")
+    assert (H["a"]["b"], H["c"]["a"]) == ({"km": 7}, {"km": 7})
     for values in [None, 1, [1, 2, 3, 4]]:
         with pytest.raises(ValueError, match=r"`weight` is None.*leave out `values` and `dup_op`"):
             cls.from_edges(*ends, values, dup_op="plus", weight=None)
+        # The values may differ, as they are not kept
+        assert cls.from_edges(*ends, values, weight=None).to_edges()[2] is None
+
+
+@each_class
+def test_who_wants_to_count_is_told_how(cls):
+    ends = ["a", "a", "b"], ["b", "b", "c"]
+    G = cls.from_edges("ab", "bc")
+    text = r'Without values, `dup_op="plus"` counts the edges'
+    for build in [cls.from_edges, G.with_edges]:
+        with pytest.raises(ValueError, match=f"dup_op='count' is not an operator.*{text}"):
+            build(*ends, dup_op="count")
+        text = r'different values. To count.*`dup_op="plus"` and leave out the values.* weight of 0'
+        with pytest.raises(ValueError, match=text):
+            build(*ends, [True, False, False])
+        text = "Without values"
+    assert cls.from_edges(*ends, dup_op="plus")["a"]["b"] == {"weight": 2}
+    G = cls.from_edges(*ends, [True, False, False], dup_op="plus")
+    assert (G["a"]["b"], G["b"]["c"]) == ({"weight": 1}, {"weight": 0})
+    with pytest.raises(ValueError, match="dup_op='sum' is not an operator"):
+        DiGraph.from_edges(*ends).to_undirected(dup_op=sum)
+
+
+@each_class
+@pytest.mark.parametrize("stored", ["by_row", "by_col"])
+@pytest.mark.parametrize(
+    ("op", "combine"),
+    [
+        ("plus", lambda x, y: x + y),
+        ("minus", lambda x, y: x - y),  # from the old weight, each in turn
+        ("min", min),
+        (max, max),
+        (binary.first, lambda x, y: x),
+        ("second", lambda x, y: y),
+    ],
+)
+def test_with_edges_combines_old_values_with_new_ones(cls, stored, op, combine, monkeypatch):
+    monkeypatch.setitem(gb.ss.config, "format", stored)
+    rng = np.random.default_rng(3)
+    types = [None, bool, np.int8, np.uint8, np.int64, np.float32]
+    for old, new in itertools.product(types, types):
+        batches = []
+        for names, dtype in [("abcde", old), ("gfedcba", new)]:
+            ends = ([names[i] for i in rng.integers(0, len(names), 9)] for _ in range(2))
+            values = None if dtype is None else rng.integers(0, 5, 9).astype(dtype)
+            batches.append([*ends, values])
+        G = cls.from_edges(*batches[0], nodes="abcde", dup_op=None if old is None else "second")
+        want = {_edge(cls, u, v): w for u, v, w in G.edges(data="weight", default=1)}
+        u, v, values = batches[1]
+        for a, b, w in zip(u, v, [1] * 9 if new is None else values.tolist(), strict=True):
+            e = _edge(cls, a, b)
+            want[e] = combine(want[e], int(w)) if e in want else int(w)
+        H = G.with_edges(u, v, values, dup_op=op)
+        assert {_edge(cls, u, v): w for u, v, w in H.edges(data="weight")} == want
+        assert list(H)[:5] == list("abcde")
+        cls(H.matrix)  # that of a Graph is symmetric
+
+
+def _edge(cls, u, v):
+    return (u, v) if cls is DiGraph else (min(u, v), max(u, v))
+
+
+@each_class
+def test_with_edges_adds_up_in_integers(cls):
+    G = cls.from_edges("ab", "bc", [2**62, 1])
+    with pytest.raises(OverflowError, match=r"come to about 9.223e\+18.* weights to float"):
+        G.with_edges(["a"], ["b"], [2**62], dup_op="plus")
+    assert G.with_edges(["a"], ["b"], [2.0**62], dup_op="plus")["a"]["b"]["weight"] == 2.0**63
+    assert G.with_edges(["b"], ["c"], [2**62], dup_op="plus")["b"]["c"]["weight"] == 2**62 + 1
+    # NumPy and GraphBLAS make floats of uint64 with int64, and 2**63 + 2 would be 2**63
+    G = cls.from_edges("ab", "bc", np.array([2**63 + 1, 1], np.uint64))
+    for values in [None, True, [1], np.array([1], np.int8)]:
+        H = G.with_edges(["a"], ["b"], values, dup_op="plus")
+        assert H["a"]["b"]["weight"] == 2**63 + 2
+        assert G.with_edges(["c"], ["d"], values, dup_op="plus")["a"]["b"]["weight"] == 2**63 + 1
+    with pytest.raises(OverflowError, match="come to about -1, which UINT64 cannot hold"):
+        G.with_edges(["b"], ["c"], [2], dup_op="minus")
+    assert G.with_edges(["b"], ["c"], [-3], dup_op="plus")["b"]["c"]["weight"] == -2
+    H = cls.from_edges("a", "b", [2**53 + 1]).with_edges(
+        ["a"], ["b"], np.uint64([1]), dup_op="plus"
+    )
+    assert H["a"]["b"]["weight"] == 2**53 + 2
+    # As in `from_edges`, a minimum skips a NaN, and a sum does not
+    G = cls.from_edges("a", "b", [np.nan])
+    assert G.with_edges(["a"], ["b"], [3], dup_op="min")["a"]["b"]["weight"] == 3
+    assert np.isnan(G.with_edges(["a"], ["b"], [3], dup_op="plus")["a"]["b"]["weight"])
+    with pytest.raises(ValueError, match="There are 2 values for 1 edges"):
+        G.with_edges(["a"], ["b"], [3, 4], dup_op="plus")
+    with pytest.raises(ValueError, match="one number for each edge, and got an array of 1 x 2"):
+        G.with_edges(["a"], ["b"], np.array([[3, 4]]), dup_op="plus")
+    # The 1 of an edge without a weight has the type of the new ones
+    H = cls.from_edges("a", "b").with_edges(["a"], ["b"], np.float32([0.5]), dup_op="plus")
+    assert H["a"]["b"]["weight"] == 1.5
+    assert H.matrix.dtype == np.float32
 
 
 @pytest.mark.parametrize("dtype", [bool, np.int8, np.uint8, np.int64, np.uint64])
@@ -354,11 +448,11 @@ def test_an_edge_given_twice_adds_up_or_raises(cls, values, dup_op, total):
     # "x" to "y" is given twice too, and "b" to "c" once
     source, target = [*"xb", *"a" * len(values), "x"], [*"yc", *"b" * len(values), "y"]
     values = np.array([1, 1, *values, 1], getattr(values, "dtype", None))
-    other = cls.from_edges("ab", "bc", values[:2])
+    other = cls.from_edges("pq", "qr", values[:2])
     for op in [getattr(binary, dup_op), getattr(monoid, dup_op), dup_op]:
         for build in [cls.from_edges, other.with_edges]:
             if total is None:
-                with pytest.raises(OverflowError, match=r"given more than once.* weights to float"):
+                with pytest.raises(OverflowError, match=r"values of an edge come to.* to float"):
                     build(source, target, values, dup_op=op)
             else:
                 G = build(source, target, values, dup_op=op)
@@ -1034,7 +1128,8 @@ def test_changes_to_weights(cls):
     }
     assert H.with_edges(["c"], ["d"])["c"]["d"]["weight"] == 2.5
     H = H.with_edges(["a", "a"], ["b", "b"], [1, 2], dup_op=binary.plus)
-    assert H["a"]["b"]["weight"] == 3
+    assert H["a"]["b"]["weight"] == 4
+    assert H.with_edges(["a"], ["b"], [2])["a"]["b"]["weight"] == 2
     with pytest.raises(ValueError, match="more than once with different values"):
         H.with_edges(["a", "a"], ["b", "b"], [1, 2])
 

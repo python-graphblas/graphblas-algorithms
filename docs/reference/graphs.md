@@ -139,7 +139,7 @@ nodes. [The guide](../change.md) says how to use them.
 
 | Expression                                               | The new graph                                                                   |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `G.with_edges(source, target, values=None, dup_op=None)` | Has these edges too, with new names as nodes. Values replace old ones.          |
+| `G.with_edges(source, target, values=None, dup_op=None)` | Has these edges and nodes too, with the new values, or `dup_op` of old and new. |
 | `G.without_edges(source, target)`                        | Lacks these edges, if they were there.                                          |
 | `G.without_nodes(nodes)`                                 | Lacks these nodes and their edges.                                              |
 | `G.without_self_loops()`                                 | Lacks the edges from a node to itself, as `ga.k_core` and some others need.     |
