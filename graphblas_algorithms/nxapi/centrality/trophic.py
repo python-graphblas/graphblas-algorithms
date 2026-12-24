@@ -16,7 +16,7 @@ def _call(func, G, **kwargs):
         try:
             if len(G) > 0:
                 return func(G, **kwargs)
-        # The second comes with negative weights, or if some are larger than others by far
+        # The second comes with negative weights, or if levels are too high
         except (NoPath, np.linalg.LinAlgError) as e:
             if G.get_property("column_degrees+").nvals < len(G):
                 raise NetworkXError(

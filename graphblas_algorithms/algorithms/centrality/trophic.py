@@ -7,9 +7,14 @@ from .._bfs import walk
 from .._helpers import as_directed_graph, check_real, no_negative_weights
 from .._linear import solve
 from ..exceptions import EmptyGraphError, GraphBlasAlgorithmException, NoPath
-from ..resistance import _TOO_FAR_APART
 
 __all__ = ["trophic_differences", "trophic_incoherence_parameter", "trophic_levels"]
+
+_TOO_HIGH = (
+    "Some levels are above 1e12, so high that rounding leaves fewer than three digits. It takes "
+    "nodes that eat almost only each other, or a long chain of nodes that also eat what is "
+    "further up"
+)
 
 
 @no_negative_weights
@@ -40,8 +45,9 @@ def trophic_levels(G, *, weighted=True):
         If no path leads to some node from one without incoming edges, as in a cycle of nodes that
         eat only each other. Their levels would have no end.
     ValueError
-        If the weights differ by so many orders of magnitude that rounding would leave fewer than
-        three digits: nodes that eat almost only each other have very high levels.
+        If some levels are above some 4e12, where rounding leaves fewer than three digits. It takes
+        nodes that eat almost only each other, or a long chain of nodes that also eat what is
+        further up.
 
     Examples
     --------
@@ -67,14 +73,14 @@ def trophic_levels(G, *, weighted=True):
     try:
         levels = solve(shares, np.ones(len(G)))
     except np.linalg.LinAlgError:  # which is a ValueError
-        raise np.linalg.LinAlgError(_TOO_FAR_APART) from None
+        raise np.linalg.LinAlgError(_TOO_HIGH) from None
     if levels is None:
         raise GraphBlasAlgorithmException(
             "The paths are too long and there are too many: this would take too much memory"
         )
     # What the rounding of a share does to the levels grows with the greatest of them
     if not np.abs(levels).max(initial=0) * np.finfo(float).eps <= 1e-3:  # or if it is NaN
-        raise ValueError(_TOO_FAR_APART)
+        raise ValueError(_TOO_HIGH)
     return Vector.from_dense(levels, name="trophic_levels")
 
 
