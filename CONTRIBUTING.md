@@ -51,8 +51,10 @@ for name, func in _registered_algorithms.items():
 
 - It does one thing, and its description says what and why.
 - It has tests. For a NetworkX function, they compare our answer with NetworkX's.
-- `python -m pytest` and `pre-commit run --all-files` pass. If something fails and you are stuck, open
-  the pull request anyway, say so, and we will help. There is no need to tidy your commits.
+- `python -m pytest -n 4` and `pre-commit run --all-files` pass, and so do NetworkX's own tests of the
+  functions you changed, such as `./run_nx_tests.sh -k regular`. CI runs all of NetworkX's tests. If
+  something fails and you are stuck, open the pull request anyway, say so, and we will help. There is no
+  need to tidy your commits.
 
 ## Using coding agents
 

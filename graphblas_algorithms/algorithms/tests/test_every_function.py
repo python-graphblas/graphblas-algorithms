@@ -104,6 +104,8 @@ def parameters(name):
 def required(name):
     """A value for each parameter without a default, but for the graph."""
     names = [p.name for p in parameters(name)[1] if is_required(p)]
+    unknown = [x for x in names if x not in ARGUMENTS]
+    assert not unknown, f"add a value to `ARGUMENTS` for each of these, which `{name}` requires"
     return {x: SPECIAL.get(name, {}).get(x, ARGUMENTS[x]) for x in names}
 
 
@@ -359,7 +361,8 @@ def test_who_says_how_a_symmetric_matrix_is_read():
             if got != expected:
                 differ.add(name)
     says = {name for name, func in FUNCTIONS.items() if SYMMETRIC in " ".join(func.__doc__.split())}
-    assert says == differ - set(GIVE_EDGES.split())
+    need = differ - set(GIVE_EDGES.split())
+    assert says == need, f"those on the right lack in their docstring: {SYMMETRIC}"
 
 
 @pytest.mark.parametrize(
