@@ -187,6 +187,9 @@ def test_complex_weights_do_not_become_real():
         with pytest.raises(TypeError, match="not complex"):
             adjacency_matrix(G, dtype=dtype)
         assert adjacency_matrix(G, weighted=False, dtype=dtype).nvals == 6
+    got = adjacency_matrix(G, dtype="FC32")
+    assert got.dtype == dtypes.FC32
+    assert got.get(1, 0) == 1 + 2j
     with pytest.raises(TypeError, match="not complex"):
         ga.number_of_spanning_trees(G, weighted=True)
     assert ga.number_of_spanning_trees(G) == pytest.approx(3)
