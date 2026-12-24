@@ -408,31 +408,31 @@ _functions = (
 _extra_parameters = {
     # BEGIN: extra_parameters
     "all_pairs_bellman_ford_path_length": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"10 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"10 MiB"``.',
     },
     "all_pairs_dijkstra_path_length": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"10 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"10 MiB"``.',
     },
     "all_pairs_shortest_path_length": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"10 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"10 MiB"``.',
     },
     "betweenness_centrality": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
     },
     "betweenness_centrality_subset": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
     },
     "edge_betweenness_centrality": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
     },
     "edge_betweenness_centrality_subset": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
     },
     "percolation_centrality": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
     },
     "square_clustering": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
     },
     # END: extra_parameters
 }

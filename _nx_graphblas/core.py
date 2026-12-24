@@ -28,8 +28,8 @@ _PARAM_DOCS = {
     "chunksize": (
         "chunksize : int or str, optional",
         (
-            'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. '
-            "Smaller values use less memory. ``None`` means all nodes."
+            "How many nodes to process at once: a count, or about how much memory to use, such as "
+            '``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes.'
         ),
     ),
 }

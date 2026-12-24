@@ -126,7 +126,7 @@ can keep two.
 ## Memory and `chunksize`
 
 Some algorithms search from many nodes at once, which is fast and needs memory. Those have a
-`chunksize` argument, a memory budget or a count, that splits the work:
+`chunksize` argument that splits the work. It is a count, or about how much memory to use:
 
 ```pycon
 >>> centrality = nx.betweenness_centrality(G, chunksize="64 MiB")

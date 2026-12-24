@@ -48,8 +48,8 @@ def betweenness_centrality(
     without a value counts 0, and costs no search.
 
     There is a search from each source or, if edges are counted, from each target if those are
-    fewer. `chunksize` bounds a batch of them by its number or by its memory, None for all at once:
-    a wider batch makes fewer, larger multiplies.
+    fewer. `chunksize` is how many of them to take at once, or about how much memory that may use,
+    such as "1 GiB", or None for all: a wider batch makes fewer, larger multiplies.
 
     This is for small graphs, or for few `sources`, as it searches from each. A random sample of
     them gives an estimate, as below.
@@ -112,6 +112,7 @@ def betweenness_centrality(
             # NumPy 2.0 does not count unsigned integers
             from_each = np.bincount(batch.astype(np.int64), from_each, minlength=n)
             result(binary.plus) << Vector.from_dense(from_each)
+        del counted, sigma, levels, counts, Q  # before the next batch takes as much
     return result
 
 
