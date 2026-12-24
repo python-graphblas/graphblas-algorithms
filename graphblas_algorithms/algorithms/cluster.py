@@ -9,7 +9,6 @@ from ._helpers import (
     as_sparse,
     as_undirected_graph,
     axb_options,
-    by_degree,
     offdiag_as_stored,
 )
 
@@ -188,7 +187,7 @@ def _triangles(L, U, *, weighted, mask=None):
 
 
 def _triangles_by_degree(L, order, size, *, weighted, mask=None):
-    """`_triangles` from what `by_degree` returns for a graph of `size` nodes."""
+    """`_triangles` from the property "by_degree" of a graph of `size` nodes."""
     semiring = plus_times if weighted else plus_pair
     C = _shared(L, L, weighted=weighted)
     D = semiring(L @ L).new(mask=L.S, **axb_options(L.S))
@@ -283,11 +282,10 @@ def clustering(G, *, weighted=False, mask=None):
     if nodes is None:
         [A] = _sides(G, weighted, A)
         S = binary.plus(A | A.T).new(name="S")
-        if (ordered := by_degree(S)) is not None:
-            tri = _triangles_by_degree(*ordered, len(G), weighted=True, mask=mask)
-        else:
-            L, U = select.tril(S).new(name="L"), select.triu(S).new(name="U")
-            tri = _triangles(L, U, weighted=True, mask=mask)
+        # Not `by_degree`: `S` is new in each call, and to sort it takes half as long as the rest
+        L = select.tril(S).new(name="L")
+        U = select.triu(S).new(name="U")
+        tri = _triangles(L, U, weighted=True, mask=mask)
     else:
         B = select.offdiag(_rows_both_ways(G, nodes, weighted)).new()
         neighbors = B.reduce_columnwise(monoid.any).new()

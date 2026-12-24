@@ -6,7 +6,8 @@ without self-loops the two are one object.
 - "A", "AT", "offdiag", "diag": the matrix, its transpose, its entries off the diagonal and on it.
   Take the first three for products. They are sparse, where `G._A` may be a bitmap.
 - "U+", "U-", "L+", "L-": its upper and lower triangles.
-- "by_degree": what the function `by_degree` returns for an undirected graph, without self-loops.
+- "by_degree": an undirected graph's "L-" with the nodes in the order of their degrees, and that
+  order; or None where it is no help (`_by_degree`).
 - "degrees+", "degrees-": the number of entries in each row.
 - "row_degrees+", "column_degrees+", "total_degrees+" and "-": out-degrees, in-degrees, their sum.
 - "recip_degrees+", "recip_degrees-": each node's edges whose reverse is an edge too.
@@ -108,27 +109,29 @@ def new_sparse(expr, dtype=None, *, name=None):
     return C
 
 
-def by_degree(A):
-    """For counting the triangles of `A` where half of the edges lead to few nodes; else None.
+def _by_degree(G):
+    """For counting the triangles of `G` where half of the edges lead to few nodes; else None.
 
-    `A` is an undirected graph without self-loops. Returns its lower triangle with the nodes in
-    another order, those with the most edges first, and the row number in `A` of each. No row then
-    has more than `sqrt(A.nvals)` entries, and the rows that are read most are close together. To
-    make it takes less time than to count the triangles at each node once.
+    Returns the lower triangle of the undirected graph, without self-loops, with its nodes in
+    another order, those with the most edges first, and the row number in `G` of each. No row then
+    has more than the root of twice the number of edges, and the rows that are read most are close
+    together. To make it takes less time than to count the triangles at each node once.
     """
+    A = G.get_property("offdiag") if G.get_property("has_self_edges") else G._A
     if A.nvals < 20_000:
         return None
-    nodes, degrees = A.reduce_rowwise(agg.count).new().to_coo()
-    degrees = degrees.astype(np.int64)
+    counts = A.reduce_rowwise(agg.count).new()
+    degrees = counts.to_coo(indices=False)[1].astype(np.int64)
     # The degree of the middle one of the nodes, and of the middle one of all ends of edges. A few
     # nodes with very many edges change neither, and are no reason to sort: in a dot product,
     # SuiteSparse does not read a row that is much longer than the other, but searches it.
-    counts = np.bincount(degrees)
-    of_nodes = np.searchsorted(np.cumsum(counts), degrees.size / 2)
-    of_ends = np.searchsorted(np.cumsum(counts * np.arange(counts.size)), A.nvals / 2)
+    nodes_of = np.bincount(degrees)  # by degree
+    of_nodes = np.searchsorted(np.cumsum(nodes_of), degrees.size / 2)
+    of_ends = np.searchsorted(np.cumsum(nodes_of * np.arange(nodes_of.size)), A.nvals / 2)
     if of_ends <= 2 * max(of_nodes, 4):
         return None
-    order = nodes[np.argsort(-degrees, kind="stable")]
+    nodes, degrees = counts.to_coo()
+    order = nodes[np.argsort(-degrees.astype(np.int64), kind="stable")]
     return new_sparse(select.tril(A[order, order].new(), -1), name="by_degree"), order
 
 
@@ -178,9 +181,7 @@ _PROPERTIES = {
         else G.get_property("A")
     ),
     "has_negative_diagonal": lambda G: _is_negative(G, "min_diagonal"),
-    "by_degree": lambda G: by_degree(
-        G.get_property("offdiag") if G.get_property("has_self_edges") else G._A
-    ),
+    "by_degree": _by_degree,
     "iso_value": _iso_value,
     "is_iso": lambda G: G.get_property("iso_value") is not None,
 }
