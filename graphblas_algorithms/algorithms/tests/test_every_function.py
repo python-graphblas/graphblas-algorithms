@@ -89,6 +89,7 @@ MESSAGES = [
     "Expected an undirected graph",
     "Expected a directed graph",
     "`root` must be provided",
+    "`bipartite.maximum_matching` finds the most pairs",
 ]
 
 
@@ -175,9 +176,9 @@ current_flow_closeness_centrality diameter distances eccentricity edge_betweenne
 edge_current_flow_betweenness_centrality floyd_warshall_predecessor_and_distance global_efficiency
 global_reaching_centrality google_matrix gutman_index harmonic_centrality harmonic_diameter
 hyper_wiener_index laplacian_spectrum load_centrality lowest_common_ancestors magnetic_spectrum
-modularity_matrix modularity_spectrum normalized_laplacian_spectrum number_of_spanning_trees
-number_of_walks periphery radius schultz_index sigma simrank_similarity transitive_closure
-wiener_index
+minimum_weight_full_matching modularity_matrix modularity_spectrum normalized_laplacian_spectrum
+number_of_spanning_trees number_of_walks periphery radius schultz_index sigma simrank_similarity
+transitive_closure wiener_index
 """
 
 

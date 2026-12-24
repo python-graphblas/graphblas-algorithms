@@ -216,6 +216,8 @@ def _without_ties():
 # On the graphs of `CALLS` these have ties to break, and each may break them either way: in an
 # eigenvector, or between two paths or centers as near. Here nothing ties, weighted or not.
 _WITHOUT_TIES = {
+    # Without weights any of 24 matchings will do, so this one is hardly the same by chance
+    "minimum_weight_full_matching": lambda: (nx.complete_bipartite_graph(3, 4), (range(3),)),
     "spectral_bisection": _without_ties,
     "spectral_ordering": _without_ties,
     "steiner_tree": lambda: (nx.cycle_graph(5), ([0, 2],)),
