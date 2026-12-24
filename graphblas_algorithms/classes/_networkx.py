@@ -250,15 +250,17 @@ def convert_networkx(cls, G, weight, dtype=None, node_attrs=(), default=1, dup_o
     """
     is_multigraph = G.is_multigraph()
     if is_multigraph and dup_op is AUTO:
+        name = "..." if weight is None or weight is PRESERVE else repr(weight)
         raise NotImplementedError(
-            "graphblas-algorithms does not support multigraphs, as a GraphBLAS matrix holds one "
-            f"value for two nodes. `ga.{cls.__name__}.from_networkx` makes a graph of one: with "
-            f"the `weight` to use, pass {TWO_WEIGHTS}"
+            "graphblas-algorithms does not support multigraphs. First make a graph with one edge "
+            f"in place of parallel ones, `ga.{cls.__name__}.from_networkx(G, weight={name}, "
+            f"dup_op=...)`. As `dup_op`, pass {TWO_WEIGHTS}"
         )
     if G.is_directed() and not cls.is_directed(None):
         raise TypeError(
             f"{cls.__name__} is undirected and the given graph is directed: use "
-            "DiGraph.from_networkx, or pass nx.Graph(G) to ignore the directions"
+            "`ga.DiGraph.from_networkx`. To ignore the directions, call `to_undirected()` on what "
+            f"that gives. If the two directions have different weights, also pass {TWO_WEIGHTS}"
         )
     if weight is PRESERVE:
         weight = _sole_edge_attribute(G)
