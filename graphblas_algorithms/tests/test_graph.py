@@ -390,16 +390,21 @@ def test_with_edges_adds_up_in_integers(cls):
         assert G.with_edges(["c"], ["d"], values, dup_op="plus")["a"]["b"]["weight"] == 2**63 + 1
     with pytest.raises(OverflowError, match="come to about -1, which UINT64 cannot hold"):
         G.with_edges(["b"], ["c"], [2], dup_op="minus")
-    # No type of integers holds a negative one and all of uint64, and floats would round
-    with pytest.raises(OverflowError, match=r"are UINT64, and .* values, from -3 to -3") as exc:
-        G.with_edges(["b"], ["c"], [-3], dup_op="plus")
-    assert str(exc.value).endswith("such as to float: `G.with_matrix(G.matrix.dup(float))`")
-    H = G.with_matrix(G.matrix.dup(float)).with_edges(["b"], ["c"], [-3], dup_op="plus")
-    assert H["b"]["c"]["weight"] == -2
-    small = cls.from_edges("a", "b", np.int8([1]))
-    with pytest.raises(OverflowError, match=rf"are INT8, and .* from 0 to {2**63}"):
-        small.with_edges(["a", "a"], ["b", "b"], np.array([0, 2**63], np.uint64), dup_op="max")
-    none = cls.from_edges([], [], np.uint64([]))  # with no weights to hold
+    # As int64 or uint64, whichever holds the old and the new ones, and an edge that is not in it
+    old, new = np.array([2**53 + 1, 2**53 + 3], np.uint64), [-1]
+    for x, y, both in [(old, new, np.int64), (old.astype(int), np.uint64([2**63]), np.uint64)]:
+        H = cls.from_edges("ab", "bc", x, name="G").with_edges(["a"], ["b"], y, dup_op="plus")
+        assert H["a"]["b"]["weight"] == 2**53 + 1 + int(y[0])
+        assert H["b"]["c"]["weight"] == 2**53 + 3
+        assert (H.matrix.dtype, H.name) == (both, "G")
+    for x, y in [(np.uint64([2**63, 5]), [-1]), ([-1, 5], np.uint64([2**63]))]:
+        G = cls.from_edges("ab", "bc", x)
+        with pytest.raises(OverflowError, match=f"go from -1 to {2**63}, and no") as exc:
+            G.with_edges(["b"], ["c"], y, dup_op="plus")
+        assert str(exc.value).endswith("to float: `G.with_matrix(G.matrix.dup(float))`")
+        H = G.with_matrix(G.matrix.dup(float)).with_edges(["b"], ["c"], y, dup_op="plus")
+        assert H["b"]["c"]["weight"] == 5.0 + float(y[0])
+    none = cls.from_edges([], [], np.uint64([]))  # which has no weights to hold
     assert none.with_edges(["a"], ["b"], [-3], dup_op="plus")["a"]["b"]["weight"] == -3
     H = cls.from_edges("a", "b", [2**53 + 1]).with_edges(
         ["a"], ["b"], np.uint64([1]), dup_op="plus"

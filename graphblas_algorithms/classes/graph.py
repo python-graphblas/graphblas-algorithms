@@ -632,10 +632,11 @@ class Graph:
             values = 1  # as in `from_coo`
         weight = {} if values is None or self._weight is None else {"weight": self._weight}
         source, target, labels = _build.number_ends(source, target)
+        G = self
         if dup_op is not None:
-            source, target, values = _build.after_old_edges(self, source, target, labels, values)
+            G, source, target, values = _build.after_old_edges(G, source, target, labels, values)
         edges = self.from_coo(source, target, values, id_to_key=labels, dup_op=dup_op, **weight)
-        rv = ga.compose(self, edges)
+        rv = ga.compose(G, edges)
         rv._A.name = self._A.name
         return rv
 

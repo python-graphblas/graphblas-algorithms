@@ -13,7 +13,7 @@ from ._labels import (
     label_rows,
     number_labels,
 )
-from ._values import AUTO, TWO_WEIGHTS, as_operator, as_stored, check_fits
+from ._values import AUTO, TWO_WEIGHTS, as_operator, as_stored
 
 
 def _name_of(column, parameter):
@@ -295,29 +295,41 @@ def number_ends(source, target):
     return ids[::2], ids[1::2], labels
 
 
+def _in_one_type(A, values):
+    """`A` and `values` in one type of integers, if one is uint64 and the other has a sign.
+
+    NumPy and GraphBLAS would make floats of both, and round what is above 2**53, all over `A`.
+    """
+    types = A.dtype.np_type, values.dtype
+    kinds = [t.kind for t in types]
+    if np.uint64 not in types or not {*kinds} <= {*"biu"} or not A.nvals or not values.size:
+        return A, values
+    held = [int(values.min()), int(values.max())]
+    for wide in [np.uint64, np.int64] if kinds[0] == "u" else [np.int64, np.uint64]:
+        is_kept = np.dtype(wide).kind == kinds[0]
+        if not is_kept:
+            held += [int(A.reduce_scalar(op).new()) for op in (monoid.min, monoid.max)]
+        if np.iinfo(wide).min <= min(held) and max(held) <= np.iinfo(wide).max:
+            return A if is_kept else A.dup(wide), values.astype(wide)
+    raise OverflowError(
+        f"The weights of the graph and the new values go from {min(held)} to {max(held)}, and no "
+        "type of integers holds both. Convert the weights of the graph to float: "
+        "`G.with_matrix(G.matrix.dup(float))`"
+    )
+
+
 def after_old_edges(G, source, target, labels, values):
     """Those of these edges that `G` has, with the values in `G`, and then these.
 
     `source` and `target` are numbers of `labels`. Of this order, `from_coo` combines the old value
-    of an edge with the new ones as if it had been the first row.
+    of an edge with the new ones as if it had been the first row. `G` comes first, in the type of
+    the values if it needs another.
     """
     A = G._A
     _check_one_column(values)
     values = _one_each(_edge_numbers(values), source.size)
-    types = A.dtype.np_type, values.dtype
-    integers = {t.kind for t in types} <= {*"biu"}
-    if G._weight is not None and A.nvals and integers and np.uint64 in types:
-        # NumPy and GraphBLAS make floats of uint64 with other integers, and round the whole graph
-        wide = np.uint64 if types[0].kind == "u" else np.int64
-        try:
-            check_fits(values, wide)
-        except OverflowError as exc:
-            raise OverflowError(
-                f"The weights of the graph are {A.dtype}, and no type of integers holds all of "
-                f"those and of these values, from {values.min()} to {values.max()}. Convert those "
-                "of the graph, such as to float: `G.with_matrix(G.matrix.dup(float))`"
-            ) from exc
-        values = values.astype(wide)
+    if G._weight is not None:
+        A, values = _in_one_type(A, values)
     row = np.fromiter((G._key_to_id.get(label, -1) for label in labels), np.int64, len(labels))
     rows, cols = row[source], row[target]
     both = (rows >= 0) & (cols >= 0)
@@ -326,15 +338,17 @@ def after_old_edges(G, source, target, labels, values):
         rows, cols = np.minimum(rows, cols), np.maximum(rows, cols)
     given = Matrix.from_coo(rows, cols, True, nrows=len(G), ncols=len(G))
     rows, cols, old = A.dup(mask=given.S).to_coo()  # a product might change the type of `A`
+    if A is not G._A:
+        G = G.subgraph_of(A)
     if not old.size:
-        return source, target, values
+        return G, source, target, values
     if G._weight is None:
         old = old.astype(values.dtype)  # they are 1 in any type
     number = np.empty(len(G), np.int64)
     number[row[row >= 0]] = np.flatnonzero(row >= 0)
     source = np.concatenate([number[rows], source])
     target = np.concatenate([number[cols], target])
-    return source, target, np.concatenate([old, values])
+    return G, source, target, np.concatenate([old, values])
 
 
 def _rows_as_columns(table):
