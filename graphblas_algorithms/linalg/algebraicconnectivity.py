@@ -78,9 +78,8 @@ def fiedler_vector(G, *, weighted=True, normalized=False, tol=1e-4, max_iter=10_
         If the graph is not connected.
     ValueError
         If the eigenvalue is so far below the degrees that rounding hides it: about 5e12 times, or
-        1e10 times with 30,000 edges at a node. With up to 2,000 nodes, it is about 1e20 times,
-        unless more than 50 eigenvalues are nearly as small. Then some edges are too weak beside
-        the others.
+        1e10 times with 30,000 edges at a node. With up to 2,000 nodes, it takes more than 1e18
+        times. Then some edges are too weak beside the others.
     ConvergenceFailure
         If no answer is known to be right after `max_iter` products, or more would not help, and the
         graph has more than 2,000 nodes. Up to there, a dense matrix does. Its `result` is the
