@@ -47,8 +47,9 @@ def test_a_neighbor_counts_as_much_as_the_weight():
 def test_errors():
     with pytest.raises(ValueError, match="weights must not be negative"):
         _classify(ga.Graph.from_coo([0], [1], [-1]), {0: 1})
-    with pytest.raises(ValueError, match="labels must not be negative; got -2"):
-        _classify(G, {0: 1, 3: -2})
+    for label in (-2, 2**60):
+        with pytest.raises(ValueError, match=rf"from 0 to 2\*\*60 - 1; got {label}"):
+            _classify(G, {0: 1, 3: label})
     for alpha in (-0.1, 1.1, float("nan")):
         with pytest.raises(ValueError, match="alpha must be between 0 and 1"):
             _classify(G, {0: 1}, alpha=alpha)

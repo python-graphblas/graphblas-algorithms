@@ -308,6 +308,18 @@ def test_an_edgeless_graph_does_not_turn_ints_to_floats(name, many, weighted_fir
     assert type(weight) is int
 
 
+KEEP_WEIGHTS = [
+    ("compose", {}),
+    ("union", {"rename": "ab"}),
+    ("disjoint_union", {}),
+    ("cartesian_product", {}),
+    ("lexicographic_product", {}),
+    ("compose_all", {}),
+    ("union_all", {"rename": "abc"}),
+    ("disjoint_union_all", {}),
+]
+
+
 @pytest.mark.parametrize("directed", [False, True], ids=["undirected", "directed"])
 @pytest.mark.parametrize("unsigned_first", [True, False])
 @pytest.mark.parametrize(
@@ -319,19 +331,7 @@ def test_an_edgeless_graph_does_not_turn_ints_to_floats(name, many, weighted_fir
         ([5, 2**63], [BIG, -1], None),
     ],
 )
-@pytest.mark.parametrize(
-    ("name", "kwargs"),
-    [
-        ("compose", {}),
-        ("union", {"rename": "ab"}),
-        ("disjoint_union", {}),
-        ("cartesian_product", {}),
-        ("lexicographic_product", {}),
-        ("compose_all", {}),
-        ("union_all", {"rename": "abc"}),
-        ("disjoint_union_all", {}),
-    ],
-)
+@pytest.mark.parametrize(("name", "kwargs"), KEEP_WEIGHTS)
 def test_uint64_with_signed_integers_stays_exact(
     name, kwargs, unsigned, signed, dtype, unsigned_first, directed
 ):
@@ -354,9 +354,8 @@ def test_uint64_with_signed_integers_stays_exact(
         with pytest.raises(OverflowError, match=rf"from -1 to {2**63}, .*`G.with_matrix\(") as exc:
             call(ga, graphs)
         # As it says, which is no longer exact
-        advice = "`G.with_matrix(G.matrix.dup(float))`"
-        assert str(exc.value).endswith(f"Convert those of one graph to float: {advice}")
-        graphs[0] = graphs[0].with_matrix(graphs[0].matrix.dup(float))
+        assert str(exc.value).endswith(TO_FLOAT)
+        graphs = [G.with_matrix(G.matrix.dup(float)) for G in graphs]
         assert call(ga, graphs).matrix.dtype == float
         return
     got = call(ga, graphs)
@@ -365,6 +364,35 @@ def test_uint64_with_signed_integers_stays_exact(
     assert got.matrix.dtype == dtype
     want = call(nx, [G.to_networkx() for G in graphs])
     assert nx.utils.graphs_equal(got.to_networkx(), want)
+
+
+TO_FLOAT = "convert all integers to float: `G.with_matrix(G.matrix.dup(float))`"
+
+
+@pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
+@pytest.mark.parametrize(
+    "floats", [np.float32([0.5, 2]), np.array([0.5, 1e300]), [1j, 2]], ids=type
+)
+@pytest.mark.parametrize(("name", "kwargs"), [*KEEP_WEIGHTS, ("full_join", {"rename": "ab"})])
+def test_no_integer_is_rounded_beside_floats(name, kwargs, floats, cls):
+    """NetworkX keeps each number as it is, and a matrix has one type."""
+    H = cls.from_edges("bc", "cd", floats)
+
+    def join(*graphs):
+        return getattr(ga, name)(*([graphs] if name.endswith("_all") else graphs), **kwargs)
+
+    for rounded, dtype in [(BIG, np.int64), (-BIG, np.int64), (2**64 - 1, np.uint64)]:
+        G = cls.from_edges("ab", "bc", np.array([rounded, 5], dtype))
+        for graphs in [(G, H), (H, G)]:
+            with pytest.raises(OverflowError, match=f"The weight {rounded} would be ") as exc:
+                join(*graphs)
+            assert str(exc.value).endswith(TO_FLOAT)
+        G = G.with_matrix(G.matrix.dup(float))
+        assert float(rounded) in join(G, H).matrix.to_coo()[2]
+    for kept, dtype in [(2**62, np.int64), (-(2**63), np.int64), (2**63, np.uint64)]:
+        G = cls.from_edges("ab", "bc", np.array([kept, 5], dtype))
+        for graphs in [(G, H), (H, G)]:
+            assert kept in join(*graphs).matrix.to_coo()[2]
 
 
 @pytest.mark.parametrize("name", ["compose_all", "union_all"])

@@ -454,6 +454,11 @@ def test_with_edges_adds_up_in_integers(cls):
         assert str(exc.value).endswith("to float: `G.with_matrix(G.matrix.dup(float))`")
         H = G.with_matrix(G.matrix.dup(float)).with_edges(["b"], ["c"], y, dup_op="plus")
         assert H["b"]["c"]["weight"] == 5.0 + float(y[0])
+    # Beside floats, one that would be rounded: here, among the new ones, and that of another edge
+    for x, y, big in [([5, BIG], [0.5], BIG), ([0.5, 5], [-BIG], -BIG), ([BIG, 5], [0.5], BIG)]:
+        for op in [None, "plus"]:
+            with pytest.raises(OverflowError, match=f"The weight {big} would be rounded"):
+                cls.from_edges("ab", "bc", x).with_edges(["b"], ["c"], y, dup_op=op)
     none = cls.from_edges([], [], np.uint64([]))  # which has no weights to hold
     assert none.with_edges(["a"], ["b"], [-3], dup_op="plus")["a"]["b"]["weight"] == -3
     H = cls.from_edges("a", "b", [2**53 + 1]).with_edges(

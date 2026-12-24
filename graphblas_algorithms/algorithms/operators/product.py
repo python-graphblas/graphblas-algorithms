@@ -34,8 +34,8 @@ def cartesian_product(G, H):
     that has none.
 
     Raises GraphBlasAlgorithmException if only one graph is directed, NotImplementedError if their
-    weights have different names, OverflowError if these are integers that neither int64 nor uint64
-    holds, and MemoryError if the result cannot fit.
+    weights have different names, OverflowError if no type holds all weights exactly, as in `union`,
+    and MemoryError if the result cannot fit.
     """
     G, H, weight = _factors(G, H, "cartesian_product")
     n, m = len(G), len(H)

@@ -81,13 +81,18 @@ def joint_dtype(*parts):
 
     GraphBLAS and NumPy take floats for uint64 with a signed type, and round what is above 2**53.
     This takes int64 or uint64, whichever holds the numbers, or raises OverflowError. If both do,
-    the first part decides, so that a graph that is counted on keeps its type.
+    the first part decides, so that a graph that is counted on keeps its type. Beside floats,
+    integers become floats, and one that would be rounded raises OverflowError.
     """
     found = [dtypes.lookup_dtype(part.dtype) for part in parts]
     unsigned = [part for part, t in zip(parts, found, strict=True) if t == dtypes.UINT64]
     signed = [part for part, t in zip(parts, found, strict=True) if t.np_type.kind == "i"]
     if not unsigned or not signed or not {t.np_type.kind for t in found} <= {*"iu"}:
-        return reduce(dtypes.unify, found)
+        dtype = reduce(dtypes.unify, found)
+        if dtype.np_type.kind in "fc":  # of 64 bits if the integers have 32 or more
+            for part in unsigned + signed:
+                _check_exact(part)
+        return dtype
     most = max(_extreme(part, "max") for part in unsigned)
     least = min(_extreme(part, "min") for part in signed)
     if most < 2**63 and (least < 0 or found[0].np_type.kind == "i"):
@@ -95,9 +100,26 @@ def joint_dtype(*parts):
     if least >= 0:
         return dtypes.UINT64
     raise OverflowError(
-        f"The weights go from {least} to {most}, and no type of integers holds both. Convert those "
-        "of one graph to float: `G.with_matrix(G.matrix.dup(float))`"
+        f"The weights go from {least} to {most}, and no type of integers holds both. {_TO_FLOAT}"
     )
+
+
+_TO_FLOAT = (
+    "If rounding is fine, convert all integers to float: `G.with_matrix(G.matrix.dup(float))`"
+)
+
+
+def _check_exact(part):
+    """Raise OverflowError if a float cannot hold an integer in `part`, such as 2**53 + 1."""
+    if max(-int(_extreme(part, "min")), int(_extreme(part, "max"))) <= 2**53:
+        return
+    if not isinstance(part, np.ndarray):
+        part = part.to_coo(rows=False, columns=False)[2]
+    for number in part[(part < -(2**53)) | (part > 2**53)].tolist():
+        if float(number) != number:  # which Python compares exactly
+            raise OverflowError(
+                f"The weight {number} would be rounded, since other weights are floats. {_TO_FLOAT}"
+            )
 
 
 def _extreme(part, name):
