@@ -133,10 +133,9 @@ def test_k_truss_keeps_weights_that_are_records():
     rows, cols = np.array(nx.barbell_graph(4, 2).to_directed().edges).T
     weights = np.zeros(rows.size, [("cost", np.int64), ("length", np.float64)])
     weights["cost"] = 100 * np.minimum(rows, cols) + np.maximum(rows, cols)
-    A = Matrix.from_coo(rows, cols, weights)
-    result = ga.k_truss(ga.Graph(A), 4)
-    assert result.matrix.nvals == 24
-    assert result.matrix.isequal(A[list(result), list(result)].new(mask=result.matrix.S))
+    result = ga.k_truss(ga.Graph(Matrix.from_coo(rows, cols, weights)), 4)
+    kept = (rows < 4) & (cols < 4) | (rows > 5) & (cols > 5)
+    assert sorted(result.matrix.to_coo()[2].tolist()) == sorted(weights[kept].tolist())
 
 
 def _int_or_float(i):
