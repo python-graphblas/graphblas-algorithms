@@ -309,6 +309,7 @@ CALLS = {
     "kosaraju_strongly_connected_components": ("dag", ()),
     "label_propagation_communities": ("undirected", ()),
     "laplacian_matrix": ("undirected", ()),
+    "magnetic_laplacian_matrix": ("directed", ()),
     "latapy_clustering": ("cycle", ()),
     "local_and_global_consistency": ("labeled", ()),
     "local_bridges": ("undirected", ()),

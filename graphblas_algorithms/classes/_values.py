@@ -1,5 +1,7 @@
 """The values of a graph's matrix: which it may hold, and which a call sees."""
 
+from functools import reduce
+
 import numpy as np
 from graphblas import Matrix, binary, dtypes, monoid, select
 
@@ -72,6 +74,36 @@ def as_stored(array):
     if array.dtype.type is np.float16:
         array = array.astype(np.float32)
     return array.astype(array.dtype.newbyteorder("="), copy=False)
+
+
+def joint_dtype(*parts):
+    """The type that holds the numbers of all `parts`, Matrices or arrays that have some.
+
+    GraphBLAS and NumPy take floats for uint64 with a signed type, and round what is above 2**53.
+    This takes int64 or uint64, whichever holds the numbers, or raises OverflowError. If both do,
+    the first part decides, so that a graph that is counted on keeps its type.
+    """
+    found = [dtypes.lookup_dtype(part.dtype) for part in parts]
+    unsigned = [part for part, t in zip(parts, found, strict=True) if t == dtypes.UINT64]
+    signed = [part for part, t in zip(parts, found, strict=True) if t.np_type.kind == "i"]
+    if not unsigned or not signed or not {t.np_type.kind for t in found} <= {*"iu"}:
+        return reduce(dtypes.unify, found)
+    most = max(_extreme(part, "max") for part in unsigned)
+    least = min(_extreme(part, "min") for part in signed)
+    if most < 2**63 and (least < 0 or found[0].np_type.kind == "i"):
+        return dtypes.INT64
+    if least >= 0:
+        return dtypes.UINT64
+    raise OverflowError(
+        f"The weights go from {least} to {most}, and no type of integers holds both. Convert those "
+        "of one graph to float: `G.with_matrix(G.matrix.dup(float))`"
+    )
+
+
+def _extreme(part, name):
+    if isinstance(part, np.ndarray):
+        return getattr(part, name)()
+    return part.reduce_scalar(getattr(monoid, name)).get(0)
 
 
 def check_fits(values, dtype):

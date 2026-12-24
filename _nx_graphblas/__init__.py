@@ -261,6 +261,7 @@ _functions = (
     "local_node_connectivity",
     "local_reaching_centrality",
     "lowest_common_ancestor",
+    "magnetic_laplacian_matrix",
     "maximal_independent_set",
     "maximal_matching",
     "maximum_flow",
