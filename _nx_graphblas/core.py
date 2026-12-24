@@ -225,6 +225,7 @@ _ADDITIONAL_DOCS = {
     "edge_boundary": _join(_WITH_DATA, _ORDER),
     "edge_current_flow_betweenness_centrality": _join(_ONLY_POSITIVE, _LOOPS),
     "edge_disjoint_paths": _join(_REUSED, _ONE_SET_OF_PATHS),
+    "effective_graph_resistance": _NO_NEGATIVE,
     "effective_size": f"If the graph is directed or weighted or has self-loops, {_NODES}",
     "ego_graph": _EDGE_DATA,
     "eppstein_matching": _join(_ONE_MATCHING, _EITHER_WAY),

@@ -9,15 +9,23 @@ from scipy.sparse import csc_array, csr_array
 from scipy.sparse.linalg import splu
 
 from ._bfs import by_level, walk
+from ._chunks import _memory
 from ._elimination import Factors
-from ._helpers import as_undirected_graph, check_real, rows_of_pairs
+from ._helpers import as_undirected_graph, check_real, no_negative_weights, rows_of_pairs
 from .components import _labels
+from .components.weakly_connected import is_weakly_connected
 from .exceptions import ConvergenceFailure
 
-__all__ = ["all_pairs_effective_resistance", "effective_resistance"]
+__all__ = [
+    "all_pairs_effective_resistance",
+    "effective_graph_resistance",
+    "effective_resistance",
+    "kemeny_constant",
+]
 
 _ROWS = 512  # of a dense matrix, to work on at a time
 _FEW_STEPS = 50  # not worth finding out what a factorization would take
+_TOO_FAR_APART = "The weights differ by so many orders of magnitude that rounding leaves no answer"
 
 
 def effective_resistance(G, u, v, *, weighted=True, conductance=False, tol=1e-6, max_iter=10_000):
@@ -115,18 +123,59 @@ def all_pairs_effective_resistance(G, *, weighted=True, conductance=False):
     G = as_undirected_graph(G)
     C = _conductances(G, weighted, conductance)
     label = _labels.weak_labels(G)
-    M = _potentials(C, label)
-    diagonal = M.diagonal().copy()
-    for start in range(0, len(M), _ROWS):
-        rows = slice(start, start + _ROWS)
-        M[rows] *= -2
-        M[rows] += np.add.outer(diagonal[rows], diagonal)
     name = "all_pairs_effective_resistance"
-    R = Matrix.ss.import_fullr(values=M, take_ownership=True, name=name)
+    R = Matrix.ss.import_fullr(values=_resistances(C, label), take_ownership=True, name=name)
     together = label[:, None] == label
     if together.all():
         return R
     return R.dup(mask=Matrix.from_dense(together).V, name=name)
+
+
+def effective_graph_resistance(G, *, weighted=True, conductance=False):
+    """The sum of the `effective_resistance` between every two nodes, for small graphs.
+
+    It is one number for how well a graph is connected, also called the Kirchhoff index. The smaller
+    the better: each edge that is added, and each that gets stronger, makes it less. It is a float,
+    and inf if the graph is not connected. The arguments, the memory and the errors are those of
+    `all_pairs_effective_resistance`.
+    """
+    G = as_undirected_graph(G)
+    C = _conductances(G, weighted, conductance)
+    if not is_weakly_connected(G):
+        return inf
+    return float(_resistances(C).sum() / 2)
+
+
+@no_negative_weights
+def kemeny_constant(G, *, weighted=True):
+    """How many steps a random walk needs on average to get to a random node, for small graphs.
+
+    From each node the walk takes one of its edges, in proportion to the weights; a self-loop is a
+    step that stays. The node to get to is drawn as often as the walk is there in the long run, and
+    it may be the first. Then the average is the same from wherever the walk starts. It is small if
+    everything is near, and large if there are bottlenecks.
+
+    It is a float, and inf if the graph is not connected. `weighted=False` leaves out the weights,
+    so each edge counts as 1. It takes as much memory as `all_pairs_effective_resistance`, and
+    raises ValueError for the same weights, and if a self-loop is some 300 orders of magnitude
+    heavier than an edge.
+    """
+    G = as_undirected_graph(G, weighted=weighted)
+    C = _conductances(G, True, True)
+    if not is_weakly_connected(G):
+        return inf
+    degrees = G._A.reduce_rowwise(monoid.plus[float]).new().to_dense(0.0)
+    total = degrees.sum()
+    if not np.isfinite(total):
+        raise ValueError("The weights must be positive and finite")
+    if total == 0:  # one node, where the walk is already
+        return 0.0
+    shares = degrees / total
+    if shares.min() < np.finfo(float).tiny:
+        raise ValueError(_TOO_FAR_APART)
+    # The sum of the resistances of all pairs, each times both degrees, over `total`. Nothing is
+    # taken away, so a heavy self-loop, which only adds to a degree, costs no digits.
+    return float(shares @ _resistances(C) @ degrees / 2)
 
 
 def _conductances(G, weighted, conductance):
@@ -160,6 +209,10 @@ def _potentials(C, label=None):
     degrees = C.reduce_rowwise(monoid.plus).new().to_dense(0.0)
     if np.isinf(degrees).any():
         raise ValueError("The strengths of a node's edges add up to more than a float can hold")
+    if (need := 8 * n * n) > _memory():
+        raise MemoryError(
+            f"A dense matrix for {n} nodes needs {need / 2**30:.0f} GiB, and does not fit in memory"
+        )
     rows, cols, values = C.to_coo()
     M = np.zeros((n, n))
     M[rows, cols] = -values
@@ -183,15 +236,27 @@ def _potentials(C, label=None):
     # A diagonal entry is at least 1 over the degree. Where it is `x` times that, `x` times the
     # rounding error of a float is about the relative error, or some ten times more.
     if failed or (M.diagonal() * degrees).max() * np.finfo(float).eps > 1e-3:
-        raise ValueError(
-            "The weights differ by so many orders of magnitude that rounding leaves no answer"
-        )
+        raise ValueError(_TOO_FAR_APART)
     M[ground, ground] = 0
     for start in range(0, n, _ROWS):
         stop = start + _ROWS
         M[stop:, start:stop] = M[start:stop, stop:].T
         block = M[start:stop, start:stop]
         block[:] = np.triu(block) + np.triu(block, 1).T
+    return M
+
+
+def _resistances(C, label=None):
+    """A dense array of the resistance between every two nodes of a component.
+
+    Between two components the entries mean nothing. `label` is as in `_potentials`.
+    """
+    M = _potentials(C, label)
+    diagonal = M.diagonal().copy()
+    for start in range(0, len(M), _ROWS):
+        rows = slice(start, start + _ROWS)
+        M[rows] *= -2
+        M[rows] += np.add.outer(diagonal[rows], diagonal)
     return M
 
 

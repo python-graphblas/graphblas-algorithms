@@ -26,6 +26,7 @@ REFUSE = {
     "fast_random_projection": {},
     "flow_hierarchy": {},
     "google_matrix": {},
+    "kemeny_constant": {},
     "label_propagation": {},
     "local_cluster": {"seeds": [0], "size": 3},
     "local_constraint": {"u": 2, "v": 1},
@@ -46,6 +47,7 @@ ONLY_UNDIRECTED = {
     "bethe_hessian_matrix",
     "bethe_hessian_spectrum",
     "classify_nodes",
+    "kemeny_constant",
     "local_cluster",
     "overlapping_modularity",
 }
