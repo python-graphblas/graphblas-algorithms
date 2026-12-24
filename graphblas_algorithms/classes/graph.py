@@ -661,6 +661,8 @@ class Graph:
         them: "plus" adds to it, and "min" keeps the smallest of all. As in `from_edges`, an edge
         without a value then counts 1, so "plus" goes on counting. In a graph without weights,
         giving `values` or a `dup_op` makes every other edge weigh 1.
+
+        Raises OverflowError if no type holds all weights exactly, such as 2**53 + 1 and 0.5.
         """
         _check_lists(self, source, target)
         if values is None and dup_op is not None:

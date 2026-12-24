@@ -93,8 +93,9 @@ def union(G, H, rename=()):
     The nodes of `G` come first. If only one graph has weights, the edges of the other get 1.
 
     Raises GraphBlasAlgorithmException if a label is in both graphs, or if one is directed and the
-    other is not, NotImplementedError if their weights have different names, and OverflowError if
-    these are integers that neither int64 nor uint64 holds, such as -1 and 2**63.
+    other is not, NotImplementedError if their weights have different names, and OverflowError if no
+    type holds all weights exactly: neither int64 nor uint64 for -1 and 2**63, nor float for
+    2**53 + 1.
     """
     return _union(G, H, rename, "union")
 

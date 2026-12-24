@@ -163,8 +163,8 @@ some of the edges, or weights that are not numbers. Node attributes are kept. Ne
 `NotImplementedError` if you asked for this backend by name.
 
 Weights that do come back share one type. Integers mixed with floats come back as floats, so an integer
-beyond 2<sup>53</sup> among them is rounded; bools mixed with numbers come back as numbers; and NumPy
-numbers come back as Python ones:
+beyond 2<sup>53</sup> among them is rounded, and where two graphs are joined, as in `nx.compose`, it raises
+`OverflowError`; bools mixed with numbers come back as numbers; and NumPy numbers come back as Python ones:
 
 ```pycon
 >>> D = nx.DiGraph()
