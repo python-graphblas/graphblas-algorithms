@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Iterable, Sized
 from itertools import chain
 
 import numpy as np
@@ -22,6 +22,9 @@ def _as_dict(data):
     """The data of an edge, which may also be a view of a dict, or pairs."""
     if type(data) is dict:  # a copy of each would take longer than the rest
         return data
+    if isinstance(data, Iterable) and not isinstance(data, Sized):
+        # It may be an iterator, so leave it unread for NetworkX
+        raise NotImplementedError(f"The data of an edge must be a dict; got {data!r}")
     try:
         return dict(data)
     except TypeError as exc:
@@ -92,9 +95,9 @@ def from_edgelist(edgelist, create_using=None):
     try:
         return _from_edges(cls, list(edgelist))
     except NotImplementedError as exc:
-        if not isinstance(edgelist, Iterator):
+        if isinstance(edgelist, Sized):
             raise
-        # NetworkX may go on to read the iterator, which has ended: a graph without edges
+        # NetworkX may go on to read an iterator, which has ended: a graph without edges
         raise ValueError(
             f"{exc}. For NetworkX to make the graph, pass a list of the edges"
         ) from exc
