@@ -13,6 +13,7 @@ from graphblas_algorithms import DiGraph, Graph
 from graphblas_algorithms.classes._labels import check_pairs, has_label
 from graphblas_algorithms.classes._properties import as_sparse, check_real, new_sparse  # noqa: F401
 from graphblas_algorithms.classes._values import TWO_WEIGHTS, drop_unrequested_values
+from graphblas_algorithms.classes.graph import _way_in
 
 _ADVICE = "which 64-bit integers cannot hold. Convert the weights to float."
 
@@ -28,7 +29,8 @@ def as_graph(G, *, weighted=True):
     if output_type(G) is Matrix:
         G = DiGraph(G)
     elif not isinstance(G, Graph):
-        raise TypeError(f"Expected a Graph, a DiGraph or a graphblas Matrix; got {type(G)}")
+        way = _way_in(Graph if hasattr(G, "is_directed") else DiGraph, G)
+        raise TypeError(f"Expected a Graph, a DiGraph or a graphblas Matrix; {way}")
     return G if weighted else drop_unrequested_values(G, None)
 
 

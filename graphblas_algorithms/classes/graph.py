@@ -55,6 +55,8 @@ def _way_in(cls, data):
     if kind.__name__ == "TransposedMatrix":
         return "use `.new()` to make one of a TransposedMatrix"
     if package == "networkx":
+        if hasattr(data, "is_directed") and data.is_directed():
+            cls = ga.DiGraph
         return f"use `ga.{cls.__name__}.from_networkx` for a NetworkX graph"
     if package == "pandas":
         way = f"use `ga.{cls.__name__}.from_edges` for the columns of a {kind.__name__}"
@@ -64,7 +66,10 @@ def _way_in(cls, data):
     if package == "scipy":
         return "use `graphblas.io.from_scipy_sparse` to make one of a SciPy array"
     if package == "numpy":
-        return f"use `ga.{cls.__name__}.from_dense` for an array"
+        return (
+            f"use `ga.{cls.__name__}.from_dense` for an array with a row and a column for each "
+            "node, or `from_edges(a[:, 0], a[:, 1])` for one with a row for each edge"
+        )
     return (
         f"got {kind.__name__}. Use `from_edges` for edges between labeled nodes, and `from_coo` "
         "for edges between row numbers"

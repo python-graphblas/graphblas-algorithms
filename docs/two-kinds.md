@@ -29,7 +29,7 @@ node of them, without an error. A pair is a good name:
 ```pycon
 >>> buyers = [("buyer", i) for i in df["buyer"]]
 >>> products = [("product", i) for i in df["product"]]
->>> G = ga.Graph.from_edges(buyers, products, df["amount"], dup_op=gb.binary.plus)
+>>> G = ga.Graph.from_edges(buyers, products, df["amount"], dup_op="plus")
 ```
 
 - `dup_op` adds up the amounts if someone bought a product twice. If a row may be in the table twice by mistake, call
@@ -174,7 +174,7 @@ hide only good ones:
 ```pycon
 >>> def graph(rows):
 ...     ends = [[(kind, i) for i in rows[kind]] for kind in ["buyer", "product"]]
-...     return ga.Graph.from_edges(*ends, rows["amount"], dup_op=gb.binary.plus, nodes=list(G))
+...     return ga.Graph.from_edges(*ends, rows["amount"], dup_op="plus", nodes=list(G))
 >>> hidden = df.groupby("buyer").sample(1, random_state=0)
 >>> rest = df.drop(hidden.index)
 >>> H = graph(rest)

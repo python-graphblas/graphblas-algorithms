@@ -45,7 +45,7 @@ mill town 5
 farm town 7
 ```
 
-For pipes side by side, which are two rows with the same ends, say `dup_op=gb.binary.plus` to `from_edges`. Otherwise
+For pipes side by side, which are two rows with the same ends, say `dup_op="plus"` to `from_edges`. Otherwise
 two of 9 count as one of 9. In a `ga.Graph`, list each pipe from one end only, or that adds it up twice. A pipe whose
 capacity is NaN carries nothing.
 
