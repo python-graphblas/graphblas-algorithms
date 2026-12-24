@@ -5,7 +5,7 @@ import pytest
 from graphblas import Matrix, binary
 
 import graphblas_algorithms as ga
-from graphblas_algorithms.algorithms import _spectral
+from graphblas_algorithms.algorithms import _chunks, _spectral
 from graphblas_algorithms.algorithms.exceptions import ConvergenceFailure, NoPath
 
 BY_SOLVING = _spectral._by_solving  # before a test replaces it
@@ -229,6 +229,21 @@ def test_k():
         with pytest.raises(ValueError, match="less than the number of nodes, 100"):
             ga.spectral_embedding(G, k)
     _check(G, 99, *ga.spectral_embedding(G, 99))
+
+
+def test_all_vectors_of_a_large_graph_do_not_fit(monkeypatch):
+    G = _graph(range(400), range(1, 401))
+    monkeypatch.setattr(_chunks, "_memory", lambda: 8 * 400**2)
+    ga.spectral_embedding(G, 2)
+    with pytest.raises(MemoryError, match="A dense matrix of 401 by 401"):
+        ga.spectral_embedding(G, 200)
+
+
+def test_max_iter_of_8_bits():
+    """The steps are counted together with it, and may be more than it holds."""
+    G = _graph(range(3000), np.roll(range(3000), 1))
+    values, _ = ga.spectral_embedding(G, 3, max_iter=100)
+    assert ga.spectral_embedding(G, 3, max_iter=np.int8(100))[0].isclose(values)
     with pytest.raises(ValueError, match="less than the number of nodes, 1"):
         ga.spectral_embedding(ga.Graph(Matrix(bool, 1, 1)), 1)
     with pytest.raises(TypeError):

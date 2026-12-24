@@ -1,5 +1,6 @@
 from functools import cached_property
 from math import inf
+from operator import index
 
 import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, unary
@@ -9,7 +10,7 @@ from scipy.sparse import csc_array, csr_array
 from scipy.sparse.linalg import splu
 
 from ._bfs import by_level, walk
-from ._chunks import _memory
+from ._chunks import check_dense
 from ._elimination import Factors
 from ._helpers import as_undirected_graph, check_real, no_negative_weights, rows_of_pairs
 from .components import _labels
@@ -209,10 +210,7 @@ def _potentials(C, label=None):
     degrees = C.reduce_rowwise(monoid.plus).new().to_dense(0.0)
     if np.isinf(degrees).any():
         raise ValueError("The strengths of a node's edges add up to more than a float can hold")
-    if (need := 8 * n * n) > _memory():
-        raise MemoryError(
-            f"A dense matrix for {n} nodes needs {need / 2**30:.0f} GiB, and does not fit in memory"
-        )
+    check_dense(n, n)
     rows, cols, values = C.to_coo()
     M = np.zeros((n, n))
     M[rows, cols] = -values
@@ -303,7 +301,7 @@ class _Pairs:
         self.depth = depth
         self.num = num
         self.tol = tol
-        self.max_iter = max_iter
+        self.max_iter = index(max_iter)
         self.begun = 0
         self.steps = []  # for each pair that needed no factors
 

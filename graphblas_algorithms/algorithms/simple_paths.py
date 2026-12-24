@@ -49,7 +49,7 @@ def all_simple_paths(G, source, targets, *, cutoff=None):
     source : label
     targets : list of labels or Vector
     cutoff : number, optional
-        The most edges a path may have.
+        The most edges a path may have. There is no path if it is NaN or below 0.
 
     Examples
     --------
@@ -64,6 +64,8 @@ def all_simple_paths(G, source, targets, *, cutoff=None):
     n = len(G)
     source = node_id(G, source)
     targets = set(G.list_to_ids(targets).tolist())
+    if cutoff is not None and not cutoff >= 0:
+        return
     # Any simple path is short enough for some cutoffs. Then it only matters which nodes have a way.
     is_limited = cutoff is not None and cutoff < n - 1
     cutoff = math.ceil(cutoff) if is_limited else n - 1

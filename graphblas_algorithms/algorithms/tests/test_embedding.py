@@ -170,6 +170,8 @@ def test_what_is_refused():
         ga.fast_random_projection((_random(10) * -1).new())
     with pytest.raises(ValueError, match="step_weights must be finite"):
         ga.fast_random_projection(_random(10), 4, [1, np.nan])
+    with pytest.raises(MemoryError, match="A dense matrix of 10 by 1125899906842624 needs"):
+        ga.fast_random_projection(_random(10), 2**50)
 
 
 @pytest.mark.parametrize("weights", [(1, 1, 1), (0.1, 0.2, 0.7)])

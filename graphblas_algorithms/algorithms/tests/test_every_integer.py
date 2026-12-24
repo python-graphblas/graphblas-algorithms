@@ -11,7 +11,7 @@ from graphblas import Matrix, Vector
 from graphblas_algorithms import DiGraph, Graph
 
 from . import test_every_function as every
-from .test_every_function import FUNCTIONS, PARTITION, SPECIAL, outcome, parameters, plain
+from .test_every_function import FUNCTIONS, PARTITION, SPECIAL, outcome, parameters, plain, required
 
 SQUARE = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (3, 4), (4, 5)]
 DAG = [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4), (4, 5), (0, 3)]
@@ -83,6 +83,34 @@ def test_a_count_past_8_bits(name):
     for cls in [Graph, DiGraph]:
         got = answer(name, cls, WHEEL, weights)
         assert got == answer(name, cls, WHEEL, weights.astype(int))
+
+
+@pytest.mark.usefixtures("larger_arguments")
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+@pytest.mark.parametrize(
+    "name", [name for name in SMALL if parameters(name)[1] and name not in DEAR]
+)
+def test_arguments_of_8_bits(name, cls):
+    """With an integer of Python's, NumPy adds and multiplies them in 8 bits.
+
+    Each argument of each function gets the largest number of the type, if it takes it as an int.
+    """
+    first, rest = parameters(name)
+    rows, cols = np.transpose(WHEEL)
+    G = cls.from_coo(rows, cols, np.resize([1, 3, 2], len(rows)))
+    kwargs = required(name) | {p.name: 0 for p in rest if p.name == "seed"}
+
+    def call(parameter, number):
+        graph = [G] if first.name == "graphs" else G
+        return plain(FUNCTIONS[name](graph, **{**kwargs, parameter: number}))
+
+    for p in rest:
+        for number in [np.int8(127), np.uint8(255)]:
+            try:
+                expected = call(p.name, int(number))
+            except Exception:  # noqa: S112  such as a TypeError for a list of nodes
+                continue
+            assert call(p.name, number) == expected, p.name
 
 
 # The labels of `classify_nodes` are the columns of its result

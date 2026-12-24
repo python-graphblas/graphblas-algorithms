@@ -1,3 +1,5 @@
+from operator import index
+
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph
 
@@ -23,7 +25,7 @@ def simrank_similarity(
             weighted=True,
             importance_factor=importance_factor,
             tol=tolerance,
-            max_iter=max_iterations - 1,
+            max_iter=index(max_iterations) - 1,
         )
     except algorithms.exceptions.ConvergenceFailure as e:
         raise ExceededMaxIterations(

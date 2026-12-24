@@ -83,6 +83,14 @@ def _memory():
     return 1024 * kib.value or 2**40
 
 
+def check_dense(n, m, itemsize=8):
+    """Refuse a dense matrix that surely does not fit, before it is allocated."""
+    if (need := itemsize * n * m) > _memory():
+        raise MemoryError(
+            f"A dense matrix of {n} by {m} needs {need / 2**30:.0f} GiB, and does not fit in memory"
+        )
+
+
 def check_memory(name, nnodes, nvals, entry_bytes=4):
     """Refuse a graph that surely does not fit, before anything is allocated for it."""
     # The least that was measured, as what may fit is not to be refused: 170 bytes for a node's pair

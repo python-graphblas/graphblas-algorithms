@@ -7,6 +7,8 @@ component has no two-coloring. Labeling components takes few rounds on a long pa
 breadth-first search takes one per level.
 """
 
+from operator import index
+
 import numpy as np
 from graphblas import Matrix, Vector, binary, unary
 
@@ -74,5 +76,6 @@ def density(G, size):
     m = G.number_of_edges()
     if m == 0:
         return 0.0
+    size = index(size)  # the product of an `np.uint8` would wrap
     pairs = size * (len(G) - size)
     return m / (2 * pairs if G.is_directed() else pairs)

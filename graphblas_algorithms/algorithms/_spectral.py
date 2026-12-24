@@ -10,12 +10,14 @@ that is more than it takes to factorize the Laplacian, `S` is made from its inve
 
 from functools import cached_property
 from math import acosh, ceil, inf, isnan, log
+from operator import index
 
 import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, select, unary
 from graphblas.semiring import plus_times
 from scipy.sparse import csr_array, diags_array
 
+from ._chunks import check_dense
 from ._elimination import Factors
 from ._helpers import new_sparse
 from .components import is_connected
@@ -74,6 +76,7 @@ def smallest(A, k, tol, max_iter, seed, *, normalized=True):
     """
     if isnan(tol):  # no error is above it, so anything would do
         raise ValueError("tol must not be NaN")
+    max_iter = index(max_iter)
     n = A.nrows
     d = A.reduce_rowwise(monoid.plus).new().to_dense()
     zero = np.sqrt(d / d.sum()) if normalized else np.full(n, n**-0.5)
@@ -99,6 +102,7 @@ def smallest(A, k, tol, max_iter, seed, *, normalized=True):
                 result = by_products()
         if not result[2] or n > _AFFORDABLE:
             return result
+    check_dense(n, n)
     L = np.eye(n) - S.to_dense(0) if normalized else np.diag(d) - A.to_dense(0)
     # Making the eigenvalue 0 larger than all others takes it out of the way
     L += (3 if normalized else 3 * d.max()) * np.outer(zero, zero)
