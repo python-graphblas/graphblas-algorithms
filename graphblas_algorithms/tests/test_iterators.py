@@ -55,7 +55,11 @@ def _parameters(name):
             yield parameter, _LISTS
 
 
-def _answer(name, parameter, value, *, weights=None, **backend):
+def _answer(name, parameter, value, *, weights=None, one_node=False, **backend):
+    """What the call in `CALLS` returns with another `value`, or that it raises.
+
+    With `one_node`, its other lists of nodes have one.
+    """
     kind, args = CALLS[name]
     func = _registered_algorithms[name]
     G, built = call_args(kind, args)
@@ -70,6 +74,10 @@ def _answer(name, parameter, value, *, weights=None, **backend):
         bound.arguments["seed"] = random.Random(0)
     if weights is not None and "weight" in bound.signature.parameters:
         bound.arguments["weight"] = "weight"
+    if one_node:
+        for other, nodes in bound.arguments.items():
+            if isinstance(nodes, list) and nodes and isinstance(nodes[0], int):
+                bound.arguments[other] = nodes[:1]
     bound.arguments[parameter] = value
     try:
         return comparable(func(*bound.args, **bound.kwargs, **backend))
@@ -107,10 +115,13 @@ def test_any_collection_is_as_good_as_a_list(name):
 def test_an_iterator_is_whole_for_whoever_answers(name, backend_priority):
     """Whether a rule calls the nodes few or many, and if NetworkX has to answer after all.
 
-    It does so for some functions if edges have the weight 0.
+    It does so for some functions if edges have the weight 0. From one source, NetworkX reads some
+    lists once that it reads for each of several.
     """
-    for (parameter, lists), weights in product(_parameters(name), [None, 0]):
-        call = partial(_answer, name, parameter, weights=weights)
+    for (parameter, lists), weights, one_node in product(
+        _parameters(name), [None, 0], [False, True]
+    ):
+        call = partial(_answer, name, parameter, weights=weights, one_node=one_node)
         for items in lists:
             for given in [items] if isinstance(items[0], set) else [items, items * 60]:
                 expected = call(given, backend="networkx")

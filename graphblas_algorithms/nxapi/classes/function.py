@@ -64,10 +64,10 @@ def remove_node_attributes(G, *attr_names, nbunch=None):
 
 
 def _edge_ids(G, edge):
-    u, v = edge
-    if not G.has_edge(u, v):
+    ends = tuple(edge)
+    if not G.has_edge(*ends):
         raise NetworkXError(f"Edge {edge!r} does not exist.")
-    return G._key_to_id[u], G._key_to_id[v]
+    return [G._key_to_id[node] for node in ends]
 
 
 @should_run(data_at_hand)
