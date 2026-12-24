@@ -170,7 +170,7 @@ Vectors are indexed by row number. These translate:
 | Method                    | Result                                                 |
 | ------------------------- | ------------------------------------------------------ |
 | `G.vector_to_dict(v)`     | A dictionary from names to values.                     |
-| `G.vector_to_set(v)`      | The names of the nodes that have a value.              |
+| `G.vector_to_set(v)`      | The names of the nodes in `v`, as a set.               |
 | `G.dict_to_vector(d)`     | A `Vector` of the values of `d`, whose keys are names. |
 | `G.list_to_vector(nodes)` | A `Vector` that is `True` at the nodes named.          |
 | `G.list_to_ids(nodes)`    | An array of the rows of the nodes named.               |

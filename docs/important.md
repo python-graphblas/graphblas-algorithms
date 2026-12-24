@@ -75,6 +75,9 @@ such as `G.subgraph`:
 ['ann', 'dan']
 ```
 
+For those below a limit, take the rest, `set(G) - G.vector_to_set(near)`. With `<`, a node whose 0 is left out of the
+vector would be missing, without an error.
+
 `ga.voterank` gives a list of names, best first. `ga.articulation_points` gives a set:
 `G.vector_to_set(ga.articulation_points(G))`. To see how much one of them cuts off, or several at once,
 [leave them out](change.md#in-a-loop) and look at the parts. For a large graph, take the
