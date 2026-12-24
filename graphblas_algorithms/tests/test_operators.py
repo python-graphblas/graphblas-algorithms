@@ -3,6 +3,7 @@
 import itertools
 from functools import partial
 
+import numpy as np
 import pytest
 from graphblas import Matrix, unary
 
@@ -12,6 +13,8 @@ from graphblas_algorithms.classes import Graph
 from graphblas_algorithms.interface import Dispatcher
 
 nx = pytest.importorskip("networkx")
+
+BIG = 2**53 + 1  # a float cannot hold it
 
 # The node-set relations a two-graph operator meets: (G's edges, G's extra nodes, H's ...).
 SHAPES = {
@@ -303,6 +306,62 @@ def test_an_edgeless_graph_does_not_turn_ints_to_floats(name, many, weighted_fir
     [(_u, _v, weight)] = Dispatcher.convert_to_nx(got).edges(data="weight")
     assert weight == 2**60 + 1
     assert type(weight) is int
+
+
+@pytest.mark.parametrize("directed", [False, True], ids=["undirected", "directed"])
+@pytest.mark.parametrize("unsigned_first", [True, False])
+@pytest.mark.parametrize(
+    ("unsigned", "signed", "dtype"),
+    [
+        ([BIG, 5], [-1, BIG], "INT64"),
+        ([5, 2**63], [BIG, 1], "UINT64"),
+        ([5, 2**63], [BIG, -1], None),
+    ],
+)
+@pytest.mark.parametrize(
+    ("name", "kwargs"),
+    [
+        ("compose", {}),
+        ("union", {"rename": "ab"}),
+        ("disjoint_union", {}),
+        ("cartesian_product", {}),
+        ("lexicographic_product", {}),
+        ("compose_all", {}),
+        ("union_all", {"rename": "abc"}),
+        ("disjoint_union_all", {}),
+    ],
+)
+def test_uint64_with_signed_integers_stays_exact(
+    name, kwargs, unsigned, signed, dtype, unsigned_first, directed
+):
+    """GraphBLAS makes floats of the two, in which 2**53 + 1 is 2**53."""
+    cls = ga.DiGraph if directed else ga.Graph
+    graphs = [
+        cls.from_edges("ab", "bc", np.array(unsigned, np.uint64)),
+        cls.from_edges("bc", "cd", np.array(signed, np.int64)),
+    ]
+    if not unsigned_first:
+        graphs.reverse()
+    if name.endswith("_all"):
+        graphs.append(cls.from_edges("a", "d", np.array([3], np.int8)))
+
+    def call(library, graphs):
+        args = [graphs] if name.endswith("_all") else graphs
+        return getattr(library, name)(*args, **kwargs)
+
+    if dtype is None:
+        with pytest.raises(OverflowError, match=rf"from -1 to {2**63}, .*`G.with_matrix\(") as exc:
+            call(ga, graphs)
+        # As it says, which is no longer exact
+        advice = "`G.with_matrix(G.matrix.dup(float))`"
+        assert str(exc.value).endswith(f"Convert those of one graph to float: {advice}")
+        graphs[0] = graphs[0].with_matrix(graphs[0].matrix.dup(float))
+        assert call(ga, graphs).matrix.dtype == float
+        return
+    got = call(ga, graphs)
+    assert got.matrix.dtype == dtype
+    want = call(nx, [G.to_networkx() for G in graphs])
+    assert nx.utils.graphs_equal(got.to_networkx(), want)
 
 
 @pytest.mark.parametrize("name", ["compose_all", "union_all"])

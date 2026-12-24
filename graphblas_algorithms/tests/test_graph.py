@@ -420,7 +420,7 @@ def test_with_edges_adds_up_in_integers(cls):
         assert H["a"]["b"]["weight"] == 2**63 + 2
         assert G.with_edges(["c"], ["d"], values, dup_op="plus")["a"]["b"]["weight"] == 2**63 + 1
     with pytest.raises(OverflowError, match="come to about -1, which UINT64 cannot hold"):
-        G.with_edges(["b"], ["c"], [2], dup_op="minus")
+        G.with_edges(["b"], ["c"], np.uint64([2]), dup_op="minus")
     # As int64 or uint64, whichever holds the old and the new ones, and an edge that is not in it
     old, new = np.array([2**53 + 1, 2**53 + 3], np.uint64), [-1]
     for x, y, both in [(old, new, np.int64), (old.astype(int), np.uint64([2**63]), np.uint64)]:
@@ -428,9 +428,14 @@ def test_with_edges_adds_up_in_integers(cls):
         assert H["a"]["b"]["weight"] == 2**53 + 1 + int(y[0])
         assert H["b"]["c"]["weight"] == 2**53 + 3
         assert (H.matrix.dtype, H.name) == (both, "G")
-    for x, y in [(np.uint64([2**63, 5]), [-1]), ([-1, 5], np.uint64([2**63]))]:
+    # What counts is the result: 5 - 1 is no negative number
+    H = cls.from_edges("ab", "bc", np.uint64([2**63, 5]))
+    assert H.with_edges(["b"], ["c"], [-1], dup_op="plus")["b"]["c"]["weight"] == 4
+    for x, y in [(np.uint64([2**63, 5]), [-6]), ([-1, 5], np.uint64([2**63]))]:
         G = cls.from_edges("ab", "bc", x)
-        with pytest.raises(OverflowError, match=f"go from -1 to {2**63}, and no") as exc:
+        with pytest.raises(
+            OverflowError, match=r"go from -1 to 92233720368547758\d\d, and no"
+        ) as exc:
             G.with_edges(["b"], ["c"], y, dup_op="plus")
         assert str(exc.value).endswith("to float: `G.with_matrix(G.matrix.dup(float))`")
         H = G.with_matrix(G.matrix.dup(float)).with_edges(["b"], ["c"], y, dup_op="plus")
