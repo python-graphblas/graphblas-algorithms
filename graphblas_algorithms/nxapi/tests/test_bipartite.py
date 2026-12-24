@@ -566,6 +566,7 @@ def test_birank_errors():
         {"alpha": -0.1},
         {"beta": 1.1},
         {"top_personalization": {0: -1}},
+        {"top_personalization": {1: -1}},  # on the wrong side
         {"nodes": [0, 1, 2, 3]},
         {"nodes": []},
     ]:
@@ -576,6 +577,8 @@ def test_birank_errors():
         bipartite.birank(native(G), [0, 2], max_iter=1)
     with pytest.raises(KeyError):
         bipartite.birank(native(G), [0, 2, "absent"])
+    with pytest.raises(TypeError):
+        bipartite.birank(native(G), [0, 2], top_personalization={0: None})
 
 
 @pytest.mark.filterwarnings("ignore:invalid value:RuntimeWarning")

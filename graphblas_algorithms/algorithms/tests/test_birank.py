@@ -89,6 +89,23 @@ def test_tol_is_a_share_of_each_side(copies, scale, tol):
         assert 0.5 * tol < error < 2 * tol
 
 
+def test_what_nothing_given_reaches_has_no_rank():
+    """It is 0 at once. Ranks that begin as 1 / n and shrink never change by a small share."""
+    edges = ["ann", "bob", "bob", "cat"], ["tea", "tea", "cup", "pan"]
+    G = ga.Graph.from_edges(*edges, nodes=["ann", "bob", "cat", "eve", "tea", "cup", "pan", "jug"])
+    products = ["tea", "cup", "pan", "jug"]
+    for known, reached in [
+        ({"jug": 1}, {"jug"}),
+        ({"eve": 1}, {"eve"}),
+        ({"jug": 1, "eve": 1}, {"jug", "eve"}),
+        ({"tea": 1}, {"ann", "bob", "tea", "cup"}),
+        ({"cat": 1, "jug": 1}, {"cat", "pan", "jug"}),
+    ]:
+        x = birank(G, products, personalization=G.dict_to_vector(known), max_iter=100)
+        assert {node for node, rank in G.vector_to_dict(x).items() if rank != 0} == reached
+    assert birank(G, products, alpha=0.5).to_dense().tolist() == [0] * 8  # nothing is given
+
+
 def test_a_failure_carries_the_last_ranks_and_no_tol_returns_them():
     G, _ = _graph()
     with pytest.raises(ConvergenceFailure, match="did not converge in 3 iterations") as info:

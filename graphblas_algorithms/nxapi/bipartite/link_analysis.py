@@ -26,6 +26,8 @@ def birank(
     G = to_graph(G, weight=weight, dtype=float)
     top = set(nodes)
     top_given, bottom_given = top_personalization or {}, bottom_personalization or {}
+    if any(value < 0 for side in (top_given, bottom_given) for value in side.values()):
+        raise NetworkXAlgorithmError("Personalization values must be non-negative.")
     # NetworkX overlooks a node that is given for the wrong side, but counts it for the default
     if alpha is None:
         alpha = 0.8 if any(top_given.values()) else 1

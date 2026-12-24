@@ -43,7 +43,8 @@ def birank(
     ----------
     G : Graph
         The direction of edges does not matter; if they go both ways between two nodes, their
-        weights add up.
+        weights add up. Buyer 1 and product 1 need different labels, such as `("buyer", 1)` and
+        `("product", 1)`, or they are one node.
     nodes : list of labels or Vector
         One side of the graph. Only the edges between these nodes and the others count, so `G` need
         not be bipartite.
@@ -133,7 +134,10 @@ def birank(
 
     p, p_prev = Vector(float, top.size), Vector(float, top.size)
     u, u_prev = Vector(float, bottom.size), Vector(float, bottom.size)
-    p[:] = 1.0 / top.size
+    # Unless both shares are 1, every start leads to the same ranks. From 0, those that nothing given
+    # reaches are 0 at once. Else they shrink forever, by the same share in each step.
+    from_zero = kept != [1, 1] and not isinstance(tol, ChangePerNode)  # NetworkX starts alike
+    p[:] = 0.0 if from_zero else 1.0 / top.size
     step(u, from_top, p, given[1])
     change = None
     for _ in range(max_iter):
