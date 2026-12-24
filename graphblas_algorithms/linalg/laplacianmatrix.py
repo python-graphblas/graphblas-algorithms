@@ -1,11 +1,13 @@
-from graphblas import binary, dtypes, monoid, unary
+import numpy as np
+from graphblas import Vector, binary, dtypes, monoid, unary
 from graphblas.semiring import plus_times
 
-from ..algorithms._helpers import as_graph, float_type, no_negative_weights
+from ..algorithms._helpers import as_directed_graph, as_graph, float_type, no_negative_weights
 from .graphmatrix import adjacency_matrix
 
 __all__ = [
     "laplacian_matrix",
+    "magnetic_laplacian_matrix",
     "normalized_laplacian_matrix",
 ]
 
@@ -46,6 +48,69 @@ def laplacian_matrix(G, nodes=None, *, weighted=True):
             )
     d = A.reduce_rowwise(monoid.plus[dtypes.INT64]).new(name="d")
     return _laplacian(d, A, "laplacian_matrix")
+
+
+def magnetic_laplacian_matrix(G, nodes=None, *, q=0.25, normalized=False, weighted=True):
+    """The Hermitian Laplacian `D - H` of a directed graph, which holds edge directions as phases.
+
+    `A` is the `adjacency_matrix` without self-loops, and `W = (A + A.T) / 2`.
+    An entry of `H` is that of `W` times `exp(2j * pi * q)` for an edge from row to column only,
+    times `exp(-2j * pi * q)` for one from column to row only, and unchanged where there are edges
+    both ways. `D` holds on its diagonal the sum of the absolute values of each row of `W`.
+
+    Parameters
+    ----------
+    G : DiGraph or Matrix
+        An undirected `Graph` raises TypeError.
+    nodes : list of labels or Vector, optional
+        The nodes to take, as in `adjacency_matrix`. Edges to other nodes are left out.
+    q : float, optional
+        The phase of a one-way edge as a part of a full turn, from 0 to 0.5. With 0, directions
+        do not count.
+    normalized : bool, optional
+        Whether to divide each entry by the square roots of its two nodes' degrees. The diagonal
+        of the result is then 1 for every node, also for one without edges.
+    weighted : bool, optional
+        Whether to read the weights, or take 1 for every edge. Weights may be negative: `D` adds
+        their absolute values. With complex weights the result is not Hermitian.
+
+    Returns
+    -------
+    Matrix
+        FC64. A missing entry is 0.
+
+    Raises
+    ------
+    ValueError
+        If `q` is not from 0 to 0.5.
+    """
+    G = as_directed_graph(G, weighted=weighted)
+    if not 0 <= q <= 0.5:
+        raise ValueError("Parameter q must be a value between 0 and 0.5")
+    A = adjacency_matrix(G, nodes, weighted=weighted)
+    # Halve before adding, so that two huge weights do not overflow
+    half = binary.times(A.select("offdiag"), 0.5).new(dtype=float_type(A))
+    back = half.T.new()
+    W = binary.plus(half | back).new()
+    phase = np.exp(2j * np.pi * q).item()
+    H = W.dup(dtypes.FC64)
+    forward = half.dup(mask=~back.S)
+    H(forward.S) << binary.times(W, phase)
+    H(forward.T.new().S) << binary.times(W, phase.conjugate())
+    d = unary.abs(W).new().reduce_rowwise(monoid.plus).new(dtype=dtypes.FC64, name="d")
+    if not normalized:
+        D = d.diag(name="D")
+    else:
+        # As in `normalized_laplacian_matrix`, but the diagonal is 1 for every node
+        d_invsqrt = unary.sqrt(d.select("!=", 0).new()).new(name="d_invsqrt")
+        d_invsqrt << unary.minv(d_invsqrt)
+        D_invsqrt = d_invsqrt.select("!=", 0).new().diag(name="D_invsqrt")
+        H = plus_times(D_invsqrt @ H).new()
+        H << plus_times(H @ D_invsqrt)
+        D = Vector.from_scalar(1, W.nrows, dtypes.FC64).diag(name="D")
+    return binary.minus(D | H, left_default=0, right_default=0).new(
+        name="magnetic_laplacian_matrix"
+    )
 
 
 @no_negative_weights
