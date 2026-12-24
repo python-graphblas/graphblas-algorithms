@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from graphblas import Matrix, Vector
 
-from graphblas_algorithms import Graph
+from graphblas_algorithms import DiGraph, Graph
 from graphblas_algorithms.algorithms import link_prediction
 
 KERNELS = [
@@ -51,6 +51,24 @@ def test_one_node_against_many_is_the_same_as_pairs(name):
         pairs = kernel(G, np.full(len(v), u), v)
         np.testing.assert_allclose(row, pairs, rtol=1e-12)
         assert row.dtype == pairs.dtype
+
+
+@pytest.mark.parametrize("cls", [Graph, DiGraph])
+@pytest.mark.parametrize("density", [0.02, 0.1, 0.5, 1])
+@pytest.mark.parametrize("n_pairs", [10, 1000])
+def test_many_pairs_of_a_dense_graph(cls, density, n_pairs):
+    rng = np.random.default_rng(5)
+    n = 60
+    dense = rng.random((n, n)) < density  # with self-loops
+    if cls is Graph:
+        dense |= dense.T
+    G = cls(Matrix.from_dense(np.where(dense, 2.5, 0), missing_value=0))
+    u, v = rng.integers(0, n, (2, n_pairs))
+    either = (dense[u] | dense[v]).sum(axis=1)
+    apart = dense & ~np.eye(n, dtype=bool)
+    both = (apart[u] & apart[v]).sum(axis=1)
+    scores = link_prediction.jaccard_coefficient(G, u, v)
+    np.testing.assert_allclose(scores, both / np.maximum(either, 1), rtol=1e-15)
 
 
 def test_repeated_and_reversed_pairs_are_scored_once_and_placed_back():
