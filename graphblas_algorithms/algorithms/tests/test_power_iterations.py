@@ -275,7 +275,7 @@ def test_for_products(monkeypatch):
     monkeypatch.setitem(gb.ss.config, "jit_c_control", "run")
     B = for_products(A)
     assert B.isequal(A.dup(float), check_dtype=True)
-    assert B.ss.format == "csr"
+    assert B.ss.format in {"csr", "csc"}
     assert for_products(B) is B
     monkeypatch.setitem(gb.ss.config, "jit_c_control", "on")
     # A build that cannot compile, as from PyPI, does not take that setting

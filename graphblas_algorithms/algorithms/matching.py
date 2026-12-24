@@ -5,7 +5,7 @@ from graphblas.core.utils import output_type
 
 from graphblas_algorithms.classes.graph import Graph
 
-from ._helpers import as_graph, as_undirected_graph, check_argument, check_real
+from ._helpers import as_graph, as_undirected_graph, check_argument, check_real, rowwise
 from ._turns import degree_steps
 
 __all__ = ["is_matching", "is_maximal_matching", "is_perfect_matching", "maximal_matching"]
@@ -47,7 +47,7 @@ def maximal_matching(G, *, weighted=False, seed=None):
     G = as_undirected_graph(G)
     if weighted:
         check_real(G._A, "The edge weights")
-    u, v, weights = select.triu(G._A, 1).new().to_coo(values=weighted)
+    u, v, weights = rowwise(select.triu(G._A, 1).new()).to_coo(values=weighted)
     u, v = u.astype(np.int64), v.astype(np.int64)
     degrees = G.get_property("degrees-").to_dense(0)
     order = np.random.default_rng(seed).permutation(u.size)

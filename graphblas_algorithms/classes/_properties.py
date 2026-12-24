@@ -23,6 +23,8 @@ import functools
 import graphblas as gb
 import numpy as np
 from graphblas import Matrix, agg, binary, monoid, op, select
+from graphblas.core.matrix import TransposedMatrix
+from graphblas.core.utils import output_type
 
 ALIASES = {
     "degrees+": "count_rowwise+",
@@ -133,6 +135,20 @@ def _by_degree(G):
     nodes, degrees = counts.to_coo()
     order = nodes[np.argsort(-degrees.astype(np.int64), kind="stable")]
     return new_sparse(select.tril(A[order, order].new(), -1), name="by_degree"), order
+
+
+def rowwise(A):
+    """`A`, or a copy of it stored by row, so that `to_coo` gives one row after the other.
+
+    From a Matrix stored by column, or from `A.T`, it gives one column after the other. A SciPy
+    `csc_array` makes such a Matrix, and with `gb.ss.config["format"] = "by_col"` every new one is.
+    """
+    if output_type(A) is TransposedMatrix:
+        A = A.new()
+    if gb.backend == "suitesparse" and A.ss.orientation != "rowwise":
+        A = A.dup(name=A.name)
+        A.ss.config["format"] = "by_row"
+    return A
 
 
 def _iso_value(G):

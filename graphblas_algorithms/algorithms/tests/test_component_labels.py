@@ -2,6 +2,8 @@ import networkx as nx
 import numpy as np
 import pytest
 from graphblas import Matrix
+from scipy.sparse import csr_array
+from scipy.sparse.csgraph import connected_components
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms.components import _labels
@@ -43,6 +45,18 @@ def test_long_paths(cls, step):
     ends = [ids, ids + abs(step)]
     G = cls.from_coo(*(ends if step > 0 else ends[::-1]), n=n)
     assert np.array_equal(ga.component_labels(G).to_dense(), np.arange(n) % abs(step))
+
+
+@pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
+@pytest.mark.parametrize("m", [0, 1, 1000, 20_000, 45_000, 60_000])
+def test_most_nodes_have_no_edge(cls, m):
+    n = 100_000
+    source, target = np.random.default_rng(m).integers(0, n, (2, m))
+    edges = csr_array((np.ones(m), (source, target)), shape=(n, n))
+    _, number = connected_components(edges, directed=False)
+    first = np.unique(number, return_index=True)[1]
+    labels = ga.component_labels(cls.from_coo(source, target, n=n))
+    assert np.array_equal(labels.to_dense(), first[number])
 
 
 @pytest.mark.parametrize("stored", ["by_row", "by_col"])
