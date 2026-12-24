@@ -61,6 +61,29 @@ def test_ties(m, seed, weight):
     assert all(G.edges[u, v] == data for u, v, data in T.edges(data=True))
 
 
+@MAXIMUM
+@pytest.mark.parametrize("dtype", ["int8", "uint8", "int64", "uint64", "float32"])
+@pytest.mark.parametrize("different", [1, 3, 200])
+def test_many_edges_between_few_nodes(m, dtype, different):
+    """Of equal weights the first edge is taken, and no weight overflows when signs are turned."""
+    rows, cols = np.triu_indices(30, 1)
+    limits = np.finfo(dtype) if dtype == "float32" else np.iinfo(dtype)
+    values = np.linspace(float(limits.min) / 2, float(limits.max) / 2, different).astype(dtype)
+    values[0], values[-1] = limits.min, limits.max
+    weights = np.random.default_rng(different).choice(values, rows.size)
+    sign = -1 if m == "maximum" else 1
+    trees = nx.utils.UnionFind(range(30))
+    expected = set()
+    for _, u, v in sorted(zip([sign * x for x in weights.tolist()], rows, cols, strict=True)):
+        if trees[u] != trees[v]:
+            trees.union(u, v)
+            expected.add((u, v))
+    G = ga.Graph.from_coo(rows, cols, weights)
+    result = getattr(ga, f"{m}_spanning_forest")(G)
+    rows, cols, _ = result.matrix.to_coo()
+    assert {(u, v) for u, v in zip(rows, cols, strict=True) if u < v} == expected
+
+
 def test_nan():
     G = nx.cycle_graph(4)
     nx.set_edge_attributes(G, 1.0, "weight")

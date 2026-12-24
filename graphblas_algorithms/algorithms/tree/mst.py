@@ -1,5 +1,5 @@
 import numpy as np
-from graphblas import Matrix, Vector, binary, select
+from graphblas import Matrix, Vector, select
 from graphblas.core.utils import output_type
 from graphblas.semiring import any_second
 from scipy.sparse import csr_array
@@ -206,10 +206,11 @@ def _rounds(a, b, cost, n):
         parent = nodes.copy()
         parent[trees] = other = a[edge_of] + b[edge_of] - trees
         # Two trees that took the same edge point at each other; the lower becomes a root.
-        first = (edge[other] == edge_of) & (trees < other)
-        parent[trees[first]] = trees[first]
-        second = (edge[other] == edge_of) & (trees > other)
-        chosen.append(places[edge_of[~second]])
+        twice = edge[other] == edge_of
+        lower = trees < other
+        roots = trees[twice & lower]
+        parent[roots] = roots
+        chosen.append(places[edge_of[~twice | lower]])
         while not np.array_equal(above := parent[parent], parent):
             parent = above
         # Numbered anew, so that the next round is as small as what is left
