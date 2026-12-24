@@ -172,7 +172,8 @@ def project(G, nodes, method=None, *, top_k=None):
     Notes
     -----
     A node with `d` neighbors among `nodes` joins them all to each other, which is `d * (d - 1)`
-    entries of up to 16 bytes. With `top_k`, only the best are kept, and it takes little memory.
+    entries of up to 16 bytes. With `top_k`, only the best are kept. That needs less memory where
+    the whole would be large, but can take a few times as long.
 
     A few popular nodes can share a neighbor with nearly every other and so join all communities
     into one. If `label_propagation` finds a single one, try `"jaccard"` with `top_k=10`.
