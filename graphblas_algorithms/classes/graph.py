@@ -21,6 +21,7 @@ from ._labels import (
     has_label,
     ids_of,
     label_rows,
+    python_items,
     vector_from_ids,
 )
 from ._networkx import import_networkx
@@ -381,7 +382,7 @@ class Graph:
         ids = None
         if ignore_extra and output_type(nodes) is not Vector:
             if not isinstance(nodes, set):
-                nodes = set(nodes)
+                nodes = set(python_items(nodes))
             if isinstance(self._key_to_id, IdLabels):
                 ids = self._key_to_id.ids_of(nodes)
             if ids is None:
@@ -589,6 +590,7 @@ class Graph:
             nodes = self.list_to_keys(self.list_to_ids(nodes))
         elif nodes in self:
             nodes = [nodes]
+        nodes = python_items(nodes)
         try:
             ids = sorted({self._key_to_id[node] for node in nodes if node in self._key_to_id})
         except TypeError as exc:
