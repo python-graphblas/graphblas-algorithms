@@ -99,8 +99,9 @@ In a wrapper:
   graph without nodes, as `to_scipy_sparse_array` does, and `check_dense_nodelist` if not.
 - Several nodes, edges or sets of nodes may come as an iterator, which can be read once. Make a list of
   them before you check them, and in a `should_run` rule leave an iterator alone.
-- Finish with `G.vector_to_dict(v, fill_value=0)`, plus `nodes=keys` for a subset, or a sibling, and with
-  `to_scipy(A)` for a sparse array. Else return Python numbers, never NumPy scalars or GraphBLAS objects.
+- Finish with `G.vector_to_dict(v, fill_value=0)`, plus `nodes=keys` for a subset, or a sibling. For a
+  matrix, it is `to_scipy(A)`, or `writable(A.to_dense(fill_value=0))` where NetworkX's is dense. Else
+  return Python numbers, never NumPy scalars or GraphBLAS objects.
 - An algorithm raises an exception from `algorithms/exceptions.py`. `@networkx_errors()` on the wrapper turns
   it into NetworkX's; in a generator, write `with networkx_errors():` instead. Where NetworkX has another
   error or another text, catch the library's in the wrapper and raise that.
@@ -199,7 +200,7 @@ nx.pagerank(cls.from_networkx(G))  # of the edges' "weight"; for another attribu
 - If NetworkX is done before the graph would be converted, as when it reads only the edges of a few given
   nodes or searches a small graph once, leave the call to it with `@should_run(...)`, which backend graphs
   skip. The rules are in `nxapi/_utils.py`. If it depends on more than the number of nodes, serve the
-  call. Making a matrix of the whole graph takes NetworkX longer, and needs no rule.
+  call. What makes a matrix of the whole graph has no rule: for a large one, NetworkX takes longer.
 - Leave conversion from NetworkX out of benchmarks. For the time of the algorithm alone, call the library's
   function: NetworkX's also fills a dict.
 

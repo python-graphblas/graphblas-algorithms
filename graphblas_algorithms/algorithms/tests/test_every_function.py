@@ -104,6 +104,8 @@ def parameters(name):
 def required(name):
     """A value for each parameter without a default, but for the graph."""
     names = [p.name for p in parameters(name)[1] if is_required(p)]
+    unknown = [x for x in names if x not in ARGUMENTS]
+    assert not unknown, f"add a value to `ARGUMENTS` for each of these, which `{name}` requires"
     return {x: SPECIAL.get(name, {}).get(x, ARGUMENTS[x]) for x in names}
 
 
