@@ -195,6 +195,14 @@ def test_a_graph_of_ours_is_not_converted_back(name, backend_priority):
         assert isinstance(result, nx.Graph) == all(isinstance(g, nx.Graph) for g in pair)
 
 
+@pytest.mark.parametrize("rename", [("a-",), ("a-", None), (None, "b-")], ids=repr)
+def test_union_can_rename_one_graph(rename):
+    G, H = operands("partial overlap", False, "weight")
+    expected = nx.union(G, H, rename=rename, backend="networkx")
+    result = Dispatcher.union(convert(G, "union"), convert(H, "union"), rename=rename)
+    assert summarize(Dispatcher.convert_to_nx(result)) == summarize(expected)
+
+
 def test_a_rename_that_merges_two_nodes_is_declined():
     G, H = nx.Graph([(1, "1")]), nx.Graph([(5, 6)])
     with pytest.raises(NotImplementedError, match="same name"):
