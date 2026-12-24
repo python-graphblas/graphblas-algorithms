@@ -166,7 +166,7 @@ def _forest(a, b, cost, n):
     if len(a) and cost.min() == cost.max():
         cost = places  # the same order, in which fewer edges are the cheapest
     chosen = []
-    while len(a) > 4 * n:
+    while len(a) > max(2 * n, 2**13):  # with fewer edges the extra steps cost more than they save
         # First a forest of the light edges. Few of the others still join two of its trees.
         some = np.sort(cost[:: len(cost) // 2**12 or 1])
         light = cost <= some[int(len(some) * max(n / len(a), 1 / 8))]

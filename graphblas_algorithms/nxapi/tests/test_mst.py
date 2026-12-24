@@ -67,7 +67,7 @@ def test_ties(m, seed, weight):
 @pytest.mark.parametrize("by_node", [False, True])
 def test_many_edges_between_few_nodes(m, dtype, different, by_node):
     """Of equal weights the first edge is taken, and no weight overflows when signs are turned."""
-    rows, cols = np.triu_indices(30, 1)
+    rows, cols = np.triu_indices(150, 1)
     limits = np.finfo(dtype) if dtype == "float32" else np.iinfo(dtype)
     values = np.linspace(float(limits.min) / 2, float(limits.max) / 2, different).astype(dtype)
     values[0], values[-1] = limits.min, limits.max
@@ -75,7 +75,7 @@ def test_many_edges_between_few_nodes(m, dtype, different, by_node):
     sign = -1 if m == "maximum" else 1
     if by_node:  # The light edges connect the first nodes, the next ones a few more, and so on
         weights[np.argsort(cols)] = np.sort(weights)[::sign]
-    trees = nx.utils.UnionFind(range(30))
+    trees = nx.utils.UnionFind(range(150))
     expected = set()
     for _, u, v in sorted(zip([sign * x for x in weights.tolist()], rows, cols, strict=True)):
         if trees[u] != trees[v]:
