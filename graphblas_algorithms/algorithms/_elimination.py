@@ -240,18 +240,17 @@ def _part(stays, rows, cols):
 
 
 def find_hubs(degree):
-    """The few nodes with an edge to so many of the others that they are better last.
+    """The few nodes with so many neighbors that they are better last.
 
     Then each column has one entry more for each of them. Elsewhere in the order of Cuthill and
-    McKee, most of a hub's neighbors would be in the front together. A node with many neighbors in
-    one part of the graph is no hub, as it costs nothing in the other parts if it has its place in
-    this one. Nor are the nodes of a clique, of which there are as many as each has neighbors.
+    McKee, most of a hub's neighbors would be in the front together, if they are all over the graph.
+    If they are in one part of it, the hub is as well there, and there may be many such parts. So
+    each hub more must have more neighbors.
     """
-    n = len(degree)
-    if n == 0 or degree.max() <= n / 10:
-        return np.empty(0, int)
-    peers = (np.sort(degree)[::-1] > np.arange(n)).sum()  # so many have at least that degree
-    return np.flatnonzero(degree > max(n / 10, 4 * peers))
+    most = 4 * len(degree) ** 0.5
+    ids = np.flatnonzero(degree > most)
+    ids = ids[np.argsort(-degree[ids], kind="stable")]
+    return ids[degree[ids] > most * np.arange(1, len(ids) + 1)]
 
 
 def find_leaves(S):
