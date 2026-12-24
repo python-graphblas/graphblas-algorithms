@@ -166,9 +166,10 @@ center closeness_centrality closeness_vitality complement current_flow_betweenne
 current_flow_closeness_centrality diameter distances eccentricity edge_betweenness_centrality
 edge_current_flow_betweenness_centrality floyd_warshall_predecessor_and_distance global_efficiency
 global_reaching_centrality google_matrix gutman_index harmonic_centrality harmonic_diameter
-hyper_wiener_index laplacian_spectrum load_centrality lowest_common_ancestors modularity_matrix
-modularity_spectrum normalized_laplacian_spectrum number_of_spanning_trees number_of_walks periphery
-radius schultz_index sigma simrank_similarity transitive_closure wiener_index
+hyper_wiener_index laplacian_spectrum load_centrality lowest_common_ancestors magnetic_spectrum
+modularity_matrix modularity_spectrum normalized_laplacian_spectrum number_of_spanning_trees
+number_of_walks periphery radius schultz_index sigma simrank_similarity transitive_closure
+wiener_index
 """
 
 
@@ -375,8 +376,13 @@ def test_complex_weights(name, cls, edges):
     rows, cols, values = A.to_coo()
     G = cls(Matrix.from_coo(rows, cols, values + values**2 * 1j, nrows=N, ncols=N))
     answer = repr(outcome(name, G, "must be real numbers, not complex"))
-    # Three spectra are real, as they read one triangle of what is taken to be a Hermitian matrix
-    hermitian = {"laplacian_spectrum", "normalized_laplacian_spectrum", "bethe_hessian_spectrum"}
+    # Some spectra are real, as they read one triangle of what is taken to be a Hermitian matrix
+    hermitian = {
+        "bethe_hessian_spectrum",
+        "laplacian_spectrum",
+        "magnetic_spectrum",
+        "normalized_laplacian_spectrum",
+    }
     if name not in hermitian:
         uses_weights = outcome(name, cls(A)) != outcome(name, cls((A**2).new()))
         assert not uses_weights or re.search(r"\dj|not complex", answer)

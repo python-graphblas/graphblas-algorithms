@@ -63,3 +63,15 @@ def test_errors():
     for q in [-0.1, 0.6, float("nan")]:
         with pytest.raises(ValueError, match="Parameter q"):
             ga.magnetic_laplacian_matrix(G, q=q)
+
+
+@pytest.mark.parametrize("normalized", [False, True])
+def test_spectrum(normalized):
+    A = random_weights()
+    u, v = A.nonzero()
+    M = Matrix.from_coo(u, v, A[u, v], nrows=len(A), ncols=len(A))
+    for weighted, values in [(True, A), (False, A != 0)]:
+        got = ga.magnetic_spectrum(M, q=0.1, normalized=normalized, weighted=weighted)
+        want = np.linalg.eigvalsh(definition(values.astype(float), 0.1, normalized))
+        assert got.dtype == np.float64
+        np.testing.assert_allclose(got, want, rtol=0, atol=1e-10)

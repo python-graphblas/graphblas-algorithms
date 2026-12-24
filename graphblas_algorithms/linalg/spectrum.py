@@ -4,13 +4,19 @@ import scipy as sp
 from ..algorithms._helpers import float_type, no_negative_weights
 from .bethehessianmatrix import bethe_hessian_matrix
 from .graphmatrix import adjacency_matrix
-from .laplacianmatrix import _laplacian, normalized_laplacian_matrix, row_sums
+from .laplacianmatrix import (
+    _laplacian,
+    magnetic_laplacian_matrix,
+    normalized_laplacian_matrix,
+    row_sums,
+)
 from .modularitymatrix import modularity_matrix
 
 __all__ = [
     "adjacency_spectrum",
     "bethe_hessian_spectrum",
     "laplacian_spectrum",
+    "magnetic_spectrum",
     "modularity_spectrum",
     "normalized_laplacian_spectrum",
 ]
@@ -50,6 +56,17 @@ def laplacian_spectrum(G, *, weighted=True):
     """
     A = adjacency_matrix(G, weighted=weighted)
     return _eigenvalues(_dense(_laplacian(row_sums(A), A, "laplacian")))
+
+
+def magnetic_spectrum(G, *, q=0.25, normalized=False, weighted=True):
+    """The eigenvalues of `magnetic_laplacian_matrix` in rising order, a NumPy array of floats.
+
+    `G` is directed, and `q` and `normalized` are those of the matrix, which says what they do.
+    Weights may be negative. With complex weights the matrix is not Hermitian and only its lower
+    triangle is read, as in NetworkX. Like `adjacency_spectrum`, it is for small graphs.
+    """
+    L = magnetic_laplacian_matrix(G, q=q, normalized=normalized, weighted=weighted)
+    return _eigenvalues(_dense(L))
 
 
 @no_negative_weights
