@@ -17,7 +17,8 @@ and a few of them have very many. Only the paths use weights, and where it says 
 | `ga.distance_from` one place, to all                    | 0.03                        | 0.08   |
 | `ga.distances` from 20 places                           | 0.5                         | 0.8    |
 | `ga.pagerank`, `ga.component_labels`                    | 0.01                        | 0.02   |
-| `ga.core_number`, `ga.clustering`                       | 0.04                        | 0.1    |
+| `ga.core_number`                                        | 0.04                        | 0.1    |
+| `ga.clustering`                                         | 0.004                       | 0.09   |
 | `ga.approximate_harmonic_centrality`                    | 1.5                         | 0.04   |
 | `ga.k_truss(G, 4)`                                      | 0.004                       | 0.2    |
 | `ga.local_cluster` around one node                      | 0.006                       | 0.004  |

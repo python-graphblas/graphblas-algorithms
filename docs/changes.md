@@ -43,7 +43,7 @@ on, which [makes little difference](performance.md#the-jit) for most functions:
 | `bellman_ford_path`                      | Grid of 250,000 nodes with weights              | 2.4       | 0.028  |
 | `single_source_bellman_ford_path_length` | The same                                        | 0.67      | 0.040  |
 | `single_source_shortest_path_length`     | Path of 100,000 nodes                           | 1.5       | 0.011  |
-| `floyd_warshall_numpy`                   | 500 nodes, about 2,500 edges                    | 0.21      | 0.0036 |
+| `floyd_warshall_numpy`                   | 500 nodes, about 2,500 edges                    | 0.20      | 0.0036 |
 | `ancestors`                              | Links between web pages, 5 million (web-Google) | 0.57      | 0.15   |
 | `pagerank` with `tol=1e-10`              | The same                                        | 1.2       | 0.27   |
 | `intersection` with itself               | The same                                        | 0.12      | 0.0077 |
