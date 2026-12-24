@@ -166,6 +166,15 @@ def test_numeric_assortativity_of_values_that_are_close():
     assert result == pytest.approx(expected)
 
 
+def test_numeric_assortativity_of_booleans():
+    G = nx.star_graph(3)
+    G.add_edge(1, 2)
+    nx.set_node_attributes(G, {node: node < 2 for node in G}, "flag")
+    expected = nx.numeric_assortativity_coefficient(G, "flag")
+    result = nx.numeric_assortativity_coefficient(G, "flag", backend="graphblas")
+    assert result == pytest.approx(expected)
+
+
 def test_numeric_assortativity_of_large_integers():
     """The correlation does not change when every value moves by the same amount."""
     G = nx.path_graph(5, create_using=nx.DiGraph)

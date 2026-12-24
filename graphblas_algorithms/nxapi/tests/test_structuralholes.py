@@ -44,6 +44,13 @@ def test_nodes_with_no_ties(func):
 
 
 @pytest.mark.parametrize("func", FUNCS)
+def test_nodes_from_an_iterator(func):
+    G = nx.path_graph(4)
+    result = func(G, nodes=iter([0, 1]), backend="graphblas")
+    assert result == pytest.approx(func(G, nodes=[0, 1]))
+
+
+@pytest.mark.parametrize("func", FUNCS)
 def test_errors(func):
     with pytest.raises(nx.NetworkXError, match="no nodes"):
         func(nx.Graph(), backend="graphblas")

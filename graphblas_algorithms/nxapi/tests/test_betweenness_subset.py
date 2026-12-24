@@ -97,3 +97,10 @@ def test_sources_count_as_often_as_listed_and_absent_targets_are_skipped(name):
         assert_matches(got, expected(name, G, sources, targets))
     with pytest.raises(KeyError):
         func(G, ["absent"], [4], backend="graphblas")
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_one_node_is_not_a_list_of_targets(name):
+    G = nx.Graph([("ab", "a"), ("a", "b")])  # the letters of the first are nodes too
+    with pytest.raises(TypeError, match="Expected a list of nodes; got 'ab'"):
+        getattr(nx, name)(G, ["b"], "ab", backend="graphblas")

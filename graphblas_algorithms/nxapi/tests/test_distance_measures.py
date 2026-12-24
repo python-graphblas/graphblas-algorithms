@@ -216,7 +216,7 @@ def test_fewer_nodes_are_walked_from_where_the_bounds_hold(name, monkeypatch):
 def test_a_later_batch_that_misses_a_node_raises(monkeypatch):
     from graphblas_algorithms.algorithms.shortest_paths import _distance_batches
 
-    monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", 1)
+    monkeypatch.setattr(_distance_batches, "_PAIRS_PER_BATCH", 1)
     G = DISCONNECTED["reaches all, not reached"]()
     # Node 0 reaches every node; 1, in the second batch, does not reach 0.
     assert nx.eccentricity(G, v=[0], backend="graphblas") == {0: 2}
@@ -230,7 +230,7 @@ def test_batches_of_one_source_give_the_same_answer(name, weight, monkeypatch):
 
     G = with_weights(nx.karate_club_graph())
     whole = answer(name, G, weight=weight, backend="graphblas")
-    monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", 1)
+    monkeypatch.setattr(_distance_batches, "_PAIRS_PER_BATCH", 1)
     assert _distance_batches.batch_size(len(G)) == 1
     assert typed(answer(name, G.copy(), weight=weight, backend="graphblas")) == typed(whole)
 
@@ -527,7 +527,7 @@ def test_sums_in_batches_of_one_source_give_the_same_answer(name, weight, monkey
 
     G = with_weights(nx.karate_club_graph())
     whole = answer(name, G, weight=weight, backend="graphblas")
-    monkeypatch.setattr(_distance_batches, "_BATCH_BUDGET", 1)
+    monkeypatch.setattr(_distance_batches, "_PAIRS_PER_BATCH", 1)
     assert_close(answer(name, G.copy(), weight=weight, backend="graphblas"), whole)
 
 

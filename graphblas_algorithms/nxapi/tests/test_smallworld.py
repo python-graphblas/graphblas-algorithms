@@ -29,6 +29,12 @@ def test_random_reference(connectivity):
         assert nx.utils.edges_equal(same.edges, G.edges)
 
 
+def test_two_edges_are_enough_for_a_reference():
+    G = nx.Graph([(0, 1), (2, 3)])
+    R = nx.random_reference(G, connectivity=False, seed=1, backend="graphblas")
+    assert dict(R.degree) == dict(G.degree)
+
+
 def test_the_nodes_keep_their_data():
     G = nx.path_graph(6)
     G.graph["name"] = "path"

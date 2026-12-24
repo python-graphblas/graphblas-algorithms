@@ -92,7 +92,8 @@ def test_a_plain_matrix_and_the_direction_of_edges(func):
     G = _graph(ga.DiGraph)
     kwargs = {"r": 2} if func is bethe_hessian_matrix else {}
     if func in EITHER:
-        assert func(G.matrix).isequal(func(G))
+        for A in [G.matrix, G.matrix.dup(int)]:
+            assert func(A).isequal(func(ga.DiGraph(A)))
         assert func(G.matrix.T).isequal(func(ga.DiGraph(G.matrix.T.new())))
         return
     for directed in [G, G.matrix, G.matrix.T]:
@@ -187,6 +188,9 @@ def test_complex_weights_do_not_become_real():
         with pytest.raises(TypeError, match="not complex"):
             adjacency_matrix(G, dtype=dtype)
         assert adjacency_matrix(G, weighted=False, dtype=dtype).nvals == 6
+    got = adjacency_matrix(G, dtype="FC32")
+    assert got.dtype == dtypes.FC32
+    assert got.get(1, 0) == 1 + 2j
     with pytest.raises(TypeError, match="not complex"):
         ga.number_of_spanning_trees(G, weighted=True)
     assert ga.number_of_spanning_trees(G) == pytest.approx(3)

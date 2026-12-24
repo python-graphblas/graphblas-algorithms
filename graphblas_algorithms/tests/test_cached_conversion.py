@@ -19,7 +19,9 @@ from graphblas import Matrix, dtypes
 
 from graphblas_algorithms.classes import DiGraph, Graph
 from graphblas_algorithms.classes._values import drop_unrequested_values
+from graphblas_algorithms.classes.digraph import to_directed_graph, to_graph, to_undirected_graph
 from graphblas_algorithms.interface import _READ_LESS, Dispatcher
+from graphblas_algorithms.nxapi._utils import convert_only
 from graphblas_algorithms.nxapi.cluster import average_clustering as nxapi_average_clustering
 from graphblas_algorithms.nxapi.link_analysis import pagerank as nxapi_pagerank
 from graphblas_algorithms.tests._approx import Unordered, approx, outcome
@@ -330,22 +332,27 @@ def test_reverse_keeps_the_data_after_a_conversion_that_carried_none():
 
 
 def _helper_calls():
-    """Every `nxapi` function: the helpers it converts with, and which pass `PRESERVE`.
+    """The `nxapi` functions that convert with a helper, and the names of those passing `PRESERVE`.
 
     Read from the source, since a runtime probe would have to guess each wrapper's arguments.
     A local bound to the sentinel counts as the sentinel.
     """
     import ast
     import pathlib
+    import sys
 
     import graphblas_algorithms.nxapi as nxapi_pkg
 
-    helpers = {"convert_only", "to_graph", "to_undirected_graph", "to_directed_graph"}
-    helpers |= {func.__name__ for func in dispatcher_functions().values()}  # which convert, too
-    calls, preserving = {}, set()
-    for path in sorted(pathlib.Path(nxapi_pkg.__file__).parent.rglob("*.py")):
-        if "tests" in path.parts:
+    helpers = {convert_only, to_graph, to_undirected_graph, to_directed_graph}
+    helpers |= set(dispatcher_functions().values())  # which convert, too
+    converting, preserving = set(), set()
+    root = pathlib.Path(nxapi_pkg.__file__).parent
+    for path in sorted(root.rglob("*.py")):
+        if "tests" in path.parts or path.stem == "__init__":
             continue
+        # What a name stands for: two modules can have a `degree_centrality`, or a `reverse`
+        module = ".".join([nxapi_pkg.__name__, *path.relative_to(root).with_suffix("").parts])
+        names = vars(sys.modules[module])
         for node in ast.walk(ast.parse(path.read_text(), str(path))):
             if not isinstance(node, ast.FunctionDef) or node.name.startswith("_"):
                 continue
@@ -357,26 +364,28 @@ def _helper_calls():
                 ):
                     sentinel.update(t.id for t in statement.targets if isinstance(t, ast.Name))
             for call in ast.walk(node):
-                if not isinstance(call, ast.Call) or getattr(call.func, "id", None) not in helpers:
+                if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Name):
                     continue
-                calls.setdefault(node.name, set()).add(call.func.id)
+                if names.get(call.func.id) not in helpers:
+                    continue
+                converting.add(names.get(node.name))
                 for keyword in call.keywords:
                     if keyword.arg == "weight" and any(
                         isinstance(inner, ast.Name) and inner.id in sentinel
                         for inner in ast.walk(keyword.value)
                     ):
                         preserving.add(node.name)
-    return calls, preserving
+    return converting, preserving
 
 
 def test_every_dispatched_wrapper_converts_through_one_of_the_helpers():
     """The invariant binds at the helpers, so a wrapper that skips them escapes it."""
-    calls, _ = _helper_calls()
+    converting, _ = _helper_calls()
     only_nodes = {"get_node_attributes", "remove_node_attributes", "set_node_attributes"}
     escapes = sorted(
         name
         for name, func in dispatcher_functions().items()
-        if not calls.get(func.__name__) and name not in only_nodes | {"is_weighted"}
+        if func not in converting and name not in only_nodes | {"is_weighted"}
     )
     assert not escapes, f"dispatched wrappers that convert without a helper: {escapes}"
 
