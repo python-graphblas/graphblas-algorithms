@@ -182,6 +182,7 @@ graph it came from.
 
 An algorithm raises `KeyError` for a name that is not in the graph, and so do `G.without_nodes` and `G.without_edges`.
 `G.subgraph`, `G.degree` and `G.has_edge` do not, as in NetworkX: `G.subgraph(["ann", "zed"])` has only Ann.
+`G.dict_to_vector` leaves such a name out too, as the dictionary may know more people than the graph.
 
 The graph translates results, and translates names into a vector for an algorithm that takes one:
 

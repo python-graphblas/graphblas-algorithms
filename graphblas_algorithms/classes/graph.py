@@ -279,6 +279,11 @@ class Graph:
         return [self.get_property(name, mask=mask) for name in names]
 
     def dict_to_vector(self, d, *, dtype=None, name=None):
+        """A Vector of the values of `d`, a dict by node.
+
+        A key that is not a node is left out without an error, as `d` may know more than the graph.
+        `dtype` is the type of the values, by default one that holds them all.
+        """
         if d is None:
             return None
         key_to_id = self._key_to_id
@@ -290,6 +295,11 @@ class Graph:
         return vector_from_ids(ids, values, dtype, size=len(self), name=name)
 
     def list_to_vector(self, nodes, *, values=True):
+        """A Vector with True at each of `nodes`: a list of labels, or a Vector.
+
+        `values` is another value for all of them, or a list with one for each. A label that is not
+        a node raises KeyError.
+        """
         if nodes is None:
             return None
         if isinstance(values, Iterable):
@@ -297,6 +307,7 @@ class Graph:
         return vector_from_ids(self.list_to_ids(nodes), values, size=len(self))
 
     def list_to_mask(self, nodes):
+        """The mask of `nodes`, `list_to_vector(nodes).S`, to write only there."""
         return None if nodes is None else self.list_to_vector(nodes).S
 
     def list_to_ids(self, nodes):
@@ -343,6 +354,10 @@ class Graph:
         return [id_to_key[idx] for idx in indices]
 
     def set_to_vector(self, nodes, *, ignore_extra=False):
+        """A Vector with True at each of `nodes`: a set or list of labels, or a Vector.
+
+        A label that is not a node raises KeyError, or is left out with `ignore_extra=True`.
+        """
         if nodes is None:
             return None
         ids = None
@@ -400,10 +415,12 @@ class Graph:
         }
 
     def vector_to_list(self, v):
+        """The nodes where `v` has a value, even False or 0, in the order of `list(G)`."""
         _check_size(self, v)
         return self.list_to_keys(v.to_coo(values=False, sort=True)[0])
 
     def vector_to_set(self, v):
+        """The nodes where `v` has a value, even False or 0."""
         _check_size(self, v)
         return set(self.list_to_keys(v.to_coo(values=False, sort=False)[0]))
 

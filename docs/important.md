@@ -82,7 +82,8 @@ If your graph has weights, look up which way a function reads them.
   [lengths](routes.md#lengths-or-strengths), as in `G.with_matrix(1 / G.matrix)`.
 - `weighted=False` leaves the weights out, as in `ga.pagerank(G, weighted=False)`.
 - **Round decimal weights** for `ga.betweenness_centrality`, which looks for paths of the same length: 0.1 + 0.2 is not
-  quite 0.3. Whole numbers are exact, as in `G.with_matrix(gb.unary.round(G.matrix * 1000).new(int))`.
+  quite 0.3. Whole numbers are exact, as in `G.with_matrix(gb.unary.round(G.matrix * 1000).new(int))`, after
+  `import graphblas as gb`.
 
 ## How to read the numbers
 
