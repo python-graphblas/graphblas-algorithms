@@ -151,21 +151,24 @@ def _undirected_triangles(G, nodes, *, weighted, mask):
 
 
 def _shared(B, L, *, weighted=False):
-    """For each entry of `B`, what its row has in common with a row of `L`, the one of its column.
+    """The dot product of row `i` of `B` and row `j` of `L` for each entry `(i, j)` of `B`.
 
-    That is how many entries, or if `weighted` the sum of the products of their values.
+    That is how many neighbors they share, or if `weighted` the sum over them of the products of the
+    two values.
     """
     semiring = plus_times if weighted else plus_pair
-    # A bitmap has a byte for each two nodes, and their values if they are read. With 64 bytes for an
-    # edge, a few times what the graph takes, it is much faster to look up the entries of `L` in one
-    # than to merge rows.
+    # In a dense graph, to look up the entries of `L` in a bitmap is many times as fast as to merge
+    # rows. It has a byte for each two nodes, and 8 for a weight; 64 for an edge are few enough.
     n_bytes = B.nrows * B.ncols * (9 if weighted else 1)
     if gb.backend != "suitesparse" or n_bytes > 64 * B.nvals:
         return semiring(B @ L.T).new(mask=B.S, **axb_options(B.S, "dot"))
     B, L = as_sparse(B), as_sparse(L)
-    full = Matrix(B.dtype if weighted else bool, B.nrows, B.ncols)
-    full.ss.config["sparsity_control"] = "bitmap"
-    full << (B if weighted else unary.one[bool](B))
+    if weighted:
+        full = B.dup()
+    else:
+        full = Matrix(bool, B.nrows, B.ncols)
+        full(B.S) << True  # whatever the type of the values
+    full.ss.config["sparsity_control"] = "bitmap"  # before `<<` it would have no effect
     return semiring(full @ L.T).new(mask=B.S, axb_method="dot")
 
 
@@ -185,13 +188,13 @@ def _triangles(L, U, *, weighted, mask=None):
 
 
 def _triangles_by_degree(L, order, size, *, weighted, mask=None):
-    """`_triangles` with what `by_degree` returns, for a graph of `size` nodes."""
+    """`_triangles` from what `by_degree` returns for a graph of `size` nodes."""
     semiring = plus_times if weighted else plus_pair
     C, D = _shared(L, L, weighted=weighted), semiring(L @ L).new(mask=L.S)
     if weighted:
         C *= L
         D *= L
-    # The rows of both are the last nodes of triangles, and the columns the middle and first ones
+    # An entry of `C` is for the last two nodes of triangles, and one of `D` for the last and first
     tri = C.reduce_rowwise().new() + C.reduce_columnwise().new() + D.reduce_columnwise().new()
     rv = Vector(C.dtype, size, name="triangles")
     rv[order] = tri
