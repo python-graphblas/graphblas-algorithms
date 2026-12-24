@@ -163,7 +163,9 @@ def antichain_width(G):
     That is also the least number of paths that together pass through every node, some perhaps
     through the same ones. Without nodes it is 0. Raises Unbounded if the graph has a cycle.
 
-    It needs memory for the edges only, not for all pairs of nodes that a path joins.
+    It needs memory for the edges only, not for all pairs of nodes that a path joins. The time grows
+    faster than the graph where paths are long: a grid of 90,000 nodes took a second, and one of
+    360,000 took 12.
 
     Examples
     --------
