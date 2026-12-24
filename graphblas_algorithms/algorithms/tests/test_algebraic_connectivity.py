@@ -7,7 +7,7 @@ import pytest
 from graphblas import Matrix, binary
 
 import graphblas_algorithms as ga
-from graphblas_algorithms.algorithms import _spectral
+from graphblas_algorithms.algorithms import _elimination, _spectral
 from graphblas_algorithms.algorithms.exceptions import (
     ConvergenceFailure,
     NoPath,
@@ -151,9 +151,10 @@ def test_the_check_by_solving_sees_what_was_skipped(seed, skipped):
     A = _with_hubs(seed)
     n = len(A)
     H = _spectral._Laplacian(_graph(A).matrix, A.sum(axis=1), False)
-    values, X = np.linalg.eigh(_laplacian(A, False)[np.ix_(H.order, H.order)])
+    values, X = np.linalg.eigh(_laplacian(A, False))
     first = 1 + skipped
     values, X = values[first:], X[:, first:]
+    assert H.factors.make()
     S = _spectral._Solutions(H, np.full((n, 1), n**-0.5), values[0])
     dense = np.eye(n) - S.times(np.eye(n))
     assert dense == pytest.approx(dense.T, abs=1e-6)
@@ -177,7 +178,7 @@ def test_an_error_is_never_above_nan():
 def test_a_value_that_is_too_large_does_not_pass(monkeypatch):
     monkeypatch.setattr(_spectral, "SMALL", 0)
     monkeypatch.setattr(_spectral, "_AFFORDABLE", 0)
-    monkeypatch.setattr(_spectral._Laplacian, "fits", False)
+    monkeypatch.setattr(_spectral._Laplacian, "takes_less", lambda *_: False)
     best = _spectral._least_ratio
 
     def too_large(*args):
@@ -348,17 +349,50 @@ def test_a_path_with_a_weak_link(normalized):
     _check(A, normalized, max_iter=10)
 
 
-def test_factors_are_bounded():
-    H = _spectral._Laplacian(_graph(_path(50)).matrix, _path(50).sum(axis=1), False)
-    assert H.fits
-    width = H._arrays[2]
-    assert width.tolist() == [0] + [1] * 49
+def test_what_is_worth_a_factorization():
+    def takes_less(A, steps):
+        d = A.reduce_rowwise().new().to_dense()
+        return _spectral._Laplacian(A, d, False).takes_less(steps)
+
+    path = _graph(_path(500)).matrix
+    assert takes_less(path, np.inf)
+    assert not takes_less(path, 1)
     n = 20_000
     rng = np.random.default_rng(0)
     rows, cols = np.r_[1:n, rng.integers(0, n, 3 * n)], np.r_[: n - 1, rng.integers(0, n, 3 * n)]
     A = Matrix.from_coo(rows, cols, 1.0, nrows=n, ncols=n)
-    A = binary.max(A | A.T).new()
-    assert not _spectral._Laplacian(A, A.reduce_rowwise().new().to_dense(), False).fits
+    assert not takes_less(binary.max(A | A.T).new(), np.inf)
+
+
+@pytest.mark.parametrize("error", [RuntimeError, MemoryError])
+@pytest.mark.parametrize("n", [1000, 2500])  # the dense matrix is the last resort of the first
+def test_products_if_the_factors_fail(n, error, monkeypatch):
+    G = ga.Graph.from_coo(np.arange(n - 1), np.arange(1, n))
+    calls = []
+
+    def fail(*args, **kwargs):
+        calls.append(args)
+        raise error
+
+    monkeypatch.setattr(_elimination, "splu", fail)
+    value = 4 * np.sin(np.pi / 2 / n) ** 2
+    assert ga.algebraic_connectivity(G, max_iter=10**5, seed=0) == pytest.approx(value, rel=1e-3)
+    assert len(calls) == 1
+    calls.clear()
+    values, _vectors = ga.spectral_embedding(G, 1, max_iter=10**5, seed=0)
+    assert values.to_dense()[0] == pytest.approx(1 - np.cos(np.pi / (n - 1)), rel=1e-3)
+    assert len(calls) == 1
+
+
+def test_many_equal_values_are_not_worth_a_factorization(monkeypatch):
+    """The factors are small, but it takes few products, or many solutions."""
+    monkeypatch.setattr(_spectral, "_by_solving", None)
+    i, j = np.meshgrid(np.arange(10), np.arange(10, 5010))
+    assert ga.algebraic_connectivity(ga.Graph.from_coo(i.ravel(), j.ravel())) == pytest.approx(10)
+    rim = np.arange(1, 5000)
+    wheel = ga.Graph.from_coo(np.r_[0 * rim, rim], np.r_[rim, rim[1:], 1])
+    expected = 3 - 2 * np.cos(2 * np.pi / len(rim))
+    assert ga.algebraic_connectivity(wheel) == pytest.approx(expected, rel=1e-3)
 
 
 def test_weights():
@@ -461,7 +495,7 @@ def test_says_when_it_did_not_get_there(normalized):
 def test_says_when_more_iterations_do_not_help(monkeypatch, normalized):
     monkeypatch.setattr(_spectral, "SMALL", 0)
     monkeypatch.setattr(_spectral, "_AFFORDABLE", 0)
-    monkeypatch.setattr(_spectral._Laplacian, "fits", False)
+    monkeypatch.setattr(_spectral._Laplacian, "takes_less", lambda *_: False)
     monkeypatch.setattr(_spectral._Laplacian, "rounding", -1)  # so that it must meet `tol`
     G = _graph(_with_hubs(0))
     kwargs = {"normalized": normalized, "tol": 1e-300, "max_iter": 10**6, "seed": 0}
