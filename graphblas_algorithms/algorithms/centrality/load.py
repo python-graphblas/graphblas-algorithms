@@ -35,7 +35,7 @@ def load_centrality(G, *, cutoff=None, chunksize="256 MiB"):
             above = parents[d - 1].S
             load = plus_first(share @ AT).new(mask=above, name="load", **axb_options(above))
             result(binary.plus) << load.reduce_columnwise(monoid.plus)
-        del parents  # before the next batch takes as much
+        parents = above = share = load = None  # before the next batch takes as much
     return result
 
 
