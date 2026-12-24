@@ -107,7 +107,7 @@ NETWORKX_TITLES = {
     "covering": "Edge covers",
     "minors": "Contraction",
     "mis": "Independent sets and colorings",
-    "relabel": "New names for nodes",
+    "relabel": "Renaming nodes",
 }
 
 # What to say above the table of the functions with this heading.
@@ -177,7 +177,15 @@ def _networkx_index():
 def _networkx_call(name):
     """How to call the function that backends know as `name`: `nx.bipartite.density`."""
     func = _registered_algorithms[name]
-    packages = "approximation", "bipartite", "community", "node_classification", "tournament"
+    # NetworkX documents these names. Others, such as `nx.dag`, only happen to work.
+    packages = (
+        "approximation",
+        "bipartite",
+        "community",
+        "connectivity",
+        "node_classification",
+        "tournament",
+    )
     for prefix in ("nx", *(f"nx.{package}" for package in packages)):
         namespace = nx if prefix == "nx" else getattr(nx, prefix.removeprefix("nx."))
         for public in sorted(vars(namespace), key=lambda public: public != func.__name__):

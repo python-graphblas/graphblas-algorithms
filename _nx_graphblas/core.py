@@ -225,7 +225,7 @@ _ADDITIONAL_DOCS = {
     "edge_boundary": _join(_WITH_DATA, _ORDER),
     "edge_current_flow_betweenness_centrality": _join(_ONLY_POSITIVE, _LOOPS),
     "edge_disjoint_paths": _join(_REUSED, _ONE_SET_OF_PATHS),
-    "effective_graph_resistance": _NO_NEGATIVE,
+    "effective_graph_resistance": _ONLY_POSITIVE,
     "effective_size": f"If the graph is directed or weighted or has self-loops, {_NODES}",
     "ego_graph": _EDGE_DATA,
     "eppstein_matching": _join(_ONE_MATCHING, _EITHER_WAY),
@@ -248,10 +248,10 @@ _ADDITIONAL_DOCS = {
     "floyd_warshall_tree": _PATH_TO_EACH,
     "from_biadjacency_matrix": _MAKES_A_GRAPH,
     "from_dict_of_dicts": _join(
-        _MAKES_A_GRAPH, _ONE_ATTRIBUTE, "``multigraph_input=True`` is not supported."
+        _TAKES_A_CLASS, _EDGE_DATA, "``multigraph_input=True`` is not supported."
     ),
     "from_dict_of_lists": _TAKES_A_CLASS,
-    "from_edgelist": _join(_MAKES_A_GRAPH, _ONE_ATTRIBUTE),
+    "from_edgelist": _join(_TAKES_A_CLASS, _EDGE_DATA),
     "from_numpy_array": _MAKES_A_GRAPH,
     "from_pandas_adjacency": _MAKES_A_GRAPH,
     "from_pandas_edgelist": _join(_MAKES_A_GRAPH, _ONE_ATTRIBUTE),
@@ -282,9 +282,11 @@ _ADDITIONAL_DOCS = {
     "k_truss": _EDGE_DATA,
     "kosaraju_strongly_connected_components": _join("``source`` is not supported.", _ORDER),
     "katz_centrality_numpy": (
-        "With more than 10,000 nodes, there may be no answer unless ``alpha`` is well below 1 over "
-        "the greatest eigenvalue of the graph's matrix. Above that, the values count no walks."
+        "``alpha`` should be below 1 over the largest eigenvalue. Above it, the values are not "
+        "Katz centralities, as in NetworkX. With more than 10,000 nodes, this may raise "
+        "``NetworkXError``, most often for an ``alpha`` near or above that limit."
     ),
+    "kemeny_constant": "An edge of weight 0 counts as no edge.",
     "laplacian_centrality": _join(_UNDIRECTED, _NEGATIVE_VALUES),
     "local_and_global_consistency": _join(
         _NO_WEIGHTED_NX,
@@ -345,7 +347,7 @@ _ADDITIONAL_DOCS = {
         "When the mapping merges nodes, a merged edge may keep other data than in NetworkX.",
     ),
     "random_reference": _join(_NO_NODE_DATA, "The edges of the result have no data.", _OTHER_SEED),
-    "resistance_distance": _NO_NEGATIVE,
+    "resistance_distance": _ONLY_POSITIVE,
     "rich_club_coefficient": _OTHER_SEED,
     "robins_alexander_clustering": _UNDIRECTED,
     "set_node_attributes": _ONLY_OURS,
