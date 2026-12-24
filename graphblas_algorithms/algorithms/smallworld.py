@@ -30,7 +30,10 @@ def sigma(G, rounds=100, samples=10, *, seed=None):
     ----------
     G : Graph
         A connected graph. Weights and self-loops are ignored.
-    rounds, samples : int
+    rounds : int
+        How often `rewire` goes over all edges to make a random graph.
+    samples : int
+        How many random graphs to make.
     seed : int or numpy.random.Generator, optional
         As for `numpy.random.default_rng`.
 

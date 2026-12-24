@@ -40,19 +40,21 @@ on, which [makes little difference](performance.md#the-jit) for most functions:
 
 | Function                                 | Graph                                           | 2023.10.0 | Now    |
 | ---------------------------------------- | ----------------------------------------------- | --------- | ------ |
-| `bellman_ford_path`                      | Grid of 250,000 nodes with weights              | 2.4       | 0.029  |
-| `single_source_bellman_ford_path_length` | The same                                        | 0.66      | 0.040  |
-| `single_source_shortest_path_length`     | Path of 100,000 nodes                           | 1.6       | 0.011  |
-| `floyd_warshall_numpy`                   | 500 nodes, about 2,500 edges                    | 0.20      | 0.0035 |
+| `bellman_ford_path`                      | Grid of 250,000 nodes with weights              | 2.4       | 0.028  |
+| `single_source_bellman_ford_path_length` | The same                                        | 0.67      | 0.040  |
+| `single_source_shortest_path_length`     | Path of 100,000 nodes                           | 1.5       | 0.011  |
+| `floyd_warshall_numpy`                   | 500 nodes, about 2,500 edges                    | 0.20      | 0.0036 |
 | `ancestors`                              | Links between web pages, 5 million (web-Google) | 0.57      | 0.15   |
-| `pagerank` with `tol=1e-10`              | The same                                        | 1.2       | 0.26   |
-| `intersection` with itself               | The same                                        | 0.12      | 0.0076 |
-| `inter_community_edges`, 100 groups      | 500,000 links between people (soc-Epinions1)    | 0.56      | 0.011  |
-| `square_clustering`                      | 200,000 nodes, about 400,000 edges              | 1.2       | 0.054  |
+| `pagerank` with `tol=1e-10`              | The same                                        | 1.2       | 0.27   |
+| `intersection` with itself               | The same                                        | 0.12      | 0.0077 |
+| `inter_community_edges`, 100 groups      | 500,000 links between people (soc-Epinions1)    | 0.57      | 0.011  |
+| `square_clustering`                      | 200,000 nodes, about 400,000 edges              | 1.1       | 0.040  |
+| `k_truss` with `k=4`                     | 500,000 edges, very many of them at a few nodes | 1.8       | 0.21   |
 
 Later calls on the same graph are often a little faster, as it
 [remembers](performance.md#what-a-graph-remembers) what it has worked out. Triangles, and clustering of
-undirected graphs, take about as long as before.
+undirected graphs, take about as long as before for all nodes. For a few nodes only the edges around them are read:
+`nx.triangles(G, nodes)` for 100 nodes of a graph with 500,000 edges takes 0.7 milliseconds instead of 130.
 
 ## What can break your code
 
