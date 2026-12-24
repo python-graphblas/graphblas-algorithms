@@ -117,8 +117,9 @@ DiGraph with 4 nodes and 4 edges
 makes an undirected graph of it. If it has edges in both directions,
 [say what to do with the two weights](change.md#both-directions-as-one-edge).
 
-`gb.io.from_scipy_sparse(S)` makes a `Matrix` of a SciPy sparse array. Give it `S.tocsr()` if yours is a `csc_array`:
-it would stay stored by column, and searches can then take several times as long.
+`gb.io.from_scipy_sparse(S)` makes a `Matrix` of a SciPy sparse array. If yours is a `csc_array`, as the `.T` of a
+`csr_array` is, give it `S.tocsr()`. The `Matrix` of a `csc_array` stays stored by column, and searches can then take
+several times as long.
 
 ## From an `nx.Graph`
 
