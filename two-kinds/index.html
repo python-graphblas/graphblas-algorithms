@@ -298,6 +298,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -438,6 +440,33 @@ NetworkX for the examples:<br />
     
   
   Make a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../from-igraph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from igraph
 
     
   </span>
@@ -753,6 +782,17 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         What to recommend
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#back-to-a-table-of-pairs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Back to a table of pairs
       </span>
     </span>
   </a>
@@ -1561,6 +1601,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#back-to-a-table-of-pairs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Back to a table of pairs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#more" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1621,9 +1672,10 @@ node of them, without an error. A pair is a good name:</p>
 </span><span id="__span-1-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">buyers</span><span class="p">,</span> <span class="n">products</span><span class="p">,</span> <span class="n">df</span><span class="p">[</span><span class="s2">"amount"</span><span class="p">],</span> <span class="n">dup_op</span><span class="o">=</span><span class="s2">"plus"</span><span class="p">)</span>
 </span></code></pre></div>
 <ul>
-<li><code>dup_op</code> adds up the amounts if someone bought a product twice. If a row may be in the table twice by mistake, call
-  <code>df.drop_duplicates()</code> first. If the numbers are ratings, keep the last of each instead, or the stars are added up:
-  <code>df.drop_duplicates(["buyer", "product"], keep="last")</code>.</li>
+<li><code>dup_op</code> adds up the amounts if someone bought a product twice, or counts the rows if you give no amounts. Paths
+  read these numbers as lengths, unless you say <code>weighted=False</code>.</li>
+<li>If a row may be in the table twice by mistake, call <code>df.drop_duplicates()</code> first. If the numbers are ratings, keep the
+  last of each instead, or the stars are added up: <code>df.drop_duplicates(["buyer", "product"], keep="last")</code>.</li>
 <li>Drop the rows with a missing id or amount first, <code>df.dropna()</code>. Inside a pair, nothing notices a missing id.</li>
 <li>If some rows are returns, with an amount below 0, add up first and leave out what comes to 0 or less:
   <code>df.groupby(["buyer", "product"], as_index=False)["amount"].sum().query("amount &gt; 0")</code>. Otherwise PageRank can fail
@@ -1754,6 +1806,16 @@ compare from <code>rest</code>: a way that has seen the hidden rows looks better
 </span></code></pre></div>
 <p>PageRank took 30 to 130 times as long as likeness. It has a number for each buyer and every node, so 1,000 buyers in a
 graph of 100,000 nodes are 0.8 GB, and it needs about twice that while it runs.</p>
+<h2 id="back-to-a-table-of-pairs">Back to a table of pairs<a class="headerlink" href="#back-to-a-table-of-pairs" title="Permanent link">&para;</a></h2>
+<p><code>G.to_edges()</code> has each pair once, and either of the two may come first. The names say which is which:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-11-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">pairs</span> <span class="o">=</span> <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="n">ends</span><span class="p">,</span> <span class="n">amount</span><span class="o">=</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="o">*</span><span class="n">ends</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">G</span><span class="o">.</span><span class="n">to_edges</span><span class="p">())]</span>
+</span><span id="__span-11-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">pairs</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"buyer"</span><span class="p">,</span> <span class="s2">"product"</span><span class="p">,</span> <span class="s2">"amount"</span><span class="p">])</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+</span><span id="__span-11-3"><span class="go">   buyer  product  amount</span>
+</span><span id="__span-11-4"><span class="go">0      1        1       5</span>
+</span><span id="__span-11-5"><span class="go">1      1        2       3</span>
+</span><span id="__span-11-6"><span class="go">2      1        3       2</span>
+</span></code></pre></div>
+<p>If your names are not pairs, swap the two where the first is not a buyer.</p>
 <h2 id="more">More<a class="headerlink" href="#more" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../reference/links/#similar-nodes">Similar nodes</a> has the other ways to compare.</li>

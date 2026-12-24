@@ -17,7 +17,7 @@
       
       
       
-        <link rel="prev" href="../make-a-graph/">
+        <link rel="prev" href="../from-igraph/">
       
       
         <link rel="next" href="../groups/">
@@ -298,6 +298,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -438,6 +440,33 @@ NetworkX for the examples:<br />
     
   
   Make a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../from-igraph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from igraph
 
     
   </span>
@@ -1626,8 +1655,12 @@ is what the last column shows.</p>
 <td><code>ga.core_number(G)</code></td>
 </tr>
 <tr>
-<td>is near one person, or a few</td>
-<td><code>ga.personalized_pagerank(G, ["ann"])</code></td>
+<td>is near one person</td>
+<td><code>ga.personalized_pagerank(G, ["ann"])</code>, a row for each name</td>
+</tr>
+<tr>
+<td>is near a few people, taken together</td>
+<td><code>ga.pagerank(G, personalization=G.list_to_vector(["ann", "bob"]))</code></td>
 </tr>
 <tr>
 <td>should be told first, so that news reaches the most</td>
@@ -1644,8 +1677,18 @@ is what the last column shows.</p>
 </span><span id="__span-1-5"><span class="go">bob    0.141</span>
 </span><span id="__span-1-6"><span class="go">dtype: float64</span>
 </span></code></pre></div>
+<p>To pick nodes by a condition, compare the vector with a number. The result is a set of nodes, which other functions take,
+such as <code>G.subgraph</code>:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-2-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">near</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">closeness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">0.5</span>
+</span><span id="__span-2-2"><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_set</span><span class="p">(</span><span class="n">near</span><span class="p">))</span>
+</span><span id="__span-2-3"><span class="go">['ann', 'dan']</span>
+</span></code></pre></div>
+<p>For those below a limit, take the rest, <code>set(G) - G.vector_to_set(near)</code>. With <code>&lt;</code>, a node whose 0 is left out of the
+vector would be missing, without an error.</p>
 <p><code>ga.voterank</code> gives a list of names, best first. <code>ga.articulation_points</code> gives a set:
-<code>G.vector_to_set(ga.articulation_points(G))</code>.</p>
+<code>G.vector_to_set(ga.articulation_points(G))</code>. To see how much one of them cuts off, or several at once,
+<a href="../change/#in-a-loop">leave them out</a> and look at the parts. For a large graph, take the
+<a href="../reference/graphs/#using-one">degrees as a vector</a> too, which is quicker than <code>G.degree</code>.</p>
 <h2 id="with-weights">With weights<a class="headerlink" href="#with-weights" title="Permanent link">&para;</a></h2>
 <p>If your graph has weights, look up which way a function reads them.</p>
 <ul>
@@ -1655,13 +1698,19 @@ is what the last column shows.</p>
   weight is a length. If yours count mails or money, the answer is wrong, without an error. Give them
   <a href="../routes/#lengths-or-strengths">lengths</a>, as in <code>G.with_matrix(1 / G.matrix)</code>.</li>
 <li><code>weighted=False</code> leaves the weights out, as in <code>ga.pagerank(G, weighted=False)</code>.</li>
+<li><strong>Round decimal weights</strong> for <code>ga.betweenness_centrality</code>, which looks for paths of the same length: 0.1 + 0.2 is not
+  quite 0.3. Whole numbers are exact, as in <code>G.with_matrix(gb.unary.round(G.matrix * 1000).new(int))</code>, after
+  <code>import graphblas as gb</code>.</li>
 </ul>
 <h2 id="how-to-read-the-numbers">How to read the numbers<a class="headerlink" href="#how-to-read-the-numbers" title="Permanent link">&para;</a></h2>
 <ul>
 <li>PageRank adds up to 1 over all nodes. In a graph of a million, 0.00001 is ten times the average.</li>
 <li>Closeness is 1 for a node with a link to each other one. If the graph is in pieces, use <code>ga.harmonic_centrality</code>.</li>
-<li>Betweenness counts each pair of others twice, once from either end. Divide by <code>(n - 1) * (n - 2)</code> for the share of
-  all pairs, which NetworkX gives.</li>
+<li>In a <code>ga.Graph</code>, betweenness counts each pair of others twice, once from either end. The number in a textbook is half
+  of it, <code>ga.betweenness_centrality(G) / 2</code>. For the share of all pairs, which NetworkX gives, divide by
+  <code>(n - 1) * (n - 2)</code>, in a <code>ga.DiGraph</code> too.</li>
+<li>The largest eigenvalue, to which <code>ga.eigenvector_centrality(G)</code> belongs, is <code>ga.adjacency_spectrum(G).real.max()</code>, for
+  up to a few thousand nodes.</li>
 <li>In a <code>ga.DiGraph</code>, PageRank and closeness are about the edges that lead <strong>to</strong> a node. Pass <code>G.reverse()</code> for
   those out of it.</li>
 </ul>
@@ -1722,7 +1771,7 @@ graph ten times as large. Ask for less, or for an estimate:</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../make-a-graph/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Make a graph">
+          <a href="../from-igraph/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Coming from igraph">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
@@ -1732,7 +1781,7 @@ graph ten times as large. Ask for less, or for an estimate:</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Make a graph
+                Coming from igraph
               </div>
             </div>
           </a>

@@ -298,6 +298,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -438,6 +440,33 @@ NetworkX for the examples:<br />
     
   
   Make a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../from-igraph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from igraph
 
     
   </span>
@@ -1660,8 +1689,9 @@ for <code>ga.DiGraph</code>, where <code>source</code> and <code>target</code> a
 <li><code>id_to_key</code> lists the nodes' names in row order. Without it, a node's name is its row number.</li>
 <li><code>dup_op</code> combines the values of an edge that you give more than once: <code>"min"</code> keeps the smallest, as for
   lengths, and <code>"plus"</code> adds them up, as for amounts. Without it, such an edge is an error, unless its values
-  are the same. With bools, <code>"plus"</code> counts how often an edge is given as True. Everything in <code>gb.binary</code> works, by name
-  or as <code>gb.binary.min</code>.</li>
+  are the same. Everything in <code>gb.binary</code> works, by name or as <code>gb.binary.min</code>.</li>
+<li>With a <code>dup_op</code> and no <code>values</code>, each edge that you give counts 1, and the graph has weights: <code>"plus"</code> counts how often
+  an edge is given. With bools it counts how often it is given as True, which can be 0.</li>
 </ul>
 <p>Give <code>ga.Graph</code> each edge in one direction, whichever it is; it adds the other.</p>
 <h2 id="from-edges-between-names">From edges between names<a class="headerlink" href="#from-edges-between-names" title="Permanent link">&para;</a></h2>
@@ -1720,7 +1750,7 @@ NetworkX graph.</p>
 <li><code>default</code> is the weight of an edge without that attribute. It is 1, as in most of NetworkX's functions. For the
   capacities of a flow, give infinity.</li>
 <li><code>dup_op</code> makes one edge of the parallel edges of a multigraph, as in <code>from_coo</code>. If no edge has a weight, <code>"plus"</code>
-  counts them. Without <code>dup_op</code>, parallel edges are an error, unless you give <code>weight=None</code>. See
+  counts them, and the graph has weights. Without <code>dup_op</code>, parallel edges are an error, unless you give <code>weight=None</code>. See
   <a href="../../make-a-graph/#parallel-edges">Parallel edges</a>.</li>
 <li><code>dtype</code> is the type of the weights. <code>dtype=float</code> also converts numbers that GraphBLAS has no type for, such
   as those of <code>decimal.Decimal</code>, which are an error otherwise.</li>
@@ -1770,11 +1800,14 @@ NetworkX graph.</p>
 </span><span id="__span-3-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">to_networkx</span><span class="p">()</span><span class="o">.</span><span class="n">edges</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span><span id="__span-3-4"><span class="go">OutEdgeDataView([('a', 'b', {'weight': 0.5}), ('b', 'c', {'weight': 2.0})])</span>
 </span></code></pre></div>
-<p><code>G.to_edges()</code> has each edge of a <code>ga.Graph</code> once, and leaves out the nodes without edges. So
-<code>ga.Graph.from_edges(*G.to_edges(), nodes=list(G))</code> makes the same graph again. If the graph has no weights,
-<code>values</code> is <code>None</code>.</p>
+<p><code>G.to_edges()</code> has each edge of a <code>ga.Graph</code> once. <code>source</code> is the node that comes first in <code>list(G)</code>, whichever way you
+gave the edge. Nodes without edges are left out, so <code>ga.Graph.from_edges(*G.to_edges(), nodes=list(G))</code> makes the same
+graph again. If the graph has no weights, <code>values</code> is <code>None</code>.</p>
 <p><code>G.nodes</code>, <code>G.edges</code>, <code>G.degree</code>, <code>G.neighbors(u)</code> and others like them need NetworkX installed.
 <code>list(G)</code>, <code>list(G[u])</code>, <code>G.has_edge(u, v)</code> and <code>G.matrix</code> do not.</p>
+<p>For a large graph, take the degrees as a Vector: <code>G.matrix.reduce_rowwise("count").new()</code>, or <code>reduce_columnwise</code> for the
+in-degrees of a <code>ga.DiGraph</code>. With <code>"plus"</code> instead of <code>"count"</code> it is the sum of the weights, or strength. A node without
+edges has no entry, and an edge from a node to itself counts once, but twice in <code>G.degree</code>.</p>
 <p>A graph keeps what algorithms compute from its matrix, such as the degrees. If you change an entry of
 the matrix, call <code>G.clear_cache()</code>, or you get answers about the old one. In a <code>ga.Graph</code> each edge has two
 entries, <code>[i, j]</code> and <code>[j, i]</code>: change both. Do not change its size.</p>
@@ -1791,7 +1824,7 @@ nodes. <a href="../../change/">The guide</a> says how to use them.</p>
 <tbody>
 <tr>
 <td><code>G.with_edges(source, target, values=None, dup_op=None)</code></td>
-<td>Has these edges too, with new names as nodes. Values replace old ones.</td>
+<td>Has these edges and nodes too, with the new values, or <code>dup_op</code> of old and new.</td>
 </tr>
 <tr>
 <td><code>G.without_edges(source, target)</code></td>
@@ -1847,7 +1880,7 @@ node of <code>G</code>:</p>
 </tr>
 <tr>
 <td><code>G.vector_to_set(v)</code></td>
-<td>The names of the nodes that have a value.</td>
+<td>The names of the nodes in <code>v</code>, as a set.</td>
 </tr>
 <tr>
 <td><code>G.dict_to_vector(d)</code></td>
@@ -1878,7 +1911,9 @@ node of <code>G</code>:</p>
 </span><span id="__span-5-5"><span class="go">{0: True, 2: True}</span>
 </span></code></pre></div>
 <p><code>vector_to_dict</code> leaves out the nodes without a value, unless you give a <code>fill_value</code>. With <code>nodes=</code>, it has only the
-nodes you name, in that order: <code>G.vector_to_dict(v, nodes=["c", "a"], fill_value=0)</code>.</p>
+nodes you name, in that order: <code>G.vector_to_dict(v, nodes=["c", "a"], fill_value=0)</code>. <code>vector_to_set</code> names each node with a
+value, even 0. In a Vector of bools, False means that the node is not in the set, as wherever a function takes one.</p>
+<p>A name that is not in the graph raises <code>KeyError</code>, but <code>dict_to_vector</code> leaves it out.</p>
 <p>Some results hold row numbers as values, such as the node that stands for each component. With
 <code>values_are_keys=True</code>, <code>vector_to_dict</code> translates those as well:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-6-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">component_labels</span><span class="p">(</span><span class="n">G</span><span class="p">),</span> <span class="n">values_are_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>

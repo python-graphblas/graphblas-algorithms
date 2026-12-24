@@ -296,6 +296,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -436,6 +438,33 @@ NetworkX for the examples:<br />
     
   
   Make a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../from-igraph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from igraph
 
     
   </span>
@@ -3769,12 +3798,13 @@ weights.</p>
 make row <code>i * len(H) + j</code>. A node attribute is the pair of the two nodes' values, None for one
 that has none.</p>
 <p>Raises GraphBlasAlgorithmException if only one graph is directed, NotImplementedError if their
-weights have different names, and MemoryError if the result cannot fit.</p>
+weights have different names, OverflowError if these are integers that neither int64 nor uint64
+holds, and MemoryError if the result cannot fit.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L22">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.cartesian_product.html#networkx.algorithms.operators.product.cartesian_product"><code>nx.cartesian_product</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L24">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.cartesian_product.html#networkx.algorithms.operators.product.cartesian_product"><code>nx.cartesian_product</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3822,7 +3852,7 @@ are only in the other get 1. Raises as <code>union</code> does, except that labe
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L215">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.compose.html#networkx.algorithms.operators.binary.compose"><code>nx.compose</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L218">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.compose.html#networkx.algorithms.operators.binary.compose"><code>nx.compose</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3844,7 +3874,7 @@ are only in the other get 1. Raises as <code>union</code> does, except that labe
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/all.py#L96">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.all.compose_all.html#networkx.algorithms.operators.all.compose_all"><code>nx.compose_all</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/all.py#L97">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.all.compose_all.html#networkx.algorithms.operators.all.compose_all"><code>nx.compose_all</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3867,7 +3897,7 @@ is directed. If only <code>G</code> is, an edge of <code>H</code> stands for one
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L183">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.difference.html#networkx.algorithms.operators.binary.difference"><code>nx.difference</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L186">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.difference.html#networkx.algorithms.operators.binary.difference"><code>nx.difference</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3888,7 +3918,7 @@ is directed. If only <code>G</code> is, an edge of <code>H</code> stands for one
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L147">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.disjoint_union.html#networkx.algorithms.operators.binary.disjoint_union"><code>nx.disjoint_union</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L150">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.disjoint_union.html#networkx.algorithms.operators.binary.disjoint_union"><code>nx.disjoint_union</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3909,7 +3939,7 @@ is directed. If only <code>G</code> is, an edge of <code>H</code> stands for one
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/all.py#L88">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.all.disjoint_union_all.html#networkx.algorithms.operators.all.disjoint_union_all"><code>nx.disjoint_union_all</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/all.py#L89">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.all.disjoint_union_all.html#networkx.algorithms.operators.all.disjoint_union_all"><code>nx.disjoint_union_all</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3933,7 +3963,7 @@ this raises MemoryError before it begins.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L245">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.full_join.html#networkx.algorithms.operators.binary.full_join"><code>nx.full_join</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L248">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.full_join.html#networkx.algorithms.operators.binary.full_join"><code>nx.full_join</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3955,7 +3985,7 @@ this raises MemoryError before it begins.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L154">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.intersection.html#networkx.algorithms.operators.binary.intersection"><code>nx.intersection</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L157">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.intersection.html#networkx.algorithms.operators.binary.intersection"><code>nx.intersection</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3976,7 +4006,7 @@ this raises MemoryError before it begins.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/all.py#L110">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.all.intersection_all.html#networkx.algorithms.operators.all.intersection_all"><code>nx.intersection_all</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/all.py#L111">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.all.intersection_all.html#networkx.algorithms.operators.all.intersection_all"><code>nx.intersection_all</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4000,7 +4030,7 @@ joins <code>(u, y)</code> for each edge <code>x</code>-<code>y</code> of H, each
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L47">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.lexicographic_product.html#networkx.algorithms.operators.product.lexicographic_product"><code>nx.lexicographic_product</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L50">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.lexicographic_product.html#networkx.algorithms.operators.product.lexicographic_product"><code>nx.lexicographic_product</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4087,7 +4117,7 @@ others. The result has self-loops only if <code>G</code> is directed, at the sel
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L98">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.power.html#networkx.algorithms.operators.product.power"><code>nx.power</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L101">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.power.html#networkx.algorithms.operators.product.power"><code>nx.power</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4132,7 +4162,7 @@ Weights are not read, and the result has none.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L76">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.strong_product.html#networkx.algorithms.operators.product.strong_product"><code>nx.strong_product</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L79">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.strong_product.html#networkx.algorithms.operators.product.strong_product"><code>nx.strong_product</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4155,7 +4185,7 @@ directed and the other is not.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L198">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.symmetric_difference.html#networkx.algorithms.operators.binary.symmetric_difference"><code>nx.symmetric_difference</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L201">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.symmetric_difference.html#networkx.algorithms.operators.binary.symmetric_difference"><code>nx.symmetric_difference</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4177,7 +4207,7 @@ directed and the other is not.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L65">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.tensor_product.html#networkx.algorithms.operators.product.tensor_product"><code>nx.tensor_product</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/product.py#L68">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.product.tensor_product.html#networkx.algorithms.operators.product.tensor_product"><code>nx.tensor_product</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4197,12 +4227,13 @@ directed and the other is not.</p>
 <p><code>rename</code> holds a prefix for the labels of each, such as <code>("a-", "b-")</code>, or None to leave them.
 The nodes of <code>G</code> come first. If only one graph has weights, the edges of the other get 1.</p>
 <p>Raises GraphBlasAlgorithmException if a label is in both graphs, or if one is directed and the
-other is not, and NotImplementedError if their weights have different names.</p>
+other is not, NotImplementedError if their weights have different names, and OverflowError if
+these are integers that neither int64 nor uint64 holds, such as -1 and 2**63.</p>
 
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L87">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.union.html#networkx.algorithms.operators.binary.union"><code>nx.union</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/binary.py#L89">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.binary.union.html#networkx.algorithms.operators.binary.union"><code>nx.union</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4224,7 +4255,7 @@ other is not, and NotImplementedError if their weights have different names.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/all.py#L74">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.all.union_all.html#networkx.algorithms.operators.all.union_all"><code>nx.union_all</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/operators/all.py#L75">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.operators.all.union_all.html#networkx.algorithms.operators.all.union_all"><code>nx.union_all</code></a></p>
 <h2 id="subgraphs">Subgraphs<a class="headerlink" href="#subgraphs" title="Permanent link">&para;</a></h2>
 
 
@@ -5336,7 +5367,7 @@ matching out decides: ValueError if it is not a pair of nodes of <code>G</code>,
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L97">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_matching.html#networkx.algorithms.matching.is_matching"><code>nx.is_matching</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L98">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_matching.html#networkx.algorithms.matching.is_matching"><code>nx.is_matching</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -5357,7 +5388,7 @@ matching out decides: ValueError if it is not a pair of nodes of <code>G</code>,
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L110">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_maximal_matching.html#networkx.algorithms.matching.is_maximal_matching"><code>nx.is_maximal_matching</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L111">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_maximal_matching.html#networkx.algorithms.matching.is_maximal_matching"><code>nx.is_maximal_matching</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -5378,7 +5409,7 @@ matching out decides: ValueError if it is not a pair of nodes of <code>G</code>,
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L122">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_perfect_matching.html#networkx.algorithms.matching.is_perfect_matching"><code>nx.is_perfect_matching</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L123">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_perfect_matching.html#networkx.algorithms.matching.is_perfect_matching"><code>nx.is_perfect_matching</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -5396,7 +5427,8 @@ matching out decides: ValueError if it is not a pair of nodes of <code>G</code>,
 
         <p>Pairs of neighbors, with no node in two of them, that no other edge can be added to.</p>
 <p>There are many pairs, as edges between nodes with few neighbors are taken first, but there may
-be a matching with more: this one has at least half as many as the largest.</p>
+be a matching with more: this one has at least half as many as the largest. NetworkX finds a
+largest one: <code>nx.max_weight_matching(G, maxcardinality=True, backend="networkx")</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -5821,7 +5853,7 @@ self-loop is one too. Raises PointlessConcept if the graph has no nodes.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/mst.py#L51">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/mst.py#L52">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -5859,7 +5891,7 @@ other forests of the same total.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/mst.py#L25">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/mst.py#L26">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -5930,7 +5962,7 @@ gives the labels.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/mst.py#L57">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/mst.py#L60">Source</a></p>
 
 
 <div class="doc doc-object doc-function">

@@ -298,6 +298,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -438,6 +440,33 @@ NetworkX for the examples:<br />
     
   
   Make a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../from-igraph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from igraph
 
     
   </span>
@@ -1776,6 +1805,8 @@ equally good answers can choose another one:</p>
 <p>A <code>seed</code> picks nodes by their place in <code>list(G)</code>. If a graph from a table has them in another order,
 <code>nx.betweenness_centrality(G, k=100, seed=7)</code> takes another sample. <code>ga.Graph.from_edges(..., nodes=names)</code> sets the
 order.</p>
+<p><code>nx.adjacency_spectrum</code> and <code>nx.modularity_spectrum</code> may give the eigenvalues in another order, so take <code>.real.max()</code>
+for the largest, not <code>[0]</code>.</p>
 <h2 id="the-type-of-a-result">The type of a result<a class="headerlink" href="#the-type-of-a-result" title="Permanent link">&para;</a></h2>
 <p>Functions that return a graph give you a <code>ga.Graph</code> or <code>ga.DiGraph</code>; see
 <a href="../networkx/#what-you-get-back">What you get back</a>. NetworkX's spring, Kamada-Kawai, spectral and planar

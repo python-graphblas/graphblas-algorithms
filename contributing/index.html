@@ -298,6 +298,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -438,6 +440,33 @@ NetworkX for the examples:<br />
     
   
   Make a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../from-igraph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from igraph
 
     
   </span>
@@ -1608,8 +1637,10 @@ understand or want to learn. The best ones look at many nodes or edges at once.<
 <ul>
 <li>It does one thing, and its description says what and why.</li>
 <li>It has tests. For a NetworkX function, they compare our answer with NetworkX's.</li>
-<li><code>python -m pytest</code> and <code>pre-commit run --all-files</code> pass. If something fails and you are stuck, open
-  the pull request anyway, say so, and we will help. There is no need to tidy your commits.</li>
+<li><code>python -m pytest -n 4</code> and <code>pre-commit run --all-files</code> pass, and so do NetworkX's own tests of the
+  functions you changed, such as <code>./run_nx_tests.sh -k regular</code>. CI runs all of NetworkX's tests. If
+  something fails and you are stuck, open the pull request anyway, say so, and we will help. There is no
+  need to tidy your commits.</li>
 </ul>
 <h2 id="using-coding-agents">Using coding agents<a class="headerlink" href="#using-coding-agents" title="Permanent link">&para;</a></h2>
 <p><strong>You are welcome to use AI coding agents here, and we encourage it.</strong> GraphBLAS code is short but

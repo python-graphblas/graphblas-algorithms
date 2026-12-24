@@ -298,6 +298,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -438,6 +440,33 @@ NetworkX for the examples:<br />
     
   
   Make a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../from-igraph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from igraph
 
     
   </span>
@@ -2333,8 +2362,10 @@ them gives an estimate, as below.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
 pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code> for correlations.</p>
 <p>By weight, no cycle may have weight 0, and an edge of weight inf or NaN is not used. Paths are
-equally long only if their sums, added in FP64 from the source on, are equal to the last bit.
-Counting edges is often more than ten times as fast.</p>
+equally long only if their sums, added in FP64 from the source on, are equal to the last bit. So
+scale decimal weights and round them to whole numbers, as in
+<code>G.with_matrix(gb.unary.round(G.matrix * 1000).new(int))</code>. Counting edges is often more than ten
+times as fast.</p>
 <p>For an estimate in <code>k / n</code> of the time, give a random sample of <code>k</code> of the <code>n</code> nodes, such as
 <code>sources=random.sample(list(G), k)</code>, and multiply the result by <code>n / k</code>. It is right on
 average, and four times the <code>k</code> halves the error. Divide by <code>(n - 1) * (n - 2)</code>, for either kind
@@ -2352,6 +2383,10 @@ once from either end:</p>
 </span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">friends</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">one</span><span class="p">,</span> <span class="n">other</span><span class="p">)</span>
 </span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">friends</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">betweenness_centrality</span><span class="p">(</span><span class="n">friends</span><span class="p">))</span>
 </span><span id="__span-0-6"><span class="go">{'ann': 0.0, 'bob': 0.0, 'cat': 12.0, 'dan': 12.0, 'eve': 0.0, 'fay': 0.0}</span>
+</span></code></pre></div>
+    <p>Divide by 2 to count each pair once:</p>
+    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">friends</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">betweenness_centrality</span><span class="p">(</span><span class="n">friends</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)[</span><span class="s2">"cat"</span><span class="p">]</span>
+</span><span id="__span-0-2"><span class="go">6.0</span>
 </span></code></pre></div>
 
 
@@ -2604,7 +2639,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L109">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality.html#networkx.algorithms.centrality.edge_betweenness_centrality"><code>nx.edge_betweenness_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L118">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality.html#networkx.algorithms.centrality.edge_betweenness_centrality"><code>nx.edge_betweenness_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3398,7 +3433,7 @@ does, sum to at most <code>1 / (epsilon * (1 - alpha))</code>. That bounds the w
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L251">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/link_analysis/pagerank_alg.py#L264">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3508,7 +3543,7 @@ in the same order. By default this is as for starting again.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L321">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.google_matrix.html#networkx.algorithms.link_analysis.pagerank_alg.google_matrix"><code>nx.google_matrix</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L334">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.google_matrix.html#networkx.algorithms.link_analysis.pagerank_alg.google_matrix"><code>nx.google_matrix</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3791,7 +3826,7 @@ every node alike.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L56">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.pagerank.html#networkx.algorithms.link_analysis.pagerank_alg.pagerank"><code>nx.pagerank</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L67">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.link_analysis.pagerank_alg.pagerank.html#networkx.algorithms.link_analysis.pagerank_alg.pagerank"><code>nx.pagerank</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3809,8 +3844,10 @@ every node alike.</p>
 
         <p>The PageRank around each of many seeds, computed together.</p>
 <p>Row <code>i</code> of the result is <code>pagerank</code> with every jump, a dangling node's too, going back to
-<code>seeds[i]</code>: a measure of how near each node is to that seed. If the nodes nearest to each seed
-are enough, <code>approximate_personalized_pagerank</code> finds most of them sooner.</p>
+<code>seeds[i]</code>: a measure of how near each node is to that seed. For one ranking around several
+seeds together, use <code>pagerank(G, personalization=G.list_to_vector(seeds))</code>, with
+<code>G.dict_to_vector(d)</code> if some count more. If the nodes nearest to each seed are enough,
+<code>approximate_personalized_pagerank</code> finds most of them sooner.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -3929,7 +3966,7 @@ this size are in use at once, 24 bytes for every seed and node, so pass many see
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L166">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L177">Source</a></p>
 <h2 id="vitality">Vitality<a class="headerlink" href="#vitality" title="Permanent link">&para;</a></h2>
 
 

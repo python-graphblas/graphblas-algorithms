@@ -298,6 +298,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -438,6 +440,33 @@ NetworkX for the examples:<br />
     
   
   Make a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../from-igraph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from igraph
 
     
   </span>
@@ -2811,7 +2840,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L359">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L361">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3225,7 +3254,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L343">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L345">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3331,7 +3360,7 @@ NaN or inf are not used.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L577">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.negative_edge_cycle.html#networkx.algorithms.shortest_paths.weighted.negative_edge_cycle"><code>nx.negative_edge_cycle</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L579">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.weighted.negative_edge_cycle.html#networkx.algorithms.shortest_paths.weighted.negative_edge_cycle"><code>nx.negative_edge_cycle</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3380,7 +3409,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L438">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/shortest_paths/weighted.py#L440">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4100,7 +4129,7 @@ magnitude that rounding would leave fewer than three digits.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/resistance.py#L85">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/resistance.py#L89">Source</a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4222,14 +4251,16 @@ the values so far, which are below the true ones.</p>
 <details class="note" open>
   <summary>Notes</summary>
   <p>A step costs one product with the graph's matrix. A social network needs 10 or 20 steps for a
-pair, and a graph with long paths far more: a road-like grid of a million nodes takes thousands.</p>
+pair, and a graph with long paths far more: a road-like grid of a million nodes takes thousands.
+Where that would take longer, the matrix is factorized once for all pairs. For a million nodes
+this can use 1.5 GB more memory. The error is then far below <code>tol</code>.</p>
 <p>If the weights differ by more than about six orders of magnitude, rounding can add more than
 <code>tol</code> to the error, or keep a pair from converging.</p>
 </details>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/resistance.py#L20">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/resistance.py#L23">Source</a></p>
 <h2 id="efficiency">Efficiency<a class="headerlink" href="#efficiency" title="Permanent link">&para;</a></h2>
 
 

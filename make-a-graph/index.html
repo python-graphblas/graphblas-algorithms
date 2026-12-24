@@ -20,7 +20,7 @@
         <link rel="prev" href="../library/">
       
       
-        <link rel="next" href="../important/">
+        <link rel="next" href="../from-igraph/">
       
       
         
@@ -291,6 +291,8 @@ NetworkX for the examples:<br />
   
     
     
+      
+        
       
         
       
@@ -588,6 +590,33 @@ NetworkX for the examples:<br />
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../from-igraph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from igraph
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1712,6 +1741,10 @@ Python dictionaries.</p>
 <td><a href="../library/#from-a-file-to-an-answer">NumPy and <code>from_edges</code></a></td>
 </tr>
 <tr>
+<td>a Parquet file of edges</td>
+<td><code>df = pd.read_parquet("edges.parquet")</code>, then as from any table</td>
+</tr>
+<tr>
 <td>an <code>nx.Graph</code></td>
 <td><code>ga.Graph.from_networkx(G)</code>, or <code>ga.DiGraph</code> for an <code>nx.DiGraph</code></td>
 </tr>
@@ -1787,6 +1820,9 @@ stored 0 is an edge, and so is NaN. <code>A.select("&lt;=", np.inf)</code> leave
 <p><code>ga.Graph(A)</code> refuses a matrix that is not symmetric. If yours lists each edge once, <code>ga.DiGraph(A).to_undirected()</code>
 makes an undirected graph of it. If it has edges in both directions,
 <a href="../change/#both-directions-as-one-edge">say what to do with the two weights</a>.</p>
+<p><code>gb.io.from_scipy_sparse(S)</code> makes a <code>Matrix</code> of a SciPy sparse array. If yours is a <code>csc_array</code>, as the <code>.T</code> of a
+<code>csr_array</code> is, give it <code>S.tocsr()</code>. The <code>Matrix</code> of a <code>csc_array</code> stays stored by column, and searches can then take
+several times as long.</p>
 <h2 id="from-an-nxgraph">From an <code>nx.Graph</code><a class="headerlink" href="#from-an-nxgraph" title="Permanent link">&para;</a></h2>
 <p><code>from_networkx</code> keeps the attributes of the graph and of its nodes, but only one edge attribute: <code>"weight"</code>, or the one
 you name, as in <code>from_networkx(G, weight="distance")</code>. If your edges have no <code>"weight"</code> but other numbers, and you name
@@ -1831,6 +1867,9 @@ to a route. Here is a small one like them, where two roads lead from the station
 <p>An edge without the attribute gets a 1, or your <code>default</code>, before parallel edges are combined, and nothing says so. A
 road of length 1 would be the shortest of all, so give <code>default=float("inf")</code> if some may lack a length. If it matters
 only which nodes are linked, give <code>weight=None</code> and no <code>dup_op</code>.</p>
+<p>Degrees, as in <code>nx.degree_centrality</code>, count parallel edges once. To count each of them, take
+<code>G.degree(weight="weight")</code> of a graph made with <code>ga.DiGraph.from_networkx(M, dup_op="plus")</code>, if the edges of <code>M</code> have
+no <code>"weight"</code>, or with <code>from_edges</code>, <code>values=1</code> and <code>dup_op="plus"</code>.</p>
 <h2 id="what-the-values-are">What the values are<a class="headerlink" href="#what-the-values-are" title="Permanent link">&para;</a></h2>
 <p>To the library they are the weights, and <a href="../library/#graphs">its functions</a> say whether they use them. Without values
 each edge counts 1. So it does if you say <code>weight=None</code>, as in <code>ga.DiGraph(A, weight=None)</code>, or if a matrix, or a table
@@ -1844,8 +1883,14 @@ ask for a name that the graph does not have, they count edges, without an error.
 <ul>
 <li><strong>Repeated edges.</strong> NetworkX's functions keep the last row. <code>from_edges</code> and <code>from_coo</code> raise an error if the values
   differ, unless you say what to do. <code>dup_op="min"</code> keeps the smallest, as for lengths and times, and
-  <code>dup_op="plus"</code> adds them up, as for amounts. With <code>values=1</code> as well, that counts the rows, such as payments. For
-  ratings, keep the last with <code>df.drop_duplicates(["source", "target"], keep="last")</code>, or the stars are added up.</li>
+  <code>dup_op="plus"</code> adds them up, as for amounts. Without values, repeated rows are one edge, and <code>dup_op="plus"</code> counts
+  them, such as payments. Paths read sums and counts as lengths, unless you say <code>weighted=False</code>. For ratings, keep
+  the last with <code>df.drop_duplicates(["source", "target"], keep="last")</code>, or the stars are added up.</li>
+<li><strong>True or False</strong>, such as whether a login worked. <code>dup_op="plus"</code> counts the True, and a pair that has only False stays,
+  as an edge of weight 0. Keep the rows that you want first, <code>df[df["worked"]]</code>.</li>
+<li><strong>Times.</strong> Paths do not know when an edge happened, and may go on from a timestamp of Wednesday to one of Tuesday. If
+  that matters, make a graph for each period, such as a day, all with the same <code>nodes</code>. Start the search in each,
+  <code>ga.distance_from(day, reached)</code>, from all that was reached before.</li>
 <li><strong>Missing weights.</strong> An edge whose weight is NaN is still an edge. Paths
   <a href="../differences/#nan-and-infinite-weights">avoid it</a>, but PageRank fails and sums are NaN. If pandas shows it as
   <code>&lt;NA&gt;</code> or <code>None</code>, it is an error that names the row, and so is a missing name. With NetworkX's functions, the row is
@@ -1919,13 +1964,13 @@ ask for a name that the graph does not have, they count edges, without an error.
         
         
           
-          <a href="../important/" class="md-footer__link md-footer__link--next" aria-label="Next: Important nodes">
+          <a href="../from-igraph/" class="md-footer__link md-footer__link--next" aria-label="Next: Coming from igraph">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Important nodes
+                Coming from igraph
               </div>
             </div>
             <div class="md-footer__button md-icon">

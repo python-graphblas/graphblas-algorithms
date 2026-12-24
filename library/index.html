@@ -300,6 +300,8 @@ NetworkX for the examples:<br />
       
         
       
+        
+      
     
     
     
@@ -553,6 +555,33 @@ NetworkX for the examples:<br />
     
   
   Make a graph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../from-igraph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from igraph
 
     
   </span>
@@ -1715,6 +1744,10 @@ other ways, and <a href="../make-a-graph/#what-to-look-for">what to look for</a>
 <td><a href="../own-algorithm/">Your own algorithm</a></td>
 </tr>
 <tr>
+<td>I know igraph. What do I call here?</td>
+<td><a href="../from-igraph/">Coming from igraph</a></td>
+</tr>
+<tr>
 <td><span id="only-in-the-library"></span>What does the library have that NetworkX has not?</td>
 <td><a href="../reference/#only-in-the-library">Only in the library</a></td>
 </tr>
@@ -1826,8 +1859,10 @@ graph it came from.</p>
 </span><span id="__span-9-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">lengths</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
 </span><span id="__span-9-4"><span class="go">{0: 0, 1: 1, 2: 1}</span>
 </span></code></pre></div>
-<p>A name that is not in the graph raises <code>KeyError</code>. The graph translates results, and translates names into a
-vector for an algorithm that takes one:</p>
+<p>An algorithm raises <code>KeyError</code> for a name that is not in the graph, and so do <code>G.without_nodes</code> and <code>G.without_edges</code>.
+<code>G.subgraph</code>, <code>G.degree</code> and <code>G.has_edge</code> do not, as in NetworkX: <code>G.subgraph(["ann", "zed"])</code> has only Ann.
+<code>G.dict_to_vector</code> leaves such a name out too, as the dictionary may know more people than the graph.</p>
+<p>The graph translates results, and translates names into a vector for an algorithm that takes one:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-10-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">lengths</span><span class="p">)</span>
 </span><span id="__span-10-2"><span class="go">{'ann': 0, 'bob': 1, 'cat': 1}</span>
 </span><span id="__span-10-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">dict_to_vector</span><span class="p">({</span><span class="s2">"ann"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">:</span> <span class="mf">3.0</span><span class="p">})</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
