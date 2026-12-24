@@ -79,9 +79,10 @@ def _way_in(cls, data):
             f"use `ga.{cls.__name__}.from_dense` for an array with a row and a column for each "
             "node, or `from_edges(a[:, 0], a[:, 1])` for one with a row for each edge"
         )
+    make = f"ga.{cls.__name__}.from_edges"
     return (
-        f"got {kind.__name__}. Use `from_edges` for edges between labeled nodes, and `from_coo` "
-        "for edges between row numbers"
+        f"got {kind.__name__}. Use `{make}(source, target)`, or `{make}(*zip(*pairs))` for a list "
+        "of pairs. If the nodes are row numbers, `from_coo` is faster"
     )
 
 
@@ -279,6 +280,11 @@ class Graph:
         return [self.get_property(name, mask=mask) for name in names]
 
     def dict_to_vector(self, d, *, dtype=None, name=None):
+        """A Vector of the values of `d`, a dict by node.
+
+        A key that is not a node is left out without an error, as `d` may know more than the graph.
+        `dtype` is the type of the values, by default one that holds them all.
+        """
         if d is None:
             return None
         key_to_id = self._key_to_id
@@ -290,6 +296,12 @@ class Graph:
         return vector_from_ids(ids, values, dtype, size=len(self), name=name)
 
     def list_to_vector(self, nodes, *, values=True):
+        """A Vector with True at each of `nodes`: a list of labels, or a Vector.
+
+        In a Vector of bools, False means that the node is not one of them. `values` is another
+        value for all of them, or a list with one for each. A label that is not a node raises
+        KeyError.
+        """
         if nodes is None:
             return None
         if isinstance(values, Iterable):
@@ -297,6 +309,7 @@ class Graph:
         return vector_from_ids(self.list_to_ids(nodes), values, size=len(self))
 
     def list_to_mask(self, nodes):
+        """The mask of `nodes`, `list_to_vector(nodes).S`, to write only there."""
         return None if nodes is None else self.list_to_vector(nodes).S
 
     def list_to_ids(self, nodes):
@@ -314,9 +327,10 @@ class Graph:
     def to_edges(self):
         """The edges in three arrays, `source, target, values`, as `from_edges` takes them.
 
-        The first two hold labels. An undirected edge is there once. `values` is None for a graph
-        without weights. The arrays leave out the nodes without edges, so to make the same graph
-        again, use `from_edges(*G.to_edges(), nodes=list(G))`.
+        The first two hold labels. An undirected edge is there once, as `source` the node that comes
+        first in `list(G)`. `values` is None for a graph without weights. The arrays leave out the
+        nodes without edges, so to make the same graph again, use
+        `from_edges(*G.to_edges(), nodes=list(G))`.
 
         For row numbers in place of labels, use `G.matrix.to_coo()`.
         """
@@ -338,10 +352,21 @@ class Graph:
             if indices.dtype == bool:  # else rows 0 and 1
                 raise TypeError("Expected row numbers; np.flatnonzero gives those of a bool array")
             indices = indices.tolist()  # Python's integers are the faster index
+        elif output_type(indices) is Vector:  # are they its indices or its values?
+            raise TypeError(
+                "Expected a list or an array of row numbers; got a Vector. `G.vector_to_list(v)` "
+                "gives the nodes in it. If its values are row numbers, use "
+                "`G.vector_to_dict(v, values_are_keys=True)`"
+            )
         id_to_key = self.id_to_key
         return [id_to_key[idx] for idx in indices]
 
     def set_to_vector(self, nodes, *, ignore_extra=False):
+        """A Vector with True at each of `nodes`: a set or list of labels, or a Vector.
+
+        In a Vector of bools, False means that the node is not one of them. A label that is not a
+        node raises KeyError, or is left out with `ignore_extra=True`.
+        """
         if nodes is None:
             return None
         ids = None
@@ -399,12 +424,17 @@ class Graph:
         }
 
     def vector_to_list(self, v):
+        """The nodes in `v`, in the order of `list(G)`.
+
+        They are the nodes with a value, even 0. In a Vector of bools they are those with True, as
+        where an algorithm takes a set: `G.vector_to_list(ga.core_number(G) >= 3)`.
+        """
         _check_size(self, v)
-        return self.list_to_keys(v.to_coo(values=False, sort=True)[0])
+        return self.list_to_keys(ids_of(self._key_to_id, v))
 
     def vector_to_set(self, v):
-        _check_size(self, v)
-        return set(self.list_to_keys(v.to_coo(values=False, sort=False)[0]))
+        """The nodes in `v`, those of `vector_to_list`, as a set."""
+        return set(self.vector_to_list(v))
 
     def _cacheit(self, key, func, *args, **kwargs):
         cache = self._cache  # one dict throughout: another thread may call `clear_cache`

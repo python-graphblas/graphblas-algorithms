@@ -32,9 +32,10 @@ node of them, without an error. A pair is a good name:
 >>> G = ga.Graph.from_edges(buyers, products, df["amount"], dup_op="plus")
 ```
 
-- `dup_op` adds up the amounts if someone bought a product twice. If a row may be in the table twice by mistake, call
-  `df.drop_duplicates()` first. If the numbers are ratings, keep the last of each instead, or the stars are added up:
-  `df.drop_duplicates(["buyer", "product"], keep="last")`.
+- `dup_op` adds up the amounts if someone bought a product twice, or counts the rows if you give no amounts. Paths
+  read these numbers as lengths, unless you say `weighted=False`.
+- If a row may be in the table twice by mistake, call `df.drop_duplicates()` first. If the numbers are ratings, keep the
+  last of each instead, or the stars are added up: `df.drop_duplicates(["buyer", "product"], keep="last")`.
 - Drop the rows with a missing id or amount first, `df.dropna()`. Inside a pair, nothing notices a missing id.
 - If some rows are returns, with an amount below 0, add up first and leave out what comes to 0 or less:
   `df.groupby(["buyer", "product"], as_index=False)["amount"].sum().query("amount > 0")`. Otherwise PageRank can fail
@@ -202,6 +203,21 @@ compare from `rest`: a way that has seen the hidden rows looks better than it is
 
 PageRank took 30 to 130 times as long as likeness. It has a number for each buyer and every node, so 1,000 buyers in a
 graph of 100,000 nodes are 0.8 GB, and it needs about twice that while it runs.
+
+## Back to a table of pairs
+
+`G.to_edges()` has each pair once, and either of the two may come first. The names say which is which:
+
+```pycon
+>>> pairs = [dict(ends, amount=n) for *ends, n in zip(*G.to_edges())]
+>>> pd.DataFrame(pairs, columns=["buyer", "product", "amount"]).head(3)
+   buyer  product  amount
+0      1        1       5
+1      1        2       3
+2      1        3       2
+```
+
+If your names are not pairs, swap the two where the first is not a buyer.
 
 ## More
 

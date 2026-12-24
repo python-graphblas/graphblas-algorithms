@@ -27,7 +27,7 @@ for `ga.DiGraph`, where `source` and `target` are row numbers.
   lengths, and `"plus"` adds them up, as for amounts. Without it, such an edge is an error, unless its values
   are the same. Everything in `gb.binary` works, by name or as `gb.binary.min`.
 - With a `dup_op` and no `values`, each edge that you give counts 1, and the graph has weights: `"plus"` counts how often
-  an edge is given. With bools it counts how often it is given as True.
+  an edge is given. With bools it counts how often it is given as True, which can be 0.
 
 Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 
@@ -121,12 +121,16 @@ NetworkX graph.
 OutEdgeDataView([('a', 'b', {'weight': 0.5}), ('b', 'c', {'weight': 2.0})])
 ```
 
-`G.to_edges()` has each edge of a `ga.Graph` once, and leaves out the nodes without edges. So
-`ga.Graph.from_edges(*G.to_edges(), nodes=list(G))` makes the same graph again. If the graph has no weights,
-`values` is `None`.
+`G.to_edges()` has each edge of a `ga.Graph` once. `source` is the node that comes first in `list(G)`, whichever way you
+gave the edge. Nodes without edges are left out, so `ga.Graph.from_edges(*G.to_edges(), nodes=list(G))` makes the same
+graph again. If the graph has no weights, `values` is `None`.
 
 `G.nodes`, `G.edges`, `G.degree`, `G.neighbors(u)` and others like them need NetworkX installed.
 `list(G)`, `list(G[u])`, `G.has_edge(u, v)` and `G.matrix` do not.
+
+For a large graph, take the degrees as a Vector: `G.matrix.reduce_rowwise("count").new()`, or `reduce_columnwise` for the
+in-degrees of a `ga.DiGraph`. With `"plus"` instead of `"count"` it is the sum of the weights, or strength. A node without
+edges has no entry, and an edge from a node to itself counts once, but twice in `G.degree`.
 
 A graph keeps what algorithms compute from its matrix, such as the degrees. If you change an entry of
 the matrix, call `G.clear_cache()`, or you get answers about the old one. In a `ga.Graph` each edge has two
@@ -166,7 +170,7 @@ Vectors are indexed by row number. These translate:
 | Method                    | Result                                                 |
 | ------------------------- | ------------------------------------------------------ |
 | `G.vector_to_dict(v)`     | A dictionary from names to values.                     |
-| `G.vector_to_set(v)`      | The names of the nodes that have a value.              |
+| `G.vector_to_set(v)`      | The names of the nodes in `v`, as a set.               |
 | `G.dict_to_vector(d)`     | A `Vector` of the values of `d`, whose keys are names. |
 | `G.list_to_vector(nodes)` | A `Vector` that is `True` at the nodes named.          |
 | `G.list_to_ids(nodes)`    | An array of the rows of the nodes named.               |
@@ -182,7 +186,10 @@ Vectors are indexed by row number. These translate:
 ```
 
 `vector_to_dict` leaves out the nodes without a value, unless you give a `fill_value`. With `nodes=`, it has only the
-nodes you name, in that order: `G.vector_to_dict(v, nodes=["c", "a"], fill_value=0)`.
+nodes you name, in that order: `G.vector_to_dict(v, nodes=["c", "a"], fill_value=0)`. `vector_to_set` names each node with a
+value, even 0. In a Vector of bools, False means that the node is not in the set, as wherever a function takes one.
+
+A name that is not in the graph raises `KeyError`, but `dict_to_vector` leaves it out.
 
 Some results hold row numbers as values, such as the node that stands for each component. With
 `values_are_keys=True`, `vector_to_dict` translates those as well:

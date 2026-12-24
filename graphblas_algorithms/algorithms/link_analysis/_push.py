@@ -21,10 +21,11 @@ def nonzero_out_weight_sums(A):
 
 def seed_columns(G, seeds):
     """A column for each seed, or each row of a `seeds` Matrix, that sums to 1."""
-    if output_type(seeds) is Vector:
+    if (is_dict := isinstance(seeds, dict)) or output_type(seeds) is Vector:
+        vector = "G.dict_to_vector(seeds)" if is_dict else "seeds"
         raise TypeError(
-            "seeds must be a list of nodes or a Matrix with a row for each set of seeds. "
-            "For one set, pass the Vector to `pagerank` as `personalization`"
+            "seeds must be a list of nodes, or a Matrix with a row for each set of seeds. For one "
+            f"ranking around them all, call `ga.pagerank(G, personalization={vector})`"
         )
     if isinstance(seeds, TransposedMatrix):
         seeds = seeds.new()

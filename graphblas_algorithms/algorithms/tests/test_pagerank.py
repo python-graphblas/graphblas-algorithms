@@ -183,7 +183,7 @@ def test_seeds_are_nodes_or_a_matrix_of_weights():
     assert ranks[1, :].new().to_dense() == pytest.approx(_exact(G, p=np.array([0, 1.0, 0, 0])))
     with pytest.raises(KeyError, match="eve"):
         ga.personalized_pagerank(G, ["eve"])
-    with pytest.raises(TypeError, match="a list of nodes or a Matrix"):
+    with pytest.raises(TypeError, match="a list of nodes, or a Matrix"):
         ga.personalized_pagerank(G, seeds[0, :].new())
     seeds[1, 1] = 0
     with pytest.raises(ZeroDivisionError, match="a row of seeds sums to 0"):
