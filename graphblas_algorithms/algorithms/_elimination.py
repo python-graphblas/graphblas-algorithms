@@ -96,6 +96,15 @@ class Factors:
         return x
 
 
+def order_that_fits(S):
+    """An order of the nodes for factors that do not take too much time or memory, or None."""
+    first = start(S)
+    order, fill, work = by_rows(*first)
+    if (found := dissect(*first, min(work, _MOST_WORK / 2))) is not None:
+        order, fill, work = found
+    return order if fill <= _MOST_FILL and 2 * work <= _MOST_WORK else None
+
+
 def start(S):
     """What `by_rows` and `dissect` need of the matrix with the pattern of the symmetric CSR `S`.
 
