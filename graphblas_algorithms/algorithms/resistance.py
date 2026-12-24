@@ -25,6 +25,7 @@ __all__ = [
 
 _ROWS = 512  # of a dense matrix, to work on at a time
 _FEW_STEPS = 50  # not worth finding out what a factorization would take
+_TOO_FAR_APART = "The weights differ by so many orders of magnitude that rounding leaves no answer"
 
 
 def effective_resistance(G, u, v, *, weighted=True, conductance=False, tol=1e-6, max_iter=10_000):
@@ -122,14 +123,8 @@ def all_pairs_effective_resistance(G, *, weighted=True, conductance=False):
     G = as_undirected_graph(G)
     C = _conductances(G, weighted, conductance)
     label = _labels.weak_labels(G)
-    M = _potentials(C, label)
-    diagonal = M.diagonal().copy()
-    for start in range(0, len(M), _ROWS):
-        rows = slice(start, start + _ROWS)
-        M[rows] *= -2
-        M[rows] += np.add.outer(diagonal[rows], diagonal)
     name = "all_pairs_effective_resistance"
-    R = Matrix.ss.import_fullr(values=M, take_ownership=True, name=name)
+    R = Matrix.ss.import_fullr(values=_resistances(C, label), take_ownership=True, name=name)
     together = label[:, None] == label
     if together.all():
         return R
@@ -148,9 +143,7 @@ def effective_graph_resistance(G, *, weighted=True, conductance=False):
     C = _conductances(G, weighted, conductance)
     if not is_weakly_connected(G):
         return inf
-    M = _potentials(C)
-    # The resistance of a pair is M[i, i] + M[j, j] - 2 * M[i, j]
-    return float(len(M) * M.trace() - M.sum())
+    return float(_resistances(C).sum() / 2)
 
 
 @no_negative_weights
@@ -164,7 +157,8 @@ def kemeny_constant(G, *, weighted=True):
 
     It is a float, and inf if the graph is not connected. `weighted=False` leaves out the weights,
     so each edge counts as 1. It takes as much memory as `all_pairs_effective_resistance`, and
-    raises ValueError for the same weights.
+    raises ValueError for the same weights, and if a self-loop is some 300 orders of magnitude
+    heavier than an edge.
     """
     G = as_undirected_graph(G, weighted=weighted)
     C = _conductances(G, True, True)
@@ -176,9 +170,12 @@ def kemeny_constant(G, *, weighted=True):
         raise ValueError("The weights must be positive and finite")
     if total == 0:  # one node, where the walk is already
         return 0.0
-    # The sum of the resistances of all pairs, each times both degrees, over `total`
-    M = _potentials(C)
-    return float(degrees @ M.diagonal() - degrees @ M @ degrees / total)
+    shares = degrees / total
+    if shares.min() < np.finfo(float).tiny:
+        raise ValueError(_TOO_FAR_APART)
+    # The sum of the resistances of all pairs, each times both degrees, over `total`. Nothing is
+    # taken away, so a heavy self-loop, which only adds to a degree, costs no digits.
+    return float(shares @ _resistances(C) @ degrees / 2)
 
 
 def _conductances(G, weighted, conductance):
@@ -239,15 +236,27 @@ def _potentials(C, label=None):
     # A diagonal entry is at least 1 over the degree. Where it is `x` times that, `x` times the
     # rounding error of a float is about the relative error, or some ten times more.
     if failed or (M.diagonal() * degrees).max() * np.finfo(float).eps > 1e-3:
-        raise ValueError(
-            "The weights differ by so many orders of magnitude that rounding leaves no answer"
-        )
+        raise ValueError(_TOO_FAR_APART)
     M[ground, ground] = 0
     for start in range(0, n, _ROWS):
         stop = start + _ROWS
         M[stop:, start:stop] = M[start:stop, stop:].T
         block = M[start:stop, start:stop]
         block[:] = np.triu(block) + np.triu(block, 1).T
+    return M
+
+
+def _resistances(C, label=None):
+    """A dense array of the resistance between every two nodes of a component.
+
+    Between two components the entries mean nothing. `label` is as in `_potentials`.
+    """
+    M = _potentials(C, label)
+    diagonal = M.diagonal().copy()
+    for start in range(0, len(M), _ROWS):
+        rows = slice(start, start + _ROWS)
+        M[rows] *= -2
+        M[rows] += np.add.outer(diagonal[rows], diagonal)
     return M
 
 

@@ -90,6 +90,23 @@ def test_kemeny_constant_by_hitting_times(weighted):
     assert result == pytest.approx(expected[0], rel=1e-10)
 
 
+@pytest.mark.parametrize("loop", [0, 1, 1e8, 1e16, 1e200, 1e300])
+def test_kemeny_constant_with_a_heavy_self_loop(loop):
+    """The walk is nearly always at 1, and takes one step to get there, or two from 2."""
+    G = ga.Graph.from_coo([0, 1], [1, 1], [1.0, loop])
+    assert ga.kemeny_constant(G) == pytest.approx(1 / (1 + 1 / (1 + loop)), rel=1e-12)
+    G = ga.Graph.from_coo([0, 1, 1], [1, 2, 1], [1.0, 1.0, loop])
+    # The sum over pairs of both degrees and the resistance, over the sum of the degrees
+    expected = (2 * (2 + loop) + 2) / (4 + loop)
+    assert ga.kemeny_constant(G) == pytest.approx(expected, rel=1e-12)
+    G = ga.Graph.from_coo([0, 0, 1], [1, 0, 1], [1.0, loop, loop])
+    assert ga.kemeny_constant(G) == pytest.approx((1 + loop) / 2, rel=1e-12)
+    # The share of the walk's time at 0 is less than a float can hold
+    G = ga.Graph.from_coo([0, 1], [1, 1], [1e-200, 1e200])
+    with pytest.raises(ValueError, match="so many orders of magnitude"):
+        ga.kemeny_constant(G)
+
+
 def test_one_number_for_small_graphs():
     in_series = ga.Graph.from_coo([0, 1], [1, 2], [1.0, 2.0])
     assert ga.effective_graph_resistance(in_series) == pytest.approx(1 + 2 + 3)
