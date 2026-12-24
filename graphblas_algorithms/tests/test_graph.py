@@ -759,6 +759,7 @@ def test_from_networkx_says_when_it_leaves_numbers_out(cls):
         G = cls.from_networkx(N)
     assert len(record) == 1
     assert "numbers under 'length'. To use one, give its name" in str(record[0].message)
+    assert "to count edges, give `weight=None`" in str(record[0].message)
     assert record[0].filename == __file__
     assert G.to_edges()[2] is None
     N["b"]["c"].update(road="A1", toll=True, lanes=np.int64(2), speed=np.float32(80), a=3, b=4, c=5)
@@ -869,7 +870,7 @@ def test_from_networkx_does_not_combine_parallel_edges_unasked(cls):
         cls.from_networkx(M, weight=None, dup_op="plus")
     with pytest.raises(ValueError, match=r"'tme'\. They have 'time'"):
         cls.from_networkx(M, weight="tme", dup_op="min")
-    with pytest.warns(UserWarning, match="numbers under 'time'") as record:
+    with pytest.warns(UserWarning, match="numbers under 'time'.* its name as `weight`$") as record:
         cls.from_networkx(M, dup_op="min")
     assert record[0].filename == __file__
     M.remove_edges_from([("b", "c", 1), ("b", "c", 2)])

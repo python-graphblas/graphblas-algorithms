@@ -192,7 +192,7 @@ def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True, *, defau
     if weight is not None:
         none_has_it = not any(weight in data for data in _edge_data(G))
         if none_has_it and next(_edge_data(G), None) is not None:  # it has edges
-            _say_that_none_has(G, weight, default)
+            _say_that_none_has(G, weight, default, dup_op)
         if G.is_multigraph() and dup_op is None:
             _refuse_parallel_edges(cls, G, None if none_has_it else weight, default)
         if none_has_it and (dup_op is None or not G.is_multigraph()):
@@ -200,7 +200,7 @@ def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True, *, defau
     return convert_networkx(cls, G, weight, dtype, node_attrs, default, dup_op)
 
 
-def _say_that_none_has(G, weight, default):
+def _say_that_none_has(G, weight, default, dup_op):
     """Raise if the caller of `from_networkx` named this `weight`, or warn if there are numbers."""
     if weight != "weight" or default != 1:
         attrs = set().union(*(data for _, _, data in G.edges(data=True)))
@@ -213,9 +213,11 @@ def _say_that_none_has(G, weight, default):
                 numbers[name] = True
     if numbers:
         names = ", ".join(map(repr, islice(numbers, 5)))
+        # With a `dup_op`, `weight=None` is an error
+        count = "; to count edges, give `weight=None`" if dup_op is None else ""
         warnings.warn(
             "No edge has the attribute 'weight', so each edge counts 1. There are numbers under "
-            f"{names}. To use one, give its name as `weight`; to count edges, give `weight=None`",
+            f"{names}. To use one, give its name as `weight`{count}",
             stacklevel=3,
         )
 
