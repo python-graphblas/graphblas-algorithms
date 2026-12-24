@@ -1,11 +1,16 @@
 import math
 
-from graphblas import select
-
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph, to_undirected_graph
 
-from ._utils import can_run, nbunch_keys, needs_positive_weights, networkx_errors, should_run
+from ._utils import (
+    can_run,
+    nbunch_keys,
+    needs_positive_weights,
+    networkx_errors,
+    should_run,
+    without_zeros,
+)
 from .exception import NetworkXError
 
 __all__ = [
@@ -109,13 +114,6 @@ def _resistances(bound):
     return needs_positive_weights(bound, zero=bound["invert_weight"])
 
 
-def _without_zeros(G):
-    """`G` without its edges of weight 0, which carry nothing."""
-    if G._weight is None:
-        return G
-    return G._of(select.valuene(G._A, 0).new(), G._weight, G._key_to_id)
-
-
 def _refuse_zeros(G):
     if (G._A.to_coo(rows=False, columns=False)[2] == 0).any():
         raise ZeroDivisionError("division by zero")
@@ -128,7 +126,7 @@ def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=Tr
     if len(G) == 0:
         raise NetworkXError("Graph G must contain at least one node.")
     if not invert_weight:
-        G = _without_zeros(G)
+        G = without_zeros(G)
     if not algorithms.is_connected(G):
         raise NetworkXError("Graph G must be strongly connected.")
     if nodeA is not None and nodeA not in G:
@@ -169,7 +167,7 @@ def effective_graph_resistance(G, weight=None, invert_weight=True):
     if len(G) == 0:
         raise NetworkXError("Graph G must contain at least one node.")
     if not invert_weight:
-        G = _without_zeros(G)
+        G = without_zeros(G)
     if not algorithms.is_connected(G):
         return math.inf
     if weight is not None and invert_weight:
@@ -188,7 +186,7 @@ def _weights_of_0(bound):
 @should_run(_weights_of_0)
 @networkx_errors()
 def kemeny_constant(G, *, weight=None):
-    G = _without_zeros(to_undirected_graph(G, weight=weight))
+    G = without_zeros(to_undirected_graph(G, weight=weight))
     if len(G) == 0:
         raise NetworkXError("Graph G must contain at least one node.")
     if not algorithms.is_connected(G):

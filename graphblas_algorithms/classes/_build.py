@@ -468,7 +468,8 @@ def from_dense(cls, table, *, id_to_key=None, **kwargs):
         by about 1e-14 of its greatest number. One of bools makes a graph without weights.
 
         The columns of a DataFrame name the nodes. Its rows must have the same names, and may be in
-        another order.
+        another order. Beside a column of floats, integers become floats too, and above 2**53 they
+        are rounded.
     id_to_key : sequence, optional
         The label of each node of an array. By default a node's label is its row number.
     **kwargs

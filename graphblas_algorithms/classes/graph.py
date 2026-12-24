@@ -24,7 +24,7 @@ from ._labels import (
 )
 from ._networkx import import_networkx
 from ._properties import ALIASES, compute_property, rowwise
-from ._values import AUTO, check_symmetric, edge_values
+from ._values import AUTO, as_integers, check_symmetric, edge_values
 
 # The methods of a NetworkX graph that change it
 _CHANGES = {
@@ -283,7 +283,8 @@ class Graph:
         """A Vector of the values of `d`, a dict by node.
 
         A key that is not a node is left out without an error, as `d` may know more than the graph.
-        `dtype` is the type of the values, by default one that holds them all.
+        `dtype` is the type of the values, by default the one that NumPy gives them, or uint64 for
+        integers of 2**63 and more beside smaller ones.
         """
         if d is None:
             return None
@@ -291,7 +292,9 @@ class Graph:
         # NetworkX looks up each node, and so does not notice other keys
         items = {key_to_id[key]: val for key, val in d.items() if key in key_to_id}
         ids, values = np.fromiter(items, np.uint64), list(items.values())
-        if dtype is not None:
+        if dtype is None:
+            values = as_integers(np.array(values), values)
+        else:
             values = np.fromiter(values, lookup_dtype(dtype).np_type)
         return vector_from_ids(ids, values, dtype, size=len(self), name=name)
 
@@ -306,6 +309,8 @@ class Graph:
             return None
         if isinstance(values, Iterable):
             check_pairs(nodes=nodes, values=values)
+            if isinstance(values, (list, tuple)):
+                values = as_integers(np.array(values), values)
         return vector_from_ids(self.list_to_ids(nodes), values, size=len(self))
 
     def list_to_mask(self, nodes):

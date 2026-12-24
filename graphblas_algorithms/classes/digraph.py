@@ -114,7 +114,8 @@ class DiGraph(Graph):
             "max",
         }
         if not picks_one:  # as int8, 100 + 100 is -56
-            A = A.dup(ga.algorithms._helpers.checked_sum_type(self, "pair"))
+            kind = "product" if getattr(dup_op, "name", None) == "times" else "pair"
+            A = A.dup(ga.algorithms._helpers.checked_sum_type(self, kind))
         L = select.tril(A).new()
         U = select.triu(A).new()
         if dup_op is None:
