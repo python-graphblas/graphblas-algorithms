@@ -128,3 +128,14 @@ def test_ties_are_added_up_exactly():
     G.add_weighted_edges_from([(0, 1, 2**62), (1, 0, 2**62), (0, 2, 2**62), (2, 0, 2**62)])
     assert normalized_mutual_weight(native(G), 0, 1, weight="weight") == 0.5
     assert nx.local_constraint(native(G), 0, 1, weight="weight") == 0.25
+
+
+@pytest.mark.parametrize("unit", [1e-300, 1e-200, 1e-160, 1e160, 1e200, 1e300])
+def test_the_unit_of_the_weights_does_not_matter(unit):
+    """The product of two of these weights is out of a float's range."""
+    G = nx.Graph([(0, 1), (1, 2), (0, 2), (2, 2)])
+    nx.set_edge_attributes(G, unit, "weight")
+    for u in G:
+        for v in G:
+            expected = nx.local_constraint(G, u, v, backend="networkx")
+            assert ga.local_constraint(native(G), u, v) == pytest.approx(expected, rel=1e-12)

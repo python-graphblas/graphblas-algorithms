@@ -91,10 +91,13 @@ def local_constraint(G, u, v, *, weighted=True):
     total = of_u.reduce().get(0)
     if total == 0:
         return 0.0
-    common, values = binary.times(of_u & of_v).new().to_coo()
+    # The product of two weights may be more than a float can hold, and that of two shares is not
+    shares = binary.truediv(of_u, total).new()
+    common, values = binary.second(shares & of_v).new().to_coo()
     totals = _ties_of(G, common).reduce_rowwise().new()
-    shares = binary.truediv(Vector.from_dense(values) & select.valuene(totals, 0))
-    return ((of_u.get(ids[1], 0) + shares.new().reduce().get(0)) / total) ** 2
+    of_v = binary.truediv(Vector.from_dense(values) & select.valuene(totals, 0)).new()
+    indirect = plus_times(shares[common].new() @ of_v).new().get(0)
+    return (shares.get(ids[1], 0) + indirect) ** 2
 
 
 @no_negative_weights
