@@ -74,6 +74,17 @@ def test_which_walk_is_taken():
                 assert not ga.directed_laplacian_matrix(G, walk_type=other).isclose(expected)
 
 
+def test_an_edge_of_weight_0_does_not_connect():
+    G = ga.DiGraph.from_coo([0, 0, 1], [0, 1, 0], [2, 0, 2])
+    H = ga.DiGraph.from_coo([0, 1], [0, 0], [2, 2], n=2)
+    assert ga.directed_laplacian_matrix(G).isequal(ga.directed_laplacian_matrix(H))
+    with pytest.raises(ga.exceptions.GraphBlasAlgorithmException, match="strongly connected"):
+        ga.directed_laplacian_matrix(G, walk_type="lazy")
+    # As edges without weights, they do
+    result = ga.directed_laplacian_matrix(G, weighted=False)
+    assert result.isequal(ga.directed_laplacian_matrix(G, weighted=False, walk_type="random"))
+
+
 def test_nodes_that_are_visited_rarely():
     """Half of the walks start again at each node, so each is visited half as often as the last."""
     n = 60
@@ -110,7 +121,7 @@ def test_errors():
 
 
 def test_a_result_that_does_not_fit(monkeypatch):
-    monkeypatch.setattr(_chunks, "_memory", lambda: 40 * 100**2)
+    monkeypatch.setattr(_chunks, "_memory", lambda: 52 * 100**2)
     ga.directed_laplacian_matrix(ga.DiGraph.from_coo(range(99), range(1, 100)))
     with pytest.raises(MemoryError, match="A dense matrix of 101 by 101"):
         ga.directed_laplacian_matrix(ga.DiGraph.from_coo(range(100), range(1, 101)))

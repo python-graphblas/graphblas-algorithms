@@ -25,10 +25,8 @@ def subgraph_centrality_exp(G, *, normalized=False):
     return subgraph_centrality(G, normalized=normalized)
 
 
-# Where nodes are too far apart, NetworkX has rough numbers. OverflowError stays, as it has only NaN
-# there, after an exponential for each of some 700 nodes or more.
 @should_run(weights_of_0)
-@left_to_networkx(ValueError)
+@left_to_networkx(OverflowError, ValueError)  # it has rough numbers there, or NaN
 def communicability_betweenness_centrality(G):
     G = to_undirected_graph(G)
     return G.vector_to_dict(algorithms.communicability_betweenness_centrality(G))

@@ -53,11 +53,11 @@ def networkx_errors(no_path=None, *, dijkstra=False):
 
 
 @contextmanager
-def left_to_networkx(error):
-    """Where the library raises `error`, let NetworkX give the answer it has for its own graphs."""
+def left_to_networkx(*errors):
+    """Where the library raises these, let NetworkX give what it has for its own graphs."""
     try:
         yield
-    except error as e:
+    except errors as e:
         raise NotImplementedError(*e.args) from e
 
 

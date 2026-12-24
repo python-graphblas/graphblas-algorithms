@@ -3,13 +3,7 @@ from graphblas import Vector, binary, dtypes, monoid, select, unary
 from graphblas.semiring import plus_times
 
 from ..algorithms._chunks import check_dense
-from ..algorithms._helpers import (
-    as_directed_graph,
-    as_graph,
-    check_real,
-    float_type,
-    no_negative_weights,
-)
+from ..algorithms._helpers import as_directed_graph, as_graph, float_type, no_negative_weights
 from ..algorithms._linear import solve
 from ..algorithms.components import is_strongly_connected
 from ..algorithms.dag import is_aperiodic
@@ -93,7 +87,7 @@ def directed_laplacian_matrix(
     normalized : bool
         Whether to divide each entry by the square roots of its two nodes' parts in `D`.
     weighted : bool
-        Whether to use the weights, or 1 for every edge.
+        Whether to use the weights, or 1 for every edge. A weight of 0 is as no edge.
 
     Returns
     -------
@@ -103,12 +97,12 @@ def directed_laplacian_matrix(
     Raises
     ------
     GraphBlasAlgorithmException
-        If the nodes are not strongly connected and `walk_type` needs that. An edge of weight 0 does
-        not connect.
+        If the nodes are not strongly connected and `walk_type` needs that.
     ValueError
         If a weight is negative, or if a node is visited so rarely that a float cannot hold it.
     """
     G = as_directed_graph(G, weighted=weighted)
+    G = G.with_matrix(select.valuene(G._A, 0).new())
     if walk_type is None:
         if not is_strongly_connected(G):
             walk_type = "pagerank"
@@ -116,16 +110,15 @@ def directed_laplacian_matrix(
             walk_type = "random" if is_aperiodic(G) else "lazy"
     elif walk_type not in {"random", "lazy", "pagerank"}:
         raise ValueError(f'walk_type must be "random", "lazy" or "pagerank"; got {walk_type!r}')
-    A = adjacency_matrix(G, nodes, weighted=weighted)
-    check_real(A, "The edge weights")
-    A = select.valuene(A, 0).new(float, name="directed_laplacian_matrix")
+    A = adjacency_matrix(G, nodes, weighted=weighted, dtype=float)
+    A.name = "directed_laplacian_matrix"
     if A.nrows == 0:
         return A
     P = (unary.minv(row_sums(A)).new() * A).new()
     if walk_type == "pagerank":
         if not 0 < alpha < 1:
             raise ValueError("alpha must be between 0 and 1")
-        check_dense(A.nrows, A.nrows, 40)
+        check_dense(A.nrows, A.nrows, 52)  # as measured
         # Each node gets the same from where the walk goes to a random node, whatever that is
         into, start = (P.T * alpha).new(), np.ones(A.nrows)
         P = google_matrix.unchecked(A, alpha=alpha, weighted=True)

@@ -197,10 +197,10 @@ _ADDITIONAL_DOCS = {
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
     "cartesian_product": _NO_NX_EDGE_DATA,
     "communicability": _TOO_MANY_WALKS,
-    "communicability_betweenness_centrality": _join(
-        "Two nodes that no walk joins count as 0, where NetworkX has only ``nan``.",
-        "Nodes some 160 edges apart or more are not supported.",
-        "If nodes have some 700 neighbors or more, this may raise ``OverflowError``.",
+    "communicability_betweenness_centrality": (
+        "Two nodes that no walk joins count as 0, where NetworkX has only ``nan``. Graphs with "
+        "nodes some 160 edges apart or more, or with some 700 neighbors or more, are not "
+        "supported, nor are some with a little less of both."
     ),
     "communicability_exp": _TOO_MANY_WALKS,
     "compose": _join(_EDGE_DATA, _BARE_EDGES),

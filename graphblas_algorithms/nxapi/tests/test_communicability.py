@@ -109,7 +109,7 @@ def test_numbers_that_are_too_large_for_a_float():
     assert nx.estrada_index(H) == np.inf
     result = nx.subgraph_centrality(H, normalized=True)
     assert result[0] == pytest.approx(1 / 720)
-    with pytest.raises(OverflowError):  # NetworkX has NaN, after a long time
+    with pytest.raises(NotImplementedError):  # NetworkX has NaN, after a long time
         BETWEENNESS(H)
 
 

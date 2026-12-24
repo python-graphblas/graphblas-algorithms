@@ -19,8 +19,8 @@ from .components._labels import weak_labels
 
 __all__ = ["communicability"]
 
-# One over the factorial of a greater number is less than a float can hold with all its digits
-_FARTHEST = 170
+# The logarithm of about the greatest number of a float, and of one over the least with all digits
+LARGEST = 700
 # How many times as long a number takes in a product of a dense matrix by a sparse one, beside one
 # of two dense ones, and up to how many nodes the calls to GraphBLAS take longer than the numbers
 _SPARSE, _SMALL = 8, 200
@@ -34,9 +34,9 @@ def communicability(G):
     matrix `A` of the graph. The diagonal has the `subgraph_centrality`. There is no entry if no
     walk joins two nodes, or if they are so far apart, some 170 edges, that it is below 1e-307.
 
-    Edge values are not used. A self-loop can be a step of a walk. It takes three dense matrices, so
-    10,000 nodes need 2.4 GB. If nodes have some 700 neighbors or more, the values can be too large
-    for a float, and OverflowError is raised.
+    Edge values are not used. A self-loop can be a step of a walk. It takes some 40 bytes for each
+    pair of nodes, so 10,000 nodes need 4 GB. If nodes have some 700 neighbors or more, the values
+    can be too large for a float, and OverflowError is raised.
     """
     G = as_undirected_graph(G)
     return Matrix.from_dense(exponential(G), missing_value=0, name="communicability")
@@ -46,8 +46,7 @@ def exponential(G):
     """The dense array `exp(A)`, where `A` has a 1 for each edge of the undirected `G`."""
     # Two nodes of a component are at most twice as far apart as the farthest from one of them
     level, _ = walk(G, np.unique(weak_labels(G)).astype(np.uint64))
-    far = min(2 * level.reduce(monoid.max).get(0), _FARTHEST)
-    X = _exponential(G, 1, gammaln(far + 1))
+    X = _exponential(G, 1, 2 * level.reduce(monoid.max).get(0))
     X /= 2
     return X + X.T  # exactly symmetric
 
@@ -61,36 +60,52 @@ def diagonal_of_exponential(G, *, minus=0):
     return _check_finite(np.einsum("ij,ij->i", X, X))
 
 
-def _exponential(G, divisor, digits, *, minus=0):
-    """`exp((A - minus) / divisor)`, right for entries of `exp(-digits)` or more."""
+def _exponential(G, divisor, far, *, minus=0):
+    """`exp((A - minus) / divisor)`, with all digits also for nodes that are `far` edges apart."""
     n = len(G)
-    check_dense(n, n, 24)
+    check_dense(n, n, 42)  # as measured
     A, greatest = edges_as_ones(G)
     greatest /= divisor
-    longest = longest_walk(greatest, digits)
+    longest = longest_walk(greatest, min(gammaln(far + 1), LARGEST))
 
     # `exp(A)` is `exp(A / parts)` to the power of `parts`. Squares take less than the terms they
     # save in a dense graph, but each doubles the rounding, so no more parts than edges in a walk.
-    def terms(parts):
+    def terms(times):
+        parts = 2**times
         return min(longest, longest_walk(longest / parts, log(parts)))
 
     def cost(times):
         product = n * n if isinstance(A, np.ndarray) else A.nvals * _SPARSE
-        return terms(2**times) * product + times * n * n
+        return terms(times) * product + times * n * n
 
-    # `exp(greatest / parts)` must fit in a float
-    least = max(ceil(log2(greatest / 700)), 0) if minus else 0
-    times = min(range(least, int(log2(longest)) + 1), key=cost)
+    # Row `i` of `X` is multiplied by `scale[i]`. What tails of a graph add to an entry can be less
+    # than a float can hold on the way, even if a large clique between them makes up for that later.
+    def log_scale(times):
+        return min(LARGEST / 2, LARGEST - greatest / 2**times)
+
+    def fits(times):
+        k = terms(times)
+        steps = min(far, k)
+        least = gammaln(k - steps + 1) - gammaln(k + 1) - steps * times * log(2)
+        return greatest / 2**times < LARGEST and least + log_scale(times) > -LARGEST
+
+    times = min(filter(fits, range(int(log2(longest)) + 1)), key=cost)
     parts = 2**times
-    identity = np.eye(n)
-    X = identity.copy()
+    scale = np.full(n, exp(log_scale(times)))
+    start = np.diag(scale)
+    X = start.copy()
     with np.errstate(over="ignore", invalid="ignore"):
-        for k in range(terms(parts), 0, -1):
+        for k in range(terms(times), 0, -1):
             X /= k * parts * divisor
-            X = add_product(identity, X, A)
+            X = add_product(start, X, A)
         X *= exp(-minus / divisor / parts)
         for _ in range(times):
-            X = X @ X
+            before = scale
+            scale = exp(LARGEST / 2) / np.maximum(X.sum(axis=1) / before, 1)
+            X *= (scale / before)[:, None]
+            X = X @ X.T  # symmetric, and each row and column is multiplied
+            X /= scale
+        X /= scale[:, None]
     return _check_finite(X)
 
 

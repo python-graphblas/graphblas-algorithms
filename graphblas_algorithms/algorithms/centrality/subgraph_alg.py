@@ -1,4 +1,4 @@
-from math import inf, log
+from math import exp, inf, log
 
 import numpy as np
 from graphblas import Matrix, Vector, monoid, unary
@@ -7,6 +7,7 @@ from scipy.linalg import eigvalsh
 from .._chunks import check_dense
 from .._helpers import as_undirected_graph
 from ..communicability_alg import (
+    LARGEST,
     add_product,
     diagonal_of_exponential,
     edges_as_ones,
@@ -59,30 +60,37 @@ def communicability_betweenness_centrality(G):
     in a float Vector with a value for every node. A pair that no walk joins counts 0. Unlike
     `betweenness_centrality`, it counts all walks, and not only the shortest paths.
 
-    It takes six dense matrices, so 10,000 nodes need 5 GB. Edge values are not used. OverflowError
-    is raised as in `communicability`, and ValueError if nodes are some 160 edges apart or more, as
-    a float cannot hold what the walks between them count.
+    It takes some 50 bytes for each pair of nodes, so 10,000 nodes need 5 GB, and a dense graph of
+    2,000 takes minutes. Edge values are not used. OverflowError is raised as in `communicability`.
+    ValueError is raised if a float cannot hold what the walks between some nodes count beside those
+    between others. It takes nodes some 160 edges apart, or fewer in a graph that also has nodes
+    with hundreds of neighbors.
     """
     G = as_undirected_graph(G)
     n = len(G)
-    check_dense(n, n, 48)
+    check_dense(n, n, 52)  # as measured
     X = exponential(G)
     component, _ = component_numbers(weak_labels(G))
     others = np.bincount(component)[component] - 1
-    is_joined = X > 1e-300
-    if np.count_nonzero(is_joined) < (others + 1).sum():
+    is_joined = X > 0
+    least, most = log(X.min(initial=inf, where=is_joined)), log(X.max(initial=1))
+    # Nothing below is more than `n**2 * most**2 / least`, and no share needs less than `1 / most`.
+    # Times `scale`, the first fits in a float. So should the second.
+    log_scale = min(LARGEST - 2 * log(n or 1) - 2 * most + least, 0)
+    if np.count_nonzero(is_joined) < (others + 1).sum() or log_scale - most < -LARGEST:
         raise ValueError(
-            "Some nodes are so far apart, some 160 edges or more, that what the walks between them "
-            "count is too small for a float"
+            "What the walks between two nodes count differs by more than a float can hold. There "
+            "are nodes some 160 edges apart, or fewer while others have hundreds of neighbors"
         )
-    W = np.divide(1, X, out=np.zeros_like(X), where=is_joined)
+    scale = exp(log_scale)
+    W = np.divide(scale, X, out=X, where=is_joined)
     np.fill_diagonal(W, 0)
     A, greatest = edges_as_ones(G)
-    longest = longest_walk(greatest, log(W.max(initial=0) or 1))
+    longest = longest_walk(greatest, -least)
     # Column `r` of `First[j]` has the walks of `j` edges that end at the node `r` and were not
     # there before: `A` for one edge, and `First[j + 1] = A @ First[j]` without the diagonal. All
     # walks from `p` to `q` through `r` begin with one of these. Divided by all walks from `p` to
-    # `q`, which are `1 / W[p, q]`, and with `/` for `1 / k!`, their sum for `r` is that of
+    # `q`, which are `scale / W[p, q]`, and with `/` for `1 / k!`, their sum for `r` is that of
     #     First[j] * (W @ (I / j! + A / (j + 1)! + A @ A / (j + 2)! + ...))
     # over `j` and `p`. Both factors are sums that begin with the longest walks, from which
     # each step goes to those that are shorter by one edge. No number is ever taken away.
@@ -97,7 +105,7 @@ def communicability_betweenness_centrality(G):
     shares = Matrix.from_dense(Through).dup(mask=G._A.S).reduce_columnwise(monoid.plus)
     shares = shares.new().to_dense(0.0)
     # Walks that end at the node were counted, with a share of 1 for each other node
-    shares = np.maximum(shares - others, 0)
+    shares = np.maximum(shares / scale - others, 0)
     return Vector.from_dense(
         shares / max((n - 1) * (n - 2), 1), name="communicability_betweenness_centrality"
     )

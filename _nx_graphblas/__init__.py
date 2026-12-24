@@ -495,7 +495,7 @@ _additional_docs = {
     "collaboration_weighted_projected_graph": "NetworkX graphs with node data are not supported.",
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
     "communicability": "Graphs with so many walks that a float cannot hold their numbers, as nodes have some 700 neighbors or more, are not supported.",
-    "communicability_betweenness_centrality": "Two nodes that no walk joins count as 0, where NetworkX has only ``nan``.\n\nNodes some 160 edges apart or more are not supported.\n\nIf nodes have some 700 neighbors or more, this may raise ``OverflowError``.",
+    "communicability_betweenness_centrality": "Two nodes that no walk joins count as 0, where NetworkX has only ``nan``. Graphs with nodes some 160 edges apart or more, or with some 700 neighbors or more, are not supported, nor are some with a little less of both.",
     "communicability_exp": "Graphs with so many walks that a float cannot hold their numbers, as nodes have some 700 neighbors or more, are not supported.",
     "compose": "Edge data, if any, must be one numeric attribute, present on every edge.\n\nIf any graph has edge data, edges without the attribute get it, set to 1.",
     "compose_all": "Edge data, if any, must be one numeric attribute, present on every edge.\n\nIf any graph has edge data, edges without the attribute get it, set to 1.",

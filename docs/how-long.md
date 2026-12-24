@@ -75,6 +75,6 @@ In a large graph, ask for less, or for an estimate. Here `some` is a random samp
 
 There is no such way around for `ga.load_centrality`, `ga.closeness_vitality`, `ga.global_reaching_centrality`,
 `ga.hyper_wiener_index`, `ga.gutman_index`, `ga.schultz_index`, `ga.number_of_spanning_trees`, `ga.complement`,
-`ga.modularity_matrix`, `ga.google_matrix`, `ga.communicability`, `ga.subgraph_centrality`, the spectra, such as
-`ga.laplacian_spectrum`, and centrality by current flow, such as `ga.current_flow_betweenness_centrality`.
-`ga.number_of_walks` is quick only for a few steps.
+`ga.modularity_matrix`, `ga.google_matrix`, `ga.communicability`, `ga.subgraph_centrality`,
+`ga.communicability_betweenness_centrality`, the spectra, such as `ga.laplacian_spectrum`, and centrality by current
+flow, such as `ga.current_flow_betweenness_centrality`. `ga.number_of_walks` is quick only for a few steps.

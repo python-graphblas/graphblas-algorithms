@@ -1,5 +1,6 @@
 import math
 
+import networkx as nx
 import numpy as np
 import pytest
 
@@ -139,12 +140,43 @@ def test_nodes_that_are_far_apart():
     np.testing.assert_allclose(shares, shares[::-1], rtol=1e-10)
     G = ga.Graph.from_coo(range(2 * n), range(1, 2 * n + 1))
     assert ga.communicability(G).nvals < len(G) ** 2
-    with pytest.raises(ValueError, match="so far apart"):
+    with pytest.raises(ValueError, match="160 edges apart"):
+        ga.communicability_betweenness_centrality(G)
+
+
+def test_a_large_clique_with_a_long_tail():
+    """On the way to them, the numbers for its far end are less than a float can hold."""
+    size, tail = 200, 160
+    G = ga.Graph.from_dense(nx.to_numpy_array(nx.lollipop_graph(size, tail)), missing_value=0)
+    # The numbers of walks from the far end to one node of the clique, the one with the tail, and
+    # each of the tail, times 2**4000 over the factorial of their length
+    walks = np.zeros(tail + 2, object)
+    walks[-1] = 2**4000
+    total = 0 * walks
+    for k in range(1, 1500):
+        total = total + walks
+        step = np.r_[0, walks[:-1]] + np.r_[walks[1:], 0]
+        step[0] += (size - 2) * walks[0]
+        step[1] += (size - 2) * walks[0]
+        walks = step // k
+    result = ga.communicability(G).to_dense()[-1, size - 2 :]
+    np.testing.assert_allclose(result, (total / 2**4000).astype(float), rtol=1e-10)
+
+
+def test_betweenness_of_large_cliques_far_apart():
+    """Beside numbers that were found by the definition, with 1,500 bits."""
+    expected = [0.46115717187497296, 0.4125101526339866, 0.47951293238666676]
+    G = nx.barbell_graph(100, 150)
+    result = ga.communicability_betweenness_centrality(ga.Graph.from_networkx(G)).to_dense()
+    np.testing.assert_allclose(result[[99, 100, 138]], expected, rtol=1e-10)
+    np.testing.assert_allclose(result, result[::-1], rtol=1e-10)
+    G = ga.Graph.from_networkx(nx.lollipop_graph(400, 120))
+    with pytest.raises(ValueError, match="differs by more than a float can hold"):
         ga.communicability_betweenness_centrality(G)
 
 
 def test_a_graph_that_does_not_fit(monkeypatch):
-    monkeypatch.setattr(_chunks, "_memory", lambda: 48 * 100**2)
+    monkeypatch.setattr(_chunks, "_memory", lambda: 52 * 100**2)
     for n, fits in [(100, True), (101, False), (150, False)]:
         G = ga.Graph.from_coo(range(n - 1), range(1, n))
         if n < 150:
