@@ -1,6 +1,6 @@
 ---
 title: Bipartite graph functions
-description: Tell whether a graph is bipartite, find its two sides, pair them up, and measure its density, butterflies, clustering and redundancy.
+description: Tell whether a graph is bipartite, find its two sides, pair them up, rank them by each other, and measure its density, butterflies, clustering and redundancy.
 render_macros: true
 ---
 

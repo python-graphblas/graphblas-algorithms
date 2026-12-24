@@ -181,6 +181,9 @@ _ADDITIONAL_DOCS = {
         "``matching_algorithm`` can only be ``hopcroft_karp_matching`` or ``eppstein_matching``. "
         "Among several smallest covers, the one returned may differ from NetworkX's."
     ),
+    "birank": (
+        "The direction of edges does not matter. NetworkX reads only those that lead to ``nodes``."
+    ),
     "bridges": _ORDER,
     "collaboration_weighted_projected_graph": _NO_NODE_DATA,
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
