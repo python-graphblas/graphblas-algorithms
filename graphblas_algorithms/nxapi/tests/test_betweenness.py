@@ -134,6 +134,18 @@ def test_path_counts_past_two_to_the_63_on_a_chain_of_diamonds(k):
     assert_matches(got, nx.betweenness_centrality(diamonds(k)))
 
 
+def test_more_paths_than_a_float_can_hold():
+    """There are 2**1100 from end to end, half on either side of a diamond."""
+    G = diamonds(1100)
+    got = nx.betweenness_centrality_subset(G, [0], [3300], backend="graphblas")
+    assert (got[1650], got[1651]) == (0.5, 0.25)
+    got = nx.edge_betweenness_centrality_subset(G, [0], [3300], backend="graphblas")
+    assert got[(0, 1)] == 0.25
+    states = dict.fromkeys(G, 0) | {0: 1e-200, 3300: 1e-200}
+    got = nx.percolation_centrality(G, states=states, backend="graphblas")
+    assert got[1650] == pytest.approx(3300 / 2 / 3299)
+
+
 def test_path_counts_past_two_to_the_63_on_a_grid():
     """A 40 x 40 grid's counts pass 2**63; its scores are finite, positive and symmetric."""
     got = nx.betweenness_centrality(nx.grid_2d_graph(40, 40), backend="graphblas")

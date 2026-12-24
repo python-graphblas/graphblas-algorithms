@@ -5,10 +5,10 @@ from itertools import pairwise, product
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Vector
+from graphblas import Matrix, Vector, binary
 
 import graphblas_algorithms as ga
-from graphblas_algorithms.algorithms.centrality import betweenness
+from graphblas_algorithms.algorithms.centrality import _betweenness_weighted, betweenness
 
 LISTS = {
     "all": (None, None),
@@ -45,6 +45,13 @@ def by_listing(G, sources, targets, values, *, weight):
     return between, on_path, edges
 
 
+@pytest.fixture(params=[900, 1], ids=["in floats", "in bands"])
+def way_to_count(request, monkeypatch):
+    for module in (betweenness, _betweenness_weighted):
+        monkeypatch.setattr(module, "_BAND", request.param)
+
+
+@pytest.mark.usefixtures("way_to_count")
 @pytest.mark.parametrize("directed", [False, True])
 @pytest.mark.parametrize("weight", [None, "weight"])
 @pytest.mark.parametrize("values", [None, VALUES])
@@ -104,3 +111,58 @@ def test_every_node_has_an_entry(weighted):
     G = ga.DiGraph.from_coo([0, 1, 3], [1, 2, 4], [1, 2, 3])
     result = ga.betweenness_centrality(G, [0], weighted=weighted)
     assert result.to_dense().tolist() == [0, 1, 0, 0, 0]
+
+
+@pytest.mark.parametrize(
+    ("kind", "first"),
+    [(ga.Graph, None), (ga.DiGraph, None), (ga.Graph, 1), (ga.DiGraph, 1), (ga.DiGraph, 0)],
+)
+def test_more_paths_than_a_float_can_hold(kind, first):
+    """2,000 diamonds in a row, and beside them one more of the 2**2000 + 1 paths to their end.
+
+    `first` is the weight of the edges of the first diamond, None for no weights.
+    """
+    k = 2000
+    i = np.arange(k)
+    path = np.r_[0, np.arange(3 * k + 1, 5 * k), 3 * k]
+    top, left, right, bottom = 3 * i, 3 * i + 1, 3 * i + 2, 3 * i + 3
+    tails = np.r_[top, top, left, right, path[:-1]]
+    heads = np.r_[left, right, bottom, bottom, path[1:]]
+    weights = None
+    if first is not None:
+        lengths = 1.0 + i % 2
+        lengths[[0, 2]] = first, 2 - first
+        weights = np.r_[np.tile(lengths, 4), np.full(2 * k, 1.5)]
+    G = kind.from_edges(tails, heads, weights, nodes=np.arange(5 * k))
+
+    # Half of the paths to the bottom of a diamond and on from there are on either side
+    half = (3 * (k - 1 - i) + 1) / 2
+    along = 2 * k - 1 - np.arange(2 * k)  # the nodes that only the path beside them leads to
+    want = np.zeros(len(G))
+    want[path[1:-1]] = along[1:]
+    want[top] = 2 * half + 2
+    want[left] = want[right] = half
+    want[0] = 0
+    got = ga.betweenness_centrality(G, [0]).to_dense(0)
+    np.testing.assert_allclose(got, want, rtol=1e-12, atol=1e-200)
+
+    edges = np.r_[half + 1, half + 1, half, half, along]
+    want = Matrix.from_coo(tails, heads, edges, nrows=len(G), ncols=len(G))
+    if kind is ga.Graph:
+        want << binary.plus(want | want.T)
+    got = ga.edge_betweenness_centrality(G, [0])
+    assert got.isclose(want, rel_tol=1e-12, abs_tol=1e-200)
+
+
+def test_more_paths_than_a_float_can_hold_on_a_grid():
+    """From a corner, the nodes of each level pass on one path to each node further away."""
+    side = 520
+    ids = np.arange(side * side).reshape(side, side)
+    tails = np.r_[ids[1:].ravel(), ids[:, 1:].ravel()]
+    heads = np.r_[ids[:-1].ravel(), ids[:, :-1].ravel()]
+    G = ga.Graph.from_edges(tails, heads, nodes=ids.ravel())
+    got = ga.betweenness_centrality(G, [0]).to_dense(0).reshape(side, side)
+    np.testing.assert_allclose(got, got.T, rtol=1e-10)
+    level = np.add.outer(np.arange(side), np.arange(side)).ravel()
+    further = side**2 - np.cumsum(np.bincount(level))
+    np.testing.assert_allclose(np.bincount(level, got.ravel())[1:], further[1:], rtol=1e-10)
