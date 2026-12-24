@@ -1714,6 +1714,17 @@ NetworkX for the examples:<br />
 </li>
         
           <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.structuralholes.local_constraint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        local_constraint
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.structuralholes.mutual_weight" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2366,6 +2377,17 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         effective_size
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.structuralholes.local_constraint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        local_constraint
       </span>
     </span>
   </a>
@@ -3651,7 +3673,37 @@ to others. <code>mask</code>, such as <code>v.S</code>, says which nodes to answ
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L62">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.structuralholes.effective_size.html#networkx.algorithms.structuralholes.effective_size"><code>nx.effective_size</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L103">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.structuralholes.effective_size.html#networkx.algorithms.structuralholes.effective_size"><code>nx.effective_size</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.structuralholes.local_constraint" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">local_constraint</span>
+
+
+<a href="#graphblas_algorithms.algorithms.structuralholes.local_constraint" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">local_constraint</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How much <code>v</code> constrains <code>u</code>: the part of the <code>constraint</code> of <code>u</code> that is due to one node.</p>
+<p>Take the share of <code>v</code> in the ties of <code>u</code> and, for each node tied to both, add its share in the
+ties of <code>u</code> times the share of <code>v</code> in its own. The result is the square of that sum, a float.
+<code>u</code> and <code>v</code> are labels, and need not be tied. The results for all nodes that <code>u</code> is tied to add
+up to its <code>constraint</code>. For a node <code>u</code> without ties it is 0.</p>
+<p>A weight is the strength of a tie, and ValueError is raised if one is negative. The direction of
+an edge does not matter. <code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
+<p>It reads the edges of the two nodes and of those tied to both, so it takes no longer in a larger
+graph. Only the first call for a graph looks at all weights and, if it is directed, transposes
+it.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L70">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.structuralholes.local_constraint.html#networkx.algorithms.structuralholes.local_constraint"><code>nx.local_constraint</code></a></p>
 
 
 <div class="doc doc-object doc-function">

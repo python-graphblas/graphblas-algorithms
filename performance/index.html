@@ -1803,7 +1803,7 @@ take four times the memory of the matrix: 3.6 GB beside 0.9 GB for 30,000 nodes 
 can keep two.</p>
 <h2 id="memory-and-chunksize">Memory and <code>chunksize</code><a class="headerlink" href="#memory-and-chunksize" title="Permanent link">&para;</a></h2>
 <p>Some algorithms search from many nodes at once, which is fast and needs memory. Those have a
-<code>chunksize</code> argument, a memory budget or a count, that splits the work:</p>
+<code>chunksize</code> argument that splits the work. It is a count, or about how much memory to use:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">centrality</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">betweenness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="s2">"64 MiB"</span><span class="p">)</span>
 </span><span id="__span-3-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">centrality</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">betweenness_centrality</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">chunksize</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
 </span></code></pre></div>

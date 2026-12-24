@@ -1820,6 +1820,10 @@ graph of 100,000 nodes are 0.8 GB, and it needs about twice that while it runs.<
 <ul>
 <li><a href="../reference/links/#similar-nodes">Similar nodes</a> has the other ways to compare.</li>
 <li><a href="../reference/bipartite/">Bipartite graphs</a> has what else there is for a graph with two sides.</li>
+<li><a href="../reference/bipartite/"><code>ga.bipartite.birank</code></a> ranks both kinds by each other, starting from what you know, such as
+  what one buyer has.</li>
+<li>If each can have only one, as with people and shifts, <code>ga.bipartite.maximum_matching</code> pairs up as many as it can, and
+  <code>ga.bipartite.minimum_weight_full_matching</code> at the least cost.</li>
 <li><code>G</code> works in NetworkX too: <code>nx.bipartite.density(G, nodes)</code>.</li>
 <li>Another question? See <a href="../library/#what-do-you-want-to-know">What do you want to know?</a></li>
 </ul>

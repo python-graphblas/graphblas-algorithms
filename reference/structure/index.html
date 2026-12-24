@@ -5367,7 +5367,7 @@ matching out decides: ValueError if it is not a pair of nodes of <code>G</code>,
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L98">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_matching.html#networkx.algorithms.matching.is_matching"><code>nx.is_matching</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L99">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_matching.html#networkx.algorithms.matching.is_matching"><code>nx.is_matching</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -5388,7 +5388,7 @@ matching out decides: ValueError if it is not a pair of nodes of <code>G</code>,
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L111">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_maximal_matching.html#networkx.algorithms.matching.is_maximal_matching"><code>nx.is_maximal_matching</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L112">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_maximal_matching.html#networkx.algorithms.matching.is_maximal_matching"><code>nx.is_maximal_matching</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -5409,7 +5409,7 @@ matching out decides: ValueError if it is not a pair of nodes of <code>G</code>,
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L123">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_perfect_matching.html#networkx.algorithms.matching.is_perfect_matching"><code>nx.is_perfect_matching</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/matching.py#L124">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.matching.is_perfect_matching.html#networkx.algorithms.matching.is_perfect_matching"><code>nx.is_perfect_matching</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -5427,8 +5427,9 @@ matching out decides: ValueError if it is not a pair of nodes of <code>G</code>,
 
         <p>Pairs of neighbors, with no node in two of them, that no other edge can be added to.</p>
 <p>There are many pairs, as edges between nodes with few neighbors are taken first, but there may
-be a matching with more: this one has at least half as many as the largest. NetworkX finds a
-largest one: <code>nx.max_weight_matching(G, maxcardinality=True, backend="networkx")</code>.</p>
+be a matching with more: this one has at least half as many as the largest. If <code>G</code> is bipartite,
+<code>ga.bipartite.maximum_matching</code> finds a largest one. For any graph NetworkX has
+<code>nx.max_weight_matching(G, maxcardinality=True, backend="networkx")</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -6087,7 +6088,7 @@ nodes of <code>G</code>. <code>tree.edge_subgraph(tree.edges)</code> has only th
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/steiner.py#L12">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.approximation.steinertree.steiner_tree.html#networkx.algorithms.approximation.steinertree.steiner_tree"><code>networkx.algorithms.approximation.steinertree.steiner_tree</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/tree/steiner.py#L12">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.approximation.steinertree.steiner_tree.html#networkx.algorithms.approximation.steinertree.steiner_tree"><code>nx.approximation.steiner_tree</code></a></p>
 <h2 id="triads">Triads<a class="headerlink" href="#triads" title="Permanent link">&para;</a></h2>
 
 

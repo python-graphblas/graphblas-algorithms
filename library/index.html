@@ -1708,12 +1708,16 @@ other ways, and <a href="../make-a-graph/#what-to-look-for">what to look for</a>
 <td><a href="../reference/structure/#trees"><code>ga.minimum_spanning_forest</code> or <code>ga.steiner_tree</code></a></td>
 </tr>
 <tr>
-<td>In what order can I do things that wait for each other?</td>
-<td><a href="../reference/components/#directed-acyclic-graphs"><code>ga.topological_generations</code></a></td>
+<td>In what order can I do things that wait for each other? How many at once, at most?</td>
+<td><a href="../reference/components/#directed-acyclic-graphs"><code>ga.topological_generations</code>, <code>ga.antichain_width</code></a></td>
 </tr>
 <tr>
 <td>Who goes with whom, if each gets only one?</td>
 <td><a href="../reference/structure/#matchings"><code>ga.maximal_matching</code></a></td>
+</tr>
+<tr>
+<td>Who does what, if each does only one thing? What costs the least?</td>
+<td><a href="../reference/bipartite/"><code>maximum_matching</code>, <code>minimum_weight_full_matching</code></a></td>
 </tr>
 <tr>
 <td>I have thousands of small graphs, such as molecules. What now?</td>

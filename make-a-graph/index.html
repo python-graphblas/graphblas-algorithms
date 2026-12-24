@@ -1717,6 +1717,14 @@ Python dictionaries.</p>
 <td><code>ga.DiGraph.from_edges(source, target)</code></td>
 </tr>
 <tr>
+<td>a list of pairs, or of <code>(u, v, data)</code></td>
+<td><code>nx.from_edgelist(edges, backend="graphblas")</code></td>
+</tr>
+<tr>
+<td>a dict of the neighbors of each node</td>
+<td><code>nx.from_dict_of_lists(d, backend="graphblas")</code>, or <code>nx.from_dict_of_dicts</code> if edges have data</td>
+</tr>
+<tr>
 <td>nodes that are numbered from 0</td>
 <td><code>ga.DiGraph.from_coo(source, target)</code>, the fastest</td>
 </tr>

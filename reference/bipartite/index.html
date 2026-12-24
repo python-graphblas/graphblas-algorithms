@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Tell whether a graph is bipartite, find its two sides, and measure its density, butterflies, clustering and redundancy.">
+        <meta name="description" content="Tell whether a graph is bipartite, find its two sides, pair them up, rank them by each other, and measure its density, butterflies, clustering and redundancy.">
       
       
       
@@ -1358,6 +1358,17 @@ NetworkX for the examples:<br />
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.bipartite.link_analysis.birank" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        birank
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.bipartite.cluster.butterflies" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1417,6 +1428,50 @@ NetworkX for the examples:<br />
     <span class="md-ellipsis">
       <span class="md-typeset">
         latapy_clustering
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.bipartite.matching.maximum_matching" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        maximum_matching
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.bipartite.matching.minimum_edge_cover" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        minimum_edge_cover
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.bipartite.matching.minimum_vertex_cover" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        minimum_vertex_cover
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.bipartite.matching.minimum_weight_full_matching" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        minimum_weight_full_matching
       </span>
     </span>
   </a>
@@ -1557,6 +1612,17 @@ NetworkX for the examples:<br />
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.bipartite.link_analysis.birank" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        birank
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.bipartite.cluster.butterflies" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1623,6 +1689,50 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.bipartite.matching.maximum_matching" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        maximum_matching
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.bipartite.matching.minimum_edge_cover" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        minimum_edge_cover
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.bipartite.matching.minimum_vertex_cover" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        minimum_vertex_cover
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.bipartite.matching.minimum_weight_full_matching" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        minimum_weight_full_matching
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.bipartite.redundancy.node_redundancy" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1678,6 +1788,176 @@ NetworkX for the examples:<br />
 <a href="../../two-kinds/">Two kinds of things in one table</a> shows how to go from a table to answers.</p>
 <p>To project a graph onto one side, use <a href="../links/#similar-nodes"><code>project</code></a>. For a matrix with a row for
 each node of that side, use <code>node_similarity</code>, which can also keep only the best of each node.</p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.bipartite.link_analysis.birank" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">birank</span>
+
+
+<a href="#graphblas_algorithms.algorithms.bipartite.link_analysis.birank" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">birank</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">beta</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">personalization</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-06</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The BiRank of each node of a bipartite graph: the two sides rank each other.</p>
+<p>A product ranks high if buyers who rank high bought it, and a buyer ranks high for buying such
+products. An edge between a node of degree <code>a</code> and one of degree <code>b</code> counts as its weight over
+the square root of <code>a * b</code>, so that buying everything, or being bought by everyone, helps less;
+a degree here is the sum of the weights of a node's edges.</p>
+<p>What makes the ranks tell more than the degrees is <code>personalization</code>, what is known beforehand.
+With the products that someone has bought, the ranks of the others say what to recommend.
+Without it, and with the default <code>alpha</code> and <code>beta</code>, the ranks in a connected graph are in
+proportion to the square roots of the degrees.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code><span title="graphblas_algorithms.classes.Graph">Graph</span></code>)
+          –
+          <div class="doc-md-description">
+            <p>The direction of edges does not matter; if they go both ways between two nodes, their
+weights add up. Buyer 1 and product 1 need different labels, such as <code>("buyer", 1)</code> and
+<code>("product", 1)</code>, or they are one node.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>nodes</code></b>
+              (<code>list of labels or Vector</code>)
+          –
+          <div class="doc-md-description">
+            <p>One side of the graph. Only the edges between these nodes and the others count, so <code>G</code> need
+not be bipartite.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>alpha</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>From 0 to 1: how much of the rank of each of <code>nodes</code>, and of each of the others, comes from
+its neighbors. The rest comes from <code>personalization</code>. By default it is 0.8 on a side that
+has a value there, and 1 on one that has none.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>beta</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>From 0 to 1: how much of the rank of each of <code>nodes</code>, and of each of the others, comes from
+its neighbors. The rest comes from <code>personalization</code>. By default it is 0.8 on a side that
+has a value there, and 1 on one that has none.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>personalization</code></b>
+              (<code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>What each node of <code>G</code>, on either side, has to begin with, in row order;
+<code>G.dict_to_vector</code> makes one from a dict by label. A missing entry is 0. The ranks grow in
+proportion to it.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>max_iter</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></code>, default:
+                  <code>1000</code>
+)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>tol</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a> or None</code>, default:
+                  <code>1e-06</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Stop when, on each side, the absolute changes of all nodes in a step add up to less than
+this share of the sum of the values. None takes exactly <code>max_iter</code> steps.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>
+          –
+          <div class="doc-md-description">
+            <p>A float for every node. If <code>alpha</code> and <code>beta</code> are both 1, those of each side sum to 1.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code>ConvergenceFailure</code>
+            –
+          <div class="doc-md-description">
+            <p>If <code>max_iter</code> steps were not enough. Its <code>result</code> has the ranks so far.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
+            –
+          <div class="doc-md-description">
+            <p>If a weight or a value of <code>personalization</code> is negative, or a side has no node.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>What should be recommended to Ann, who has bought tea?</p>
+    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">buyers</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">]</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">products</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"tea"</span><span class="p">,</span> <span class="s2">"tea"</span><span class="p">,</span> <span class="s2">"cup"</span><span class="p">,</span> <span class="s2">"cup"</span><span class="p">,</span> <span class="s2">"pan"</span><span class="p">,</span> <span class="s2">"pan"</span><span class="p">]</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">buyers</span><span class="p">,</span> <span class="n">products</span><span class="p">)</span>
+</span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">bought</span> <span class="o">=</span> <span class="n">G</span><span class="o">.</span><span class="n">dict_to_vector</span><span class="p">({</span><span class="s2">"tea"</span><span class="p">:</span> <span class="mi">1</span><span class="p">})</span>
+</span><span id="__span-0-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">ranks</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">bipartite</span><span class="o">.</span><span class="n">birank</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="p">[</span><span class="s2">"tea"</span><span class="p">,</span> <span class="s2">"cup"</span><span class="p">,</span> <span class="s2">"pan"</span><span class="p">],</span> <span class="n">personalization</span><span class="o">=</span><span class="n">bought</span><span class="p">)</span>
+</span><span id="__span-0-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">ranks</span> <span class="o">=</span> <span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ranks</span><span class="p">)</span>
+</span><span id="__span-0-8"><span class="gp">&gt;&gt;&gt; </span><span class="nb">max</span><span class="p">([</span><span class="s2">"cup"</span><span class="p">,</span> <span class="s2">"pan"</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="n">ranks</span><span class="o">.</span><span class="n">get</span><span class="p">)</span>
+</span><span id="__span-0-9"><span class="go">'cup'</span>
+</span></code></pre></div>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>X. He, M. Gao, M.-Y. Kan and D. Wang, "BiRank: Towards Ranking on Bipartite Graphs", 2017.</p>
+</details>
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L18">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.link_analysis.birank.html#networkx.algorithms.bipartite.link_analysis.birank"><code>nx.bipartite.birank</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -1814,6 +2094,223 @@ default all; the others have no value. In a directed graph the neighbors are the
     </div>
 
 </div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/cluster.py#L107">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.cluster.latapy_clustering.html#networkx.algorithms.bipartite.cluster.latapy_clustering"><code>nx.bipartite.latapy_clustering</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.bipartite.matching.maximum_matching" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">maximum_matching</span>
+
+
+<a href="#graphblas_algorithms.algorithms.bipartite.matching.maximum_matching" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">maximum_matching</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The most pairs of neighbors in a bipartite graph, with no node in two of them.</p>
+<p>Several matchings may have as many pairs, and this is any one of them. The weights and
+directions of edges do not matter; <code>minimum_weight_full_matching</code> looks at weights.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code><span title="graphblas_algorithms.classes.Graph">Graph</span></code>)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>nodes</code></b>
+              (<code>list of labels or Vector</code>, default:
+                  <code>None</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>One side of the graph. Only the edges between these nodes and the others count then, so <code>G</code>
+need not be bipartite. By default the two sides are found, and NotBipartite is raised if
+there are none.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>
+          –
+          <div class="doc-md-description">
+            <p>At each node that is in a pair, the row number of the other one;
+<code>G.vector_to_dict(pairs, values_are_keys=True)</code> gives the labels.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>Who does what, so that as much as possible gets done, if each does one thing at most?</p>
+    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">who</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">]</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">can</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"cook"</span><span class="p">,</span> <span class="s2">"drive"</span><span class="p">,</span> <span class="s2">"cook"</span><span class="p">,</span> <span class="s2">"drive"</span><span class="p">,</span> <span class="s2">"sing"</span><span class="p">]</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">who</span><span class="p">,</span> <span class="n">can</span><span class="p">)</span>
+</span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">pairs</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">bipartite</span><span class="o">.</span><span class="n">maximum_matching</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span><span id="__span-0-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">pairs</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">],</span> <span class="n">values_are_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-0-7"><span class="go">{'ann': 'drive', 'bob': 'cook', 'cat': 'sing'}</span>
+</span></code></pre></div>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/matching.py#L22">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.bipartite.matching.minimum_edge_cover" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">minimum_edge_cover</span>
+
+
+<a href="#graphblas_algorithms.algorithms.bipartite.matching.minimum_edge_cover" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">minimum_edge_cover</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The fewest edges of a bipartite graph such that every node is an end of one of them.</p>
+<p>The result is a Vector with the row number of a neighbor at each node: the edges are those
+from the nodes to these. There are as many as nodes less the pairs of a <code>maximum_matching</code>, and
+other covers may be as small. Weights and directions do not matter. ValueError is raised if a
+node has no edge, and NotBipartite if the graph does not have two sides.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>Everybody is to meet somebody from the other team whom they know. In how few meetings?</p>
+    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">red</span><span class="p">,</span> <span class="n">blue</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">,</span> <span class="s2">"fay"</span><span class="p">,</span> <span class="s2">"fay"</span><span class="p">,</span> <span class="s2">"fay"</span><span class="p">]</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">red</span><span class="p">,</span> <span class="n">blue</span><span class="p">)</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">meets</span> <span class="o">=</span> <span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">bipartite</span><span class="o">.</span><span class="n">minimum_edge_cover</span><span class="p">(</span><span class="n">G</span><span class="p">),</span> <span class="n">values_are_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">({</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">pair</span><span class="p">))</span> <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="n">meets</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
+</span><span id="__span-0-6"><span class="go">[('ann', 'dan'), ('ann', 'eve'), ('bob', 'fay'), ('cat', 'fay')]</span>
+</span></code></pre></div>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/matching.py#L59">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.bipartite.matching.minimum_vertex_cover" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">minimum_vertex_cover</span>
+
+
+<a href="#graphblas_algorithms.algorithms.bipartite.matching.minimum_vertex_cover" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">minimum_vertex_cover</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The fewest nodes of a bipartite graph such that every edge has one of them at an end.</p>
+<p>They are as many as the pairs of a <code>maximum_matching</code>, and the other nodes are a largest set
+without an edge between two of them. There may be other covers as small. The arguments are those
+of <code>maximum_matching</code>, and the result is a Vector with True at each node of the cover.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>Each edge is a login that failed. What are the fewest users and machines that explain them all?</p>
+    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">users</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">]</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">machines</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"db"</span><span class="p">,</span> <span class="s2">"mail"</span><span class="p">,</span> <span class="s2">"web"</span><span class="p">,</span> <span class="s2">"web"</span><span class="p">,</span> <span class="s2">"web"</span><span class="p">]</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">users</span><span class="p">,</span> <span class="n">machines</span><span class="p">)</span>
+</span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_set</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">bipartite</span><span class="o">.</span><span class="n">minimum_vertex_cover</span><span class="p">(</span><span class="n">G</span><span class="p">)))</span>
+</span><span id="__span-0-6"><span class="go">['ann', 'web']</span>
+</span></code></pre></div>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/matching.py#L94">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.bipartite.matching.minimum_weight_full_matching" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">minimum_weight_full_matching</span>
+
+
+<a href="#graphblas_algorithms.algorithms.bipartite.matching.minimum_weight_full_matching" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">minimum_weight_full_matching</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nodes</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The matching with the least sum of weights among those that pair every node of one side.</p>
+<p>That is the side with fewer nodes: <code>nodes</code>, or the others. ValueError is raised if there is no
+such matching, or if a weight is NaN or -inf. Weights may be negative, so with all of them
+negated this gives the largest sum. If edges go both ways between two nodes, the lower weight
+counts.</p>
+<p>For small graphs: it takes 8 bytes for each two nodes on different sides, or 0.8 GB for 10,000
+nodes on either side.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code><span title="graphblas_algorithms.classes.Graph">Graph</span></code>)
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>nodes</code></b>
+              (<code>list of labels or Vector</code>)
+          –
+          <div class="doc-md-description">
+            <p>One side of the graph. Only the edges between these nodes and the others count, so <code>G</code> need
+not be bipartite.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>
+          –
+          <div class="doc-md-description">
+            <p>At each node that is in a pair, the row number of the other one, as <code>maximum_matching</code> has.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>Which driver goes to which customer, if all of them together are to drive the least?</p>
+    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">drivers</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">]</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">customers</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"north"</span><span class="p">,</span> <span class="s2">"south"</span><span class="p">,</span> <span class="s2">"north"</span><span class="p">,</span> <span class="s2">"south"</span><span class="p">]</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">drivers</span><span class="p">,</span> <span class="n">customers</span><span class="p">,</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">9</span><span class="p">])</span>
+</span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">pairs</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">bipartite</span><span class="o">.</span><span class="n">minimum_weight_full_matching</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">])</span>
+</span><span id="__span-0-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">pairs</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">],</span> <span class="n">values_are_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-0-7"><span class="go">{'ann': 'south', 'bob': 'north'}</span>
+</span></code></pre></div>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/bipartite/matching.py#L117">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.bipartite.matching.minimum_weight_full_matching.html#networkx.algorithms.bipartite.matching.minimum_weight_full_matching"><code>nx.bipartite.minimum_weight_full_matching</code></a></p>
 
 
 <div class="doc doc-object doc-function">

@@ -1769,10 +1769,32 @@ NetworkX for the examples:<br />
 </li>
         
           <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.resistance.effective_graph_resistance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        effective_graph_resistance
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.resistance.effective_resistance" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         effective_resistance
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.resistance.kemeny_constant" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        kemeny_constant
       </span>
     </span>
   </a>
@@ -2593,10 +2615,32 @@ NetworkX for the examples:<br />
 </li>
         
           <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.resistance.effective_graph_resistance" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        effective_graph_resistance
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.resistance.effective_resistance" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         effective_resistance
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.resistance.kemeny_constant" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        kemeny_constant
       </span>
     </span>
   </a>
@@ -3571,7 +3615,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L137">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.approximation.distance_measures.diameter.html#networkx.algorithms.approximation.distance_measures.diameter"><code>networkx.algorithms.approximation.distance_measures.diameter</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/distance_measures.py#L137">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.approximation.distance_measures.diameter.html#networkx.algorithms.approximation.distance_measures.diameter"><code>nx.approximation.diameter</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4129,7 +4173,32 @@ magnitude that rounding would leave fewer than three digits.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/resistance.py#L89">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/resistance.py#L97">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.resistance.effective_graph_resistance" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">effective_graph_resistance</span>
+
+
+<a href="#graphblas_algorithms.algorithms.resistance.effective_graph_resistance" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">effective_graph_resistance</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">conductance</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The sum of the <code>effective_resistance</code> between every two nodes, for small graphs.</p>
+<p>It is one number for how well a graph is connected, also called the Kirchhoff index. The smaller
+the better: each edge that is added, and each that gets stronger, makes it less. It is a float,
+and inf if the graph is not connected. The arguments, the memory and the errors are those of
+<code>all_pairs_effective_resistance</code>.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/resistance.py#L134">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.effective_graph_resistance.html#networkx.algorithms.distance_measures.effective_graph_resistance"><code>nx.effective_graph_resistance</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -4260,7 +4329,36 @@ this can use 1.5 GB more memory. The error is then far below <code>tol</code>.</
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/resistance.py#L23">Source</a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/resistance.py#L31">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.resistance.kemeny_constant" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">kemeny_constant</span>
+
+
+<a href="#graphblas_algorithms.algorithms.resistance.kemeny_constant" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">kemeny_constant</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How many steps a random walk needs on average to get to a random node, for small graphs.</p>
+<p>From each node the walk takes one of its edges, in proportion to the weights; a self-loop is a
+step that stays. The node to get to is drawn as often as the walk is there in the long run, and
+it may be the first. Then the average is the same from wherever the walk starts. It is small if
+everything is near, and large if there are bottlenecks.</p>
+<p>It is a float, and inf if the graph is not connected. <code>weighted=False</code> leaves out the weights,
+so each edge counts as 1. It takes as much memory as <code>all_pairs_effective_resistance</code>, and
+raises ValueError for the same weights, and if a self-loop is some 300 orders of magnitude
+heavier than an edge.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L149">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.distance_measures.kemeny_constant.html#networkx.algorithms.distance_measures.kemeny_constant"><code>nx.kemeny_constant</code></a></p>
 <h2 id="efficiency">Efficiency<a class="headerlink" href="#efficiency" title="Permanent link">&para;</a></h2>
 
 

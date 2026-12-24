@@ -1495,6 +1495,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.spectrum.magnetic_spectrum" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        magnetic_spectrum
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphblas_algorithms.linalg.modularitymatrix.modularity_matrix" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1755,6 +1766,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#graphblas_algorithms.linalg.spectrum.magnetic_spectrum" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        magnetic_spectrum
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#graphblas_algorithms.linalg.modularitymatrix.modularity_matrix" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1954,7 +1976,7 @@ thousand nodes at most.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L35">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.adjacency_spectrum.html#networkx.linalg.spectrum.adjacency_spectrum"><code>nx.adjacency_spectrum</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L41">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.adjacency_spectrum.html#networkx.linalg.spectrum.adjacency_spectrum"><code>nx.adjacency_spectrum</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2029,7 +2051,7 @@ value, and EmptyGraphError is raised.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L75">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.bethe_hessian_spectrum.html#networkx.linalg.spectrum.bethe_hessian_spectrum"><code>nx.bethe_hessian_spectrum</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L92">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.bethe_hessian_spectrum.html#networkx.linalg.spectrum.bethe_hessian_spectrum"><code>nx.bethe_hessian_spectrum</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2255,7 +2277,7 @@ for small graphs.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L44">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.laplacian_spectrum.html#networkx.linalg.spectrum.laplacian_spectrum"><code>nx.laplacian_spectrum</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L50">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.laplacian_spectrum.html#networkx.linalg.spectrum.laplacian_spectrum"><code>nx.laplacian_spectrum</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2366,6 +2388,30 @@ their absolute values. With complex weights the result is not Hermitian.</p>
 <div class="doc doc-object doc-function">
 
 
+<h3 id="graphblas_algorithms.linalg.spectrum.magnetic_spectrum" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">magnetic_spectrum</span>
+
+
+<a href="#graphblas_algorithms.linalg.spectrum.magnetic_spectrum" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">magnetic_spectrum</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">q</span><span class="o">=</span><span class="mf">0.25</span><span class="p">,</span> <span class="n">normalized</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>The eigenvalues of <code>magnetic_laplacian_matrix</code> in rising order, a NumPy array of floats.</p>
+<p><code>G</code> is directed, and <code>q</code> and <code>normalized</code> are those of the matrix, which says what they do.
+Weights may be negative. With complex weights the matrix is not Hermitian and only its lower
+triangle is read, as in NetworkX. Like <code>adjacency_spectrum</code>, it is for small graphs.</p>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/linalg/spectrum.py#L61">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.magnetic_spectrum.html#networkx.linalg.spectrum.magnetic_spectrum"><code>nx.magnetic_spectrum</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="graphblas_algorithms.linalg.modularitymatrix.modularity_matrix" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">modularity_matrix</span>
 
@@ -2413,7 +2459,7 @@ small graphs.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L65">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.modularity_spectrum.html#networkx.linalg.spectrum.modularity_spectrum"><code>nx.modularity_spectrum</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L82">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.modularity_spectrum.html#networkx.linalg.spectrum.modularity_spectrum"><code>nx.modularity_spectrum</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -2460,7 +2506,7 @@ for small graphs.</p>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L55">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.normalized_laplacian_spectrum.html#networkx.linalg.spectrum.normalized_laplacian_spectrum"><code>nx.normalized_laplacian_spectrum</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L72">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/generated/networkx.linalg.spectrum.normalized_laplacian_spectrum.html#networkx.linalg.spectrum.normalized_laplacian_spectrum"><code>nx.normalized_laplacian_spectrum</code></a></p>
 
 
 <div class="doc doc-object doc-function">

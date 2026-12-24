@@ -1477,6 +1477,39 @@ NetworkX for the examples:<br />
 </li>
         
           <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.centrality.trophic.trophic_differences" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        trophic_differences
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.centrality.trophic.trophic_incoherence_parameter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        trophic_incoherence_parameter
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.centrality.trophic.trophic_levels" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        trophic_levels
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.centrality.voterank_alg.voterank" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2093,6 +2126,39 @@ NetworkX for the examples:<br />
 </li>
         
           <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.centrality.trophic.trophic_differences" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        trophic_differences
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.centrality.trophic.trophic_incoherence_parameter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        trophic_incoherence_parameter
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#graphblas_algorithms.algorithms.centrality.trophic.trophic_levels" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        trophic_levels
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#graphblas_algorithms.algorithms.centrality.voterank_alg.voterank" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2355,8 +2421,8 @@ by default all nodes. A node listed twice counts twice.</p>
 people who set out from there, or the state of a node in percolation centrality. A source
 without a value counts 0, and costs no search.</p>
 <p>There is a search from each source or, if edges are counted, from each target if those are
-fewer. <code>chunksize</code> bounds a batch of them by its number or by its memory, None for all at once:
-a wider batch makes fewer, larger multiplies.</p>
+fewer. <code>chunksize</code> is how many of them to take at once, or about how much memory that may use,
+such as "1 GiB", or None for all: a wider batch makes fewer, larger multiplies.</p>
 <p>This is for small graphs, or for few <code>sources</code>, as it searches from each. A random sample of
 them gives an estimate, as below.</p>
 <p>The weights are lengths; <code>weighted=False</code> counts edges. If a greater weight means a closer link,
@@ -2639,7 +2705,7 @@ pass <code>G.with_matrix(1 / G.matrix)</code>, or <code>1 - abs(G.matrix)</code>
 
     </div>
 
-</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L118">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality.html#networkx.algorithms.centrality.edge_betweenness_centrality"><code>nx.edge_betweenness_centrality</code></a></p>
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/betweenness.py#L119">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.edge_betweenness_centrality.html#networkx.algorithms.centrality.edge_betweenness_centrality"><code>nx.edge_betweenness_centrality</code></a></p>
 
 
 <div class="doc doc-object doc-function">
@@ -3258,6 +3324,249 @@ is counted at all three of its corners.</p>
     </div>
 
 </div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/centrality/triangle.py#L10">Source</a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.centrality.trophic.trophic_differences" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">trophic_differences</span>
+
+
+<a href="#graphblas_algorithms.algorithms.centrality.trophic.trophic_differences" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">trophic_differences</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How many levels each edge goes up: the <code>trophic_levels</code> of its end less that of its start.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code><span title="graphblas_algorithms.classes.digraph.DiGraph">DiGraph</span> or Matrix</code>)
+          –
+          <div class="doc-md-description">
+            <p>A Matrix is read as a directed graph, <code>G[i, j]</code> the weight of the edge i -&gt; j.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1. They only matter for the
+levels, as in <code>trophic_levels</code>.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code>Matrix</code>
+          –
+          <div class="doc-md-description">
+            <p>A float for every edge. It is below 0 if the edge leads down. The mean of those that lead to
+a node, by their weights, is 1.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="graphblas_algorithms.algorithms.exceptions.NoPath">NoPath</span></code>
+            –
+          <div class="doc-md-description">
+            <p>As <code>trophic_levels</code> does.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L90">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.trophic_differences.html#networkx.algorithms.centrality.trophic_differences"><code>nx.trophic_differences</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.centrality.trophic.trophic_incoherence_parameter" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">trophic_incoherence_parameter</span>
+
+
+<a href="#graphblas_algorithms.algorithms.centrality.trophic.trophic_incoherence_parameter" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">trophic_incoherence_parameter</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">cannibalism</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How far a food web is from one with whole levels, each living on the one below.</p>
+<p>It is the standard deviation of <code>trophic_differences</code>: 0 if each edge goes up by one level, and
+larger the more nodes live on several levels.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code><span title="graphblas_algorithms.classes.digraph.DiGraph">DiGraph</span> or Matrix</code>)
+          –
+          <div class="doc-md-description">
+            <p>A Matrix is read as a directed graph, <code>G[i, j]</code> the weight of the edge i -&gt; j.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1. They only matter for the
+levels, as in <code>trophic_levels</code>: in the deviation, all edges count the same.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>cannibalism</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>False</code>
+)
+          –
+          <div class="doc-md-description">
+            <p>Whether to count self-loops. By default they are left out from the start.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></code>
+          –
+          <div class="doc-md-description">
+            
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="graphblas_algorithms.algorithms.exceptions.EmptyGraphError">EmptyGraphError</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If there is no edge to count.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+              <code><span title="graphblas_algorithms.algorithms.exceptions.NoPath">NoPath</span></code>
+            –
+          <div class="doc-md-description">
+            <p>As <code>trophic_levels</code> does.</p>
+          </div>
+        </li>
+    </ul>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L120">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.trophic_incoherence_parameter.html#networkx.algorithms.centrality.trophic_incoherence_parameter"><code>nx.trophic_incoherence_parameter</code></a></p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="graphblas_algorithms.algorithms.centrality.trophic.trophic_levels" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">trophic_levels</span>
+
+
+<a href="#graphblas_algorithms.algorithms.centrality.trophic.trophic_levels" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><span class="nf">trophic_levels</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">weighted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>How far up the food chain each node is, where edges lead from the eaten to the eater.</p>
+<p>A node without incoming edges, such as a plant, has level 1. Any other is one above the mean
+level of what it eats, by the weights of its incoming edges. The same goes for whatever is made
+of other things, or gets its information from others.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+            <b><code>G</code></b>
+              (<code><span title="graphblas_algorithms.classes.digraph.DiGraph">DiGraph</span> or Matrix</code>)
+          –
+          <div class="doc-md-description">
+            <p>A Matrix is read as a directed graph, <code>G[i, j]</code> the weight of the edge i -&gt; j.</p>
+          </div>
+        </li>
+        <li class="doc-section-item field-body">
+            <b><code>weighted</code></b>
+              (<code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>, default:
+                  <code>True</code>
+)
+          –
+          <div class="doc-md-description">
+            <p><code>weighted=False</code> leaves out the weights, so each edge counts as 1. The weights must be
+finite and not negative. Only their shares of the sum at a node matter. An edge of weight 0
+counts as none.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Returns:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><a class="autorefs autorefs-external" title="graphblas.Vector" href="https://python-graphblas.readthedocs.io/en/stable/api_reference/collections.html#graphblas.Vector">Vector</a></code>
+          –
+          <div class="doc-md-description">
+            <p>A float for every node, at least 1.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <ul>
+        <li class="doc-section-item field-body">
+              <code><span title="graphblas_algorithms.algorithms.exceptions.NoPath">NoPath</span></code>
+            –
+          <div class="doc-md-description">
+            <p>If no path leads to some node from one without incoming edges, as in a cycle of nodes that
+eat only each other. Their levels would have no end.</p>
+          </div>
+        </li>
+    </ul>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>An owl eats voles, which eat grass. Of what a fox eats, a quarter is berries and the rest voles:</p>
+    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">eaten</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"grass"</span><span class="p">,</span> <span class="s2">"vole"</span><span class="p">,</span> <span class="s2">"berry"</span><span class="p">,</span> <span class="s2">"vole"</span><span class="p">]</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">eater</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"vole"</span><span class="p">,</span> <span class="s2">"owl"</span><span class="p">,</span> <span class="s2">"fox"</span><span class="p">,</span> <span class="s2">"fox"</span><span class="p">]</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">web</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">eaten</span><span class="p">,</span> <span class="n">eater</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
+</span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">web</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">trophic_levels</span><span class="p">(</span><span class="n">web</span><span class="p">))</span>
+</span><span id="__span-0-6"><span class="go">{'grass': 1.0, 'vole': 2.0, 'owl': 3.0, 'berry': 1.0, 'fox': 2.75}</span>
+</span></code></pre></div>
+
+
+    </div>
+
+</div><p><a href="https://github.com/python-graphblas/graphblas-algorithms/blob/main/graphblas_algorithms/algorithms/_helpers.py#L14">Source</a> | NetworkX: <a href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.centrality.trophic_levels.html#networkx.algorithms.centrality.trophic_levels"><code>nx.trophic_levels</code></a></p>
 
 
 <div class="doc doc-object doc-function">
