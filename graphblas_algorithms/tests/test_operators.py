@@ -389,7 +389,8 @@ def test_no_integer_is_rounded_beside_floats(name, kwargs, floats, cls):
             assert str(exc.value).endswith(TO_FLOAT)
         G = G.with_matrix(G.matrix.dup(float))
         assert float(rounded) in join(G, H).matrix.to_coo()[2]
-    for kept, dtype in [(2**62, np.int64), (-(2**63), np.int64), (2**63, np.uint64)]:
+    seconds = 1_766_620_800 * 10**9  # in nanoseconds, which are past 2**53
+    for kept, dtype in [(seconds, int), (2**62, int), (-(2**63), int), (2**63, np.uint64)]:
         G = cls.from_edges("ab", "bc", np.array([kept, 5], dtype))
         for graphs in [(G, H), (H, G)]:
             assert kept in join(*graphs).matrix.to_coo()[2]

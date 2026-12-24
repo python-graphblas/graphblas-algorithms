@@ -115,11 +115,13 @@ def _check_exact(part):
         return
     if not isinstance(part, np.ndarray):
         part = part.to_coo(rows=False, columns=False)[2]
-    for number in part[(part < -(2**53)) | (part > 2**53)].tolist():
-        if float(number) != number:  # which Python compares exactly
-            raise OverflowError(
-                f"The weight {number} would be rounded, since other weights are floats. {_TO_FLOAT}"
-            )
+    big = part[(part < -(2**53)) | (part > 2**53)]
+    # A float holds 53 bits, not counting the zeros at the end
+    rounded = big[np.abs(big // (big & -big)) > 2**53]
+    if rounded.size:
+        raise OverflowError(
+            f"The weight {rounded[0]} would be rounded, since other weights are floats. {_TO_FLOAT}"
+        )
 
 
 def _extreme(part, name):
