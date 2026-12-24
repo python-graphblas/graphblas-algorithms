@@ -159,7 +159,7 @@ def is_acyclic(G):
 
 
 def antichain_width(G):
-    """The most nodes of a directed acyclic graph of which none can reach another.
+    """The greatest number of nodes of a directed acyclic graph of which none can reach another.
 
     That is also the least number of paths that together pass through every node, if paths may share
     nodes. Without nodes it is 0. Raises Unbounded if the graph has a cycle.

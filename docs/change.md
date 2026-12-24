@@ -49,9 +49,11 @@ To add new amounts to the old ones, say `dup_op="plus"`. Without values, that go
 night and then those of the morning:
 
 ```pycon
->>> trade.with_edges(["us", "us"], ["cn", "cn"], [30, 5], dup_op="plus")["us"]["cn"]["weight"]
+>>> added = trade.with_edges(["us", "us"], ["cn", "cn"], [30, 5], dup_op="plus")
+>>> added["us"]["cn"]["weight"]
 135
->>> logins = ga.Graph.from_edges(["ann", "ann", "bob"], ["pc1", "pc1", "pc1"], dup_op="plus")
+>>> users, machines = ["ann", "ann", "bob"], ["pc1", "pc1", "pc1"]
+>>> logins = ga.Graph.from_edges(users, machines, dup_op="plus")
 >>> logins = logins.with_edges(["ann", "eve"], ["pc1", "pc2"], dup_op="plus")
 >>> logins["ann"]["pc1"]["weight"], logins["eve"]["pc2"]["weight"]
 (3, 1)
