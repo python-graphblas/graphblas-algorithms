@@ -87,4 +87,5 @@ def spectral_bisection(
     part = _call(
         linalg.spectral_bisection, G, method, seed, weighted=True, normalized=normalized, tol=tol
     )
-    return tuple(G.vector_to_set(part.select("==", side).new()) for side in (False, True))
+    above = G.vector_to_set(part)
+    return set(G) - above, above

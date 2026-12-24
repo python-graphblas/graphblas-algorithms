@@ -170,7 +170,7 @@ Vectors are indexed by row number. These translate:
 | Method                    | Result                                                 |
 | ------------------------- | ------------------------------------------------------ |
 | `G.vector_to_dict(v)`     | A dictionary from names to values.                     |
-| `G.vector_to_set(v)`      | The names of the nodes that have a value.              |
+| `G.vector_to_set(v)`      | The names of the nodes in `v`, as a set.               |
 | `G.dict_to_vector(d)`     | A `Vector` of the values of `d`, whose keys are names. |
 | `G.list_to_vector(nodes)` | A `Vector` that is `True` at the nodes named.          |
 | `G.list_to_ids(nodes)`    | An array of the rows of the nodes named.               |
@@ -186,7 +186,10 @@ Vectors are indexed by row number. These translate:
 ```
 
 `vector_to_dict` leaves out the nodes without a value, unless you give a `fill_value`. With `nodes=`, it has only the
-nodes you name, in that order: `G.vector_to_dict(v, nodes=["c", "a"], fill_value=0)`.
+nodes you name, in that order: `G.vector_to_dict(v, nodes=["c", "a"], fill_value=0)`. `vector_to_set` names each node with a
+value, even 0. In a Vector of bools, False means that the node is not in the set, as wherever a function takes one.
+
+A name that is not in the graph raises `KeyError`, but `dict_to_vector` leaves it out.
 
 Some results hold row numbers as values, such as the node that stands for each component. With
 `values_are_keys=True`, `vector_to_dict` translates those as well:
