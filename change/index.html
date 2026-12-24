@@ -1602,12 +1602,11 @@ NetworkX for the examples:<br />
 <h1 id="change-and-keep-a-graph">Change and keep a graph<a class="headerlink" href="#change-and-keep-a-graph" title="Permanent link">&para;</a></h1>
 <p>To change a graph, make a new one of it. That takes little time, and names, their order and the data of nodes stay.
 Here is what each country sells to another:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gb</span>
-</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
-</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">seller</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"us"</span><span class="p">,</span> <span class="s2">"cn"</span><span class="p">,</span> <span class="s2">"us"</span><span class="p">,</span> <span class="s2">"de"</span><span class="p">]</span>
-</span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">buyer</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"cn"</span><span class="p">,</span> <span class="s2">"us"</span><span class="p">,</span> <span class="s2">"de"</span><span class="p">,</span> <span class="s2">"cn"</span><span class="p">]</span>
-</span><span id="__span-0-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">trade</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">seller</span><span class="p">,</span> <span class="n">buyer</span><span class="p">,</span> <span class="p">[</span><span class="mi">100</span><span class="p">,</span> <span class="mi">400</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">50</span><span class="p">])</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">seller</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"us"</span><span class="p">,</span> <span class="s2">"cn"</span><span class="p">,</span> <span class="s2">"us"</span><span class="p">,</span> <span class="s2">"de"</span><span class="p">]</span>
+</span><span id="__span-0-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">buyer</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"cn"</span><span class="p">,</span> <span class="s2">"us"</span><span class="p">,</span> <span class="s2">"de"</span><span class="p">,</span> <span class="s2">"cn"</span><span class="p">]</span>
+</span><span id="__span-0-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">trade</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">seller</span><span class="p">,</span> <span class="n">buyer</span><span class="p">,</span> <span class="p">[</span><span class="mi">100</span><span class="p">,</span> <span class="mi">400</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">50</span><span class="p">])</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -1647,7 +1646,7 @@ Here is what each country sells to another:</p>
 </tr>
 <tr>
 <td>One edge for both directions</td>
-<td><code>trade.to_undirected(dup_op=gb.binary.plus)</code></td>
+<td><code>trade.to_undirected(dup_op="plus")</code></td>
 </tr>
 <tr>
 <td>Every edge the other way round</td>
@@ -1687,10 +1686,10 @@ and the like again, so its first answers take longer.</p>
 <p>In NetworkX's words, the line that removes one is <code>left = nx.induced_subgraph(left, set(left) - {country})</code>.</p>
 <h2 id="both-directions-as-one-edge">Both directions as one edge<a class="headerlink" href="#both-directions-as-one-edge" title="Permanent link">&para;</a></h2>
 <p>As in NetworkX, <code>to_undirected</code> keeps one of the two weights. Here it happens to be the greater one. For lengths, keep
-the smaller with <code>dup_op=gb.binary.min</code>. Amounts are added up:</p>
+the smaller with <code>dup_op="min"</code>. Amounts are added up:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">trade</span><span class="o">.</span><span class="n">to_undirected</span><span class="p">()[</span><span class="s2">"us"</span><span class="p">][</span><span class="s2">"cn"</span><span class="p">]</span>
 </span><span id="__span-3-2"><span class="go">{'weight': 400}</span>
-</span><span id="__span-3-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">trade</span><span class="o">.</span><span class="n">to_undirected</span><span class="p">(</span><span class="n">dup_op</span><span class="o">=</span><span class="n">gb</span><span class="o">.</span><span class="n">binary</span><span class="o">.</span><span class="n">plus</span><span class="p">)[</span><span class="s2">"us"</span><span class="p">][</span><span class="s2">"cn"</span><span class="p">]</span>
+</span><span id="__span-3-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">trade</span><span class="o">.</span><span class="n">to_undirected</span><span class="p">(</span><span class="n">dup_op</span><span class="o">=</span><span class="s2">"plus"</span><span class="p">)[</span><span class="s2">"us"</span><span class="p">][</span><span class="s2">"cn"</span><span class="p">]</span>
 </span><span id="__span-3-4"><span class="go">{'weight': 500}</span>
 </span></code></pre></div>
 <h2 id="the-strongest-links">The strongest links<a class="headerlink" href="#the-strongest-links" title="Permanent link">&para;</a></h2>

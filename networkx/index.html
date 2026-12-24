@@ -1775,7 +1775,8 @@ attributes, or node data that you did not keep, can give a wrong answer without 
 <code>nx.min_cost_flow_cost</code> reads <code>weight</code> and <code>capacity</code>, and takes a missing capacity as infinite. Call such
 functions on your <code>nx.Graph</code>.</p>
 <p><a href="../algorithms/">Algorithms</a> lists what is supported, and which arguments are not. Multigraphs are
-not: a matrix has one value for each pair of nodes.</p>
+not: a matrix has one value for each pair of nodes. For a multigraph,
+<a href="../make-a-graph/#parallel-edges">make a graph with one edge in place of parallel ones</a>, and call the function on that.</p>
 <p>The last line of an error does not give the reason. If it says <code>'graphblas' backend raised NotImplementedError</code>,
 the reason is higher up, just above the last "The above exception was the direct cause". If it says
 <code>is not implemented by</code>, and Algorithms has the function, <a href="#every-call">NetworkX's log</a> has the reason.</p>

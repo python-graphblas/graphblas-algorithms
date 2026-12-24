@@ -3801,7 +3801,7 @@ path of 32,000 nodes that each have an edge to <code>target</code> took 11 secon
 
 <p><span class="doc-section-title">Examples:</span></p>
     <p>How many liters a second get from the spring to the town, and through which pipes? Rows with the
-same ends are one pipe, so for pipes side by side say <code>dup_op=gb.binary.plus</code> to <code>from_edges</code>:</p>
+same ends are one pipe, so for pipes side by side say <code>dup_op="plus"</code> to <code>from_edges</code>:</p>
     <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
 </span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">start</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"spring"</span><span class="p">,</span> <span class="s2">"spring"</span><span class="p">,</span> <span class="s2">"mill"</span><span class="p">,</span> <span class="s2">"mill"</span><span class="p">,</span> <span class="s2">"farm"</span><span class="p">]</span>
 </span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">end</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"mill"</span><span class="p">,</span> <span class="s2">"farm"</span><span class="p">,</span> <span class="s2">"farm"</span><span class="p">,</span> <span class="s2">"town"</span><span class="p">,</span> <span class="s2">"town"</span><span class="p">]</span>

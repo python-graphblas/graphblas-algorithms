@@ -734,6 +734,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#roads-from-osmnx" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Roads from OSMnx
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#lengths-or-strengths" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1639,6 +1650,17 @@ NetworkX for the examples:<br />
 </li>
       
         <li class="md-nav__item">
+  <a href="#roads-from-osmnx" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Roads from OSMnx
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#lengths-or-strengths" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1701,7 +1723,8 @@ NetworkX for the examples:<br />
 
 <h1 id="routes-and-distances">Routes and distances<a class="headerlink" href="#routes-and-distances" title="Permanent link">&para;</a></h1>
 <p>How do I get from here to there, how far is it, and which of these places is nearest? Here are some roads, with the
-minutes each takes. If some of yours go one way, see <a href="#one-way-roads">One-way roads</a> first.</p>
+minutes each takes. If some of yours go one way, see <a href="#one-way-roads">One-way roads</a> first, and if they come from OSMnx,
+<a href="#roads-from-osmnx">Roads from OSMnx</a>.</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gb</span>
 </span><span id="__span-0-2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
 </span><span id="__span-0-3"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -1868,7 +1891,7 @@ two-way road twice.</p>
 <h2 id="one-way-roads">One-way roads<a class="headerlink" href="#one-way-roads" title="Permanent link">&para;</a></h2>
 <p>A <code>ga.DiGraph</code> has a road only in the direction you give. So give each two-way road twice, or you get detours
 without an error. Drop the rows without a time first, with <code>table.dropna()</code>, or they are roads of NaN minutes. If a road
-is in the table twice, <code>dup_op=gb.binary.min</code> keeps the quicker row:</p>
+is in the table twice, <code>dup_op="min"</code> keeps the quicker row:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-9-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
 </span><span id="__span-9-2"><span class="gp">... </span>    <span class="p">{</span>
 </span><span id="__span-9-3"><span class="gp">... </span>        <span class="s2">"from"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"home"</span><span class="p">,</span> <span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"park"</span><span class="p">],</span>
@@ -1879,12 +1902,32 @@ is in the table twice, <code>dup_op=gb.binary.min</code> keeps the quicker row:<
 </span><span id="__span-9-8"><span class="gp">... </span><span class="p">)</span>
 </span><span id="__span-9-9"><span class="gp">&gt;&gt;&gt; </span><span class="n">back</span> <span class="o">=</span> <span class="n">table</span><span class="p">[</span><span class="n">table</span><span class="p">[</span><span class="s2">"oneway"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"no"</span><span class="p">]</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="s2">"from"</span><span class="p">:</span> <span class="s2">"to"</span><span class="p">,</span> <span class="s2">"to"</span><span class="p">:</span> <span class="s2">"from"</span><span class="p">})</span>
 </span><span id="__span-9-10"><span class="gp">&gt;&gt;&gt; </span><span class="n">both</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">table</span><span class="p">,</span> <span class="n">back</span><span class="p">])</span>
-</span><span id="__span-9-11"><span class="gp">&gt;&gt;&gt; </span><span class="n">town</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">both</span><span class="p">[</span><span class="s2">"from"</span><span class="p">],</span> <span class="n">both</span><span class="p">[</span><span class="s2">"to"</span><span class="p">],</span> <span class="n">both</span><span class="p">[</span><span class="s2">"minutes"</span><span class="p">],</span> <span class="n">dup_op</span><span class="o">=</span><span class="n">gb</span><span class="o">.</span><span class="n">binary</span><span class="o">.</span><span class="n">min</span><span class="p">)</span>
+</span><span id="__span-9-11"><span class="gp">&gt;&gt;&gt; </span><span class="n">town</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">both</span><span class="p">[</span><span class="s2">"from"</span><span class="p">],</span> <span class="n">both</span><span class="p">[</span><span class="s2">"to"</span><span class="p">],</span> <span class="n">both</span><span class="p">[</span><span class="s2">"minutes"</span><span class="p">],</span> <span class="n">dup_op</span><span class="o">=</span><span class="s2">"min"</span><span class="p">)</span>
 </span><span id="__span-9-12"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">town</span><span class="p">,</span> <span class="s2">"home"</span><span class="p">,</span> <span class="s2">"shop"</span><span class="p">),</span> <span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">town</span><span class="p">,</span> <span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"home"</span><span class="p">)</span>
 </span><span id="__span-9-13"><span class="go">(['home', 'shop'], ['shop', 'park', 'home'])</span>
 </span></code></pre></div>
 <p>If you want the kilometers too, keep the quicker row for both graphs:
 <code>both.sort_values("minutes").drop_duplicates(["from", "to"])</code>.</p>
+<h2 id="roads-from-osmnx">Roads from OSMnx<a class="headerlink" href="#roads-from-osmnx" title="Permanent link">&para;</a></h2>
+<p><a href="https://osmnx.readthedocs.io">OSMnx</a> loads the roads of a place, and names the crossings by number. Of two roads
+between the same crossings, <code>dup_op="min"</code> keeps the quicker, and <code>nx.DiGraph(M)</code> would keep the last:</p>
+<div class="language-py highlight"><pre><span></span><code><span id="__span-10-1"><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-10-2"><span class="kn">import</span><span class="w"> </span><span class="nn">osmnx</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ox</span>
+</span><span id="__span-10-3">
+</span><span id="__span-10-4"><span class="n">M</span> <span class="o">=</span> <span class="n">ox</span><span class="o">.</span><span class="n">graph_from_place</span><span class="p">(</span><span class="s2">"Utrecht"</span><span class="p">,</span> <span class="n">network_type</span><span class="o">=</span><span class="s2">"drive"</span><span class="p">)</span>
+</span><span id="__span-10-5"><span class="n">M</span> <span class="o">=</span> <span class="n">ox</span><span class="o">.</span><span class="n">add_edge_travel_times</span><span class="p">(</span><span class="n">ox</span><span class="o">.</span><span class="n">add_edge_speeds</span><span class="p">(</span><span class="n">M</span><span class="p">))</span>
+</span><span id="__span-10-6"><span class="n">roads</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_networkx</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="s2">"travel_time"</span><span class="p">,</span> <span class="n">dup_op</span><span class="o">=</span><span class="s2">"min"</span><span class="p">)</span>
+</span><span id="__span-10-7">
+</span><span id="__span-10-8"><span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="n">ox</span><span class="o">.</span><span class="n">nearest_nodes</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="p">[</span><span class="mf">5.11</span><span class="p">,</span> <span class="mf">5.13</span><span class="p">],</span> <span class="p">[</span><span class="mf">52.09</span><span class="p">,</span> <span class="mf">52.08</span><span class="p">])</span>  <span class="c1"># needs scikit-learn</span>
+</span><span id="__span-10-9"><span class="n">way</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">roads</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">)</span>
+</span><span id="__span-10-10"><span class="n">ox</span><span class="o">.</span><span class="n">routing</span><span class="o">.</span><span class="n">route_to_gdf</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="n">way</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="s2">"travel_time"</span><span class="p">)</span>  <span class="c1"># a table of its roads</span>
+</span></code></pre></div>
+<p>The times are in seconds. For the shortest way in meters, make another graph, with <code>weight="length"</code>. How far everything
+is from the start can go into the table of the crossings, for a map:</p>
+<div class="language-py highlight"><pre><span></span><code><span id="__span-11-1"><span class="n">crossings</span> <span class="o">=</span> <span class="n">ox</span><span class="o">.</span><span class="n">graph_to_gdfs</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="n">edges</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span id="__span-11-2"><span class="n">seconds</span> <span class="o">=</span> <span class="n">roads</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">ga</span><span class="o">.</span><span class="n">distance_from</span><span class="p">(</span><span class="n">roads</span><span class="p">,</span> <span class="p">[</span><span class="n">start</span><span class="p">]))</span>
+</span><span id="__span-11-3"><span class="n">crossings</span><span class="p">[</span><span class="s2">"seconds"</span><span class="p">]</span> <span class="o">=</span> <span class="n">crossings</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">seconds</span><span class="p">)</span>  <span class="c1"># NaN where there is no way</span>
+</span></code></pre></div>
 <h2 id="lengths-or-strengths">Lengths or strengths<a class="headerlink" href="#lengths-or-strengths" title="Permanent link">&para;</a></h2>
 <p>Everything along paths that takes <code>weighted=</code> reads the weights as lengths: shortest paths and distances,
 <code>ga.diameter</code>, <code>ga.closeness_centrality</code>, <code>ga.betweenness_centrality</code> and others. Say <code>weighted=False</code> to
@@ -1892,14 +1935,14 @@ count edges. <code>ga.bfs</code> and <code>ga.efficiency</code>, among others, d
 <p>For trade, messages or correlations, a greater weight means closer. Then the answer is wrong, without an error,
 unless you turn strengths into lengths. Here is what each country sells to another. The first path takes the two
 smallest sales, because they are the shortest:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-10-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">seller</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"us"</span><span class="p">,</span> <span class="s2">"cn"</span><span class="p">,</span> <span class="s2">"us"</span><span class="p">,</span> <span class="s2">"de"</span><span class="p">]</span>
-</span><span id="__span-10-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">buyer</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"cn"</span><span class="p">,</span> <span class="s2">"us"</span><span class="p">,</span> <span class="s2">"de"</span><span class="p">,</span> <span class="s2">"cn"</span><span class="p">]</span>
-</span><span id="__span-10-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">trade</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">seller</span><span class="p">,</span> <span class="n">buyer</span><span class="p">,</span> <span class="p">[</span><span class="mi">100</span><span class="p">,</span> <span class="mi">400</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">50</span><span class="p">])</span>
-</span><span id="__span-10-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">trade</span><span class="p">,</span> <span class="s2">"us"</span><span class="p">,</span> <span class="s2">"cn"</span><span class="p">)</span>
-</span><span id="__span-10-5"><span class="go">['us', 'de', 'cn']</span>
-</span><span id="__span-10-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">lengths</span> <span class="o">=</span> <span class="n">trade</span><span class="o">.</span><span class="n">with_matrix</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">trade</span><span class="o">.</span><span class="n">matrix</span><span class="p">)</span>
-</span><span id="__span-10-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">lengths</span><span class="p">,</span> <span class="s2">"us"</span><span class="p">,</span> <span class="s2">"cn"</span><span class="p">)</span>
-</span><span id="__span-10-8"><span class="go">['us', 'cn']</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-12-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">seller</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"us"</span><span class="p">,</span> <span class="s2">"cn"</span><span class="p">,</span> <span class="s2">"us"</span><span class="p">,</span> <span class="s2">"de"</span><span class="p">]</span>
+</span><span id="__span-12-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">buyer</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"cn"</span><span class="p">,</span> <span class="s2">"us"</span><span class="p">,</span> <span class="s2">"de"</span><span class="p">,</span> <span class="s2">"cn"</span><span class="p">]</span>
+</span><span id="__span-12-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">trade</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">seller</span><span class="p">,</span> <span class="n">buyer</span><span class="p">,</span> <span class="p">[</span><span class="mi">100</span><span class="p">,</span> <span class="mi">400</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">50</span><span class="p">])</span>
+</span><span id="__span-12-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">trade</span><span class="p">,</span> <span class="s2">"us"</span><span class="p">,</span> <span class="s2">"cn"</span><span class="p">)</span>
+</span><span id="__span-12-5"><span class="go">['us', 'de', 'cn']</span>
+</span><span id="__span-12-6"><span class="gp">&gt;&gt;&gt; </span><span class="n">lengths</span> <span class="o">=</span> <span class="n">trade</span><span class="o">.</span><span class="n">with_matrix</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">trade</span><span class="o">.</span><span class="n">matrix</span><span class="p">)</span>
+</span><span id="__span-12-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">lengths</span><span class="p">,</span> <span class="s2">"us"</span><span class="p">,</span> <span class="s2">"cn"</span><span class="p">)</span>
+</span><span id="__span-12-8"><span class="go">['us', 'cn']</span>
 </span></code></pre></div>
 <p>The strengths must be above 0, because 0 would become an edge of infinite length, and a negative one a negative
 length. <code>trade.matrix.select("&gt;", 0)</code> has only those. For correlations, people use <code>1 / abs(r)</code>, where a weak link is very
@@ -1911,14 +1954,14 @@ which you took.</p>
 <h2 id="in-a-circle">In a circle<a class="headerlink" href="#in-a-circle" title="Permanent link">&para;</a></h2>
 <p>Who pays in a circle? This counts the circles of two and of three that each is in. Those who pay themselves would count
 too, so leave that out first:</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-11-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">payer</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">]</span>
-</span><span id="__span-11-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">payee</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">]</span>
-</span><span id="__span-11-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">pay</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">payer</span><span class="p">,</span> <span class="n">payee</span><span class="p">)</span><span class="o">.</span><span class="n">without_self_loops</span><span class="p">()</span>
-</span><span id="__span-11-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">A</span><span class="p">,</span> <span class="n">back</span> <span class="o">=</span> <span class="n">pay</span><span class="o">.</span><span class="n">matrix</span><span class="p">,</span> <span class="n">pay</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">T</span><span class="o">.</span><span class="n">new</span><span class="p">()</span>
-</span><span id="__span-11-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">pay</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">gb</span><span class="o">.</span><span class="n">binary</span><span class="o">.</span><span class="n">pair</span><span class="p">(</span><span class="n">A</span> <span class="o">&amp;</span> <span class="n">back</span><span class="p">)</span><span class="o">.</span><span class="n">new</span><span class="p">()</span><span class="o">.</span><span class="n">reduce_rowwise</span><span class="p">())</span>
-</span><span id="__span-11-6"><span class="go">{'ann': 1, 'bob': 1}</span>
-</span><span id="__span-11-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">pay</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">gb</span><span class="o">.</span><span class="n">semiring</span><span class="o">.</span><span class="n">plus_pair</span><span class="p">(</span><span class="n">A</span> <span class="o">@</span> <span class="n">A</span><span class="p">)</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="n">mask</span><span class="o">=</span><span class="n">back</span><span class="o">.</span><span class="n">S</span><span class="p">)</span><span class="o">.</span><span class="n">reduce_rowwise</span><span class="p">())</span>
-</span><span id="__span-11-8"><span class="go">{'cat': 1, 'dan': 1, 'eve': 1}</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-13-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">payer</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">]</span>
+</span><span id="__span-13-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">payee</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"dan"</span><span class="p">,</span> <span class="s2">"eve"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">]</span>
+</span><span id="__span-13-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">pay</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">payer</span><span class="p">,</span> <span class="n">payee</span><span class="p">)</span><span class="o">.</span><span class="n">without_self_loops</span><span class="p">()</span>
+</span><span id="__span-13-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">A</span><span class="p">,</span> <span class="n">back</span> <span class="o">=</span> <span class="n">pay</span><span class="o">.</span><span class="n">matrix</span><span class="p">,</span> <span class="n">pay</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">T</span><span class="o">.</span><span class="n">new</span><span class="p">()</span>
+</span><span id="__span-13-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">pay</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">gb</span><span class="o">.</span><span class="n">binary</span><span class="o">.</span><span class="n">pair</span><span class="p">(</span><span class="n">A</span> <span class="o">&amp;</span> <span class="n">back</span><span class="p">)</span><span class="o">.</span><span class="n">new</span><span class="p">()</span><span class="o">.</span><span class="n">reduce_rowwise</span><span class="p">())</span>
+</span><span id="__span-13-6"><span class="go">{'ann': 1, 'bob': 1}</span>
+</span><span id="__span-13-7"><span class="gp">&gt;&gt;&gt; </span><span class="n">pay</span><span class="o">.</span><span class="n">vector_to_dict</span><span class="p">(</span><span class="n">gb</span><span class="o">.</span><span class="n">semiring</span><span class="o">.</span><span class="n">plus_pair</span><span class="p">(</span><span class="n">A</span> <span class="o">@</span> <span class="n">A</span><span class="p">)</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="n">mask</span><span class="o">=</span><span class="n">back</span><span class="o">.</span><span class="n">S</span><span class="p">)</span><span class="o">.</span><span class="n">reduce_rowwise</span><span class="p">())</span>
+</span><span id="__span-13-8"><span class="go">{'cat': 1, 'dan': 1, 'eve': 1}</span>
 </span></code></pre></div>
 <p><code>ga.find_cycle(pay)</code> gives one circle of any length. <code>ga.strongly_connected_components(pay)</code> puts all together who are
 linked by circles, which in a large table can be nearly everybody.</p>

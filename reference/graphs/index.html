@@ -1658,9 +1658,10 @@ for <code>ga.DiGraph</code>, where <code>source</code> and <code>target</code> a
 <li><code>values</code> are the weights of the edges. Without them the graph is unweighted.</li>
 <li><code>n</code> is the number of nodes. Give it, or <code>id_to_key</code>, if the last nodes may have no edges.</li>
 <li><code>id_to_key</code> lists the nodes' names in row order. Without it, a node's name is its row number.</li>
-<li><code>dup_op</code> combines the values of an edge that you give more than once: <code>gb.binary.min</code> keeps the smallest, as for
-  lengths, and <code>gb.binary.plus</code> adds them up, as for amounts. Without it, such an edge is an error, unless its values
-  are the same. With bools, <code>gb.binary.plus</code> counts how often an edge is given as True.</li>
+<li><code>dup_op</code> combines the values of an edge that you give more than once: <code>"min"</code> keeps the smallest, as for
+  lengths, and <code>"plus"</code> adds them up, as for amounts. Without it, such an edge is an error, unless its values
+  are the same. With bools, <code>"plus"</code> counts how often an edge is given as True. Everything in <code>gb.binary</code> works, by name
+  or as <code>gb.binary.min</code>.</li>
 </ul>
 <p>Give <code>ga.Graph</code> each edge in one direction, whichever it is; it adds the other.</p>
 <h2 id="from-edges-between-names">From edges between names<a class="headerlink" href="#from-edges-between-names" title="Permanent link">&para;</a></h2>
@@ -1710,14 +1711,17 @@ NaN.</p>
 <p>If <code>A</code> holds weights, the graph holds <code>A</code> itself, not a copy. An unweighted graph holds the integer 1 for
 each edge, usually in a matrix of its own, so do not count on a later change to <code>A</code> reaching it.</p>
 <h2 id="from-networkx">From NetworkX<a class="headerlink" href="#from-networkx" title="Permanent link">&para;</a></h2>
-<p><code>ga.Graph.from_networkx(G, weight="weight", dtype=None, node_attrs=True, *, default=1)</code> converts a NetworkX
-graph.</p>
+<p><code>ga.Graph.from_networkx(G, weight="weight", dtype=None, node_attrs=True, *, default=1, dup_op=None)</code> converts a
+NetworkX graph.</p>
 <ul>
 <li><code>weight</code> is the edge attribute to read as the weights. All others are left out. With <code>weight=None</code>, or if no
   edge has a <code>"weight"</code>, the graph has no weights, and each edge counts 1. There is a warning if the edges have
   no <code>"weight"</code> but other numbers. It is an error if no edge has the attribute that you name.</li>
 <li><code>default</code> is the weight of an edge without that attribute. It is 1, as in most of NetworkX's functions. For the
   capacities of a flow, give infinity.</li>
+<li><code>dup_op</code> makes one edge of the parallel edges of a multigraph, as in <code>from_coo</code>. If no edge has a weight, <code>"plus"</code>
+  counts them. Without <code>dup_op</code>, parallel edges are an error, unless you give <code>weight=None</code>. See
+  <a href="../../make-a-graph/#parallel-edges">Parallel edges</a>.</li>
 <li><code>dtype</code> is the type of the weights. <code>dtype=float</code> also converts numbers that GraphBLAS has no type for, such
   as those of <code>decimal.Decimal</code>, which are an error otherwise.</li>
 <li><code>node_attrs</code> names the node attributes to keep. By default it keeps them all, and with <code>()</code> none.</li>
@@ -1824,7 +1828,7 @@ node of <code>G</code>:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-4-1"><span class="gp">&gt;&gt;&gt; </span><span class="nb">list</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">with_matrix</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">G</span><span class="o">.</span><span class="n">matrix</span><span class="p">)</span><span class="o">.</span><span class="n">edges</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="s2">"weight"</span><span class="p">))</span>
 </span><span id="__span-4-2"><span class="go">[('a', 'b', 2.0), ('b', 'c', 0.5)]</span>
 </span><span id="__span-4-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">D</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
-</span><span id="__span-4-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">D</span><span class="o">.</span><span class="n">to_undirected</span><span class="p">(</span><span class="n">dup_op</span><span class="o">=</span><span class="n">gb</span><span class="o">.</span><span class="n">binary</span><span class="o">.</span><span class="n">plus</span><span class="p">)</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">to_coo</span><span class="p">()</span>
+</span><span id="__span-4-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">D</span><span class="o">.</span><span class="n">to_undirected</span><span class="p">(</span><span class="n">dup_op</span><span class="o">=</span><span class="s2">"plus"</span><span class="p">)</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">to_coo</span><span class="p">()</span>
 </span><span id="__span-4-5"><span class="go">(array([0, 1], dtype=uint64), array([1, 0], dtype=uint64), array([5, 5]))</span>
 </span></code></pre></div>
 <h2 id="between-names-and-numbers">Between names and numbers<a class="headerlink" href="#between-names-and-numbers" title="Permanent link">&para;</a></h2>

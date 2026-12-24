@@ -1888,7 +1888,9 @@ goes for <code>nx.constraint</code>, <code>nx.effective_size</code>, the degree 
 subset, <code>nx.to_numpy_array</code> and <code>nx.to_pandas_adjacency</code>.</p>
 <h2 id="what-is-not-supported">What is not supported<a class="headerlink" href="#what-is-not-supported" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Multigraphs.</li>
+<li>Multigraphs. <code>from_networkx</code> makes a graph of one, if you say what becomes of
+  <a href="../make-a-graph/#parallel-edges">parallel edges</a>: NetworkX takes the shortest of them for paths, and adds them up for
+  PageRank and in matrices.</li>
 <li>A function as <code>weight</code>. Name an edge attribute.</li>
 <li>Weights that are not numbers, and integers beyond 64 bits.</li>
 <li>Some arguments of some functions, listed under <a href="../algorithms/">Algorithms</a>.</li>

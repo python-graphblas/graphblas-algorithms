@@ -1582,22 +1582,37 @@ calls that follow need no argument.</p>
 </span><span id="__span-0-16"><span class="go">cat  0.366...          1</span>
 </span><span id="__span-0-17"><span class="go">dan  0.141...          0</span>
 </span></code></pre></div>
+<p>If your columns have other names, or one has weights, say which. Without
+<code>weight="km"</code>, the shortest path is the one with the fewest steps.</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-1-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">trips</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+</span><span id="__span-1-2"><span class="gp">... </span>    <span class="p">{</span>
+</span><span id="__span-1-3"><span class="gp">... </span>        <span class="s2">"from"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"bob"</span><span class="p">],</span>
+</span><span id="__span-1-4"><span class="gp">... </span>        <span class="s2">"to"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">],</span>
+</span><span id="__span-1-5"><span class="gp">... </span>        <span class="s2">"km"</span><span class="p">:</span> <span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span>
+</span><span id="__span-1-6"><span class="gp">... </span>    <span class="p">}</span>
+</span><span id="__span-1-7"><span class="gp">... </span><span class="p">)</span>
+</span><span id="__span-1-8"><span class="gp">&gt;&gt;&gt; </span><span class="n">T</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">from_pandas_edgelist</span><span class="p">(</span>
+</span><span id="__span-1-9"><span class="gp">... </span>    <span class="n">trips</span><span class="p">,</span> <span class="s2">"from"</span><span class="p">,</span> <span class="s2">"to"</span><span class="p">,</span> <span class="n">edge_attr</span><span class="o">=</span><span class="s2">"km"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"graphblas"</span>
+</span><span id="__span-1-10"><span class="gp">... </span><span class="p">)</span>
+</span><span id="__span-1-11"><span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="s2">"ann"</span><span class="p">,</span> <span class="s2">"cat"</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="s2">"km"</span><span class="p">)</span>
+</span><span id="__span-1-12"><span class="go">['ann', 'bob', 'cat']</span>
+</span></code></pre></div>
 <p><a class="md-button" href="make-a-graph/">Make a graph</a></p>
 </div>
 <div>
 <h2 id="from-networkx">From NetworkX<a class="headerlink" href="#from-networkx" title="Permanent link">&para;</a></h2>
 <p>Add an argument to a call you already make.</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-1-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">networkx</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nx</span>
-</span><span id="__span-1-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">karate_club_graph</span><span class="p">()</span>
-</span><span id="__span-1-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">ranks</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"graphblas"</span><span class="p">)</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-2-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">networkx</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nx</span>
+</span><span id="__span-2-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">karate_club_graph</span><span class="p">()</span>
+</span><span id="__span-2-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">ranks</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"graphblas"</span><span class="p">)</span>
 </span></code></pre></div>
 <p><a class="md-button" href="networkx/">Use it with NetworkX</a></p>
 <h2 id="from-arrays">From arrays<a class="headerlink" href="#from-arrays" title="Permanent link">&para;</a></h2>
 <p>Without NetworkX: give the two ends of each edge.</p>
-<div class="language-pycon highlight"><pre><span></span><code><span id="__span-2-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
-</span><span id="__span-2-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
-</span><span id="__span-2-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">)</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
-</span><span id="__span-2-4"><span class="go">{0: 0.387..., 1: 0.214..., 2: 0.397...}</span>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-3-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
+</span><span id="__span-3-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_coo</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+</span><span id="__span-3-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">pagerank</span><span class="p">(</span><span class="n">G</span><span class="p">)</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
+</span><span id="__span-3-4"><span class="go">{0: 0.387..., 1: 0.214..., 2: 0.397...}</span>
 </span></code></pre></div>
 <p><a class="md-button" href="library/">Use it as a library</a></p>
 </div>

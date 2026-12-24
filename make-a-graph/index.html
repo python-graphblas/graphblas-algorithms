@@ -543,6 +543,23 @@ NetworkX for the examples:<br />
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="From an nx.Graph">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parallel-edges" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Parallel edges
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1569,6 +1586,23 @@ NetworkX for the examples:<br />
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="From an nx.Graph">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parallel-edges" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Parallel edges
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1639,7 +1673,11 @@ Python dictionaries.</p>
 </tr>
 <tr>
 <td>the same, with repeated edges to add up</td>
-<td><code>ga.DiGraph.from_edges(df["source"], df["target"], df["n"], dup_op=gb.binary.plus)</code></td>
+<td><code>ga.DiGraph.from_edges(df["source"], df["target"], df["n"], dup_op="plus")</code></td>
+</tr>
+<tr>
+<td>the same, with roads listed twice, to keep the shorter</td>
+<td><code>ga.Graph.from_edges(df["source"], df["target"], df["km"], dup_op="min")</code></td>
 </tr>
 <tr>
 <td>the same, and nodes without edges</td>
@@ -1677,6 +1715,10 @@ Python dictionaries.</p>
 <td>an <code>nx.Graph</code></td>
 <td><code>ga.Graph.from_networkx(G)</code>, or <code>ga.DiGraph</code> for an <code>nx.DiGraph</code></td>
 </tr>
+<tr>
+<td>an <code>nx.MultiDiGraph</code>, such as roads from OSMnx</td>
+<td><code>ga.DiGraph.from_networkx(M, weight="travel_time", dup_op="min")</code>; see <a href="#parallel-edges">Parallel edges</a></td>
+</tr>
 </tbody>
 </table>
 <p>If your data has missing weights, repeated edges or ids of two kinds, see <a href="#what-to-look-for">What to look for</a> first.
@@ -1696,9 +1738,11 @@ Python dictionaries.</p>
 </span><span id="__span-0-11"><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">T</span><span class="p">)</span>
 </span><span id="__span-0-12"><span class="go">Graph with 3 nodes and 3 edges</span>
 </span></code></pre></div>
-<p>The names are in the columns <code>source</code> and <code>target</code> unless you say which: <code>nx.from_pandas_edgelist(df, "from", "to")</code>.
+<p>The names are in the columns <code>source</code> and <code>target</code> unless you say which:
+<code>nx.from_pandas_edgelist(df, "from", "to", backend="graphblas")</code>.
 The graph is undirected unless you add <code>create_using=nx.DiGraph</code>. It can have one column of values, which must be
-numbers.</p>
+numbers. <strong>If an edge is in the table twice, the last row counts</strong>, without an error, so the longer of two roads may
+stay. <code>from_edges</code>, below, asks what to do.</p>
 <p>Without NetworkX, <code>from_edges</code> takes the columns, or lists or arrays of names:</p>
 <div class="language-pycon highlight"><pre><span></span><code><span id="__span-1-1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">graphblas_algorithms</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ga</span>
 </span><span id="__span-1-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">M</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">Graph</span><span class="o">.</span><span class="n">from_edges</span><span class="p">(</span><span class="n">trips</span><span class="p">[</span><span class="s2">"source"</span><span class="p">],</span> <span class="n">trips</span><span class="p">[</span><span class="s2">"target"</span><span class="p">],</span> <span class="n">trips</span><span class="p">[</span><span class="s2">"miles"</span><span class="p">],</span> <span class="n">weight</span><span class="o">=</span><span class="s2">"miles"</span><span class="p">)</span>
@@ -1757,6 +1801,36 @@ because NetworkX takes an edge without a capacity for no limit:</p>
 </span><span id="__span-6-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">maximum_flow</span><span class="p">(</span><span class="n">P</span><span class="p">,</span> <span class="s2">"spring"</span><span class="p">,</span> <span class="s2">"town"</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
 </span><span id="__span-6-6"><span class="go">5</span>
 </span></code></pre></div>
+<h3 id="parallel-edges">Parallel edges<a class="headerlink" href="#parallel-edges" title="Permanent link">&para;</a></h3>
+<p>In an <code>nx.MultiGraph</code> or <code>nx.MultiDiGraph</code>, two nodes can have several edges. A graph here has one, so say with <code>dup_op</code>
+what becomes of the weights: <code>"min"</code> keeps the smallest, as for lengths and times, and <code>"plus"</code> adds them up, as for
+amounts, or counts the edges if they have no weights.</p>
+<p>The road networks that OSMnx loads are such graphs, and <a href="../routes/#roads-from-osmnx">Roads from OSMnx</a> goes from there
+to a route. Here is a small one like them, where two roads lead from the station to the market:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-7-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">M</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">MultiDiGraph</span><span class="p">()</span>
+</span><span id="__span-7-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">M</span><span class="o">.</span><span class="n">add_edges_from</span><span class="p">(</span>
+</span><span id="__span-7-3"><span class="gp">... </span>    <span class="p">[</span>
+</span><span id="__span-7-4"><span class="gp">... </span>        <span class="p">(</span><span class="s2">"station"</span><span class="p">,</span> <span class="s2">"market"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"length"</span><span class="p">:</span> <span class="mi">700</span><span class="p">,</span> <span class="s2">"travel_time"</span><span class="p">:</span> <span class="mi">50</span><span class="p">}),</span>
+</span><span id="__span-7-5"><span class="gp">... </span>        <span class="p">(</span><span class="s2">"station"</span><span class="p">,</span> <span class="s2">"market"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"length"</span><span class="p">:</span> <span class="mi">450</span><span class="p">,</span> <span class="s2">"travel_time"</span><span class="p">:</span> <span class="mi">90</span><span class="p">}),</span>
+</span><span id="__span-7-6"><span class="gp">... </span>        <span class="p">(</span><span class="s2">"market"</span><span class="p">,</span> <span class="s2">"harbor"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"length"</span><span class="p">:</span> <span class="mi">800</span><span class="p">,</span> <span class="s2">"travel_time"</span><span class="p">:</span> <span class="mi">60</span><span class="p">}),</span>
+</span><span id="__span-7-7"><span class="gp">... </span>        <span class="p">(</span><span class="s2">"station"</span><span class="p">,</span> <span class="s2">"harbor"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"length"</span><span class="p">:</span> <span class="mi">1200</span><span class="p">,</span> <span class="s2">"travel_time"</span><span class="p">:</span> <span class="mi">120</span><span class="p">}),</span>
+</span><span id="__span-7-8"><span class="gp">... </span>    <span class="p">]</span>
+</span><span id="__span-7-9"><span class="gp">... </span><span class="p">)</span>
+</span><span id="__span-7-10"><span class="go">[0, 1, 0, 0]</span>
+</span><span id="__span-7-11"><span class="gp">&gt;&gt;&gt; </span><span class="n">quick</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_networkx</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="s2">"travel_time"</span><span class="p">,</span> <span class="n">dup_op</span><span class="o">=</span><span class="s2">"min"</span><span class="p">)</span>
+</span><span id="__span-7-12"><span class="gp">&gt;&gt;&gt; </span><span class="n">short</span> <span class="o">=</span> <span class="n">ga</span><span class="o">.</span><span class="n">DiGraph</span><span class="o">.</span><span class="n">from_networkx</span><span class="p">(</span><span class="n">M</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="s2">"length"</span><span class="p">,</span> <span class="n">dup_op</span><span class="o">=</span><span class="s2">"min"</span><span class="p">)</span>
+</span><span id="__span-7-13"><span class="gp">&gt;&gt;&gt; </span><span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">quick</span><span class="p">,</span> <span class="s2">"station"</span><span class="p">,</span> <span class="s2">"harbor"</span><span class="p">),</span> <span class="n">ga</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span><span class="n">short</span><span class="p">,</span> <span class="s2">"station"</span><span class="p">,</span> <span class="s2">"harbor"</span><span class="p">)</span>
+</span><span id="__span-7-14"><span class="go">(['station', 'market', 'harbor'], ['station', 'harbor'])</span>
+</span><span id="__span-7-15"><span class="gp">&gt;&gt;&gt; </span><span class="n">nx</span><span class="o">.</span><span class="n">shortest_path_length</span><span class="p">(</span><span class="n">quick</span><span class="p">,</span> <span class="s2">"station"</span><span class="p">,</span> <span class="s2">"harbor"</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="s2">"travel_time"</span><span class="p">)</span>
+</span><span id="__span-7-16"><span class="go">110</span>
+</span></code></pre></div>
+<p>Each weight needs a graph of its own. A path says which nodes it visits. Which of two roads it takes is in <code>M</code>:</p>
+<div class="language-pycon highlight"><pre><span></span><code><span id="__span-8-1"><span class="gp">&gt;&gt;&gt; </span><span class="nb">min</span><span class="p">(</span><span class="n">M</span><span class="p">[</span><span class="s2">"station"</span><span class="p">][</span><span class="s2">"market"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">road</span><span class="p">:</span> <span class="n">road</span><span class="p">[</span><span class="s2">"travel_time"</span><span class="p">])</span>
+</span><span id="__span-8-2"><span class="go">{'length': 700, 'travel_time': 50}</span>
+</span></code></pre></div>
+<p>An edge without the attribute gets a 1, or your <code>default</code>, before parallel edges are combined, and nothing says so. A
+road of length 1 would be the shortest of all, so give <code>default=float("inf")</code> if some may lack a length. If it matters
+only which nodes are linked, give <code>weight=None</code> and no <code>dup_op</code>.</p>
 <h2 id="what-the-values-are">What the values are<a class="headerlink" href="#what-the-values-are" title="Permanent link">&para;</a></h2>
 <p>To the library they are the weights, and <a href="../library/#graphs">its functions</a> say whether they use them. Without values
 each edge counts 1. So it does if you say <code>weight=None</code>, as in <code>ga.DiGraph(A, weight=None)</code>, or if a matrix, or a table
@@ -1769,8 +1843,8 @@ ask for a name that the graph does not have, they count edges, without an error.
 <p>Real data makes a wrong graph in a few ways, most of them without an error:</p>
 <ul>
 <li><strong>Repeated edges.</strong> NetworkX's functions keep the last row. <code>from_edges</code> and <code>from_coo</code> raise an error if the values
-  differ, unless you say what to do. <code>dup_op=gb.binary.min</code> keeps the smallest, as for lengths and times, and
-  <code>gb.binary.plus</code> adds them up, as for amounts. With <code>values=1</code> as well, that counts the rows, such as payments. For
+  differ, unless you say what to do. <code>dup_op="min"</code> keeps the smallest, as for lengths and times, and
+  <code>dup_op="plus"</code> adds them up, as for amounts. With <code>values=1</code> as well, that counts the rows, such as payments. For
   ratings, keep the last with <code>df.drop_duplicates(["source", "target"], keep="last")</code>, or the stars are added up.</li>
 <li><strong>Missing weights.</strong> An edge whose weight is NaN is still an edge. Paths
   <a href="../differences/#nan-and-infinite-weights">avoid it</a>, but PageRank fails and sums are NaN. If pandas shows it as
