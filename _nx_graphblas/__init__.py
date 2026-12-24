@@ -422,6 +422,7 @@ _extra_parameters = {
 
 _additional_docs = {
     # BEGIN: additional_docs
+    "adjacency_spectrum": "The eigenvalues may be in a different order from NetworkX's. ``.real.max()`` is the largest.",
     "algebraic_connectivity": "``method`` makes no difference, and ``tol`` is relative to the eigenvalue. If some weights are so small beside the others that rounding hides the answer, this raises ``ValueError``.",
     "all_pairs_all_shortest_paths": "Negative weights are supported only in directed graphs without negative cycles.\n\nEach path is given once. NetworkX may repeat one if edges have weight 0.\n\nResults may be in a different order from NetworkX's.",
     "all_pairs_bellman_ford_path": "Among several shortest paths, the one returned may differ from NetworkX's.",
@@ -547,6 +548,7 @@ _additional_docs = {
     "minimum_spanning_tree": "Edge data, if any, must be one numeric attribute, present on every edge.\n\nAmong several minimum spanning trees, the one returned may differ from NetworkX's.",
     "minimum_st_edge_cut": "``auxiliary`` and ``residual`` are not supported.\n\nAmong several minimum cuts, the one returned may differ from NetworkX's.",
     "minimum_st_node_cut": "``auxiliary`` and ``residual`` are not supported.\n\nAmong several minimum cuts, the one returned may differ from NetworkX's.",
+    "modularity_spectrum": "The eigenvalues may be in a different order from NetworkX's. ``.real.max()`` is the largest.",
     "moral_graph": "NetworkX graphs with node or edge data are not supported.",
     "multi_source_dijkstra": "Negative weights are supported only in directed graphs without negative cycles.\n\nAmong several shortest paths, the one returned may differ from NetworkX's.",
     "multi_source_dijkstra_path": "Negative weights are supported only in directed graphs without negative cycles.\n\nAmong several shortest paths, the one returned may differ from NetworkX's.",

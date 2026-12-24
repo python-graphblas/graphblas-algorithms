@@ -82,6 +82,9 @@ _ONE_MINIMUM = "Among several minimum spanning trees, the one returned may diffe
 _ONE_MAXIMUM = "Among several maximum spanning trees, the one returned may differ from NetworkX's."
 _ONE_CUT = "Among several minimum cuts, the one returned may differ from NetworkX's."
 _ONE_SET_OF_PATHS = "Among several sets of paths, the one returned may differ from NetworkX's."
+_EIGENVALUES = (
+    "The eigenvalues may be in a different order from NetworkX's. ``.real.max()`` is the largest."
+)
 _LOOPS = "Unlike in NetworkX, no current goes through a self-loop."
 _UNDIRECTED = "Directed graphs are not supported."
 _ONE_METHOD = (
@@ -124,6 +127,7 @@ _CONTRACTED = _join(
 # results that visibly differ. They are reStructuredText, with a blank line between two points.
 # Leave out what NetworkX does too, and what an error message says when it happens.
 _ADDITIONAL_DOCS = {
+    "adjacency_spectrum": _EIGENVALUES,
     "algebraic_connectivity": _ONE_METHOD,
     "all_pairs_bellman_ford_path": _ONE_PATH,
     "all_pairs_dijkstra": _join(_NEGATIVE, _ONE_PATH),
@@ -287,6 +291,7 @@ _ADDITIONAL_DOCS = {
     "minimum_spanning_tree": _join(_EDGE_DATA, _ONE_MINIMUM),
     "minimum_st_edge_cut": _join(_REUSED, _ONE_CUT),
     "minimum_st_node_cut": _join(_REUSED, _ONE_CUT),
+    "modularity_spectrum": _EIGENVALUES,
     "moral_graph": "NetworkX graphs with node or edge data are not supported.",
     "multi_source_dijkstra": _join(_NEGATIVE, _ONE_PATH),
     "multi_source_dijkstra_path": _join(_NEGATIVE, _ONE_PATH),

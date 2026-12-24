@@ -66,6 +66,9 @@ A `seed` picks nodes by their place in `list(G)`. If a graph from a table has th
 `nx.betweenness_centrality(G, k=100, seed=7)` takes another sample. `ga.Graph.from_edges(..., nodes=names)` sets the
 order.
 
+`nx.adjacency_spectrum` and `nx.modularity_spectrum` may give the eigenvalues in another order, so take `.real.max()`
+for the largest, not `[0]`.
+
 ## The type of a result
 
 Functions that return a graph give you a `ga.Graph` or `ga.DiGraph`; see

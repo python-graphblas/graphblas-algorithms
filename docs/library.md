@@ -179,8 +179,10 @@ graph it came from.
 {0: 0, 1: 1, 2: 1}
 ```
 
-A name that is not in the graph raises `KeyError`. The graph translates results, and translates names into a
-vector for an algorithm that takes one:
+An algorithm raises `KeyError` for a name that is not in the graph, and so do `G.without_nodes` and `G.without_edges`.
+`G.subgraph`, `G.degree` and `G.has_edge` do not, as in NetworkX: `G.subgraph(["ann", "zed"])` has only Ann.
+
+The graph translates results, and translates names into a vector for an algorithm that takes one:
 
 ```pycon
 >>> G.vector_to_dict(lengths)
