@@ -1,7 +1,11 @@
 from networkx.utils import not_implemented_for
 
 from graphblas_algorithms import linalg
-from graphblas_algorithms.classes.digraph import to_graph, to_undirected_graph
+from graphblas_algorithms.classes.digraph import (
+    to_directed_graph,
+    to_graph,
+    to_undirected_graph,
+)
 
 from .._utils import can_run, check_nodelist, undeclared_weight
 
@@ -9,6 +13,7 @@ __all__ = [
     "adjacency_spectrum",
     "bethe_hessian_spectrum",
     "laplacian_spectrum",
+    "magnetic_spectrum",
     "modularity_spectrum",
     "normalized_laplacian_spectrum",
 ]
@@ -24,6 +29,14 @@ def laplacian_spectrum(G, weight="weight"):
     G = to_graph(G, weight=weight)
     check_nodelist(G, None)
     return linalg.laplacian_spectrum(G, weighted=True)
+
+
+# NetworkX refuses in `magnetic_laplacian_matrix`, which its function calls
+@not_implemented_for("undirected")
+def magnetic_spectrum(G, *, q=0.25, weight="weight", normalized=False):
+    G = to_directed_graph(G, weight=weight)
+    # No `check_nodelist`: NetworkX has an empty answer for no nodes
+    return linalg.magnetic_spectrum(G, q=q, normalized=normalized, weighted=True)
 
 
 def normalized_laplacian_spectrum(G, weight="weight"):

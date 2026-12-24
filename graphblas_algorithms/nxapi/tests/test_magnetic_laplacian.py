@@ -93,3 +93,56 @@ def test_bad_arguments(kwargs, error, match):
 def test_refused(cls):
     with pytest.raises(nx.NetworkXNotImplemented):
         nx.magnetic_laplacian_matrix(cls(), backend="graphblas")
+
+
+def check_spectrum(G, **kwargs):
+    """As `check`, for the eigenvalues, which a Hermitian solver gives to about 1e-14 here."""
+    want = nx.magnetic_spectrum(G, **kwargs)
+    ours = DiGraph.from_networkx(G, weight=kwargs.get("weight", "weight"))
+    for got in [
+        nx.magnetic_spectrum(G, backend="graphblas", **kwargs),
+        nx.magnetic_spectrum(ours, **kwargs),
+    ]:
+        assert type(got) is type(want)
+        assert (got.dtype, got.shape) == (want.dtype, want.shape)
+        np.testing.assert_allclose(got, want, rtol=0, atol=1e-10)
+
+
+@pytest.mark.parametrize("normalized", [False, True])
+@pytest.mark.parametrize("q", [0, 0.25, 0.5, 1 / 3])
+@pytest.mark.parametrize("name", graphs())
+def test_spectrum_as_networkx(name, q, normalized):
+    check_spectrum(graphs()[name], q=q, normalized=normalized)
+
+
+@pytest.mark.parametrize("weight", [None, "cost"])
+def test_spectrum_weight(weight):
+    G = graphs()["strings"]
+    check_spectrum(G, weight=weight)
+    # A graph of ours that has weights, asked for none
+    ours = DiGraph.from_networkx(G, weight="cost")
+    if weight is None:
+        want = nx.magnetic_spectrum(G, weight=None)
+        np.testing.assert_allclose(nx.magnetic_spectrum(ours, weight=None), want, atol=1e-10)
+
+
+@pytest.mark.parametrize("normalized", [False, True])
+def test_spectrum_of_weights_that_are_not_finite(normalized):
+    G = nx.DiGraph([(0, 1, {"weight": np.nan})])
+    for H, backend in [(G, "networkx"), (G, "graphblas"), (DiGraph.from_networkx(G), None)]:
+        with pytest.raises(ValueError, match="infs or NaNs"):
+            nx.magnetic_spectrum(H, normalized=normalized, backend=backend)
+
+
+@pytest.mark.parametrize("q", [-0.1, 0.6, None])
+def test_spectrum_bad_q(q):
+    for G in [graphs()["integers"], nx.DiGraph()]:
+        with pytest.raises(TypeError if q is None else ValueError):
+            nx.magnetic_spectrum(G, q=q, backend="graphblas")
+
+
+# No multigraph: NetworkX's function does not check for one, so this backend just declines it
+@pytest.mark.parametrize("cls", [nx.Graph, Graph])
+def test_spectrum_refused(cls):
+    with pytest.raises(nx.NetworkXNotImplemented):
+        nx.magnetic_spectrum(cls(), backend="graphblas")
