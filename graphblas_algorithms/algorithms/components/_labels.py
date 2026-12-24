@@ -75,10 +75,7 @@ def _numbered(parent):
 
 
 def _largest_first(number, count):
-    """The numbers with 0 for the largest tree, if it has a good part of all nodes.
-
-    Most rows then meet a 0 soon.
-    """
+    """The numbers, with 0 for the largest tree unless that is small. Its rows meet a 0 at once."""
     some = np.bincount(number[:: len(number) // 1000 or 1])
     largest = some.argmax()
     if largest and some[largest] > some.sum() // 32:
