@@ -25,7 +25,7 @@ def _name_of(column, parameter):
     return parameter if name is None else f"{parameter} (the column {name!r})"
 
 
-def _row_numbers(ids, name):
+def row_numbers(ids, name, hint="To give the nodes' labels, use `from_edges`"):
     check_not_masked(ids, name)
     ids = np.asarray(ids)
     if ids.ndim != 1:
@@ -35,8 +35,7 @@ def _row_numbers(ids, name):
     if ids.size:
         if ids.dtype.kind not in "iu":
             raise TypeError(
-                f"{name} must hold row numbers, which are integers; got {ids.dtype}. To give the "
-                "nodes' labels, use `from_edges`"
+                f"{name} must hold row numbers, which are integers; got {ids.dtype}. {hint}"
             )
         if ids.min() < 0:
             raise ValueError(f"{name} has a negative row number: {ids.min()}")
@@ -221,8 +220,8 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
         As for the class: `key_to_id`, `weight` and graph attributes.
     """
     check_pairs(source=source, target=target)
-    source = _row_numbers(source, "source")
-    target = _row_numbers(target, "target")
+    source = row_numbers(source, "source")
+    target = row_numbers(target, "target")
     if source.shape != target.shape:
         raise ValueError(f"There are {len(source)} sources and {len(target)} targets")
     # Values are weights, bools too, which alone would say "unweighted"

@@ -104,4 +104,4 @@ def contracted_nodes(G, u, v, *, self_loops=True):
             B[i, i] = A.get(*edge)
             break
     kept = np.delete(np.arange(len(G)), j)
-    return G.subgraph_of(B[kept, kept].new(), kept.tolist())
+    return G.subgraph_of(B[kept, kept].new(), kept)

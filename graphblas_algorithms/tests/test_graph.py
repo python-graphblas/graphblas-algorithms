@@ -5,6 +5,7 @@ import itertools
 import sys
 import warnings
 from decimal import Decimal
+from functools import partial
 
 import graphblas as gb
 import networkx as nx
@@ -1308,6 +1309,25 @@ def test_integers_beside_one_of_2_63_are_uint64(cls):
     assert cls.from_edges("ab", "bc", [2.0**63, 5]).matrix.dtype == float
 
 
+@pytest.mark.parametrize("order", ["<", ">"])
+@each_class
+def test_either_order_of_bytes(cls, order):
+    """A FITS file has big-endian numbers, which pandas refuses."""
+    one, other = np.array([5, 6], order + "i4"), np.array([6, 7], order + "u2")
+    values = np.array([1.5, 2.5], order + "f8")
+    expected = cls.from_edges([5, 6], [6, 7], [1.5, 2.5])
+    for G in [
+        cls.from_edges(one, other, values),
+        cls.from_edges(one, other, values, nodes=np.array([5, 6, 7], order + "i8")),
+        cls.from_coo([0, 1], [1, 2], values, id_to_key=np.array([5, 6, 7], order + "i8")),
+        cls.from_edges([5], [6], [1.5]).with_edges(one[1:], other[1:], values[1:]),
+    ]:
+        assert nx.utils.graphs_equal(G.to_networkx(), expected.to_networkx())
+        assert set(map(type, G)) == {int}
+        v = G.list_to_vector(one, values=values)
+        assert G.vector_to_dict(v) == {5: 1.5, 6: 2.5}
+
+
 @each_class
 def test_groups_named_by_integers_of_2_63(cls):
     """As floats, the first two are one number, and so were one group."""
@@ -1439,9 +1459,51 @@ def test_with_matrix(cls):
         assert G.with_matrix(G.matrix.T)["b"]["a"] == {"miles": 2}
 
 
+@each_class
+def test_subgraph_of_takes_what_fits(cls):
+    A = Matrix.from_coo([0, 1], [1, 0], [5, 5])
+    for G, names in [(cls.from_edges("ab", "bc"), "abc"), (cls.from_coo([0, 1], [1, 2]), range(3))]:
+        for rows in [[2, 0], (2, 0), np.array([2, 0]), np.array([2, 0], ">u2")]:
+            assert list(G.subgraph_of(A, rows)) == [names[2], names[0]]
+        assert len(G.subgraph_of(Matrix(int, 0, 0), [])) == 0
+        for rows, message in [
+            ([0, 0], "more than once"),
+            (np.array([2, 2], np.uint64), "more than once"),
+            ([-1, 0], "negative row number: -1"),
+            ([3, 1], "row 3, but there are 3 nodes"),
+            (np.ma.array([0, 2], mask=[False, True]), "masked"),
+            ({0, 2}, "must be a list or a 1-dimensional array"),
+        ]:
+            with pytest.raises(ValueError, match=f"indices .*{message}"):
+                G.subgraph_of(A, rows)
+        for mask in [[True, False], np.array([True, False])]:
+            with pytest.raises(TypeError, match=r"indices must hold row numbers.*flatnonzero"):
+                G.subgraph_of(A, mask)
+        with pytest.raises(TypeError, match="Vector"):
+            G.subgraph_of(A, Vector.from_coo([0, 1], True))
+        for B, rows in [(A, None), (A, [1]), (A, [0, 1, 2]), (Matrix(int, 2, 3), [0, 1])]:
+            n = 3 if rows is None else len(rows)
+            message = f"There are {n} nodes, and the matrix is {B.nrows} x {B.ncols}"
+            with pytest.raises(ValueError, match=message):
+                G.subgraph_of(B, rows)
+
+
+@pytest.mark.parametrize("nodes", [["a", "b", "c"], [0, 1, 2], None])
+@each_class
+def test_what_is_under_a_mask_is_not_used(cls, nodes):
+    G = cls.from_coo([0, 1], [1, 2], id_to_key=nodes)
+    some, hidden = np.array(list(G))[[0, 2]], [False, True]
+    for call in [G.list_to_ids, G.list_to_vector, G.without_nodes, partial(ga.distance_from, G)]:
+        with pytest.raises(ValueError, match="nodes has masked entries"):
+            call(np.ma.array(some, mask=hidden))
+        call(np.ma.array(some, mask=[False, False]))
+    with pytest.raises(ValueError, match="values has masked entries"):
+        G.list_to_vector(some, values=np.ma.array([5, 7], mask=hidden))
+
+
 def test_with_matrix_refuses_another_size():
     G = Graph.from_coo([0, 1], [1, 2], [2, 4])
-    with pytest.raises(ValueError, match="The graph has 3 nodes, and the matrix is 2 x 2"):
+    with pytest.raises(ValueError, match="There are 3 nodes, and the matrix is 2 x 2"):
         G.with_matrix(Matrix(float, 2, 2))
     with pytest.raises(ValueError, match="must be symmetric"):
         G.with_matrix(select.triu(G.matrix))

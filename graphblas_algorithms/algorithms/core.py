@@ -177,7 +177,7 @@ def _numbers(G, core):
 
 
 def _induced(G, ids):
-    return G.subgraph_of(G._A[ids, ids].new(name="core_subgraph"), ids.tolist())
+    return G.subgraph_of(G._A[ids, ids].new(name="core_subgraph"), ids)
 
 
 def _largest(numbers):
@@ -300,7 +300,7 @@ def k_truss(G, k):
     ids, _ = left.reduce_rowwise(monoid.any).to_coo(values=False)
     # The weights of `G`: `left` has numbers of triangles
     truss = S[ids, ids].new(mask=left[ids, ids].new().S, name="k_truss")
-    return G.subgraph_of(truss, nodes[ids].tolist())
+    return G.subgraph_of(truss, nodes[ids])
 
 
 def truss_number(G):
