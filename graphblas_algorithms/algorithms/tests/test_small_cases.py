@@ -4,7 +4,7 @@ from functools import partial
 
 import numpy as np
 import pytest
-from graphblas import Vector
+from graphblas import Matrix, Vector
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms.exceptions import PointlessConcept, Unbounded
@@ -187,6 +187,14 @@ def test_the_advice_for_several_nodes_follows_the_edges_their_way():
             several(["b", "c"])
     assert G.vector_to_dict(ga.distance_to(G, ["b", "c"])) == {"a": 1, "b": 0, "c": 0}
     assert ga.distances(G, ["a"], targets=["b", "c"]).to_dense().tolist() == [[1, 3]]
+
+
+def test_a_matrix_can_be_a_tree():
+    path = Matrix.from_coo([0, 1], [1, 2], 1.0, nrows=3, ncols=3)
+    both_ways = Matrix.from_coo([0, 1], [1, 0], 1.0)
+    for func in [ga.is_tree, ga.is_forest, ga.is_arborescence, ga.is_branching]:
+        assert func(path)
+        assert not func(both_ways)
 
 
 def test_a_symmetric_matrix_is_a_directed_graph():

@@ -1,4 +1,4 @@
-"""The library without NetworkX, in one process for all of it, as starting one takes the longest."""
+"""The library without NetworkX and numba, in one process, as starting one takes the longest."""
 
 import subprocess
 import sys
@@ -6,6 +6,7 @@ import sys
 SCRIPT = """
 import sys
 
+sys.modules["numba"] = None  # as if it were not installed
 from graphblas import Matrix
 
 import graphblas_algorithms as ga
@@ -21,6 +22,8 @@ for cls in [ga.Graph, ga.DiGraph]:
     assert H.has_edge(0, 1) and not H.has_edge(0, 2) and 0 in H and list(H) == [0, 1, 2]
     assert H.size() == H.number_of_edges() == (4 if H.is_directed() else 2)
     assert len(H.subgraph([0, 1])) == 2 and str(H)
+    roads = Matrix.from_coo([0, 1], [1, 0], ["A1", "A1"])
+    assert cls(roads)[0][1] == {"weight": "A1"} and cls(roads, weight=None)[0][1] == {}
 
 for call in [
     lambda: G.edges,
