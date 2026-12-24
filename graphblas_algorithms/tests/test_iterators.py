@@ -26,8 +26,8 @@ _KINDS = {
     "generator": lambda items: (item for item in items),
     "iterator": iter,
 }
-# These are one value, though NetworkX does not refuse a list
-_VALUES = {"default", "default_weight", "k", "weight"}
+# These are one value, though NetworkX does not refuse a list; with one as `tol`, SciPy 1.18 crashes
+_VALUES = {"default", "default_weight", "k", "tol", "weight"}
 
 
 def _kinds(items):
