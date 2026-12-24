@@ -48,7 +48,7 @@ def test_long_paths(cls, step):
 
 
 @pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
-@pytest.mark.parametrize("m", [0, 1, 1000, 20_000, 60_000])
+@pytest.mark.parametrize("m", [0, 1, 1000, 20_000, 45_000, 60_000])
 def test_most_nodes_have_no_edge(cls, m):
     n = 100_000
     source, target = np.random.default_rng(m).integers(0, n, (2, m))

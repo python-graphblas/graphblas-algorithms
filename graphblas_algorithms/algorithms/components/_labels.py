@@ -4,7 +4,7 @@ from itertools import pairwise
 
 import graphblas as gb
 import numpy as np
-from graphblas import Vector, binary
+from graphblas import Matrix, Vector, binary
 from graphblas.dtypes import UINT64
 from graphblas.semiring import any_second, min_second
 from scipy.sparse.csgraph import breadth_first_order, connected_components
@@ -34,7 +34,10 @@ def weak_component_labels(A, *, directed=False):
         joined[rows] = joined[cols] = True
         ids = np.flatnonzero(joined)
         labels = np.arange(n)
-        labels[ids] = ids[weak_component_labels(A[ids, ids].new(), directed=directed)]
+        labels[ids] = np.arange(len(ids))  # at first their numbers in the smaller matrix
+        # Quicker than A[ids, ids]
+        A = Matrix.from_coo(labels[rows], labels[cols], True, nrows=len(ids), ncols=len(ids))
+        labels[ids] = ids[weak_component_labels(A, directed=directed)]
         return labels
     if A.nvals < _FEW_ENTRIES:
         return _walk(A, "weak")
