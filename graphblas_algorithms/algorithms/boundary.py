@@ -40,11 +40,11 @@ def node_boundary(G, S, *, mask=None):
     """The nodes outside a set that an edge from the set leads to.
 
     A set is a Vector with an entry for each of its nodes; in a BOOL Vector, False means not in the
-    set. The result is one too: only which nodes have an entry matters. `mask`, such as `v.S`, says
-    which nodes to answer for; by default all.
+    set. The result is one too: only which nodes have an entry matters. Give a Matrix with a row for
+    each set to get one back. `mask`, such as `v.S`, says which nodes to answer for; by default all.
     """
     G = as_graph(G)
-    S = as_set(G, S)
+    S = as_set(G, S, many=True)
     if mask is None:
         mask = ~S.S
     else:

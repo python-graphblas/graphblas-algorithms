@@ -120,6 +120,26 @@ def test_a_list_is_not_a_set(name):
         answer((ONE_SET | TWO_SETS)[name], [0, 2])
 
 
+@pytest.mark.parametrize("dtype", [bool, int])
+def test_a_matrix_of_sets(dtype):
+    """One answer for each, or an error where there is only one answer."""
+    G = ga.Graph.from_networkx(nx.path_graph(5))
+    rows = Matrix.from_dense(np.array([[1, 0, 0, 0, 0], [0, 1, 0, 0, 0]], dtype), missing_value=0)
+    columns = rows.T.new()
+    for S in [rows, columns.T]:
+        nbrs = ga.node_boundary(G, S)
+        assert nbrs.isequal(Matrix.from_coo([0, 1, 1], [1, 0, 2], True, ncols=5))
+        forests = ga.minimum_spanning_forest_per_group(G, S)
+        assert forests.isequal(Matrix.from_coo([0, 1], [0, 1], [0, 1], ncols=5))
+        # Together these two reach as many nodes as there are, so they seemed to dominate
+        for func in [*ONE_SET.values(), *TWO_SETS.values(), ga.is_connected_dominating_set]:
+            if func is not ga.node_boundary:
+                with pytest.raises(TypeError, match="Expected a set of nodes as a Vector"):
+                    func(G, S)
+        with pytest.raises(TypeError, match="Expected a set of nodes as a Vector"):
+            ga.cut_size(G, Vector.from_coo([0], True, size=5), S)
+
+
 @pytest.mark.parametrize("name", ["is_cover", "is_partition", "modularity", "partition_quality"])
 def test_a_list_of_sets_is_not_a_matrix(name):
     with pytest.raises(TypeError, match="Expected a node-by-community Matrix"):
