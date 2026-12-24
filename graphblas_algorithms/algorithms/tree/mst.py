@@ -4,6 +4,7 @@ from graphblas.core.utils import output_type
 from graphblas.semiring import any_second
 from scipy.sparse import csr_array
 
+from .._chunks import split_by_cost
 from .._helpers import (
     as_memberships,
     as_set,
@@ -93,11 +94,8 @@ def minimum_spanning_forest_per_group(G, groups, *, ignore_nan=False):
     # takes too much memory for a large group, which counts as past the limit to be left alone.
     limit = 2**21
     alone = sizes > 2**8
-    cost = np.r_[0, np.cumsum(np.where(alone, limit + 1, sizes**2))]
     found = []
-    start = 0
-    while start < groups.nrows:
-        stop = max(start + 1, int(np.searchsorted(cost, cost[start] + limit, "right")) - 1)
+    for start, stop in split_by_cost(np.where(alone, limit + 1, sizes**2), limit):
         lo, hi = first[start], first[stop]
         count = hi - lo
         ids = node[lo:hi]
@@ -114,7 +112,6 @@ def minimum_spanning_forest_per_group(G, groups, *, ignore_nan=False):
             us, vs, rank = us[once].astype(np.int64), vs[once], rank[once]
         chosen = _forest(us, vs, rank, count)
         found.append((us[chosen] + lo, vs[chosen] + lo))
-        start = stop
     us, vs = np.hstack(found) if found else np.empty((2, 0), np.int64)
     parent = node[_parents(us, vs, len(node))]
     return Matrix.from_coo(

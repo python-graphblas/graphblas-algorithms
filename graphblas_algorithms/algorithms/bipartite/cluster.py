@@ -3,6 +3,7 @@ from graphblas import Vector, binary, monoid, select
 from graphblas.dtypes import FP64, INT64
 from graphblas.semiring import plus_first, plus_pair, plus_second
 
+from .._chunks import split_by_cost
 from .._helpers import as_graph, as_undirected_graph, axb_options
 from ..cluster import offdiag_transpose, total_triangles
 from ..exceptions import NotBipartite
@@ -12,17 +13,6 @@ __all__ = ["butterflies", "latapy_clustering", "robins_alexander_clustering"]
 
 # How many paths of two edges to count at once, which bounds the memory
 _BLOCK_SIZE = 2**23
-
-
-def _blocks(sizes):
-    """Split the rows into slices whose `sizes` add up to about `_BLOCK_SIZE` each."""
-    ends = np.cumsum(sizes)
-    start = 0
-    while start < len(ends):
-        limit = _BLOCK_SIZE + (ends[start - 1] if start else 0)
-        stop = max(start + 1, int(np.searchsorted(ends, limit, side="right")))
-        yield slice(start, stop)
-        start = stop
 
 
 def _wedges(G):
@@ -41,12 +31,12 @@ def _wedges(G):
     B = A[order, order].new(name="B")
     lower = select.tril(B, -1).new(name="lower")
     n_paths = plus_second[INT64](lower @ Vector.from_dense(degrees[order])).new()
-    for rows in _blocks(n_paths.to_dense(0)):
-        L = lower[rows, :].new(name="L")
+    for start, stop in split_by_cost(n_paths.to_dense(0), _BLOCK_SIZE):
+        L = lower[start:stop, :].new(name="L")
         W = plus_pair(L @ B).new(name="W")
-        W << select.tril(W, rows.start - 1)
+        W << select.tril(W, start - 1)
         W << select.valuegt(W, 1)
-        yield order[rows], order, B, L, W
+        yield order[start:stop], order, B, L, W
 
 
 def butterflies(G):
@@ -100,8 +90,8 @@ def shared_neighbors(G, node_ids, *, near=False):
     near = near and G.is_directed()
     degrees = G.get_property("total_degrees-" if near else "column_degrees-")
     n_paths = plus_second[INT64](A @ degrees).new().to_dense(0)
-    for block in _blocks(n_paths[node_ids]):
-        ids = node_ids[block]
+    for start, stop in split_by_cost(n_paths[node_ids], _BLOCK_SIZE):
+        ids = node_ids[start:stop]
         neighbors = A[ids, :].new()
         if near:
             pairs = plus_pair(neighbors @ A).new()

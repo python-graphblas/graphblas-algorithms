@@ -8,9 +8,8 @@ from ._lengths import length_dtype, reverse, without_nan
 from .weighted import bellman_ford_path_lengths
 
 # A batch holds a length for every pair it reaches, for each source at most the nodes of the
-# largest component. Memory is about 64 bytes a pair at a breadth-first batch's peak.
-_BATCH_BUDGET = 1024**3
-_BYTES_PER_PAIR = 64
+# largest component. At the peak a breadth-first batch takes about 64 bytes a pair, so up to 1 GiB.
+_PAIRS_PER_BATCH = 2**24
 # To look for the part of a graph that the paths are in takes the time of a search or two. It is
 # not done for fewer sources, or where so many steps lead to half of the graph or more.
 _MANY_SOURCES = 8
@@ -18,7 +17,7 @@ _FEW_STEPS = 20
 
 
 def batch_size(reached):
-    return max(1, _BATCH_BUDGET // (_BYTES_PER_PAIR * max(reached, 1)))
+    return max(1, _PAIRS_PER_BATCH // max(reached, 1))
 
 
 def distance_batches(G, ids=None, *, cutoff=None, dtype=None):

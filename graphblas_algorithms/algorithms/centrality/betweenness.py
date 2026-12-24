@@ -13,7 +13,7 @@ from .._bfs import _adjacency
 from .._chunks import split_by_memory
 from .._helpers import as_graph, axb_options, check_argument, check_real
 from ..shortest_paths._lengths import equal_weight
-from ._betweenness_weighted import weighted_betweenness
+from ._betweenness_weighted import _BAND, weighted_betweenness
 
 __all__ = ["betweenness_centrality", "edge_betweenness_centrality"]
 
@@ -90,7 +90,11 @@ def betweenness_centrality(
     A, AT = _adjacency(G, transpose=turned), _adjacency(G, transpose=not turned)
     result = Vector.from_scalar(0.0, n, name="betweenness_centrality")
     for batch in split_by_memory(ids, n, chunksize, _BYTES_PER_PAIR):
-        sigma, levels = _forward(A, batch)
+        if (counted := _forward(A, batch)) is None:
+            more = _by_bands(G, A, batch, chunksize, starts, ends, endpoints=endpoints)
+            result(binary.plus) << more
+            continue
+        sigma, levels = counted
         counts = _counts(sigma, batch, starts, ends)
         Q, _ = _backward(sigma, levels, AT, counts)
         Q(binary.times) << sigma
@@ -133,7 +137,10 @@ def edge_betweenness_centrality(
         A, AT = _adjacency(G, transpose=turned), _adjacency(G, transpose=not turned)
         result = Matrix(float, n, n, name="edge_betweenness_centrality")
         for batch in split_by_memory(ids, n, chunksize, _EDGE_BYTES_PER_PAIR):
-            sigma, levels = _forward(A, batch)
+            if (counted := _forward(A, batch)) is None:
+                result(binary.plus) << _by_bands(G, A, batch, chunksize, starts, ends, edges=True)
+                continue
+            sigma, levels = counted
             counts = _counts(sigma, batch, starts, ends)
             _, W = _backward(sigma, levels, AT, counts, edges=True)
             _add_edge_credit(result, A, [_sources(batch, n), *levels[:-1]], W)
@@ -178,7 +185,10 @@ def _searches(G, sources, targets, source_values, *, weighted):
 
 
 def _forward(A, batch):
-    """The shortest-path counts from each source, all of them and per level below the sources."""
+    """The shortest-path counts from each source, all of them and per level below the sources.
+
+    None if a float may not hold one of them, or its inverse.
+    """
     # Floats, as NetworkX counts: on a 40 x 40 grid the counts pass 2**63.
     level = _sources(batch, A.ncols)
     sigma = level.dup(name="sigma")
@@ -189,9 +199,20 @@ def _forward(A, batch):
     while True:
         level = plus_first[float](level @ A).new(mask=~sigma.S)
         if level.nvals == 0:
+            # A count is at most the sum of those on the level above
+            may_be_large = len(levels) * np.log2(A.ncols) > _BAND
+            if may_be_large and sigma.reduce_scalar(monoid.max).get() > 2.0**_BAND:
+                return None
             return sigma, levels
         levels.append(level)
         sigma(binary.plus) << level
+
+
+def _by_bands(G, A, batch, chunksize, starts, ends, **kwargs):
+    """The betweenness by weight, which counts any number of paths, with 1 for each edge of `A`."""
+    batches = split_by_memory(batch, A.nrows, chunksize, _WEIGHTED_BYTES_PER_PAIR)
+    G = G.with_matrix(unary.one[int](A))
+    return weighted_betweenness(G, batches, starts, ends, **kwargs)
 
 
 def _sources(batch, n):
