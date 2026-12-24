@@ -1,55 +1,91 @@
-"""Component labels by FastSV, and the node sets they name."""
+"""Component labels, and the node sets they name."""
 
 from itertools import pairwise
 
+import graphblas as gb
 import numpy as np
 from graphblas import Vector, binary
-from graphblas.dtypes import INT64
-from graphblas.semiring import min_second
+from graphblas.dtypes import UINT64
+from graphblas.semiring import any_second, min_second
 from scipy.sparse.csgraph import breadth_first_order, connected_components
 
 from .._helpers import as_sparse, scipy_graph
 
-# SECOND never reads `A`'s values. Typed INT64, since a float `A` would otherwise give
-# min_second[FP64], which SuiteSparse runs on INT64 labels in its slow generic kernel.
-_min_second = min_second[INT64]
+# SECOND never reads `A`'s values, but SuiteSparse would take their dtype. In UINT64 nothing is less
+# than 0, so MIN leaves a row at the first 0 that it meets.
+_any_second = any_second[UINT64]
+_min_second = min_second[UINT64]
+_FEW_ENTRIES = 2**14
 
 
 def weak_component_labels(A, *, directed=False):
     """Each node's smallest node id in its component, as an int64 array.
 
-    FastSV (Zhang, Azad and Hu, 2020) as LAGraph runs it: hook trees together and shortcut
-    until the grandparents stop changing. `A` must be symmetric unless `directed`, which reads
-    each edge both ways and so gives the weak components. Values and self-loops are ignored.
+    `A` must be symmetric unless `directed`, which reads each edge both ways and so gives the weak
+    components. Values and self-loops are ignored.
 
-    SciPy's `connected_components` is two to seven times faster on a path or a grid in which
-    neighbors have row numbers close together. With the same nodes in random order, and on most
-    other large graphs, it is two to seven times slower.
+    SciPy's walk is quicker on small graphs, and on large ones it is mostly several times slower.
     """
-    A = as_sparse(A)
+    if A.nvals < _FEW_ENTRIES:
+        return _walk(A, "weak")
     n = A.nrows
-    parent = Vector.from_dense(np.arange(n, dtype=np.int64))
-    # Each node starts at the smallest id among itself and its neighbors.
-    parent(binary.min) << _min_second(A @ parent)
     if directed:
-        parent(binary.min) << _min_second(A.T @ parent)
-    mngp = parent.dup()
-    gp = parent
-    parent = grandparent = parent.to_dense()
-    while True:
-        # mngp(i): the smallest grandparent among i's neighbors, kept from round to round.
-        mngp(binary.min) << _min_second(A @ gp)
-        if directed:
-            mngp(binary.min) << _min_second(A.T @ gp)
-        smallest = mngp.to_dense()
-        hooked = np.minimum(smallest, grandparent)
-        # Hook each tree's root: a parent takes the smallest mngp among its children.
-        np.minimum.at(hooked, parent, smallest)
-        parent, before = hooked, grandparent
-        grandparent = parent[parent]
-        if np.array_equal(grandparent, before):
-            return parent
-        gp = Vector.from_dense(grandparent)
+        A = as_sparse(A)  # for the products by A.T, which are slow if `A` is a bitmap
+    if gb.backend == "suitesparse" and A.ss.orientation == "columnwise":
+        A = A.T  # has the same components, and its rows are at hand
+    # In each round a tree of nodes joins the least tree next to it, if that is less than itself,
+    # and trees that then hang together become one. At first each node is a tree, and any neighbor
+    # will do, which takes one entry of a row.
+    number, count = _numbered(_least_around(_any_second, A, np.arange(n), directed))
+    while count > 1:
+        number = _largest_first(number, count)
+        least = _least_around(_min_second, A, number, directed)
+        ids = np.flatnonzero(least < number)
+        if len(ids) == 0:
+            return smallest_ids(count, number)[number]
+        parent = np.arange(count)
+        np.minimum.at(parent, number[ids], least[ids])
+        # Numbered anew, so that the next round is as small as what is left
+        step, count = _numbered(parent)
+        number = step[number]
+    return np.zeros(n, np.int64)
+
+
+def _least_around(semiring, A, number, directed):
+    """The least of each node's number and those that `semiring` finds among its neighbors."""
+    v = Vector.from_dense(number.view(np.uint64))
+    least = v.dup()  # with `v` for both SuiteSparse could not add the product in place
+    least(binary.min) << semiring(A @ v)
+    if directed:
+        least(binary.min) << semiring(A.T @ v)
+    return least.to_dense().view(np.int64)
+
+
+def _numbered(parent):
+    """Number the trees from 0 in the order of their roots: each node's number, and how many.
+
+    No parent may be greater than its child. `parent` is overwritten.
+    """
+    # Block by block, so what lies above a block is a root already, and the block stays in cache
+    for start in range(0, len(parent), 2**15):
+        block = parent[start : start + 2**15]
+        while not np.array_equal(above := parent[block], block):
+            block[:] = above
+    return component_numbers(parent)
+
+
+def _largest_first(number, count):
+    """The numbers with 0 for the largest tree, if it has a good part of all nodes.
+
+    Most rows then meet a 0 soon.
+    """
+    some = np.bincount(number[:: len(number) // 1000 or 1])
+    largest = some.argmax()
+    if largest and some[largest] > some.sum() // 8:
+        order = np.arange(count)
+        order[[0, largest]] = largest, 0
+        number = order[number]
+    return number
 
 
 def weak_labels(G):
@@ -88,10 +124,15 @@ def by_pieces(G, ids, size):
 def strong_component_labels(A):
     """Each node's smallest node id in its strongly connected component, as an int64 array.
 
-    SciPy's walk is linear in the nodes and edges whatever their shape. Values are ignored.
+    Values are ignored.
     """
+    return _walk(A, "strong")
+
+
+def _walk(A, connection):
+    """Component labels by SciPy's walk, linear in the nodes and edges whatever their shape."""
     indptr, indices, _ = A.to_csr()
-    count, number = connected_components(scipy_graph(indptr, indices), connection="strong")
+    count, number = connected_components(scipy_graph(indptr, indices), connection=connection)
     return smallest_ids(count, number)[number]
 
 
@@ -120,8 +161,10 @@ def spanning_walk(indptr, indices):
 
 def component_numbers(labels):
     """Number the components from 0 by smallest node id: each node's number, and how many."""
-    roots = labels == np.arange(len(labels))
-    return (np.cumsum(roots) - 1)[labels], int(np.count_nonzero(roots))
+    roots = np.flatnonzero(labels == np.arange(len(labels)))
+    number = np.empty(len(labels), np.int64)
+    number[roots] = np.arange(len(roots))
+    return number[labels], len(roots)
 
 
 def count_roots(labels):
