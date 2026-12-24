@@ -243,7 +243,7 @@ def vector_from_ids(ids, values=True, dtype=None, *, size, name=None):
 
     This can be `Vector.from_coo` again when the oldest python-graphblas we allow has the repair.
     """
-    ids = np.asarray(ids)
+    ids = np.asarray(ids, np.uint64)
     if not (ids[1:] > ids[:-1]).all() and ids[0] <= ids[1]:
         if np.ndim(values) == 0:  # an id may be there twice
             ids = np.concatenate([[ids.max(), ids.min()], ids])
