@@ -56,13 +56,13 @@ def maximum_matching(G, nodes=None):
     return _as_vector(_largest_matching(top, bottom, is_top), "maximum_matching")
 
 
-def minimum_edge_cover(G):
+def minimum_edge_cover(G, nodes=None):
     """The fewest edges of a bipartite graph such that every node is an end of one of them.
 
     The result is a Vector with the row number of a neighbor at each node: the edges are those
     from the nodes to these. There are as many as nodes less the pairs of a `maximum_matching`, and
-    other covers may be as small. Weights and directions do not matter. ValueError is raised if a
-    node has no edge, and NotBipartite if the graph does not have two sides.
+    other covers may be as small. The arguments are those of `maximum_matching`. ValueError is
+    raised if a node has no edge to the other side.
 
     Examples
     --------
@@ -76,7 +76,7 @@ def minimum_edge_cover(G):
     [('ann', 'dan'), ('ann', 'eve'), ('bob', 'fay'), ('cat', 'fay')]
     """
     G = as_graph(G)
-    top, bottom, _, is_top = edges_across(G)
+    top, bottom, _, is_top = edges_across(G, nodes)
     mate = _largest_matching(top, bottom, is_top)
     # A node without a partner gets any edge. That leads to one with a partner, or the two would be
     # one more pair.
@@ -86,7 +86,8 @@ def minimum_edge_cover(G):
     if (end < 0).any():
         (node,) = G.list_to_keys([end.argmin()])
         raise ValueError(
-            f"{node!r} has no edge, so no edges cover all nodes. `isolates` finds what to leave out"
+            f"{node!r} has no edge to the other side, so no edges cover all nodes. Leave such "
+            "nodes out: `isolates` finds those without any edge"
         )
     return _as_vector(end, "minimum_edge_cover")
 
@@ -118,9 +119,9 @@ def minimum_weight_full_matching(G, nodes):
     """The matching with the least sum of weights among those that pair every node of one side.
 
     That is the side with fewer nodes: `nodes`, or the others. ValueError is raised if there is no
-    such matching, or if a weight is NaN or -inf. Weights may be negative, so with all of them
-    negated this gives the largest sum. If edges go both ways between two nodes, the lower weight
-    counts.
+    such matching, or if a weight is NaN or -inf. An edge of weight inf counts as none. Weights may
+    be negative, so with all of them negated this gives the largest sum. If edges go both ways
+    between two nodes, the lower weight counts.
 
     For small graphs: it takes 8 bytes for each two nodes on different sides, or 0.8 GB for 10,000
     nodes on either side.

@@ -90,7 +90,7 @@ MESSAGES = [
     "Expected a directed graph",
     "`root` must be provided",
     "`bipartite.maximum_matching` finds the most pairs",
-    "`isolates` finds what to leave out",
+    "`isolates` finds those without any edge",
 ]
 
 
@@ -251,7 +251,7 @@ def test_one_node_is_not_a_list_of_nodes(name, parameter, cls, label):
     if name == "bfs_layers":
         pytest.skip("takes one node as well")
     edges = ACYCLIC if cls is DiGraph or name in vars(algorithms.bipartite) else CIRCUITS
-    G = cls(matrix(edges, both_ways=cls is Graph), id_to_key=[0, "a", "b", 3, label, 5])
+    G = cls(matrix(edges, both_ways=cls is Graph), id_to_key=[0, "a", 3, "b", label, 5])
 
     def call(nodes):
         lists = {"sources": ["a"], "targets": ["b"], "terminals": ["a"]}

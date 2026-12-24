@@ -30,6 +30,9 @@ def test_only_edges_between_the_two_sides_count():
     for nodes in [["a", "b"], ["c", "d"], side]:
         assert bipartite.maximum_matching(G, nodes).nvals == 2  # both only know "c"
         assert G.vector_to_set(bipartite.minimum_vertex_cover(G, nodes)) == {"c"}
+    assert len(_pairs(G, bipartite.minimum_edge_cover(G, ["c"]))) == 3
+    with pytest.raises(ValueError, match=r"'[ab]' has no edge to the other side"):
+        bipartite.minimum_edge_cover(G, ["d"])
     # The side with fewer nodes is "a", and then "b", "c" and "d" may be left alone
     assert _pairs(G, bipartite.minimum_weight_full_matching(G, ["a"])) == {frozenset("ab")}
     with pytest.raises(ValueError, match="leaves nodes of both sides alone"):

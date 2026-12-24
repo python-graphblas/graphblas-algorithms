@@ -137,7 +137,7 @@ def effective_graph_resistance(G, *, weighted=True, conductance=False):
     It is one number for how well a graph is connected, also called the Kirchhoff index. The smaller
     the better: each edge that is added, and each that gets stronger, makes it less. It is a float,
     and inf if the graph is not connected. The arguments, the memory and the errors are those of
-    `all_pairs_effective_resistance`.
+    `all_pairs_effective_resistance`, and PointlessConcept is raised if there are no nodes.
     """
     G = as_undirected_graph(G)
     C = _conductances(G, weighted, conductance)
@@ -158,7 +158,7 @@ def kemeny_constant(G, *, weighted=True):
     It is a float, and inf if the graph is not connected. `weighted=False` leaves out the weights,
     so each edge counts as 1. It takes as much memory as `all_pairs_effective_resistance`, and
     raises ValueError for the same weights, and if a self-loop is some 300 orders of magnitude
-    heavier than an edge.
+    heavier than an edge. Without nodes it raises PointlessConcept.
     """
     G = as_undirected_graph(G, weighted=weighted)
     C = _conductances(G, True, True)
