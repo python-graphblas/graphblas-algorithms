@@ -6,6 +6,8 @@ page share a namespace and run in order. No page sees the names of another, or w
 `nx.config`. The examples in docstrings, which the API reference shows, run too: each by itself. The
 tests of the package run all of this, in `test_docs.py`.
 
+A `py` block is shown and not run, for what downloads something or needs another package.
+
     python scripts/check_docs.py                  # every page and docstring
     python scripts/check_docs.py docs/library.md
     python scripts/check_docs.py graphblas_algorithms/algorithms/cluster.py

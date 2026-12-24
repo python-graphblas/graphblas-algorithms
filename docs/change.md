@@ -9,7 +9,6 @@ To change a graph, make a new one of it. That takes little time, and names, thei
 Here is what each country sells to another:
 
 ```pycon
->>> import graphblas as gb
 >>> import graphblas_algorithms as ga
 >>> import numpy as np
 >>> seller = ["us", "cn", "us", "de"]
@@ -26,7 +25,7 @@ Here is what each country sells to another:
 | Only the strongest edges of each node              | `ga.strongest_neighbors(trade, k)`                                  |
 | New weights everywhere                             | `trade.with_matrix(A)`, such as `1 / trade.matrix`                  |
 | No edges from a node to itself                     | `trade.without_self_loops()`                                        |
-| One edge for both directions                       | `trade.to_undirected(dup_op=gb.binary.plus)`                        |
+| One edge for both directions                       | `trade.to_undirected(dup_op="plus")`                                |
 | Every edge the other way round                     | `trade.reverse()`                                                   |
 | All of another graph as well, or what both have    | `ga.compose(G, H)`, `ga.intersection(G, H)`                         |
 
@@ -70,12 +69,12 @@ In NetworkX's words, the line that removes one is `left = nx.induced_subgraph(le
 ## Both directions as one edge
 
 As in NetworkX, `to_undirected` keeps one of the two weights. Here it happens to be the greater one. For lengths, keep
-the smaller with `dup_op=gb.binary.min`. Amounts are added up:
+the smaller with `dup_op="min"`. Amounts are added up:
 
 ```pycon
 >>> trade.to_undirected()["us"]["cn"]
 {'weight': 400}
->>> trade.to_undirected(dup_op=gb.binary.plus)["us"]["cn"]
+>>> trade.to_undirected(dup_op="plus")["us"]["cn"]
 {'weight': 500}
 ```
 
