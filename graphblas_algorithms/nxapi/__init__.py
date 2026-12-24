@@ -22,6 +22,7 @@ from .connectivity import (
     minimum_edge_cut,
     minimum_node_cut,
     node_connectivity,
+    stoer_wagner,
     node_disjoint_paths,
 )
 from .convert import *

@@ -5,7 +5,7 @@ from itertools import combinations, pairwise, permutations
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Matrix
+from graphblas import Matrix, Vector
 from graphblas.io import from_scipy_sparse
 from scipy.sparse import coo_array
 
@@ -266,3 +266,105 @@ def test_no_path():
     G = ga.DiGraph(Matrix.from_coo([1, 2], [0, 1], 1, nrows=3, ncols=3))
     assert ga.edge_disjoint_paths(G, 0, 2) == ga.node_disjoint_paths(G, 0, 2) == []
     assert ga.minimum_edge_cut(G, 0, 2).nvals == ga.minimum_node_cut(G, 0, 2).nvals == 0
+
+
+WEIGHTS = {
+    "small": lambda rng, _: int(rng.integers(0, 4)),  # with many equal cuts, and edges of weight 0
+    "large": lambda rng, _: int(rng.integers(1, 2**55)),  # a float cannot hold their sums
+    "floats": lambda rng, _: 10 ** rng.uniform(-12, 12),  # where a difference would lose the small
+    "some inf": lambda rng, _: np.inf if rng.random() < 0.4 else float(rng.integers(1, 5)),
+    # So that the least cut is often between groups, and not much less than around one node
+    "groups": lambda rng, is_in_one: int(rng.integers(30, 90) if is_in_one else rng.integers(20)),
+}
+
+
+@pytest.mark.parametrize("kind", WEIGHTS)
+def test_global_minimum_cut_is_the_least_of_all(kind):
+    around_one = 0
+    for seed in range(100):
+        rng = np.random.default_rng(seed)
+        n = int(rng.integers(2, 9))
+        G = nx.gnp_random_graph(n, rng.uniform(0.3, 1), seed=seed)
+        G.add_edge(0, 0)  # which is in no cut
+        for u, v, data in G.edges(data=True):
+            data["weight"] = WEIGHTS[kind](rng, u % 2 == v % 2)
+        rows, cols, weights = zip(*G.edges(data="weight"), strict=True)
+        dtype = float if kind in {"floats", "some inf"} else int
+        H = ga.Graph.from_coo(rows, cols, np.array(weights, dtype), n=n)
+
+        def weight(side, G=G):
+            return sum(w for u, v, w in G.edges(data="weight") if (u in side) != (v in side))
+
+        sides = [{i for i in range(n) if number >> i & 1} for number in range(1, 2 ** (n - 1))]
+        value, side = ga.global_minimum_cut(H)
+        expected = min(map(weight, sides))
+        assert type(value) is dtype
+        assert value == (expected if dtype is int else pytest.approx(expected, rel=1e-12, abs=0))
+        side = H.vector_to_set(side)
+        assert 0 < len(side) <= n / 2
+        around_one += len(side) == 1
+        assert weight(side) == (value if dtype is int else pytest.approx(value, rel=1e-12, abs=0))
+        assert ga.global_minimum_cut(H, weighted=False).value == ga.edge_connectivity(H)
+    if kind == "groups":
+        assert around_one < 60
+
+
+def test_global_minimum_cut_between_groups():
+    """The first cut that comes to mind, one node, is not the least here."""
+    G = nx.disjoint_union(nx.complete_graph(30), nx.complete_graph(20))
+    nx.set_edge_attributes(G, 5, "weight")
+    G.add_weighted_edges_from([(3, 35, 6), (4, 36, 7)])
+    G = ga.Graph.from_networkx(G, weight="weight")
+    value, side = ga.global_minimum_cut(G)
+    assert value == 13
+    assert G.vector_to_set(side) == set(range(30, 50))
+    cut = ga.edge_boundary(G, side, weighted=True)
+    assert cut.nvals == 2
+    assert cut.reduce_scalar().get() == 13
+
+
+@pytest.mark.parametrize("dtype", ["bool", "int8", "uint8", "uint64", "float32"])
+def test_global_minimum_cut_of_any_dtype(dtype):
+    weights = np.full(190, 1 if dtype == "bool" else 100, dtype)
+    if dtype != "bool":
+        weights[7] = 120
+    G = ga.Graph.from_coo(*np.triu_indices(20, 1), weights)
+    value, side = ga.global_minimum_cut(G)
+    assert value == 19 * int(weights[0])
+    assert type(value) is (float if dtype == "float32" else int)
+    assert side.nvals == 1
+
+
+def test_global_minimum_cut_of_equal_sums():
+    """No node has less than another, so in each round few are joined, or only the last.
+
+    The sum of the same weights in another order may be less, which must not end that.
+    """
+    for n, weights in [(60, [0.3, 0.1, 0.7]), (9, [0.9, 0.6, 0.3, 0.1])]:
+        ids = np.arange(n)
+        cols = [(ids + step) % n for step in range(1, len(weights) + 1)]
+        rows = np.tile(ids, len(weights))
+        G = ga.Graph.from_coo(rows, np.concatenate(cols), np.repeat(weights, n))
+        assert ga.global_minimum_cut(G).value == pytest.approx(2 * sum(weights), rel=1e-12)
+
+
+def test_global_minimum_cut_without_edges_of_weight_0():
+    G = ga.Graph.from_coo([0, 1, 0], [1, 2, 2], [3, 3, 0])
+    assert ga.global_minimum_cut(G).value == 3
+    G = ga.Graph.from_coo([0, 1], [1, 2], [3, 0])
+    assert ga.global_minimum_cut(G).value == 0
+
+
+def test_global_minimum_cut_errors():
+    for n in [0, 1]:
+        with pytest.raises(PointlessConcept, match="two nodes"):
+            ga.global_minimum_cut(ga.Graph.from_coo([], [], n=n))
+    value, side = ga.global_minimum_cut(ga.Graph.from_coo([0, 1, 3], [1, 2, 4], n=5))
+    assert value == 0
+    assert side.isequal(Vector.from_coo([3, 4], True, size=5))
+    with pytest.raises(ValueError, match="NaN"):
+        ga.global_minimum_cut(ga.Graph.from_coo([0, 1], [1, 2], [1, np.nan]))
+    with pytest.raises(OverflowError, match="Convert the weights to float"):
+        ga.global_minimum_cut(ga.Graph.from_coo([0, 1], [1, 2], [2**62, 2**62]))
+    with pytest.raises(TypeError, match="Expected an undirected graph"):
+        ga.global_minimum_cut(ga.DiGraph.from_coo([0], [1]))

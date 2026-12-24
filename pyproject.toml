@@ -133,8 +133,9 @@ addopts = [
 ]
 
 [tool.codespell]
-# "THIRDPARTY" is an isort section name, "coo" a scipy sparse format and "mis" a networkx module.
-ignore-words-list = "thirdparty,coo,mis"
+# "THIRDPARTY" is an isort section name, "coo" a scipy sparse format, "mis" a networkx module and
+# "Stoer" a person.
+ignore-words-list = "thirdparty,coo,mis,stoer"
 
 [tool.coverage.run]
 branch = true
