@@ -317,8 +317,8 @@ def _helper_calls():
     A local bound to the sentinel counts as the sentinel.
     """
     import ast
-    import importlib
     import pathlib
+    import sys
 
     import graphblas_algorithms.nxapi as nxapi_pkg
 
@@ -327,11 +327,11 @@ def _helper_calls():
     converting, preserving = set(), set()
     root = pathlib.Path(nxapi_pkg.__file__).parent
     for path in sorted(root.rglob("*.py")):
-        if "tests" in path.parts:
+        if "tests" in path.parts or path.stem == "__init__":
             continue
         # What a name stands for: two modules can have a `degree_centrality`, or a `reverse`
         module = ".".join([nxapi_pkg.__name__, *path.relative_to(root).with_suffix("").parts])
-        names = vars(importlib.import_module(module))
+        names = vars(sys.modules[module])
         for node in ast.walk(ast.parse(path.read_text(), str(path))):
             if not isinstance(node, ast.FunctionDef) or node.name.startswith("_"):
                 continue
