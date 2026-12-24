@@ -242,6 +242,9 @@ own matrix. Use `.dup()`.
   every function's answer for large and for 8-bit weights with that for floats.
 - A Python loop over nodes is slow, since each GraphBLAS call has a fixed cost. Work on whole vectors,
   or on a matrix with one row per source, split with `normalize_chunksize` from `algorithms/_chunks.py`.
+- `Vector.from_coo` can put values at the wrong ids if there are many, in two or more sorted pieces. For
+  ids that may not ascend, such as those of a list of nodes, use `vector_from_ids` from
+  `classes/_labels.py`.
 - In a loop, update with an accumulator, `x(binary.minus) << delta`, whose cost follows `delta`. A
   masked `x(mask) << x - delta` costs the size of `x` every time. Where `x` has no entry, the
   accumulator stores `delta` as it is.

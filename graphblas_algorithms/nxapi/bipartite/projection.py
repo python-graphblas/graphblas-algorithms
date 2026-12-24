@@ -1,7 +1,7 @@
-from graphblas import Vector
 from graphblas.semiring import any_pair
 
 from graphblas_algorithms.algorithms.similarity import project_ids
+from graphblas_algorithms.classes._labels import vector_from_ids
 from graphblas_algorithms.classes.digraph import to_graph
 
 from .._utils import can_run, convert_only, no_node_data, unsupported
@@ -22,7 +22,7 @@ def _project(G, nodes, method=None):
     There is none if `nodes` is one side of a bipartite graph.
     """
     ids = G.list_to_ids(dict.fromkeys(nodes))
-    start = Vector.from_coo(ids, True, bool, size=len(G))
+    start = vector_from_ids(ids, size=len(G))
     near = any_pair[bool](start @ G._A).new()
     others = any_pair[bool](near @ G._A).new(mask=~start.S).to_coo(values=False)[0]
     P = project_ids(G, ids, method, others)

@@ -7,12 +7,21 @@ import graphblas as gb
 import numpy as np
 from graphblas import Matrix, Scalar, Vector, monoid, select
 from graphblas.core.utils import output_type
+from graphblas.dtypes import lookup_dtype
 
 import graphblas_algorithms as ga
 
 from . import _build, _networkx
 from ._adjacency import Adjacency, Nodes
-from ._labels import IdLabels, Labels, check_pairs, has_label, ids_of, label_rows
+from ._labels import (
+    IdLabels,
+    Labels,
+    check_pairs,
+    has_label,
+    ids_of,
+    label_rows,
+    vector_from_ids,
+)
 from ._networkx import import_networkx
 from ._properties import ALIASES, compute_property, rowwise
 from ._values import AUTO, check_symmetric, edge_values
@@ -275,14 +284,17 @@ class Graph:
         key_to_id = self._key_to_id
         # NetworkX looks up each node, and so does not notice other keys
         items = {key_to_id[key]: val for key, val in d.items() if key in key_to_id}
-        return Vector.from_dict(items, dtype, size=len(self), name=name)
+        ids, values = np.fromiter(items, np.uint64), list(items.values())
+        if dtype is not None:
+            values = np.fromiter(values, lookup_dtype(dtype).np_type)
+        return vector_from_ids(ids, values, dtype, size=len(self), name=name)
 
     def list_to_vector(self, nodes, *, values=True):
         if nodes is None:
             return None
         if isinstance(values, Iterable):
             check_pairs(nodes=nodes, values=values)
-        return Vector.from_coo(self.list_to_ids(nodes), values, size=len(self))
+        return vector_from_ids(self.list_to_ids(nodes), values, size=len(self))
 
     def list_to_mask(self, nodes):
         return None if nodes is None else self.list_to_vector(nodes).S
@@ -342,7 +354,7 @@ class Graph:
                 nodes = nodes & self._key_to_id.keys()
         if ids is None:
             ids = self.list_to_ids(nodes)
-        return Vector.from_coo(ids, True, size=len(self))
+        return vector_from_ids(ids, size=len(self))
 
     def vector_to_dict(self, v, *, nodes=None, fill_value=None, values_are_keys=False):
         """`v` as a dict by node, with `fill_value` at the nodes it lacks.

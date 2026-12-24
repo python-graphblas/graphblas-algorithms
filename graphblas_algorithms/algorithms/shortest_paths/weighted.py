@@ -7,6 +7,8 @@ import scipy as sp
 from graphblas import Matrix, Vector, binary, dtypes, monoid, replace, select, unary
 from graphblas.semiring import min_plus
 
+from graphblas_algorithms.classes._labels import vector_from_ids
+
 from .._bfs import lengths_of_walks, walk, walk_each
 from .._helpers import as_graph, node_id
 from ..components._labels import component_numbers, strong_component_labels, weak_labels
@@ -353,7 +355,7 @@ def lengths_and_paths(G, sources, *, weighted=True, cutoff=None):
     src_ids = np.unique(G.list_to_ids(sources))
     lengths, parents = _search(G, src_ids, cutoff)
     ids, paths = _paths_from(G.keys_by_id(), src_ids, lengths, parents, cutoff)
-    return Vector.from_coo(ids, lengths[ids], size=len(G), name="lengths"), paths
+    return vector_from_ids(ids, lengths[ids], size=len(G), name="lengths"), paths
 
 
 def all_pairs_lengths_and_paths(G, *, weighted=True, cutoff=None):
@@ -388,7 +390,7 @@ def all_pairs_lengths_and_paths(G, *, weighted=True, cutoff=None):
             if heights is not None:
                 lengths += heights[nodes] - heights[nodes[i]]
             ids, paths = _paths_from(some_names, i, lengths, parents, cutoff)
-            lengths = Vector.from_coo(nodes[ids], lengths[ids], size=n, name="lengths")
+            lengths = vector_from_ids(nodes[ids], lengths[ids], size=n, name="lengths")
             yield keys[row], (lengths, paths)
 
 
