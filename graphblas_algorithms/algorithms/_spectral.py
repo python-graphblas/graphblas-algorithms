@@ -37,6 +37,10 @@ _CHANCE = 1e-9
 _PROBES = 4
 # Up to so many steps, products take less even if the factors are small.
 _FEW = 200
+# Relative to the greatest degree. Rounding in a sum hides some digits of a smaller eigenvalue.
+_TINY = 1e-6
+# Numbers in a part of a matrix with a row for each edge.
+_AT_ONCE = 2**22
 # It mostly takes 10 to 40 solutions of an equation, and thousands if many values are very close.
 _MOST_SOLUTIONS = 10_000
 
@@ -81,30 +85,53 @@ def smallest(A, k, tol, max_iter, seed, *, normalized=True):
     scale = Vector.from_dense(d**-0.5).diag()
     S = plus_times(plus_times(scale @ A).new() @ scale).new()
     if n > SMALL and 3 * k <= n:
-        rng = np.random.default_rng(seed)
-        search = _Search(n, max_iter, rng, H)
-
-        def by_products():
-            if normalized:
-                return smoothest(H, S, zero, k, tol, search)
-            return second_smallest(H, S, tol, search)
-
-        result = by_products()
-        if result[2] and H.takes_less(inf):
-            if H.factors.make():
-                result = _by_solving(H, zero, k, tol, _Search(n, _MOST_SOLUTIONS, rng))
-            if result[2] and n > _AFFORDABLE:
-                # It cannot tell values apart that differ by too many orders of magnitude
-                search = _Search(n, max_iter - search.steps, rng)
-                result = by_products()
-        if not result[2] or n > _AFFORDABLE:
-            return result
+        try:
+            values, X, trouble = _by_iterations(H, S, zero, k, tol, max_iter, seed)
+        except ValueError:  # from `check_size`
+            if n > _AFFORDABLE:
+                raise
+        else:
+            if not trouble or n > _AFFORDABLE:
+                num = (values < _TINY * H.diagonal.max()).sum()
+                if num > 0:
+                    values[:num], X[:, :num] = H.by_edges(X[:, :num])
+                return values, X, trouble
     L = np.eye(n) - S.to_dense(0) if normalized else np.diag(d) - A.to_dense(0)
     # Making the eigenvalue 0 larger than all others takes it out of the way
     L += (3 if normalized else 3 * d.max()) * np.outer(zero, zero)
     values, X = np.linalg.eigh(L)
-    H.check_size(values[0], dense=True)
+    if values[0] < _TINY * H.diagonal.max():
+        # Rounding in `L` mixes the vectors, most of all those with nearly the same value. So find
+        # the values again in the span of the first ones. Of a vector outside, with the value `v`,
+        # those have a part of about `rounding / v`, which adds `rounding**2 / v` to a value.
+        # The work grows with `A.nvals * num**2`. With so many at most, it is about that of `eigh`.
+        num = min(k + 50, n - 1, max(50, int((4 * n**3 / A.nvals) ** 0.5)))
+        others = max(values[num], 0)
+        values[:num], X[:, :num] = H.by_edges(X[:, :num])
+        H.check_size(np.sqrt(values[0] * others), dense=True)
+        values = np.maximum.accumulate(values)  # equal ones may differ by rounding now
     return values[:k], X[:, :k], None
+
+
+def _by_iterations(H, S, zero, k, tol, max_iter, seed):
+    """`smallest` by products with `S`, or by solving equations if that takes less."""
+    rng = np.random.default_rng(seed)
+    search = _Search(len(zero), max_iter, rng, H)
+
+    def by_products():
+        if H.normalized:
+            return smoothest(H, S, zero, k, tol, search)
+        return second_smallest(H, S, tol, search)
+
+    result = by_products()
+    if result[2] and H.takes_less(inf):
+        if H.factors.make():
+            result = _by_solving(H, zero, k, tol, _Search(len(zero), _MOST_SOLUTIONS, rng))
+        if result[2] and len(zero) > _AFFORDABLE:
+            # It cannot tell values apart that differ by too many orders of magnitude
+            search = _Search(len(zero), max_iter - search.steps, rng)
+            result = by_products()
+    return result
 
 
 def smoothest(H, S, zero, k, tol, search):
@@ -332,10 +359,10 @@ class _Laplacian:
     def check_size(self, value, *, dense=False):
         """Raise if rounding leaves less than about three digits of this eigenvalue.
 
-        In a dense matrix, all of them get the rounding of the greatest.
+        In a dense matrix, all of them get the rounding of the greatest, and more in a large one.
         """
         if dense:
-            rounding = np.finfo(float).eps * (1 if self.normalized else self.d.max())
+            rounding = np.finfo(float).eps * max(len(self.d) / 500, 1) * self.diagonal.max()
         else:
             rounding = self._in_a_sum * self.greatest(max(value, 0))
         if value < 1000 * rounding:
@@ -344,6 +371,31 @@ class _Laplacian:
                 "hides how the graph hangs together. Leave out the weakest edges, and take each "
                 "connected component by itself"
             )
+
+    def by_edges(self, X):
+        """The eigenvalues in the span of `X`, and their vectors, to nearly all digits.
+
+        `x @ (D - A) @ x` is the sum of `A[i, j] * (x[i] - x[j])**2` over the edges, in which
+        nothing cancels. So take a matrix with a row for each edge. Its singular values are the
+        roots of the eigenvalues, and as those are closer together, small ones keep more digits.
+        Its columns are nearly at right angles, so their products have the digits of a QR, for less.
+        """
+        rows, cols, weights = select.triu(self.A, 1).new().to_coo()
+        X = X[:, ::-1]  # with the largest value first, `svd` loses fewer digits of the small ones
+        Y = X / np.sqrt(self.d)[:, None] if self.normalized else X
+        num = X.shape[1]
+        products = np.zeros((num, num))
+        step = _AT_ONCE // num + 1
+        for start in range(0, len(rows), step):
+            part = slice(start, start + step)
+            D = (Y[rows[part]] - Y[cols[part]]) * np.sqrt(weights[part])[:, None]
+            products += D.T @ D
+        try:
+            R = np.linalg.cholesky(products).T
+        except np.linalg.LinAlgError:  # rounding hides the smallest
+            return np.zeros(num), X
+        _, roots, turn = np.linalg.svd(R)
+        return roots[::-1] ** 2, X @ turn[::-1].T
 
     @cached_property
     def _scaled(self):

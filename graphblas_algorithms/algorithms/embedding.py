@@ -193,9 +193,10 @@ def spectral_embedding(G, k, *, weighted=True, tol=1e-4, max_iter=10_000, seed=N
     NoPath
         If the graph is not connected. Embed each part by itself.
     ValueError
-        If the first value is below about 2e-13, of which rounding leaves less than three digits.
-        Then some edges are so weak beside the others that parts of the graph are all but separate.
-        With 30,000 edges at a node, the limit is about 1e-10.
+        If the first value is so small that rounding hides it: below about 2e-13, or 1e-10 with
+        30,000 edges at a node. With up to 2,000 nodes, the limit is about 1e-20, unless more than
+        50 values are nearly as small. Then some edges are so weak beside the others that parts of
+        the graph are all but separate.
     ConvergenceFailure
         If no answer is known to be right after `max_iter` products, or more would not help, and the
         graph has more than 2,000 nodes. Up to there, a dense matrix does. Its `result` has the
