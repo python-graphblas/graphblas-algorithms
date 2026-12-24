@@ -8,8 +8,6 @@ import graphblas_algorithms as ga
 from graphblas_algorithms import nxapi
 from graphblas_algorithms.algorithms.shortest_paths import _distance_batches
 
-pytestmark = pytest.mark.filterwarnings("ignore:Note. conversions to backend graphs")
-
 # Each name with the arguments after `ebunch` it is called with.
 CALLS = {
     "jaccard_coefficient": {},

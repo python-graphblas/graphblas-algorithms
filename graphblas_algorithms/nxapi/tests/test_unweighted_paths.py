@@ -9,6 +9,7 @@ import pytest
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
+from graphblas_algorithms.tests._approx import outcome
 from graphblas_algorithms.tests._graphs import SMALL_DIGRAPHS
 
 CUTOFFS = [None, 0, 1, 1.5, 2, -1, float("nan"), float("inf")]
@@ -69,6 +70,13 @@ def test_shortest_path_in_each_form(graphs, monkeypatch, levels):
 def test_one_long_path():
     G = nx.path_graph(500)
     assert nx.shortest_path(ga.Graph.from_networkx(G), 3, 490) == list(range(3, 491))
+
+
+@pytest.mark.parametrize("ends", [(9, 0), (0, 9)])
+def test_has_path_of_absent_nodes(ends):
+    theirs = outcome(nx.has_path, nx.path_graph(4), *ends)
+    assert theirs[0] is nx.NodeNotFound
+    assert outcome(nx.has_path, nx.path_graph(4), *ends, backend="graphblas") == theirs
 
 
 def test_what_shortest_path_does_not_answer():

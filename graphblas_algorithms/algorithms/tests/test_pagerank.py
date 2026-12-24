@@ -269,7 +269,10 @@ def test_what_a_push_leaves_out(weighted, directed, epsilon):
 def test_what_a_node_keeps_back_is_counted_there():
     ranks = ga.approximate_personalized_pagerank(WEIGHTED, [2, 0], 1e9)
     assert ranks.isclose(gb.Matrix.from_coo([0, 1], [2, 0], 0.15, nrows=2, ncols=4))
-    # Seeds finish at different times, and the rows of those that have are set aside.
+
+
+def test_seeds_that_finish_early_are_set_aside():
+    """All in one call have the ranks that each has alone."""
     A = _random(60, weighted=True)
     together = ga.approximate_personalized_pagerank(A, list(range(60)), 1e-2)
     for i in range(60):

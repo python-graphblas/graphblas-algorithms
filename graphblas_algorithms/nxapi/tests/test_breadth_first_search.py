@@ -15,6 +15,7 @@ CALLS = {
     "bfs_edges": lambda G, **kw: list(nx.bfs_edges(G, "absent", **kw)),
     "bfs_layers": lambda G, **kw: list(nx.bfs_layers(G, [0, "absent"], **kw)),
     "bfs_successors": lambda G, **kw: list(nx.bfs_successors(G, "absent", **kw)),
+    "bfs_tree": lambda G, **kw: nx.bfs_tree(G, "absent", **kw),
     "descendants_at_distance": lambda G, **kw: nx.descendants_at_distance(G, "absent", 1, **kw),
     "generic_bfs_edges": lambda G, **kw: list(nx.generic_bfs_edges(G, "absent", **kw)),
 }
@@ -196,6 +197,14 @@ def test_bfs_edges_reverse_walks_against_the_edges(depth_limit):
     assert ours("bfs_edges", G, 2, reverse=True) == ours("bfs_edges", G, 2)
 
 
+@pytest.mark.parametrize("graph", sorted(SMALL_DIGRAPHS))
+def test_bfs_edges_reverse_from_every_node(graph):
+    G = SMALL_DIGRAPHS[graph]()
+    for source in G:
+        got = ours("bfs_edges", G, source, reverse=True)
+        assert_breadth_first_tree(G, source, got, reverse=True)
+
+
 @BFS_NAMES
 @pytest.mark.parametrize(("depth_limit", "same_as"), [(2.5, 3), (math.inf, None)])
 def test_a_fractional_depth_limit_rounds_up_as_networkx_s_does(name, depth_limit, same_as):
@@ -340,20 +349,3 @@ def test_bfs_labeled_edges(graphs):
             assert u in reached
             assert (v not in reached) == (label == "tree")
             reached.add(v)
-
-
-def depths(G, source, edges):
-    """Depth of each node reached by a tree of `edges` grown from `source`."""
-    depth = {source: 0}
-    for u, v in edges:
-        depth[v] = depth[u] + 1
-    return depth
-
-
-@pytest.mark.parametrize("graph", sorted(SMALL_DIGRAPHS))
-def test_bfs_edges_reverse(graph):
-    # Which parent a node gets may differ from NetworkX; the nodes reached and their depths may not.
-    G = SMALL_DIGRAPHS[graph]()
-    for s in G:
-        got = nx.bfs_edges(G, s, reverse=True, backend="graphblas")
-        assert depths(G, s, list(got)) == depths(G, s, nx.bfs_edges(G, s, reverse=True)), s

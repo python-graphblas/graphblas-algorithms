@@ -46,6 +46,10 @@ GRAPHS = {
     "directed self-loops": lambda: nx.DiGraph([(0, 0), (0, 1), (1, 2), (2, 2), (2, 0)]),
     "directed disconnected": lambda: nx.DiGraph([(0, 1), (2, 3), (3, 4)]),
     "asymmetric": lambda: nx.DiGraph([("a", "b"), ("a", "c"), ("b", "c"), ("c", "d"), ("d", "a")]),
+    "directed, deep": lambda: nx.DiGraph(
+        (u, v) if i % 2 else (v, u)
+        for i, (u, v) in enumerate(sorted(nx.les_miserables_graph().edges))
+    ),
 }
 
 
@@ -63,17 +67,6 @@ def test_matches_networkx(name, normalized, endpoints):
 @pytest.mark.parametrize("normalized", [True, False])
 def test_edges_match_networkx(name, normalized):
     G = GRAPHS[name]()
-    got = nx.edge_betweenness_centrality(G, normalized=normalized, backend="graphblas")
-    assert_matches(got, nx.edge_betweenness_centrality(G, normalized=normalized))
-
-
-@pytest.mark.parametrize("normalized", [True, False])
-@pytest.mark.parametrize("directed", [True, False])
-def test_edges_of_les_miserables(directed, normalized):
-    G = nx.les_miserables_graph()
-    if directed:
-        # Each edge one way, alternating, so some pairs are joined and others not.
-        G = nx.DiGraph((u, v) if i % 2 else (v, u) for i, (u, v) in enumerate(sorted(G.edges)))
     got = nx.edge_betweenness_centrality(G, normalized=normalized, backend="graphblas")
     assert_matches(got, nx.edge_betweenness_centrality(G, normalized=normalized))
 
