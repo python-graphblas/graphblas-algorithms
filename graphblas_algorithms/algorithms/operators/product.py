@@ -4,6 +4,8 @@ from math import isnan
 import numpy as np
 from graphblas import Matrix, binary, monoid, select, unary
 
+from graphblas_algorithms.classes._values import joint_dtype
+
 from .._bfs import walk_each
 from .._chunks import check_memory
 from .._helpers import as_graph
@@ -32,7 +34,8 @@ def cartesian_product(G, H):
     that has none.
 
     Raises GraphBlasAlgorithmException if only one graph is directed, NotImplementedError if their
-    weights have different names, and MemoryError if the result cannot fit.
+    weights have different names, OverflowError if these are integers that neither int64 nor uint64
+    holds, and MemoryError if the result cannot fit.
     """
     G, H, weight = _factors(G, H, "cartesian_product")
     n, m = len(G), len(H)
@@ -136,7 +139,7 @@ def _last_wins(first, second):
         return second
     if not second.nvals:
         return first
-    return first.ewise_add(second, binary.second).new()
+    return first.ewise_add(second, binary.second[joint_dtype(first, second)]).new()
 
 
 def _result(G, H, C, weight):
