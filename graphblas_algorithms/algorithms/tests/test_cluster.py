@@ -160,6 +160,17 @@ def test_against_a_dense_array(kind, directed, weighted):
             assert ga.total_triangles(G) == tri.sum() / 3
 
 
+def test_nodes_with_more_edges_than_16_bits_can_count():
+    n = 70_000
+    hubs = np.repeat([n, n + 1, n + 2], n)
+    G = Graph.from_coo(
+        np.r_[hubs, n, n, n + 1], np.r_[np.tile(np.arange(n), 3), n + 1, n + 2, n + 2]
+    )
+    assert G.get_property("by_degree") is not None
+    assert ga.triangles(G).to_dense().tolist() == [3] * n + [2 * n + 1] * 3
+    assert ga.total_triangles(G) == 3 * n + 1
+
+
 @pytest.mark.parametrize("bitmap", [True, False])
 @pytest.mark.parametrize("dtype", ["FP32", "UINT64", "FC64", "S2"])
 def test_a_dense_graph_with_weights_of_any_type(dtype, bitmap, monkeypatch):
