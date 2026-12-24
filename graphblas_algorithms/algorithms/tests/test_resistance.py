@@ -4,6 +4,7 @@ from graphblas import Matrix, binary
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms import resistance
+from graphblas_algorithms.algorithms._elimination import Factors
 from graphblas_algorithms.algorithms.exceptions import ConvergenceFailure
 
 N = 50
@@ -120,15 +121,76 @@ def _barbell():
     return ga.Graph.from_coo(np.r_[source, source + 80, path], np.r_[target, target + 80, path + 1])
 
 
+@pytest.fixture(params=["steps", "factors"])
+def way(request, monkeypatch):
+    monkeypatch.setattr(Factors, "take_less", lambda *_, **__: request.param == "factors")
+    return request.param
+
+
 @pytest.mark.parametrize("G", [_grid(30), _barbell()], ids=["grid", "barbell"])
 @pytest.mark.parametrize("tol", [1e-2, 1e-4, 1e-8])
-def test_the_error_is_within_tol_and_below(G, tol):
+def test_the_error_is_within_tol_and_below(G, tol, way):
     exact = ga.all_pairs_effective_resistance(G, weighted=True).to_dense()
     pairs = np.random.default_rng(1).choice(len(G), (15, 2), replace=False)
     r = ga.effective_resistance(G, *pairs.T, weighted=True, tol=tol)
     more = exact[tuple(pairs.T)] / r - 1
     assert more.min() >= -1e-10
     assert more.max() <= tol
+    if way == "factors":  # but for the first and the last, which may need few steps
+        assert more[1:-1].max() <= 1e-12
+
+
+@pytest.mark.usefixtures("way")
+def test_components_and_isolated_nodes():
+    G = ga.Graph.from_coo([0, 1, 4, 5, 6, 4], [1, 2, 5, 6, 7, 7], [1.0, 2, 1, 1, 1, 1], n=10)
+    r = ga.effective_resistance(G, [0, 4, 0, 4, 9, 9], [2, 7, 4, 6, 9, 3])
+    assert r == pytest.approx([3, 3 / 4, np.inf, 1, 0, np.inf], rel=1e-6)
+
+
+def test_steps_if_the_factors_are_no_good(monkeypatch):
+    G = _grid(30)
+    pairs = [0, 5], [31, 899]
+    monkeypatch.setattr(Factors, "take_less", lambda *_, **__: False)
+    by_steps = ga.effective_resistance(G, *pairs)
+    monkeypatch.setattr(Factors, "take_less", lambda *_, **__: True)
+    for bad in [np.nan, 0, 0.9]:
+        monkeypatch.setattr(Factors, "solve", lambda self, b, bad=bad: bad * b)
+        assert ga.effective_resistance(G, *pairs).tolist() == by_steps.tolist()
+
+
+def test_which_way(monkeypatch):
+    """A grid has small factors and needs many steps. In a random graph it is the other way."""
+    solve, solved = Factors.solve, []
+    monkeypatch.setattr(Factors, "solve", lambda self, b: solved.append(1) or solve(self, b))
+    ga.effective_resistance(_grid(60), 0, np.arange(1, 21))
+    assert len(solved) == 20  # the last ones too, for which alone it would not be worth it
+    solved.clear()
+    n = 5000  # a tree of depth 20 or so, in which a pair takes hundreds of steps
+    tree = ga.Graph.from_coo(np.arange(1, n), np.random.default_rng(0).integers(0, np.arange(1, n)))
+    ga.effective_resistance(tree, 0, n - 1)
+    assert len(solved) == 1
+    solved.clear()
+    random = ga.Graph.from_coo(*np.random.default_rng(0).integers(0, 3600, (2, 20_000)))
+    ga.effective_resistance(random, 0, [1, 2, 3])
+    # Deep, but not for two leaves of the star
+    path = np.arange(3000, 5000)
+    star_and_path = ga.Graph.from_coo(np.r_[np.zeros(3000, int), path], np.r_[1:3001, path + 1])
+    ga.effective_resistance(star_and_path, 1, 2)
+    assert solved == []
+
+
+def test_the_first_pair_tells_how_long_the_others_take(monkeypatch):
+    looks = {}
+
+    def take_less(self, time, solutions):
+        looks.setdefault(solutions, time)
+
+    monkeypatch.setattr(Factors, "take_less", take_less)
+    ga.effective_resistance(_grid(30), [0] * 4, [899] * 4)
+    assert list(looks) == [4, 3, 2, 1]
+    per_pair = np.array([time / left for left, time in looks.items()])
+    assert per_pair[1:] == pytest.approx(per_pair[1])
+    assert per_pair[0] != pytest.approx(per_pair[1])
 
 
 def test_resistors_in_series_and_in_parallel():
@@ -144,7 +206,8 @@ def test_resistors_in_series_and_in_parallel():
         ga.effective_resistance(path, "a", "e")
 
 
-def test_too_few_steps():
+def test_too_few_steps(monkeypatch):
+    monkeypatch.setattr(Factors, "take_less", lambda *_, **__: False)
     G = _grid(30)
     pairs = [0, 0, 5], [1, 0, 899]
     exact = ga.effective_resistance(G, *pairs, tol=1e-10)

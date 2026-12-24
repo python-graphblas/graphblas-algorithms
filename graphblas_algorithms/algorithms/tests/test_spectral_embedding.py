@@ -103,7 +103,7 @@ def test_equal_values_of_a_large_graph():
 def test_finds_what_it_missed(monkeypatch, name, check):
     """The first vector is kept from the iterations until the check sees that it is missing."""
     monkeypatch.setattr(_spectral, "SMALL", 0)
-    monkeypatch.setattr(_spectral._Laplacian, "fits", False)
+    monkeypatch.setattr(_spectral._Laplacian, "takes_less", lambda *_: False)
     monkeypatch.setattr(_spectral, "_AFFORDABLE", 0)
     G = GRAPHS[name]
     hidden = np.linalg.eigh(_dense(G)[1])[1][:, 1:2]

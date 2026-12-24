@@ -15,9 +15,8 @@ import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, select, unary
 from graphblas.semiring import plus_times
 from scipy.sparse import csr_array, diags_array
-from scipy.sparse.csgraph import reverse_cuthill_mckee
-from scipy.sparse.linalg import splu
 
+from ._elimination import Factors
 from ._helpers import new_sparse
 from .components import is_connected
 from .exceptions import NoPath
@@ -36,10 +35,6 @@ _MOST_VECTORS, _MOST_NUMBERS = 128, 2**25
 _CHANCE = 1e-9
 # from this many random vectors. From one, it would take more than twice as many steps.
 _PROBES = 4
-# So few steps are not worth finding out what a factorization would take.
-_FEW = 200
-# The largest factorization: about half a GB and some seconds.
-_MOST_FILL, _MOST_WORK = 2e7, 1e10
 # It mostly takes 10 to 40 solutions of an equation, and thousands if many values are very close.
 _MOST_SOLUTIONS = 10_000
 
@@ -93,7 +88,7 @@ def smallest(A, k, tol, max_iter, seed, *, normalized=True):
             return second_smallest(H, S, tol, search)
 
         result = by_products()
-        if result[2] and H.fits:
+        if result[2] and H.takes_less(inf):
             result = _by_solving(H, zero, k, tol, _Search(n, _MOST_SOLUTIONS, rng))
             if result[2] and n > _AFFORDABLE:
                 # It cannot tell values apart that differ by too many orders of magnitude
@@ -177,7 +172,7 @@ def _by_solving(H, zero, k, tol, search):
     has the eigenvalue `v`, `I - S` has `2 - 2 * r / v`, and 2 for `zero`. The order is the same,
     and with the last value looked for as `r`, that one becomes 0, however small it was.
     """
-    zero = zero[H.order, None]
+    zero = zero[:, None]
     X = search.random(k + _EXTRA)
     while True:
         X = _orthonormal(X, zero)
@@ -186,7 +181,7 @@ def _by_solving(H, zero, k, tol, search):
         S = _Solutions(H, zero, 1)
         values, X, errors = _rotate(X, X - search.product(S, X))
         x = X[:, :k]
-        Hx = H.reordered @ x
+        Hx = H.matrix @ x
         found = (x * Hx).sum(axis=0)
         H.check_size(found.min())
         sizes = H.diagonal @ x**2
@@ -199,7 +194,7 @@ def _by_solving(H, zero, k, tol, search):
         excess = max(excess, (S.value(r) - S.value(0.9 * r)) / 2 / gap)
         # By `S`, two that are nearly the same may come the other way round
         order = np.argsort(found)
-        x, found = x[np.argsort(H.order)][:, order], found[order]
+        x, found = x[:, order], found[order]
         try:
             missed = search.look(S, X, values, errors, k - 1, gap, excess, values[0])
         except _GaveUp as exc:
@@ -274,7 +269,7 @@ class _Solutions:
         return 2 - 2 * self.r / (v + self.H.shift)
 
     def times(self, X):
-        Y = self.H.solve(_without(X.copy(), self.zero))
+        Y = self.H.factors.solve(_without(X.copy(), self.zero))
         return 2 * self.r * _without(Y, self.zero) - X
 
     def recurrence(self, a, b):
@@ -288,12 +283,7 @@ class _Solutions:
 
 
 class _Laplacian:
-    """The matrix whose eigenvalues are looked for, and its factors.
-
-    To factorize it, the nodes are put in an order that keeps neighbors near each other. Then row
-    `i` of a factor has no entry before the first of the matrix, which bounds the size of the
-    factors. It is small for long and thin graphs, where products take many steps.
-    """
+    """The matrix whose eigenvalues are looked for, and its factors."""
 
     def __init__(self, A, d, normalized):
         self.A = A
@@ -353,46 +343,29 @@ class _Laplacian:
             )
 
     @cached_property
-    def _arrays(self):
+    def _scaled(self):
         n = self.A.nrows
         rows, cols, weights = self.A.to_coo()
         rows, cols = rows.astype(np.int32), cols.astype(np.int32)  # for SciPy
         if self.normalized:
             weights /= np.sqrt(self.d[rows] * self.d[cols])
-        S = csr_array((weights, (rows, cols)), (n, n))
-        order = reverse_cuthill_mckee(S, symmetric_mode=True)
-        S = S[order][:, order]
-        S.sort_indices()
-        width = np.maximum(np.arange(n) - S.indices[S.indptr[:-1]], 0).astype(float)
-        return order, S, width
-
-    @property
-    def order(self):
-        return self._arrays[0]
+        return csr_array((weights, (rows, cols)), (n, n))
 
     @cached_property
     def diagonal(self):
-        """That of `D` in this order, or of `I` for the normalized one."""
-        return np.ones(len(self.d)) if self.normalized else self.d[self.order]
+        """That of `D`, or of `I` for the normalized one."""
+        return np.ones(len(self.d)) if self.normalized else self.d
 
     @cached_property
-    def reordered(self):
-        return (diags_array(self.diagonal) - self._arrays[1]).tocsc()
+    def matrix(self):
+        return (diags_array(self.diagonal) - self._scaled).tocsr()
 
-    @cached_property
-    def fits(self):
-        """Whether the factors take a bounded time and memory."""
-        width = self._arrays[2]
-        return width.sum() <= _MOST_FILL and 2 * (width @ width) <= _MOST_WORK
-
-    @cached_property
-    def steps(self):
-        """How many products with `_PROBES` vectors take as long as to factorize and solve."""
-        width = self._arrays[2]
-        n = len(width)
+    def takes_less(self, steps):
+        """Whether to factorize takes less than so many products with `_PROBES` vectors."""
+        n = len(self.d)
         call = 1e5  # in floating point operations, as all of this
-        solve = 50 * (4 * 6 * (width.sum() + n) + call)
-        return (2 * (width @ width) + solve) / (_PROBES * (2 * self.A.nvals + 10 * n) + call)
+        time = steps * (_PROBES * (2 * self.A.nvals + 10 * n) + call)
+        return self.factors.take_less(time - 50 * call, solutions=50 * _PROBES)
 
     @cached_property
     def shift(self):
@@ -401,15 +374,13 @@ class _Laplacian:
         On average a node has at most `_densest` in edges that are counted there, and each edge is
         in two degrees. So this is below `1e-12 * greatest`, which the greatest degree may not be.
         Without it the last pivot would be 0. With it, that is about 5 times what rounding makes
-        of it, for the 70,000 edges at a hub that `fits` allows at most.
+        of it, for 70,000 edges at a hub.
         """
         return 1e-12 * self.diagonal.mean()
 
     @cached_property
-    def solve(self):
-        H = (self.reordered + self.shift * diags_array(np.ones(len(self.d)))).tocsc()
-        options = {"SymmetricMode": True}
-        return splu(H, permc_spec="NATURAL", diag_pivot_thresh=0, options=options).solve
+    def factors(self):
+        return Factors(self._scaled, self.diagonal + self.shift)
 
 
 class _GaveUp(Exception):
@@ -493,14 +464,14 @@ class _Search:
         top = max(values[num - 1], values[last] + gap) if self._past else values[num - 1]
         top = min(top, 1.9)
         steps = _check_degree(self.n, top, lowest)
-        if not self.looked_wide and num * steps > 50 * self.widest and not self._can_solve():
+        if not self.looked_wide and num * steps > 50 * self.widest and not self._can_solve(inf):
             # Many small values may come before a gap, as with many groups of nodes that have few
             # edges between them. Some 50 steps with many vectors show how many.
             self.looked_wide = True
             X = np.hstack([X, self.random(max(self.widest - len(values), 0))])
             top = max(top, 0.05)
         else:
-            self._check_time(steps)
+            self._check_time(steps, log(10 * excess) / _growth(top, values[last]))
             X = X[:, :num]
         degree = min(
             # As many as should do
@@ -514,12 +485,13 @@ class _Search:
         self.rounding = 2e-16 * degree
         return X
 
-    def _can_solve(self):
-        return self.other_way is not None and self.other_way.fits
+    def _can_solve(self, steps):
+        return self.other_way is not None and self.other_way.takes_less(steps)
 
-    def _check_time(self, steps):
+    def _check_time(self, steps, now=0):
+        """Give up if a check of so many steps, after some `now`, is too much."""
         too_many = self.steps + steps > self.max_iter
-        if too_many or (steps > _FEW and self._can_solve() and steps > self.other_way.steps):
+        if too_many or self._can_solve(steps + now):
             raise _GaveUp(
                 "Long paths, or many parts with few edges between them, bring the values near 0, "
                 "and then it takes more: raise max_iter, or leave out the weakest edges and take "
