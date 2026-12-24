@@ -272,7 +272,7 @@ def test_factors_at_nodes_with_many_edges():
         np.r_[np.arange(length), np.zeros(leaves, int), np.full(leaves, length)],
         np.r_[np.arange(1, length + 1), 1 + np.arange(ends[0], ends[1] + leaves)],
     )
-    r = ga.effective_resistance(G, [ends[0] + 1, 0, 5], [ends[1] + 1, length, 700], tol=1e-9)
+    r = ga.effective_resistance(G, [ends[0] + 1, 0, 5], [ends[1] + 1, length, 700], tol=1e-10)
     assert r == pytest.approx([length + 2, length, 695], rel=1e-9)
 
 
