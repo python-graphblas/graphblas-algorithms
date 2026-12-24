@@ -5,14 +5,17 @@ from graphblas import Vector, agg, binary, select, unary
 from graphblas.io import to_scipy_sparse
 from graphblas.semiring import plus_times
 from scipy.sparse import eye_array
+from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import LinearOperator, bicgstab, splu
 
 from . import _elimination
+from ._helpers import scipy_graph
 from ._iteration import for_products
 
 _SMALL = 500  # nodes: a dense matrix takes a millisecond or two
 _MOST_DENSE = 10_000  # nodes: a dense matrix takes 1.6 GB and some seconds
 _MOST_STEPS = 250  # of two products each
+_MOST_WALKS = 1000  # products, enough up to 0.96 over the greatest eigenvalue
 
 
 def solve(A, b):
@@ -25,7 +28,7 @@ def solve(A, b):
     n = A.nrows
     if n > _SMALL:
         A = for_products(A)
-        for prepare in (_by_products, _by_factors):
+        for prepare in (_by_components, _by_products, _by_factors, _by_walks):
             x = _refined(prepare(A), A, b)
             if x is not None:
                 return x
@@ -54,7 +57,7 @@ def _refined(approximate, A, b):
     x, rest = np.zeros(len(b)), b
     for _ in range(4):
         more = approximate(rest)
-        if more is None:
+        if more is None or not np.isfinite(more).all():
             break
         x = x + more
         rest = b - x + multiply(A, x)
@@ -82,16 +85,55 @@ def _by_products(A):
     return approximate
 
 
-def _by_factors(A):
-    """For grids, roads, trees and long, thin graphs, whatever the eigenvalues.
+def _by_components(A):
+    """For graphs without cycles, or with none that many nodes share.
 
-    To keep the factors small, the pivots are those of the order, and not the largest. What that
-    loses comes back when `_refined` solves for the rest.
+    From the first strongly connected component to the last, the factors have few entries that `A`
+    has not: a node with an edge from a component may have one from each of its nodes.
     """
+    csr = to_scipy_sparse(A)
+    rows, cols = csr.nonzero()
+    graph = scipy_graph(csr.indptr, csr.indices)
+    _num, component = connected_components(graph, connection="strong")
+    size = np.bincount(component)[component].astype(float)
+    fill = size.sum() + size[cols].sum()
+    if fill > min(10 * (len(size) + len(cols)), _elimination._MOST_FILL):
+        return None
+    # SciPy numbers them in such an order or its reverse, which is as good, but does not say so
+    ahead = component[cols] - component[rows]
+    if ahead.min(initial=0) < 0 < ahead.max(initial=0):
+        return None
+    return _factors(A, np.argsort(component, kind="stable"))
+
+
+def _by_factors(A):
+    """For grids, roads, trees and long, thin graphs, whatever the eigenvalues."""
     pattern = select.offdiag(unary.one[bool](A)).new()
     order = _elimination.order_that_fits(to_scipy_sparse(binary.any(pattern | pattern.T).new()))
-    if order is None:
+    return None if order is None else _factors(A, order)
+
+
+def _by_walks(A):
+    """If the eigenvalues are below 1, the sum has an end, whatever the weights."""
+
+    def approximate(b):
+        x = walks = b
+        for _ in range(_MOST_WALKS):
+            walks = multiply(A, walks)
+            x = x + walks
+            if np.abs(walks).max() <= 1e-16 * np.abs(x).max():
+                return x
         return None
+
+    return approximate
+
+
+def _factors(A, order):
+    """Solve by the factors for this order of the nodes, or None if there are none.
+
+    To keep them small, the pivots are those of the order, and not the largest. What that loses
+    comes back when `_refined` solves for the rest.
+    """
     H = (eye_array(A.nrows, format="csr") - to_scipy_sparse(A))[order][:, order].tocsc()
     options = {"SymmetricMode": True}
     try:

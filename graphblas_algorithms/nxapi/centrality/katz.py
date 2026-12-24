@@ -65,8 +65,8 @@ def katz_centrality_numpy(G, alpha=0.1, beta=1.0, normalized=True, weight=None):
     if x is None:
         raise NetworkXError(
             "No answer was found. alpha may be too close to 1 over an eigenvalue of the graph's "
-            "matrix, or too large for so many nodes: below 1 over the greatest eigenvalue, "
-            "graphs of any size have an answer"
+            "matrix, or too large for so many nodes: with less than 0.9 over the greatest "
+            "eigenvalue, graphs of any size have an answer"
         )
     if normalized:
         x = x / (np.copysign(np.linalg.norm(x), x.sum()) or 1)

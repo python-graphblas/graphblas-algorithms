@@ -21,12 +21,15 @@ def _random(n, density, radius):
     return Matrix.from_dense(A, missing_value=0)
 
 
+WAYS = ["_by_components", "_by_products", "_by_factors", "_by_walks"]
+
+
 @pytest.fixture
 def tried(monkeypatch):
     """The ways that were tried."""
     monkeypatch.setattr(_linear, "_SMALL", 0)
     names = []
-    for name in ["_by_products", "_by_factors"]:
+    for name in WAYS:
         way = getattr(_linear, name)
         spy = lambda A, way=way, name=name: names.append(name) or way(A)  # noqa: E731
         monkeypatch.setattr(_linear, name, spy)
@@ -37,20 +40,20 @@ def tried(monkeypatch):
 @pytest.mark.parametrize(
     ("A", "ways"),
     [
-        (_random(60, 0.1, 0.9), 1),
-        (_grid(30, 0.2), 1),
-        (_grid(30, 0.7), 2),
-        (_grid(30, -5.0), 2),
-        (binary.plus(_grid(30, 0.7) | select.triu(_grid(30, 0.8))).new(), 2),
-        (_random(300, 0.1, 9), 3),  # the third is a dense matrix
         (Matrix(float, 5, 5), 1),
+        (_random(60, 0.1, 0.9), 2),
+        (_grid(30, 0.2), 2),
+        (_grid(30, 0.7), 3),
+        (_grid(30, -5.0), 3),
+        (binary.plus(_grid(30, 0.7) | select.triu(_grid(30, 0.8))).new(), 3),
+        (_random(300, 0.1, 9), 3),
     ],
 )
 def test_each_way(A, ways, size, tried, monkeypatch):
-    monkeypatch.setattr(_linear, "_MOST_DENSE", 1000 * (ways == 3))
+    monkeypatch.setattr(_linear, "_MOST_DENSE", 0)
     b = np.random.default_rng(2).normal(size=A.nrows) * size
     x = _linear.solve(A, b)
-    assert tried == ["_by_products", "_by_factors"][:ways]
+    assert tried == WAYS[:ways]
     expected = np.linalg.solve(np.eye(A.nrows) - A.to_dense(0), b)
     assert x == pytest.approx(expected, rel=1e-9, abs=1e-11 * np.abs(expected).max())
 
@@ -67,7 +70,7 @@ def test_a_heavy_edge_elsewhere(weight, way, monkeypatch):
     """The large number at node 0 says nothing of how exact the others must be."""
     monkeypatch.setattr(_linear, "_SMALL", 0)
     monkeypatch.setattr(_linear, "_MOST_DENSE", 0)
-    for name in {"_by_products", "_by_factors"} - {way}:
+    for name in set(WAYS) - {way}:
         monkeypatch.setattr(_linear, name, lambda A: None)
     A = _path(600).apply(binary.times, right=0.4).new()
     A[1, 0] = 0  # no walk goes from node 0 to the others
@@ -115,22 +118,47 @@ def test_a_sum_of_many(tried):
     i = np.arange(1, n)
     A = Matrix.from_coo(np.r_[0 * i, i], np.r_[i, 0 * i], 0.9 / (n - 1) ** 0.5, nrows=n, ncols=n)
     x = _linear.solve(A, np.ones(n))
-    assert tried == ["_by_products"]
+    assert tried == WAYS[:2]
     a = 0.9 / (n - 1) ** 0.5
     hub = (1 + a * (n - 1)) / (1 - 0.81)
     assert x[0] == pytest.approx(hub, rel=1e-9)
     assert x[1:] == pytest.approx(1 + a * hub, rel=1e-9)
 
 
-def test_from_one_node(tried):
+def test_from_one_node(tried, monkeypatch):
     """Without a guess to start from, SciPy gives up if no walk leads back to the node."""
     rng = np.random.default_rng(0)
     A = np.tril(rng.random((400, 400)) < 0.02, -1) * 0.3
     b = np.zeros(400)
     b[3] = 1e-3
+    monkeypatch.setattr(_linear, "_by_components", lambda A: None)
     x = _linear.solve(Matrix.from_dense(A, missing_value=0), b)
     assert tried == ["_by_products"]
     assert x == pytest.approx(np.linalg.solve(np.eye(400) - A, b), rel=1e-9, abs=1e-20)
+
+
+def test_by_walks(monkeypatch):
+    """They are enough if the eigenvalues are well below 1."""
+    monkeypatch.setattr(_linear, "_SMALL", 0)
+    monkeypatch.setattr(_linear, "_MOST_DENSE", 0)
+    for name in WAYS[:3]:
+        monkeypatch.setattr(_linear, name, lambda A: None)
+    b = np.arange(900.0)
+    for weight in [0.24, 0.249, 0.3]:  # the greatest eigenvalue is 3.98 times that
+        A = _grid(30, weight)
+        x = _linear.solve(A, b)
+        if weight == 0.24:
+            expected = np.linalg.solve(np.eye(900) - A.to_dense(0), b)
+            assert x == pytest.approx(expected, rel=1e-9)
+        else:
+            assert x is None
+
+
+def test_it_stops_at_infinity(monkeypatch):
+    calls = []
+    x = _linear._refined(lambda b: calls.append(b) or b * np.inf, _grid(3, 1.0), np.ones(9))
+    assert x is None
+    assert len(calls) == 1
 
 
 @pytest.mark.filterwarnings("error")
@@ -139,12 +167,64 @@ def test_numbers_out_of_range(tried, monkeypatch):
     i = np.arange(999)
     A = Matrix.from_coo(i + 1, i, 3.0, nrows=1000, ncols=1000)  # up to 3 to the power of 999
     assert _linear.solve(A, np.ones(1000)) is None
-    assert tried == ["_by_products", "_by_factors"]
+    assert tried == WAYS
 
 
 @pytest.mark.filterwarnings("error")
 def test_nothing_to_add(tried):
     assert not _linear.solve(_grid(30, 0.2), np.zeros(900)).any()
+    assert tried == WAYS[:2]
+
+
+def _layers(cycle):
+    """1000 nodes in 200 layers, each with edges to the next, and cycles inside some of them."""
+    rng = np.random.default_rng(3)
+    rows = np.repeat(np.arange(5, 1000), 3)
+    cols = (rows // 5 - 1) * 5 + rng.integers(0, 5, len(rows))
+    ring = np.arange(500, 500 + cycle)
+    rows, cols = np.r_[rows, ring, 7], np.r_[cols, np.roll(ring, 1), 7]
+    names = rng.permutation(1000)
+    return Matrix.from_coo(names[rows], names[cols], 0.7, nrows=1000, ncols=1000)
+
+
+@pytest.mark.parametrize("cycle", [0, 5, 60])
+def test_few_cycles(cycle, tried, monkeypatch):
+    splu, made = _linear.splu, []
+    monkeypatch.setattr(_linear, "splu", lambda *a, **kw: made.append(splu(*a, **kw)) or made[0])
+    monkeypatch.setattr(_linear, "_MOST_DENSE", 0)
+    A = _layers(cycle)
+    b = np.arange(1000.0)
+    expected = np.linalg.solve(np.eye(1000) - A.to_dense(0), b)
+    assert _linear.solve(A, b) == pytest.approx(expected, rel=1e-8)
+    assert tried == ["_by_components"]
+    (factors,) = made
+    # They have a diagonal each, and hardly an entry that `A` has not but for nodes of the cycle
+    assert factors.nnz <= 1.1 * (A.nvals + 2000) + cycle**2
+
+
+def test_cycles_that_many_nodes_share(monkeypatch):
+    """Then the factors would have many more entries than the graph, or too many."""
+    assert _linear._by_components(_layers(300)) is None
+    monkeypatch.setattr(_elimination, "_MOST_FILL", 1000)
+    assert _linear._by_components(_layers(0)) is None
+
+
+@pytest.mark.parametrize("order", [1, -1, 0])
+def test_components_in_any_order(order, tried, monkeypatch):
+    """SciPy does not say in which it numbers them. If it is of no use, the next way has a turn."""
+    find = _linear.connected_components
+
+    def numbered(graph, **kwargs):
+        num, component = find(graph, **kwargs)
+        new = np.arange(num)[::order] if order else np.random.default_rng(0).permutation(num)
+        return num, new[component]
+
+    monkeypatch.setattr(_linear, "connected_components", numbered)
+    A = _layers(5)
+    x = _linear.solve(A, np.ones(1000))
+    expected = np.linalg.solve(np.eye(1000) - A.to_dense(0), np.ones(1000))
+    assert x == pytest.approx(expected, rel=1e-8)
+    assert (tried == ["_by_components"]) == (order != 0)
 
 
 def test_no_answer(tried, monkeypatch):
@@ -184,6 +264,7 @@ def test_the_order_is_for_the_edges_in_both_directions(tried, monkeypatch):
     find = _elimination.order_that_fits
     seen = []
     monkeypatch.setattr(_elimination, "order_that_fits", lambda S: seen.append(S) or find(S))
+    monkeypatch.setattr(_linear, "_by_components", lambda A: None)
     A = select.triu(_grid(30, 5.0)).new()
     A[3, 3] = 5.0  # which is no edge to another
     _linear.solve(A, np.ones(900))
