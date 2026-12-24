@@ -1,8 +1,9 @@
 from functools import wraps
 from math import inf
 
+import graphblas as gb
 import numpy as np
-from graphblas import Matrix, Vector, binary
+from graphblas import Matrix, Vector, binary, unary
 from graphblas.semiring import any_first, any_second, plus_first, plus_pair
 
 from ._bfs import walk
@@ -89,6 +90,32 @@ def _at_pairs(X, u, v, missing):
     return rv[inverse]
 
 
+# `_to_look_up` makes a bitmap, a byte for each two nodes, if the pairs have at least this many
+# neighbors to read for each byte of it, and it has at most this many bytes for each entry of `A`,
+# and in all. SuiteSparse takes twice as many for a moment.
+_NEIGHBORS_PER_BYTE = 0.5
+_BYTES_PER_ENTRY = 32
+_MOST_BYTES = 2**28
+
+
+def _to_look_up(G, A, u, v):
+    """`A`, or a bitmap of its entries if that is faster for counting common neighbors of the pairs.
+
+    With a bitmap, each neighbor of one node is looked up in the row of the other, instead of
+    merging the two rows. That is several times as fast for many pairs in a dense graph.
+    """
+    n_bytes = A.nrows * A.ncols
+    if n_bytes > min(_BYTES_PER_ENTRY * A.nvals, _MOST_BYTES) or gb.backend != "suitesparse":
+        return A
+    sizes = _row_sizes(G)
+    if sizes[u].sum() + sizes[v].sum() < _NEIGHBORS_PER_BYTE * n_bytes:
+        return A
+    B = Matrix(bool, A.nrows, A.ncols)
+    B.ss.config["sparsity_control"] = "bitmap"
+    B << unary.one[bool](A)
+    return B
+
+
 def _pair_sums(G, u, v, weights=None, *, A=None):
     """For each pair, the common neighbors of its nodes: how many, or their total weight.
 
@@ -113,7 +140,7 @@ def _pair_sums(G, u, v, weights=None, *, A=None):
     if len(u) == 0:
         return np.zeros(0, np.int64 if weights is None else np.float64)
     if weights is None:
-        return _at_pairs(plus_pair[int](A @ A.T), u, v, 0)
+        return _at_pairs(plus_pair[int](A @ _to_look_up(G, A, u, v).T), u, v, 0)
     L = any_second(A @ weights.diag()).new()  # each neighbor's weight in its column
     return _at_pairs(plus_first[float](L @ A.T), u, v, 0.0)
 
