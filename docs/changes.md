@@ -87,7 +87,7 @@ These are gone or have another name:
 | In 2023.10.0                                                                                                       | Now                                                                      |
 | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
 | `ga.clustering_directed`, `average_clustering_directed`, `single_clustering_directed`, `transitivity_directed`     | The names without `_directed`, which take both kinds of graph            |
-| `ga.MultiGraph`, `ga.MultiDiGraph`                                                                                 | Gone. They kept one edge between two nodes, so they were not multigraphs |
+| `ga.MultiGraph`, `ga.MultiDiGraph`                                                                                 | Gone. They kept one edge between two nodes. `from_networkx` has `dup_op` |
 | `nbunch`, `nbunch1`, `nbunch2` and `partition`, given by name                                                      | `S` and `T`                                                              |
 | `n=` in `ga.ego_graph`, `ga.is_isolate` and `ga.node_connected_component`, `idx=` in `ga.single_square_clustering` | `node=`                                                                  |
 | `undirected=True` in `ga.ego_graph`                                                                                | `direction="both"`. By weight, the lighter of two edges counts           |

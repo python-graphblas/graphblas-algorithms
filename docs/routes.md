@@ -158,7 +158,7 @@ For a `ga.DiGraph`, it is `ga.bridges(roads.to_undirected())`, where every road 
 
 A `ga.DiGraph` has a road only in the direction you give. So give each two-way road twice, or you get detours
 without an error. Drop the rows without a time first, with `table.dropna()`, or they are roads of NaN minutes. If a road
-is in the table twice, `dup_op=gb.binary.min` keeps the quicker row:
+is in the table twice, `dup_op="min"` keeps the quicker row:
 
 ```pycon
 >>> table = pd.DataFrame(
@@ -171,7 +171,7 @@ is in the table twice, `dup_op=gb.binary.min` keeps the quicker row:
 ... )
 >>> back = table[table["oneway"] == "no"].rename(columns={"from": "to", "to": "from"})
 >>> both = pd.concat([table, back])
->>> town = ga.DiGraph.from_edges(both["from"], both["to"], both["minutes"], dup_op=gb.binary.min)
+>>> town = ga.DiGraph.from_edges(both["from"], both["to"], both["minutes"], dup_op="min")
 >>> ga.shortest_path(town, "home", "shop"), ga.shortest_path(town, "shop", "home")
 (['home', 'shop'], ['shop', 'park', 'home'])
 ```

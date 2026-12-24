@@ -93,10 +93,10 @@ class DiGraph(Graph):
         """A new undirected graph of the same edges, or of those in both directions (`reciprocal`).
 
         `dup_op` combines the weights of two nodes with an edge in each direction, as in
-        `from_edges`: `graphblas.binary.min` keeps the smaller, as for lengths, and
-        `graphblas.binary.plus` adds them, as for amounts sent both ways. By default, as in
-        NetworkX, the edge out of the later node wins, and the other weight is lost. A self-loop is
-        one edge and keeps its weight, and a graph without weights stays one.
+        `from_edges`: "min" keeps the smaller, as for lengths, and "plus" adds them, as for amounts
+        sent both ways. By default, as in NetworkX, the edge out of the later node wins, and the
+        other weight is lost. A self-loop is one edge and keeps its weight, and a graph without
+        weights stays one.
 
         NetworkX's view keeps both weights, so with `as_view=True` it is an error if they differ and
         there is no `dup_op`. Otherwise that gives a new graph too.

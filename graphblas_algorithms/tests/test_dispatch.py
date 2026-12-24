@@ -14,10 +14,12 @@ from graphblas_algorithms.tests._dispatched import CALLS, call_args, dispatcher_
 
 
 def test_multigraph_conversion_is_refused_rather_than_collapsed():
-    """`gb.io.from_networkx` adds parallel edges together, so refuse before it can."""
+    """NetworkX's functions differ in what they make of parallel edges, so the caller has to say."""
     M = nx.MultiDiGraph()
     M.add_weighted_edges_from([(0, 1, 3.0), (0, 1, 4.0)])
-    with pytest.raises(NotImplementedError, match="multigraph"):
+    with pytest.raises(
+        NotImplementedError, match=r'multigraphs.*ga\.DiGraph\.from_networkx.*"min"'
+    ):
         Dispatcher.convert_from_nx(M)
 
 

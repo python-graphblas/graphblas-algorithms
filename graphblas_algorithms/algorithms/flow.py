@@ -61,7 +61,7 @@ def maximum_flow(G, source, target):
     Examples
     --------
     How many liters a second get from the spring to the town, and through which pipes? Rows with the
-    same ends are one pipe, so for pipes side by side say `dup_op=gb.binary.plus` to `from_edges`:
+    same ends are one pipe, so for pipes side by side say `dup_op="plus"` to `from_edges`:
 
     >>> import graphblas_algorithms as ga
     >>> start = ["spring", "spring", "mill", "mill", "farm"]

@@ -191,7 +191,10 @@ class Dispatcher:
         # Every graph argument: the two-graph operators take a second one.
         graphs = [arg for arg in values if _is_graph(arg)]
         if any(graph.is_multigraph() for graph in graphs):
-            return "graphblas-algorithms does not support multigraphs"
+            return (
+                "graphblas-algorithms does not support multigraphs. `from_networkx` makes a graph "
+                "of one, with `dup_op` to combine parallel edges"
+            )
         if name in _READ_LESS or name == "kruskal_mst_edges":
             # The graph may have failed to convert for a call that reads more of it. NetworkX
             # remembers that, as a string, and would not try again.

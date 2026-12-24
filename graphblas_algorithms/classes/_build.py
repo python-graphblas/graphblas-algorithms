@@ -96,10 +96,26 @@ def _check_items(items, array, name):
         )
 
 
+def _check_one_column(values):
+    """Refuse a table as the values of edges, before its columns are read as one array."""
+    shape = getattr(values, "shape", ())
+    if len(shape) < 2:
+        return
+    found, one = f"an array of {' x '.join(map(str, shape))}", "values[:, 0]"
+    if len(columns := list(getattr(values, "columns", ()))):
+        found = f"a table with the columns {', '.join(map(repr, columns))}"
+        one = f"table[{columns[0]!r}]"
+    raise ValueError(
+        f"values must be one number for each edge, and got {found}. Pass one column, such as "
+        f"`{one}`. For several weights, make a graph for each"
+    )
+
+
 def _edges_to_matrix(source, target, values, n, dup_op):
     def build(values, dup_op):
         return Matrix.from_coo(source, target, values, nrows=n, ncols=n, dup_op=dup_op)
 
+    _check_one_column(values)
     values = _edge_numbers(values)
     if values.ndim == 0:
         if dup_op is None:
@@ -108,7 +124,12 @@ def _edges_to_matrix(source, target, values, n, dup_op):
     if values.shape != source.shape:
         raise ValueError(f"There are {len(values)} values for {len(source)} edges")
     if isinstance(dup_op, str):
-        dup_op = binary.from_string(dup_op)  # "+" is plus
+        try:
+            dup_op = binary.from_string(dup_op)  # "+" is plus
+        except ValueError as exc:  # such as "sum"
+            raise ValueError(
+                f"dup_op={dup_op!r} is not an operator of graphblas.binary. Pass {TWO_WEIGHTS}"
+            ) from exc
     op = getattr(dup_op, "parent", dup_op)  # of one with a type
     if op in (monoid.plus, monoid.times):
         op = op.binaryop
@@ -168,13 +189,13 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
         number plus one, which leaves out any later nodes that have no edges.
     id_to_key : sequence, optional
         The label of each node, in row order. By default a node's label is its row number.
-    dup_op : BinaryOp, optional
+    dup_op : str or BinaryOp, optional
         Combines the values of an edge that is given more than once; in an undirected graph
-        (u, v) and (v, u) are the same edge. By default it is an error if they differ.
-        `graphblas.binary.min` keeps the smallest, as for lengths, and `graphblas.binary.plus`
-        adds them up, as for amounts. With `values=1`, the latter counts how often each edge is
-        given, and with bools how often it is given as True. If integers add up to more than 64
-        bits hold, it raises OverflowError.
+        (u, v) and (v, u) are the same edge. By default it is an error if they differ. "min" keeps
+        the smallest, as for lengths, and "plus" adds them up, as for amounts. With `values=1`, the
+        latter counts how often each edge is given, and with bools how often it is given as True.
+        If integers add up to more than 64 bits hold, it raises OverflowError. Any operator in
+        `graphblas.binary` works, or its name.
     **kwargs
         As for the class: `key_to_id`, `weight` and graph attributes.
     """
@@ -221,9 +242,9 @@ def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **k
     nodes : sequence of labels, optional
         Every node, in the order of the rows. By default the nodes that have an edge, in the order
         they first appear.
-    dup_op : BinaryOp, optional
-        Combines the values of an edge that is given more than once, as in `from_coo`. By default
-        it is an error if they differ.
+    dup_op : str or BinaryOp, optional
+        Combines the values of an edge that is given more than once: "min" keeps the smallest, and
+        "plus" adds them up, as in `from_coo`. By default it is an error if they differ.
     **kwargs
         As for the class: `weight` and graph attributes.
     """
