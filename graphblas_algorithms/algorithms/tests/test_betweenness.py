@@ -45,10 +45,12 @@ def by_listing(G, sources, targets, values, *, weight):
     return between, on_path, edges
 
 
-@pytest.fixture(params=[900, 1], ids=["in floats", "in bands"])
+@pytest.fixture(
+    params=[(900, 900), (2, 900), (0, 1)], ids=["in floats", "with levels scaled", "in bands"]
+)
 def way_to_count(request, monkeypatch):
-    for module in (betweenness, _betweenness_weighted):
-        monkeypatch.setattr(module, "_BAND", request.param)
+    for module, band in zip((betweenness, _betweenness_weighted), request.param, strict=True):
+        monkeypatch.setattr(module, "_BAND", band)
 
 
 @pytest.mark.usefixtures("way_to_count")
@@ -152,6 +154,17 @@ def test_more_paths_than_a_float_can_hold(kind, first):
         want << binary.plus(want | want.T)
     got = ga.edge_betweenness_centrality(G, [0])
     assert got.isclose(want, rel_tol=1e-12, abs_tol=1e-200)
+
+
+def test_more_paths_than_a_float_can_hold_through_wide_layers():
+    """300 layers of 16 nodes, each joined to all of the next: 16**299 paths lead to the last."""
+    width, k = 16, 300
+    layers = 1 + np.arange(k * width).reshape(k, width)
+    tails = np.r_[np.zeros(width, int), np.repeat(layers[:-1], width, axis=1).ravel()]
+    heads = np.r_[layers[0], np.tile(layers[1:], width).ravel()]
+    G = ga.Graph.from_edges(tails, heads, nodes=np.arange(k * width + 1))
+    want = np.r_[0, np.repeat(np.arange(k)[::-1], width)]
+    np.testing.assert_allclose(ga.betweenness_centrality(G, [0]).to_dense(0), want, rtol=1e-12)
 
 
 def test_more_paths_than_a_float_can_hold_on_a_grid():
