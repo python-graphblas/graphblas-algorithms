@@ -60,3 +60,13 @@ def test_nodes_in_two_sorted_halves():
             assert np.array_equal(v.to_dense(), 3 * EVERY)
         S = large.list_to_vector(nodes)
         assert binary.pair(S & large.list_to_vector(EVERY)).new().nvals == len(nodes)
+
+
+def test_smaller_slices():
+    """A user can set the least size of a slice, `chunk`, for one thread of Python too."""
+    expected = EVERY[:20_000]
+    ids = np.r_[expected[1::2], expected[::2]]
+    with gb.ss.Context(chunk=1000, nthreads=2):
+        for _ in range(20):
+            _, values = vector_from_ids(ids, 3 * ids, size=len(ids)).to_coo()
+            assert np.array_equal(values, 3 * expected)
