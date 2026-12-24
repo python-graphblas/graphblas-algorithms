@@ -32,8 +32,8 @@ def floyd_warshall_predecessor_and_distance(G, weight="weight"):
 
 
 def floyd_warshall_tree(G, weight="weight"):
-    # In NetworkX another algorithm for the same answer, but that it leaves out some of the pairs
-    # without a path until they are read.
+    # NetworkX has another algorithm for the same answer. It leaves some of the pairs without a path
+    # out of its rows until they are read.
     return floyd_warshall_predecessor_and_distance(G, weight=weight)
 
 
