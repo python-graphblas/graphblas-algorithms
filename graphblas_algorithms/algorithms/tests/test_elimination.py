@@ -38,6 +38,16 @@ def _hubs(n):
     return _symmetric(np.r_[i, i, i, i[1:], n - 1], np.r_[hub, i[:-1], 3], n)
 
 
+def _with_hub(S, share=1.0):
+    """One node more, with an edge to this share of the others."""
+    n = S.shape[0]
+    S = S.tocoo()
+    above = S.row < S.col
+    ends = np.random.default_rng(2).permutation(n)[: int(share * n)]
+    rows, cols = np.r_[S.row[above], ends], np.r_[S.col[above], np.full(len(ends), n)]
+    return _symmetric(rows, cols, n + 1)
+
+
 GRAPHS = {
     "grid": _grid(40),
     "tree": _tree(2000),
@@ -47,6 +57,9 @@ GRAPHS = {
     "parts": _random(2000, 1500),
     "random": _random(500, 2000),
     "hubs": _hubs(1000),
+    "hub and tree": _with_hub(_tree(2000)),
+    "hub and grid": _with_hub(_grid(40), 0.5),
+    "hub and parts": _with_hub(_random(2000, 1500), 0.3),
     "complete": _symmetric(*np.triu_indices(150, 1), 150),
     "no edges": csr_array((5, 5)),
 }
@@ -74,7 +87,7 @@ def test_the_factors_are_within_the_bounds(name, small_part, monkeypatch):
     order, fill, work = dissect(*first, inf)
     least = _check(S, order, fill, work)
     assert dissect(*first, 10 * work) is not None
-    if len(first[1]) > 0:  # but for a tree
+    if len(first[2]) > 1:  # but for a tree
         assert dissect(*first, 0.1 * least) is None
 
 
@@ -88,6 +101,53 @@ def test_the_factors_of_grids_and_trees_are_small():
     n = 50_000
     order, fill, work = by_rows(*start(_tree(n)))
     assert fill <= 2 * n
+    order, fill, work = by_rows(*start(_with_hub(_tree(n), 0.5)))
+    assert fill <= 3 * n
+
+
+def test_what_a_hub_is():
+    """Those with many neighbors, and the more of them there are, the more it takes."""
+    S = _random(2000, 1500)
+    for share in [0.05, 0.3, 0.15, 0.25]:  # 100, 600, 300 and 500, where 4 * 2000**0.5 is 179
+        S = _with_hub(S, share)
+    assert start(S)[1].tolist() == [2001, 2003]
+    for S in [_with_hub(_grid(40), 0.09), _tree(2000), csr_array((0, 0))]:
+        assert start(S)[1].size == 0
+
+
+def test_a_clique_has_few_hubs():
+    clique, path = np.triu_indices(300, 1), np.arange(299, 2000)
+    S = _symmetric(np.r_[clique[0], path], np.r_[clique[1], path + 1], 2001)
+    order, fill, work = by_rows(*start(S))
+    assert fill < 1.2 * 300**2 / 2
+
+
+def test_hubs_that_each_have_a_place():
+    """They cost little there, and would cost much if each had an entry in every column."""
+    n, num = 20_000, 20  # with 1000 neighbors each, and 4 * n**0.5 is 566
+    i = np.arange(n)
+    S = _symmetric(np.r_[i[1:], i], np.r_[i[:-1], n + i * num // n], n + num)
+    order, fill, work = dissect(*start(S), inf)
+    assert fill < 10 * n
+
+
+def test_the_order_of_many_neighbors(monkeypatch):
+    """SciPy takes the square of their number, unless they are sorted by degree."""
+    find, seen = _elimination.reverse_cuthill_mckee, []
+    monkeypatch.setattr(
+        _elimination, "reverse_cuthill_mckee", lambda T, **kw: seen.append(T) or find(T, **kw)
+    )
+    monkeypatch.setattr(_elimination, "_MANY", 100)
+    S = _with_hub(_grid(150), 0.02)  # it has 450 neighbors, and they would have to be 600
+    order, fill, work = by_rows(*start(S))
+    assert np.array_equal(np.sort(order), np.arange(S.shape[0]))
+    monkeypatch.setattr(_elimination, "_MANY", inf)
+    assert fill == pytest.approx(by_rows(*start(S))[1], rel=0.1)  # the order is as good
+    T, _unsorted = seen
+    degree = np.diff(T.indptr)
+    assert degree[-1] == 450
+    assert (np.diff(degree) >= 0).all()
+    assert (np.diff(T.indices[T.indptr[-2] :]) > 0).all()
 
 
 @pytest.mark.parametrize("name", GRAPHS)
