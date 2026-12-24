@@ -14,6 +14,7 @@ from graphblas import Matrix, Vector
 
 from graphblas_algorithms import DiGraph, Graph, algorithms, generators, linalg
 from graphblas_algorithms.algorithms.exceptions import GraphBlasAlgorithmException
+from graphblas_algorithms.tests._approx import Unordered
 
 N = 6
 SET = Vector.from_coo([0, 1], True, size=N)
@@ -120,6 +121,8 @@ def plain(x):
         return x.shape, [plain(part) for part in x.to_coo()]
     if isinstance(x, dict):
         return {key: plain(value) for key, value in x.items()}
+    if isinstance(x, np.ndarray) and x.ndim == 1 and x.dtype.kind == "c":
+        return Unordered(x)  # the spectra that LAPACK gives in no set order
     if isinstance(x, np.ndarray | np.generic):
         return plain(x.tolist())
     if isinstance(x, float | complex):
