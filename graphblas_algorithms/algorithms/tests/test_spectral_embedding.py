@@ -229,6 +229,10 @@ def test_k():
         with pytest.raises(ValueError, match="less than the number of nodes, 100"):
             ga.spectral_embedding(G, k)
     _check(G, 99, *ga.spectral_embedding(G, 99))
+    with pytest.raises(ValueError, match="less than the number of nodes, 1"):
+        ga.spectral_embedding(ga.Graph(Matrix(bool, 1, 1)), 1)
+    with pytest.raises(TypeError):
+        ga.spectral_embedding(G, 1.5)
 
 
 def test_all_vectors_of_a_large_graph_do_not_fit(monkeypatch):
@@ -244,7 +248,3 @@ def test_max_iter_of_8_bits():
     G = _graph(range(3000), np.roll(range(3000), 1))
     values, _ = ga.spectral_embedding(G, 3, max_iter=100)
     assert ga.spectral_embedding(G, 3, max_iter=np.int8(100))[0].isclose(values)
-    with pytest.raises(ValueError, match="less than the number of nodes, 1"):
-        ga.spectral_embedding(ga.Graph(Matrix(bool, 1, 1)), 1)
-    with pytest.raises(TypeError):
-        ga.spectral_embedding(G, 1.5)
