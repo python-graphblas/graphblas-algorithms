@@ -235,7 +235,7 @@ def ids_of(key_to_id, nodes):
 _SLICE = 2**16  # the fewest ids that SuiteSparse gives to a thread
 
 
-def vector_from_ids(ids, values=True, dtype=None, **kwargs):
+def vector_from_ids(ids, values=True, dtype=None, *, size, name=None):
     """`Vector.from_coo`, for ids that may not ascend.
 
     SuiteSparse:GraphBLAS sorts them only if it finds an id that is too small or a repeat, and each
@@ -255,7 +255,7 @@ def vector_from_ids(ids, values=True, dtype=None, **kwargs):
             else:
                 ids, values = ids.copy(), np.array(values)
                 ids[:2], values[:2] = ids[1::-1], values[1::-1]
-    return Vector.from_coo(ids, values, dtype, **kwargs)
+    return Vector.from_coo(ids, values, dtype, size=size, name=name)
 
 
 def check_many(key_to_id, nodes):
