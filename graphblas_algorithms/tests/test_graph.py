@@ -209,8 +209,39 @@ def test_the_nodes_are_in_row_order(cls):
     assert G.list_to_keys(np.array([2, 0])) == ["cy", "ada"]
     with pytest.raises(TypeError, match=r"np\.flatnonzero"):
         G.list_to_keys(np.array([True, False, True]))
+    with pytest.raises(TypeError, match=r"got a Vector.*`G\.vector_to_list\(v\)`"):
+        G.list_to_keys(Vector.from_coo([0], [2], size=3))  # node 0 or node 2?
     assert set(G.edges) == ({("ada", "bo"), ("bo", "ada")} if G.is_directed() else {("ada", "bo")})
     assert list(given) == ["cy", "ada", "bo"]  # the caller's own dict is as it was
+
+
+def test_nodes_can_be_picked_by_a_condition():
+    G = Graph.from_networkx(nx.relabel_nodes(nx.lollipop_graph(4, 3), dict(enumerate("abcdefg"))))
+    picked = ga.core_number(G) >= 3
+    for v in [picked, picked.new()]:
+        assert G.vector_to_set(v) == set("abcd")
+        assert G.vector_to_list(v) == list(G.subgraph(v)) == list("abcd")
+
+
+@each_class
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        ([True, False, True], ["b", "d"]),
+        (True, ["a", "b", "d"]),
+        (False, []),
+        ([0, 1, 2], ["a", "b", "d"]),  # a number is a value, also 0
+        (0.0, ["a", "b", "d"]),
+    ],
+)
+def test_false_is_not_in_a_set_of_nodes(cls, values, expected):
+    G = cls.from_edges("abc", "bcd")
+    v = G.list_to_vector(["d", "a", "b"], values=values)
+    assert G.vector_to_list(v) == expected
+    assert G.vector_to_set(v) == set(expected)
+    assert G.list_to_keys(G.list_to_ids(v)) == expected
+    assert G.vector_to_list(G.list_to_vector(v)) == expected
+    assert G.vector_to_dict(v).keys() == {"a", "b", "d"}
 
 
 @each_class
