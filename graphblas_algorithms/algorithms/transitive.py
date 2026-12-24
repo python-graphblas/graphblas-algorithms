@@ -9,7 +9,7 @@ from graphblas.semiring import any_pair, plus_first, plus_second
 from graphblas_algorithms.classes import DiGraph
 
 from ._chunks import _memory, check_memory, split_by_cost
-from ._helpers import as_graph
+from ._helpers import as_directed_graph, as_graph
 from .components import _labels
 from .components.strongly_connected import condensation
 from .dag import topological_generations
@@ -73,7 +73,7 @@ def transitive_reduction(G):
     They are the edges whose ends no longer path joins, without their weights. Raises Unbounded if
     the graph has a cycle.
     """
-    G = as_graph(G)
+    G = as_directed_graph(G)
     A = unary.one[bool](G._A).new(name="transitive_reduction")
     if topological_generations(G).nvals < len(G):
         raise Unbounded("The graph has a cycle.")

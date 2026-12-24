@@ -79,9 +79,10 @@ def _way_in(cls, data):
             f"use `ga.{cls.__name__}.from_dense` for an array with a row and a column for each "
             "node, or `from_edges(a[:, 0], a[:, 1])` for one with a row for each edge"
         )
+    make = f"ga.{cls.__name__}.from_edges"
     return (
-        f"got {kind.__name__}. Use `from_edges` for edges between labeled nodes, and `from_coo` "
-        "for edges between row numbers"
+        f"got {kind.__name__}. Use `{make}(source, target)`, or `{make}(*zip(*pairs))` for a list "
+        "of pairs. If the nodes are row numbers, `from_coo` is faster"
     )
 
 

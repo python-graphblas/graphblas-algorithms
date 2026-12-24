@@ -39,22 +39,28 @@ def as_graph(G, *, weighted=True):
     return G if weighted else drop_unrequested_values(G, None)
 
 
-def as_undirected_graph(G, *, weighted=True):
-    """`as_graph` for an algorithm that has no meaning on directed graphs."""
+def as_undirected_graph(G, *, weighted=True, directed=""):
+    """`as_graph` for an algorithm that has no meaning on directed graphs.
+
+    `directed` is a sentence for the error that names what there is for those.
+    """
     if output_type(G) in {Matrix, TransposedMatrix} or isinstance(G, DiGraph):
         raise TypeError(
-            "Expected an undirected graph. Pass `Graph(A)` for a symmetric matrix A, or "
+            f"Expected an undirected graph. {directed}Pass `Graph(A)` for a symmetric matrix A, or "
             "`G.to_undirected()`, in which a one-way edge goes both ways. If the two directions "
             f"have different weights, also pass {TWO_WEIGHTS}"
         )
     return as_graph(G, weighted=weighted)
 
 
-def as_directed_graph(G):
+def as_directed_graph(G, *, weighted=True):
     """`as_graph` for an algorithm that has no meaning on undirected graphs."""
-    G = as_graph(G)
+    G = as_graph(G, weighted=weighted)
     if not G.is_directed():
-        raise TypeError("Expected a directed graph: a DiGraph or a graphblas Matrix")
+        raise TypeError(
+            "Expected a directed graph: a DiGraph or a graphblas Matrix. In a Graph every edge "
+            "goes both ways. `ga.DiGraph.from_edges` makes a graph of edges that go one way"
+        )
     return G
 
 
