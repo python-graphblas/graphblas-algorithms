@@ -111,10 +111,10 @@ def new_sparse(expr, dtype=None, *, name=None):
 def by_degree(A):
     """For counting the triangles of `A` where half of the edges lead to few nodes; else None.
 
-    `A` is an undirected graph without self-loops. Returns its lower triangle with the nodes in a new
-    order, those with the most edges first, and the row number in `A` of each. No row then has more
-    than `sqrt(A.nvals)` entries, and the rows that are read most are close together. To make it
-    takes less time than to count the triangles at each node once.
+    `A` is an undirected graph without self-loops. Returns its lower triangle with the nodes in
+    another order, those with the most edges first, and the row number in `A` of each. No row then
+    has more than `sqrt(A.nvals)` entries, and the rows that are read most are close together. To
+    make it takes less time than to count the triangles at each node once.
     """
     if A.nvals < 20_000:
         return None
