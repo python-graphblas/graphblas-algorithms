@@ -11,7 +11,7 @@ from graphblas import Matrix, dtypes
 
 import graphblas_algorithms as ga
 
-from ._values import AUTO, PRESERVE, TWO_WEIGHTS, as_stored
+from ._values import AUTO, PRESERVE, TWO_WEIGHTS, as_integers, as_stored
 
 
 def _edge_data(G):
@@ -114,6 +114,8 @@ def _as_numbers(values, G, weight, dtype, default):
     except (TypeError, ValueError):  # such as for a list
         _raise_for_an_edge(G, weight, default, np_type)
         raise
+    if np_type is None:
+        array = as_integers(array, values)
     if array.dtype.kind not in "biufc" or array.ndim > 1:
         _raise_for_an_edge(G, weight, default, np_type)
     return as_stored(array)
