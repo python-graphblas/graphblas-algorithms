@@ -81,7 +81,7 @@ def _largest_first(number, count):
     """
     some = np.bincount(number[:: len(number) // 1000 or 1])
     largest = some.argmax()
-    if largest and some[largest] > some.sum() // 8:
+    if largest and some[largest] > some.sum() // 32:
         order = np.arange(count)
         order[[0, largest]] = largest, 0
         number = order[number]
