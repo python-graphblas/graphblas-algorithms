@@ -13,6 +13,7 @@ from ._helpers import (
     axb_options,
     check_argument,
     check_size,
+    new_sparse,
     rows_of_pairs,
     undirected_degrees,
 )
@@ -92,7 +93,7 @@ def _at_pairs(X, u, v, missing):
 
 # `_to_look_up` makes a bitmap, a byte for each two nodes, if the pairs have at least this many
 # neighbors to read for each byte of it, and it has at most this many bytes for each entry of `A`,
-# and in all. SuiteSparse takes twice as many for a moment.
+# and in all.
 _NEIGHBORS_PER_BYTE = 0.5
 _BYTES_PER_ENTRY = 32
 _MOST_BYTES = 2**28
@@ -110,9 +111,8 @@ def _to_look_up(G, A, u, v):
     sizes = _row_sizes(G)
     if sizes[u].sum() + sizes[v].sum() < _NEIGHBORS_PER_BYTE * n_bytes:
         return A
-    B = Matrix(bool, A.nrows, A.ncols)
+    B = new_sparse(unary.one[bool](A))  # made as a bitmap at once, it takes that memory twice
     B.ss.config["sparsity_control"] = "bitmap"
-    B << unary.one[bool](A)
     return B
 
 
