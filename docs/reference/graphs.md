@@ -23,9 +23,10 @@ for `ga.DiGraph`, where `source` and `target` are row numbers.
 - `values` are the weights of the edges. Without them the graph is unweighted.
 - `n` is the number of nodes. Give it, or `id_to_key`, if the last nodes may have no edges.
 - `id_to_key` lists the nodes' names in row order. Without it, a node's name is its row number.
-- `dup_op` combines the values of an edge that you give more than once: `gb.binary.min` keeps the smallest, as for
-  lengths, and `gb.binary.plus` adds them up, as for amounts. Without it, such an edge is an error, unless its values
-  are the same. With bools, `gb.binary.plus` counts how often an edge is given as True.
+- `dup_op` combines the values of an edge that you give more than once: `"min"` keeps the smallest, as for
+  lengths, and `"plus"` adds them up, as for amounts. Without it, such an edge is an error, unless its values
+  are the same. With bools, `"plus"` counts how often an edge is given as True. Everything in `gb.binary` works, by name
+  or as `gb.binary.min`.
 
 Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 
@@ -85,14 +86,17 @@ each edge, usually in a matrix of its own, so do not count on a later change to 
 
 ## From NetworkX
 
-`ga.Graph.from_networkx(G, weight="weight", dtype=None, node_attrs=True, *, default=1)` converts a NetworkX
-graph.
+`ga.Graph.from_networkx(G, weight="weight", dtype=None, node_attrs=True, *, default=1, dup_op=None)` converts a
+NetworkX graph.
 
 - `weight` is the edge attribute to read as the weights. All others are left out. With `weight=None`, or if no
   edge has a `"weight"`, the graph has no weights, and each edge counts 1. There is a warning if the edges have
   no `"weight"` but other numbers. It is an error if no edge has the attribute that you name.
 - `default` is the weight of an edge without that attribute. It is 1, as in most of NetworkX's functions. For the
   capacities of a flow, give infinity.
+- `dup_op` makes one edge of the parallel edges of a multigraph, as in `from_coo`. If no edge has a weight, `"plus"`
+  counts them. Without `dup_op`, parallel edges are an error, unless you give `weight=None`. See
+  [Parallel edges](../make-a-graph.md#parallel-edges).
 - `dtype` is the type of the weights. `dtype=float` also converts numbers that GraphBLAS has no type for, such
   as those of `decimal.Decimal`, which are an error otherwise.
 - `node_attrs` names the node attributes to keep. By default it keeps them all, and with `()` none.
@@ -150,7 +154,7 @@ node of `G`:
 >>> list(G.with_matrix(1 / G.matrix).edges(data="weight"))
 [('a', 'b', 2.0), ('b', 'c', 0.5)]
 >>> D = ga.DiGraph.from_coo([0, 1], [1, 0], [2, 3])
->>> D.to_undirected(dup_op=gb.binary.plus).matrix.to_coo()
+>>> D.to_undirected(dup_op="plus").matrix.to_coo()
 (array([0, 1], dtype=uint64), array([1, 0], dtype=uint64), array([5, 5]))
 ```
 

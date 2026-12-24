@@ -219,7 +219,7 @@ def _groups(num, size, bridge, inner=1.0):
 
 
 @pytest.mark.parametrize("normalized", [False, True])
-@pytest.mark.parametrize("bridge", [1e-2, 1e-5])
+@pytest.mark.parametrize("bridge", [1e-2, 1e-3, 1e-5])
 def test_many_groups_with_few_edges_between_them(iterate, monkeypatch, bridge, normalized):
     A = _groups(10, 40, bridge)
     looked_wide = []
@@ -234,6 +234,16 @@ def test_many_groups_with_few_edges_between_them(iterate, monkeypatch, bridge, n
     assert value == pytest.approx(np.linalg.eigvalsh(_laplacian(A, normalized))[1], rel=1e-4)
     if iterate == "products" and bridge == 1e-5:  # or they would take tens of thousands
         assert looked_wide[-1]
+
+
+@pytest.mark.parametrize("normalized", [False, True])
+def test_groups_around_one(iterate, normalized):
+    """By products it takes many vectors, and soon: with few, too many steps are gone by then."""
+    A = _groups(10, 40, 0)
+    here, there = np.arange(1, 10), np.arange(40, 400, 40)
+    A[here, there] = A[there, here] = 1e-2
+    value = ga.algebraic_connectivity(_graph(A), normalized=normalized, seed=0)
+    assert value == pytest.approx(np.linalg.eigvalsh(_laplacian(A, normalized))[1], rel=1e-4)
 
 
 @pytest.mark.parametrize("normalized", [False, True])

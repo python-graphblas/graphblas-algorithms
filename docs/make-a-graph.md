@@ -12,7 +12,8 @@ Python dictionaries.
 | You have                                                     | Use                                                                                                                                                        |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | a pandas table of edges                                      | `nx.from_pandas_edgelist(df, backend="graphblas")`; for a directed graph, add `create_using=nx.DiGraph`                                                    |
-| the same, with repeated edges to add up                      | `ga.DiGraph.from_edges(df["source"], df["target"], df["n"], dup_op=gb.binary.plus)`                                                                        |
+| the same, with repeated edges to add up                      | `ga.DiGraph.from_edges(df["source"], df["target"], df["n"], dup_op="plus")`                                                                                |
+| the same, with roads listed twice, to keep the shorter       | `ga.Graph.from_edges(df["source"], df["target"], df["km"], dup_op="min")`                                                                                  |
 | the same, and nodes without edges                            | `ga.DiGraph.from_edges(df["source"], df["target"], nodes=names)`                                                                                           |
 | names of nodes, without pandas or NetworkX                   | `ga.DiGraph.from_edges(source, target)`                                                                                                                    |
 | nodes that are numbered from 0                               | `ga.DiGraph.from_coo(source, target)`, the fastest                                                                                                         |
@@ -22,6 +23,7 @@ Python dictionaries.
 | a Matrix Market file                                         | `ga.DiGraph(gb.io.mmread("graph.mtx"))`                                                                                                                    |
 | a text file of edges                                         | [NumPy and `from_edges`](library.md#from-a-file-to-an-answer)                                                                                              |
 | an `nx.Graph`                                                | `ga.Graph.from_networkx(G)`, or `ga.DiGraph` for an `nx.DiGraph`                                                                                           |
+| an `nx.MultiDiGraph`, such as roads from OSMnx               | `ga.DiGraph.from_networkx(M, weight="travel_time", dup_op="min")`; see [Parallel edges](#parallel-edges)                                                   |
 
 If your data has missing weights, repeated edges or ids of two kinds, see [What to look for](#what-to-look-for) first.
 [Graphs](reference/graphs.md) in the API reference has every argument.
@@ -45,9 +47,11 @@ NetworkX's functions that read a table or a matrix make a GraphBLAS graph if you
 Graph with 3 nodes and 3 edges
 ```
 
-The names are in the columns `source` and `target` unless you say which: `nx.from_pandas_edgelist(df, "from", "to")`.
+The names are in the columns `source` and `target` unless you say which:
+`nx.from_pandas_edgelist(df, "from", "to", backend="graphblas")`.
 The graph is undirected unless you add `create_using=nx.DiGraph`. It can have one column of values, which must be
-numbers.
+numbers. **If an edge is in the table twice, the last row counts**, without an error, so the longer of two roads may
+stay. `from_edges`, below, asks what to do.
 
 Without NetworkX, `from_edges` takes the columns, or lists or arrays of names:
 
@@ -132,6 +136,45 @@ because NetworkX takes an edge without a capacity for no limit:
 5
 ```
 
+### Parallel edges
+
+In an `nx.MultiGraph` or `nx.MultiDiGraph`, two nodes can have several edges. A graph here has one, so say with `dup_op`
+what becomes of the weights: `"min"` keeps the smallest, as for lengths and times, and `"plus"` adds them up, as for
+amounts, or counts the edges if they have no weights.
+
+The road networks that OSMnx loads are such graphs, and [Roads from OSMnx](routes.md#roads-from-osmnx) goes from there
+to a route. Here is a small one like them, where two roads lead from the station to the market:
+
+```pycon
+>>> M = nx.MultiDiGraph()
+>>> M.add_edges_from(
+...     [
+...         ("station", "market", {"length": 700, "travel_time": 50}),
+...         ("station", "market", {"length": 450, "travel_time": 90}),
+...         ("market", "harbor", {"length": 800, "travel_time": 60}),
+...         ("station", "harbor", {"length": 1200, "travel_time": 120}),
+...     ]
+... )
+[0, 1, 0, 0]
+>>> quick = ga.DiGraph.from_networkx(M, weight="travel_time", dup_op="min")
+>>> short = ga.DiGraph.from_networkx(M, weight="length", dup_op="min")
+>>> ga.shortest_path(quick, "station", "harbor"), ga.shortest_path(short, "station", "harbor")
+(['station', 'market', 'harbor'], ['station', 'harbor'])
+>>> nx.shortest_path_length(quick, "station", "harbor", weight="travel_time")
+110
+```
+
+Each weight needs a graph of its own. A path says which nodes it visits. Which of two roads it takes is in `M`:
+
+```pycon
+>>> min(M["station"]["market"].values(), key=lambda road: road["travel_time"])
+{'length': 700, 'travel_time': 50}
+```
+
+An edge without the attribute gets a 1, or your `default`, before parallel edges are combined, and nothing says so. A
+road of length 1 would be the shortest of all, so give `default=float("inf")` if some may lack a length. If it matters
+only which nodes are linked, give `weight=None` and no `dup_op`.
+
 ## What the values are
 
 To the library they are the weights, and [its functions](library.md#graphs) say whether they use them. Without values
@@ -148,8 +191,8 @@ ask for a name that the graph does not have, they count edges, without an error.
 Real data makes a wrong graph in a few ways, most of them without an error:
 
 - **Repeated edges.** NetworkX's functions keep the last row. `from_edges` and `from_coo` raise an error if the values
-  differ, unless you say what to do. `dup_op=gb.binary.min` keeps the smallest, as for lengths and times, and
-  `gb.binary.plus` adds them up, as for amounts. With `values=1` as well, that counts the rows, such as payments. For
+  differ, unless you say what to do. `dup_op="min"` keeps the smallest, as for lengths and times, and
+  `dup_op="plus"` adds them up, as for amounts. With `values=1` as well, that counts the rows, such as payments. For
   ratings, keep the last with `df.drop_duplicates(["source", "target"], keep="last")`, or the stars are added up.
 - **Missing weights.** An edge whose weight is NaN is still an edge. Paths
   [avoid it](differences.md#nan-and-infinite-weights), but PageRank fails and sums are NaN. If pandas shows it as

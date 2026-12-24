@@ -74,6 +74,15 @@ def _is_graph(obj):
     )
 
 
+def _graphs(name, args, kwargs):
+    """Every graph among the arguments of `name`: the two-graph operators take a second one."""
+    values = [*args, *kwargs.values()]
+    if _declared(name).graph_lists:
+        # `union_all` and its kin take a list of graphs, which NetworkX has made a list.
+        values = [G for value in values if isinstance(value, list) for G in value]
+    return [value for value in values if _is_graph(value)]
+
+
 def _conversions(graph):
     """`{backend: {what was asked for: the conversion}}`, as NetworkX remembers them for `graph`."""
     return (getattr(graph, "__networkx_cache__", None) or {}).get("backends", {})
@@ -117,7 +126,9 @@ class Dispatcher:
             raise NotImplementedError(
                 f"Cannot build a GraphBLAS matrix from {type(graph).__name__}: not a graph"
             )
-        if preserve_edge_attrs and name in _READ_LESS:
+        if graph.is_multigraph():
+            _do_not_remember(graph)  # or a second call would not tell the reason
+        elif preserve_edge_attrs and name in _READ_LESS:
             _do_not_remember(graph)  # as a conversion that has every attribute
             return graph
         if hasattr(graph, "_graph"):
@@ -181,17 +192,14 @@ class Dispatcher:
             # It makes a graph. If it cannot, it raises: NetworkX does not show a reason given here.
             # A `can_run` rule of its own would not be asked.
             return True
-        values = [*args, *kwargs.values()]
-        if _declared(name).graph_lists:
-            # `union_all` and its kin take a list of graphs, which NetworkX has made a list.
-            values = [G for value in values if isinstance(value, list) for G in value]
-        elif args and not _is_graph(args[0]):
+        if args and not _declared(name).graph_lists and not _is_graph(args[0]):
             # Every other dispatched name takes its graph first; the converter refuses the rest.
             return f"{name} takes a graph as its first argument, not {type(args[0]).__name__}"
-        # Every graph argument: the two-graph operators take a second one.
-        graphs = [arg for arg in values if _is_graph(arg)]
+        graphs = _graphs(name, args, kwargs)
         if any(graph.is_multigraph() for graph in graphs):
-            return "graphblas-algorithms does not support multigraphs"
+            # `convert_from_nx` refuses it, with an error that says what to do. With
+            # `backend="graphblas"` NetworkX shows that one, and only logs a reason given here.
+            return True
         if name in _READ_LESS or name == "kruskal_mst_edges":
             # The graph may have failed to convert for a call that reads more of it. NetworkX
             # remembers that, as a string, and would not try again.
@@ -223,6 +231,8 @@ class Dispatcher:
         """
         from .classes import Graph
 
+        if any(graph.is_multigraph() for graph in _graphs(name, args, kwargs)):
+            return "graphblas-algorithms does not support multigraphs"
         hook = getattr(getattr(Dispatcher, name, None), "_should_run", None)
         if hook is None:
             return True

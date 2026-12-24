@@ -179,7 +179,9 @@ subset, `nx.to_numpy_array` and `nx.to_pandas_adjacency`.
 
 ## What is not supported
 
-- Multigraphs.
+- Multigraphs. `from_networkx` makes a graph of one, if you say what becomes of
+  [parallel edges](make-a-graph.md#parallel-edges): NetworkX takes the shortest of them for paths, and adds them up for
+  PageRank and in matrices.
 - A function as `weight`. Name an edge attribute.
 - Weights that are not numbers, and integers beyond 64 bits.
 - Some arguments of some functions, listed under [Algorithms](algorithms.md).
