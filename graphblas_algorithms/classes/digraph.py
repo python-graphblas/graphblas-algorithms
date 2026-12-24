@@ -5,7 +5,7 @@ import graphblas_algorithms as ga
 from ._adjacency import Adjacency
 from ._networkx import convert_networkx, import_networkx
 from ._properties import check_real
-from ._values import drop_unrequested_values
+from ._values import as_operator, drop_unrequested_values
 from .graph import Graph, _from_networkx, _set_by_a_view
 
 
@@ -104,6 +104,7 @@ class DiGraph(Graph):
         if isinstance(reciprocal, str):  # as if it came first
             raise TypeError(f"For the weights, pass `dup_op={reciprocal!r}`, by name")
         A = self._A
+        dup_op = as_operator(dup_op)
         picks_one = getattr(dup_op, "name", dup_op) in {
             None,
             "any",

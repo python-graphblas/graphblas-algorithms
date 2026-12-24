@@ -19,6 +19,7 @@ Here is what each country sells to another:
 | What do you want?                                  | Call                                                                |
 | -------------------------------------------------- | ------------------------------------------------------------------- |
 | More edges or nodes, or new weights for some edges | `trade.with_edges(source, target, values)`                          |
+| New amounts, added to the old ones                 | `trade.with_edges(source, target, values, dup_op="plus")`           |
 | Fewer edges, or fewer nodes                        | `trade.without_edges(source, target)`, `trade.without_nodes(nodes)` |
 | Only some nodes, and the edges between them        | `trade.subgraph(nodes)`                                             |
 | Only the edges with a weight above 30              | `trade.with_matrix(trade.matrix.select(">", 30))`                   |
@@ -43,6 +44,18 @@ Here is what each country sells to another:
 
 A new name becomes a node after the others, and an edge that is there gets the new value. For nodes without edges,
 give `ga.compose(G, H)` a graph `H` of them, from `from_edges([], [], nodes=names)`.
+
+To add new amounts to the old ones, say `dup_op="plus"`. Without values, that goes on counting, such as the logins of a
+night and then those of the morning:
+
+```pycon
+>>> trade.with_edges(["us", "us"], ["cn", "cn"], [30, 5], dup_op="plus")["us"]["cn"]["weight"]
+135
+>>> logins = ga.Graph.from_edges(["ann", "ann", "bob"], ["pc1", "pc1", "pc1"], dup_op="plus")
+>>> logins = logins.with_edges(["ann", "eve"], ["pc1", "pc2"], dup_op="plus")
+>>> logins["ann"]["pc1"]["weight"], logins["eve"]["pc2"]["weight"]
+(3, 1)
+```
 
 In a graph of two million edges, adding or leaving out a few edges takes some milliseconds. Leaving out nodes takes
 up to a quarter of a second with 300,000 names, as the other nodes get new rows. The new graph has to find degrees

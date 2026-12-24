@@ -77,6 +77,21 @@ TWO_WEIGHTS = (
 )
 
 
+def as_operator(dup_op):
+    """The operator that `dup_op` names, or `dup_op` if it is no name."""
+    if dup_op is sum:
+        dup_op = "sum"  # GraphBLAS knows Python's `min` and `max`
+    if not isinstance(dup_op, str):
+        return dup_op
+    try:
+        return binary.from_string(dup_op)  # "+" is plus
+    except ValueError as exc:  # such as "sum"
+        raise ValueError(
+            f"dup_op={dup_op!r} is not an operator of graphblas.binary. Pass {TWO_WEIGHTS}. "
+            'Without values, `dup_op="plus"` counts the edges'
+        ) from exc
+
+
 def check_symmetric(A, *, values):
     """Raise ValueError unless `A` is symmetric; without `values`, only its structure must be."""
     if values and not A.dtype._is_udt:
