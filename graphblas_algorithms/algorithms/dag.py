@@ -8,6 +8,7 @@ from . import components
 from ._bfs import walk
 from ._helpers import as_directed_graph, as_graph, checked_sum_type, node_id
 from .exceptions import GraphBlasAlgorithmException, PointlessConcept, Unbounded
+from .flow import _check_edge_count, _numbers_by_place
 
 __all__ = [
     "ancestors",
@@ -164,8 +165,7 @@ def antichain_width(G):
     nodes. Without nodes it is 0. Raises Unbounded if the graph has a cycle.
 
     It needs memory for the edges only, not for all pairs of nodes that a path joins. The time can
-    grow faster than the graph where paths are long, and depends on the order of the nodes. A grid
-    of 360,000 nodes took 0.1 seconds row by row, and 10 with its nodes in random order.
+    grow faster than the graph where paths are long.
 
     Examples
     --------
@@ -188,10 +188,13 @@ def antichain_width(G):
     # may pass through other nodes, from n + i to i. Without that this would be a matching in the
     # transitive closure, which can have an edge for every pair of nodes.
     tails, heads, _ = G._A.to_coo(values=False)
+    number = _numbers_by_place(tails, heads, n)
+    tails, heads = number[tails], number[heads]
     out, into = np.arange(2 * n).reshape(2, n)
     source, target = np.full(n, 2 * n), np.full(n, 2 * n + 1)
     rows = np.concatenate([tails, into, source, into]).astype(np.int32)
     cols = np.concatenate([into[heads], out, out, target]).astype(np.int32)
+    _check_edge_count(len(rows))
     capacities = np.ones(len(rows), np.int32)
     capacities[: len(tails) + n] = n  # as good as no limit
     network = csr_array((capacities, (rows, cols)), shape=(2 * n + 2, 2 * n + 2))
