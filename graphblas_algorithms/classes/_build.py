@@ -1,6 +1,5 @@
 """Graphs from arrays of edges and from tables: class methods of `Graph`."""
 
-from contextlib import suppress
 from numbers import Integral
 
 import numpy as np
@@ -306,11 +305,19 @@ def after_old_edges(G, source, target, labels, values):
     _check_one_column(values)
     values = _one_each(_edge_numbers(values), source.size)
     types = A.dtype.np_type, values.dtype
-    if G._weight is not None and np.uint64 in types and {t.kind for t in types} <= {*"biu"}:
-        with suppress(OverflowError):  # NumPy makes floats of uint64 with other integers
-            wide = np.uint64 if types[0].kind == "u" else np.int64
+    integers = {t.kind for t in types} <= {*"biu"}
+    if G._weight is not None and A.nvals and integers and np.uint64 in types:
+        # NumPy and GraphBLAS make floats of uint64 with other integers, and round the whole graph
+        wide = np.uint64 if types[0].kind == "u" else np.int64
+        try:
             check_fits(values, wide)
-            values = values.astype(wide)
+        except OverflowError as exc:
+            raise OverflowError(
+                f"The weights of the graph are {A.dtype}, and no type of integers holds all of "
+                f"those and of these values, from {values.min()} to {values.max()}. Convert those "
+                "of the graph, such as to float: `G.with_matrix(G.matrix.dup(float))`"
+            ) from exc
+        values = values.astype(wide)
     row = np.fromiter((G._key_to_id.get(label, -1) for label in labels), np.int64, len(labels))
     rows, cols = row[source], row[target]
     both = (rows >= 0) & (cols >= 0)
@@ -318,8 +325,7 @@ def after_old_edges(G, source, target, labels, values):
     if not G.is_directed():
         rows, cols = np.minimum(rows, cols), np.maximum(rows, cols)
     given = Matrix.from_coo(rows, cols, True, nrows=len(G), ncols=len(G))
-    # So does GraphBLAS in a product, but not with a mask
-    rows, cols, old = A.dup(mask=given.S).to_coo()
+    rows, cols, old = A.dup(mask=given.S).to_coo()  # a product might change the type of `A`
     if not old.size:
         return source, target, values
     if G._weight is None:

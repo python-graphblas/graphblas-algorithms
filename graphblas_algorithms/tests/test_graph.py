@@ -390,7 +390,17 @@ def test_with_edges_adds_up_in_integers(cls):
         assert G.with_edges(["c"], ["d"], values, dup_op="plus")["a"]["b"]["weight"] == 2**63 + 1
     with pytest.raises(OverflowError, match="come to about -1, which UINT64 cannot hold"):
         G.with_edges(["b"], ["c"], [2], dup_op="minus")
-    assert G.with_edges(["b"], ["c"], [-3], dup_op="plus")["b"]["c"]["weight"] == -2
+    # No type of integers holds a negative one and all of uint64, and floats would round
+    with pytest.raises(OverflowError, match=r"are UINT64, and .* values, from -3 to -3") as exc:
+        G.with_edges(["b"], ["c"], [-3], dup_op="plus")
+    assert str(exc.value).endswith("such as to float: `G.with_matrix(G.matrix.dup(float))`")
+    H = G.with_matrix(G.matrix.dup(float)).with_edges(["b"], ["c"], [-3], dup_op="plus")
+    assert H["b"]["c"]["weight"] == -2
+    small = cls.from_edges("a", "b", np.int8([1]))
+    with pytest.raises(OverflowError, match=rf"are INT8, and .* from 0 to {2**63}"):
+        small.with_edges(["a", "a"], ["b", "b"], np.array([0, 2**63], np.uint64), dup_op="max")
+    none = cls.from_edges([], [], np.uint64([]))  # with no weights to hold
+    assert none.with_edges(["a"], ["b"], [-3], dup_op="plus")["a"]["b"]["weight"] == -3
     H = cls.from_edges("a", "b", [2**53 + 1]).with_edges(
         ["a"], ["b"], np.uint64([1]), dup_op="plus"
     )
