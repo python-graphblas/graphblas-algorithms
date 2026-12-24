@@ -225,6 +225,7 @@ CALLS = {
     "floyd_warshall": ("undirected", ()),
     "floyd_warshall_numpy": ("undirected", ()),
     "floyd_warshall_predecessor_and_distance": ("undirected", ()),
+    "floyd_warshall_tree": ("undirected", ()),
     "full_join": ("undirected", (SECOND_DISJOINT,)),
     "generalized_degree": ("undirected", ()),
     "generic_bfs_edges": ("undirected", (0,)),

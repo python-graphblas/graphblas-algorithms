@@ -108,6 +108,12 @@ def _every_pair(library_function, size=110):
     )
 
 
+_PATH_TO_EACH = _join(
+    "Among several shortest paths, the one the predecessors follow may differ from NetworkX's.",
+    _every_pair("floyd_warshall_predecessor_and_distance", 160).replace(
+        "a matrix, which takes", "matrices, which take"
+    ),
+)
 _CAPACITIES = "Capacities must be whole numbers or inf."
 _MAKES_A_GRAPH = (
     "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge "
@@ -223,12 +229,8 @@ _ADDITIONAL_DOCS = {
     ),
     "find_cycle": "Among several cycles, the one returned may differ from NetworkX's.",
     "floyd_warshall": _every_pair("distances"),
-    "floyd_warshall_predecessor_and_distance": _join(
-        "Among several shortest paths, the one the predecessors follow may differ from NetworkX's.",
-        _every_pair("floyd_warshall_predecessor_and_distance", 160).replace(
-            "a matrix, which takes", "matrices, which take"
-        ),
-    ),
+    "floyd_warshall_predecessor_and_distance": _PATH_TO_EACH,
+    "floyd_warshall_tree": _PATH_TO_EACH,
     "from_biadjacency_matrix": _MAKES_A_GRAPH,
     "from_numpy_array": _MAKES_A_GRAPH,
     "from_pandas_adjacency": _MAKES_A_GRAPH,

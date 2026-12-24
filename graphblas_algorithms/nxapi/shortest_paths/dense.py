@@ -5,7 +5,12 @@ from graphblas_algorithms.classes.digraph import to_graph
 from .._utils import check_dense_nodelist, networkx_errors, writable
 from ..exception import NetworkXError
 
-__all__ = ["floyd_warshall", "floyd_warshall_numpy", "floyd_warshall_predecessor_and_distance"]
+__all__ = [
+    "floyd_warshall",
+    "floyd_warshall_numpy",
+    "floyd_warshall_predecessor_and_distance",
+    "floyd_warshall_tree",
+]
 
 
 def floyd_warshall(G, weight="weight"):
@@ -24,6 +29,12 @@ def floyd_warshall_predecessor_and_distance(G, weight="weight"):
         G.matrix_to_dicts(P, values_are_keys=True),
         G.matrix_to_dicts(D, fill_value=float("inf")),
     )
+
+
+def floyd_warshall_tree(G, weight="weight"):
+    # In NetworkX another algorithm for the same answer, but that it leaves out some of the pairs
+    # without a path until they are read.
+    return floyd_warshall_predecessor_and_distance(G, weight=weight)
 
 
 def floyd_warshall_numpy(G, nodelist=None, weight="weight"):

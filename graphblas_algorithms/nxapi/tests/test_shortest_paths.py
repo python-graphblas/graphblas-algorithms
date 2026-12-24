@@ -8,7 +8,12 @@ from graphblas import Matrix
 from graphblas_algorithms import DiGraph, Graph, nxapi
 from graphblas_algorithms.nxapi.exception import NetworkXUnbounded
 
-FLOYD = ["floyd_warshall", "floyd_warshall_predecessor_and_distance", "floyd_warshall_numpy"]
+FLOYD = [
+    "floyd_warshall",
+    "floyd_warshall_predecessor_and_distance",
+    "floyd_warshall_tree",
+    "floyd_warshall_numpy",
+]
 
 
 def convert(G):
@@ -103,6 +108,8 @@ def test_bounded_graphs_are_answered_as_networkx_does(name, case):
     A guard that refused, or one that returned the unrelaxed weights, would not raise either.
     """
     G = bounded()[case]
+    if not hasattr(nx, name):
+        pytest.skip(f"NetworkX {nx.__version__} has no {name}")
     want = getattr(nx, name)(G)
     got = getattr(nxapi, name)(convert(G))
     assert distances(got) == pytest.approx(distances(want))
@@ -388,12 +395,8 @@ def zero_length_cycles():
     }
 
 
-@pytest.mark.parametrize("case", sorted(zero_length_cycles()))
-def test_predecessors_make_no_cycle(case):
+def check_paths(G, pred, dist, want, weight="weight"):
     """Every path ends at its source, so `reconstruct_path` terminates, and has its distance."""
-    G = zero_length_cycles()[case]
-    pred, dist = nxapi.floyd_warshall_predecessor_and_distance(convert(G))
-    want = nx.floyd_warshall(G)
     for u in G:
         for v in G:
             assert dist[u][v] == want[u][v]
@@ -403,4 +406,37 @@ def test_predecessors_make_no_cycle(case):
             while path[-1] != u:
                 path.append(pred[u][path[-1]])
                 assert len(path) <= len(G)
-            assert nx.path_weight(G, path[::-1], "weight") == want[u][v]
+            assert nx.path_weight(G, path[::-1], weight) == want[u][v]
+
+
+@pytest.mark.parametrize("case", sorted(zero_length_cycles()))
+def test_predecessors_make_no_cycle(case):
+    G = zero_length_cycles()[case]
+    check_paths(G, *nxapi.floyd_warshall_predecessor_and_distance(convert(G)), nx.floyd_warshall(G))
+
+
+@pytest.mark.skipif(not hasattr(nx, "floyd_warshall_tree"), reason="NetworkX before 3.7")
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+def test_floyd_warshall_tree(cls):
+    """Ints, some negative; self-loops, lone nodes, pairs without a path, and no nodes at all."""
+    rng = np.random.default_rng(0)
+    raised = 0
+    for n in [0, 1, *[7] * 60]:
+        labels = rng.permutation(list("abcdefg"[:n])).tolist()
+        G = nx.empty_graph(labels, create_using=cls)
+        least = rng.choice([-1, 0, 1])
+        for i, j in rng.integers(0, max(n, 1), (n, 2)).tolist():
+            G.add_edge(labels[i], labels[j], cost=int(rng.integers(least, 5)))
+        try:
+            theirs, want = nx.floyd_warshall_tree(G, "cost")
+        except nx.NetworkXUnbounded:
+            raised += 1
+            with pytest.raises(nx.NetworkXUnbounded, match="Negative cycle detected"):
+                nx.floyd_warshall_tree(G, "cost", backend="graphblas")
+            continue
+        pred, dist = nx.floyd_warshall_tree(G, "cost", backend="graphblas")
+        check_paths(G, pred, dist, want, "cost")
+        assert {u: set(row) for u, row in pred.items()} == {u: set(theirs[u]) for u in theirs}
+        assert all(set(row) == set(G) for row in dist.values())
+        assert all(type(d) is type(want[u][v]) for u in G for v, d in dist[u].items())
+    assert 0 < raised < 30
