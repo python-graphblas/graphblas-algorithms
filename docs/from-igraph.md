@@ -38,15 +38,18 @@ From a directed graph `g` in igraph:
 import graphblas_algorithms as ga
 import numpy as np
 
-source, target = np.array(g.get_edgelist()).T
+source, target = np.array(g.get_edgelist()).reshape(-1, 2).T
 G = ga.DiGraph.from_coo(source, target, g.es["weight"], n=g.vcount(), id_to_key=g.vs["name"])
 ```
 
-Leave out the weights or the names if `g` has none, and use `ga.Graph` if it is undirected. If it has parallel edges,
-say with `dup_op` what becomes of them.
+Leave out the weights or the names if `g` has none, and use `ga.Graph` if it is undirected.
 
-`from_coo` is only for nodes that are numbered from 0. With the ids of a database it would make a graph as large as the
-largest id. Give those to `from_edges`.
+- **Parallel edges become one**, without an error if their weights are equal or there are none. `dup_op="plus"` adds up
+  the weights, or counts the edges.
+- **Loops** change core numbers and Jaccard, and not as in igraph. Take them out on both sides:
+  `G.without_self_loops()`, and `g.simplify(multiple=False)`.
+- **`from_coo` is only for nodes that are numbered from 0.** With the ids of a database it would make a graph as large
+  as the largest id. Give those to `from_edges`.
 
 ## The same question in both
 
@@ -55,15 +58,15 @@ largest id. Give those to `from_edges`.
 | python-igraph                                                          | Here                                                          |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------- |
 | `g.vs["name"], g.ecount()`                                             | `list(G), G.number_of_edges()`                                |
-| `g.degree(mode="in")`                                                  | `G.in_degree()`                                               |
-| `g.strength(mode="in", weights="weight")`                              | `G.in_degree(weight="weight")`                                |
+| `g.degree(mode="in")`                                                  | `G.matrix.reduce_columnwise("count").new()`                   |
+| `g.strength(mode="in", weights="weight")`                              | `G.matrix.reduce_columnwise("plus").new()`                    |
 | `g.pagerank(weights="weight")`                                         | `ga.pagerank(G)`                                              |
 | `g.personalized_pagerank(weights="weight", reset_vertices=S)`          | `ga.pagerank(G, personalization=G.list_to_vector(S))`         |
 | `g.connected_components()`                                             | `ga.component_labels(G, strong=True)`                         |
 | `g.connected_components(mode="weak")`                                  | `ga.component_labels(G)`                                      |
 | `g.connected_components(mode="weak").giant()`                          | `G.subgraph(max(ga.weakly_connected_components(G), key=len))` |
 | `g.coreness()`                                                         | `ga.core_number(G)`                                           |
-| `g.distances(S, weights="weight")`                                     | `ga.distances(G, S)`                                          |
+| `g.distances(S, weights="weight")`                                     | `ga.distances(G, S).to_dense(np.inf)`                         |
 | `g.get_shortest_path(s, t, weights="weight")`                          | `ga.shortest_path(G, s, t)`                                   |
 | `g.betweenness(weights="weight")`                                      | `ga.betweenness_centrality(G)`                                |
 | `u.betweenness(weights="weight")`                                      | `ga.betweenness_centrality(U) / 2`                            |
@@ -81,31 +84,38 @@ largest id. Give those to `from_edges`.
 | `g.induced_subgraph(S)`                                                | `G.subgraph(S)`                                               |
 
 A result with a number for each node is a Vector, in which a 0 may be left out. `ga.core_number(G).to_dense(0)` is an
-array with all of them, like igraph's list, and `G.vector_to_dict` puts the names to it. In `ga.distances`, no entry
-means that there is no way.
+array with all of them, like igraph's list, and `G.vector_to_dict(v, fill_value=0)` puts the names to it. Row `i` of the
+distances is for `S[i]`.
 
-No call in the table changes `G`. Where igraph's `delete_vertices` changes `g`, `G.without_nodes(S)` returns a new graph.
+No call in the table changes `G`. Where igraph's `delete_vertices` changes `g`, `G.without_nodes(S)` returns a new
+graph.
 
 ## What else differs
 
-- **Betweenness** of an undirected graph is twice igraph's, so the table has `/ 2`. If the weights have decimals,
-  [round them](important.md#with-weights): paths that igraph takes for equally long may differ here in the last digit.
+- **Components** have the row number of one of their nodes as a label, such as 0, 0, 3 where igraph has 0, 0, 1.
+  `ga.number_weakly_connected_components(G)` counts them.
+- **Betweenness** of an undirected graph is twice igraph's, so the table has `/ 2`. If the weights have decimals, [round
+  them](important.md#with-weights): paths that igraph takes for equally long may differ here in the last digit.
 - **Clustering** of a directed graph counts directed triangles, as in NetworkX. igraph ignores the direction, so ask
   `U`.
 - **Closeness** is about the paths that lead to a node, and in igraph about both directions. Without
-  `wf_improved=False`, a node that few others can reach gets less.
+  `wf_improved=False`, a node that few others can reach gets less. A node that no other can reach has no value, where
+  igraph has NaN.
 - **Jaccard** leaves out how much a node is like itself, which is 1 in igraph.
+- **Maximum flow** takes only whole capacities. Multiply decimal ones and round them, and divide the value again.
 - **No way** from `s` to `t` raises `ga.exceptions.NoPath`. igraph returns an empty list.
 
 ## When igraph is the better choice
 
-- **For a small graph.** A call here takes a tenth of a millisecond or so, however small the graph is, and in igraph
-  some microseconds.
-- **For communities**, such as Leiden or Infomap, for cliques and isomorphism, and to draw a graph. Of these, the
-  library has only [label propagation](groups.md).
+- **For a small graph.** A call takes a tenth of a millisecond to a millisecond here, however small the graph is, and
+  some microseconds in igraph.
+- **To find communities**, as with Leiden or Infomap. The library has only [label propagation](groups.md). Nor does it
+  list cliques, compare graphs by isomorphism, or draw them.
 - **For a graph with parallel edges**, with several attributes on each edge, or one that you change edge by edge.
-- **For one question that igraph is faster at**, such as core numbers. [Performance](performance.md#what-will-i-gain)
-  compares some.
+- **For some questions about a large graph**, such as core numbers, igraph is faster.
+  [Performance](performance.md#what-will-i-gain) compares some.
 
-Here, NetworkX's functions [take the same `G`](networkx.md), and you can
-[write your own algorithm](own-algorithm.md) with its matrix.
+## What else you can do with `G`
+
+NetworkX's functions [take the same `G`](networkx.md), if NetworkX is installed. You can also [write your own
+algorithm](own-algorithm.md) with the matrix of the graph.

@@ -297,8 +297,9 @@ class Graph:
     def list_to_vector(self, nodes, *, values=True):
         """A Vector with True at each of `nodes`: a list of labels, or a Vector.
 
-        `values` is another value for all of them, or a list with one for each. A label that is not
-        a node raises KeyError.
+        In a Vector of bools, False means that the node is not one of them. `values` is another
+        value for all of them, or a list with one for each. A label that is not a node raises
+        KeyError.
         """
         if nodes is None:
             return None
@@ -362,7 +363,8 @@ class Graph:
     def set_to_vector(self, nodes, *, ignore_extra=False):
         """A Vector with True at each of `nodes`: a set or list of labels, or a Vector.
 
-        A label that is not a node raises KeyError, or is left out with `ignore_extra=True`.
+        In a Vector of bools, False means that the node is not one of them. A label that is not a
+        node raises KeyError, or is left out with `ignore_extra=True`.
         """
         if nodes is None:
             return None
