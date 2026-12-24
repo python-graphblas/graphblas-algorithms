@@ -162,6 +162,17 @@ def test_spectra():
     assert linalg.modularity_spectrum(no_edges).tolist() == [0, 0, 0]
 
 
+def test_a_spectrum_reads_both_halves_of_a_matrix():
+    """A graph takes a matrix of 32 bits whose halves differ a little more than by rounding."""
+    A = np.array([[0, 1, 2], [1, 0, 3], [2, 3, 0]], np.float32)
+    A[np.triu_indices(3, 1)] *= np.float32(1 + 4e-6)
+    for cls in [ga.Graph, ga.DiGraph]:
+        got = linalg.adjacency_spectrum(cls(Matrix.from_dense(A, missing_value=0)))
+        assert got.dtype == complex
+        expected = np.linalg.eigvals(A.astype(float))
+        assert np.sort(got.real) == pytest.approx(np.sort(expected.real), rel=1e-12)
+
+
 def test_google_matrix():
     G = _graph(ga.DiGraph)
     nodes = ["n7", "n2", "n4", "n0"]
