@@ -1,7 +1,7 @@
 import numpy as np
-from graphblas import Vector
 
 from graphblas_algorithms import algorithms
+from graphblas_algorithms.classes._labels import vector_from_ids
 from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph, to_undirected_graph
 
@@ -43,7 +43,7 @@ def _k_and_numbers(G, k, core_number, less=0):
     if k is None:  # the largest, also if its node is not in `G`
         k = numbers.max().item() - less
     ids, here = in_graph(G, core_number)
-    return k, Vector.from_coo(ids, numbers[here], size=len(G))
+    return k, vector_from_ids(ids, numbers[here], size=len(G))
 
 
 def k_core(G, k=None, core_number=None):

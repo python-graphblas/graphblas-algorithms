@@ -273,22 +273,23 @@ def _rows(G, nodes):
     return G._key_to_id[nodes]
 
 
-def as_set(G, S, name="S"):
+def as_set(G, S, name="S", *, many=False):
     """`S`, a Vector or None, with an entry for each node of the set that it stands for.
 
     False in a BOOL Vector is for a node not in the set, as in `(core_number(G) >= 3).new()`. Any
-    other value, a distance of 0 for one, is for a node in it. `S` may be a Matrix of many sets.
+    other value, a distance of 0 for one, is for a node in it. With `many`, `S` may also be a Matrix
+    with a row for each set, for a function that has an answer for each and not one for them all.
     """
     if S is None:
         return S
-    if output_type(S) not in {Vector, Matrix, TransposedMatrix}:
+    if output_type(S) not in ({Vector, Matrix, TransposedMatrix} if many else {Vector}):
         raise TypeError(
             f"Expected a set of nodes as a Vector, G.list_to_vector(nodes); got {type(S)}"
         )
     check_size(G, S, name)
-    if S.dtype != dtypes.BOOL:
-        return S
-    return select.valuene(S, False).new()  # not a mask, which `S.T` does not have
+    if S.dtype == dtypes.BOOL:
+        return select.valuene(S, False).new()  # not a mask, which `S.T` does not have
+    return S.new() if output_type(S) is TransposedMatrix else S
 
 
 def as_memberships(G, S):

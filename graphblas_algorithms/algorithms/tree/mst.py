@@ -86,7 +86,7 @@ def minimum_spanning_forest_per_group(G, groups, *, ignore_nan=False):
         groups = as_memberships(G, groups).T.new()
     check_argument(G, groups, "groups", Matrix)
     A = _symmetric(n, *_edges(G, ignore_nan))
-    group, node, _ = rowwise(as_set(G, groups)).to_coo(values=False)
+    group, node, _ = rowwise(as_set(G, groups, many=True)).to_coo(values=False)
     group, node = group.astype(np.int64), node.astype(np.int64)
     # Each node of each group is a member, a node of one graph in which the groups are apart.
     members = Matrix.from_coo(group, node, np.arange(len(node)), nrows=groups.nrows, ncols=n)
