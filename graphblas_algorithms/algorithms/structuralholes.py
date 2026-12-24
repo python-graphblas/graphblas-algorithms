@@ -1,9 +1,9 @@
-from graphblas import binary, dtypes, monoid, select, unary
+from graphblas import Vector, binary, dtypes, monoid, select, unary
 from graphblas.semiring import any_times, plus_times
 
 from ._helpers import as_graph, axb_options, check_real, new_sparse, no_negative_weights
 
-__all__ = ["constraint", "effective_size", "mutual_weight"]
+__all__ = ["constraint", "effective_size", "local_constraint", "mutual_weight"]
 
 
 def mutual_weight(G, u, v):
@@ -57,6 +57,44 @@ def constraint(G, *, weighted=True, mask=None):
     indirect = plus_times(rows @ shares).new(mask=rows.S, **axb_options(rows.S))
     both = binary.plus(rows | indirect).new()
     return binary.times(both & both).new().reduce_rowwise(monoid.plus).new(name="constraint")
+
+
+def _ties_of(G, ids):
+    """The rows of the ties of these nodes; those of an undirected graph are half as large."""
+    ties = new_sparse(G._A[ids, :], dtypes.FP64)
+    if G.is_directed():
+        ties(binary.plus) << G.get_property("AT")[ids, :]
+    return ties
+
+
+@no_negative_weights
+def local_constraint(G, u, v, *, weighted=True):
+    """How much `v` constrains `u`: the part of the `constraint` of `u` that is due to one node.
+
+    Take the share of `v` in the ties of `u` and, for each node tied to both, add its share in the
+    ties of `u` times the share of `v` in its own. The result is the square of that sum, a float.
+    `u` and `v` are labels, and need not be tied. The results for all nodes that `u` is tied to add
+    up to its `constraint`. For a node `u` without ties it is 0.
+
+    A weight is the strength of a tie, and ValueError is raised if one is negative. The direction of
+    an edge does not matter. `weighted=False` leaves out the weights, so each edge counts as 1.
+
+    It reads the edges of the two nodes and of those tied to both, so it takes no longer in a larger
+    graph. Only the first call for a graph looks at all weights and, if it is directed, transposes
+    it.
+    """
+    G = as_graph(G, weighted=weighted)
+    check_real(G._A, "The edge weights")
+    ids = [G._key_to_id[u], G._key_to_id[v]]
+    ties = _ties_of(G, ids)
+    of_u, of_v = ties[0, :].new(), ties[1, :].new()
+    total = of_u.reduce().get(0)
+    if total == 0:
+        return 0.0
+    common, values = binary.times(of_u & of_v).new().to_coo()
+    totals = _ties_of(G, common).reduce_rowwise().new()
+    shares = binary.truediv(Vector.from_dense(values) & select.valuene(totals, 0))
+    return ((of_u.get(ids[1], 0) + shares.new().reduce().get(0)) / total) ** 2
 
 
 @no_negative_weights

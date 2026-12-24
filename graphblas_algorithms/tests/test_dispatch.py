@@ -540,7 +540,8 @@ def test_a_call_left_to_networkx_converts_nothing(backend_priority, converted, m
             if converted:
                 converts.add(name)
     no_other_edges = {"is_cover", "is_partition", "is_triad", "mutual_weight"}
-    assert no_other_edges & functions.keys() <= declined
+    nearby = {"local_constraint", "normalized_mutual_weight"}
+    assert (no_other_edges | nearby) & functions.keys() <= declined
     # These look at the degrees first, and go on only where those allow the answer to be yes
     degrees_first = {"has_eulerian_path", "is_arborescence", "is_eulerian", "is_semieulerian"}
     # These are declined for the data on the edges of the result, not to save time
