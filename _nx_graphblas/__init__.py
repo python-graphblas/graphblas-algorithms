@@ -83,6 +83,8 @@ _functions = (
     "bipartite_betweenness_centrality",
     "bipartite_closeness_centrality",
     "bipartite_degree_centrality",
+    "bipartite_min_edge_cover",
+    "birank",
     "boruvka_mst_edges",
     "boundary_expansion",
     "bridge_components",
@@ -147,6 +149,7 @@ _functions = (
     "edge_current_flow_betweenness_centrality",
     "edge_disjoint_paths",
     "edge_expansion",
+    "effective_graph_resistance",
     "effective_size",
     "efficiency",
     "ego_graph",
@@ -165,6 +168,9 @@ _functions = (
     "floyd_warshall_predecessor_and_distance",
     "floyd_warshall_tree",
     "from_biadjacency_matrix",
+    "from_dict_of_dicts",
+    "from_dict_of_lists",
+    "from_edgelist",
     "from_numpy_array",
     "from_pandas_adjacency",
     "from_pandas_edgelist",
@@ -249,6 +255,7 @@ _functions = (
     "k_shell",
     "k_truss",
     "katz_centrality",
+    "kemeny_constant",
     "kosaraju_strongly_connected_components",
     "kruskal_mst_edges",
     "label_propagation_communities",
@@ -260,6 +267,7 @@ _functions = (
     "line_graph",
     "local_and_global_consistency",
     "local_bridges",
+    "local_constraint",
     "local_edge_connectivity",
     "local_efficiency",
     "local_node_connectivity",
@@ -304,6 +312,7 @@ _functions = (
     "normalized_cut_size",
     "normalized_laplacian_matrix",
     "normalized_laplacian_spectrum",
+    "normalized_mutual_weight",
     "number_attracting_components",
     "number_connected_components",
     "number_of_isolates",
@@ -399,31 +408,31 @@ _functions = (
 _extra_parameters = {
     # BEGIN: extra_parameters
     "all_pairs_bellman_ford_path_length": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"10 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"10 MiB"``.',
     },
     "all_pairs_dijkstra_path_length": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"10 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"10 MiB"``.',
     },
     "all_pairs_shortest_path_length": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"10 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"10 MiB"``.',
     },
     "betweenness_centrality": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
     },
     "betweenness_centrality_subset": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
     },
     "edge_betweenness_centrality": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
     },
     "edge_betweenness_centrality_subset": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
     },
     "percolation_centrality": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
     },
     "square_clustering": {
-        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
+        "chunksize : int or str, optional": 'How many nodes to process at once: a count, or about how much memory to use, such as ``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes. Default ``"256 MiB"``.',
     },
     # END: extra_parameters
 }
@@ -465,6 +474,8 @@ _additional_docs = {
     "biconnected_components": "Results may be in a different order from NetworkX's.",
     "bidirectional_dijkstra": "Negative weights are supported only in directed graphs without negative cycles.\n\nAmong several shortest paths, the one returned may differ from NetworkX's.",
     "bidirectional_shortest_path": "Among several shortest paths, the one returned may differ from NetworkX's.",
+    "bipartite_min_edge_cover": "``matching_algorithm`` can only be ``hopcroft_karp_matching`` or ``eppstein_matching``. Among several smallest covers, the one returned may differ from NetworkX's.",
+    "birank": "The direction of edges does not matter. NetworkX reads only those that lead to ``nodes``.",
     "boruvka_mst_edges": "Directed graphs are not supported.\n\nWith ``data``, edge data, if any, must be one numeric attribute, present on every edge.\n\nAmong several minimum spanning trees, the one returned may differ from NetworkX's.\n\nResults may be in a different order from NetworkX's.",
     "bridges": "Results may be in a different order from NetworkX's.",
     "cartesian_product": "NetworkX graphs with edge data are not supported.",
@@ -502,6 +513,7 @@ _additional_docs = {
     "edge_boundary": "With ``data``, edge data, if any, must be one numeric attribute, present on every edge.\n\nResults may be in a different order from NetworkX's.",
     "edge_current_flow_betweenness_centrality": "Negative and zero weights are not supported.\n\nUnlike in NetworkX, no current goes through a self-loop.",
     "edge_disjoint_paths": "``auxiliary`` and ``residual`` are not supported.\n\nAmong several sets of paths, the one returned may differ from NetworkX's.",
+    "effective_graph_resistance": "Negative weights are not supported.",
     "effective_size": "If the graph is directed or weighted or has self-loops, values may differ from NetworkX's. NetworkX's can depend on whether ``nodes`` is given.",
     "ego_graph": "Edge data, if any, must be one numeric attribute, present on every edge.",
     "eppstein_matching": "Among several matchings, the one returned may differ from NetworkX's.\n\nThe direction of edges does not matter. NetworkX reads only those that go out from ``top_nodes``.",
@@ -514,6 +526,9 @@ _additional_docs = {
     "floyd_warshall_predecessor_and_distance": "Among several shortest paths, the one the predecessors follow may differ from NetworkX's.\n\nThe call needs up to 160 bytes for each pair of nodes, or 16 GB for 10,000 nodes. ``graphblas_algorithms.floyd_warshall_predecessor_and_distance`` returns matrices, which take less memory.",
     "floyd_warshall_tree": "Among several shortest paths, the one the predecessors follow may differ from NetworkX's.\n\nThe call needs up to 160 bytes for each pair of nodes, or 16 GB for 10,000 nodes. ``graphblas_algorithms.floyd_warshall_predecessor_and_distance`` returns matrices, which take less memory.",
     "from_biadjacency_matrix": "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge values must be numbers.",
+    "from_dict_of_dicts": "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge values must be numbers.\n\nAt most one edge attribute is supported.\n\n``multigraph_input=True`` is not supported.",
+    "from_dict_of_lists": "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance.",
+    "from_edgelist": "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge values must be numbers.\n\nAt most one edge attribute is supported.",
     "from_numpy_array": "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge values must be numbers.",
     "from_pandas_adjacency": "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge values must be numbers.",
     "from_pandas_edgelist": "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge values must be numbers.\n\nAt most one edge attribute is supported.",

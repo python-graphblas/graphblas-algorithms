@@ -26,7 +26,7 @@ the nodes most similar to each node, communities as a vector of labels, the grap
 effective resistance, how many small subgraphs of each kind a node is in, pairs of nodes along the heaviest edges,
 coordinates to draw or group the nodes by, and more. See [Only in the library](reference/index.md#only-in-the-library).
 
-**Decide how much memory a call may take,** with `chunksize="256 MiB"`, in betweenness centrality and other
+**Say about how much memory a call may take,** with `chunksize="256 MiB"`, in betweenness centrality and other
 functions that search from every node.
 
 **Share a graph between threads.** They can all call algorithms on it at the same time.

@@ -90,6 +90,7 @@ MESSAGES = [
     "Expected a directed graph",
     "`root` must be provided",
     "`bipartite.maximum_matching` finds the most pairs",
+    "`isolates` finds what to leave out",
 ]
 
 
@@ -170,6 +171,7 @@ def outcome(name, G, *messages, weighted=True):
 # Their time or memory grows with the square of the number of nodes, or faster.
 FOR_SMALL_GRAPHS = """
 adjacency_spectrum all_pairs_effective_resistance all_pairs_lengths_and_paths
+effective_graph_resistance kemeny_constant
 all_pairs_shortest_path average_shortest_path_length bethe_hessian_spectrum betweenness_centrality
 center closeness_centrality closeness_vitality complement current_flow_betweenness_centrality
 current_flow_closeness_centrality diameter distances eccentricity edge_betweenness_centrality

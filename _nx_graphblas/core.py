@@ -28,8 +28,8 @@ _PARAM_DOCS = {
     "chunksize": (
         "chunksize : int or str, optional",
         (
-            'How many nodes to process at once: a count, or a memory size such as ``"1 GiB"``. '
-            "Smaller values use less memory. ``None`` means all nodes."
+            "How many nodes to process at once: a count, or about how much memory to use, such as "
+            '``"1 GiB"``. Smaller values use less memory. ``None`` means all nodes.'
         ),
     ),
 }
@@ -120,10 +120,11 @@ _PATH_TO_EACH = _join(
     ),
 )
 _CAPACITIES = "Capacities must be whole numbers or inf."
-_MAKES_A_GRAPH = (
-    "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance. Edge "
-    "values must be numbers."
+_TAKES_A_CLASS = (
+    "``create_using`` must be the class ``nx.Graph`` or ``nx.DiGraph``, not a graph instance."
 )
+_MAKES_A_GRAPH = f"{_TAKES_A_CLASS} Edge values must be numbers."
+_ONE_ATTRIBUTE = "At most one edge attribute is supported."
 
 
 _CONTRACTED = _join(
@@ -176,6 +177,13 @@ _ADDITIONAL_DOCS = {
     "biconnected_component_edges": _EDGE_ORDER,
     "biconnected_components": _ORDER,
     "bidirectional_dijkstra": _join(_NEGATIVE, _ONE_PATH),
+    "bipartite_min_edge_cover": (
+        "``matching_algorithm`` can only be ``hopcroft_karp_matching`` or ``eppstein_matching``. "
+        "Among several smallest covers, the one returned may differ from NetworkX's."
+    ),
+    "birank": (
+        "The direction of edges does not matter. NetworkX reads only those that lead to ``nodes``."
+    ),
     "bridges": _ORDER,
     "collaboration_weighted_projected_graph": _NO_NODE_DATA,
     "color": "On a directed graph, a component's two colors may be the reverse of NetworkX's.",
@@ -217,6 +225,7 @@ _ADDITIONAL_DOCS = {
     "edge_boundary": _join(_WITH_DATA, _ORDER),
     "edge_current_flow_betweenness_centrality": _join(_ONLY_POSITIVE, _LOOPS),
     "edge_disjoint_paths": _join(_REUSED, _ONE_SET_OF_PATHS),
+    "effective_graph_resistance": _NO_NEGATIVE,
     "effective_size": f"If the graph is directed or weighted or has self-loops, {_NODES}",
     "ego_graph": _EDGE_DATA,
     "eppstein_matching": _join(_ONE_MATCHING, _EITHER_WAY),
@@ -238,9 +247,14 @@ _ADDITIONAL_DOCS = {
     "floyd_warshall_predecessor_and_distance": _PATH_TO_EACH,
     "floyd_warshall_tree": _PATH_TO_EACH,
     "from_biadjacency_matrix": _MAKES_A_GRAPH,
+    "from_dict_of_dicts": _join(
+        _MAKES_A_GRAPH, _ONE_ATTRIBUTE, "``multigraph_input=True`` is not supported."
+    ),
+    "from_dict_of_lists": _TAKES_A_CLASS,
+    "from_edgelist": _join(_MAKES_A_GRAPH, _ONE_ATTRIBUTE),
     "from_numpy_array": _MAKES_A_GRAPH,
     "from_pandas_adjacency": _MAKES_A_GRAPH,
-    "from_pandas_edgelist": _join(_MAKES_A_GRAPH, "At most one edge attribute is supported."),
+    "from_pandas_edgelist": _join(_MAKES_A_GRAPH, _ONE_ATTRIBUTE),
     "from_scipy_sparse_array": _MAKES_A_GRAPH,
     "full_join": _join(_EDGE_DATA, _BARE_EDGES),
     "generic_bfs_edges": (
