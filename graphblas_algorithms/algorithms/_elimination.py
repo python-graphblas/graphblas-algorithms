@@ -59,7 +59,8 @@ class Factors:
         # `dissect` makes the work less by 0.02 to 0.1 times the root of the number of nodes, in
         # grids of two and three dimensions, roads and random graphs alike. In long and thin graphs
         # it is that share of the typical front.
-        size = max(len(self._start[1]), 1)
+        _leaves, _hubs, nodes, *_ = self._start
+        size = max(len(nodes), 1)
         less = work / max(1, 0.04 * min(size, work / size) ** 0.5)
         look = 1000 * max(5 * n, self.S.nnz) + 5e6
         expected = look + 2 * less + 6 * solutions * ((size * less) ** 0.5 + n)
@@ -97,31 +98,44 @@ class Factors:
 def start(S):
     """What `by_rows` and `dissect` need of the matrix with the pattern of the symmetric CSR `S`.
 
-    The leaves, the other nodes, the edges between those by their place in that list, and `_fronts`.
+    The leaves, the hubs, the other nodes, the edges between those by their place in that list, and
+    `_fronts`.
     """
     n = S.shape[0]
-    leaves = find_leaves(S)
+    leaves, degree = find_leaves(S)
+    hubs = find_hubs(degree)
     stays = np.ones(n, bool)
+    if len(hubs) > 0:  # there may be more leaves without them
+        stays[hubs] = False
+        others = np.flatnonzero(stays)
+        leaves = others[find_leaves(S[others][:, others])[0]]
     stays[leaves] = False
     rows = np.repeat(np.arange(n, dtype=np.int32), np.diff(S.indptr))
     _new, rows, cols = _part(stays, rows, S.indices)
     nodes = np.flatnonzero(stays)
-    return leaves, nodes, rows, cols, _fronts(rows, cols, len(nodes))
+    return leaves, hubs, nodes, rows, cols, _fronts(rows, cols, len(nodes))
 
 
-def by_rows(leaves, nodes, _rows, _cols, fronts):
-    """`(order, fill, work)`, for the leaves and then the order of Cuthill and McKee, reversed.
+def by_rows(leaves, hubs, nodes, _rows, _cols, fronts):
+    """`(order, fill, work)`: leaves first, the order of Cuthill and McKee, reversed, and hubs last.
 
     There are at most `fill` entries in each factor, and `work` is a bound on the sum of the squares
     of how many are in each column.
     """
     ids, _place, _first, front = fronts
-    column = front[1:] + 1.0
-    num = len(leaves)
-    return np.r_[leaves, nodes[ids]], 2 * num + column.sum(), 4 * num + (column**2).sum()
+    column = front[1:] + 1.0 + len(hubs)
+    fill, work = _ends(leaves, hubs)
+    return np.r_[leaves, nodes[ids], hubs], fill + column.sum(), work + (column**2).sum()
 
 
-def dissect(leaves, nodes, rows, cols, fronts, most_work):
+def _ends(leaves, hubs):
+    """The entries and the work in the columns of the leaves and the hubs, if each has all hubs."""
+    num = len(hubs)
+    column = np.r_[np.full(len(leaves), 2.0 + num), 1.0 : num + 1]
+    return column.sum(), (column**2).sum()
+
+
+def dissect(leaves, hubs, nodes, rows, cols, fronts, most_work):
     """As `by_rows`, for an order that takes less work in large graphs, or None.
 
     It is None if the work would be more than `most_work`, or if it looks like that after a small
@@ -130,10 +144,11 @@ def dissect(leaves, nodes, rows, cols, fronts, most_work):
     By nested dissection (George, 1973): some nodes separate the others into two parts, and so on
     in each part. Those that separate come last, so a column has no entry in any other part.
     """
-    n = len(leaves) + len(nodes)
-    order, end = np.empty(n, int), n  # to fill from the back
+    n = len(leaves) + len(nodes) + len(hubs)
+    order, end = np.empty(n, int), n - len(hubs)  # to fill from the back
     order[: len(leaves)] = leaves
-    fill, work = 2 * len(leaves), 4 * len(leaves)
+    order[end:] = hubs
+    fill, work = _ends(leaves, hubs)
     inside, outside = np.empty((2, 0), int)  # the edges from `nodes` to nodes with a place
     rounds = 0
     while len(nodes) > 0:
@@ -148,7 +163,7 @@ def dissect(leaves, nodes, rows, cols, fronts, most_work):
         sizes = np.diff(starts, append=k)
         # The nodes with a place that have an edge to a part may be in all of its columns
         pairs = np.unique(part[place[inside]] * n + outside)
-        border = np.bincount(pairs // n, minlength=len(starts))
+        border = np.bincount(pairs // n, minlength=len(starts)) + len(hubs)
         column += border[part]
 
         # Cut each part where the front is small for the nodes on the smaller side
@@ -217,10 +232,27 @@ def _part(stays, rows, cols):
     return new, new[rows[among]], new[cols[among]]
 
 
+def find_hubs(degree):
+    """The few nodes with so many neighbors that they are better last.
+
+    Then each column has one entry more for each of them. Elsewhere in the order of Cuthill and
+    McKee, most of a hub's neighbors would be in the front together, and to sort them by degree
+    takes the square of their number. In a clique there are as many such nodes as neighbors, and
+    they stay.
+    """
+    n = len(degree)
+    most = 4 * n**0.5
+    if n == 0 or degree.max() <= most:
+        return np.empty(0, int)
+    peers = (np.sort(degree)[::-1] > np.arange(n)).sum()  # so many have at least that degree
+    return np.flatnonzero(degree > max(most, 4 * peers))
+
+
 def find_leaves(S):
     """The nodes with one neighbor, then those that have one without them, and so on.
 
-    To eliminate them in this order adds no entry to a factor.
+    To eliminate them in this order adds no entry to a factor. Also returns how many neighbors the
+    others have among themselves.
     """
     n = S.shape[0]
     degree = np.diff(S.indptr)
@@ -236,4 +268,4 @@ def find_leaves(S):
         parents = np.unique(parents)
         leaves = parents[degree[parents] == 1]
         result.append(leaves)
-    return np.concatenate(result)
+    return np.concatenate(result), degree

@@ -38,6 +38,16 @@ def _hubs(n):
     return _symmetric(np.r_[i, i, i, i[1:], n - 1], np.r_[hub, i[:-1], 3], n)
 
 
+def _with_hub(S, share=1.0):
+    """One node more, with an edge to this share of the others."""
+    n = S.shape[0]
+    S = S.tocoo()
+    above = S.row < S.col
+    ends = np.random.default_rng(2).permutation(n)[: int(share * n)]
+    rows, cols = np.r_[S.row[above], ends], np.r_[S.col[above], np.full(len(ends), n)]
+    return _symmetric(rows, cols, n + 1)
+
+
 GRAPHS = {
     "grid": _grid(40),
     "tree": _tree(2000),
@@ -47,6 +57,9 @@ GRAPHS = {
     "parts": _random(2000, 1500),
     "random": _random(500, 2000),
     "hubs": _hubs(1000),
+    "hub and tree": _with_hub(_tree(2000)),
+    "hub and grid": _with_hub(_grid(40), 0.5),
+    "hub and parts": _with_hub(_random(2000, 1500), 0.3),
     "complete": _symmetric(*np.triu_indices(150, 1), 150),
     "no edges": csr_array((5, 5)),
 }
@@ -74,7 +87,7 @@ def test_the_factors_are_within_the_bounds(name, small_part, monkeypatch):
     order, fill, work = dissect(*first, inf)
     least = _check(S, order, fill, work)
     assert dissect(*first, 10 * work) is not None
-    if len(first[1]) > 0:  # but for a tree
+    if len(first[2]) > 1:  # but for a tree
         assert dissect(*first, 0.1 * least) is None
 
 
@@ -88,6 +101,20 @@ def test_the_factors_of_grids_and_trees_are_small():
     n = 50_000
     order, fill, work = by_rows(*start(_tree(n)))
     assert fill <= 2 * n
+    order, fill, work = by_rows(*start(_with_hub(_tree(n), 0.5)))
+    assert fill <= 3 * n
+
+
+def test_what_a_hub_is():
+    """A node with far more neighbors than all but a few others have, and so none in a clique."""
+    hubs = start(_with_hub(_random(2000, 1500), 0.3))[1]
+    assert hubs.tolist() == [2000]
+    clique, path = np.triu_indices(300, 1), np.arange(299, 3000)
+    clique_and_path = _symmetric(np.r_[clique[0], path], np.r_[clique[1], path + 1], 3001)
+    # A front of 40 nodes costs less than one entry more in each of 1000 columns
+    small = _with_hub(GRAPHS["cycle"], 0.04)
+    for S in [clique_and_path, small, _grid(40), _tree(2000), csr_array((0, 0))]:
+        assert start(S)[1].size == 0
 
 
 @pytest.mark.parametrize("name", GRAPHS)
