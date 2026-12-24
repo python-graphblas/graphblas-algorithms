@@ -179,8 +179,9 @@ An edge without the attribute gets a 1, or your `default`, before parallel edges
 road of length 1 would be the shortest of all, so give `default=float("inf")` if some may lack a length. If it matters
 only which nodes are linked, give `weight=None` and no `dup_op`.
 
-Degrees, as in `nx.degree_centrality`, count parallel edges once. To count each of them, take `G.degree(weight="weight")`
-of a graph made with `dup_op="plus"` from edges without weights.
+Degrees, as in `nx.degree_centrality`, count parallel edges once. To count each of them, take
+`G.degree(weight="weight")` of a graph made with `ga.DiGraph.from_networkx(M, dup_op="plus")`, if the edges of `M` have
+no `"weight"`, or with `from_edges`, `values=1` and `dup_op="plus"`.
 
 ## What the values are
 
