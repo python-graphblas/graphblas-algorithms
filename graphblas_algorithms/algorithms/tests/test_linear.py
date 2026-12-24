@@ -189,8 +189,9 @@ def _layers(cycle):
 
 @pytest.mark.parametrize("cycle", [0, 5, 60])
 def test_few_cycles(cycle, tried, monkeypatch):
-    splu, made = _linear.splu, []
-    monkeypatch.setattr(_linear, "splu", lambda *a, **kw: made.append(splu(*a, **kw)) or made[0])
+    splu, made = _elimination.splu, []
+    spy = lambda *a, **kw: made.append(splu(*a, **kw)) or made[0]  # noqa: E731
+    monkeypatch.setattr(_elimination, "splu", spy)
     monkeypatch.setattr(_linear, "_MOST_DENSE", 0)
     A = _layers(cycle)
     b = np.arange(1000.0)
@@ -242,7 +243,7 @@ def test_a_dense_matrix_if_the_factors_fail(error, tried, monkeypatch):
     def fail(*args, **kwargs):
         raise error
 
-    monkeypatch.setattr(_linear, "splu", fail)
+    monkeypatch.setattr(_elimination, "splu", fail)
     A = _grid(30, 0.7)
     b = np.arange(900.0)
     expected = np.linalg.solve(np.eye(900) - A.to_dense(0), b)
@@ -252,7 +253,7 @@ def test_a_dense_matrix_if_the_factors_fail(error, tried, monkeypatch):
 
 
 def test_factors_that_would_take_too_much_are_not_made(tried, monkeypatch):
-    monkeypatch.setattr(_linear, "splu", None)
+    monkeypatch.setattr(_elimination, "splu", None)
     monkeypatch.setattr(_linear, "_MOST_DENSE", 0)
     for limit in ["_MOST_FILL", "_MOST_WORK"]:
         with monkeypatch.context() as patch:

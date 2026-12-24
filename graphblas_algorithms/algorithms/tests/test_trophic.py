@@ -97,6 +97,38 @@ def test_weights_that_are_no_share(weight, error):
         func(G, weighted=False)
 
 
+@pytest.mark.parametrize("small", [0, 500])
+def test_nodes_that_eat_almost_only_each_other(small, monkeypatch):
+    """Two that eat each other, and very little of a plant, are some 2 * weight levels above it."""
+    monkeypatch.setattr(_linear, "_SMALL", small)
+    for weight in [1e6, 1e12, 1e14, 1e15, 1e16, 1e20]:
+        G = ga.DiGraph.from_edges("acd", "cdc", [1, weight, weight])
+        if weight < 1e13:
+            expected = [1, 2 * weight + 2, 2 * weight + 3]
+            assert ga.trophic_levels(G).to_dense() == pytest.approx(expected, rel=1e-3)
+        else:
+            for func in [ga.trophic_levels, ga.trophic_differences]:
+                with pytest.raises(ValueError, match="Some levels are above 1e12"):
+                    func(G)
+
+
+@pytest.mark.parametrize("small", [0, 500])
+def test_a_long_chain_that_feeds_on_itself(small, monkeypatch):
+    """Without weights, too. Each eats the one below and three above, so levels grow by a factor."""
+    monkeypatch.setattr(_linear, "_SMALL", small)
+    for n, too_high in [(20, False), (30, True), (40, True)]:
+        i, j = np.nonzero(np.tri(n, n, 1, bool) & ~np.tri(n, n, -4, bool) & ~np.eye(n, dtype=bool))
+        G = ga.DiGraph.from_coo(i[j > 0], j[j > 0])
+        if too_high:
+            with pytest.raises(ValueError, match="Some levels are above 1e12"):
+                ga.trophic_levels(G)
+        else:
+            level = ga.trophic_levels(G).to_dense()
+            A = G.matrix.to_dense(0)
+            assert level[1:] == pytest.approx(1 + (level @ A)[1:] / A.sum(axis=0)[1:])
+            assert level.max() > 1e8
+
+
 def test_too_much_work(monkeypatch):
     monkeypatch.setattr(trophic, "solve", lambda *args, **kwargs: None)
     with pytest.raises(GraphBlasAlgorithmException, match="too much memory"):
