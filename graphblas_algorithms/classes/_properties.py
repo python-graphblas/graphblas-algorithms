@@ -16,6 +16,10 @@ without self-loops the two are one object.
 - "iso_value": the value every entry holds, or None. "is_iso": whether there is one.
 - "plus_rowwise+", "plus_columnwise+", "max_element+", "min_diagonal": a reduction by any operator,
   of rows, of columns, of all the values, or of the diagonal.
+
+NetworkX's `degree` is "total_degrees+" of a directed graph, and `undirected_degrees(G)`, from
+`algorithms/_helpers.py`, of an undirected one, whose matrix has a self-loop once and other edges
+twice. With weights, it is "plus_rowwise+" plus "plus_columnwise+", or plus "diag" if undirected.
 """
 
 import functools

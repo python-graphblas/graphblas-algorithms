@@ -359,7 +359,8 @@ def test_who_says_how_a_symmetric_matrix_is_read():
             if got != expected:
                 differ.add(name)
     says = {name for name, func in FUNCTIONS.items() if SYMMETRIC in " ".join(func.__doc__.split())}
-    assert says == differ - set(GIVE_EDGES.split())
+    need = differ - set(GIVE_EDGES.split())
+    assert says == need, f"those on the right lack in their docstring: {SYMMETRIC}"
 
 
 @pytest.mark.parametrize(

@@ -207,7 +207,10 @@ def test_the_names_this_networkx_lacks_are_the_ones_added_since():
     newer = {
         name for name, added in _ADDED_IN.items() if _version(nx.__version__) < _version(added)
     }
-    assert lacking == newer
+    assert lacking == newer, (
+        "add a function that an older NetworkX lacks to `_ADDED_IN`, and skip there the tests that "
+        "compare with NetworkX's"
+    )
 
 
 def test_plugin_info_matches_dispatcher():
@@ -284,7 +287,7 @@ def test_every_dispatched_name_is_called_somewhere():
     # These make a graph, and have their tests in `nxapi/tests/test_from_tables.py`
     names -= dispatcher_functions(every=True).keys() - dispatcher_functions().keys()
     assert set(CALLS) - names == set(), "calls for names that are not dispatched"
-    assert names - set(CALLS) == set(), "dispatched names with no call in `CALLS`"
+    assert names - set(CALLS) == set(), "add a call of each to `CALLS` in `tests/_dispatched.py`"
 
 
 def _kinds(value, depth=0):
