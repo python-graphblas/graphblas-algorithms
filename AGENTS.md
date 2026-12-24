@@ -56,7 +56,7 @@ What goes wrong with them:
 ## Fixing a bug
 
 Reproduce it, then write a test that fails before the fix and passes after it. Tests of functions are in
-`nxapi/tests/`, or in `algorithms/tests/` if NetworkX lacks them. Tests of `classes/` and of the backend
+`nxapi/tests/`, or in `algorithms/tests/` for what NetworkX lacks. Tests of `classes/` and of the backend
 itself are in `graphblas_algorithms/tests/`. If the answer depends on what was called before, suspect the
 cached properties: compare with a fresh graph.
 
@@ -68,20 +68,19 @@ cached properties: compare with a fresh graph.
 
 1. Read NetworkX's source for the function, not only its docstring: argument order, defaults,
    errors, and what it does with self-loops, directed graphs, isolated nodes and an empty graph.
-   Multigraphs are declined for every function before your code is called.
+   Multigraphs are declined for every function before your code is called, so they need no decorator and
+   no test.
 2. Write the algorithm in the library, where it is public as `ga.<name>` and follows the rules in
-   "Adding to the library" below, and the wrapper in `nxapi/`. List both in their module's `__all__` and
-   star-import both modules in the packages' `__init__.py`. A new directory needs an `__init__.py`.
-   Every public function in an `nxapi` module is offered to NetworkX by its name, so start a helper's
-   name with `_`. If NetworkX registers the function under another name, set `_dispatch_name` on it, as
-   `nxapi/bipartite/cluster.py` does.
+   "Adding to the library" below, and the wrapper in `nxapi/`. List both in their module's `__all__`, but not
+   a wrapper that NetworkX's module leaves out of its own, such as `has_cycle`. Star-import both modules
+   in the packages' `__init__.py`.
 3. Add a call to `CALLS` in `graphblas_algorithms/tests/_dispatched.py`, for the tests that walk every
    function: the kind of graph, as `make_graph` there names it, and the arguments after the graph.
-4. Run `make all` and commit what it changes in `_nx_graphblas/__init__.py`. Never edit generated
-   blocks by hand.
+4. Run `make all` and commit what it changes in `_nx_graphblas/__init__.py`.
 5. Add tests in `nxapi/tests/` that compare with NetworkX, on the inputs from step 1, on weighted
    graphs, and on node labels that are not `0..n-1`. If the oldest NetworkX we support lacks the
-   function, skip them there and add it to `_ADDED_IN` in `tests/test_match_nx.py`.
+   function, skip them there and add it to `_ADDED_IN` in `tests/test_match_nx.py`. To see if a
+   release has it, look in `nx.utils.backends._registered_algorithms`: `nx` itself lacks some.
 6. NetworkX shows its users two texts from `_nx_graphblas/core.py`: `_PARAM_DOCS`, for a parameter
    NetworkX lacks, and `_ADDITIONAL_DOCS`, for what is not supported and results that visibly
    differ. Leave out what an error says when it happens, and keep each to a sentence or two.
@@ -90,13 +89,13 @@ In a wrapper:
 
 - Start with `to_graph(G)`, `to_directed_graph(G)` or `to_undirected_graph(G)`. Pass `weight=weight`
   if the function reads weights; without it every value in the matrix is 1.
-- `to_directed_graph` and `to_undirected_graph` refuse the other kind of graph. Where NetworkX does so
-  with `@not_implemented_for`, one of the two is all you need, as NetworkX checks before it calls you.
-  If its function has no such decorator but calls one that has, as `minimum_spanning_tree` does, put
-  the decorator on yours, so that a graph of ours gets the same error.
+- `to_directed_graph` and `to_undirected_graph` refuse the other kind of graph, which is all you need where
+  NetworkX has `@not_implemented_for`. If its function has no such decorator but calls one that has, as
+  `minimum_spanning_tree` does, put the decorator on yours, so that a graph of ours gets the same error.
 - For a `nodes` argument, `nbunch_keys` in `nxapi/_utils.py` follows NetworkX's rules, and
   `G.list_to_mask(keys)` makes the mask. For a `nodelist`, call `check_nodelist` if NetworkX refuses a
-  graph without nodes, as `to_scipy_sparse_array` does, and `check_dense_nodelist` if not.
+  graph without nodes, and `check_dense_nodelist` if not. Try it, also for a function without a
+  `nodelist`: those of one module differ in this.
 - Several nodes, edges or sets of nodes may come as an iterator, which can be read once. Make a list of
   them before you check them, and in a `should_run` rule leave an iterator alone.
 - Finish with `G.vector_to_dict(v, fill_value=0)`, plus `nodes=keys` for a subset, or a sibling. For a
@@ -104,7 +103,7 @@ In a wrapper:
   return Python numbers, never NumPy scalars or GraphBLAS objects.
 - An algorithm raises an exception from `algorithms/exceptions.py`. `@networkx_errors()` on the wrapper turns
   it into NetworkX's; in a generator, write `with networkx_errors():` instead. Where NetworkX has another
-  error or another text, catch the library's in the wrapper and raise that.
+  error or another text, catch the library's in the wrapper and raise that, as `nxapi/dag.py` does for a cycle.
 - If NetworkX's function is a generator, so is the wrapper: its errors come when it is first read.
 
 ## Adding to the library
@@ -117,7 +116,8 @@ small example to copy: `algorithms/components/labels.py` and `algorithms/tests/t
   `walk_each` from each by itself. `components/_labels.py` has `weak_labels` and
   `strong_component_labels`: for each node, a number for its component. In `shortest_paths/`,
   `distance_batches` yields the distances from many nodes, some rows at a time, and `hop_counts` how
-  many of them are 1, 2 or more edges from each node.
+  many of them are 1, 2 or more edges from each node. SciPy's `csgraph` is welcome too. It takes
+  only 32-bit indices, as `scipy_graph` in `_helpers.py` makes them.
 - Start with `G = as_graph(G)` from `algorithms/_helpers.py`, which also accepts a plain Matrix, as a
   directed graph. If only one kind of graph has an answer, use `as_undirected_graph` or
   `as_directed_graph`. Where complex weights have no meaning, call `check_real`, and where a weight is
