@@ -8,6 +8,7 @@ import pytest
 from graphblas import Matrix
 
 import graphblas_algorithms as ga
+from graphblas_algorithms.algorithms import flow
 
 INF = float("inf")
 HALF = 2**30
@@ -194,3 +195,18 @@ def test_it_searches_from_the_end_with_less_capacity(monkeypatch, cls):
         side = ga.minimum_cut(graph, source, target).source_side
         assert set(side) == ({0, 1, 2} if source == 0 else {3})
     assert starts == [3] * 4
+
+
+def test_neighbors_get_numbers_near_each_other():
+    k = 30
+    grid = np.arange(k * k).reshape(k, k)
+    # Two grids and some nodes without edges, all numbered at random
+    tails = np.concatenate([grid[1:].ravel(), grid[:, 1:].ravel()])
+    heads = np.concatenate([grid[:-1].ravel(), grid[:, :-1].ravel()])
+    n = 2 * k * k + 7
+    names = np.random.default_rng(0).permutation(n)
+    tails, heads = names[np.append(tails, tails + k * k)], names[np.append(heads, heads + k * k)]
+    number = flow._numbers_by_place(tails, heads, n)
+    assert sorted(number.tolist()) == list(range(n))
+    assert abs(number[tails] - number[heads]).max() < 8 * k
+    assert flow._numbers_by_place(tails[:0], heads[:0], 0).size == 0

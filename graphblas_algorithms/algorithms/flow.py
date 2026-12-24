@@ -151,6 +151,32 @@ def _check_edge_count(count):
         raise NotImplementedError("SciPy cannot find the flow in a graph with 2**30 edges or more")
 
 
+def _numbers_by_place(tails, heads, n):
+    """A number for each of `n` nodes, such that neighbors have numbers near each other.
+
+    Dinic's algorithm tries the edges of a node in the order of the numbers. In this order the paths
+    that it finds are side by side, and seldom in each other's way: `antichain_width` of a grid of
+    360,000 nodes takes 0.2 seconds, and 10 if the nodes are numbered at random.
+
+    It is the order of a breadth-first search from a node of each component. SciPy's
+    `reverse_cuthill_mckee` does as well, but its time grows with the square of a hub's edges.
+    """
+    shape = n, n
+    edges = sp.sparse.csr_array((np.ones(len(tails), np.int8), (tails, heads)), shape=shape)
+    _, component = sp.sparse.csgraph.connected_components(edges, directed=False)
+    _, first = np.unique(component, return_index=True)
+    # A node besides those of the graph leads to the first of each component, so one search does
+    indptr = np.append(edges.indptr, edges.nnz + first.size)
+    indices = np.append(edges.indices, first)
+    edges = sp.sparse.csr_array((np.ones(indices.size, np.int8), indices, indptr), (n + 1, n + 1))
+    order = sp.sparse.csgraph.breadth_first_order(
+        edges, n, directed=False, return_predecessors=False
+    )
+    number = np.empty(n, np.int64)
+    number[order[1:]] = np.arange(n)
+    return number
+
+
 def _capacities(G, source, target):
     """The capacities as a SciPy array of floats, and the capacity of some cut, which is finite.
 
