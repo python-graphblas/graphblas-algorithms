@@ -334,10 +334,9 @@ def after_old_edges(G, source, target, labels, values):
         rows, cols = np.minimum(rows, cols), np.maximum(rows, cols)
     given = Matrix.from_coo(rows, cols, True, nrows=len(G), ncols=len(G))
     rows, cols, old = A.dup(mask=given.S).to_coo()  # a product might change the type of `A`
-    if not old.size:
-        return source, target, values
-    # Without weights, they are 1 in any type
-    dtype = values.dtype if G._weight is None else joint_dtype(old, values).np_type
+    dtype = values.dtype
+    if G._weight is not None and A.nvals:  # or else they are 1 in any type, or there are none
+        dtype = joint_dtype(old, values).np_type
     number = np.empty(len(G), np.int64)
     number[row[row >= 0]] = np.flatnonzero(row >= 0)
     source = np.concatenate([number[rows], source])

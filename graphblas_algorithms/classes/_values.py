@@ -77,7 +77,7 @@ def as_stored(array):
 
 
 def joint_dtype(*parts):
-    """The type that holds the numbers of all `parts`, Matrices or arrays that have some.
+    """The type that holds the numbers of all `parts`, Matrices or arrays.
 
     GraphBLAS and NumPy take floats for uint64 with a signed type, and round what is above 2**53.
     This takes int64 or uint64, whichever holds the numbers, or raises OverflowError. If both do,
@@ -102,7 +102,7 @@ def joint_dtype(*parts):
 
 def _extreme(part, name):
     if isinstance(part, np.ndarray):
-        return getattr(part, name)()
+        return getattr(part, name)(initial=0)  # it may be empty, and 0 fits both
     return part.reduce_scalar(getattr(monoid, name)).get(0)
 
 

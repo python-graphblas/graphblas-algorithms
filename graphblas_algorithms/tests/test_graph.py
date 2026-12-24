@@ -438,6 +438,10 @@ def test_with_edges_adds_up_in_integers(cls):
         H = H.with_edges([source], [target], dup_op="plus").with_edges(["c"], ["d"], [1])
         assert H.matrix.dtype == np.uint64
     assert H["a"]["b"]["weight"] == 2**63
+    # Also for an edge that it does not have yet
+    H = cls.from_edges("a", "b", [1])
+    H = H.with_edges(["c", "c"], ["d", "d"], np.uint64([2, 5]), dup_op="minus")
+    assert H["c"]["d"]["weight"] == -3
     # What counts is the result: 5 - 1 is no negative number
     H = cls.from_edges("ab", "bc", np.uint64([2**63, 5]))
     assert H.with_edges(["b"], ["c"], [-1], dup_op="plus")["b"]["c"]["weight"] == 4
