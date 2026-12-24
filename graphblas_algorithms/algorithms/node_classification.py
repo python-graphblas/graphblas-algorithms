@@ -18,7 +18,7 @@ def classify_nodes(G, labels, *, weighted=True, alpha=None, max_iter=30):
     G : Graph
         A neighbor counts as much as the weight of the edge to it, which may not be negative.
     labels : Vector of int
-        The known labels, which are numbers from 0, with no entry at the other nodes. If they are
+        The known labels, numbers from 0 to 2**60 - 1, with no entry at the other nodes. If they are
         in a dict by node, use `G.dict_to_vector(labels, dtype=int)`.
     weighted : bool
         `weighted=False` leaves out the weights, so each edge counts as 1.
@@ -56,8 +56,9 @@ def classify_nodes(G, labels, *, weighted=True, alpha=None, max_iter=30):
     check_not_negative(G)
     A = G._A.dup(float)
     ids, known = labels.to_coo()
-    if known.size and known.min() < 0:
-        raise ValueError(f"labels must not be negative; got {known.min()}")
+    # They are columns of a matrix, which has at most 2**60
+    if (wrong := known[(known < 0) | (known >= 2**60)]).size:
+        raise ValueError(f"labels must be from 0 to 2**60 - 1; got {wrong[0]}")
     degrees = A.reduce_rowwise(monoid.plus).new()
     if alpha is None:
         given = 1.0
