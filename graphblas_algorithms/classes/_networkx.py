@@ -187,7 +187,8 @@ def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True, *, defau
     if weight is None and dup_op is not None:
         raise ValueError(
             "dup_op combines the weights of parallel edges, but `weight` is None. To count the "
-            'edges between two nodes, use `from_edges` with `dup_op="plus"` and no `values`'
+            'edges between two nodes, use `from_edges` with `dup_op="plus"`, no `values`, and '
+            "`nodes=list(G)` to keep the nodes without edges"
         )
     if weight is not None:
         none_has_it = not any(weight in data for data in _edge_data(G))

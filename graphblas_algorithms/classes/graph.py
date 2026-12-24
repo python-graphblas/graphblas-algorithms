@@ -649,17 +649,24 @@ class Graph:
     def with_edges(self, source, target, values=None, *, dup_op=None):
         """A new graph that also has the edges between `source[k]` and `target[k]`.
 
-        The arguments are as for `from_edges`. New names become nodes, after those of this graph. An
-        edge that this graph has gets the new value, which `dup_op` does not combine with the old
-        one. Without `values` and `dup_op`, it keeps its own. In a graph without weights, giving
-        either makes every other edge weigh 1.
+        The arguments are as for `from_edges`. New names become nodes, after those of this graph.
+
+        An edge that this graph has gets the new value, or keeps its own if there are no `values`.
+        With a `dup_op`, its own value is combined with the new ones, as if it were the first of
+        them: "plus" adds to it, and "min" keeps the smallest of all. As in `from_edges`, an edge
+        without a value then counts 1, so "plus" goes on counting. In a graph without weights,
+        giving `values` or a `dup_op` makes every other edge weigh 1.
         """
         _check_lists(self, source, target)
         if values is None and dup_op is not None:
             values = 1  # as in `from_coo`
         weight = {} if values is None or self._weight is None else {"weight": self._weight}
-        edges = self.from_edges(source, target, values, dup_op=dup_op, **weight)
-        rv = ga.compose(self, edges)
+        source, target, labels = _build.number_ends(source, target)
+        G = self
+        if dup_op is not None:
+            G, source, target, values = _build.after_old_edges(G, source, target, labels, values)
+        edges = self.from_coo(source, target, values, id_to_key=labels, dup_op=dup_op, **weight)
+        rv = ga.compose(G, edges)
         rv._A.name = self._A.name
         return rv
 
