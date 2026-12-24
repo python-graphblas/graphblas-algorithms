@@ -6,6 +6,7 @@ without self-loops the two are one object.
 - "A", "AT", "offdiag", "diag": the matrix, its transpose, its entries off the diagonal and on it.
   Take the first three for products. They are sparse, where `G._A` may be a bitmap.
 - "U+", "U-", "L+", "L-": its upper and lower triangles.
+- "one_way": each edge of an undirected graph once, for products that count triangles (`one_way`).
 - "degrees+", "degrees-": the number of entries in each row.
 - "row_degrees+", "column_degrees+", "total_degrees+" and "-": out-degrees, in-degrees, their sum.
 - "recip_degrees+", "recip_degrees-": each node's edges whose reverse is an edge too.
@@ -19,6 +20,7 @@ without self-loops the two are one object.
 import functools
 
 import graphblas as gb
+import numpy as np
 from graphblas import Matrix, binary, monoid, op, select
 
 ALIASES = {
@@ -106,6 +108,30 @@ def new_sparse(expr, dtype=None, *, name=None):
     return C
 
 
+def one_way(A, degrees):
+    """The edges of the undirected graph `A`, without self-loops, each in one direction.
+
+    No three edges make a cycle, so a product finds each triangle once. Only the structure counts.
+    `degrees` has the number of entries in each row of `A`.
+
+    Where a few nodes have many edges, each edge leads to its end with more edges. Then no row has
+    more than `sqrt(A.nvals)` entries, and products read the long rows less often. To make that takes
+    as long as some 10 more entries read for each edge, so other graphs get their lower triangle.
+    """
+    _, d = degrees.to_coo()
+    d = d.astype(float)
+    total = d.sum()
+    # The mean degree at the ends of edges is `d @ d / total`, and that of the nodes `total / d.size`
+    if d.size * (d @ d) <= total * (3 * total + 20 * d.size):
+        return new_sparse(select.tril(A, -1), name="one_way")
+    indptr, cols, _ = A.to_csr()
+    counts = np.diff(indptr).astype(np.int64)
+    rank = counts * A.nrows - np.arange(A.nrows)  # the lower number wins a tie
+    keep = rank[cols] > np.repeat(rank, counts)
+    indptr = np.concatenate([[0], np.cumsum(keep)])[indptr]
+    return as_sparse(Matrix.from_csr(indptr, cols[keep], True, ncols=A.ncols, name="one_way"))
+
+
 def _iso_value(G):
     # `A.ss.is_iso` is how A is stored, and a matrix built from a list of equal values is not iso.
     A = G._A
@@ -152,6 +178,7 @@ _PROPERTIES = {
         else G.get_property("A")
     ),
     "has_negative_diagonal": lambda G: _is_negative(G, "min_diagonal"),
+    "one_way": lambda G: one_way(G.get_property("offdiag"), G.get_property("degrees-")),
     "iso_value": _iso_value,
     "is_iso": lambda G: G.get_property("iso_value") is not None,
 }

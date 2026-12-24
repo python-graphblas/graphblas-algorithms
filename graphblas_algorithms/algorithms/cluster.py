@@ -1,8 +1,10 @@
+import graphblas as gb
 import numpy as np
-from graphblas import Matrix, Vector, binary, monoid, replace, select, unary
+from graphblas import Matrix, Vector, agg, binary, monoid, replace, select, unary
 from graphblas.core.mask import StructuralMask
 from graphblas.semiring import any_pair, plus_first, plus_pair, plus_second, plus_times
 
+from ..classes._properties import as_sparse, one_way
 from ._helpers import as_graph, as_undirected_graph, axb_options, offdiag_as_stored
 
 __all__ = [
@@ -74,16 +76,29 @@ def _few(G, mask):
     return nodes if nodes.reduce().get(0) < most else None
 
 
-def _triangles_in_rows(B, L, *, weighted):
-    """`_triangles` of the nodes that have rows in `B`, which are whole rows of the graph.
+def _in_triangles(B, L, *, weighted=False, dot=False):
+    """A Matrix with entries only where `B` has some, whose rows add up to the triangles of a node.
 
-    Of the lower triangle `L`, the rows of their neighbors will do.
+    `B` has whole rows of an undirected graph, and `L` its edges in one direction. A row finds each
+    of its triangles once, as an edge of `L` between two neighbors. With `L` as `B` too, all rows
+    together find each triangle once. With `weighted`, a triangle counts as the product of its edges.
+
+    `dot` is faster if the rows of both are short, and slower if `B` has long ones.
     """
+    B, L = as_sparse(B), as_sparse(L)  # with a bitmap as mask SuiteSparse can loop forever
     semiring = plus_times if weighted else plus_pair
-    T = semiring(B @ L.T).new(mask=B.S, **axb_options(B.S, "dot"))
+    if gb.backend == "suitesparse" and 10 * B.nvals > B.nrows * B.ncols:
+        # To look up the few entries of a row of `L` in a bitmap takes a third of the time or less
+        full = B.dup() if weighted else unary.one[bool](B).new()
+        full.ss.config["sparsity_control"] = "bitmap"
+        T = semiring(full @ L.T).new(mask=B.S, axb_method="dot")
+    elif dot:
+        T = semiring(B @ L.T).new(mask=B.S)
+    else:
+        T = semiring(B @ L).new(mask=B.S)
     if weighted:
         T *= B
-    return T.reduce_rowwise().new(name="triangles")
+    return T
 
 
 def single_triangle(G, node, *, weighted=False):
@@ -125,33 +140,24 @@ def triangles(G, *, weighted=False, mask=None):
 
 def _undirected_triangles(G, nodes, *, weighted, mask):
     """`triangles`, where `nodes` is what `_few` returns."""
-    if nodes is not None:
-        B, L = _rows(nodes, G.get_property("offdiag"), weighted=weighted), G.get_property("L-")
+    if nodes is None:
+        A, L = G.get_properties("offdiag one_way")
         if weighted:
-            L = _rows_to_scale(B.reduce_columnwise(monoid.any).new(), L)
-            B, L = _scaled(G, B, L)
-        return _triangles_in_rows(B, L, weighted=weighted)
-    L, U = G.get_properties("L- U-")
-    if weighted:
-        L, U = _scaled(G, L, U)
-    return _triangles(L, U, weighted=weighted, mask=mask)
+            [A] = _scaled(G, A)
+            L = binary.second(L & A).new()
+    else:
+        A, L = _rows(nodes, G.get_property("offdiag"), weighted=weighted), G.get_property("L-")
+        if weighted:
+            L = _rows_to_scale(A.reduce_columnwise(monoid.any).new(), L)
+            A, L = _scaled(G, A, L)
+    return _triangles(A, L, weighted=weighted, mask=mask)
 
 
-def _triangles(L, U, *, weighted, mask=None):
-    """Triangles at each node of the undirected graph with lower and upper triangles L and U.
-
-    With `weighted`, a triangle counts as the product of its three edges.
-    """
-    semiring = plus_times if weighted else plus_pair
-    C = semiring(L @ L.T).new(mask=L.S, **axb_options(L.S, "dot"))
-    D = semiring(U @ L.T).new(mask=U.S, **axb_options(U.S, "dot"))
-    if weighted:
-        C *= L
-        D *= U
-    # A mask on each reduction would save little, and SuiteSparse can loop forever (`axb_options`)
-    return (C.reduce_rowwise().new() + C.reduce_columnwise().new() + D.reduce_rowwise().new()).new(
-        mask=mask, name="triangles"
-    )
+def _triangles(B, L, *, weighted, mask=None):
+    """The triangles at each node that has a row in `B`, which with `L` is as in `_in_triangles`."""
+    tri = _in_triangles(B, L, weighted=weighted).reduce_rowwise().new(name="triangles")
+    # A mask on the reduction would save little, and SuiteSparse can loop forever (`axb_options`)
+    return tri if mask is None else tri.dup(mask=mask, name="triangles")
 
 
 def edge_triangles(G):
@@ -179,11 +185,8 @@ def edge_triangles(G):
 def total_triangles(G):
     """The number of triangles in an undirected graph. Self-loops are ignored."""
     G = as_undirected_graph(G)
-    # We use SandiaDot method, because it's usually the fastest on large graphs.
-    # For smaller graphs, Sandia method is usually faster: plus_pair(L @ L).new(mask=L.S)
-    L, U = G.get_properties("L- U-")
-    closed = plus_pair(L @ U.T).new(mask=L.S, **axb_options(L.S, "dot"))
-    return closed.reduce_scalar().get(0)
+    L = G.get_property("one_way")
+    return _in_triangles(L, L, dot=True).reduce_scalar().get(0)
 
 
 def transitivity(G):
@@ -237,14 +240,13 @@ def clustering(G, *, weighted=False, mask=None):
     if nodes is None:
         [A] = _sides(G, weighted, A)
         S = binary.plus(A | A.T).new(name="S")
-        L = select.tril(S).new(name="L")
-        U = select.triu(S).new(name="U")
-        tri = _triangles(L, U, weighted=True, mask=mask)
+        L = binary.second(one_way(S, S.reduce_rowwise(agg.count).new()) & S).new(name="L")
+        tri = _triangles(S, L, weighted=True, mask=mask)
     else:
         B = select.offdiag(_rows_both_ways(G, nodes, weighted)).new()
         neighbors = B.reduce_columnwise(monoid.any).new()
         L = select.tril(_rows_both_ways(G, neighbors, weighted), -1).new(name="L")
-        tri = _triangles_in_rows(B, L, weighted=True)
+        tri = _triangles(B, L, weighted=True)
     recip_degrees, total_degrees = G.get_properties("recip_degrees- total_degrees-", mask=mask)
     denom = total_degrees * (total_degrees - 1) - 2 * recip_degrees
     return (tri / denom).new(name="clustering")
