@@ -24,11 +24,11 @@ def by_definition(n, edges):
 @pytest.mark.parametrize(
     ("few", "many", "copied"),
     [
-        (64, 2**14, 2**17),
-        (0, 2**14, 2**17),
-        (0, 0, 2**17),
-        (2**60, 2**14, 2**17),
-        (12, 0, -300),  # copies the edges after a few rounds
+        (64, 2**14, 2**16),
+        (0, 2**14, 2**16),
+        (0, 0, 2**16),
+        (2**60, 2**14, 2**16),
+        (12, 0, -20),  # copies the edges after a few rounds
         (12, 0, -(2**60)),  # never does
     ],
 )

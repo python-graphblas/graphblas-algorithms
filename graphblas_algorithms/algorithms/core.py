@@ -32,9 +32,9 @@ _FEW_EDGES = 64
 # A round that reads more edges than this takes less time in GraphBLAS than in NumPy, if it also
 # reads about as many as the graph has nodes: each product has some work for all of them.
 _MANY_EDGES = 2**14
-# NumPy and Python read a copy of the edges. Each round of theirs saves the time in which about this
-# many edges are copied, and 16 for each node of the graph. The copy waits until that pays for it.
-_EDGES_COPIED = 2**17
+# A round in NumPy or Python saves about the time it takes to copy this many edges, and 4 for each
+# node. The copy is made when the rounds seen so far would have paid for it.
+_EDGES_COPIED = 2**16
 
 
 def _peel(G):
@@ -53,6 +53,8 @@ def _peel(G):
     indptr = np.concatenate([[0], degrees.cumsum()])
     indices = None
     saved = 0
+    # Of a directed graph, how many edges join each pair is copied too, and then used.
+    cost = S.nvals * (3 if G.is_directed() else 1)
     many = max(_MANY_EDGES, n * 3 // 4)
     layer = np.ones(n, np.int64)
     left = np.arange(n)
@@ -71,8 +73,8 @@ def _peel(G):
             starts, stops = indptr[ids], indptr[ids + 1]
             ends = (stops - starts).cumsum()
             if indices is None and ends[-1] <= many:
-                saved += _EDGES_COPIED + 16 * n
-                if saved > S.nvals:
+                saved += _EDGES_COPIED + 4 * n
+                if saved > cost:
                     _, indices, times = S.to_csr(sort=False)
                     indices = indices.view(np.int64)  # NumPy would convert unsigned ones each time
                     if G.is_directed():
