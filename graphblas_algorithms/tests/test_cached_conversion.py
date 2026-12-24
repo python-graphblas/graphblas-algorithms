@@ -234,6 +234,23 @@ _ON_A_RING = {"fast_label_propagation_communities", "local_bridges"}
 _ON_NEGATIVE_WEIGHTS = {"is_negatively_weighted", "negative_edge_cycle"}
 
 
+def _without_ties():
+    G = nx.Graph()
+    G.add_nodes_from(range(6))  # the order of the nodes decides which edge gets which weight
+    G.add_edges_from([(0, 1), (0, 4), (0, 5), (1, 2), (2, 5), (3, 5)])
+    return G, ()
+
+
+# On the graphs of `CALLS` these have ties to break, and each may break them either way: in an
+# eigenvector, or between two paths or centers as near. Here nothing ties, weighted or not.
+_WITHOUT_TIES = {
+    "spectral_bisection": _without_ties,
+    "spectral_ordering": _without_ties,
+    "steiner_tree": lambda: (nx.cycle_graph(5), ([0, 2],)),
+    "voronoi_cells": lambda: (nx.cycle_graph(8), ([0, 3],)),
+}
+
+
 def _without_the_name(answer):
     """Some answers have edges with their data, and so with the name of the attribute."""
     if isinstance(answer, dict):
@@ -251,6 +268,8 @@ def _told_to_read(attribute, name, parameter, cls, *, has):
     G, args = call_args(*CALLS[name])
     if name in _ON_A_RING:
         G = nx.cycle_graph(9)
+    elif name in _WITHOUT_TIES:
+        G, args = _WITHOUT_TIES[name]()
     parameters = list(inspect.signature(_registered(name).orig_func).parameters)
     args = [G, *args[: parameters.index(parameter) - 1]]  # a few of `CALLS` give it by position
     sign = -1 if name in _ON_NEGATIVE_WEIGHTS else 1
