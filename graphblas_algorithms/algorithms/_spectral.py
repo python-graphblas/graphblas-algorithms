@@ -35,6 +35,8 @@ _MOST_VECTORS, _MOST_NUMBERS = 128, 2**25
 _CHANCE = 1e-9
 # from this many random vectors. From one, it would take more than twice as many steps.
 _PROBES = 4
+# Up to so many steps, products take less even if the factors are small.
+_FEW = 200
 # It mostly takes 10 to 40 solutions of an equation, and thousands if many values are very close.
 _MOST_SOLUTIONS = 10_000
 
@@ -491,7 +493,10 @@ class _Search:
     def _check_time(self, steps, now=0):
         """Give up if a check of so many steps, after some `now`, is too much."""
         too_many = self.steps + steps > self.max_iter
-        if too_many or self._can_solve(steps + now):
+        # Where many values are nearly the same, `now` may be far more than it takes, and to solve
+        # takes many solutions
+        steps += min(now, steps)
+        if too_many or (steps > _FEW and self._can_solve(steps)):
             raise _GaveUp(
                 "Long paths, or many parts with few edges between them, bring the values near 0, "
                 "and then it takes more: raise max_iter, or leave out the weakest edges and take "

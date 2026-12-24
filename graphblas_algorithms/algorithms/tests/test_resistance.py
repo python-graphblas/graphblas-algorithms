@@ -147,15 +147,49 @@ def test_components_and_isolated_nodes():
     assert r == pytest.approx([3, 3 / 4, np.inf, 1, 0, np.inf], rel=1e-6)
 
 
-def test_steps_if_the_factors_are_no_good(monkeypatch):
+@pytest.mark.parametrize("bad", [np.nan, 0, 0.9, None])
+def test_steps_if_the_factors_are_no_good(bad, monkeypatch):
     G = _grid(30)
     pairs = [0, 5], [31, 899]
     monkeypatch.setattr(Factors, "take_less", lambda *_, **__: False)
     by_steps = ga.effective_resistance(G, *pairs)
     monkeypatch.setattr(Factors, "take_less", lambda *_, **__: True)
-    for bad in [np.nan, 0, 0.9]:
-        monkeypatch.setattr(Factors, "solve", lambda self, b, bad=bad: bad * b)
-        assert ga.effective_resistance(G, *pairs).tolist() == by_steps.tolist()
+    calls = []
+
+    def solve(self, b):
+        calls.append(b)
+        if bad is None:
+            raise RuntimeError("Factor is exactly singular")
+        return bad * b
+
+    monkeypatch.setattr(Factors, "solve", solve)
+    assert ga.effective_resistance(G, *pairs).tolist() == by_steps.tolist()
+    assert 1 <= len(calls) <= 5  # not again for the second pair
+
+
+@pytest.mark.parametrize("heavy", [1, 2.0**20, 2.0**-20, 2.0**60])
+def test_factors_beside_a_component_of_other_weights(heavy):
+    n = 30_000
+    path = np.arange(n - 1)
+    weights = np.r_[np.ones(n - 1), heavy]
+    G = ga.Graph.from_coo(np.r_[path, n], np.r_[path + 1, n + 1], weights)
+    pairs = [0, 1, n], [n - 1, n - 2, n + 1]
+    r = ga.effective_resistance(G, *pairs, conductance=True)
+    assert r == pytest.approx([n - 1, n - 3, 1 / heavy], rel=1e-6)
+    r = ga.effective_resistance(G, *pairs, conductance=True, tol=1e-12)
+    assert r == pytest.approx([n - 1, n - 3, 1 / heavy], rel=1e-10)
+
+
+def test_factors_at_nodes_with_many_edges():
+    """The sum over the edges of a hub would lose too many digits."""
+    leaves, length = 50_000, 1000
+    ends = [length, length + leaves]  # before the leaves of either hub
+    G = ga.Graph.from_coo(
+        np.r_[np.arange(length), np.zeros(leaves, int), np.full(leaves, length)],
+        np.r_[np.arange(1, length + 1), 1 + np.arange(ends[0], ends[1] + leaves)],
+    )
+    r = ga.effective_resistance(G, [ends[0] + 1, 0, 5], [ends[1] + 1, length, 700], tol=1e-9)
+    assert r == pytest.approx([length + 2, length, 695], rel=1e-9)
 
 
 def test_which_way(monkeypatch):

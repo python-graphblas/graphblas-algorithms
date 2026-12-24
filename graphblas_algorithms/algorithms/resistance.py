@@ -241,15 +241,17 @@ class _Pairs:
         self.max_iter = max_iter
         self.begun = 0
         self.steps = []  # for each pair that needed no factors
+        self.factors_fail = False
 
     @cached_property
     def factors(self):
         indptr, indices, values = self.C.to_csr()
         S = csr_array((values, indices.astype(np.int32), indptr.astype(np.int32)), self.C.shape)
-        # The Laplacian has no inverse. What this little more makes of the result is no worse than
-        # rounding, and `_by_factors` makes up for both.
+        # The Laplacian has no inverse, and with this little more it has one. `_by_factors` makes up
+        # for that. It is a share of each degree, as the edges of another component may be far
+        # heavier or lighter.
         diagonal = self.L.diag().to_dense(0.0)
-        return Factors(S, diagonal + 1e-12 * diagonal.mean())
+        return Factors(S, np.where(diagonal > 0, diagonal * (1 + 1e-12), 1))
 
     def _factors_take_less(self, step):
         """Whether they do for the pairs that are left, and for this one, which is at `step`."""
@@ -264,12 +266,27 @@ class _Pairs:
         price = 2 * self.L.nvals + 10 * self.L.nrows + 2e5
         return steps > _FEW_STEPS and self.factors.take_less(steps * price, solutions=left)
 
-    def _by_factors(self, current):
-        """The resistance and the part of the current that is not accounted for."""
-        b = current.to_dense(0.0)
-        x = self.factors.solve(b)
-        rest = b - plus_times(self.L @ Vector.from_dense(x)).new().to_dense(0.0)
-        return float(x @ (b + rest)), Vector.from_dense(rest)
+    def _by_factors(self, current, enough):
+        """The resistance, or None if rounding leaves more than the share `enough` of it."""
+        current = current.to_dense(0.0)
+        total = 0.0
+        S = self.factors.S
+        rows = np.repeat(np.arange(len(current)), np.diff(S.indptr))
+        # Each solution adds nearly all that is missing, but for the 1e-12 above. In a path of a
+        # million nodes that takes some.
+        for _ in range(5):
+            try:
+                x = self.factors.solve(current)
+            except RuntimeError:  # as rounding left a pivot of 0
+                return None
+            # By differences, as `L @ x` has a large rounding at a node with many edges
+            flow = S.data * (x[rows] - x[S.indices])
+            rest = current - np.bincount(rows, flow, minlength=len(current))
+            total += float(x @ (current + rest))
+            if self.energy(Vector.from_dense(rest)) <= enough * total:
+                return total
+            current = rest
+        return None
 
     def solve(self, u, v):
         """The resistance between `u` and `v`, and whether it is known to be within `tol`.
@@ -291,12 +308,13 @@ class _Pairs:
         # Less than this share is lost in rounding, and more steps would blow up what rounding left
         enough = max(self.tol or 0, 1e-15)
         for step in range(1, self.max_iter + 1):
-            if step == look:
+            if step == look and not self.factors_fail:
                 look *= 2
                 if self._factors_take_less(step):
-                    result, rest = self._by_factors(unit)
-                    if self.energy(rest) <= enough * result:
+                    result = self._by_factors(unit, enough)
+                    if result is not None:
                         return result, True
+                    self.factors_fail = True
             q = plus_times(self.L @ p).new()
             rate = power / plus_times(p @ q).new().get()
             gain = rate * power

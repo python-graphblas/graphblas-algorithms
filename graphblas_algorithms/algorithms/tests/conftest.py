@@ -15,6 +15,7 @@ def iterate(request, monkeypatch):
 
     monkeypatch.setattr(_spectral, "SMALL", 0)
     monkeypatch.setattr(_spectral, "_AFFORDABLE", 0)
+    monkeypatch.setattr(_spectral, "_FEW", 0)
     monkeypatch.setattr(_spectral, "_by_solving", solve)
     solves = request.param == "solving"
     monkeypatch.setattr(_spectral._Laplacian, "takes_less", lambda *_: solves)

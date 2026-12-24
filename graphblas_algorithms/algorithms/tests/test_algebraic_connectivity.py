@@ -363,6 +363,17 @@ def test_what_is_worth_a_factorization():
     assert not takes_less(binary.max(A | A.T).new(), np.inf)
 
 
+def test_many_equal_values_are_not_worth_a_factorization(monkeypatch):
+    """The factors are small, but it takes few products, or many solutions."""
+    monkeypatch.setattr(_spectral, "_by_solving", None)
+    i, j = np.meshgrid(np.arange(10), np.arange(10, 5010))
+    assert ga.algebraic_connectivity(ga.Graph.from_coo(i.ravel(), j.ravel())) == pytest.approx(10)
+    rim = np.arange(1, 5000)
+    wheel = ga.Graph.from_coo(np.r_[0 * rim, rim], np.r_[rim, rim[1:], 1])
+    expected = 3 - 2 * np.cos(2 * np.pi / len(rim))
+    assert ga.algebraic_connectivity(wheel) == pytest.approx(expected, rel=1e-3)
+
+
 def test_weights():
     A = _with_hubs(1)
     G = _graph(A)
