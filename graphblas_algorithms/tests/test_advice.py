@@ -125,7 +125,10 @@ def test_ids_in_place_of_row_numbers(cls):
         cls.from_coo(source, target)
     G = run(info.value, "from_edges", from_edges=cls.from_edges)(source, target)
     assert list(G) == [10**15, 4 * 10**14, 7]
-    assert len(cls.from_coo(source, target, n=10**15 + 1)) == 10**15 + 1
+    assert len(cls.from_coo(source, target, n=run(info.value, "n="))) == 10**15 + 1
+    with pytest.raises(MemoryError, match=r"If these are ids, use `from_edges`$"):
+        cls.from_coo([2**60], [0])  # too many for GraphBLAS
+    assert len(cls.from_coo([2**60 - 1], [0], n=2**60)) == 2**60
 
     source, target = [2 * 10**7, 5], [5, 6]
     with pytest.warns(UserWarning, match="a graph of 20000001 nodes, for 2 edges") as record:
