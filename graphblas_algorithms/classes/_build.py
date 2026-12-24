@@ -16,7 +16,7 @@ from ._labels import (
     label_rows,
     number_labels,
 )
-from ._values import AUTO, TWO_WEIGHTS, as_operator, as_stored
+from ._values import AUTO, TWO_WEIGHTS, as_integers, as_operator, as_stored
 
 
 def _name_of(column, parameter):
@@ -52,6 +52,8 @@ def _edge_numbers(values):
     if array.dtype == object:  # such as a column of Python numbers
         items = array.tolist()
         array = np.array(items)
+    if items is not None:
+        array = as_integers(array, items)
     # NumPy gives them all one type. An integer beside a float becomes a float, and `pd.NA` a NaN. A
     # column that had a type before, and has no NaN, lost nothing.
     kind = array.dtype.kind

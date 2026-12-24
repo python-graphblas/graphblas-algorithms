@@ -1263,6 +1263,28 @@ def test_no_integer_is_rounded(cls, values):
 
 
 @each_class
+def test_integers_beside_one_of_2_63_are_uint64(cls):
+    """NumPy makes floats of such a list, which `from_edges` refused and `from_networkx` rounded."""
+    N = nx.DiGraph if cls is DiGraph else nx.Graph
+    for values in [[2**63, BIG], [np.int64(BIG), 2**64 - 1], [True, 2**63]]:
+        M = N([("a", "b", {"weight": values[0]}), ("b", "c", {"weight": values[1]})])
+        multi = (nx.MultiDiGraph if cls is DiGraph else nx.MultiGraph)(M)
+        for G in [
+            cls.from_edges("ab", "bc", values),
+            cls.from_edges("ab", "bc", np.array(values, object)),
+            cls.from_networkx(M),
+            cls.from_networkx(multi, dup_op="plus"),
+        ]:
+            assert [G["a"]["b"]["weight"], G["b"]["c"]["weight"]] == values
+            assert G.matrix.dtype == np.uint64
+        assert cls.from_networkx(M, dtype=float).matrix.dtype == float
+    # Nothing holds these, or they are floats
+    M = N([("a", "b", {"weight": 2**63}), ("b", "c", {"weight": -1})])
+    assert cls.from_networkx(M).matrix.dtype == float
+    assert cls.from_edges("ab", "bc", [2.0**63, 5]).matrix.dtype == float
+
+
+@each_class
 def test_integers_that_fit_are_kept(cls):
     for values in [
         [BIG, 1],
