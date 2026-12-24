@@ -55,6 +55,20 @@ def _holds_ones(A):
     return A.dtype == dtypes.INT64 and A.ss.is_iso and A.ss.iso_value == 1
 
 
+def as_integers(array, items):
+    """`array`, made of the list `items`, or those as uint64 if they are integers and it is not.
+
+    NumPy makes floats of 2**63 beside a smaller integer, and uint64 holds both.
+    """
+    if array.dtype != float or array.ndim != 1 or not array.size:
+        return array
+    if array.min() < 0 or not array.max() >= 2**63:
+        return array
+    if not all(isinstance(item, (int, np.integer, np.bool_)) for item in items):
+        return array
+    return np.array(items, np.uint64)
+
+
 def as_stored(array):
     """The numbers of `array` in a type that GraphBLAS has: float16 becomes float32."""
     if array.dtype.type is np.float16:
@@ -63,7 +77,7 @@ def as_stored(array):
 
 
 def joint_dtype(*parts):
-    """The type that holds the numbers of all `parts`, Matrices or arrays that have some.
+    """The type that holds the numbers of all `parts`, Matrices or arrays.
 
     GraphBLAS and NumPy take floats for uint64 with a signed type, and round what is above 2**53.
     This takes int64 or uint64, whichever holds the numbers, or raises OverflowError. If both do,
@@ -88,7 +102,7 @@ def joint_dtype(*parts):
 
 def _extreme(part, name):
     if isinstance(part, np.ndarray):
-        return getattr(part, name)()
+        return getattr(part, name)(initial=0)  # it may be empty, and 0 fits both
     return part.reduce_scalar(getattr(monoid, name)).get(0)
 
 
