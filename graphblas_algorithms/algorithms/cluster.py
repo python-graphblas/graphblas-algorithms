@@ -151,14 +151,21 @@ def _undirected_triangles(G, nodes, *, weighted, mask):
 
 
 def _shared(B, L, *, weighted=False):
-    """For each entry of `B`, the count or the sum of products of what its row shares with one of `L`."""
+    """For each entry of `B`, what its row has in common with a row of `L`, the one of its column.
+
+    That is how many entries, or if `weighted` the sum of the products of their values.
+    """
     semiring = plus_times if weighted else plus_pair
     B, L = as_sparse(B), as_sparse(L)  # with a bitmap as mask SuiteSparse can loop forever
-    if gb.backend != "suitesparse" or 20 * B.nvals < B.nrows * B.ncols:
+    # In a dense graph it is much faster to look up the entries of `L` than to merge rows. A bitmap
+    # has a byte for each two nodes, and their values; 64 bytes for an edge are a few times what the
+    # graph takes.
+    n_bytes = B.nrows * B.ncols * (9 if weighted else 1)
+    if gb.backend != "suitesparse" or n_bytes > 64 * B.nvals:
         return semiring(B @ L.T).new(mask=B.S)
-    # With a tenth of all edges or more, to look up the entries of `L` in a bitmap is much faster
-    full = B.dup() if weighted else unary.one[bool](B).new()
+    full = Matrix(B.dtype if weighted else bool, B.nrows, B.ncols)
     full.ss.config["sparsity_control"] = "bitmap"
+    full << (B if weighted else unary.one[bool](B))
     return semiring(full @ L.T).new(mask=B.S, axb_method="dot")
 
 
