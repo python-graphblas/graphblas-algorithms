@@ -243,9 +243,9 @@ def test_the_undirected_class_refuses_a_directed_graph():
     import graphblas_algorithms as ga
 
     G = nx.DiGraph([(0, 1), (0, 2)])
-    with pytest.raises(TypeError, match=r"use DiGraph\.from_networkx"):
+    with pytest.raises(TypeError, match=r"use `ga\.DiGraph\.from_networkx`.*to_undirected"):
         ga.Graph.from_networkx(G)
-    assert ga.Graph.from_networkx(nx.Graph(G))._A.nvals == 4
+    assert ga.DiGraph.from_networkx(G).to_undirected().matrix.nvals == 4
 
 
 def test_a_graph_of_two_kinds_of_edge_is_declined_at_conversion():

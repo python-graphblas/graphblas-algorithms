@@ -1,6 +1,7 @@
 """pagerank and its personalized forms as library functions, against a dense linear solve."""
 
 import graphblas as gb
+import networkx as nx
 import numpy as np
 import pytest
 
@@ -83,9 +84,20 @@ def test_the_values_are_read_only_as_weights():
     assert ga.pagerank(weighted).isclose(ga.pagerank(bools.dup(int)))
 
 
-@pytest.mark.parametrize("G", [None, [[0, 1], [1, 0]], gb.Vector(float, 3)])
-def test_what_is_not_a_graph_is_refused(G):
-    with pytest.raises(TypeError, match="Expected a Graph, a DiGraph or a graphblas Matrix"):
+@pytest.mark.parametrize(
+    ("G", "hint"),
+    [
+        (None, "got NoneType"),
+        ([[0, 1], [1, 0]], "got list"),
+        (gb.Vector(float, 3), "got Vector"),
+        (np.eye(3), r"`ga\.DiGraph\.from_dense`"),
+        (nx.path_graph(3), r"`ga\.Graph\.from_networkx`"),
+        (nx.MultiDiGraph([(0, 1)]), r"`ga\.DiGraph\.from_networkx`"),
+    ],
+)
+def test_what_is_not_a_graph_is_refused(G, hint):
+    text = "Expected a Graph, a DiGraph or a graphblas Matrix; .*"
+    with pytest.raises(TypeError, match=text + hint):
         ga.pagerank(G)
 
 

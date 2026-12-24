@@ -493,9 +493,9 @@ class _Search:
         top = max(values[num - 1], values[last] + gap) if self._past else values[num - 1]
         top = min(top, 1.9)
         steps = _check_degree(self.n, top, lowest)
-        if not self.looked_wide and num * steps > 200 * self.widest and not self._can_solve():
+        if not self.looked_wide and num * steps > 50 * self.widest and not self._can_solve():
             # Many small values may come before a gap, as with many groups of nodes that have few
-            # edges between them. A few steps with many vectors show how many.
+            # edges between them. Some 50 steps with many vectors show how many.
             self.looked_wide = True
             X = np.hstack([X, self.random(max(self.widest - len(values), 0))])
             top = max(top, 0.05)

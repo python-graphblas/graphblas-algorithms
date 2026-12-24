@@ -98,6 +98,12 @@ floats, or use `backend="networkx"`. The limits are:
 - for sums of weights, as in `nx.volume` and `nx.cut_size`, all the weights together, ignoring signs,
   must stay below 2<sup>63</sup>.
 
+## Very many shortest paths
+
+NetworkX counts shortest paths in floats, which end near 10<sup>308</sup>. A grid of 520 by 520 nodes has more of them
+from corner to corner, and NetworkX's betweenness and percolation centralities become NaN there. Here they are right for
+any number of paths.
+
 ## Negative weights
 
 Where NetworkX uses Dijkstra's algorithm, which cannot handle negative edges, some functions here use
@@ -173,7 +179,9 @@ subset, `nx.to_numpy_array` and `nx.to_pandas_adjacency`.
 
 ## What is not supported
 
-- Multigraphs.
+- Multigraphs. `from_networkx` makes a graph of one, if you say what becomes of
+  [parallel edges](make-a-graph.md#parallel-edges): NetworkX takes the shortest of them for paths, and adds them up for
+  PageRank and in matrices.
 - A function as `weight`. Name an edge attribute.
 - Weights that are not numbers, and integers beyond 64 bits.
 - Some arguments of some functions, listed under [Algorithms](algorithms.md).

@@ -70,8 +70,8 @@ def check_fits(values, dtype):
 
 # What to do about two weights for one edge, to follow "pass" in an error
 TWO_WEIGHTS = (
-    "`dup_op=graphblas.binary.min` to keep the smallest, as for lengths, or "
-    "`dup_op=graphblas.binary.plus` to add them up, as for amounts"
+    '`dup_op="min"` to keep the smallest, as for lengths or times, or `dup_op="plus"` to add them '
+    "up, as for amounts or capacities"
 )
 
 
