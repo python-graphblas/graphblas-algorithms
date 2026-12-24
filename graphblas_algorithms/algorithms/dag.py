@@ -160,8 +160,8 @@ def is_acyclic(G):
 def antichain_width(G):
     """The most nodes of a directed acyclic graph of which none can reach another.
 
-    That is also the least number of paths that together pass through every node, some perhaps
-    through the same ones. Without nodes it is 0. Raises Unbounded if the graph has a cycle.
+    That is also the least number of paths that together pass through every node, if paths may share
+    nodes. Without nodes it is 0. Raises Unbounded if the graph has a cycle.
 
     It needs memory for the edges only, not for all pairs of nodes that a path joins. The time can
     grow faster than the graph where paths are long, and depends on the order of the nodes. A grid
