@@ -40,7 +40,8 @@ cat  0.366...          1
 dan  0.141...          0
 ```
 
-If your columns have other names, or one has weights, say which:
+If your columns have other names, or one has weights, say which. Without
+`weight="km"`, the shortest path is the one with the fewest steps.
 
 ```pycon
 >>> trips = pd.DataFrame(

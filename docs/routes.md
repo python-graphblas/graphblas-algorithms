@@ -186,13 +186,14 @@ If you want the kilometers too, keep the quicker row for both graphs:
 between the same crossings, `dup_op="min"` keeps the quicker, and `nx.DiGraph(M)` would keep the last:
 
 ```py
+import graphblas_algorithms as ga
 import osmnx as ox
 
 M = ox.graph_from_place("Utrecht", network_type="drive")
 M = ox.add_edge_travel_times(ox.add_edge_speeds(M))
 roads = ga.DiGraph.from_networkx(M, weight="travel_time", dup_op="min")
 
-start, end = ox.nearest_nodes(M, [5.11, 5.13], [52.09, 52.08])
+start, end = ox.nearest_nodes(M, [5.11, 5.13], [52.09, 52.08])  # needs scikit-learn
 way = ga.shortest_path(roads, start, end)
 ox.routing.route_to_gdf(M, way, weight="travel_time")  # a table of its roads
 ```
