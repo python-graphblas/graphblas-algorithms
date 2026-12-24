@@ -1,5 +1,6 @@
 from functools import partial
 
+import graphblas as gb
 import networkx as nx
 import numpy as np
 import pytest
@@ -56,7 +57,9 @@ def test_one_node_against_many_is_the_same_as_pairs(name):
 @pytest.mark.parametrize("cls", [Graph, DiGraph])
 @pytest.mark.parametrize("density", [0.02, 0.1, 0.5, 1])
 @pytest.mark.parametrize("n_pairs", [10, 1000])
-def test_many_pairs_of_a_dense_graph(cls, density, n_pairs):
+@pytest.mark.parametrize("stored", ["by_row", "by_col"])
+def test_many_pairs_of_a_dense_graph(cls, density, n_pairs, stored, monkeypatch):
+    monkeypatch.setitem(gb.ss.config, "format", stored)
     rng = np.random.default_rng(5)
     n = 60
     dense = rng.random((n, n)) < density  # with self-loops

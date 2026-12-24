@@ -85,17 +85,17 @@ def _at_pairs(X, u, v, missing):
     C = Matrix(X.dtype, X.nrows, X.ncols)
     C(P.S, **axb_options(P.S)) << X
     rows, cols, values = C.to_coo()
-    if len(values) == len(distinct):  # both are sorted by row and column
-        return values[inverse]
     rv = np.full(len(distinct), missing)
     rv[np.searchsorted(distinct, rows * size + cols)] = values
     return rv[inverse]
 
 
 # `_to_look_up` makes a bitmap, a byte for each two nodes, if the pairs have at least this many
-# neighbors to read for each byte of it, and it has at most this many bytes for each entry of `A`.
+# neighbors to read for each byte of it, and it has at most this many bytes for each entry of `A`,
+# and in all. SuiteSparse takes twice as many for a moment.
 _NEIGHBORS_PER_BYTE = 0.5
 _BYTES_PER_ENTRY = 32
+_MOST_BYTES = 2**28
 
 
 def _to_look_up(G, A, u, v):
@@ -105,7 +105,7 @@ def _to_look_up(G, A, u, v):
     merging the two rows. That is several times as fast for many pairs in a dense graph.
     """
     n_bytes = A.nrows * A.ncols
-    if n_bytes > _BYTES_PER_ENTRY * A.nvals or gb.backend != "suitesparse":
+    if n_bytes > min(_BYTES_PER_ENTRY * A.nvals, _MOST_BYTES) or gb.backend != "suitesparse":
         return A
     sizes = _row_sizes(G)
     if sizes[u].sum() + sizes[v].sum() < _NEIGHBORS_PER_BYTE * n_bytes:
