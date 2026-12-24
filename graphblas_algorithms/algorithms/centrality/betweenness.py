@@ -102,7 +102,9 @@ def betweenness_centrality(
         if endpoints:
             result(binary.plus) << counts.reduce_columnwise(monoid.plus)
             from_each = counts.reduce_rowwise(monoid.plus).new().to_dense(0)
-            result(binary.plus) << Vector.from_coo(batch, from_each, size=n, dup_op=binary.plus)
+            # NumPy 2.0 does not count unsigned integers
+            from_each = np.bincount(batch.astype(np.int64), from_each, minlength=n)
+            result(binary.plus) << Vector.from_dense(from_each)
     return result
 
 
