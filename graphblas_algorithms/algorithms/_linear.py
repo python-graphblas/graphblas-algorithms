@@ -6,7 +6,7 @@ from graphblas.io import to_scipy_sparse
 from graphblas.semiring import plus_times
 from scipy.sparse import eye_array
 from scipy.sparse.csgraph import connected_components
-from scipy.sparse.linalg import LinearOperator, bicgstab, splu
+from scipy.sparse.linalg import LinearOperator, bicgstab
 
 from . import _elimination
 from ._helpers import scipy_graph
@@ -129,21 +129,6 @@ def _by_walks(A):
 
 
 def _factors(A, order):
-    """Solve by the factors for this order of the nodes, or None if there are none.
-
-    To keep them small, the pivots are those of the order, and not the largest. What that loses
-    comes back when `_refined` solves for the rest.
-    """
-    H = (eye_array(A.nrows, format="csr") - to_scipy_sparse(A))[order][:, order].tocsc()
-    options = {"SymmetricMode": True}
-    try:
-        factors = splu(H, permc_spec="NATURAL", diag_pivot_thresh=0, options=options)
-    except (RuntimeError, MemoryError):  # a pivot is 0, or there is too little memory
-        return None
-
-    def approximate(b):
-        x = np.empty(len(b))
-        x[order] = factors.solve(b[order])
-        return x
-
-    return approximate
+    """By the factors for this order of the nodes. `_refined` makes up for the digits they lose."""
+    H = eye_array(A.nrows, format="csr") - to_scipy_sparse(A)
+    return _elimination.factorize(H, order)

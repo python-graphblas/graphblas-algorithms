@@ -156,11 +156,11 @@ def smallest_ids(count, number):
     return smallest
 
 
-def spanning_walk(indptr, indices):
+def spanning_walk(indptr, indices, *, directed=True):
     """Walk a whole undirected graph breadth first: its nodes in order, and the one before each.
 
     It starts from an extra node, numbered after the others, that is joined to the first node of
-    each component.
+    each component. Give `directed=False` if the edges are there one way only.
     """
     count, number = connected_components(scipy_graph(indptr, indices), directed=False)
     # GraphBLAS gives uint64, which NumPy would make float64 with a Python int or an int64 array.
@@ -168,7 +168,7 @@ def spanning_walk(indptr, indices):
         np.append(indptr.astype(np.int64), len(indices) + count),
         np.append(indices.astype(np.int64), smallest_ids(count, number)),
     )
-    return breadth_first_order(joined, len(indptr) - 1)
+    return breadth_first_order(joined, len(indptr) - 1, directed=directed)
 
 
 def component_numbers(labels):

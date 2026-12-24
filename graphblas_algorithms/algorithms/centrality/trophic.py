@@ -10,6 +10,12 @@ from ..exceptions import EmptyGraphError, GraphBlasAlgorithmException, NoPath
 
 __all__ = ["trophic_differences", "trophic_incoherence_parameter", "trophic_levels"]
 
+_TOO_HIGH = (
+    "Some levels are above 1e12, so high that rounding leaves fewer than three digits. It takes "
+    "nodes that eat almost only each other, or a long chain of nodes that also eat what is "
+    "further up"
+)
+
 
 @no_negative_weights
 def trophic_levels(G, *, weighted=True):
@@ -38,6 +44,10 @@ def trophic_levels(G, *, weighted=True):
     NoPath
         If no path leads to some node from one without incoming edges, as in a cycle of nodes that
         eat only each other. Their levels would have no end.
+    ValueError
+        If some levels are above some 4e12, where rounding leaves fewer than three digits. It takes
+        nodes that eat almost only each other, or a long chain of nodes that also eat what is
+        further up.
 
     Examples
     --------
@@ -60,11 +70,17 @@ def trophic_levels(G, *, weighted=True):
             f"No path leads to {len(missing)} of the nodes, such as {name!r}, from a node without "
             "incoming edges, where the levels start. Leave them out, or add what they live on"
         )
-    levels = solve(shares, np.ones(len(G)))
+    try:
+        levels = solve(shares, np.ones(len(G)))
+    except np.linalg.LinAlgError:  # which is a ValueError
+        raise np.linalg.LinAlgError(_TOO_HIGH) from None
     if levels is None:
         raise GraphBlasAlgorithmException(
             "The paths are too long and there are too many: this would take too much memory"
         )
+    # What the rounding of a share does to the levels grows with the greatest of them
+    if not np.abs(levels).max(initial=0) * np.finfo(float).eps <= 1e-3:  # or if it is NaN
+        raise ValueError(_TOO_HIGH)
     return Vector.from_dense(levels, name="trophic_levels")
 
 
@@ -107,7 +123,7 @@ def trophic_differences(G, *, weighted=True):
 
     Raises
     ------
-    NoPath
+    NoPath, ValueError
         As `trophic_levels` does.
     """
     G = as_directed_graph(G, weighted=weighted)
@@ -142,7 +158,7 @@ def trophic_incoherence_parameter(G, *, weighted=True, cannibalism=False):
     ------
     EmptyGraphError
         If there is no edge to count.
-    NoPath
+    NoPath, ValueError
         As `trophic_levels` does.
     """
     G = as_directed_graph(G, weighted=weighted)
