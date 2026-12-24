@@ -97,6 +97,13 @@ def test_a_dataframe(cls):
     assert cls.from_dense(pd.DataFrame()).number_of_nodes() == 0
 
 
+@each_class
+def test_a_null_of_polars_is_no_edge(cls):
+    pl = pytest.importorskip("polars")
+    G = cls.from_dense(pl.DataFrame({"a": [None, 2], "b": [2, None]}))
+    assert _entries(G) == {("a", "b"): 2, ("b", "a"): 2}
+
+
 def test_the_rows_of_a_dataframe_are_where_an_edge_starts():
     pd = pytest.importorskip("pandas")
     df = pd.DataFrame([[0, 1], [2, 0]], ["b", "a"], ["a", "b"])

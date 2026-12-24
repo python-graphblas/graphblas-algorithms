@@ -115,9 +115,17 @@ class IdLabels(Mapping):
 
 
 def check_not_masked(array, name):
-    """NumPy would use what is under the mask."""
-    if np.ma.is_masked(array):
-        raise ValueError(f"{name} has masked entries. Drop those rows, or fill them in")
+    """NumPy would use what is under a mask, and pyarrow may give another item for a null.
+
+    Arrays of pyarrow and polars have `is_null`.
+    """
+    if np.ma.is_masked(array) or (hasattr(array, "is_null") and np.asarray(array.is_null()).any()):
+        raise ValueError(f"{name} has masked entries or nulls. Drop those rows, or fill them in")
+
+
+def python_items(labels):
+    """`labels` to iterate over: an array of pyarrow's would give scalars that equal no label."""
+    return labels.to_pylist() if hasattr(labels, "to_pylist") else labels
 
 
 def label_array(labels, name):
@@ -139,7 +147,7 @@ def label_array(labels, name):
         if kind not in "mM":  # for dates, the items as they are
             # A copy, in the byte order of this machine, as pandas takes no other
             return array.astype(array.dtype.newbyteorder("=") if kind in "iu" else object)
-    labels = list(labels)
+    labels = list(python_items(labels))
     return np.fromiter(labels, object, len(labels))
 
 
@@ -227,6 +235,7 @@ def ids_of(key_to_id, nodes):
         if are_ids and (nodes.size == 0 or (nodes.min() >= 0 and nodes.max() < len(key_to_id))):
             return nodes.astype(np.uint64)
         nodes = nodes.tolist()  # a dict finds Python's numbers and strings faster than NumPy's
+    nodes = python_items(nodes)
     if isinstance(key_to_id, IdLabels):
         nodes = list(nodes)
         ids = key_to_id.ids_of(nodes)

@@ -4,6 +4,7 @@ import copy
 import itertools
 import sys
 import warnings
+from datetime import date
 from decimal import Decimal
 from functools import partial
 
@@ -1499,6 +1500,77 @@ def test_what_is_under_a_mask_is_not_used(cls, nodes):
         call(np.ma.array(some, mask=[False, False]))
     with pytest.raises(ValueError, match="values has masked entries"):
         G.list_to_vector(some, values=np.ma.array([5, 7], mask=hidden))
+
+
+class _ArrowColumn:
+    """Does as an array of pyarrow's, so that the tests below need no pyarrow."""
+
+    def __init__(self, items):
+        self.items = items
+
+    def __len__(self):
+        return len(self.items)
+
+    def __iter__(self):
+        return (object() for _ in self.items)  # its scalars are equal to nothing else
+
+    def __array__(self, dtype=None, copy=None):
+        # The last item for a null, as in an array of chunks that are encoded as a dictionary
+        items = [self.items[-1] if item is None else item for item in self.items]
+        return np.array(items, "datetime64[D]" if isinstance(items[0], date) else dtype)
+
+    def is_null(self):
+        return [item is None for item in self.items]
+
+    def to_pylist(self):
+        return self.items
+
+
+def _pyarrow_column(items):
+    pa = pytest.importorskip("pyarrow")
+    return pa.chunked_array([pa.array(items).dictionary_encode()])
+
+
+def _polars_column(items):
+    return pytest.importorskip("polars").Series(items)
+
+
+each_column = pytest.mark.parametrize("column", [_ArrowColumn, _pyarrow_column, _polars_column])
+
+
+@each_column
+@each_class
+def test_a_null_is_a_missing_value(cls, column):
+    null = column([0, None, 2])
+    G = cls.from_coo([0, 1], [1, 2])
+    for call, name in [
+        (lambda: cls.from_coo(null, [1, 2, 0]), "source"),
+        (lambda: cls.from_coo([1, 2, 0], null), "target"),
+        (lambda: cls.from_coo([0, 1, 2], [1, 2, 0], null), "values"),
+        (lambda: cls.from_coo([0], [1], n=3, id_to_key=null), "id_to_key"),
+        (lambda: cls.from_edges(null, [1, 2, 0]), "source"),
+        (lambda: cls.from_edges([0], [2], nodes=null), "nodes"),
+        (lambda: G.with_edges([1, 2, 0], null), "target"),
+        (lambda: G.list_to_ids(null), "nodes"),
+        (lambda: G.list_to_vector([0, 1, 2], values=null), "values"),
+        (lambda: G.subgraph_of(G.matrix, null), "indices"),
+    ]:
+        with pytest.raises(ValueError, match=rf"^{name}\b.* has masked entries or nulls"):
+            call()
+
+
+@each_column
+@each_class
+def test_columns_give_labels_that_python_finds(cls, column):
+    days = [date(2020, 1, day) for day in (1, 2, 3)]
+    by_day = cls.from_edges(column(days[:2]), column(days[1:]))
+    assert list(by_day) == days
+    for G in [by_day, cls.from_edges("ab", "bc"), cls.from_coo([0, 1], [1, 2])]:
+        first, _, last = G
+        nodes = column([last, first])
+        assert G.list_to_ids(nodes).tolist() == [2, 0]
+        assert list(G.subgraph(nodes)) == [first, last]
+        assert G.set_to_vector(nodes, ignore_extra=True).to_coo()[0].tolist() == [0, 2]
 
 
 def test_with_matrix_refuses_another_size():
