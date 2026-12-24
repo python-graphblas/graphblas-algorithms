@@ -1,0 +1,16 @@
+from graphblas_algorithms import algorithms
+from graphblas_algorithms.classes.digraph import to_undirected_graph
+
+from ._utils import should_run, weights_of_0
+
+__all__ = ["communicability", "communicability_exp"]
+
+
+def communicability(G):
+    G = to_undirected_graph(G)
+    return G.matrix_to_dicts(algorithms.communicability(G), fill_value=0.0)
+
+
+@should_run(weights_of_0)
+def communicability_exp(G):
+    return communicability(G)

@@ -191,6 +191,17 @@ def needs_positive_weights(bound, *, zero=False):
     return None if usable else "the weights must be positive and finite"
 
 
+def weights_of_0(bound):
+    """The `should_run` rule where an edge of weight 0 is one for NetworkX and none here, or back.
+
+    Some of its functions read the "weight" of an edge without a `weight` argument.
+    """
+    weight = bound.get("weight", "weight")
+    if weight is not None and any(w == 0 for *_, w in bound["G"].edges(data=weight)):
+        return "NetworkX may have another answer if an edge has the weight 0"
+    return None
+
+
 def without_zeros(G):
     """`G` without its edges of weight 0, which carry nothing if weights are strengths."""
     if G._weight is None:

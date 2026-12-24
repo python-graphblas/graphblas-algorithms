@@ -1,0 +1,118 @@
+import networkx as nx
+import numpy as np
+import pytest
+from graphblas import Vector
+
+import graphblas_algorithms as ga
+from graphblas_algorithms.algorithms import _chunks
+
+
+def definition(P, normalized):
+    """From the matrix of the chances of the walk, which can reach every node from every node."""
+    n = len(P)
+    equations = np.vstack([P.T - np.eye(n), np.ones(n)])
+    visits = np.linalg.lstsq(equations, np.r_[np.zeros(n), 1], rcond=None)[0]
+    flow = visits[:, None] * P
+    L = np.diag(visits) - (flow + flow.T) / 2
+    return L / np.sqrt(np.outer(visits, visits)) if normalized else L
+
+
+def chances(A, walk_type, alpha=0.95):
+    n = len(A)
+    sums = A.sum(axis=1, keepdims=True)
+    P = np.divide(A, sums, out=np.full((n, n), 1 / n), where=sums > 0)
+    if walk_type == "lazy":
+        return (P + np.eye(n)) / 2
+    return P if walk_type == "random" else alpha * P + (1 - alpha) / n
+
+
+def _random(n, density, seed):
+    """With self-loops, and edges of weight 0, which are as no edges."""
+    rng = np.random.default_rng(seed)
+    A = rng.choice([0.5, 1, 2, 3.3], (n, n)) * (rng.random((n, n)) < density)
+    keep = (A > 0) | (rng.random((n, n)) < 0.05)
+    u, v = keep.nonzero()
+    return A, ga.DiGraph.from_coo(u, v, A[u, v], n=n)
+
+
+@pytest.mark.parametrize("normalized", [False, True])
+@pytest.mark.parametrize("density", [0.25, 0.5])
+def test_definition(density, normalized):
+    refused = 0
+    for seed in range(15):
+        A, G = _random(12, density, seed)
+        nodes = np.random.default_rng(seed).permutation(12)[:9]
+        for weighted in [True, False]:
+            for rows in [None, nodes]:
+                options = {"normalized": normalized, "weighted": weighted}
+                B = G.matrix.to_dense(-1) if not weighted else None
+                B = A if weighted else (B >= 0).astype(float)
+                B = B if rows is None else B[np.ix_(rows, rows)]
+                for walk_type in ["random", "lazy", "pagerank"]:
+                    options["walk_type"] = walk_type
+                    if walk_type != "pagerank" and not nx.is_strongly_connected(nx.DiGraph(B)):
+                        refused += 1
+                        with pytest.raises(ga.exceptions.GraphBlasAlgorithmException):
+                            ga.directed_laplacian_matrix(G, rows, **options)
+                        continue
+                    result = ga.directed_laplacian_matrix(G, rows, **options).to_dense(0)
+                    assert (result == result.T).all()
+                    expected = definition(chances(B, walk_type), normalized)
+                    np.testing.assert_allclose(result, expected, atol=1e-12)
+    assert 0 < refused < 120
+
+
+def test_which_walk_is_taken():
+    ring = ga.DiGraph.from_coo([0, 1, 2], [1, 2, 0])
+    with_loop = ga.DiGraph.from_coo([0, 1, 2, 0], [1, 2, 0, 0])
+    path = ga.DiGraph.from_coo([0, 1], [1, 2])
+    for G, walk_type in [(ring, "lazy"), (with_loop, "random"), (path, "pagerank")]:
+        expected = ga.directed_laplacian_matrix(G, walk_type=walk_type)
+        assert ga.directed_laplacian_matrix(G).isequal(expected)
+        for other in {"lazy", "random"} - {walk_type}:
+            if G is not path:
+                assert not ga.directed_laplacian_matrix(G, walk_type=other).isclose(expected)
+
+
+def test_nodes_that_are_visited_rarely():
+    """Half of the walks start again at each node, so each is visited half as often as the last."""
+    n = 60
+    G = ga.DiGraph.from_coo([*range(n - 1), *range(n)], [*range(1, n), *[0] * n])
+    L = ga.directed_laplacian_matrix(G).to_dense(0)
+    np.testing.assert_allclose(L.diagonal(1)[1:-1], -np.sqrt(1 / 8), rtol=1e-12)
+    G = ga.DiGraph.from_coo([*range(1199), *range(1200)], [*range(1, 1200), *[0] * 1200])
+    with pytest.raises(ValueError, match="too small for a float"):
+        ga.directed_laplacian_matrix(G)
+
+
+def test_nodes_and_labels():
+    G = ga.DiGraph.from_edges(["a", "b", "c", "a"], ["b", "c", "a", "c"], [2, 4, 6, 1])
+    A = np.array([[0, 2, 1], [0, 0, 4], [6, 0, 0]], float)
+    for nodes, rows in [(["c", "a"], [2, 0]), (Vector.from_coo([0, 2], True, size=3), [0, 2])]:
+        result = ga.directed_laplacian_matrix(G, nodes, walk_type="pagerank", alpha=0.5)
+        expected = definition(chances(A[np.ix_(rows, rows)], "pagerank", 0.5), True)
+        np.testing.assert_allclose(result.to_dense(0), expected, atol=1e-12)
+    with pytest.raises(KeyError):
+        ga.directed_laplacian_matrix(G, ["a", "z"])
+
+
+def test_errors():
+    with pytest.raises(TypeError, match="Expected a directed graph"):
+        ga.directed_laplacian_matrix(ga.Graph.from_edges([0], [1]))
+    G = ga.DiGraph.from_edges([0], [1])
+    with pytest.raises(ValueError, match="walk_type must be"):
+        ga.directed_laplacian_matrix(G, walk_type="slow")
+    for alpha in [0, 1, -0.5, 2, float("nan")]:
+        with pytest.raises(ValueError, match="alpha must be"):
+            ga.directed_laplacian_matrix(G, alpha=alpha)
+    with pytest.raises(ga.exceptions.PointlessConcept):
+        ga.directed_laplacian_matrix(ga.DiGraph.from_edges([], []))
+
+
+def test_a_result_that_does_not_fit(monkeypatch):
+    monkeypatch.setattr(_chunks, "_memory", lambda: 40 * 100**2)
+    ga.directed_laplacian_matrix(ga.DiGraph.from_coo(range(99), range(1, 100)))
+    with pytest.raises(MemoryError, match="A dense matrix of 101 by 101"):
+        ga.directed_laplacian_matrix(ga.DiGraph.from_coo(range(100), range(1, 101)))
+    ring = ga.DiGraph.from_coo(range(200), [*range(1, 200), 0])
+    assert ga.directed_laplacian_matrix(ring).nvals == 600

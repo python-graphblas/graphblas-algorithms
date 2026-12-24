@@ -12,6 +12,7 @@ from .centrality import *
 from .classes import *
 from .cluster import *
 from .coloring import *
+from .communicability_alg import *
 from .community import *
 from .components import *
 from .connectivity import (

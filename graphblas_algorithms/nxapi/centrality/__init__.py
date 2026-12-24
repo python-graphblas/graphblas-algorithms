@@ -12,5 +12,6 @@ from .laplacian import *
 from .load import *
 from .percolation import *
 from .reaching import *
+from .subgraph_alg import *
 from .trophic import *
 from .voterank_alg import *

@@ -20,6 +20,8 @@ CALLS = {
     ga.Graph: [nx.bethe_hessian_matrix, nx.modularity_matrix],
     ga.DiGraph: [
         nx.adjacency_matrix,
+        nx.directed_combinatorial_laplacian_matrix,
+        nx.directed_laplacian_matrix,
         nx.directed_modularity_matrix,
         nx.floyd_warshall_numpy,
         nx.google_matrix,

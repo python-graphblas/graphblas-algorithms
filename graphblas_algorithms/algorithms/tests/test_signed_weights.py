@@ -21,6 +21,7 @@ REFUSE = {
     "classify_nodes": {"labels": Vector.from_coo([0, 3], [0, 1], size=6)},
     "conductance": {"S": GROUP},
     "constraint": {},
+    "directed_laplacian_matrix": {},
     "directed_modularity_matrix": {},
     "effective_size": {},
     "fast_random_projection": {},
@@ -46,6 +47,7 @@ REFUSE = {
     "trophic_levels": {},
 }
 ONLY_DIRECTED = {
+    "directed_laplacian_matrix",
     "flow_hierarchy",
     "trophic_differences",
     "trophic_incoherence_parameter",
@@ -107,6 +109,7 @@ NETWORKX = {
     "conductance": lambda G: nx.conductance(G, [0, 1, 2], weight="weight"),
     # Without `nodes`, NetworkX has other formulas, which differ for negative weights
     "constraint": lambda G: nx.constraint(G, nodes=list(G), weight="weight"),
+    "directed_laplacian_matrix": nx.directed_laplacian_matrix,
     "directed_modularity_matrix": nx.directed_modularity_matrix,
     "effective_size": lambda G: nx.effective_size(G, nodes=list(G), weight="weight"),
     "flow_hierarchy": lambda G: nx.flow_hierarchy(G, weight="weight"),
@@ -124,7 +127,7 @@ NETWORKX = {
 
 @pytest.mark.parametrize("name", NETWORKX)
 def test_functions_of_networkx_answer_as_networkx_does(name):
-    H = _signed(directed=name in {"directed_modularity_matrix", "flow_hierarchy"})
+    H = _signed(directed=name.startswith("directed_") or name == "flow_hierarchy")
     expected, got = NETWORKX[name](H.to_networkx()), NETWORKX[name](H)
     if isinstance(expected, dict):
         assert got == pytest.approx(expected, abs=1e-5)

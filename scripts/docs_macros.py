@@ -29,6 +29,7 @@ REFERENCE = {
         "centrality": "Centrality",
         "link_analysis": "Link analysis",
         "vitality": "Vitality",
+        "communicability_alg": "Communicability",
     },
     "clustering": {
         "cluster": "Clustering",
