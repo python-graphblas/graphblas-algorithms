@@ -1,3 +1,5 @@
+from collections.abc import Collection
+
 import numpy as np
 
 from graphblas_algorithms import algorithms
@@ -17,8 +19,9 @@ __all__ = [
 
 def condensation(G, scc=None):
     G = to_directed_graph(G)
-    scc = algorithms.strongly_connected_components(G) if scc is None else map(set, scc)
-    members = dict(enumerate(scc))
+    if scc is None:
+        scc = algorithms.strongly_connected_components(G)
+    members = {i: c if isinstance(c, Collection) else set(c) for i, c in enumerate(scc)}
     mapping = {node: i for i, component in members.items() for node in component}
     number = np.array([mapping[node] for node in G], np.int64)
     rv = DiGraph(_condensed(G, number), weight=None)

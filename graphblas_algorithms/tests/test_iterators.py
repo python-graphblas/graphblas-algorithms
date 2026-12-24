@@ -6,6 +6,7 @@ the dispatch, leaves nothing for the rest of the call, and an answer for nothing
 
 import inspect
 import random
+from collections.abc import Iterator
 from functools import partial
 from itertools import product
 
@@ -93,7 +94,7 @@ def test_any_collection_is_as_good_as_a_list(name):
                 continue
             for kind, make in _kinds(items):
                 call = partial(_answer, name, parameter)
-                in_order = [set(x) if isinstance(x, frozenset) else x for x in make()]
+                in_order = [set(x) if isinstance(x, Iterator) else x for x in make()]
                 got, expected = (call(x, backend="graphblas") for x in (make(), in_order))
                 if got != approx(expected):
                     why = f"{name}({parameter}=), given a {kind}"
