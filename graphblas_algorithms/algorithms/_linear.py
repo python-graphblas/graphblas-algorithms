@@ -15,7 +15,7 @@ from ._iteration import for_products
 _SMALL = 500  # nodes: a dense matrix takes a millisecond or two
 _MOST_DENSE = 10_000  # nodes: a dense matrix takes 1.6 GB and some seconds
 _MOST_STEPS = 250  # of two products each
-_MOST_WALKS = 1000  # products, enough up to 0.96 over the greatest eigenvalue
+_MOST_WALKS = 1000  # products; most sums end by then if the eigenvalues are below 0.96
 
 
 def solve(A, b):

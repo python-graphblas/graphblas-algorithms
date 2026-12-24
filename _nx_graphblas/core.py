@@ -282,8 +282,8 @@ _ADDITIONAL_DOCS = {
     "k_truss": _EDGE_DATA,
     "kosaraju_strongly_connected_components": _join("``source`` is not supported.", _ORDER),
     "katz_centrality_numpy": (
-        "With more than 10,000 nodes, there may be no answer if ``alpha`` is above 1 over the "
-        "greatest eigenvalue of the graph's matrix, where the values count no walks."
+        "With more than 10,000 nodes, there may be no answer unless ``alpha`` is well below 1 over "
+        "the greatest eigenvalue of the graph's matrix. Above that, the values count no walks."
     ),
     "laplacian_centrality": _join(_UNDIRECTED, _NEGATIVE_VALUES),
     "local_and_global_consistency": _join(
