@@ -5,7 +5,7 @@ import pickle
 import networkx as nx
 import numpy as np
 import pytest
-from graphblas import Matrix, binary, unary
+from graphblas import Matrix, binary, select, unary
 
 from graphblas_algorithms.classes import DiGraph, Graph
 from graphblas_algorithms.classes._properties import new_sparse
@@ -130,3 +130,23 @@ def test_new_sparse():
         assert C.isequal(expr.new("FP32"), check_dtype=True)
         assert C.ss.format in {"csr", "csc"}
         assert C.name == "C"
+
+
+def test_by_degree():
+    n = 300
+    ring = np.arange(n)
+    # Fifty nodes know all others, and those know their neighbors in a ring
+    u = np.concatenate([np.repeat(ring[:50], n), ring])
+    v = np.concatenate([np.tile(ring, 50), (ring + 1) % n])
+    order = np.random.default_rng(0).permutation(n)
+    G = Graph.from_coo(order[u], order[v], n=n + 1)  # with self-loops, and a node without edges
+    L, nodes = G.get_property("by_degree")
+    assert set(nodes[:50]) == set(order[:50])
+    assert sorted(nodes) == list(range(n))
+    A = G.get_property("offdiag")
+    assert L.isequal(select.tril(A[nodes, nodes].new(), -1).new())
+    assert Graph(A[order, order].new()).get_property("by_degree") is not None
+
+    even = np.abs(np.subtract.outer(ring, ring))
+    even = Graph(Matrix.from_dense((even > 0) & (even < 50), missing_value=False))
+    assert even.get_property("by_degree") is None

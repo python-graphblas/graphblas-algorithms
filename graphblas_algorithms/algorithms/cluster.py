@@ -1,3 +1,4 @@
+import graphblas as gb
 import numpy as np
 from graphblas import Matrix, Vector, binary, monoid, replace, select, unary
 from graphblas.core.mask import StructuralMask
@@ -5,7 +6,13 @@ from graphblas.semiring import any_pair, plus_first, plus_pair, plus_second, plu
 
 from graphblas_algorithms.classes._labels import vector_from_ids
 
-from ._helpers import as_graph, as_undirected_graph, axb_options, offdiag_as_stored
+from ._helpers import (
+    as_graph,
+    as_sparse,
+    as_undirected_graph,
+    axb_options,
+    offdiag_as_stored,
+)
 
 __all__ = [
     "average_clustering",
@@ -25,6 +32,11 @@ __all__ = [
 
 # With fewer entries, all rows of a matrix take a millisecond or two, and to choose saves little
 _SMALL = 20_000
+
+# `_shared` makes a bitmap for at least so many edges, for with fewer it saves less than it takes to
+# set up, and of at most so many bytes
+_FEWEST_EDGES = 5_000
+_MOST_BYTES = 2**31
 
 
 def _scaled(G, *matrices):
@@ -133,10 +145,41 @@ def _undirected_triangles(G, nodes, *, weighted, mask):
             L = _rows_to_scale(B.reduce_columnwise(monoid.any).new(), L)
             B, L = _scaled(G, B, L)
         return _triangles_in_rows(B, L, weighted=weighted)
+    if (ordered := G.get_property("by_degree")) is not None:
+        L, order = ordered
+        if weighted:
+            [L] = _scaled(G, L)
+        return _triangles_by_degree(L, order, len(G), weighted=weighted, mask=mask)
     L, U = G.get_properties("L- U-")
     if weighted:
         L, U = _scaled(G, L, U)
     return _triangles(L, U, weighted=weighted, mask=mask)
+
+
+def _shared(B, L, *, weighted=False):
+    """The dot product of row `i` of `B` and row `j` of `L` for each entry `(i, j)` of `B`.
+
+    That is how many neighbors they share, or if `weighted` the sum over them of the products of the
+    two values.
+    """
+    semiring = plus_times if weighted else plus_pair
+    # In a dense graph, to look up the entries of `L` in a bitmap is many times as fast as to merge
+    # rows. It has a byte for each two nodes, and 8 for a weight: here at most 64 for an edge.
+    n_bytes = B.nrows * B.ncols * (9 if weighted else 1)
+    if (
+        gb.backend != "suitesparse"
+        or B.nvals < _FEWEST_EDGES
+        or n_bytes > min(64 * B.nvals, _MOST_BYTES)
+    ):
+        return semiring(B @ L.T).new(mask=B.S, **axb_options(B.S, "dot"))
+    B, L = as_sparse(B), as_sparse(L)
+    if weighted:
+        full = B.dup()
+    else:
+        full = Matrix(bool, B.nrows, B.ncols)
+        full(B.S) << True  # whatever the type of the values
+    full.ss.config["sparsity_control"] = "bitmap"  # before `<<` it would have no effect
+    return semiring(full @ L.T).new(mask=B.S, axb_method="dot")
 
 
 def _triangles(L, U, *, weighted, mask=None):
@@ -144,9 +187,7 @@ def _triangles(L, U, *, weighted, mask=None):
 
     With `weighted`, a triangle counts as the product of its three edges.
     """
-    semiring = plus_times if weighted else plus_pair
-    C = semiring(L @ L.T).new(mask=L.S, **axb_options(L.S, "dot"))
-    D = semiring(U @ L.T).new(mask=U.S, **axb_options(U.S, "dot"))
+    C, D = _shared(L, L, weighted=weighted), _shared(U, L, weighted=weighted)
     if weighted:
         C *= L
         D *= U
@@ -154,6 +195,21 @@ def _triangles(L, U, *, weighted, mask=None):
     return (C.reduce_rowwise().new() + C.reduce_columnwise().new() + D.reduce_rowwise().new()).new(
         mask=mask, name="triangles"
     )
+
+
+def _triangles_by_degree(L, order, size, *, weighted, mask=None):
+    """`_triangles` from the property "by_degree" of a graph of `size` nodes."""
+    semiring = plus_times if weighted else plus_pair
+    C = _shared(L, L, weighted=weighted)
+    D = semiring(L @ L).new(mask=L.S, **axb_options(L.S))
+    if weighted:
+        C *= L
+        D *= L
+    # An entry of `C` is for the last two nodes of triangles, and one of `D` for the last and first
+    tri = C.reduce_rowwise().new() + C.reduce_columnwise().new() + D.reduce_columnwise().new()
+    rv = Vector(C.dtype, size, name="triangles")
+    rv[order] = tri
+    return rv if mask is None else rv.dup(mask=mask, name="triangles")
 
 
 def edge_triangles(G):
@@ -181,11 +237,9 @@ def edge_triangles(G):
 def total_triangles(G):
     """The number of triangles in an undirected graph. Self-loops are ignored."""
     G = as_undirected_graph(G)
-    # We use SandiaDot method, because it's usually the fastest on large graphs.
-    # For smaller graphs, Sandia method is usually faster: plus_pair(L @ L).new(mask=L.S)
-    L, U = G.get_properties("L- U-")
-    closed = plus_pair(L @ U.T).new(mask=L.S, **axb_options(L.S, "dot"))
-    return closed.reduce_scalar().get(0)
+    ordered = G.get_property("by_degree")
+    L = G.get_property("L-") if ordered is None else ordered[0]
+    return _shared(L, L).reduce_scalar().get(0)
 
 
 def transitivity(G):
@@ -239,6 +293,7 @@ def clustering(G, *, weighted=False, mask=None):
     if nodes is None:
         [A] = _sides(G, weighted, A)
         S = binary.plus(A | A.T).new(name="S")
+        # Not `by_degree`: `S` is new in each call, and to sort it takes half as long as the rest
         L = select.tril(S).new(name="L")
         U = select.triu(S).new(name="U")
         tri = _triangles(L, U, weighted=True, mask=mask)
