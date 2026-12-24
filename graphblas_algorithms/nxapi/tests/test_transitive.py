@@ -1,9 +1,10 @@
 import networkx as nx
 import numpy as np
 import pytest
+from graphblas import Matrix, binary
 
 import graphblas_algorithms as ga
-from graphblas_algorithms.algorithms import exceptions, transitive
+from graphblas_algorithms.algorithms import _chunks, exceptions, transitive
 
 
 def random_graph(seed, *, kind):
@@ -20,10 +21,24 @@ def random_graph(seed, *, kind):
     return G
 
 
-@pytest.fixture(params=[2**27, 60, 1], ids=["bits", "blocks", "rows"], autouse=True)
-def pairs(request, monkeypatch):
-    """Close the graph with bits, or with walks from blocks of nodes or from single nodes."""
-    monkeypatch.setattr(transitive, "_PAIRS", request.param)
+# The pairs of nodes in a block, and the time of the calls, which in a small graph is too much for
+# a walk if it is not 0.
+WAYS = {
+    "bits": (2**27, 2**17),
+    "walk": (2**27, 0),
+    "bits in blocks": (60, 2**17),
+    "walk in blocks": (60, 0),
+    "bits in rows": (1, 2**17),
+}
+
+
+@pytest.fixture(params=WAYS, autouse=True)
+def way(request, monkeypatch):
+    """How to find the nodes that paths lead to."""
+    pairs, calls = WAYS[request.param]
+    monkeypatch.setattr(transitive, "_PAIRS", pairs)
+    monkeypatch.setattr(transitive, "_CALLS", calls)
+    return request.param
 
 
 def check(ours, expected, G):
@@ -59,9 +74,43 @@ def test_dag(seed):
     assert not any(data for *_, data in reduction.edges(data=True))
 
 
+@pytest.mark.parametrize("pieces", [1, 4, 40])
+def test_long_paths(monkeypatch, way, pieces):
+    """From each node to all those after it in its piece of a path."""
+    taken = set()
+    for name in ["_reached_by_component", "_walk_by_bits"]:
+        func = getattr(transitive, name)
+        monkeypatch.setattr(
+            transitive, name, lambda *args, f=func: taken.add(f.__name__) or f(*args)
+        )
+    n = 200
+    i = np.arange(n)
+    ids = np.random.default_rng(0).permutation(n)
+    after = np.triu(i[:, None] * pieces // n == i * pieces // n, 1)
+    tails = np.flatnonzero(after.diagonal(1))
+    G = ga.DiGraph(Matrix.from_coo(ids[tails], ids[tails + 1], True, nrows=n, ncols=n))
+    closure = ga.transitive_closure(G)
+    assert (closure.matrix.to_dense(fill_value=False)[np.ix_(ids, ids)] == after).all()
+    assert ga.transitive_reduction(closure).matrix.isequal(G.matrix)
+    # A walk gives up on a long path. Pieces go apart if they are small, and there are blocks.
+    assert ("_walk_by_bits" in taken) == (pieces < 40 or "bits" in way)
+    assert ("_reached_by_component" in taken) == (pieces == 40 and "in" in way)
+
+
+def test_a_closure_that_cannot_fit(monkeypatch):
+    n = 2000
+    for module in [_chunks, transitive]:
+        monkeypatch.setattr(module, "_memory", lambda: n * n // 2)
+    i = np.arange(n)
+    path = Matrix.from_coo(i[:-1], i[1:], True, nrows=n, ncols=n)
+    cycle = Matrix.from_coo(i, np.roll(i, 1), True)
+    for G in [ga.DiGraph(path), ga.DiGraph(cycle), ga.Graph(binary.any(path | path.T).new())]:
+        with pytest.raises(MemoryError, match=f"transitive_closure would have {n} nodes"):
+            ga.transitive_closure(G)
+
+
 def test_an_edge_to_the_next_generation_stays(monkeypatch):
     """In a grid every edge is one, so no path is followed."""
-    monkeypatch.setattr(transitive, "_PAIRS", 1)
     monkeypatch.setattr(transitive, "_walk", None)
     down, right = np.divmod(np.arange(90), 9)
     ids = down * 10 + right
