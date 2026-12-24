@@ -32,6 +32,9 @@ _FEW_EDGES = 64
 # A round that reads more edges than this takes less time in GraphBLAS than in NumPy, if it also
 # reads about as many as the graph has nodes: each product has some work for all of them.
 _MANY_EDGES = 2**14
+# NumPy and Python read a copy of the edges. Each round of theirs saves the time in which about this
+# many edges are copied, and 16 for each node of the graph. The copy waits until that pays for it.
+_EDGES_COPIED = 2**17
 
 
 def _peel(G):
@@ -49,6 +52,7 @@ def _peel(G):
     degrees = S.reduce_rowwise(monoid.plus).new().to_dense(fill_value=0)
     indptr = np.concatenate([[0], degrees.cumsum()])
     indices = None
+    saved = 0
     many = max(_MANY_EDGES, n * 3 // 4)
     layer = np.ones(n, np.int64)
     left = np.arange(n)
@@ -67,22 +71,24 @@ def _peel(G):
             starts, stops = indptr[ids], indptr[ids + 1]
             ends = (stops - starts).cumsum()
             if indices is None and ends[-1] <= many:
-                _, indices, times = S.to_csr(sort=False)
-                indices = indices.view(np.int64)  # NumPy would convert unsigned ones at each use
-                if G.is_directed():
-                    indices = np.repeat(indices, times)
-            if ends[-1] < _FEW_EDGES:
-                arrays = map(memoryview, (indptr, indices, degrees, layer))
-                ids, number, n_gone = _peel_few(*arrays, ids.tolist(), int(k), number)
-                n_left -= n_gone
-                continue
-            if ends[-1] > many:
+                saved += _EDGES_COPIED + 16 * n
+                if saved > S.nvals:
+                    _, indices, times = S.to_csr(sort=False)
+                    indices = indices.view(np.int64)  # NumPy would convert unsigned ones each time
+                    if G.is_directed():
+                        indices = np.repeat(indices, times)
+            if indices is None or ends[-1] > many:
                 peeled = Vector.from_coo(ids, True, size=n)
                 ids, lost = semiring.plus_second(peeled @ S).new().to_coo()
                 still = degrees[ids] > k
                 ids = ids[still]
                 degrees[ids] -= lost[still]
                 ids = ids[degrees[ids] <= k]
+            elif ends[-1] < _FEW_EDGES:
+                arrays = map(memoryview, (indptr, indices, degrees, layer))
+                ids, number, n_gone = _peel_few(*arrays, ids.tolist(), int(k), number)
+                n_left -= n_gone
+                continue
             else:
                 # The places of these rows in `indices`: steps of 1, and a jump to each next row.
                 steps = np.ones(ends[-1], np.int64)

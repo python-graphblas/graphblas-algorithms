@@ -22,11 +22,20 @@ def by_definition(n, edges):
 
 @pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
 @pytest.mark.parametrize(
-    ("few", "many"), [(64, 2**14), (0, 2**14), (0, 0), (2**60, 2**14), (12, 0)]
+    ("few", "many", "copied"),
+    [
+        (64, 2**14, 2**17),
+        (0, 2**14, 2**17),
+        (0, 0, 2**17),
+        (2**60, 2**14, 2**17),
+        (12, 0, -300),  # copies the edges after a few rounds
+        (12, 0, -(2**60)),  # never does
+    ],
 )
-def test_each_way_to_remove_a_round(cls, few, many, monkeypatch):
+def test_each_way_to_remove_a_round(cls, few, many, copied, monkeypatch):
     monkeypatch.setattr(core, "_FEW_EDGES", few)
     monkeypatch.setattr(core, "_MANY_EDGES", many)
+    monkeypatch.setattr(core, "_EDGES_COPIED", copied)
     rng = np.random.default_rng(3)
     for n, m in [(1, 1), (12, 10), (20, 30), (20, 90)]:
         rows, cols = np.unique(rng.integers(0, n, (2, m)), axis=1)
