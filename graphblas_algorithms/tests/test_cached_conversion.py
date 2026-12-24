@@ -9,7 +9,6 @@ over a wrapper's arguments to read.
 """
 
 import inspect
-import math
 import random
 
 import networkx as nx
@@ -24,7 +23,7 @@ from graphblas_algorithms.interface import _READ_LESS, Dispatcher
 from graphblas_algorithms.nxapi._utils import convert_only
 from graphblas_algorithms.nxapi.cluster import average_clustering as nxapi_average_clustering
 from graphblas_algorithms.nxapi.link_analysis import pagerank as nxapi_pagerank
-from graphblas_algorithms.tests._approx import Unordered, approx, outcome
+from graphblas_algorithms.tests._approx import approx, comparable, outcome
 from graphblas_algorithms.tests._dispatched import (
     CALLS,
     call_args,
@@ -72,35 +71,6 @@ def _probes():
 _PROBES = _probes()
 
 
-def _comparable(value, depth=0):
-    """`value` reduced to something two answers can be compared by, each scalar's type kept.
-
-    An integer hop count and a float distance compare equal in Python.
-    """
-    if depth > 4:
-        return repr(value)
-    value = Dispatcher.convert_to_nx(value)
-    if isinstance(value, nx.Graph):
-        return (
-            sorted(value.nodes(data=True), key=repr),
-            sorted(value.edges(data=True), key=repr),
-            dict(value.graph),
-        )
-    if isinstance(value, np.ndarray):
-        if value.ndim == 1 and value.dtype.kind == "c":
-            return str(value.dtype), Unordered(value)  # eigenvalues, in no set order
-        return str(value.dtype), value.tolist()
-    if type(value).__module__.startswith("scipy.sparse"):
-        return str(value.dtype), value.toarray().tolist()
-    if hasattr(value, "items") and not isinstance(value, str):
-        return {key: _comparable(val, depth + 1) for key, val in value.items()}
-    if isinstance(value, float) and math.isnan(value):
-        return "float", "nan"  # nan is not equal to itself, so compare it by name
-    if isinstance(value, str | bytes) or not hasattr(value, "__iter__"):
-        return type(value).__name__, value
-    return [_comparable(item, depth + 1) for item in value]
-
-
 def _answer(name, kind, args, kwargs, *, primed):
     """What a caller sees, on a fresh graph or on one an earlier weighted call converted."""
     G, built = call_args(kind, args)
@@ -110,7 +80,7 @@ def _answer(name, kind, args, kwargs, *, primed):
     if "seed" in inspect.signature(_registered(name).orig_func).parameters:
         kwargs = kwargs | {"seed": random.Random(0)}
     try:
-        return _comparable(_registered(name)(G, *built, backend="graphblas", **kwargs))
+        return comparable(_registered(name)(G, *built, backend="graphblas", **kwargs))
     except Exception as exc:
         return f"raised {type(exc).__name__}"
 
@@ -204,10 +174,10 @@ def test_a_call_naming_weight_reads_no_values_from_a_graph_converted_for_another
     NetworkX reads `weight` off each edge, finds nothing and uses 1: the unweighted answer.
     """
     directed = name in {"hits", "tournament_matrix"}
-    expected = _comparable(_registered(name)(cost_graph(directed)))
+    expected = comparable(_registered(name)(cost_graph(directed)))
     G = cost_graph(directed)
     nx.ego_graph(G, 0, backend="graphblas")  # caches a conversion that keeps `cost`
-    got = _comparable(_registered(name)(G, backend="graphblas"))
+    got = comparable(_registered(name)(G, backend="graphblas"))
     assert got == approx(expected, rel=1e-8)
 
 
@@ -285,7 +255,7 @@ def _told_to_read(attribute, name, parameter, cls, *, has):
     kwargs = {parameter: attribute} | _GIVEN_TOO.get(name, {})
     if "seed" in parameters:
         kwargs["seed"] = random.Random(0)
-    return _without_the_name(_comparable(_registered(name)(*args, **kwargs, backend="graphblas")))
+    return _without_the_name(comparable(_registered(name)(*args, **kwargs, backend="graphblas")))
 
 
 @pytest.mark.parametrize(("name", "parameter"), _NAMES_AN_ATTRIBUTE)
@@ -633,8 +603,8 @@ def test_an_edgeless_operator_result_has_no_iso_value(producer, name):
     assert D._A.ss.is_iso  # the case: stored iso, with no value to read
     assert D.get_property("iso_value") is None
     assert D.get_property("is_iso") is False
-    expected = _comparable(_ON_EDGELESS[name](Dispatcher.convert_to_nx(D)))
-    got = _comparable(_ON_EDGELESS[name](D))  # dispatched: `D` is this backend's graph
+    expected = comparable(_ON_EDGELESS[name](Dispatcher.convert_to_nx(D)))
+    got = comparable(_ON_EDGELESS[name](D))  # dispatched: `D` is this backend's graph
     assert got == approx(expected, rel=1e-8)
 
 

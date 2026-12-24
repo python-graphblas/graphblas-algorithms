@@ -1,6 +1,11 @@
+import math
+
+import networkx as nx
 import numpy as np
 import pytest
 from scipy.optimize import linear_sum_assignment
+
+from graphblas_algorithms.interface import Dispatcher
 
 
 def approx(value, rel=1e-12):
@@ -54,3 +59,32 @@ def outcome(func, *args, **kwargs):
         return func(*args, **kwargs)
     except Exception as exc:
         return type(exc), str(exc)
+
+
+def comparable(value, depth=0):
+    """`value` reduced to something two answers can be compared by, each scalar's type kept.
+
+    An integer hop count and a float distance compare equal in Python.
+    """
+    if depth > 4:
+        return repr(value)
+    value = Dispatcher.convert_to_nx(value)
+    if isinstance(value, nx.Graph):
+        return (
+            sorted(value.nodes(data=True), key=repr),
+            sorted(value.edges(data=True), key=repr),
+            dict(value.graph),
+        )
+    if isinstance(value, np.ndarray):
+        if value.ndim == 1 and value.dtype.kind == "c":
+            return str(value.dtype), Unordered(value)  # eigenvalues, in no set order
+        return str(value.dtype), value.tolist()
+    if type(value).__module__.startswith("scipy.sparse"):
+        return str(value.dtype), value.toarray().tolist()
+    if hasattr(value, "items") and not isinstance(value, str):
+        return {key: comparable(val, depth + 1) for key, val in value.items()}
+    if isinstance(value, float) and math.isnan(value):
+        return "float", "nan"  # nan is not equal to itself, so compare it by name
+    if isinstance(value, str | bytes) or not hasattr(value, "__iter__"):
+        return type(value).__name__, value
+    return [comparable(item, depth + 1) for item in value]

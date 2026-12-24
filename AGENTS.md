@@ -91,6 +91,8 @@ In a wrapper:
   the decorator on yours, so that a graph of ours gets the same error.
 - For a `nodes` argument, `nbunch_keys` in `nxapi/_utils.py` follows NetworkX's rules, and
   `G.list_to_mask(keys)` makes the mask.
+- Several nodes, edges or sets of nodes may come as an iterator, which can be read once. Make a list of
+  them before you check them, and in a `should_run` rule leave an iterator alone.
 - Finish with `G.vector_to_dict(v, fill_value=0)`, plus `nodes=keys` for a subset, or a sibling. Return
   Python numbers, never NumPy scalars or GraphBLAS objects.
 - An algorithm raises an exception from `algorithms/exceptions.py`. `@networkx_errors()` on the wrapper turns

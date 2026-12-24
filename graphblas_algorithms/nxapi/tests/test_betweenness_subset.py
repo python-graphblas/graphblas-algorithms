@@ -104,3 +104,18 @@ def test_one_node_is_not_a_list_of_targets(name):
     G = nx.Graph([("ab", "a"), ("a", "b")])  # the letters of the first are nodes too
     with pytest.raises(TypeError, match="Expected a list of nodes; got 'ab'"):
         getattr(nx, name)(G, ["b"], "ab", backend="graphblas")
+
+
+@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("end", [0, 1], ids=["source", "target"])
+def test_networkx_can_still_read_the_nodes(name, end):
+    """The paths of a graph with a weight of 0 are left to it, after a search from the sources."""
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, 0), (1, 2, 1), (2, 3, 1)])
+    func = getattr(nx, name)
+    alone = func(G, [0], [3], weight="weight")
+    assert any(alone.values())
+    ends = [[0], [3]]
+    ends[end] = iter(ends[end])
+    with nx.config(backend_priority=["graphblas"]):
+        assert func(G, *ends, weight="weight") == alone

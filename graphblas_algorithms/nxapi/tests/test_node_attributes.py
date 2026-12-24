@@ -44,6 +44,12 @@ def test_set_and_remove(pair, name):
     assert nx.utils.graphs_equal(type(G)(H), G)
 
 
+def test_every_attribute_is_removed_from_the_nodes_of_an_iterator(pair):
+    _, H = pair
+    nx.remove_node_attributes(H, "color", "tags", nbunch=iter([0, 1]))
+    assert dict(H.nodes(data=True)) == {0: {}, 1: {}, 2: {}, "a": {"color": None}}
+
+
 def test_a_networkx_graph_is_not_changed_through_a_copy():
     G = nx.path_graph(3)
     with pytest.raises(NotImplementedError):

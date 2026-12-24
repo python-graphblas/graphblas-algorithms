@@ -53,6 +53,9 @@ def test_an_edge_that_is_not_there():
             for func in [nxapi.is_weighted, nxapi.is_negatively_weighted]:
                 with pytest.raises(nx.NetworkXError, match="does not exist"):
                     func(H, edge)
+    for func in [nxapi.is_weighted, nxapi.is_negatively_weighted]:
+        with pytest.raises(TypeError):
+            func(H, (0,))
 
 
 def test_complex_weights_are_neither_negative_nor_positive():
