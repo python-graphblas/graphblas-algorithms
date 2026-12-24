@@ -72,6 +72,11 @@ def test_many_pairs_of_a_dense_graph(cls, density, n_pairs, stored, monkeypatch)
     both = (apart[u] & apart[v]).sum(axis=1)
     scores = link_prediction.jaccard_coefficient(G, u, v)
     np.testing.assert_allclose(scores, both / np.maximum(either, 1), rtol=1e-15)
+    for groups in [np.zeros(n, int), np.arange(n) % 2]:  # if dense, the first gives a bitmap
+        within = link_prediction.edges_within(G, Vector.from_dense(groups))
+        near = apart & (groups[:, None] == groups)
+        scores = link_prediction.cn_soundarajan_hopcroft(G, u, v, within)
+        np.testing.assert_array_equal(scores, both + (near[u] & near[v]).sum(axis=1))
 
 
 def test_repeated_and_reversed_pairs_are_scored_once_and_placed_back():

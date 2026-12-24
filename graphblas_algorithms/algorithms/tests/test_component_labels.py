@@ -4,14 +4,24 @@ import pytest
 from graphblas import Matrix
 
 import graphblas_algorithms as ga
+from graphblas_algorithms.algorithms.components import _labels
 
 
+@pytest.fixture(params=["small", "large"])
+def as_if(request, monkeypatch):
+    """Small graphs take another way than large ones. Here they take both."""
+    if request.param == "large":
+        monkeypatch.setattr(_labels, "_FEW_ENTRIES", 0)
+
+
+@pytest.mark.usefixtures("as_if")
 @pytest.mark.parametrize("seed", range(5))
+@pytest.mark.parametrize("m", [0, 40, 70])
 @pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
-def test_a_label_is_the_smallest_row_of_the_component(cls, seed):
+def test_a_label_is_the_smallest_row_of_the_component(cls, m, seed):
     n = 60
     rng = np.random.default_rng(seed)
-    source, target = rng.integers(0, n, (2, 40))  # self-loops, isolated nodes, a few larger parts
+    source, target = rng.integers(0, n, (2, m))  # self-loops, isolated nodes, a few larger parts
     G = cls.from_coo(source, target, n=n)
     H = nx.Graph(zip(source.tolist(), target.tolist(), strict=True))
     H.add_nodes_from(range(n))
@@ -22,6 +32,32 @@ def test_a_label_is_the_smallest_row_of_the_component(cls, seed):
     for component in nx.connected_components(H):
         expected[list(component)] = min(component)
     assert labels.to_dense().tolist() == expected.tolist()
+
+
+@pytest.mark.parametrize("cls", [ga.Graph, ga.DiGraph])
+@pytest.mark.parametrize("step", [1, 2, -3, 50_000])
+def test_long_paths(cls, step):
+    """The way up to a root goes through many nodes, near and far."""
+    n = 100_000
+    ids = np.arange(n - abs(step))
+    ends = [ids, ids + abs(step)]
+    G = cls.from_coo(*(ends if step > 0 else ends[::-1]), n=n)
+    assert np.array_equal(ga.component_labels(G).to_dense(), np.arange(n) % abs(step))
+
+
+@pytest.mark.parametrize("stored", ["by_row", "by_col"])
+@pytest.mark.parametrize("share", [0.01, 1])
+@pytest.mark.parametrize("directed", [False, True])
+def test_two_groups(directed, share, stored):
+    """The nodes of two groups in random order, with all edges in a group or some of them."""
+    rng = np.random.default_rng(0)
+    group = rng.integers(0, 2, 2000)
+    edges = (group == group[:, None]) & (rng.random((2000, 2000)) < share)
+    A = Matrix.from_dense(edges if directed else edges | edges.T, missing_value=False)
+    A.ss.config["format"] = stored
+    assert A.ss.format == ("cs" if share < 1 else "bitmap") + stored[3]
+    labels = _labels.weak_component_labels(A, directed=directed)
+    assert np.array_equal(labels, np.array([np.argmax(group == 0), np.argmax(group == 1)])[group])
 
 
 @pytest.mark.parametrize("seed", range(5))
@@ -39,6 +75,7 @@ def test_strong_components(seed):
     assert ga.component_labels(U, strong=True).isequal(ga.component_labels(U))
 
 
+@pytest.mark.usefixtures("as_if")
 def test_a_matrix_is_read_both_ways_and_its_values_are_not_read():
     A = Matrix.from_coo([2, 3], [1, 3], [0.0, float("nan")], nrows=4, ncols=4)
     assert ga.component_labels(A).to_dense().tolist() == [0, 1, 1, 3]

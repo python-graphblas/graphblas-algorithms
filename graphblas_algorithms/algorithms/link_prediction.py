@@ -9,6 +9,7 @@ from graphblas.semiring import any_first, any_second, plus_first, plus_pair
 from ._bfs import walk
 from ._helpers import (
     as_graph,
+    as_sparse,
     as_undirected_graph,
     axb_options,
     check_argument,
@@ -90,30 +91,31 @@ def _at_pairs(X, u, v, missing):
     return rv[inverse]
 
 
-# `_to_look_up` makes a bitmap, a byte for each two nodes, if the pairs have at least this many
+# `_factors` makes a bitmap, a byte for each two nodes, if the pairs have at least this many
 # neighbors to read for each byte of it, and it has at most this many bytes for each entry of `A`,
-# and in all. SuiteSparse takes twice as many for a moment.
+# and in all.
 _NEIGHBORS_PER_BYTE = 0.5
 _BYTES_PER_ENTRY = 32
 _MOST_BYTES = 2**28
 
 
-def _to_look_up(G, A, u, v):
-    """`A`, or a bitmap of its entries if that is faster for counting common neighbors of the pairs.
+def _factors(G, A, u, v):
+    """`X, Y` for counting the common neighbors of the pairs, the entries of `X @ Y.T`.
 
-    With a bitmap, each neighbor of one node is looked up in the row of the other, instead of
-    merging the two rows. That is several times as fast for many pairs in a dense graph.
+    Both are `A`, so that two rows are merged, or `Y` is a bitmap if that is faster. Then each
+    neighbor of one node is looked up in the row of the other, which is several times as fast for
+    many pairs in a dense graph.
     """
     n_bytes = A.nrows * A.ncols
     if n_bytes > min(_BYTES_PER_ENTRY * A.nvals, _MOST_BYTES) or gb.backend != "suitesparse":
-        return A
+        return A, A
     sizes = _row_sizes(G)
     if sizes[u].sum() + sizes[v].sum() < _NEIGHBORS_PER_BYTE * n_bytes:
-        return A
-    B = Matrix(bool, A.nrows, A.ncols)
+        return A, A
+    # Assigning to a Matrix that is set to be a bitmap would take twice the memory for a moment
+    B = unary.one[bool](A).new()
     B.ss.config["sparsity_control"] = "bitmap"
-    B << unary.one[bool](A)
-    return B
+    return as_sparse(A), B  # two bitmaps would be as slow as none
 
 
 def _pair_sums(G, u, v, weights=None, *, A=None):
@@ -140,7 +142,8 @@ def _pair_sums(G, u, v, weights=None, *, A=None):
     if len(u) == 0:
         return np.zeros(0, np.int64 if weights is None else np.float64)
     if weights is None:
-        return _at_pairs(plus_pair[int](A @ _to_look_up(G, A, u, v).T), u, v, 0)
+        X, Y = _factors(G, A, u, v)
+        return _at_pairs(plus_pair[int](X @ Y.T), u, v, 0)
     L = any_second(A @ weights.diag()).new()  # each neighbor's weight in its column
     return _at_pairs(plus_first[float](L @ A.T), u, v, 0.0)
 
