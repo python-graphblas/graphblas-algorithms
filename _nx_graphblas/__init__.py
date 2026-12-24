@@ -48,6 +48,7 @@ _functions = (
     "all_simple_edge_paths",
     "all_simple_paths",
     "ancestors",
+    "antichain_width",
     "approximate_diameter",
     "articulation_points",
     "astar_path",
