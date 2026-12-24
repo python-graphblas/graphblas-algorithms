@@ -323,6 +323,14 @@ def test_global_minimum_cut_between_groups():
     assert cut.reduce_scalar().get() == 13
 
 
+def test_global_minimum_cut_a_little_below_the_first():
+    """Most graphs forgive it if nodes are joined at 0.9 of the least cut so far, but not this."""
+    rows, cols = [0, 0, 1, 1, 2, 2, 2, 4, 5], [2, 3, 3, 4, 3, 4, 5, 5, 6]
+    G = ga.Graph.from_coo(rows, cols, [13, 7, 9, 3, 16, 8, 4, 7, 21])
+    value, side = ga.global_minimum_cut(G)
+    assert (value, G.vector_to_set(side)) == (11, {5, 6})
+
+
 @pytest.mark.parametrize("dtype", ["bool", "int8", "uint8", "uint64", "float32"])
 def test_global_minimum_cut_of_any_dtype(dtype):
     weights = np.full(190, 1 if dtype == "bool" else 100, dtype)
