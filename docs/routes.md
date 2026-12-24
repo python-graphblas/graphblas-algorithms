@@ -6,7 +6,8 @@ description: "Find a route, the distances from one place or from many, the neare
 # Routes and distances
 
 How do I get from here to there, how far is it, and which of these places is nearest? Here are some roads, with the
-minutes each takes. If some of yours go one way, see [One-way roads](#one-way-roads) first.
+minutes each takes. If some of yours go one way, see [One-way roads](#one-way-roads) first, and if they come from OSMnx,
+[Roads from OSMnx](#roads-from-osmnx).
 
 ```pycon
 >>> import graphblas as gb
@@ -178,6 +179,32 @@ is in the table twice, `dup_op="min"` keeps the quicker row:
 
 If you want the kilometers too, keep the quicker row for both graphs:
 `both.sort_values("minutes").drop_duplicates(["from", "to"])`.
+
+## Roads from OSMnx
+
+[OSMnx](https://osmnx.readthedocs.io) loads the roads of a place, and names the crossings by number. Of two roads
+between the same crossings, `dup_op="min"` keeps the quicker, and `nx.DiGraph(M)` would keep the last:
+
+```py
+import osmnx as ox
+
+M = ox.graph_from_place("Utrecht", network_type="drive")
+M = ox.add_edge_travel_times(ox.add_edge_speeds(M))
+roads = ga.DiGraph.from_networkx(M, weight="travel_time", dup_op="min")
+
+start, end = ox.nearest_nodes(M, [5.11, 5.13], [52.09, 52.08])
+way = ga.shortest_path(roads, start, end)
+ox.routing.route_to_gdf(M, way, weight="travel_time")  # a table of its roads
+```
+
+The times are in seconds. For the shortest way in meters, make another graph, with `weight="length"`. How far everything
+is from the start can go into the table of the crossings, for a map:
+
+```py
+crossings = ox.graph_to_gdfs(M, edges=False)
+seconds = roads.vector_to_dict(ga.distance_from(roads, [start]))
+crossings["seconds"] = crossings.index.map(seconds)  # NaN where there is no way
+```
 
 ## Lengths or strengths
 

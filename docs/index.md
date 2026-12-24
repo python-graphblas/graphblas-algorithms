@@ -40,6 +40,23 @@ cat  0.366...          1
 dan  0.141...          0
 ```
 
+If your columns have other names, or one has weights, say which:
+
+```pycon
+>>> trips = pd.DataFrame(
+...     {
+...         "from": ["ann", "ann", "bob"],
+...         "to": ["bob", "cat", "cat"],
+...         "km": [5, 9, 2],
+...     }
+... )
+>>> T = nx.from_pandas_edgelist(
+...     trips, "from", "to", edge_attr="km", backend="graphblas"
+... )
+>>> nx.shortest_path(T, "ann", "cat", weight="km")
+['ann', 'bob', 'cat']
+```
+
 [Make a graph](make-a-graph.md){ .md-button }
 
 </div>

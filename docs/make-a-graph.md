@@ -13,6 +13,7 @@ Python dictionaries.
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | a pandas table of edges                                      | `nx.from_pandas_edgelist(df, backend="graphblas")`; for a directed graph, add `create_using=nx.DiGraph`                                                    |
 | the same, with repeated edges to add up                      | `ga.DiGraph.from_edges(df["source"], df["target"], df["n"], dup_op="plus")`                                                                                |
+| the same, with roads listed twice, to keep the shorter       | `ga.DiGraph.from_edges(df["source"], df["target"], df["km"], dup_op="min")`                                                                                |
 | the same, and nodes without edges                            | `ga.DiGraph.from_edges(df["source"], df["target"], nodes=names)`                                                                                           |
 | names of nodes, without pandas or NetworkX                   | `ga.DiGraph.from_edges(source, target)`                                                                                                                    |
 | nodes that are numbered from 0                               | `ga.DiGraph.from_coo(source, target)`, the fastest                                                                                                         |
@@ -48,7 +49,8 @@ Graph with 3 nodes and 3 edges
 
 The names are in the columns `source` and `target` unless you say which: `nx.from_pandas_edgelist(df, "from", "to")`.
 The graph is undirected unless you add `create_using=nx.DiGraph`. It can have one column of values, which must be
-numbers.
+numbers. **If an edge is in the table twice, the last row counts**, without an error, so the longer of two roads may
+stay. `from_edges`, below, asks what to do.
 
 Without NetworkX, `from_edges` takes the columns, or lists or arrays of names:
 
