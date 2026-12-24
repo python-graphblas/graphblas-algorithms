@@ -111,6 +111,7 @@ CALLS = {
     "all_pairs_shortest_path_length": ("undirected", ()),
     "all_shortest_paths": ("undirected", (0, 2)),
     "ancestors": ("dag", (3,)),
+    "antichain_width": ("dag", ()),
     "approximate_diameter": ("cycle", ()),  # 2 whatever the random start
     "articulation_points": ("undirected", ()),
     "asyn_lpa_communities": ("undirected", ()),

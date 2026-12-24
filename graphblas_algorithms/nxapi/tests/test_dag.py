@@ -85,6 +85,54 @@ def test_a_cycle(edges):
         ga.algorithms.dag_longest_path_lengths(H)
 
 
+HAS_WIDTH = pytest.mark.skipif(
+    not hasattr(nx.algorithms.dag, "antichain_width"), reason="NetworkX before 3.7"
+)
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_antichain_width_is_the_size_of_the_largest_antichain(seed):
+    rng = np.random.default_rng(seed)
+    n = int(rng.integers(0, 10))
+    names = rng.permutation(list("abcdefghi")[:n]).tolist()
+    G = nx.DiGraph()
+    G.add_nodes_from(names)
+    ends = np.sort(rng.integers(0, max(n, 1), (int(rng.integers(0, 2 * n + 1)), 2)))
+    G.add_edges_from((names[i], names[j]) for i, j in ends.tolist() if i != j)
+    width = ga.antichain_width(ga.DiGraph.from_networkx(G))
+    assert width == max(map(len, nx.antichains(G)))
+    assert type(width) is int
+
+
+def test_antichain_width_of_chains_that_share_nodes():
+    """Three nodes lead into a chain of four, and three out of it. Three paths go through it."""
+    edges = [(i, 3) for i in range(3)] + [(3, 4), (4, 5), (5, 6)] + [(6, i) for i in (7, 8, 9)]
+    G = ga.DiGraph.from_coo(*np.transpose(edges))
+    assert ga.antichain_width(G) == ga.antichain_width(ga.transitive_closure(G)) == 3
+
+
+@HAS_WIDTH
+@pytest.mark.parametrize("seed", range(10))
+def test_antichain_width(seed):
+    G = random_dag(seed, WEIGHTS["negative"])
+    width = nx.algorithms.dag.antichain_width
+    expected = width(G)
+    assert width(G, backend="graphblas") == width(ga.DiGraph.from_networkx(G)) == expected
+
+
+@HAS_WIDTH
+def test_antichain_width_refuses_what_networkx_does():
+    width = nx.algorithms.dag.antichain_width
+    assert width(ga.DiGraph.from_networkx(nx.DiGraph())) == 0
+    for edges in ([(0, 0)], [(0, 1), (1, 2), (2, 1), (3, 4)]):
+        with pytest.raises(nx.NetworkXUnfeasible, match="Graph contains a cycle"):
+            width(ga.DiGraph.from_networkx(nx.DiGraph(edges)))
+        with pytest.raises(exceptions.Unbounded, match="cycle"):
+            ga.antichain_width(ga.DiGraph.from_networkx(nx.DiGraph(edges)))
+    with pytest.raises(nx.NetworkXNotImplemented):
+        width(ga.Graph.from_networkx(nx.path_graph(3)))
+
+
 def test_the_null_graph():
     G = ga.DiGraph.from_networkx(nx.DiGraph())
     assert list(nx.topological_generations(G)) == list(nx.topological_sort(G)) == []

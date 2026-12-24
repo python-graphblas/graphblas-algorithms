@@ -193,6 +193,7 @@ def _version(text):
 
 # Dispatched names newer than the oldest NetworkX that we support, with the release that added each
 _ADDED_IN = {
+    "antichain_width": "3.7",
     "butterflies": "3.7",
     "floyd_warshall_tree": "3.7",
     "is_cover": "3.7",
