@@ -422,11 +422,13 @@ def test_the_null_graph_is_refused(name):
 @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
 @pytest.mark.parametrize("weight", [None, "weight"])
 @pytest.mark.parametrize("oriented", [False, True])
-def test_incidence_matrix(cls, weight, oriented):
+@pytest.mark.parametrize("stored", ["by_row", "by_col"])
+def test_incidence_matrix(cls, weight, oriented, stored):
     G = cls()
     G.add_weighted_edges_from([("c", "a", 2), ("a", "b", 7), ("b", "b", 3), ("d", "a", 5)])
     G.add_node("e")
     H = native(G, weight="weight")
+    H.matrix.ss.config["format"] = stored
     edges = list(H.edges)
     for nodelist in [None, list("bdca"), list("edcbax")]:
         for dtype in [None, int, np.float32]:

@@ -5,7 +5,7 @@ from graphblas import Matrix, Vector, binary, monoid, select
 
 from graphblas_algorithms.classes import Graph
 
-from .._helpers import as_graph, check_not_negative
+from .._helpers import as_graph, check_not_negative, rowwise
 from ..independent_set import greedy_color
 
 __all__ = ["label_propagation"]
@@ -121,7 +121,7 @@ def _most_common(totals, old, ties, rng):
     most = totals.reduce_rowwise(monoid.max).new()
     if totals.dtype.np_type.kind == "f":
         most *= 1 - 1e-12  # rounding must not make two nodes change places for ever
-    row, best, _ = select.valueeq(binary.le(most & totals), True).new().to_coo()
+    row, best, _ = rowwise(select.valueeq(binary.le(most & totals), True).new()).to_coo()
     # NumPy counts unsigned ids only from version 2.3 on
     counts = np.bincount(row.astype(np.int64), minlength=len(old))
     place = counts - 1 if ties == "largest" else (rng.random(len(old)) * counts).astype(int)

@@ -7,7 +7,7 @@ from graphblas import Matrix, Vector, monoid, select
 from graphblas_algorithms.classes.digraph import DiGraph
 
 from .._bfs import _directions, by_level, walk
-from .._helpers import as_graph, as_labels, node_id
+from .._helpers import as_graph, as_labels, node_id, rowwise
 
 __all__ = [
     "bfs",
@@ -207,7 +207,7 @@ def bfs_labeled_edges(G, sources):
     places = _places(G, nodes)
     depths = np.repeat(np.arange(len(starts) - 1), np.diff(starts.astype(np.int64)))
     # From here on a node is its place in the walk
-    tails, heads, _ = G._A[nodes, :].new().to_coo(values=False)
+    tails, heads, _ = rowwise(G._A[nodes, :].new()).to_coo(values=False)
     heads = places[heads]
     farther = np.sign(depths[heads] - depths[tails])
     labels = np.array(["level", "forward", "reverse"], object)[farther]

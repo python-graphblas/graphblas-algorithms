@@ -4,7 +4,7 @@ from graphblas import Matrix
 from graphblas_algorithms import Graph
 
 from ._bfs import walk
-from ._helpers import as_undirected_graph
+from ._helpers import as_undirected_graph, rowwise
 from .components import _labels
 
 __all__ = ["rewire"]
@@ -45,7 +45,7 @@ def rewire(G, rounds=100, *, connected=False, seed=None):
     if rounds < 0:
         raise ValueError(f"rounds must not be negative; got {rounds}")
     n = len(G)
-    rows, cols, _ = G.get_property("U-").to_coo(values=False)
+    rows, cols, _ = rowwise(G.get_property("U-")).to_coo(values=False)
     # To swap in a graph is to swap in its complement, and the fewer edges, the fewer swaps fail
     dense = not connected and rows.size > n * (n - 1) // 4
     if dense:

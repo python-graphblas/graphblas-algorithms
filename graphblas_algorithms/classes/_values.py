@@ -3,6 +3,8 @@
 import numpy as np
 from graphblas import Matrix, binary, dtypes, monoid, select
 
+from ._properties import rowwise
+
 
 class _Sentinel:
     """A value for an argument that names an edge attribute, where any object could be a name."""
@@ -90,12 +92,12 @@ def check_symmetric(A, *, values):
     T = A.T.new()
     lone = A.dup(mask=~T.S)
     if lone.nvals:
-        rows, cols, _ = lone.to_coo(values=False)
+        rows, cols, _ = rowwise(lone).to_coo(values=False)
         i, j = rows[0], cols[0]
         found = f"A[{i}, {j}] is an edge and A[{j}, {i}] is not"
     else:
-        rows, cols, ours = A.dup(mask=apart.S).to_coo(sort=True)
-        theirs = T.dup(mask=apart.S).to_coo(rows=False, columns=False, sort=True)[2]
+        rows, cols, ours = rowwise(A.dup(mask=apart.S)).to_coo()
+        theirs = rowwise(T.dup(mask=apart.S)).to_coo(rows=False, columns=False)[2]
         if ours.dtype.kind in "fc":
             # The product of the same numbers in another order can differ in the last digits, and
             # a NaN is not equal to itself.
