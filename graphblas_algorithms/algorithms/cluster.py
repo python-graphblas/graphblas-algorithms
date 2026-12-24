@@ -156,13 +156,13 @@ def _shared(B, L, *, weighted=False):
     That is how many entries, or if `weighted` the sum of the products of their values.
     """
     semiring = plus_times if weighted else plus_pair
-    B, L = as_sparse(B), as_sparse(L)  # with a bitmap as mask SuiteSparse can loop forever
-    # In a dense graph it is much faster to look up the entries of `L` than to merge rows. A bitmap
-    # has a byte for each two nodes, and their values; 64 bytes for an edge are a few times what the
-    # graph takes.
+    # A bitmap has a byte for each two nodes, and their values if they are read. With 64 bytes for an
+    # edge, a few times what the graph takes, it is much faster to look up the entries of `L` in one
+    # than to merge rows.
     n_bytes = B.nrows * B.ncols * (9 if weighted else 1)
     if gb.backend != "suitesparse" or n_bytes > 64 * B.nvals:
-        return semiring(B @ L.T).new(mask=B.S)
+        return semiring(B @ L.T).new(mask=B.S, **axb_options(B.S, "dot"))
+    B, L = as_sparse(B), as_sparse(L)
     full = Matrix(B.dtype if weighted else bool, B.nrows, B.ncols)
     full.ss.config["sparsity_control"] = "bitmap"
     full << (B if weighted else unary.one[bool](B))
