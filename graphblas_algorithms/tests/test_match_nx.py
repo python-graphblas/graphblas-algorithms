@@ -211,8 +211,9 @@ def test_the_names_this_networkx_lacks_are_the_ones_added_since():
         name for name, added in _ADDED_IN.items() if _version(nx.__version__) < _version(added)
     }
     assert lacking == newer, (
-        "add a function that an older NetworkX lacks to `_ADDED_IN`, and skip there the tests that "
-        "compare with NetworkX's"
+        "NetworkX has no function of this name. If only older ones lack it, add it to `_ADDED_IN` "
+        "and skip there the tests that compare with NetworkX's. If NetworkX registers it under "
+        "another name, set that as its `_dispatch_name`. If it is a helper, start its name with `_`"
     )
 
 
