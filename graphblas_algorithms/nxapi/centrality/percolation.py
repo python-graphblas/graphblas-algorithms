@@ -28,11 +28,13 @@ def percolation_centrality(
             "percolation centrality is undefined for 2 nodes, and for a node if the states of all "
             "the others add up to 0"
         )
+    # Only the ratios of the states matter, and a tiny one divided by many paths could become 0
+    largest = np.abs(values).max(initial=0) or 1
     result = algorithms.betweenness_centrality(
         G,
         weighted=weight is not None,
-        source_values=Vector.from_dense(values),
+        source_values=Vector.from_dense(values / largest),
         chunksize=chunksize,
     ).to_dense(0.0)
-    result = np.divide(result, others * (n - 2), out=np.zeros(n), where=reached)
+    result = np.divide(result, others / largest * (n - 2), out=np.zeros(n), where=reached)
     return G.vector_to_dict(Vector.from_dense(result))
