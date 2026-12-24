@@ -57,6 +57,7 @@ RESISTANCES = {
     "current_flow_betweenness_centrality": (),
     "current_flow_closeness_centrality": (),
     "edge_current_flow_betweenness_centrality": (),
+    "effective_graph_resistance": (),
     "effective_resistance": (0, 5),
 }
 # These read weights that are not lengths, or look for the greatest length.
@@ -74,6 +75,7 @@ STRENGTHS = {
     "google_matrix",
     "hits",
     "katz_centrality",
+    "kemeny_constant",
     "laplacian_centrality",
     "local_cluster",
     "pagerank",

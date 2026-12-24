@@ -56,6 +56,70 @@ def test_against_the_definition(G, weighted, conductance, rows_at_a_time, monkey
     assert r == pytest.approx(np.nan_to_num(expected[tuple(pairs.T)], nan=np.inf), rel=1e-9)
 
 
+@each_kind
+def test_the_sum_of_all_pairs(G, weighted, conductance):
+    options = {"weighted": weighted, "conductance": conductance}
+    assert ga.effective_graph_resistance(G, **options) == np.inf
+    label = ga.component_labels(G).to_dense()
+    G = G.subgraph(np.flatnonzero(label == np.bincount(label).argmax()).tolist())
+    assert 20 < len(G) < N
+    expected = _by_definition(G, weighted, conductance).sum() / 2
+    assert ga.effective_graph_resistance(G, **options) == pytest.approx(expected, rel=1e-12)
+
+
+@pytest.mark.parametrize("weighted", [False, True])
+def test_kemeny_constant_by_hitting_times(weighted):
+    """From each node the same, also with the self-loops that `_random` has."""
+    G = _random([0.5, 1.0, 40.0])
+    assert ga.kemeny_constant(G, weighted=weighted) == np.inf
+    label = ga.component_labels(G).to_dense()
+    G = G.subgraph(np.flatnonzero(label == np.bincount(label).argmax()).tolist())
+    A = G.matrix.to_dense(0.0)
+    assert A.diagonal().any()
+    if not weighted:
+        A = (A != 0).astype(float)
+    n, degrees = len(A), A.sum(axis=1)
+    steps = np.zeros((n, n))  # from `i` until the walk is at `j`
+    for j in range(n):
+        others = np.arange(n) != j
+        P = (A / degrees[:, None])[np.ix_(others, others)]
+        steps[others, j] = np.linalg.solve(np.eye(n - 1) - P, np.ones(n - 1))
+    expected = steps @ (degrees / degrees.sum())
+    assert expected == pytest.approx(expected[0])
+    result = ga.kemeny_constant(G, weighted=weighted)
+    assert result == pytest.approx(expected[0], rel=1e-10)
+
+
+def test_one_number_for_small_graphs():
+    in_series = ga.Graph.from_coo([0, 1], [1, 2], [1.0, 2.0])
+    assert ga.effective_graph_resistance(in_series) == pytest.approx(1 + 2 + 3)
+    for func in [ga.effective_graph_resistance, ga.kemeny_constant]:
+        for loops in [[], [0]]:
+            assert func(ga.Graph.from_coo(loops, loops, n=1)) == 0
+        with pytest.raises(ga.exceptions.PointlessConcept):
+            func(ga.Graph(Matrix(float, 0, 0)))
+        with pytest.raises(ValueError, match="positive and finite"):
+            func(ga.Graph.from_coo([0, 0], [1, 2], [1, np.inf]))
+    with pytest.raises(ValueError, match="positive and finite"):
+        ga.kemeny_constant(ga.Graph.from_coo([0, 0], [1, 0], [1, np.nan]))
+
+
+def test_a_dense_matrix_that_does_not_fit(monkeypatch):
+    monkeypatch.setattr(resistance, "_memory", lambda: 8 * 100**2)
+    for n, fits in [(100, True), (101, False)]:
+        G = ga.Graph.from_coo(range(n - 1), range(1, n))
+        for func in [
+            ga.all_pairs_effective_resistance,
+            ga.effective_graph_resistance,
+            ga.kemeny_constant,
+        ]:
+            if fits:
+                func(G)
+            else:
+                with pytest.raises(MemoryError, match="A dense matrix for 101 nodes"):
+                    func(G)
+
+
 @pytest.mark.parametrize("unit", [1e-12, 1e12])
 def test_the_unit_of_the_weights_does_not_matter(unit):
     G = _random([1, 2, 5])

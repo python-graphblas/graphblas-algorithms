@@ -5,14 +5,16 @@ from graphblas import select
 from graphblas_algorithms import algorithms
 from graphblas_algorithms.classes.digraph import to_graph, to_undirected_graph
 
-from ._utils import can_run, nbunch_keys, needs_positive_weights, networkx_errors
+from ._utils import can_run, nbunch_keys, needs_positive_weights, networkx_errors, should_run
 from .exception import NetworkXError
 
 __all__ = [
     "center",
     "diameter",
     "eccentricity",
+    "effective_graph_resistance",
     "harmonic_diameter",
+    "kemeny_constant",
     "periphery",
     "radius",
     "resistance_distance",
@@ -107,14 +109,26 @@ def _resistances(bound):
     return needs_positive_weights(bound, zero=bound["invert_weight"])
 
 
+def _without_zeros(G):
+    """`G` without its edges of weight 0, which carry nothing."""
+    if G._weight is None:
+        return G
+    return G._of(select.valuene(G._A, 0).new(), G._weight, G._key_to_id)
+
+
+def _refuse_zeros(G):
+    if (G._A.to_coo(rows=False, columns=False)[2] == 0).any():
+        raise ZeroDivisionError("division by zero")
+
+
 @can_run(_resistances)
 @networkx_errors()
 def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=True):
     G = to_undirected_graph(G, weight=weight)
     if len(G) == 0:
         raise NetworkXError("Graph G must contain at least one node.")
-    if weight is not None and not invert_weight:
-        G = G._of(select.valuene(G._A, 0).new(), weight, G._key_to_id)
+    if not invert_weight:
+        G = _without_zeros(G)
     if not algorithms.is_connected(G):
         raise NetworkXError("Graph G must be strongly connected.")
     if nodeA is not None and nodeA not in G:
@@ -122,8 +136,8 @@ def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=Tr
     if nodeB is not None and nodeB not in G:
         raise NetworkXError("Node B is not in graph G.")
     weighted = weight is not None
-    if weighted and invert_weight and (G._A.to_coo(rows=False, columns=False)[2] == 0).any():
-        raise ZeroDivisionError("division by zero")
+    if weighted and invert_weight:
+        _refuse_zeros(G)
     options = {"conductance": not invert_weight}
     if nodeA is not None and nodeB is not None:
         # In exact arithmetic it takes no more steps than nodes. Rounding can take many more, or
@@ -146,3 +160,39 @@ def resistance_distance(G, nodeA=None, nodeB=None, weight=None, invert_weight=Tr
         return G.matrix_to_dicts(R)
     node = nodeB if nodeA is None else nodeA
     return G.vector_to_dict(R[G._key_to_id[node], :])
+
+
+@can_run(_resistances)
+@networkx_errors()
+def effective_graph_resistance(G, weight=None, invert_weight=True):
+    G = to_undirected_graph(G, weight=weight)
+    if len(G) == 0:
+        raise NetworkXError("Graph G must contain at least one node.")
+    if not invert_weight:
+        G = _without_zeros(G)
+    if not algorithms.is_connected(G):
+        return math.inf
+    if weight is not None and invert_weight:
+        _refuse_zeros(G)
+    return algorithms.effective_graph_resistance(G, weighted=True, conductance=not invert_weight)
+
+
+def _weights_of_0(bound):
+    """Leave them to NetworkX, which has a number even if they alone hold the graph together."""
+    weight = bound["weight"]
+    if weight is not None and any(w == 0 for *_, w in bound["G"].edges(data=weight)):
+        return "an edge of weight 0 is as no edge here, and NetworkX may have another answer"
+    return None
+
+
+@should_run(_weights_of_0)
+@networkx_errors()
+def kemeny_constant(G, *, weight=None):
+    G = _without_zeros(to_undirected_graph(G, weight=weight))
+    if len(G) == 0:
+        raise NetworkXError("Graph G must contain at least one node.")
+    if not algorithms.is_connected(G):
+        raise NetworkXError("Graph G must be connected.")
+    if G.get_property("has_negative_edges+"):
+        raise NetworkXError("The weights of graph G must be nonnegative.")
+    return algorithms.kemeny_constant(G, weighted=True)

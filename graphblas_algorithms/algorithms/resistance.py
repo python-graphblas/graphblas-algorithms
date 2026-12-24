@@ -9,12 +9,19 @@ from scipy.sparse import csc_array, csr_array
 from scipy.sparse.linalg import splu
 
 from ._bfs import by_level, walk
+from ._chunks import _memory
 from ._elimination import Factors
-from ._helpers import as_undirected_graph, check_real, rows_of_pairs
+from ._helpers import as_undirected_graph, check_real, no_negative_weights, rows_of_pairs
 from .components import _labels
+from .components.weakly_connected import is_weakly_connected
 from .exceptions import ConvergenceFailure
 
-__all__ = ["all_pairs_effective_resistance", "effective_resistance"]
+__all__ = [
+    "all_pairs_effective_resistance",
+    "effective_graph_resistance",
+    "effective_resistance",
+    "kemeny_constant",
+]
 
 _ROWS = 512  # of a dense matrix, to work on at a time
 _FEW_STEPS = 50  # not worth finding out what a factorization would take
@@ -129,6 +136,51 @@ def all_pairs_effective_resistance(G, *, weighted=True, conductance=False):
     return R.dup(mask=Matrix.from_dense(together).V, name=name)
 
 
+def effective_graph_resistance(G, *, weighted=True, conductance=False):
+    """The sum of the `effective_resistance` between every two nodes, for small graphs.
+
+    It is one number for how well a graph is connected, also called the Kirchhoff index. The smaller
+    the better: each edge that is added, and each that gets stronger, makes it less. It is a float,
+    and inf if the graph is not connected. The arguments, the memory and the errors are those of
+    `all_pairs_effective_resistance`.
+    """
+    G = as_undirected_graph(G)
+    C = _conductances(G, weighted, conductance)
+    if not is_weakly_connected(G):
+        return inf
+    M = _potentials(C)
+    # The resistance of a pair is M[i, i] + M[j, j] - 2 * M[i, j]
+    return float(len(M) * M.trace() - M.sum())
+
+
+@no_negative_weights
+def kemeny_constant(G, *, weighted=True):
+    """How many steps a random walk needs on average to get to a random node, for small graphs.
+
+    From each node the walk takes one of its edges, in proportion to the weights; a self-loop is a
+    step that stays. The node to get to is drawn as often as the walk is there in the long run, and
+    it may be the first. Then the average is the same from wherever the walk starts. It is small if
+    everything is near, and large if there are bottlenecks.
+
+    It is a float, and inf if the graph is not connected. `weighted=False` leaves out the weights,
+    so each edge counts as 1. It takes as much memory as `all_pairs_effective_resistance`, and
+    raises ValueError for the same weights.
+    """
+    G = as_undirected_graph(G, weighted=weighted)
+    C = _conductances(G, True, True)
+    if not is_weakly_connected(G):
+        return inf
+    degrees = G._A.reduce_rowwise(monoid.plus[float]).new().to_dense(0.0)
+    total = degrees.sum()
+    if not np.isfinite(total):
+        raise ValueError("The weights must be positive and finite")
+    if total == 0:  # one node, where the walk is already
+        return 0.0
+    # The sum of the resistances of all pairs, each times both degrees, over `total`
+    M = _potentials(C)
+    return float(degrees @ M.diagonal() - degrees @ M @ degrees / total)
+
+
 def _conductances(G, weighted, conductance):
     A = G.get_property("offdiag")
     if not weighted:
@@ -160,6 +212,10 @@ def _potentials(C, label=None):
     degrees = C.reduce_rowwise(monoid.plus).new().to_dense(0.0)
     if np.isinf(degrees).any():
         raise ValueError("The strengths of a node's edges add up to more than a float can hold")
+    if (need := 8 * n * n) > _memory():
+        raise MemoryError(
+            f"A dense matrix for {n} nodes needs {need / 2**30:.0f} GiB, and does not fit in memory"
+        )
     rows, cols, values = C.to_coo()
     M = np.zeros((n, n))
     M[rows, cols] = -values
