@@ -1304,6 +1304,17 @@ def test_integers_beside_one_of_2_63_are_uint64(cls):
 
 
 @each_class
+def test_groups_named_by_integers_of_2_63(cls):
+    """As floats, the first two are one number, and so were one group."""
+    groups = {"a": 2**63, "b": 2**63 + 1, "c": 5}
+    G = cls.from_edges("ab", "bc")
+    labels = G.dict_to_vector(groups)
+    assert labels.isequal(G.list_to_vector(list(groups), values=list(groups.values())))
+    assert set(ga.contract(G, labels)) == {*groups.values()}
+    assert G.vector_to_dict(labels) == groups
+
+
+@each_class
 def test_integers_that_fit_are_kept(cls):
     for values in [
         [BIG, 1],
@@ -1377,6 +1388,11 @@ def test_to_undirected_with_dup_op():
     with pytest.raises(OverflowError, match=r"add up to, 2\*\*63"):
         big.to_undirected(dup_op=binary.plus)
     assert big.to_undirected(dup_op=binary.max)[0][1] == {"weight": 2**62}
+    G = DiGraph.from_coo([0, 1], [1, 0], [2**31, 2**31])
+    assert G.to_undirected(dup_op="times")[0][1] == {"weight": 2**62}
+    big = DiGraph.from_coo([0, 1], [1, 0], [2**32, 2**32])  # the product is 0 in 64 bits
+    with pytest.raises(OverflowError, match=r"a product of 2\*\*63"):
+        big.to_undirected(dup_op="times")
     G = DiGraph.from_coo([0, 1], [1, 0], [1, 2])
     with pytest.raises(NotImplementedError, match="`dup_op` to combine them"):
         G.to_undirected(as_view=True)

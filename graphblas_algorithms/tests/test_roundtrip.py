@@ -251,10 +251,10 @@ def test_the_undirected_class_refuses_a_directed_graph():
 def test_a_graph_of_two_kinds_of_edge_is_declined_at_conversion():
     """`preserve_edge_attrs` is NetworkX asking us to carry the edge data through."""
     mixed = nx.Graph([(0, 1, {"weight": 5}), (1, 2, {})])
-    with pytest.raises(NotImplementedError, match="some carry nothing"):
+    with pytest.raises(NotImplementedError, match=r"some have no data. `from_networkx`"):
         convert(mixed, preserve_edge_attrs=True)
     two = nx.Graph([(0, 1, {"weight": 5, "color": "red"})])
-    with pytest.raises(NotImplementedError, match="one value per edge"):
+    with pytest.raises(NotImplementedError, match="one value for each edge"):
         convert(two, preserve_edge_attrs=True)
 
 

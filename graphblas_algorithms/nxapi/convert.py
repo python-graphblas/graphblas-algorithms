@@ -3,6 +3,7 @@ from itertools import chain
 
 import numpy as np
 
+from graphblas_algorithms.classes._networkx import sole_attribute
 from graphblas_algorithms.classes._values import PRESERVE
 from graphblas_algorithms.classes.digraph import to_graph
 
@@ -35,20 +36,8 @@ def _as_dict(data):
 
 def _sole_attribute(dicts):
     """The name and the values of the one attribute in `dicts`, the data of each edge."""
-    names = set().union(*dicts)
-    if len(names) > 1:
-        raise NotImplementedError(
-            "A GraphBLAS graph holds one value for each edge. Keep one of "
-            f"{sorted(names, key=str)} in the data of the edges"
-        )
-    if not names:
-        return None, None
-    [name] = names
-    if not all(dicts):
-        raise NotImplementedError(
-            f"Some edges have {name!r} and some have no data. Give it to all of them, or to none"
-        )
-    return name, [data[name] for data in dicts]
+    name = sole_attribute(dicts, "Give the same one to every edge, or none to any")
+    return name, None if name is None else [data[name] for data in dicts]
 
 
 def _from_neighbors(cls, neighbors, name=None, values=None):

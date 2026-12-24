@@ -175,8 +175,8 @@ def test_from_dicts(create_using):
 @pytest.mark.parametrize(
     ("data", "reason"),
     [
-        (({"a": 1, "b": 2}, {"a": 1}), "Keep one of ['a', 'b']"),
-        (({"a": 1}, {"b": 2}), "Keep one of ['a', 'b']"),
+        (({"a": 1, "b": 2}, {"a": 1}), "the attributes ['a', 'b']. Give"),
+        (({"a": 1}, {"b": 2}), "the attributes ['a', 'b']. Give"),
         (({"a": 1}, {}), "Some edges have 'a' and some have no data"),
         (({"a": 1}, {"a": "x"}), "must be numbers; got 'x'"),
     ],

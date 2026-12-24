@@ -105,16 +105,17 @@ def checked_sum_type(G, kind, *, count=1):
     - "path": a length is a walk of at most `n` edges, and two lengths may be added, so `n`
       times the heaviest absolute value off the diagonal must stay below 2**62;
     - "sum": the absolute values, each counted up to `count` times, must sum to less than 2**63;
-    - "pair": only two values are added or subtracted, so each must be below 2**62 in size.
-    Other values never raise. They are added in FP64, or FC64 if complex, and a "pair" in its own
-    type: in FP32, 0.1 + 0.2 is equal to 0.3, so paths would tie that do not, and a sum of ones
+    - "pair": only two values are added or subtracted, so each must be below 2**62 in size;
+    - "product": two values are multiplied, so the square of each must be below 2**63.
+    Other values never raise. They are added in FP64, or FC64 if complex, and two values in their
+    own type: in FP32, 0.1 + 0.2 is equal to 0.3, so paths would tie that do not, and a sum of ones
     stops at 2**24.
     """
     A = G._A
     if kind == "path":
         check_real(A, "The edge weights")
     if A.dtype.np_type.kind not in "biu":
-        return A.dtype if kind == "pair" else float_type(A)
+        return A.dtype if kind in {"pair", "product"} else float_type(A)
     # No shortest path has a self-loop
     names = "min_element- max_element-" if kind == "path" else "min_element+ max_element+"
     least, greatest = G.get_properties(names)
@@ -127,6 +128,11 @@ def checked_sum_type(G, kind, *, count=1):
     if kind == "pair" and heaviest >= 2**62:
         raise OverflowError(
             f"integer edge weights up to {heaviest} could differ by, or add up to, 2**63 or more, "
+            f"{_ADVICE}"
+        )
+    if kind == "product" and heaviest**2 >= 2**63:
+        raise OverflowError(
+            f"integer edge weights up to {heaviest} could have a product of 2**63 or more, "
             f"{_ADVICE}"
         )
     # The cheap bound first: the absolute sum is needed only when it fails.

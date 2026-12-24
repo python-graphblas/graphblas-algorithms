@@ -8,6 +8,7 @@ import networkx as nx
 import numpy as np
 from graphblas import binary
 from graphblas import io as gb_io
+from graphblas import select
 from networkx.utils import create_py_random_state
 
 from graphblas_algorithms import algorithms
@@ -188,6 +189,13 @@ def needs_positive_weights(bound, *, zero=False):
     except TypeError:  # complex numbers have no order
         usable = False
     return None if usable else "the weights must be positive and finite"
+
+
+def without_zeros(G):
+    """`G` without its edges of weight 0, which carry nothing if weights are strengths."""
+    if G._weight is None:
+        return G
+    return G._of(select.valuene(G._A, 0).new(), G._weight, G._key_to_id)
 
 
 def draw_seed(seed):

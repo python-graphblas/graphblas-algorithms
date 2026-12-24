@@ -20,22 +20,18 @@ def _edge_data(G):
     return chain.from_iterable(keys.values() for keys in pairs) if G.is_multigraph() else pairs
 
 
-def _sole_edge_attribute(G):
-    """The attribute every edge of the NetworkX graph `G` carries, or None if no edge has data."""
-    data = list(_edge_data(G))
-    attrs = set().union(*data)
-    if len(attrs) > 1:
+def sole_attribute(dicts, advice):
+    """The one attribute in `dicts`, the data of each edge, or None if there is no data."""
+    names = set().union(*dicts)
+    if len(names) > 1:
         raise NotImplementedError(
-            "A GraphBLAS matrix holds one value per edge, so it cannot carry the edge "
-            f"attributes {sorted(attrs, key=str)}. `from_networkx` makes a graph with one of them"
+            "A GraphBLAS graph holds one value for each edge, and these have the attributes "
+            f"{sorted(names, key=str)}. {advice}"
         )
-    if attrs and not all(data):
-        raise NotImplementedError(
-            f"Some edges carry {next(iter(attrs))!r} and some carry nothing; a GraphBLAS matrix "
-            "has no value that means 'no attribute here'. `from_networkx` makes it 1, or the "
-            "`default` you give"
-        )
-    return next(iter(attrs), None)
+    name = next(iter(names), None)
+    if names and not all(dicts):
+        raise NotImplementedError(f"Some edges have {name!r} and some have no data. {advice}")
+    return name
 
 
 def _is_undirected_view_of_directed(G):
@@ -278,7 +274,10 @@ def convert_networkx(cls, G, weight, dtype=None, node_attrs=(), default=1, dup_o
             f"that gives. If the two directions have different weights, also pass {TWO_WEIGHTS}"
         )
     if weight is PRESERVE:
-        weight = _sole_edge_attribute(G)
+        weight = sole_attribute(
+            list(_edge_data(G)),
+            "`from_networkx` takes the name of one, and a `default` for the edges without it",
+        )
     elif (
         weight is not None
         and dup_op is AUTO  # with one, `from_networkx` gives each edge the weight 1
