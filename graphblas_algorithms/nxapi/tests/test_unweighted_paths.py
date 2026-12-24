@@ -1,37 +1,15 @@
-"""The names that return paths, trees or edges of a breadth-first search, against NetworkX.
+"""Shortest paths by the number of edges, and their lengths, against NetworkX.
 
-A graph can have several shortest paths and breadth-first trees, and either library may pick any
-of them. So these tests check that an answer is a valid one, and compare the rest exactly.
+A graph can have several shortest paths, and either library may pick any of them. So these tests
+check that an answer is a valid one, and compare the rest exactly.
 """
 
-from collections import Counter
-
 import networkx as nx
-import numpy as np
 import pytest
 
 import graphblas_algorithms as ga
 from graphblas_algorithms.interface import Dispatcher
-from graphblas_algorithms.tests._graphs import native
-
-
-def random_graph(seed):
-    """Directed for an odd seed. Self-loops, isolated nodes, and labels out of order."""
-    rng = np.random.default_rng(seed)
-    n = int(rng.integers(1, 25))
-    G = nx.DiGraph() if seed % 2 else nx.Graph()
-    G.add_nodes_from(f"n{i}" for i in rng.permutation(n))
-    pairs = rng.integers(0, n, (int(rng.integers(0, 2 * n + 1)), 2)).tolist()
-    G.add_edges_from((f"n{i}", f"n{j}") for i, j in pairs)
-    return G
-
-
-@pytest.fixture(params=range(16))
-def graphs(request):
-    """A NetworkX graph and the same graph of this backend."""
-    G = random_graph(request.param)
-    return G, native(G)
-
+from graphblas_algorithms.tests._graphs import SMALL_DIGRAPHS
 
 CUTOFFS = [None, 0, 1, 1.5, 2, -1, float("nan"), float("inf")]
 
@@ -123,85 +101,6 @@ def test_predecessor(graphs, cutoff):
     assert nx.predecessor(H, source, source, cutoff) == got[source]
 
 
-@pytest.mark.parametrize("sort_neighbors", [None, sorted])
-@pytest.mark.parametrize("depth_limit", [None, 0, 2])
-def test_bfs_tree_is_the_tree_of_bfs_edges(graphs, depth_limit, sort_neighbors):
-    G, H = graphs
-    source = next(iter(G))
-    kwargs = {"depth_limit": depth_limit, "sort_neighbors": sort_neighbors}
-    for reverse in (False, True):
-        edges = list(nx.bfs_edges(H, source, reverse=reverse, **kwargs))
-        T = nx.bfs_tree(H, source, reverse=reverse, **kwargs)
-        assert isinstance(T, ga.DiGraph)
-        assert list(T) == [source, *(child for _, child in edges)]
-        assert set(T.to_networkx().edges) == set(edges)
-
-
-def end_levels(G, sources):
-    return {node: i for i, layer in enumerate(nx.bfs_layers(G, sources)) for node in layer}
-
-
-def test_bfs_labeled_edges(graphs):
-    G, H = graphs
-    nodes = list(G)
-    for sources in (nodes[0], [nodes[-1], nodes[0], nodes[-1]], []):
-        got = list(nx.bfs_labeled_edges(H, sources))
-        want = list(nx.bfs_labeled_edges(G, sources))
-        level = end_levels(G, sources)
-
-        # Which edge to a node on the next level is its tree edge is a free choice.
-        def comparable(edges):
-            key = tuple if G.is_directed() else frozenset
-            onward = {"tree": "onward", "forward": "onward"}
-            return Counter((key((u, v)), onward.get(label, label)) for u, v, label in edges)
-
-        assert comparable(got) == comparable(want)
-        tree = [(u, v) for u, v, label in got if label == "tree"]
-        assert sorted(v for _, v in tree) == sorted(v for v in level if level[v])
-        assert all(level[u] + 1 == level[v] for u, v in tree)
-        assert [level[u] for u, _, _ in got] == sorted(level[u] for u, _, _ in got)
-        # A node's tree edge is the first edge that reaches it.
-        reached = {v for v in level if not level[v]}
-        for u, v, label in got:
-            assert u in reached
-            assert (v not in reached) == (label == "tree")
-            reached.add(v)
-
-
-@pytest.mark.parametrize("orientation", [None, "original", "reverse", "ignore"])
-def test_edge_bfs(graphs, orientation):
-    G, H = graphs
-    nodes = list(G)
-    for source in (None, nodes[0], [nodes[-1], "absent", nodes[0]], ["absent"]):
-        got = list(nx.edge_bfs(H, source, orientation))
-        want = list(nx.edge_bfs(G, source, orientation))
-        directed = G.is_directed()
-        key = (lambda e: e[:2]) if directed else (lambda e: frozenset(e[:2]))
-        assert Counter(map(key, got)) == Counter(map(key, want))
-        assert all(len(edge) == 2 + (orientation is not None) for edge in got)
-        # An edge is crossed from a node already reached.
-        reached = set(nodes if source is None else [source] if source in G else source)
-        for tail, head, *how in got:
-            near, far = (head, tail) if how == ["reverse"] else (tail, head)
-            assert near in reached
-            reached.add(far)
-        if orientation in ("original", "reverse"):
-            assert {tuple(how) for *_, how in got} <= {tuple(how) for *_, how in want}
-
-
-def test_edge_bfs_refuses_an_orientation_of_a_directed_graph_only():
-    for cls in (nx.Graph, nx.DiGraph):
-        G = cls([(0, 1)])
-        H = native(G)
-        outcomes = []
-        for graph in (G, H):
-            try:
-                outcomes.append(list(nx.edge_bfs(graph, 0, "sideways")))
-            except nx.NetworkXError as e:
-                outcomes.append(str(e))
-        assert outcomes[0] == outcomes[1]
-
-
 def test_calls_a_conversion_is_not_worth():
     """NetworkX keeps these for its own graphs, unless `backend=` asks for this one."""
     G = nx.path_graph(1000, create_using=nx.DiGraph)
@@ -214,3 +113,23 @@ def test_calls_a_conversion_is_not_worth():
     assert Dispatcher.should_run("shortest_path_length", (G, 0, 3), {"weight": "weight"}) is True
     assert Dispatcher.should_run("shortest_path", (G, 0), {}) is True
     assert nx.shortest_path(G, 0, 3, backend="graphblas") == [0, 1, 2, 3]
+
+
+@pytest.mark.parametrize("graph", sorted(SMALL_DIGRAPHS))
+def test_has_path(graph):
+    G = SMALL_DIGRAPHS[graph]()
+    for s in G:
+        for t in G:
+            assert nx.has_path(G, s, t, backend="graphblas") == nx.has_path(G, s, t), (s, t)
+
+
+@pytest.mark.parametrize("cutoff", [0, 1, 1.5, 3, None])
+@pytest.mark.parametrize("graph", sorted(SMALL_DIGRAPHS))
+def test_lengths_with_cutoff(graph, cutoff):
+    G = SMALL_DIGRAPHS[graph]()
+    for t in G:
+        for func in [nx.single_target_shortest_path_length, nx.single_source_shortest_path_length]:
+            got = func(G, t, cutoff=cutoff, backend="graphblas")
+            assert got == func(G, t, cutoff=cutoff)
+    got = nx.all_pairs_shortest_path_length(G, cutoff, backend="graphblas")
+    assert dict(got) == dict(nx.all_pairs_shortest_path_length(G, cutoff))

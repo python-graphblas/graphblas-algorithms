@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from graphblas_algorithms.algorithms.components import _labels
-from graphblas_algorithms.tests._graphs import native
+from graphblas_algorithms.tests._graphs import SMALL_DIGRAPHS, native
 
 UNDIRECTED = ["connected_components", "number_connected_components"]
 DIRECTED = ["weakly_connected_components", "number_weakly_connected_components"]
@@ -133,3 +133,9 @@ def test_few_rounds_on_a_long_path_with_shuffled_ids(monkeypatch, directed):
     labels = _labels.weak_component_labels(G._A, directed=directed)
     assert (labels == 0).all()
     assert products <= 2 * np.log2(2000) * (2 if directed else 1)
+
+
+@pytest.mark.parametrize("graph", sorted(SMALL_DIGRAPHS))
+def test_is_weakly_connected(graph):
+    G = SMALL_DIGRAPHS[graph]()
+    assert nx.is_weakly_connected(G, backend="graphblas") == nx.is_weakly_connected(G)

@@ -29,3 +29,19 @@ def plus_nodes(G, *nodes):
     """`G` itself, with `nodes` added."""
     G.add_nodes_from(nodes)
     return G
+
+
+# Directed graphs in which the direction matters
+SMALL_DIGRAPHS = {
+    "in-star": lambda: nx.DiGraph([(1, 0), (2, 0), (3, 0)]),
+    "out-star": lambda: nx.DiGraph([(0, 1), (0, 2), (0, 3)]),
+    "path and an isolated node": lambda: plus_nodes(nx.path_graph(4, create_using=nx.DiGraph), 9),
+    "diamond": lambda: nx.DiGraph([("a", "b"), ("a", "c"), ("b", "d"), ("c", "d")]),
+    "in-tree": lambda: nx.balanced_tree(2, 3, create_using=nx.DiGraph).reverse(),
+    "cycle with a tail in": lambda: nx.DiGraph([(0, 1), (1, 2), (2, 0), (5, 4), (4, 0)]),
+    "self-loops": lambda: nx.DiGraph([(0, 0), (1, 0), (1, 1), (2, 1)]),
+    "two pieces": lambda: nx.DiGraph([(1, 0), (3, 2)]),
+    "in-frontier empties first": lambda: nx.DiGraph([(0, 1), (1, 2), (3, 2)]),
+    "in-frontier empties first, mirrored": lambda: nx.DiGraph([(1, 0), (2, 1), (2, 3)]),
+}
+DAGS = ["in-star", "out-star", "path and an isolated node", "diamond", "in-tree", "two pieces"]

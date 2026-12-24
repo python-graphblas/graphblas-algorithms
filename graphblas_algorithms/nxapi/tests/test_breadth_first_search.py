@@ -1,6 +1,7 @@
 """The bfs names against NetworkX."""
 
 import math
+from collections import Counter
 
 import networkx as nx
 import pytest
@@ -8,7 +9,7 @@ import pytest
 import graphblas_algorithms as ga
 from graphblas_algorithms.algorithms import _bfs
 from graphblas_algorithms.algorithms.traversal import breadth_first_search
-from graphblas_algorithms.tests._graphs import native
+from graphblas_algorithms.tests._graphs import SMALL_DIGRAPHS, native
 
 CALLS = {
     "bfs_edges": lambda G, **kw: list(nx.bfs_edges(G, "absent", **kw)),
@@ -294,3 +295,65 @@ def test_generic_bfs_edges(cls):
         for neighbors in [lambda node: iter(sorted(G[node], key=str)), lambda node: [node // 2]]:
             expected = list(nx.generic_bfs_edges(G, 3, neighbors, depth_limit))
             assert list(nx.generic_bfs_edges(H, 3, neighbors, depth_limit)) == expected
+
+
+@pytest.mark.parametrize("sort_neighbors", [None, sorted])
+@pytest.mark.parametrize("depth_limit", [None, 0, 2])
+def test_bfs_tree_is_the_tree_of_bfs_edges(graphs, depth_limit, sort_neighbors):
+    G, H = graphs
+    source = next(iter(G))
+    kwargs = {"depth_limit": depth_limit, "sort_neighbors": sort_neighbors}
+    for reverse in (False, True):
+        edges = list(nx.bfs_edges(H, source, reverse=reverse, **kwargs))
+        T = nx.bfs_tree(H, source, reverse=reverse, **kwargs)
+        assert isinstance(T, ga.DiGraph)
+        assert list(T) == [source, *(child for _, child in edges)]
+        assert set(T.to_networkx().edges) == set(edges)
+
+
+def end_levels(G, sources):
+    return {node: i for i, layer in enumerate(nx.bfs_layers(G, sources)) for node in layer}
+
+
+def test_bfs_labeled_edges(graphs):
+    G, H = graphs
+    nodes = list(G)
+    for sources in (nodes[0], [nodes[-1], nodes[0], nodes[-1]], []):
+        got = list(nx.bfs_labeled_edges(H, sources))
+        want = list(nx.bfs_labeled_edges(G, sources))
+        level = end_levels(G, sources)
+
+        # Which edge to a node on the next level is its tree edge is a free choice.
+        def comparable(edges):
+            key = tuple if G.is_directed() else frozenset
+            onward = {"tree": "onward", "forward": "onward"}
+            return Counter((key((u, v)), onward.get(label, label)) for u, v, label in edges)
+
+        assert comparable(got) == comparable(want)
+        tree = [(u, v) for u, v, label in got if label == "tree"]
+        assert sorted(v for _, v in tree) == sorted(v for v in level if level[v])
+        assert all(level[u] + 1 == level[v] for u, v in tree)
+        assert [level[u] for u, _, _ in got] == sorted(level[u] for u, _, _ in got)
+        # A node's tree edge is the first edge that reaches it.
+        reached = {v for v in level if not level[v]}
+        for u, v, label in got:
+            assert u in reached
+            assert (v not in reached) == (label == "tree")
+            reached.add(v)
+
+
+def depths(G, source, edges):
+    """Depth of each node reached by a tree of `edges` grown from `source`."""
+    depth = {source: 0}
+    for u, v in edges:
+        depth[v] = depth[u] + 1
+    return depth
+
+
+@pytest.mark.parametrize("graph", sorted(SMALL_DIGRAPHS))
+def test_bfs_edges_reverse(graph):
+    # Which parent a node gets may differ from NetworkX; the nodes reached and their depths may not.
+    G = SMALL_DIGRAPHS[graph]()
+    for s in G:
+        got = nx.bfs_edges(G, s, reverse=True, backend="graphblas")
+        assert depths(G, s, list(got)) == depths(G, s, nx.bfs_edges(G, s, reverse=True)), s
