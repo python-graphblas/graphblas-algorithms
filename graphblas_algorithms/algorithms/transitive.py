@@ -17,7 +17,8 @@ from .exceptions import Unbounded
 
 __all__ = ["transitive_closure", "transitive_reduction"]
 
-# The pairs of nodes in a block of rows. `_walk_by_bits` takes a byte for each at its peak.
+# The pairs of nodes in a block of rows. `_walk_by_bits` takes a byte for each at its peak, and what
+# it returns can take 8.
 _PAIRS = 2**27
 # The nanoseconds that the calls of a round of `_walk` take
 _CALLS = 2**17
@@ -55,8 +56,8 @@ def transitive_closure(G, *, reflexive=False):
             into = plus_first[int](Vector.from_dense(sizes) @ R).new().to_dense(fill_value=0)
             _check_size(n, into @ sizes)
             if gb.backend == "suitesparse":
-                # The result is found as `R` is stored: ten times as fast for many entries as a
-                # bitmap, which would take a byte for each pair of nodes if there are few.
+                # The result is stored as `R` is. For many entries a bitmap is ten times as fast.
+                # For few it would waste a byte for each pair of nodes.
                 dense = into @ sizes > n * n / 8
                 R.ss.config["sparsity_control"] = {"bitmap", "full"} if dense else "sparse"
             R = R[component, component].new()
