@@ -135,3 +135,56 @@ def test_what_is_reused_is_declined(func):
         for name in ["auxiliary", "residual"]:
             with pytest.raises(NotImplementedError):
                 outcome(func, H, 0, 1, **{name: auxiliary}, backend="graphblas")
+
+
+@pytest.mark.parametrize("weight", ["weight", None])
+def test_stoer_wagner(weight):
+    found = 0
+    for seed in range(0, 80, 2):  # undirected
+        G, H = random_graphs(seed)
+        u, v, _ = next(iter(G.edges(data=True)), (None, None, None))
+        if u is not None:
+            del G[u][v]["weight"]  # counts as 1
+            H = CLASSES[False].from_networkx(G, weight=weight)
+        if not nx.is_connected(G):
+            for graph in [G, H]:
+                with pytest.raises(nx.NetworkXError, match="graph is not connected"):
+                    nx.stoer_wagner(graph, weight=weight, backend="graphblas")
+            continue
+        found += 1
+        expected, _ = nx.stoer_wagner(G, weight=weight, backend="networkx")
+        for graph in [G, H]:
+            value, parts = nx.stoer_wagner(graph, weight=weight, backend="graphblas")
+            assert value == expected
+            assert type(value) is int
+            one, other = map(set, parts)
+            assert len(one) > 0
+            assert len(other) > 0
+            assert one.isdisjoint(other)
+            assert one | other == set(G)
+            assert nx.cut_size(G, one, weight=weight) == value or weight == "weight"
+            crossing = nx.edge_boundary(G, one, data=True)
+            assert sum(1 if weight is None else d.get(weight, 1) for *_, d in crossing) == value
+    assert found > 10
+
+
+@pytest.mark.parametrize(
+    ("G", "message"),
+    [
+        (nx.Graph(), "less than two nodes"),
+        (nx.empty_graph(1), "less than two nodes"),
+        (nx.empty_graph(2), "not connected"),
+        (nx.Graph([(0, 1, {"weight": -2}), (1, 2, {"weight": 3})]), "negative-weighted edge"),
+    ],
+)
+def test_stoer_wagner_errors(G, message):
+    for graph in [G, ga.Graph.from_networkx(G, weight="weight")]:
+        for backend in ["networkx", "graphblas"]:
+            if graph is G or backend == "graphblas":
+                with pytest.raises(nx.NetworkXError, match=message):
+                    nx.stoer_wagner(graph, backend=backend)
+
+
+def test_stoer_wagner_with_a_negative_self_loop():
+    G = nx.Graph([(0, 1, {"weight": 2}), (0, 0, {"weight": -3})])
+    assert nx.stoer_wagner(G, backend="graphblas")[0] == nx.stoer_wagner(G)[0] == 2

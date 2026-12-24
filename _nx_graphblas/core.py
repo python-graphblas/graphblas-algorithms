@@ -388,6 +388,7 @@ _ADDITIONAL_DOCS = {
     "steiner_tree": _join(
         _EDGE_DATA, "The tree may differ from NetworkX's, and weigh a little less or more."
     ),
+    "stoer_wagner": _join(_ONE_CUT, "``heap`` makes no difference."),
     "strongly_connected_components": _ORDER,
     "subgraph_centrality": f"{_TOO_MANY_WALKS} With ``normalized=True`` they are.",
     "subgraph_centrality_exp": f"{_TOO_MANY_WALKS} With ``normalized=True`` they are.",

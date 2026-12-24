@@ -1,12 +1,21 @@
 from collections import defaultdict
+from heapq import heappop, heappush
+from typing import NamedTuple
 
 import numpy as np
-from graphblas import Vector
+from graphblas import Vector, select
 from graphblas.semiring import any_pair
 from scipy.sparse import csr_array
-from scipy.sparse.csgraph import breadth_first_order
+from scipy.sparse.csgraph import breadth_first_order, connected_components
 
-from ._helpers import as_graph, scipy_graph
+from ._helpers import (
+    as_graph,
+    as_undirected_graph,
+    check_real,
+    checked_sum_type,
+    no_negative_weights,
+    scipy_graph,
+)
 from .boundary import edge_boundary
 from .exceptions import PointlessConcept
 from .flow import _check_edge_count, _end_ids, _reached, _scipy_flow
@@ -14,11 +23,17 @@ from .flow import _check_edge_count, _end_ids, _reached, _scipy_flow
 __all__ = [
     "edge_connectivity",
     "edge_disjoint_paths",
+    "global_minimum_cut",
     "minimum_edge_cut",
     "minimum_node_cut",
     "node_connectivity",
     "node_disjoint_paths",
 ]
+
+
+class GlobalMinimumCut(NamedTuple):
+    value: float
+    side: Vector
 
 
 def edge_connectivity(G, source=None, target=None):
@@ -102,6 +117,76 @@ def minimum_node_cut(G, source=None, target=None):
     side = _as_vector(side)
     A = G._A.T if is_forward else G._A
     return any_pair[bool](A @ side).new(mask=~side.S, name="minimum_node_cut")
+
+
+@no_negative_weights
+def global_minimum_cut(G, *, weighted=True):
+    """Where an undirected graph is weakest: the least weight to remove so that it falls in two.
+
+    `minimum_cut` parts two nodes that you name, and `minimum_edge_cut` counts edges.
+    `weighted=False` leaves out the weights, so each edge counts as 1.
+
+    Returns
+    -------
+    value : int or float
+        The weights of the removed edges, added up: exact for integers. It is 0 if the graph is
+        already in parts, and inf if every cut has an edge of weight inf.
+    side : Vector
+        True for each node of one of the two parts, which is the one with fewer nodes. The edges to
+        remove are those of `edge_boundary(G, side)`. Other cuts can have the same `value`.
+
+    Raises
+    ------
+    PointlessConcept
+        If the graph has fewer than two nodes.
+    ValueError
+        If a weight is negative or NaN.
+    OverflowError
+        If integer weights add up to 2**62 or more.
+
+    Notes
+    -----
+    This goes over the edges in the order of Stoer and Wagner's algorithm, and then joins all nodes
+    that no smaller cut can part, not only two (Nagamochi, Ono and Ibaraki, 1994). It is most often
+    done after a few times. If weights differ, but add up to the same at each node, it can take as
+    many times as there are nodes.
+    """
+    G = as_undirected_graph(G, weighted=weighted)
+    n = len(G)
+    if n < 2:
+        raise PointlessConcept("A cut needs a graph with two nodes or more")
+    check_real(G._A, "The edge weights")
+    dtype = checked_sum_type(G, "sum").np_type
+    A = G.get_property("offdiag")
+    indptr, indices, weights = select.valuene(A, 0).new().to_csr()
+    weights = weights.astype(np.int64 if dtype.kind == "i" else float)
+    if np.isnan(weights).any():
+        raise ValueError("The edge weights must not be NaN")
+    graph = scipy_graph(indptr, indices)
+    count, part = connected_components(graph, directed=False)
+    if count > 1:
+        return _global_cut(weights.dtype.type(0), part == 0)
+    if len(weights) == A.nvals and (weights == weights[0]).all():
+        count, side, _ = _weakest_place(G, by_nodes=False)
+        return _global_cut(count * weights[0], side)
+
+    graph = csr_array((weights, graph.indices, graph.indptr), shape=(n, n))
+    # Nodes are joined where no cut has less than `value`, until one is left. `joined` says which
+    # node of `graph` each has become part of.
+    joined = np.arange(n)
+    value, side = np.float64(np.inf), joined == 0
+    while graph.shape[0] > 1:
+        weights = graph.sum(axis=1)
+        first = int(weights.argmin())
+        if weights[first] < value:
+            value, side = weights[first], joined == first
+        tails, heads, inside = _scan(graph, weights.tolist(), value, first)
+        weight = graph[inside][:, ~inside].sum()
+        if weight < value:
+            value, side = weight, inside[joined]
+        graph, part = _join(graph, tails, heads)
+        joined = part[joined]
+    return _global_cut(value, side)
 
 
 def edge_disjoint_paths(G, source, target):
@@ -373,3 +458,60 @@ def _shortest_paths(starts, heads, start, is_end, most, used, back):
                     following.append(v)
         level = following
     return last_edges.values(), before
+
+
+def _global_cut(value, side):
+    if 2 * np.count_nonzero(side) > len(side):
+        side = ~side
+    side = Vector.from_coo(np.flatnonzero(side), True, size=len(side), name="side")
+    return GlobalMinimumCut(value.item(), side)
+
+
+def _join(graph, tails, heads):
+    """`graph` with the nodes that these edges connect as one, and which one each has become."""
+    n = graph.shape[0]
+    edges = csr_array((np.ones(len(tails), np.int8), (tails, heads)), shape=(n, n))
+    n, part = connected_components(edges, directed=False)
+    tails, heads = (part[ids] for ids in graph.nonzero())
+    is_left = tails != heads
+    ends = tails[is_left], heads[is_left]
+    return csr_array((graph.data[is_left], ends), shape=(n, n)), part
+
+
+def _scan(graph, weights, value, first):
+    """`(tails, heads, inside)`: edges that no cut below `value` has, and one side of a light cut.
+
+    Nodes go inside one by one from `first`, next the one with most weight to those inside. An edge
+    whose head then has `value` or more to those inside is not in a smaller cut. The last edge is
+    one, which this does not leave to the rounding of floats.
+    """
+    n = len(weights)
+    starts, ends, data = graph.indptr.tolist(), graph.indices.tolist(), graph.data.tolist()
+    tails, heads, order = [], [], []
+    ties = [0] * n
+    is_inside = bytearray(n)
+    heap, surely = [], [first]  # nodes with at least `value` can go in any order
+    weight, least, count = 0, np.inf, 1
+    while len(order) < n:
+        i = surely.pop() if surely else heappop(heap)[1]
+        if is_inside[i]:
+            continue
+        is_inside[i] = 1
+        order.append(i)
+        weight += weights[i] - 2 * ties[i]
+        if weight < least and len(order) < n:
+            least, count = weight, len(order)
+        for k in range(starts[i], starts[i + 1]):
+            j = ends[k]
+            if not is_inside[j]:
+                tie = ties[j] = ties[j] + data[k]
+                last = i, j
+                if tie >= value:
+                    tails.append(i)
+                    heads.append(j)
+                    surely.append(j)
+                else:
+                    heappush(heap, (-tie, j))
+    inside = np.zeros(n, bool)
+    inside[order[:count]] = True
+    return [*tails, last[0]], [*heads, last[1]], inside

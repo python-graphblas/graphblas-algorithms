@@ -72,6 +72,7 @@ STRENGTHS = {
     "eigenvector_centrality",
     "fast_random_projection",
     "flow_hierarchy",
+    "global_minimum_cut",
     "google_matrix",
     "hits",
     "katz_centrality",
