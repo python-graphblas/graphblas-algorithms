@@ -127,12 +127,13 @@ def test_few_rounds_on_a_long_path_with_shuffled_ids(monkeypatch, directed):
         products += 1
         return min_second(product)
 
+    monkeypatch.setattr(_labels, "_FEW_ENTRIES", 0)
     monkeypatch.setattr(_labels, "_min_second", counting)
     path = nx.path_graph(2000, create_using=nx.DiGraph if directed else nx.Graph)
     G = native(shuffled(path, 3))
     labels = _labels.weak_component_labels(G._A, directed=directed)
     assert (labels == 0).all()
-    assert products <= 2 * np.log2(2000) * (2 if directed else 1)
+    assert 0 < products <= 2 * np.log2(2000) * (2 if directed else 1)
 
 
 @pytest.mark.parametrize("graph", sorted(SMALL_DIGRAPHS))
