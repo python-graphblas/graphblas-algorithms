@@ -160,8 +160,11 @@ def test_against_a_dense_array(kind, directed, weighted):
             assert ga.total_triangles(G) == tri.sum() / 3
 
 
+@pytest.mark.parametrize("bitmap", [True, False])
 @pytest.mark.parametrize("dtype", ["FP32", "UINT64", "FC64", "S2"])
-def test_a_dense_graph_with_weights_of_any_type(dtype):
+def test_a_dense_graph_with_weights_of_any_type(dtype, bitmap, monkeypatch):
+    if not bitmap:
+        monkeypatch.setattr(cluster, "_MOST_BYTES", 0)
     A = gb.Matrix(dtype, 40, 40)
     A << gb.Matrix.from_coo(range(40), range(40), np.ones(40, "S2" if dtype == "S2" else int))
     A(~A.S) << A.get(0, 0)

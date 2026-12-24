@@ -31,6 +31,9 @@ __all__ = [
 # With fewer entries, all rows of a matrix take a millisecond or two, and to choose saves little
 _SMALL = 20_000
 
+# The largest bitmap that `_shared` makes
+_MOST_BYTES = 2**31
+
 
 def _scaled(G, *matrices):
     """Each of `matrices` divided by the heaviest edge, self-loops included, and cube-rooted.
@@ -157,9 +160,9 @@ def _shared(B, L, *, weighted=False):
     """
     semiring = plus_times if weighted else plus_pair
     # In a dense graph, to look up the entries of `L` in a bitmap is many times as fast as to merge
-    # rows. It has a byte for each two nodes, and 8 for a weight; 64 for an edge are few enough.
+    # rows. It has a byte for each two nodes, and 8 for a weight: here at most 64 for an edge.
     n_bytes = B.nrows * B.ncols * (9 if weighted else 1)
-    if gb.backend != "suitesparse" or n_bytes > 64 * B.nvals:
+    if gb.backend != "suitesparse" or n_bytes > min(64 * B.nvals, _MOST_BYTES):
         return semiring(B @ L.T).new(mask=B.S, **axb_options(B.S, "dot"))
     B, L = as_sparse(B), as_sparse(L)
     if weighted:
