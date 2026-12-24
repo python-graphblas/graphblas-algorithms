@@ -5,6 +5,7 @@ import itertools
 import sys
 import warnings
 from decimal import Decimal
+from functools import partial
 
 import graphblas as gb
 import networkx as nx
@@ -1465,17 +1466,39 @@ def test_subgraph_of_takes_what_fits(cls):
         for rows in [[2, 0], (2, 0), np.array([2, 0]), np.array([2, 0], ">u2")]:
             assert list(G.subgraph_of(A, rows)) == [names[2], names[0]]
         assert len(G.subgraph_of(Matrix(int, 0, 0), [])) == 0
-        for rows in [[0, 0], [-3, 0], [-1, 0], [0, 3], [3, 1], np.array([2, 2], np.uint64)]:
-            with pytest.raises(ValueError, match=r"indices (has a row more than once|go from)"):
+        for rows, message in [
+            ([0, 0], "more than once"),
+            (np.array([2, 2], np.uint64), "more than once"),
+            ([-1, 0], "negative row number: -1"),
+            ([3, 1], "row 3, but there are 3 nodes"),
+            (np.ma.array([0, 2], mask=[False, True]), "masked"),
+            ({0, 2}, "must be a list or a 1-dimensional array"),
+        ]:
+            with pytest.raises(ValueError, match=f"indices .*{message}"):
                 G.subgraph_of(A, rows)
-        for mask in [[True, False], np.array([True, False]), Vector.from_coo([0, 1], True)]:
-            with pytest.raises(TypeError, match=r"flatnonzero|to_coo"):
+        for mask in [[True, False], np.array([True, False])]:
+            with pytest.raises(TypeError, match=r"indices must hold row numbers.*flatnonzero"):
                 G.subgraph_of(A, mask)
+        with pytest.raises(TypeError, match="Vector"):
+            G.subgraph_of(A, Vector.from_coo([0, 1], True))
         for B, rows in [(A, None), (A, [1]), (A, [0, 1, 2]), (Matrix(int, 2, 3), [0, 1])]:
             n = 3 if rows is None else len(rows)
             message = f"There are {n} nodes, and the matrix is {B.nrows} x {B.ncols}"
             with pytest.raises(ValueError, match=message):
                 G.subgraph_of(B, rows)
+
+
+@pytest.mark.parametrize("nodes", [["a", "b", "c"], [0, 1, 2], None])
+@each_class
+def test_what_is_under_a_mask_is_not_used(cls, nodes):
+    G = cls.from_coo([0, 1], [1, 2], id_to_key=nodes)
+    some, hidden = np.array(list(G))[[0, 2]], [False, True]
+    for call in [G.list_to_ids, G.list_to_vector, G.without_nodes, partial(ga.distance_from, G)]:
+        with pytest.raises(ValueError, match="nodes has masked entries"):
+            call(np.ma.array(some, mask=hidden))
+        call(np.ma.array(some, mask=[False, False]))
+    with pytest.raises(ValueError, match="values has masked entries"):
+        G.list_to_vector(some, values=np.ma.array([5, 7], mask=hidden))
 
 
 def test_with_matrix_refuses_another_size():

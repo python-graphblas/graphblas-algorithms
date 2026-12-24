@@ -16,6 +16,7 @@ from ._adjacency import Adjacency, Nodes
 from ._labels import (
     IdLabels,
     Labels,
+    check_not_masked,
     check_pairs,
     has_label,
     ids_of,
@@ -312,6 +313,7 @@ class Graph:
             if isinstance(values, (list, tuple)):
                 values = as_integers(np.array(values), values)
             elif hasattr(values, "__array__"):
+                check_not_masked(values, "values")
                 values = as_stored(np.asarray(values))
         return vector_from_ids(self.list_to_ids(nodes), values, size=len(self))
 
@@ -463,15 +465,13 @@ class Graph:
         """
         key_to_id = self._key_to_id
         if indices is not None:
-            rows = np.asarray(indices)
-            if rows.size and not 0 <= rows.min() <= rows.max() < len(self):
-                raise ValueError(
-                    f"indices go from {rows.min()} to {rows.max()}, and the graph has "
-                    f"{len(self)} nodes, whose rows begin at 0"
-                )
+            hint = "`np.flatnonzero` gives those of a mask, and `G.list_to_ids` those of labels"
+            rows = _build.row_numbers(indices, "indices", hint)
+            if rows.size and rows.max() >= len(self):
+                raise ValueError(f"indices has row {rows.max()}, but there are {len(self)} nodes")
             key_to_id = {key: i for i, key in enumerate(self.list_to_keys(rows))}
             if len(key_to_id) < len(rows):
-                raise ValueError("indices has a row more than once, and each is one node")
+                raise ValueError("indices has a row more than once")
         n = len(key_to_id)
         if A.shape != (n, n):
             raise ValueError(f"There are {n} nodes, and the matrix is {A.nrows} x {A.ncols}")

@@ -221,6 +221,7 @@ def ids_of(key_to_id, nodes):
             nodes = select.valuene(nodes, False).new()
         return nodes.to_coo(values=False)[0]
     check_many(key_to_id, nodes)
+    check_not_masked(nodes, "nodes")
     if isinstance(nodes, np.ndarray) and nodes.ndim == 1 and nodes.dtype.kind in "iuU":
         are_ids = isinstance(key_to_id, IdLabels) and nodes.dtype.kind != "U"
         if are_ids and (nodes.size == 0 or (nodes.min() >= 0 and nodes.max() < len(key_to_id))):
