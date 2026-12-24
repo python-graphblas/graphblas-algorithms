@@ -1,5 +1,6 @@
 """The second smallest eigenvalue of the plain and the normalized Laplacian, by iteration."""
 
+import tracemalloc
 from itertools import pairwise
 
 import numpy as np
@@ -263,16 +264,101 @@ def test_more_values_close_together_than_vectors(iterate, spread, normalized):
 @pytest.mark.parametrize("ratio", [1e4, 1e8, 1e10, 1e12, 1e18])
 @pytest.mark.parametrize("size", [20, 200])
 def test_weights_that_are_far_apart(size, ratio):
-    """Right, or an error. One group at 1 and the other at -1 show that `2 / size` is a bound."""
-    G = _graph(_groups(2, size, 1.0, ratio))
+    """One group at 1 and the other at -1 show that `2 / size` is a bound."""
+    value = ga.algebraic_connectivity(_graph(_groups(2, size, 1.0, ratio)), seed=0)
+    assert value == pytest.approx(2 / size, rel=3 / size if ratio == 1e4 else 1e-6)
+
+
+@pytest.mark.parametrize("ratio", [1e27, 1e60])
+@pytest.mark.parametrize("size", [3, 20, 200])
+def test_weights_that_are_too_far_apart(size, ratio):
+    with pytest.raises(ValueError, match="so weak beside the others"):
+        ga.algebraic_connectivity(_graph(_groups(2, size, 1.0, ratio)))
+
+
+def _cube(size, weights):
+    """Two of a complete graph, then two of that, and so on, with edges between the same nodes.
+
+    Also returns the smallest eigenvalues of the plain Laplacian, which are sums of `2 * weights`.
+    """
+    A = 1 - np.eye(size)
+    values = np.zeros(1)
+    for weight in weights:
+        A = np.kron(np.eye(2), A) + np.kron([[0, weight], [weight, 0]], np.eye(len(A)))
+        values = np.r_[values, values + 2 * weight]
+    return A, np.sort(values)[1:]
+
+
+# Near 1e-14, the rounding of a dense matrix mixes the vectors
+FAR_APART = [
+    [1e-9],
+    [1e-7, 1e-10, 1e-9],
+    [2e-14, 1e-14, 1.4e-14],
+    [1e-15, 1e-3],
+    [1.0, 1e-6, 1e-19],
+]
+CLOSE = [1.0001e-9, 1e-9, 1.0002e-9]
+
+
+@pytest.mark.parametrize("normalized", [False, True])
+@pytest.mark.parametrize(
+    ("size", "weights"), [(s, w) for s in (20, 60) for w in [*FAR_APART, CLOSE]] + [(260, CLOSE)]
+)
+def test_groups_that_hang_by_a_thread(size, weights, normalized, monkeypatch):
+    monkeypatch.setattr(_spectral, "_AT_ONCE", 10_000)
+    A, values = _cube(size, weights)
+    G = _graph(A)
+    if normalized:
+        values /= size - 1 + sum(weights)
+        found = ga.spectral_embedding(G, len(values), seed=0)[0].to_dense()
+        assert found == pytest.approx(values, rel=1e-7)
+    value = ga.algebraic_connectivity(G, normalized=normalized, seed=0)
+    assert value == pytest.approx(values[0], rel=1e-7)
+
+
+def test_many_vectors_beside_a_tiny_value(monkeypatch):
+    """To find all values again would take many times what the dense solve did, and much memory."""
+    monkeypatch.setattr(_spectral, "_AT_ONCE", 2**16)
+    size = 250
+    A, small = _cube(size, [1e-8])
+    by_edges, nums = _spectral._Laplacian.by_edges, []
+    see = lambda self, X: nums.append(X.shape[1]) or by_edges(self, X)  # noqa: E731
+    monkeypatch.setattr(_spectral._Laplacian, "by_edges", see)
+    G = _graph(A)
+    tracemalloc.start()
     try:
-        value = ga.algebraic_connectivity(G, seed=0)
-    except ValueError as exc:
-        assert "so weak beside the others" in str(exc)  # noqa: PT017
-        assert ratio >= 1e10
-    else:
-        assert value == pytest.approx(2 / size, rel=3 / size if ratio == 1e4 else 2e-3)
-        assert ratio <= 1e10
+        values = ga.spectral_embedding(G, 2 * size - 1)[0].to_dense()
+        assert tracemalloc.get_traced_memory()[1] < 2**25
+    finally:
+        tracemalloc.stop()
+    assert len(nums) == 1
+    assert nums[0] < 100
+    assert (np.diff(values) >= 0).all()
+    expected = np.r_[small, np.full(size - 1, size), np.full(size - 1, size + 2e-8)]
+    assert values == pytest.approx(expected / (size - 1 + 1e-8), rel=1e-10)
+
+
+@pytest.mark.parametrize("normalized", [False, True])
+@pytest.mark.parametrize("weights", FAR_APART)
+@pytest.mark.parametrize("size", [20, 60])
+def test_the_weakest_edges_part_the_graph(size, weights, normalized):
+    A, _ = _cube(size, weights)
+    x = ga.fiedler_vector(_graph(A), normalized=normalized, seed=0).to_dense()
+    side = np.arange(len(A)) // (size * 2 ** np.argmin(weights)) % 2
+    assert x * len(A) ** 0.5 == pytest.approx(2 * side - 1, abs=1e-4)
+
+
+@pytest.mark.parametrize("normalized", [False, True])
+@pytest.mark.parametrize(
+    ("leaves", "weight"), [(10, 1e-9), (10, 1e-20), (400, 1e-9), (400, 1e-16), (2000, 1e-6)]
+)
+def test_two_stars_joined_by_a_weak_edge(leaves, weight, normalized):
+    """Hubs at `p` and `-p` and leaves at `q` and `-q` leave a matrix of 2 by 2."""
+    G = _two_halves(leaves, 0, weight)
+    value = ga.algebraic_connectivity(G, weighted=True, normalized=normalized)
+    degree = leaves + weight if normalized else 1
+    trace, det = (leaves + 2 * weight) / degree + 1, 2 * weight / degree
+    assert value == pytest.approx(2 * det / (trace + (trace**2 - 4 * det) ** 0.5), rel=1e-9)
 
 
 def _two_halves(leaves, length, weight):
