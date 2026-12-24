@@ -184,7 +184,8 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
     source, target : array of int
         Row numbers. An undirected graph needs each edge in one direction only, whichever it is.
     values : array or scalar, optional
-        The weight of each edge; bools count as 0 and 1. Without it the graph is unweighted.
+        The weight of each edge; bools count as 0 and 1. Without it the graph is unweighted, and
+        an edge that is given twice is one edge, unless there is a `dup_op`.
     n : int, optional
         The number of nodes. By default the number of labels, or without labels the largest row
         number plus one, which leaves out any later nodes that have no edges.
@@ -193,10 +194,10 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
     dup_op : str or BinaryOp, optional
         Combines the values of an edge that is given more than once; in an undirected graph
         (u, v) and (v, u) are the same edge. By default it is an error if they differ. "min" keeps
-        the smallest, as for lengths, and "plus" adds them up, as for amounts. With `values=1`, the
-        latter counts how often each edge is given, and with bools how often it is given as True.
-        If integers add up to more than 64 bits hold, it raises OverflowError. Any operator in
-        `graphblas.binary` works, or its name.
+        the smallest, as for lengths, and "plus" adds them up, as for amounts. Without `values` each
+        counts 1, so "plus" gives how often an edge is given, and with bools how often it is given
+        as True. If integers add up to more than 64 bits hold, it raises OverflowError. Any operator
+        in `graphblas.binary` works, or its name.
     **kwargs
         As for the class: `key_to_id`, `weight` and graph attributes.
     """
@@ -205,12 +206,16 @@ def from_coo(cls, source, target, values=None, *, n=None, id_to_key=None, dup_op
     target = _row_numbers(target, "target")
     if source.shape != target.shape:
         raise ValueError(f"There are {len(source)} sources and {len(target)} targets")
+    # Values are weights, bools too, which alone would say "unweighted"
+    weight = kwargs.setdefault("weight", None if values is None and dup_op is None else "weight")
+    if weight is None and dup_op is not None:
+        raise ValueError(
+            "dup_op combines the weights of an edge that is given more than once, but `weight` is "
+            'None. To count such edges, pass `dup_op="plus"` alone. If it matters only which nodes '
+            "are linked, leave out `values` and `dup_op`"
+        )
     if values is None:
         values = 1
-        dup_op = None  # an edge given twice is one edge
-        kwargs.setdefault("weight", None)
-    else:
-        kwargs.setdefault("weight", "weight")  # bools too, which alone would say "unweighted"
     last = int(max(source.max(), target.max())) if source.size else -1
     if n is None:
         labels = id_to_key if id_to_key is not None else kwargs.get("key_to_id")
@@ -239,13 +244,15 @@ def from_edges(cls, source, target, values=None, *, nodes=None, dup_op=None, **k
     source, target : sequence of labels
         An undirected graph needs each edge in one direction only, whichever it is.
     values : array or scalar, optional
-        The weight of each edge; bools count as 0 and 1. Without it the graph is unweighted.
+        The weight of each edge; bools count as 0 and 1. Without it the graph is unweighted, unless
+        there is a `dup_op`.
     nodes : sequence of labels, optional
         Every node, in the order of the rows. By default the nodes that have an edge, in the order
         they first appear.
     dup_op : str or BinaryOp, optional
         Combines the values of an edge that is given more than once: "min" keeps the smallest, and
-        "plus" adds them up, as in `from_coo`. By default it is an error if they differ.
+        "plus" adds them up, or counts the edges if there are no `values`, as in `from_coo`. By
+        default it is an error if they differ.
     **kwargs
         As for the class: `weight` and graph attributes.
     """

@@ -585,9 +585,9 @@ class Graph:
         """A new undirected graph; also with `as_view=True`, as for `to_directed`."""
         return self._copied(self._A.dup(), Graph)
 
-    def _copied(self, A, cls):
+    def _copied(self, A, cls, *, weight=AUTO):
         """A `cls` of `A` with this graph's nodes and copies of its data, as NetworkX makes one."""
-        rv = cls._of(A, self._weight, self._key_to_id)
+        rv = cls._of(A, self._weight if weight is AUTO else weight, self._key_to_id)
         rv.graph.update(deepcopy(self.graph))
         rv._node_attrs = {
             name: {node: deepcopy(value) for node, value in column.items()}
@@ -620,10 +620,13 @@ class Graph:
         """A new graph that also has the edges between `source[k]` and `target[k]`.
 
         The arguments are as for `from_edges`. New names become nodes, after those of this graph. An
-        edge that this graph has gets the new value, or keeps its own if there are no `values`. In a
-        graph without weights, giving `values` makes every other edge weigh 1.
+        edge that this graph has gets the new value, which `dup_op` does not combine with the old
+        one. Without `values` and `dup_op`, it keeps its own. In a graph without weights, giving
+        either makes every other edge weigh 1.
         """
         _check_lists(self, source, target)
+        if values is None and dup_op is not None:
+            values = 1  # as in `from_coo`
         weight = {} if values is None or self._weight is None else {"weight": self._weight}
         edges = self.from_edges(source, target, values, dup_op=dup_op, **weight)
         rv = ga.compose(self, edges)

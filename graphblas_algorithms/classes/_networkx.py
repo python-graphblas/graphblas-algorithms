@@ -177,8 +177,8 @@ def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True, *, defau
 
     `dup_op` makes one edge of the parallel edges of a multigraph: `"min"` keeps the smallest
     weight, as for lengths, and `"plus"` adds them up, as for amounts, or counts the edges if none
-    has a weight. It can be any that `from_coo` takes. Without it, parallel edges are an error,
-    unless `weight` is None and the graph only says which nodes are linked.
+    has a weight, as each then gets a 1. It can be any that `from_coo` takes. Without it, parallel
+    edges are an error, unless `weight` is None and the graph only says which nodes are linked.
 
     `node_attrs` names the node attributes to keep: all of them by default, and `()` for none. The
     attributes of the graph itself, such as its name, are always kept.
@@ -187,7 +187,7 @@ def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True, *, defau
     if weight is None and dup_op is not None:
         raise ValueError(
             "dup_op combines the weights of parallel edges, but `weight` is None. To count the "
-            'edges between two nodes, use `from_edges` with `values=1` and `dup_op="plus"`'
+            'edges between two nodes, use `from_edges` with `dup_op="plus"` and no `values`'
         )
     if weight is not None:
         none_has_it = not any(weight in data for data in _edge_data(G))
@@ -195,7 +195,7 @@ def from_networkx(cls, G, weight="weight", dtype=None, node_attrs=True, *, defau
             _say_that_none_has(G, weight, default, dup_op)
         if G.is_multigraph() and dup_op is None:
             _refuse_parallel_edges(cls, G, None if none_has_it else weight, default)
-        if none_has_it and (dup_op is None or not G.is_multigraph()):
+        if none_has_it and dup_op is None:
             weight = None
     return convert_networkx(cls, G, weight, dtype, node_attrs, default, dup_op)
 
@@ -278,7 +278,7 @@ def convert_networkx(cls, G, weight, dtype=None, node_attrs=(), default=1, dup_o
         weight = _sole_edge_attribute(G)
     elif (
         weight is not None
-        and not is_multigraph  # where parallel edges of 1 may add up
+        and dup_op is AUTO  # with one, `from_networkx` gives each edge the weight 1
         and not any(weight in data for data in _edge_data(G))
     ):
         # NetworkX reads a missing attribute as 1, so this is the unweighted graph; naming the

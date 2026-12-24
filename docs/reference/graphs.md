@@ -25,8 +25,9 @@ for `ga.DiGraph`, where `source` and `target` are row numbers.
 - `id_to_key` lists the nodes' names in row order. Without it, a node's name is its row number.
 - `dup_op` combines the values of an edge that you give more than once: `"min"` keeps the smallest, as for
   lengths, and `"plus"` adds them up, as for amounts. Without it, such an edge is an error, unless its values
-  are the same. With bools, `"plus"` counts how often an edge is given as True. Everything in `gb.binary` works, by name
-  or as `gb.binary.min`.
+  are the same. Everything in `gb.binary` works, by name or as `gb.binary.min`.
+- With a `dup_op` and no `values`, each edge that you give counts 1, and the graph has weights: `"plus"` counts how often
+  an edge is given. With bools it counts how often it is given as True.
 
 Give `ga.Graph` each edge in one direction, whichever it is; it adds the other.
 
@@ -95,7 +96,7 @@ NetworkX graph.
 - `default` is the weight of an edge without that attribute. It is 1, as in most of NetworkX's functions. For the
   capacities of a flow, give infinity.
 - `dup_op` makes one edge of the parallel edges of a multigraph, as in `from_coo`. If no edge has a weight, `"plus"`
-  counts them. Without `dup_op`, parallel edges are an error, unless you give `weight=None`. See
+  counts them, and the graph has weights. Without `dup_op`, parallel edges are an error, unless you give `weight=None`. See
   [Parallel edges](../make-a-graph.md#parallel-edges).
 - `dtype` is the type of the weights. `dtype=float` also converts numbers that GraphBLAS has no type for, such
   as those of `decimal.Decimal`, which are an error otherwise.
